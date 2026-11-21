@@ -1,0 +1,162 @@
+[
+  {
+    "name": "Morrow",
+    "walk": {
+      "feet": [
+        108,
+        108,
+        108,
+        108,
+        108,
+        108,
+        108,
+        108
+      ],
+      "frames": 8,
+      "unique": 8,
+      "distanceGait": true,
+      "detached": 0,
+      "clipped": 0,
+      "partialAlpha": 0
+    },
+    "run": {
+      "feet": [
+        108,
+        108,
+        108,
+        105,
+        108,
+        108,
+        107,
+        102
+      ],
+      "frames": 8,
+      "unique": 8,
+      "distanceGait": true,
+      "detached": 0,
+      "clipped": 0,
+      "partialAlpha": 0
+    },
+    "sharedWalkRunFrames": 0
+  },
+  {
+    "name": "Veyra",
+    "walk": {
+      "feet": [
+        108,
+        108,
+        108,
+        108,
+        108,
+        108,
+        108,
+        108
+      ],
+      "frames": 8,
+      "unique": 8,
+      "distanceGait": true,
+      "detached": 0,
+      "clipped": 0,
+      "partialAlpha": 0
+    },
+    "run": {
+      "feet": [
+        108,
+        108,
+        108,
+        103,
+        108,
+        107,
+        108,
+        106
+      ],
+      "frames": 8,
+      "unique": 8,
+      "distanceGait": true,
+      "detached": 0,
+      "clipped": 0,
+      "partialAlpha": 0
+    },
+    "sharedWalkRunFrames": 0
+  },
+  {
+    "name": "Nacre",
+    "walk": {
+      "feet": [
+        108,
+        108,
+        108,
+        108,
+        108,
+        108,
+        108,
+        108
+      ],
+      "frames": 8,
+      "unique": 8,
+      "distanceGait": true,
+      "detached": 0,
+      "clipped": 0,
+      "partialAlpha": 0
+    },
+    "run": {
+      "feet": [
+        108,
+        108,
+        108,
+        103,
+        107,
+        108,
+        108,
+        106
+      ],
+      "frames": 8,
+      "unique": 8,
+      "distanceGait": true,
+      "detached": 0,
+      "clipped": 0,
+      "partialAlpha": 0
+    },
+    "sharedWalkRunFrames": 0
+  },
+  {
+    "name": "Sevrin",
+    "walk": {
+      "feet": [
+        108,
+        108,
+        108,
+        108,
+        108,
+        108,
+        108,
+        108
+      ],
+      "frames": 8,
+      "unique": 8,
+      "distanceGait": true,
+      "detached": 0,
+      "clipped": 0,
+      "partialAlpha": 0
+    },
+    "run": {
+      "feet": [
+        107,
+        108,
+        107,
+        98,
+        108,
+        108,
+        107,
+        103
+      ],
+      "frames": 8,
+      "unique": 8,
+      "distanceGait": true,
+      "detached": 0,
+      "clipped": 0,
+      "partialAlpha": 0
+    },
+    "sharedWalkRunFrames": 0
+  }
+]

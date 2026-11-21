@@ -1,0 +1,2 @@
+Original boss dialogue synthesized locally with Kokoro-82M (hexgrad), Apache-2.0. https://huggingface.co/hexgrad/Kokoro-82M
+Voices: Morrow am_onyx, Veyra bf_emma, Nacre bm_fable. No voice cloning or game recordings. Per-file provenance: sources.json.

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Playable boss animation review</title>
+<style>body{margin:24px;background:#17232c;color:#edf2e7;font:15px system-ui}h1{margin-bottom:8px}p{max-width:950px;color:#b7ccc7}a{color:#abe4d4}select,button{font:inherit;padding:8px;margin:6px;background:#283f48;color:#f0f4e9;border:1px solid #50757b}.grid{display:grid;grid-template-columns:repeat(4,minmax(210px,1fr));gap:16px}.card{background:#253640;border:1px solid #42616a;border-radius:10px;padding:12px}.portrait{width:110px;height:110px;object-fit:cover;float:right;border-radius:8px}h2{padding-top:14px;font-size:24px}.role{font-size:12px;color:#b1c9c5;min-height:45px}canvas{width:100%;display:block;image-rendering:pixelated}pre{white-space:pre-wrap;font-size:12px}.strip{margin-top:18px}.status{color:#bbecd1}footer{margin-top:20px}@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(210px,1fr))}}</style></head>
+<body><h1>Four playable bosses</h1><p>Dedicated portraits and authored animation poses. Preview any movement, attack, signature, or recovery on the same fixed foot origin. All four bosses are available in Character test; story victories unlock them in other local modes.</p>
+<p class="status" id="summary">Loading animation packs…</p><label>Preview animation <select id="state"></select></label><button id="pause">Pause</button><button id="checks">Run playable boss checks</button><div class="grid" id="cards"></div><details><summary>Animation and gameplay audit</summary><pre id="audit">Waiting for animation packs…</pre></details><footer><a href="/boss-gait-review.html">Walk and run review</a> · <a href="/">Play the game</a> · <a href="/animation-review.html">Full character frame review</a></footer>
+<script type="module">
+import {loadExternalSprites,getExternalSprite,portraitSource} from '/src/sprites.ts';
+import {playableBoss,rosterKey} from '/src/roster.ts';
+import {BOSS_ANIMATIONS,bossSkillState,SEVRIN_UTILITY_ANIMATIONS} from '/src/boss-animation.ts';
+import {Fighter} from '/src/fighter.ts';
+import {EMPTY_INTENT,SOLO_KEYS} from '/src/input.ts';
+import {Game} from '/src/game.ts';
+import {skillFrame} from '/src/skill-animation.ts';
+import {spriteStateFor} from '/src/render.ts';
+const kinds=['warden','glasswitch','regent','sevrin'],registry=window.__sprites,selector=document.querySelector('#state');
+const states=['idle','walk','run','jump','roll','punch1','punch2','finisher','runatk','jumpatk','enemy-skill-a','enemy-skill-b','enemy-skill-c','enemy-ultimate','hurt','dizzy','fall','fall_ko','lying','getup','victory','interaction_pickup','interaction_swing','interaction_throwatk','interaction_drink'];
+states.forEach(state=>selector.add(new Option(state,state)));
+const cards=kinds.map(kind=>{const def=playableBoss(kind),node=document.createElement('article');node.className='card';node.innerHTML=`<img class="portrait" src="${portraitSource(def.spriteId)}" alt="${def.name} portrait"><h2>${def.name}</h2><div class="role">${def.lore.title}</div><canvas class="preview" width="400" height="300"></canvas><canvas class="strip" width="400" height="400"></canvas><p class="caption"></p>`;document.querySelector('#cards').append(node);return{kind,def,node,play:node.querySelector('.preview'),strip:node.querySelector('.strip')};});
+let tick=0,paused=false,ready=false,audit={},reviewGame;document.querySelector('#checks').disabled=true;document.querySelector('#pause').onclick=()=>{paused=!paused;document.querySelector('#pause').textContent=paused?'Resume':'Pause';};selector.onchange=()=>{tick=0;drawStrips();};
+function drawPose(ctx,sp,index,x,y,scale){const img=sp.frames[index],o=sp.origins[index];ctx.drawImage(img,x-o.x*scale,y-o.y*scale,img.width*scale,img.height*scale);}
+function backdrop(ctx,w,h){ctx.imageSmoothingEnabled=false;ctx.fillStyle='#253640';ctx.fillRect(0,0,w,h);}
+function drawStrips(){if(!ready)return;for(const card of cards){const sp=getExternalSprite(card.def.spriteId,selector.value),ctx=card.strip.getContext('2d');card.strip.height=Math.ceil(sp.frames.length/4)*110;backdrop(ctx,400,card.strip.height);sp.frames.forEach((_,i)=>{const x=(i%4)*100,y=Math.floor(i/4)*110;ctx.strokeStyle='#527e89';ctx.beginPath();ctx.moveTo(x,y+90);ctx.lineTo(x+100,y+90);ctx.stroke();drawPose(ctx,sp,i,x+48,y+90,1);ctx.fillStyle='#c9ded3';ctx.fillText(`Frame ${i+1}`,x+15,y+105);});card.node.querySelector('.caption').textContent=`${selector.value} · ${sp.frames.length} frames · fixed origin`;}}
+function animate(){if(ready){if(!paused)tick++;for(const card of cards){const sp=getExternalSprite(card.def.spriteId,selector.value),c=sp.clip,ctx=card.play.getContext('2d');let index=Math.floor(tick/(c.tpf||6))%sp.frames.length;
+ if(c.skill)index=skillFrame(tick%66,{startup:22,active:22,recovery:22},c.skill);
+ else if(c.phased){const t=tick%54;index=t<18?c.phased.pre[Math.floor(t/18*c.phased.pre.length)]:t<30?c.phased.hit:c.phased.post[Math.min(c.phased.post.length-1,Math.floor((t-30)/24*c.phased.post.length))];}
+ else if(c.kind!=='loop'&&c.kind!=='jump')index=Math.min(sp.frames.length-1,Math.floor((tick%90)/(c.tpf||6)));
+ backdrop(ctx,400,300);ctx.strokeStyle='#527e89';ctx.beginPath();ctx.moveTo(0,260);ctx.lineTo(400,260);ctx.stroke();drawPose(ctx,sp,index,190,260,2.4);ctx.fillStyle='#c9ded3';ctx.fillText(`${selector.value} · ${index+1}/${sp.frames.length}`,12,22);
+ }}requestAnimationFrame(animate);}animate();
+function regions(img){const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const ctx=c.getContext('2d');ctx.drawImage(img,0,0);const p=ctx.getImageData(0,0,c.width,c.height).data,seen=new Uint8Array(c.width*c.height);const parts=[];for(let start=0;start<seen.length;start++){if(seen[start]||!p[start*4+3])continue;let size=0;const todo=[start];seen[start]=1;while(todo.length){size++;const n=todo.pop(),x=n%c.width,y=Math.floor(n/c.width);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=c.width||ny>=c.height)continue;const next=ny*c.width+nx;if(seen[next]||!p[next*4+3])continue;seen[next]=1;todo.push(next);}}parts.push(size);}return parts.sort((a,b)=>b-a);}
+function report(){document.querySelector('#audit').textContent=JSON.stringify(audit,null,2);document.querySelector('#summary').textContent=`${audit.characters.length} bosses · ${audit.uniqueFrames} unique body poses · ${audit.invalid.length} invalid frames · ${audit.detached.length} stray pixel clusters${audit.gameplay?' · '+audit.gameplay.filter(g=>g.passed).length+'/4 playable checks passed':''}`;}
+const started=performance.now();loadExternalSprites();
+function init(){const missing=cards.flatMap(c=>states.filter(state=>!getExternalSprite(c.def.spriteId,state)).map(state=>c.def.spriteId+'/'+state));if(missing.length){if(performance.now()-started>60000){document.querySelector('#audit').textContent='Missing '+missing.join(', ');document.querySelector('#summary').textContent='Animation load failed';}else setTimeout(init,500);return;}
+ ready=true;const seen=new Set(),invalid=[],detached=[];for(const card of cards){for(const [key,sp]of registry){if(!key.startsWith(card.def.spriteId+'/')||key.includes('/interaction_'))continue;sp.frames.forEach((img,i)=>{if(seen.has(img))return;seen.add(img);const b=sp.boxes[i];if(!b||b.x<=0||b.y<=0||b.x+b.w>=img.width||b.y+b.h>=img.height)invalid.push({key,frame:i,box:b});const parts=regions(img);if(parts.length!==1)detached.push({key,frame:i,parts});});}}
+
+ audit={characters:cards.map(c=>c.def.name),uniqueFrames:seen.size,invalid,detached,commands:Object.fromEntries(cards.map(c=>[c.def.name,Object.keys(c.def.kit).map(cmd=>({cmd,state:bossSkillState(c.kind,cmd)}))]))};document.querySelector('#checks').disabled=false;drawStrips();report();}
+init();
+document.querySelector('#checks').onclick=()=>{
+ const game=reviewGame??(reviewGame=new Game(document.createElement('canvas'))),results=[];
+ for(const card of cards){
+  game.beginLocal('test');game.chooseFighter(game.roster.findIndex(d=>rosterKey(d)===card.def.spriteId));game.confirmSelection();for(let t=0;t<120;t++)game.update();
+  const selected=game.player.def.spriteId;game.spawnTestItem('knife');
+  window.dispatchEvent(new KeyboardEvent('keydown',{code:SOLO_KEYS.attack}));game.update();window.dispatchEvent(new KeyboardEvent('keyup',{code:SOLO_KEYS.attack}));
+  const pickup=game.player.weapon==='knife';game.player.weapon=null;
+  const commands=Object.entries(card.def.kit).map(([cmd,move])=>{const f=new Fighter('Check',card.def,420,400,1);f.mp=100;f.startMove(cmd,move);const state=f.state,sprite=spriteStateFor(f),expected=bossSkillState(card.kind,cmd);for(let t=0;t<240;t++)f.update(EMPTY_INTENT);return{cmd,state,sprite,correctPose:sprite===expected,recovered:f.state==='idle',frames:getExternalSprite(card.def.spriteId,sprite)?.frames.length??0};});
+  game.beginMode('versus');const index=game.roster.findIndex(d=>rosterKey(d)===card.def.spriteId);game.chooseFighter(index);game.confirmSelection();game.chooseFighter(index);game.confirmSelection();for(let t=0;t<120;t++)game.update();
+  const twoPlayer=game.player.def.spriteId===card.def.spriteId&&game.enemy.def.spriteId===card.def.spriteId;
+  results.push({name:card.def.name,selected,pickup,twoPlayer,commands,passed:selected===card.def.spriteId&&pickup&&twoPlayer&&commands.every(c=>c.recovered&&c.correctPose&&c.frames>0)});
+ }
+ game.openTitle();audit.gameplay=results;report();document.querySelector('details').open=true;
+};
+</script></body></html>

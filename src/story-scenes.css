@@ -1,0 +1,91 @@
+/* Narrative stays in the arena's palette: hard frames, large portraits, short exchanges. */
+.story-overlay.story-scene { background:#071013d9; padding:max(16px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left)); }
+.dialogue-stage { box-sizing:border-box; position:relative; isolation:isolate; width:min(1120px,100%); height:min(740px,calc(100dvh - 40px)); min-height:0; display:grid; grid-template-columns:minmax(160px,.8fr) minmax(0,1.4fr); grid-template-rows:auto 1fr auto; gap:16px 28px; padding:28px; overflow:auto; border:1px solid #5b6460; border-top:3px solid var(--story-accent); background:#101b21; color:#eee8d6; }
+.dialogue-stage:before { content:''; position:absolute; z-index:-1; inset:0; background:linear-gradient(0deg,#0b141be8,#0b141b44),var(--scene-image) center / cover; image-rendering:pixelated; opacity:.5; }
+.dialogue-heading { grid-column:1/-1; display:flex; justify-content:space-between; align-items:start; gap:16px; }
+.dialogue-heading h2 { font-size:clamp(22px,4vw,42px); margin:8px 0; letter-spacing:-1px; }
+.dialogue-heading .eyebrow { color:var(--story-accent); font-size:11px; line-height:1.5; }
+.dialogue-heading button { flex:none; min-height:44px; padding:8px 14px; border:1px solid #818b8770; background:#101b21d9; color:#d6dbd0; cursor:pointer; }
+.dialogue-portrait { min-height:0; align-self:stretch; display:grid; place-items:end center; overflow:hidden; border-bottom:2px solid var(--story-accent); background:linear-gradient(0deg,#0006,transparent); }
+.dialogue-portrait img { width:100%; height:100%; max-height:440px; object-fit:contain; object-position:bottom; image-rendering:pixelated; animation:scene-arrive .25s ease-out; }
+.dialogue-portrait [data-speaker-emblem] { align-self:center; font-size:clamp(90px,15vw,190px); color:var(--story-accent); opacity:.75; }
+.dialogue-panel { align-self:end; padding:26px; background:#10191ff5; border:1px solid #68716c; border-left:4px solid var(--story-accent); }
+.dialogue-speaker { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; }
+.dialogue-speaker strong { font-size:clamp(20px,3vw,30px); color:var(--story-accent); }
+.dialogue-speaker span { font:10px/1.5 ui-monospace,monospace; letter-spacing:2px; color:#aab7b4; }
+.dialogue-line { font-size:clamp(18px,2.3vw,25px); line-height:1.55; min-height:4.65em; margin:20px 0 24px; overflow-wrap:anywhere; }
+.dialogue-panel footer { display:flex !important; justify-content:space-between; align-items:center; gap:16px; margin:0; padding:0; border:0; }
+.dialogue-panel footer>span { font:12px ui-monospace,monospace; color:#aab7b4; }
+.dialogue-panel .primary { min-height:48px; padding:12px 22px; background:var(--story-accent) !important; color:#10191f !important; border:0; cursor:pointer; }
+.dialogue-objective { grid-column:1/-1; font-size:13px; line-height:1.6; color:#b8c5c1; }
+.dialogue-objective summary { cursor:pointer; min-height:44px; align-content:center; color:#d7dcd0; }
+.dialogue-objective p { margin:8px 0; max-width:75ch; }
+.story-act-track { display:flex; gap:6px; margin:0 0 22px; }
+.story-act-track>span { flex:1; border-top:2px solid #ffffff24; padding-top:10px; color:#8b9998; min-width:0; }
+.story-act-track b { font:16px ui-monospace,monospace; }
+.story-act-track small { display:block; font-size:9px; margin:6px 0; line-height:1.4; }
+.story-act-track .current { color:var(--story-accent); border-color:var(--story-accent); }
+.story-act-track .complete { color:#a8c9b8; border-color:#a8c9b8; }
+.story-choice-scene .story-card { border-top:3px solid var(--story-accent) !important; }
+.story-overlay button:focus-visible, .dialogue-objective summary:focus-visible { outline:2px solid var(--story-accent); outline-offset:4px; }
+@keyframes scene-arrive { from { opacity:0; transform:translateX(-10px); } to { opacity:1; transform:none; } }
+@media(prefers-reduced-motion:reduce) { .dialogue-portrait img { animation:none; } }
+
+/* Menus may scroll on short screens; actions must never depend on clipped grid rows. */
+@media(max-width:900px), (max-height:500px) {
+  #interface .menu-shell { box-sizing:border-box; max-width:100%; }
+  .touch-device[data-phase="adventure"] .menu-shell, .touch-device[data-phase="setup"] .menu-shell, .touch-device[data-phase="help"] .menu-shell { height:100dvh; overflow-y:auto !important; overscroll-behavior:contain; }
+  .touch-device .adventure-screen { height:auto; min-height:100dvh; overflow:visible; padding-bottom:max(24px,var(--safe-bottom)); }
+  .touch-device .adventure-screen:not(.mode-setup) { grid-template-rows:auto auto auto; }
+  .touch-device .mode-setup { min-height:100dvh; height:auto; }
+  .touch-device .mode-settings { padding-bottom:12px; }
+  .touch-device .story-difficulty, .touch-device .segmented { flex-wrap:wrap; }
+  .touch-device .story-difficulty button, .touch-device .segmented button { min-width:0; flex:1 1 70px; white-space:normal; }
+  #mobile-sheet, #online-dialog, #battle-results { box-sizing:border-box; padding:max(12px,var(--safe-top)) max(12px,var(--safe-right)) max(12px,var(--safe-bottom)) max(12px,var(--safe-left)); }
+  .sheet-card, .result-card, .queue-card { box-sizing:border-box; min-width:0; max-width:100%; max-height:calc(100dvh - max(12px,var(--safe-top)) - max(12px,var(--safe-bottom))); overflow-y:auto; overscroll-behavior:contain; }
+  .result-actions, .settings-footer, .coach-footer { flex-wrap:wrap; }
+  .result-table-wrap { overflow-x:auto; max-width:100%; }
+  .touch-device .story-card { padding-bottom:18px !important; }
+  .touch-device .story-card>.story-reroll { position:static; box-shadow:none !important; }
+  .touch-device .relic-choices, .touch-device .relic-choices.four-choices, .touch-device .story-decision-choices { grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr)); }
+  .story-overlay.story-scene { padding:8px max(12px,var(--safe-right)) 8px max(12px,var(--safe-left)) !important; }
+  .dialogue-stage { height:calc(100dvh - 16px - var(--safe-top) - var(--safe-bottom)); padding:16px; gap:12px 16px; grid-template-columns:minmax(120px,.6fr) minmax(0,1.4fr); }
+  .dialogue-panel { padding:16px; }
+  .dialogue-line { font-size:18px; margin:14px 0; min-height:0; }
+}
+@media(max-width:600px) and (orientation:portrait) {
+  .touch-device .adventure-screen, .touch-device .mode-setup { display:flex; flex-direction:column; gap:20px; padding:16px max(16px,var(--safe-right)) max(24px,var(--safe-bottom)) max(16px,var(--safe-left)); }
+  .touch-device .adventure-heading, .touch-device .adventure-story, .touch-device .story-continue, .touch-device .adventure-records { width:100%; align-self:stretch; box-sizing:border-box; }
+  .touch-device .adventure-screen h1 { font-size:42px; }
+  .touch-device .adventure-options, .touch-device .mode-setup-panel { display:flex; flex-direction:column; gap:20px; }
+  .touch-device .mode-settings { width:100%; box-sizing:border-box; }
+  .touch-device .story-continue { padding:16px !important; }
+  .touch-device .story-records { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .touch-device .fighter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .touch-device .topbar { flex-wrap:wrap; height:auto; min-height:64px; gap:8px; }
+  .touch-device .help-screen { height:auto; min-height:100dvh; }
+  .touch-device .help-grid { display:grid; grid-template-columns:1fr; overflow:visible; }
+  .dialogue-stage { grid-template-columns:1fr; grid-template-rows:auto minmax(100px,1fr) auto auto; gap:10px; }
+  .dialogue-heading h2 { font-size:23px; }
+  .dialogue-heading .eyebrow { font-size:9px; }
+  .dialogue-heading button { font-size:11px; padding:6px 10px; }
+  .dialogue-portrait { max-height:240px; }
+  .dialogue-portrait img { max-height:240px; }
+  .dialogue-portrait [data-speaker-emblem] { font-size:90px; }
+  .dialogue-panel { padding:16px; }
+  .dialogue-line { font-size:18px; line-height:1.45; }
+  .dialogue-panel .primary { min-height:48px; }
+  .dialogue-objective { font-size:12px; }
+  .story-act-track small { font-size:8px; }
+}
+@media(max-height:450px) and (orientation:landscape) {
+  .dialogue-stage { grid-template-rows:auto 1fr auto; padding:12px 18px; gap:6px 18px; }
+  .dialogue-heading h2 { font-size:22px; margin:3px 0; }
+  .dialogue-heading .eyebrow { font-size:9px; }
+  .dialogue-panel { padding:12px 16px; }
+  .dialogue-speaker strong { font-size:20px; }
+  .dialogue-line { font-size:16px; line-height:1.4; margin:8px 0 12px; }
+  .dialogue-portrait img { max-height:210px; }
+  .dialogue-panel .primary { min-height:44px; padding:8px 18px; }
+  .dialogue-objective summary { min-height:32px; }
+}

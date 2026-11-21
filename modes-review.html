@@ -1,0 +1,70 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Modes and story enemies · review</title><style>body{margin:24px;background:#172833;color:#e8dfc9;font:15px system-ui}h1{font-size:26px}button,select{font:inherit;color:inherit;background:#29414f;border:1px solid #749197;padding:8px;border-radius:6px}canvas{display:block;max-width:100%;background:#30464e;margin-top:18px}a{color:#94d9cf}pre{white-space:pre-wrap;line-height:1.5}.sheets{display:flex;gap:20px}.sheets img{width:100%;max-width:260px;image-rendering:pixelated}</style></head><body><h1>Campaign enemies & bosses</h1><p>Enemy and boss animation sheets · actual game renderer, both facing directions.</p><label>Pose <select id="pose"></select></label> <button id="pause">Pause</button> <label>Tick <input id="tick" type="range" min="0" max="100" value="0"></label><canvas id="gallery" width="1200" height="560"></canvas><p id="loaded">Loading sprite sheets…</p><button id="checks">Check roguelite story, practice & 20 endless waves</button><pre id="results">Checks not run.</pre><div class="sheets"><img src="/sprites/enemies/raider.png" alt="Raider 16-pose sheet"><img src="/sprites/enemies/slinger.png" alt="Slinger 16-pose sheet"><img src="/sprites/enemies/warden.png" alt="Morrow 24-pose sheet"><img src="/sprites/enemies/glasswitch.png" alt="Veyra 24-pose sheet"><img src="/sprites/enemies/regent.png" alt="Nacre 24-pose sheet"></div><p><a href="/">Play the game</a> · <a href="/item-review.html">Item grips</a></p><canvas id="test" width="960" height="540" hidden style="display:none"></canvas><script type="module">
+import { CAMPAIGN } from '/src/campaign.ts';
+import { drawBossTell } from '/src/enemy-effects.ts';
+import { Game } from '/src/game.ts';
+import { CHARACTERS } from '/src/characters.ts';
+import { Fighter } from '/src/fighter.ts';
+import { STORY_ENEMIES,storyEnemyDef } from '/src/story-enemies.ts';
+import { preferences } from '/src/preferences.ts';
+import { loadExternalSprites,getExternalSprite } from '/src/sprites.ts';
+import { drawFighter,beginRenderFrame } from '/src/render.ts';
+loadExternalSprites();const kinds=Object.keys(STORY_ENEMIES),pose=document.querySelector('#pose'),gallery=document.querySelector('#gallery'),ctx=gallery.getContext('2d');gallery.height=Math.ceil(kinds.length/4)*280;
+for(const s of ['idle','walk','run','punch1','punch2','special','defend','hurt','fall','lying','getup','jump','skill1','skill2'])pose.add(new Option(s,s));
+let paused=false,tick=0;document.querySelector('#pause').onclick=()=>{paused=!paused;document.querySelector('#pause').textContent=paused?'Resume':'Pause'};pose.onchange=()=>tick=0;document.querySelector('#tick').oninput=e=>{paused=true;tick=Number(e.target.value);document.querySelector('#pause').textContent='Resume'};
+let last=0;function frame(now){
+ if(now-last>1000/30){last=now;if(!paused)tick=(tick+1)%100;beginRenderFrame();ctx.clearRect(0,0,gallery.width,gallery.height);
+ for(let i=0;i<kinds.length;i++){
+  const d=storyEnemyDef(kinds[i]),col=i%4,row=Math.floor(i/4);ctx.fillStyle='#e8dfc9';ctx.font='15px system-ui';ctx.fillText(d.name,col*300+18,row*280+26);
+  ctx.font='11px system-ui';ctx.fillStyle='#91b4b8';ctx.fillText(STORY_ENEMIES[kinds[i]].boss?'BOSS · 24 POSES':'ENEMY · '+(i<3?'16':'24')+' POSES',col*300+18,row*280+46);
+  for(let side=0;side<2;side++){
+   const f=new Fighter(d.name,d,500,400,side?-1:1);
+   if(pose.value.startsWith('skill')){const cmd=STORY_ENEMIES[kinds[i]].commands[pose.value==='skill1'?0:1];if(cmd)f.startMove(cmd,d.kit[cmd]);else f.state='punch1'}else f.state=pose.value;
+   f.t=tick;if(f.state==='run')f.vx=d.runSpeed;if(f.state==='fall'){f.y=20;f.segIndex=0}if(f.state==='jump'){f.y=20;f.vy=2}
+   ctx.save();ctx.translate(col*300+85+side*135,row*280+238);ctx.scale(1.65,1.65);ctx.translate(0,-f.z);drawBossTell(ctx,f,f.x,tick);drawFighter(ctx,f,f.x);ctx.restore();
+  }
+ }
+ document.querySelector('#loaded').textContent=kinds.every(k=>getExternalSprite('enemy-'+k,'idle'))?'All '+kinds.length+' sheets loaded · '+pose.value+' · tick '+tick:'Loading…';
+ }requestAnimationFrame(frame)
+}requestAnimationFrame(frame);
+document.querySelector('#checks').onclick=()=>{
+ const logs=[],check=(ok,message)=>{if(!ok)throw Error(message);logs.push('PASS '+message)};const original=preferences.match;const savedStory=localStorage.getItem('little-fighter.story.v1');
+ try{
+  const g=new Game(document.querySelector('#test'));g.mode='solo';g.phase='fight';preferences.match='test';
+  for(let i=0;i<CHARACTERS.length;i++){
+   g.p1Sel=i;g.p2Sel=(i+1)%CHARACTERS.length;g.reset();g.player.hp=50;g.player.mp=0;g.player.ultimateCharge=0;g.updateFight();
+   check(g.isTest&&g.player.def.id===CHARACTERS[i].id&&g.player.hp===g.player.maxHp&&g.player.mp===g.player.maxMp&&g.player.ultimateCharge===100,'Practice resources: '+CHARACTERS[i].name);
+   const x=g.enemy.x;for(let t=0;t<120;t++)g.updateFight();check(g.enemy.x===x&&!g.results,'Still dummy: '+CHARACTERS[i].name);
+   g.spawnTestItem('knife');check(g.weapons.length===1&&g.weapons[0].z===g.player.z,'Spawn item at feet');
+   g.enemy.hp=0;g.enemy.state='lying';g.enemy.t=31;g.updateTest();check(g.enemy.alive&&!g.results,'KO resets practice');
+  }
+  preferences.match='stage';g.reset();g.introTimer=0;
+  let maxMap=0;
+  for(let t=0;t<15000 && g.stage.wave<21;t++){
+   g.updateStage();
+   for(const f of g.fighters)if(f!==g.player){f.hp=0;f.state='lying';f.t=51;}
+   g.announceDowns();g.updateBrawlEnd();maxMap=Math.max(maxMap,g.brains.size);
+   check(!g.results&&g.koTimer===0,'RUNNING');logs.pop();
+  }
+  check(g.stage.wave===21&&g.stage.cleared===20,'20 waves cleared; wave 21 starts without ending the run');
+  check(maxMap<=4&&g.brains.size<=4&&g.stats.size<=5&&g.downSeen.size<=4,'Fallen enemies released from persistent maps');
+  g.player.hp=0;g.updateBrawlEnd();check(g.koTimer>0,'Story ends when player falls');
+  g.finishBattle();check(g.results.wave===20&&g.results.wraiths>20,'Endless results preserve waves and defeat count');
+  check(kinds.every(k=>['idle','walk','special','fall','lying'].every(s=>getExternalSprite('enemy-'+k,s)?.ready)),'Enemy animations registered');
+  preferences.match='story';g.storyStart=0;g.reset();
+  let encountered=new Set(),cleared=0;
+  for(let t=0;t<20000&&!g.results;t++){
+   if(g.story.card){if(g.story.card.kind==='reward')g.chooseStoryReward(g.story.card.rewards[0]);else g.advanceStory();continue;}
+   if(g.story.gateX!==null){cleared++;g.advanceStory();continue;}
+   g.updateStage();
+   for(const f of g.fighters)if(f!==g.player){if(g.roles.get(f)==='boss')encountered.add(f.name);f.hp=0;f.state='lying';f.t=51;}
+   g.announceDowns();g.updateBrawlEnd();
+  }
+  check(g.results?.outcome==='clear'&&cleared===15&&g.story.complete&&g.story.relics.length===15,'Full roguelite story: 15 encounters, 15 relics and victory');
+  check([...encountered].join(',')===CAMPAIGN.flatMap(c=>c.encounters.filter(e=>e.boss).map(e=>STORY_ENEMIES[e.boss].name)).join(','),'All named bosses encountered in order');
+  g.storyStart=0;g.reset();check(g.story.chapter===0&&g.story.relics.length===0,'New run resets act and relics');
+  g.advanceStory();g.player.hp=0;g.finishBattle();g.restartBattle();check(g.story.chapter===0&&g.player.alive,'Defeat starts a fresh Act 1 run');
+  preferences.match='stage';g.reset();check(!g.story&&g.stage,'Endless stays separate from Story');
+  logs.push('All checks passed.');
+ }catch(e){logs.push('FAIL '+e.message)}finally{preferences.match=original;if(savedStory===null)localStorage.removeItem('little-fighter.story.v1');else localStorage.setItem('little-fighter.story.v1',savedStory);document.querySelector('#results').textContent=logs.join('\n')}
+};
+</script></body></html>

@@ -1,0 +1,113 @@
+{
+  "bastion/fall": {
+    "frames": 11
+  },
+  "bastion/hurt": {
+    "frames": 4
+  },
+  "bastion/idle": {
+    "frames": 11
+  },
+  "bastion/jump": {
+    "frames": 6
+  },
+  "bastion/lying": {
+    "frames": 1
+  },
+  "bastion/punch1": {
+    "frames": 7
+  },
+  "bastion/punch2": {
+    "frames": 7
+  },
+  "bastion/run": {
+    "frames": 8
+  },
+  "bastion/walk": {
+    "frames": 8
+  },
+  "kade/attack3": {
+    "frames": 9
+  },
+  "kade/fall": {
+    "frames": 11
+  },
+  "kade/hurt": {
+    "frames": 3
+  },
+  "kade/idle": {
+    "frames": 10
+  },
+  "kade/jump": {
+    "frames": 6
+  },
+  "kade/lying": {
+    "frames": 1
+  },
+  "kade/punch1": {
+    "frames": 7
+  },
+  "kade/punch2": {
+    "frames": 6
+  },
+  "kade/run": {
+    "frames": 8
+  },
+  "kade/walk": {
+    "frames": 8
+  },
+  "kaito/fall": {
+    "frames": 7
+  },
+  "kaito/hurt": {
+    "frames": 3
+  },
+  "kaito/idle": {
+    "frames": 4
+  },
+  "kaito/jump": {
+    "frames": 4
+  },
+  "kaito/lying": {
+    "frames": 1
+  },
+  "kaito/punch1": {
+    "frames": 4
+  },
+  "kaito/punch2": {
+    "frames": 4
+  },
+  "kaito/run": {
+    "frames": 8
+  },
+  "kaito/walk": {
+    "frames": 8
+  },
+  "ronin/fall": {
+    "frames": 6
+  },
+  "ronin/hurt": {
+    "frames": 4
+  },
+  "ronin/idle": {
+    "frames": 8
+  },
+  "ronin/jump": {
+    "frames": 4
+  },
+  "ronin/lying": {
+    "frames": 1
+  },
+  "ronin/punch1": {
+    "frames": 6
+  },
+  "ronin/punch2": {
+    "frames": 6
+  },
+  "ronin/run": {
+    "frames": 8
+  },
+  "ronin/walk": {
+    "frames": 8
+  }
+}

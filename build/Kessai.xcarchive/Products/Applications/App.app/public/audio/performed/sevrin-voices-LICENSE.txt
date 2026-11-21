@@ -1,0 +1,2 @@
+Original Sevrin dialogue synthesized locally using Kokoro-82M, Apache-2.0. Voice bm_daniel. https://huggingface.co/hexgrad/Kokoro-82M
+No franchise audio or voice cloning. See sources.json.

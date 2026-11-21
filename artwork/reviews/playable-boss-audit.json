@@ -1,0 +1,204 @@
+{
+  "characters": [
+    "Morrow",
+    "Veyra",
+    "Nacre",
+    "Sevrin"
+  ],
+  "uniqueFrames": 265,
+  "invalid": [],
+  "detached": [],
+  "authoredSmears": [],
+  "commands": {
+    "Morrow": [
+      {
+        "cmd": "D>A",
+        "state": "enemy-skill-b"
+      },
+      {
+        "cmd": "D^A",
+        "state": "enemy-skill-a"
+      },
+      {
+        "cmd": "D>J",
+        "state": "enemy-skill-c"
+      }
+    ],
+    "Veyra": [
+      {
+        "cmd": "D>A",
+        "state": "enemy-skill-a"
+      },
+      {
+        "cmd": "D^A",
+        "state": "enemy-skill-c"
+      },
+      {
+        "cmd": "D>J",
+        "state": "enemy-skill-b"
+      }
+    ],
+    "Nacre": [
+      {
+        "cmd": "D>A",
+        "state": "enemy-skill-a"
+      },
+      {
+        "cmd": "D^A",
+        "state": "enemy-skill-b"
+      },
+      {
+        "cmd": "D>J",
+        "state": "enemy-skill-c"
+      }
+    ],
+    "Sevrin": [
+      {
+        "cmd": "D>A",
+        "state": "enemy-skill-a"
+      },
+      {
+        "cmd": "D^A",
+        "state": "enemy-skill-b"
+      },
+      {
+        "cmd": "D>J",
+        "state": "enemy-skill-c"
+      }
+    ]
+  },
+  "gameplay": [
+    {
+      "name": "Morrow",
+      "selected": "enemy-warden",
+      "pickup": true,
+      "twoPlayer": true,
+      "commands": [
+        {
+          "cmd": "D>A",
+          "state": "dashatk",
+          "sprite": "enemy-skill-b",
+          "correctPose": true,
+          "recovered": true,
+          "frames": 4
+        },
+        {
+          "cmd": "D^A",
+          "state": "slam",
+          "sprite": "enemy-skill-a",
+          "correctPose": true,
+          "recovered": true,
+          "frames": 4
+        },
+        {
+          "cmd": "D>J",
+          "state": "dashatk",
+          "sprite": "enemy-skill-c",
+          "correctPose": true,
+          "recovered": true,
+          "frames": 4
+        }
+      ],
+      "passed": true
+    },
+    {
+      "name": "Veyra",
+      "selected": "enemy-glasswitch",
+      "pickup": true,
+      "twoPlayer": true,
+      "commands": [
+        {
+          "cmd": "D>A",
+          "state": "special",
+          "sprite": "enemy-skill-a",
+          "correctPose": true,
+          "recovered": true,
+          "frames": 3
+        },
+        {
+          "cmd": "D^A",
+          "state": "uppercut",
+          "sprite": "enemy-skill-c",
+          "correctPose": true,
+          "recovered": true,
+          "frames": 4
+        },
+        {
+          "cmd": "D>J",
+          "state": "whirl",
+          "sprite": "enemy-skill-b",
+          "correctPose": true,
+          "recovered": true,
+          "frames": 4
+        }
+      ],
+      "passed": true
+    },
+    {
+      "name": "Nacre",
+      "selected": "enemy-regent",
+      "pickup": true,
+      "twoPlayer": true,
+      "commands": [
+        {
+          "cmd": "D>A",
+          "state": "special",
+          "sprite": "enemy-skill-a",
+          "correctPose": true,
+          "recovered": true,
+          "frames": 4
+        },
+        {
+          "cmd": "D^A",
+          "state": "cast",
+          "sprite": "enemy-skill-b",
+          "correctPose": true,
+          "recovered": true,
+          "frames": 4
+        },
+        {
+          "cmd": "D>J",
+          "state": "dashatk",
+          "sprite": "enemy-skill-c",
+          "correctPose": true,
+          "recovered": true,
+          "frames": 4
+        }
+      ],
+      "passed": true
+    },
+    {
+      "name": "Sevrin",
+      "selected": "enemy-sevrin",
+      "pickup": true,
+      "twoPlayer": true,
+      "commands": [
+        {
+          "cmd": "D>A",
+          "state": "pressure",
+          "sprite": "enemy-skill-a",
+          "correctPose": true,
+          "recovered": true,
+          "frames": 8
+        },
+        {
+          "cmd": "D^A",
+          "state": "pressure",
+          "sprite": "enemy-skill-b",
+          "correctPose": true,
+          "recovered": true,
+          "frames": 8
+        },
+        {
+          "cmd": "D>J",
+          "state": "pressure",
+          "sprite": "enemy-skill-c",
+          "correctPose": true,
+          "recovered": true,
+          "frames": 8
+        }
+      ],
+      "passed": true
+    }
+  ]
+}

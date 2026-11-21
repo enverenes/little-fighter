@@ -1,0 +1,143 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Character animation QA</title><style>body{margin:24px;background:#17232c;color:#eaf0e4;font:15px system-ui}select,button{font:inherit;margin:6px;padding:8px}canvas{display:block;image-rendering:pixelated;max-width:100%}pre{white-space:pre-wrap}a{color:#9edcca}</style></head><body><h1>Character animation QA</h1><p>Frames on fixed character origins. Red marks highlight small detached regions for inspection, including intentional sparks. The floor is blue.</p><p id="summary">Loading character sprite packs…</p><label>Character <select id="character"></select></label><label>Animation <select id="animation"></select></label><button id="pause">Pause</button><button id="next">Next frame</button><canvas id="play" width="480" height="400"></canvas><canvas id="sheet" width="672" height="800"></canvas><details><summary>Frame registration</summary><pre id="status">Loading all character frames…</pre></details><details><summary>Pixel audit</summary><pre id="audit"></pre></details><a href="/">Play the game</a><script type="module">
+import { loadExternalSprites } from "/src/sprites.ts";
+import { INTERACTION_IDS } from '/src/interaction-sprites.ts';
+import { SKILL_ANIMATIONS } from '/src/skill-animation.ts';
+const registry = window.__sprites;
+loadExternalSprites();
+const character = document.querySelector("#character"), animation = document.querySelector("#animation"), status = document.querySelector("#status"), sheet = document.querySelector("#sheet"), play = document.querySelector("#play");
+let tick = 0, paused = false;
+document.querySelector("#pause").onclick = () => {
+  paused = !paused;
+  document.querySelector("#pause").textContent = paused ? "Resume" : "Pause";
+};
+document.querySelector("#next").onclick = () => {
+  paused = true;
+  document.querySelector("#pause").textContent = "Resume";
+  const sp=registry.get(character.value+"/"+animation.value);
+  if(sp)tick=(Math.floor(tick/(sp.clip.tpf||6))+1)*(sp.clip.tpf||6);
+};
+function components(img) {
+  const c = document.createElement("canvas");
+  c.width = img.width;
+  c.height = img.height;
+  const ctx = c.getContext("2d");
+  ctx.drawImage(img, 0, 0);
+  const d = ctx.getImageData(0, 0, c.width, c.height).data, seen = new Uint8Array(c.width * c.height), parts = [];
+  for (let start = 0; start < seen.length; start++) {
+    if (seen[start] || !d[start * 4 + 3]) continue;
+    const stack = [start], pixels = [];
+    seen[start] = 1;
+    while (stack.length) {
+      const p = stack.pop(), x = p % c.width, y = Math.floor(p / c.width);
+      pixels.push(p);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= c.width || ny >= c.height) continue;
+        const n = ny * c.width + nx;
+        if (seen[n] || !d[n * 4 + 3]) continue;
+        seen[n] = 1;
+        stack.push(n);
+      }
+    }
+    parts.push(pixels);
+  }
+  return parts.sort((a, b) => b.length - a.length);
+}
+function draw() {
+  const id = character.value, sp = registry.get(id + "/" + animation.value);
+  if (!sp) return;
+  const ctx = sheet.getContext("2d");
+  sheet.height = Math.ceil(sp.frames.length / 3) * 232;
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = "#253540";
+  ctx.fillRect(0, 0, sheet.width, sheet.height);
+  const details = [];
+  sp.frames.forEach((img, i) => {
+    const x = i % 3 * 224, y = Math.floor(i / 3) * 232, o = sp.origins[i], parts = components(img);
+    ctx.strokeStyle = "#528999";
+    ctx.beginPath();
+    ctx.moveTo(x, y + 185);
+    ctx.lineTo(x + 224, y + 185);
+    ctx.stroke();
+    ctx.drawImage(img, x + 100 - o.x * 2, y + 185 - o.y * 2, img.width * 2, img.height * 2);
+    ctx.fillStyle = "#ff6868";
+    for (const p of parts.slice(1).filter((p2) => p2.length <= 8)) for (const n of p) ctx.fillRect(x + 100 - o.x * 2 + n % img.width * 2, y + 185 - o.y * 2 + Math.floor(n / img.width) * 2, 2, 2);
+    ctx.fillStyle = "#eaf0e4";
+    ctx.fillText(`${i} \xB7 ${parts.slice(0, 8).map((p) => p.length).join("/")}`, x + 6, y + 215);
+    details.push({ frame: i, box: sp.boxes[i], origin: o, components: parts.map((p) => ({ size: p.length, x: Math.min(...p.map((n) => n % img.width)), y: Math.min(...p.map((n) => Math.floor(n / img.width))) })) });
+  });
+  status.textContent = JSON.stringify({ character: id, state: animation.value, clip: sp.clip, frames: details }, null, 2);
+  tick = 0;
+}
+function updateStates() {
+  animation.innerHTML = "";
+  for (const key of registry.keys()) if (key.startsWith(character.value + "/")) {
+    const option = document.createElement("option");
+    option.value = option.textContent = key.split("/")[1];
+    animation.append(option);
+  }
+  draw();
+}
+character.onchange = updateStates;
+animation.onchange = draw;
+let last = 0;
+function loop(now) {
+  if (now - last > 1e3 / 60) {
+    last = now;
+    if (!paused) tick++;
+    const sp = registry.get(character.value + "/" + animation.value);
+    if (sp) {
+      const index = Math.floor(tick / (sp.clip.tpf || 6)) % sp.frames.length, img = sp.frames[index], o = sp.origins[index], ctx = play.getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = "#253540";
+      ctx.fillRect(0, 0, 480, 400);
+      ctx.strokeStyle = "#528999";
+      ctx.beginPath();
+      ctx.moveTo(0, 340);
+      ctx.lineTo(480, 340);
+      ctx.stroke();
+      ctx.drawImage(img, 220 - o.x * 4, 340 - o.y * 4, img.width * 4, img.height * 4);
+      ctx.fillStyle = "#eaf0e4";
+      ctx.fillText(`${character.value} / ${animation.value} / frame ${index}`, 12, 24);
+    }
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+const required = [
+  ...['ronin','kaito','bastion','kade','sora'].map(id=>id+'/walk_sheet_a'),
+  ...Object.entries(SKILL_ANIMATIONS).map(([id,states])=>id+'/'+Object.keys(states).at(-1)),
+  ...INTERACTION_IDS.map(id=>id+'/interaction_drink'),
+  ...['raider','slinger','bruiser','pikeguard','cinder','warden','glasswitch','regent','sevrin'].map(id=>'enemy-'+id+'/idle'),
+  'isana/idle', 'kade/jump', 'sora/punch2'
+];
+const started=performance.now();
+function initialize() {
+  const missing=required.filter(key=>!registry.has(key));
+  if(missing.length){
+    status.textContent='Waiting for sprite packs: '+missing.join(', ');
+    if(performance.now()-started<60000)setTimeout(initialize,500);
+    else status.textContent='Sprite loading did not complete: '+missing.join(', ');
+    return;
+  }
+  const ids = [...new Set([...registry.keys()].map((k) => k.split("/")[0]))];
+  for (const id of ids) {
+    const option = document.createElement("option");
+    option.value = option.textContent = id;
+    character.append(option);
+  }
+  const audit = [], seen = /* @__PURE__ */ new Set(), invalid = [];
+  for (const [key, sp] of registry) sp.frames.forEach((img, i) => {
+    if (seen.has(img)) return;
+    seen.add(img);
+    const parts = components(img), box = sp.boxes[i], origin = sp.origins[i];
+    if (!parts.length || !box || !origin || ![box.x, box.y, box.w, box.h, origin.x, origin.y].every(Number.isFinite) || box.w <= 0 || box.h <= 0) invalid.push({ key, frame: i });
+    if (parts.length > 1) audit.push({ key, frame: i, components: parts.map((p) => ({ size: p.length, x: Math.min(...p.map((n) => n % img.width)), y: Math.min(...p.map((n) => Math.floor(n / img.width))) })) });
+  });
+  document.querySelector("#audit").textContent = JSON.stringify({ characters: ids.length, animations: registry.size, uniqueFrames: seen.size, invalid, detached: audit }, null, 2);
+  document.querySelector("#summary").textContent=ids.length+" characters · "+registry.size+" animation entries · "+seen.size+" unique frames · "+invalid.length+" invalid frames";
+  character.value = "kade";
+  updateStates();
+}
+initialize();
+</script></body></html>

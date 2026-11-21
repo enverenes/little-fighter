@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Story mode review · Little Fighter</title>
+<style>body{margin:0;background:#11242b}.story-review-controls{position:fixed;top:auto!important;height:auto!important;min-height:0;bottom:12px;left:12px;right:12px;z-index:200;display:flex;flex-wrap:wrap;gap:6px;padding:10px;background:#0b182dee;border:1px solid #a58d5d88;border-radius:8px;color:#e8d8af;font:10px system-ui}.story-review-controls span{align-self:center;margin-right:auto}.story-review-controls button{border:1px solid #ccb17c66;border-radius:4px;padding:7px 10px;background:#30474b;color:#ead9af;cursor:pointer}.story-card{max-height:calc(100dvh - 145px)!important}.story-overlay{padding-bottom:95px!important}</style>
+<style>.touch-device .story-review-controls{top:4px!important;bottom:auto!important;padding:5px;gap:4px}.touch-device .story-review-controls span{font-size:8px}.touch-device .story-review-controls button{min-height:24px!important;padding:4px 6px;font-size:8px}</style>
+</head><body><canvas id="game" width="800" height="450"></canvas>
+<nav class="story-review-controls" aria-label="Story preview fixtures"><span>STORY REVIEW · TEMPORARY SAVES</span><button data-scene="journey">Journey menu</button><button data-scene="intro">Intro</button><button data-scene="rescue">Captive rescue</button><button data-rescue-attack>Attack ropes</button><button data-step>Step combat 1s</button><button data-scene="party">Companions</button><button data-scene="route">Route</button><button data-scene="reward">Relic reward</button><button data-scene="camp">Camp</button><button data-scene="ending">Ending</button></nav>
+<script>
+// Each review page gets an isolated, in-memory save, preserving the real player's progress.
+const reviewStore=new Map();Object.defineProperty(window,'localStorage',{value:{getItem:key=>reviewStore.get(key)??null,setItem:(key,value)=>reviewStore.set(key,String(value)),removeItem:key=>reviewStore.delete(key)},configurable:true});
+</script>
+<script type="module">
+import {Game} from '/src/game.ts';
+import {GameUI} from '/src/ui.ts';
+import {CAMPAIGN,createStoryRun,chapterCard,routeCard,campCard,rewardCard,transitionCard} from '/src/campaign.ts';
+import {loadExternalSprites} from '/src/sprites.ts';
+import {applyRelic} from '/src/relics.ts';
+import {Fighter} from '/src/fighter.ts';
+import {CHARACTERS} from '/src/characters.ts';
+import {rescuedAlly,STORY_RESCUES} from '/src/story-allies.ts';
+import {isTouchDevice} from '/src/platform.ts';
+import {installTouchControls} from '/src/touch.ts';
+const game=new Game(document.getElementById('game')),ui=new GameUI(game),touch=installTouchControls(game);document.body.classList.toggle('touch-device',isTouchDevice);game.mobile=isTouchDevice;loadExternalSprites();
+const scene=name=>{
+ game.results=null;game.paused=false;game.storyReading=false;game.phase=name==='journey'?'adventure':'fight';game.mode='solo';game.matchKind='story';game.arena='harbor';
+ game.player=new Fighter('You',CHARACTERS[0],300,418,1);game.enemy=game.player;game.fighters=[game.player];
+ game.brains.clear();game.roles.clear();game.stats.clear();game.targets.clear();game.companions.clear();game.allyAnchors.clear();game.captives=[];game.projectiles=[];game.hazards=[];game.clones=[];game.weapons=[];game.koTimer=0;game.introTimer=0;game.clearControls();
+ game.teams.clear();game.teams.set(game.player,0);game.story=createStoryRun('journey',884);
+ game.stage={wave:1,queue:[],reserve:[],breather:1,banner:0,spawnCd:0,wraiths:5,cleared:1};
+ const s=game.story;
+ if(name==='intro')s.card=chapterCard(0);
+ if(name==='rescue'){s.card=null;game.stage.wave=0;game.stage.cleared=0;game.updateStage();game.player.x=game.captives[0].fighter.x-30;}
+ if(name==='party'){
+  s.chapter=4;s.card=null;s.allies=STORY_RESCUES.map(r=>rescuedAlly(r.id));s.allies[0].hp=64;game.restoreCompanions();game.stage.breather=0;game.stage.cleared=0;
+  game.spawnStageFoe({role:'wraith',enemy:'raider'});game.fighters.at(-1).x=game.player.x+210;game.fighters.at(-1).z=418;
+  game.spawnStageFoe({role:'wraith',enemy:'slinger'});game.fighters.at(-1).x=game.player.x+330;game.fighters.at(-1).z=450;
+ }
+ if(name==='route'){s.encounter=1;s.card=routeCard(s);}
+ if(name==='reward'){
+  s.chapter=1;s.encounter=1;s.routes[1]='challenge';s.relics=['ironheart','edge','bloodpearl'];s.relics.forEach(id=>applyRelic(game.player,id));game.player.hp=100;
+  s.score=2830;s.challenges=2;s.rerolls=3;s.report={grade:'A',score:1240,seconds:42,taken:18,challenge:true};s.card=rewardCard(s,game.player.hp/game.player.maxHp,20,'warden');
+ }
+ if(name==='camp'){s.encounter=3;game.player.hp=100;s.card=campCard(s);}
+ if(name==='ending'){s.chapter=4;s.encounter=3;s.routes=['refuge','refuge','challenge','refuge','challenge'];s.complete=true;s.card=transitionCard(s);}
+};
+document.querySelectorAll('[data-scene]').forEach(button=>button.addEventListener('click',()=>scene(button.dataset.scene)));
+document.querySelector('[data-rescue-attack]').addEventListener('click',()=>{window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyA'}));window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyA'}));for(let i=0;i<24;i++)game.update();});
+document.querySelector('[data-step]').addEventListener('click',()=>{for(let i=0;i<60;i++)game.update();});
+scene('route');const frame=()=>{ui.update(performance.now());game.draw(1,16);touch.update();requestAnimationFrame(frame);};requestAnimationFrame(frame);
+</script></body></html>

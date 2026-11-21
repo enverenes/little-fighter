@@ -1,0 +1,20 @@
+{
+  "ronin": {
+    "line": "Crimson Requiem.",
+    "current": null,
+    "previous": "/audio/performed/ronin_ultimate.mp3",
+    "status": "Disabled: synthetic delivery rejected. Ultimate plays sound effects only until a recorded performance is selected."
+  },
+  "kaito": {
+    "line": "Heaven Splitter!",
+    "current": null,
+    "previous": "/audio/performed/kaito_ultimate.mp3",
+    "status": "Disabled: synthetic delivery rejected. Ultimate plays sound effects only until a recorded performance is selected."
+  },
+  "kade": {
+    "line": "Falcon, ascend!",
+    "current": null,
+    "previous": "/audio/performed/kade_ultimate.mp3",
+    "status": "Disabled: synthetic delivery rejected. Ultimate plays sound effects only until a recorded performance is selected."
+  }
+}

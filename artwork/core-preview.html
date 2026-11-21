@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little Fighter · Temel animasyonlar</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10171f;color:#e4e7e7;font:15px system-ui}main{max-width:1280px;margin:auto;padding:28px}h1{font-size:27px;margin:8px 0}p{color:#9faeb8}header{display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin-bottom:24px}button,select{background:#263641;border:1px solid #45606e;border-radius:8px;color:white;padding:10px 16px;font:inherit}label{display:flex;gap:10px;align-items:center}canvas{display:block;width:100%;image-rendering:pixelated;border-radius:12px;border:1px solid #32434d}.status{color:#e0ad6e}a{color:#92cbbf}
+</style>
+<main><p>LITTLE FIGHTER / ANİMASYON ATÖLYESİ</p><h1>Yürüme karşılaştırması</h1><p>Solda önceki altı kare · Sağda yeni sekiz kare · Hareketli zemin</p>
+<header><button id="pause">Duraklat</button><label>Hız <select id="speed"><option value="1">Normal</option><option value="0.5">Yarı hız</option><option value="0.25">Çeyrek hız</option></select></label><label><input type="checkbox" id="mirror">Sola bak</label><button id="step">Bir kare ilerlet</button><a href="./skill-preview.html">Skill animasyonları ↗</a><a href="/">Oyunu aç ↗</a><span class="status" id="status">Görseller yükleniyor…</span></header>
+<canvas id="walk-preview" width="600" height="600" style="max-width:900px"></canvas>
+<details><summary style="padding:20px 0;cursor:pointer">Diğer temel animasyonları göster</summary><canvas id="preview" width="1200" height="690"></canvas></details>
+<p>Soldaki mevcut bekleme pozu ölçek karşılaştırması içindir. Savrulma → yerde yatış → kalkış, ayrı zamanlama ile son sütunda oynar. Özel hareketler ayrı skill önizlemesinde incelenebilir.</p></main>
+<script type="module" src="./core-preview.ts"></script>
+</html>

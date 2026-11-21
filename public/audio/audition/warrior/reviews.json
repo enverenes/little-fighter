@@ -1,0 +1,7 @@
+{
+  "reviewedOn": "2026-10-04",
+  "approved": ["crit1", "here1", "here3", "yesconfirm2"],
+  "rejected": ["heavyattack1", "heavyattack2", "heavyattack3", "heavyattack4", "attack1", "attack3", "angry1", "angry2", "excited1", "excited2", "crit2", "crit3"],
+  "feedback": "Critical hit 1 and selection voices are ok; all other presented candidates rejected.",
+  "gameplayAssignments": {}
+}

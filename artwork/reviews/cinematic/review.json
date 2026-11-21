@@ -1,0 +1,1170 @@
+{
+  "quick": false,
+  "screenshots": [
+    "artwork/reviews/cinematic/menu-desktop.png",
+    "artwork/reviews/cinematic/selection-desktop.png",
+    "artwork/reviews/cinematic/menu-tablet.png",
+    "artwork/reviews/cinematic/selection-tablet.png",
+    "artwork/reviews/cinematic/menu-phone.png",
+    "artwork/reviews/cinematic/menu-small-phone.png",
+    "artwork/reviews/cinematic/selection-small-phone.png",
+    "artwork/reviews/cinematic/practice-small-phone.png",
+    "artwork/reviews/cinematic/controls-small-phone-mirrored-large.png",
+    "artwork/reviews/cinematic/menu-portrait.png",
+    "artwork/reviews/cinematic/selection-phone.png",
+    "artwork/reviews/cinematic/practice-phone.png",
+    "artwork/reviews/cinematic/fighter-ronin.png",
+    "artwork/reviews/cinematic/fighter-kaito.png",
+    "artwork/reviews/cinematic/fighter-bastion.png",
+    "artwork/reviews/cinematic/fighter-kade.png",
+    "artwork/reviews/cinematic/fighter-sora.png",
+    "artwork/reviews/cinematic/fighter-isana.png",
+    "artwork/reviews/cinematic/fighter-enemy-warden.png",
+    "artwork/reviews/cinematic/fighter-enemy-glasswitch.png",
+    "artwork/reviews/cinematic/fighter-enemy-regent.png",
+    "artwork/reviews/cinematic/fighter-enemy-sevrin.png",
+    "artwork/reviews/cinematic/arena-harbor-left.png",
+    "artwork/reviews/cinematic/arena-harbor-center.png",
+    "artwork/reviews/cinematic/arena-harbor-right.png",
+    "artwork/reviews/cinematic/arena-saltworks-left.png",
+    "artwork/reviews/cinematic/arena-saltworks-center.png",
+    "artwork/reviews/cinematic/arena-saltworks-right.png",
+    "artwork/reviews/cinematic/arena-foundry-left.png",
+    "artwork/reviews/cinematic/arena-foundry-center.png",
+    "artwork/reviews/cinematic/arena-foundry-right.png",
+    "artwork/reviews/cinematic/arena-tidegate-left.png",
+    "artwork/reviews/cinematic/arena-tidegate-center.png",
+    "artwork/reviews/cinematic/arena-tidegate-right.png",
+    "artwork/reviews/cinematic/controls-low-energy.png",
+    "artwork/reviews/cinematic/controls-recovering.png",
+    "artwork/reviews/cinematic/controls-queueable.png",
+    "artwork/reviews/cinematic/controls-ultimate-ready.png",
+    "artwork/reviews/cinematic/controls-low-health.png",
+    "artwork/reviews/cinematic/controls-catching.png",
+    "artwork/reviews/cinematic/controls-caught.png",
+    "artwork/reviews/cinematic/controls-drink.png",
+    "artwork/reviews/cinematic/controls-mirrored-large.png",
+    "artwork/reviews/cinematic/pause-phone.png",
+    "artwork/reviews/cinematic/settings-phone.png",
+    "artwork/reviews/cinematic/results-phone.png",
+    "artwork/reviews/cinematic/adventure-phone.png",
+    "artwork/reviews/cinematic/setup-phone.png",
+    "artwork/reviews/cinematic/story-dialogue-phone.png",
+    "artwork/reviews/cinematic/story-phone.png",
+    "artwork/reviews/cinematic/story-reward-phone.png",
+    "artwork/reviews/cinematic/story-route-phone.png",
+    "artwork/reviews/cinematic/story-camp-phone.png",
+    "artwork/reviews/cinematic/coach-phone.png",
+    "artwork/reviews/cinematic/help-phone.png",
+    "artwork/reviews/cinematic/online-phone.png",
+    "artwork/reviews/cinematic/fallback-harbor.png",
+    "artwork/reviews/cinematic/fallback-saltworks.png",
+    "artwork/reviews/cinematic/fallback-foundry.png",
+    "artwork/reviews/cinematic/fallback-tidegate.png"
+  ],
+  "checks": [
+    {
+      "name": "desktop: [data-mode=\"0\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Story mode\nFive acts. Your road. Your legend.\nBegin your journey\n→",
+        "visible": true,
+        "width": 340,
+        "height": 80
+      }
+    },
+    {
+      "name": "desktop: [data-mode=\"1\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Online arena\n1v1 duels & 3v3 team battles.\nChoose your match\n→",
+        "visible": true,
+        "width": 340,
+        "height": 80
+      }
+    },
+    {
+      "name": "desktop: [data-mode=\"2\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Survival\n→",
+        "visible": true,
+        "width": 165,
+        "height": 60
+      }
+    },
+    {
+      "name": "desktop: [data-mode=\"3\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Training\n→",
+        "visible": true,
+        "width": 165,
+        "height": 60
+      }
+    },
+    {
+      "name": "tablet: [data-mode=\"0\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Story mode\nFive acts. Your road. Your legend.\nBegin your journey\n→",
+        "visible": true,
+        "width": 300,
+        "height": 80
+      }
+    },
+    {
+      "name": "tablet: [data-mode=\"1\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Online arena\n1v1 duels & 3v3 team battles.\nChoose your match\n→",
+        "visible": true,
+        "width": 300,
+        "height": 80
+      }
+    },
+    {
+      "name": "tablet: [data-mode=\"2\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Survival\n→",
+        "visible": true,
+        "width": 145,
+        "height": 60
+      }
+    },
+    {
+      "name": "tablet: [data-mode=\"3\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Training\n→",
+        "visible": true,
+        "width": 145,
+        "height": 60
+      }
+    },
+    {
+      "name": "phone: [data-mode=\"0\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Story mode\nBegin your journey\n→",
+        "visible": true,
+        "width": 337.15625,
+        "height": 49
+      }
+    },
+    {
+      "name": "phone: [data-mode=\"1\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Online arena\nChoose your match\n→",
+        "visible": true,
+        "width": 337.15625,
+        "height": 49
+      }
+    },
+    {
+      "name": "phone: [data-mode=\"2\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Survival\n→",
+        "visible": true,
+        "width": 164.578125,
+        "height": 48
+      }
+    },
+    {
+      "name": "phone: [data-mode=\"3\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Training\n→",
+        "visible": true,
+        "width": 164.578125,
+        "height": 48
+      }
+    },
+    {
+      "name": "small-phone: [data-mode=\"0\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Story mode\nBegin your journey\n→",
+        "visible": true,
+        "width": 261.046875,
+        "height": 49
+      }
+    },
+    {
+      "name": "small-phone: [data-mode=\"1\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Online arena\nChoose your match\n→",
+        "visible": true,
+        "width": 261.046875,
+        "height": 49
+      }
+    },
+    {
+      "name": "small-phone: [data-mode=\"2\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Survival",
+        "visible": true,
+        "width": 126.515625,
+        "height": 48
+      }
+    },
+    {
+      "name": "small-phone: [data-mode=\"3\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Training",
+        "visible": true,
+        "width": 126.53125,
+        "height": 48
+      }
+    },
+    {
+      "name": "small-phone: all touch targets >=48px",
+      "pass": true,
+      "details": [
+        {
+          "label": "Falcon Dive, 26 energy",
+          "rect": {
+            "left": 413,
+            "right": 477,
+            "top": 191,
+            "bottom": 263,
+            "width": 64,
+            "height": 72
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Hundred Fangs, 26 energy",
+          "rect": {
+            "left": 485,
+            "right": 549,
+            "top": 191,
+            "bottom": 263,
+            "width": 64,
+            "height": 72
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Falcon Spirit, 30 energy",
+          "rect": {
+            "left": 557,
+            "right": 621,
+            "top": 191,
+            "bottom": 263,
+            "width": 64,
+            "height": 72
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Guard: tap just before a hit",
+          "rect": {
+            "left": 401,
+            "right": 453,
+            "top": 307,
+            "bottom": 359,
+            "width": 52,
+            "height": 52
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Jump",
+          "rect": {
+            "left": 461,
+            "right": 513,
+            "top": 307,
+            "bottom": 359,
+            "width": 52,
+            "height": 52
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Attack; hold to combo",
+          "rect": {
+            "left": 517,
+            "right": 593,
+            "top": 283,
+            "bottom": 359,
+            "width": 76,
+            "height": 76
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Falcon Ascension ultimate, READY · 80 MP · R",
+          "rect": {
+            "left": 601,
+            "right": 653,
+            "top": 291,
+            "bottom": 343,
+            "width": 52,
+            "height": 52
+          },
+          "clip": "none"
+        }
+      ]
+    },
+    {
+      "name": "small-phone: controls inside viewport",
+      "pass": true
+    },
+    {
+      "name": "small-phone: no cutout polygons",
+      "pass": true
+    },
+    {
+      "name": "small-phone: control targets do not overlap",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "small-phone mirrored large: all touch targets >=48px",
+      "pass": true,
+      "details": [
+        {
+          "label": "Falcon Dive, 26 energy",
+          "rect": {
+            "left": 27.68000030517578,
+            "right": 100.63999938964844,
+            "top": 166.92001342773438,
+            "bottom": 249,
+            "width": 72.95999908447266,
+            "height": 82.07998657226562
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Hundred Fangs, 26 energy",
+          "rect": {
+            "left": 109.76000213623047,
+            "right": 182.72000122070312,
+            "top": 166.92001342773438,
+            "bottom": 249,
+            "width": 72.95999908447266,
+            "height": 82.07998657226562
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Falcon Spirit, 30 energy",
+          "rect": {
+            "left": 191.83999633789062,
+            "right": 264.79998779296875,
+            "top": 166.92001342773438,
+            "bottom": 249,
+            "width": 72.95999145507812,
+            "height": 82.07998657226562
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Guard: tap just before a hit",
+          "rect": {
+            "left": 14,
+            "right": 73.27999877929688,
+            "top": 299.1600036621094,
+            "bottom": 358.44000244140625,
+            "width": 59.279998779296875,
+            "height": 59.279998779296875
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Jump",
+          "rect": {
+            "left": 82.4000015258789,
+            "right": 141.67999267578125,
+            "top": 299.1600036621094,
+            "bottom": 358.44000244140625,
+            "width": 59.279991149902344,
+            "height": 59.279998779296875
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Attack; hold to combo",
+          "rect": {
+            "left": 146.24000549316406,
+            "right": 232.8800048828125,
+            "top": 271.79998779296875,
+            "bottom": 358.44000244140625,
+            "width": 86.63999938964844,
+            "height": 86.6400146484375
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Falcon Ascension ultimate, READY · 80 MP · R",
+          "rect": {
+            "left": 242,
+            "right": 301.2799987792969,
+            "top": 280.9200134277344,
+            "bottom": 340.20001220703125,
+            "width": 59.279998779296875,
+            "height": 59.279998779296875
+          },
+          "clip": "none"
+        }
+      ]
+    },
+    {
+      "name": "small-phone mirrored large: controls inside viewport",
+      "pass": true
+    },
+    {
+      "name": "small-phone mirrored large: no cutout polygons",
+      "pass": true
+    },
+    {
+      "name": "small-phone mirrored large: control targets do not overlap",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "portrait: [data-mode=\"0\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Story mode\nFive acts. Your road. Your legend.\nBegin your journey\n→",
+        "visible": true,
+        "width": 354,
+        "height": 79.546875
+      }
+    },
+    {
+      "name": "portrait: [data-mode=\"1\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Online arena\n1v1 duels & 3v3 team battles.\nChoose your match\n→",
+        "visible": true,
+        "width": 354,
+        "height": 79.546875
+      }
+    },
+    {
+      "name": "portrait: [data-mode=\"2\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Survival",
+        "visible": true,
+        "width": 172,
+        "height": 60
+      }
+    },
+    {
+      "name": "portrait: [data-mode=\"3\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Training",
+        "visible": true,
+        "width": 172,
+        "height": 60
+      }
+    },
+    {
+      "name": "phone practice: all touch targets >=48px",
+      "pass": true,
+      "details": [
+        {
+          "label": "Falcon Dive, 26 energy",
+          "rect": {
+            "left": 590,
+            "right": 654,
+            "top": 206,
+            "bottom": 278,
+            "width": 64,
+            "height": 72
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Hundred Fangs, 26 energy",
+          "rect": {
+            "left": 662,
+            "right": 726,
+            "top": 206,
+            "bottom": 278,
+            "width": 64,
+            "height": 72
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Falcon Spirit, 30 energy",
+          "rect": {
+            "left": 734,
+            "right": 798,
+            "top": 206,
+            "bottom": 278,
+            "width": 64,
+            "height": 72
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Guard: tap just before a hit",
+          "rect": {
+            "left": 578,
+            "right": 630,
+            "top": 322,
+            "bottom": 374,
+            "width": 52,
+            "height": 52
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Jump",
+          "rect": {
+            "left": 638,
+            "right": 690,
+            "top": 322,
+            "bottom": 374,
+            "width": 52,
+            "height": 52
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Attack; hold to combo",
+          "rect": {
+            "left": 694,
+            "right": 770,
+            "top": 298,
+            "bottom": 374,
+            "width": 76,
+            "height": 76
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Falcon Ascension ultimate, READY · 80 MP · R",
+          "rect": {
+            "left": 778,
+            "right": 830,
+            "top": 306,
+            "bottom": 358,
+            "width": 52,
+            "height": 52
+          },
+          "clip": "none"
+        }
+      ]
+    },
+    {
+      "name": "phone practice: controls inside viewport",
+      "pass": true
+    },
+    {
+      "name": "phone practice: no cutout polygons",
+      "pass": true
+    },
+    {
+      "name": "phone practice: control targets do not overlap",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "fighter 0: skill labels fit",
+      "pass": true,
+      "details": [
+        {
+          "name": "Iai Slash, 28 energy",
+          "fits": true
+        },
+        {
+          "name": "Parry Stance, 22 energy",
+          "fits": true
+        },
+        {
+          "name": "Shadow Step, 60 energy",
+          "fits": true
+        }
+      ]
+    },
+    {
+      "name": "fighter 1: skill labels fit",
+      "pass": true,
+      "details": [
+        {
+          "name": "Storm Darts, 18 energy",
+          "fits": true
+        },
+        {
+          "name": "Sky Slash, 24 energy",
+          "fits": true
+        },
+        {
+          "name": "Cyclone, 30 energy",
+          "fits": true
+        }
+      ]
+    },
+    {
+      "name": "fighter 2: skill labels fit",
+      "pass": true,
+      "details": [
+        {
+          "name": "Furnace Rush, 35 energy",
+          "fits": true
+        },
+        {
+          "name": "Earthbreaker, 26 energy",
+          "fits": true
+        },
+        {
+          "name": "Ironclad Reversal, 45 energy",
+          "fits": true
+        }
+      ]
+    },
+    {
+      "name": "fighter 3: skill labels fit",
+      "pass": true,
+      "details": [
+        {
+          "name": "Falcon Dive, 26 energy",
+          "fits": true
+        },
+        {
+          "name": "Hundred Fangs, 26 energy",
+          "fits": true
+        },
+        {
+          "name": "Falcon Spirit, 30 energy",
+          "fits": true
+        }
+      ]
+    },
+    {
+      "name": "fighter 4: skill labels fit",
+      "pass": true,
+      "details": [
+        {
+          "name": "Tide Mirror, 40 energy",
+          "fits": true
+        },
+        {
+          "name": "Frost Geyser, 26 energy",
+          "fits": true
+        },
+        {
+          "name": "Jade Pulse, 28 energy",
+          "fits": true
+        }
+      ]
+    },
+    {
+      "name": "fighter 5: skill labels fit",
+      "pass": true,
+      "details": [
+        {
+          "name": "Harpoon Line, 26 energy",
+          "fits": true
+        },
+        {
+          "name": "Whalefall, 30 energy",
+          "fits": true
+        },
+        {
+          "name": "Keelbreaker, 22 energy",
+          "fits": true
+        }
+      ]
+    },
+    {
+      "name": "fighter 6: skill labels fit",
+      "pass": true,
+      "details": [
+        {
+          "name": "Warden’s Lunge, 20 energy",
+          "fits": true
+        },
+        {
+          "name": "Dead Bell, 20 energy",
+          "fits": true
+        },
+        {
+          "name": "Breakwater Rush, 24 energy",
+          "fits": true
+        }
+      ]
+    },
+    {
+      "name": "fighter 7: skill labels fit",
+      "pass": true,
+      "details": [
+        {
+          "name": "Glass Choir, 18 energy",
+          "fits": true
+        },
+        {
+          "name": "Prism Reversal, 24 energy",
+          "fits": true
+        },
+        {
+          "name": "Stormwheel, 28 energy",
+          "fits": true
+        }
+      ]
+    },
+    {
+      "name": "fighter 8: skill labels fit",
+      "pass": true,
+      "details": [
+        {
+          "name": "Seeking Pearl, 18 energy",
+          "fits": true
+        },
+        {
+          "name": "Drowned Court, 30 energy",
+          "fits": true
+        },
+        {
+          "name": "Royal Procession, 26 energy",
+          "fits": true
+        }
+      ]
+    },
+    {
+      "name": "fighter 9: skill labels fit",
+      "pass": true,
+      "details": [
+        {
+          "name": "Fault Needle, 24 energy",
+          "fits": true
+        },
+        {
+          "name": "Vice Meridian, 30 energy",
+          "fits": true
+        },
+        {
+          "name": "Backpressure, 28 energy",
+          "fits": true
+        }
+      ]
+    },
+    {
+      "name": "low-energy: skill state",
+      "pass": true,
+      "details": [
+        "low-energy",
+        "low-energy",
+        "low-energy"
+      ]
+    },
+    {
+      "name": "recovering: skill state",
+      "pass": true,
+      "details": [
+        "recovering",
+        "recovering",
+        "recovering"
+      ]
+    },
+    {
+      "name": "queueable: skill state",
+      "pass": true,
+      "details": [
+        "queueable",
+        "queueable",
+        "queueable"
+      ]
+    },
+    {
+      "name": "ultimate-ready: skill state",
+      "pass": true,
+      "details": [
+        "ready",
+        "ready",
+        "ready"
+      ]
+    },
+    {
+      "name": "Ultimate is ready with full charge and energy",
+      "pass": true
+    },
+    {
+      "name": "catching contextual action",
+      "pass": true
+    },
+    {
+      "name": "caught contextual action",
+      "pass": true
+    },
+    {
+      "name": "Drink contextual action",
+      "pass": true
+    },
+    {
+      "name": "phone mirrored large: all touch targets >=48px",
+      "pass": true,
+      "details": [
+        {
+          "label": "Falcon Dive, 26 energy",
+          "rect": {
+            "left": 27.68000030517578,
+            "right": 100.63999938964844,
+            "top": 181.92001342773438,
+            "bottom": 264,
+            "width": 72.95999908447266,
+            "height": 82.07998657226562
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Hundred Fangs, 26 energy",
+          "rect": {
+            "left": 109.76000213623047,
+            "right": 182.72000122070312,
+            "top": 181.92001342773438,
+            "bottom": 264,
+            "width": 72.95999908447266,
+            "height": 82.07998657226562
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Falcon Spirit, 30 energy",
+          "rect": {
+            "left": 191.83999633789062,
+            "right": 264.79998779296875,
+            "top": 181.92001342773438,
+            "bottom": 264,
+            "width": 72.95999145507812,
+            "height": 82.07998657226562
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Guard: tap just before a hit",
+          "rect": {
+            "left": 14,
+            "right": 73.27999877929688,
+            "top": 314.1600036621094,
+            "bottom": 373.44000244140625,
+            "width": 59.279998779296875,
+            "height": 59.279998779296875
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Jump",
+          "rect": {
+            "left": 82.4000015258789,
+            "right": 141.67999267578125,
+            "top": 314.1600036621094,
+            "bottom": 373.44000244140625,
+            "width": 59.279991149902344,
+            "height": 59.279998779296875
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Attack; hold to combo",
+          "rect": {
+            "left": 146.24000549316406,
+            "right": 232.8800048828125,
+            "top": 286.79998779296875,
+            "bottom": 373.44000244140625,
+            "width": 86.63999938964844,
+            "height": 86.6400146484375
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Falcon Ascension ultimate, READY · 80 MP · R",
+          "rect": {
+            "left": 242,
+            "right": 301.2799987792969,
+            "top": 295.9200134277344,
+            "bottom": 355.20001220703125,
+            "width": 59.279998779296875,
+            "height": 59.279998779296875
+          },
+          "clip": "none"
+        }
+      ]
+    },
+    {
+      "name": "phone mirrored large: controls inside viewport",
+      "pass": true
+    },
+    {
+      "name": "phone mirrored large: no cutout polygons",
+      "pass": true
+    },
+    {
+      "name": "phone mirrored large: control targets do not overlap",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "phone story: all touch targets >=48px",
+      "pass": true,
+      "details": [
+        {
+          "label": "Falcon Dive, 26 energy",
+          "rect": {
+            "left": 590,
+            "right": 654,
+            "top": 206,
+            "bottom": 278,
+            "width": 64,
+            "height": 72
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Hundred Fangs, 26 energy",
+          "rect": {
+            "left": 662,
+            "right": 726,
+            "top": 206,
+            "bottom": 278,
+            "width": 64,
+            "height": 72
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Falcon Spirit, 30 energy",
+          "rect": {
+            "left": 734,
+            "right": 798,
+            "top": 206,
+            "bottom": 278,
+            "width": 64,
+            "height": 72
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Guard: tap just before a hit",
+          "rect": {
+            "left": 578,
+            "right": 630,
+            "top": 322,
+            "bottom": 374,
+            "width": 52,
+            "height": 52
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Jump",
+          "rect": {
+            "left": 638,
+            "right": 690,
+            "top": 322,
+            "bottom": 374,
+            "width": 52,
+            "height": 52
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Attack; hold to combo",
+          "rect": {
+            "left": 694,
+            "right": 770,
+            "top": 298,
+            "bottom": 374,
+            "width": 76,
+            "height": 76
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Falcon Ascension ultimate, 0% CHARGE · 80 MP",
+          "rect": {
+            "left": 778,
+            "right": 830,
+            "top": 306,
+            "bottom": 358,
+            "width": 52,
+            "height": 52
+          },
+          "clip": "none"
+        }
+      ]
+    },
+    {
+      "name": "phone story: controls inside viewport",
+      "pass": true
+    },
+    {
+      "name": "phone story: no cutout polygons",
+      "pass": true
+    },
+    {
+      "name": "phone story: objective below HUD",
+      "pass": true,
+      "details": {
+        "controls": [
+          {
+            "label": "Falcon Dive, 26 energy",
+            "rect": {
+              "left": 590,
+              "right": 654,
+              "top": 206,
+              "bottom": 278,
+              "width": 64,
+              "height": 72
+            },
+            "clip": "none"
+          },
+          {
+            "label": "Hundred Fangs, 26 energy",
+            "rect": {
+              "left": 662,
+              "right": 726,
+              "top": 206,
+              "bottom": 278,
+              "width": 64,
+              "height": 72
+            },
+            "clip": "none"
+          },
+          {
+            "label": "Falcon Spirit, 30 energy",
+            "rect": {
+              "left": 734,
+              "right": 798,
+              "top": 206,
+              "bottom": 278,
+              "width": 64,
+              "height": 72
+            },
+            "clip": "none"
+          },
+          {
+            "label": "Guard: tap just before a hit",
+            "rect": {
+              "left": 578,
+              "right": 630,
+              "top": 322,
+              "bottom": 374,
+              "width": 52,
+              "height": 52
+            },
+            "clip": "none"
+          },
+          {
+            "label": "Jump",
+            "rect": {
+              "left": 638,
+              "right": 690,
+              "top": 322,
+              "bottom": 374,
+              "width": 52,
+              "height": 52
+            },
+            "clip": "none"
+          },
+          {
+            "label": "Attack; hold to combo",
+            "rect": {
+              "left": 694,
+              "right": 770,
+              "top": 298,
+              "bottom": 374,
+              "width": 76,
+              "height": 76
+            },
+            "clip": "none"
+          },
+          {
+            "label": "Falcon Ascension ultimate, 0% CHARGE · 80 MP",
+            "rect": {
+              "left": 778,
+              "right": 830,
+              "top": 306,
+              "bottom": 358,
+              "width": 52,
+              "height": 52
+            },
+            "clip": "none"
+          }
+        ],
+        "hud": [
+          {
+            "left": 16,
+            "right": 356,
+            "top": 10,
+            "bottom": 62,
+            "width": 340,
+            "height": 52
+          },
+          {
+            "left": 386,
+            "right": 458,
+            "top": 10,
+            "bottom": 50,
+            "width": 72,
+            "height": 40
+          },
+          {
+            "left": 488,
+            "right": 828,
+            "top": 10,
+            "bottom": 62,
+            "width": 340,
+            "height": 52
+          }
+        ],
+        "objective": {
+          "left": 220,
+          "right": 624,
+          "top": 72,
+          "bottom": 116.78125,
+          "width": 404,
+          "height": 44.78125
+        },
+        "width": 844,
+        "height": 390
+      }
+    },
+    {
+      "name": "phone story: control targets do not overlap",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "harbor fallback remains playable",
+      "pass": true
+    },
+    {
+      "name": "saltworks fallback remains playable",
+      "pass": true
+    },
+    {
+      "name": "foundry fallback remains playable",
+      "pass": true
+    },
+    {
+      "name": "tidegate fallback remains playable",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "metrics": {
+    "draw": {
+      "medianMs": 0,
+      "p95Ms": 0.10000014305114746,
+      "canvas": [
+        974,
+        450
+      ]
+    }
+  },
+  "pass": true
+}

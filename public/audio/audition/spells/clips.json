@@ -1,0 +1,2176 @@
+{
+  "packs": [
+    {
+      "id": "ringmaster",
+      "title": "RPG Voice Audio Pack",
+      "author": "Owen Winkler (Ringmaster)",
+      "url": "https://ringmasterow.itch.io/rpg-voice-pack-1",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "note": "Two character voices: Gruff and KK. The original recordings already have slight reverb.",
+      "archiveName": "Voice Jam.zip",
+      "archiveSha256": "7179ea784fdc1f9fa6116e34bb78bb3ae094e7c06376255a37fb4fc140f2501c",
+      "totalRecordings": 427,
+      "auditionCount": 16
+    },
+    {
+      "id": "cici",
+      "title": "RPG Voice Starter Pack",
+      "author": "Cici Fyre",
+      "url": "https://cicifyre.itch.io/rpg-voice-starter-pack",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "note": "Three female styles: Type 1 (cute), Type 2 (medium), Type 3 (mature/tomboyish).",
+      "archiveName": "RPG Voice Starter Pack.zip",
+      "archiveSha256": "6ad46457e66c25e1318f2d45251afc549df22c3cab05b553dd6717ca2a1c7d04",
+      "totalRecordings": 90,
+      "auditionCount": 24
+    },
+    {
+      "id": "mage",
+      "title": "Mage Voice Pack",
+      "author": "John Carroll",
+      "url": "https://johncarroll.itch.io/mage-voice-pack",
+      "license": "CC0 (source asset metadata)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "note": "Same performer as the Warrior Voice Pack. Three takes of each spell call.",
+      "archiveName": "Mage Voice Pack.zip",
+      "archiveSha256": "b8cff663b8a7d41ffe4468e8cebd84007c8c8f25f8a432b32d480d05ff398f24",
+      "totalRecordings": 130,
+      "auditionCount": 24
+    },
+    {
+      "id": "renvgate",
+      "title": "Dramatic Magic",
+      "author": "RenVGate",
+      "url": "https://renvgate.itch.io/human-dramatic-magic-french",
+      "license": "Royalty-free personal / commercial use",
+      "licenseUrl": "https://renvgate.itch.io/human-dramatic-magic-french",
+      "note": "50 human-recorded female dark-magic phrases, in English with a French accent. Reverb is already in the originals.",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "downloadedOn": "2026-10-06",
+      "totalRecordings": 50,
+      "sourceName": "Dramatic dark magic_Reverb.zip",
+      "sourceSha256": "b0e580d6009667fd8ea1765b394cb99ae5a84e4a6c9d322710133e0129e66a6e",
+      "auditionCount": 50,
+      "reviewStatus": "approved",
+      "feedback": "Approved overall; individual character assignments pending."
+    },
+    {
+      "id": "frosthardr",
+      "title": "Arcane Incantations",
+      "author": "frosthardr",
+      "url": "https://freesound.org/people/frosthardr/sounds/553453/",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "note": "Mysterious incantation phrases. Separate takes are cut at quiet pauses; the complete recording is also available. Public HQ MP3 preview; original WAV requires login.",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "downloadedOn": "2026-10-07",
+      "sourceFormat": "Public Freesound HQ MP3 preview",
+      "previewUrl": "https://cdn.freesound.org/previews/553/553453_2196245-hq.mp3",
+      "totalRecordings": 1,
+      "sourceName": "553453-hq.mp3",
+      "sourceSha256": "e900d2f1865cf7424ff424279b86528dae5a8897722fa7348acd67c6158d45d0",
+      "auditionCount": 22,
+      "reviewStatus": "rejected",
+      "feedback": "Rejected."
+    },
+    {
+      "id": "darkfemme",
+      "title": "Dark Femme \u00b7 Aggressive",
+      "author": "topmademarti",
+      "url": "https://topmademarti.itch.io/dark-femme-aggressive",
+      "license": "Free personal / commercial use; no resale or redistribution as-is",
+      "licenseUrl": "https://topmademarti.itch.io/dark-femme-aggressive",
+      "note": "18 acted boss taunts and combat reactions. These are dialogue calls rather than spell incantations. Credit appreciated.",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "downloadedOn": "2026-10-06",
+      "totalRecordings": 18,
+      "sourceName": "dark_femme_aggressive_voice_pack.zip.zip",
+      "sourceSha256": "f9a9e616a7b06ae0fb3e0296f917697acb28cc02afe4c995b525b6ce336c8ea7",
+      "auditionCount": 18,
+      "reviewStatus": "rejected",
+      "feedback": "Rejected."
+    }
+  ],
+  "clips": [
+    {
+      "code": "RG01",
+      "pack": "ringmaster",
+      "title": "Summon your strength",
+      "voice": "Gruff",
+      "sourceFile": "Gruff/summon your strength.mp3",
+      "suggestedHeroes": [
+        "kade",
+        "kaito"
+      ],
+      "path": "/audio/audition/spells/rg01.mp3",
+      "seconds": 1.054,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "RG02",
+      "pack": "ringmaster",
+      "title": "The elements are mine to command",
+      "voice": "Gruff",
+      "sourceFile": "Gruff/the elements are mine to command.mp3",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/rg02.mp3",
+      "seconds": 2.108,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "RG03",
+      "pack": "ringmaster",
+      "title": "This calls for lightning",
+      "voice": "Gruff",
+      "sourceFile": "Gruff/this calls for lightning.mp3",
+      "suggestedHeroes": [
+        "kaito"
+      ],
+      "path": "/audio/audition/spells/rg03.mp3",
+      "seconds": 1.414,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "RG04",
+      "pack": "ringmaster",
+      "title": "This calls for flame",
+      "voice": "Gruff",
+      "sourceFile": "Gruff/this calls for flame.mp3",
+      "suggestedHeroes": [
+        "ronin"
+      ],
+      "path": "/audio/audition/spells/rg04.mp3",
+      "seconds": 1.471,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "RG05",
+      "pack": "ringmaster",
+      "title": "By my blade, you\u2019ll not see tomorrow",
+      "voice": "Gruff",
+      "sourceFile": "Gruff/by my blade youll not see tomorrow.mp3",
+      "suggestedHeroes": [
+        "ronin"
+      ],
+      "path": "/audio/audition/spells/rg05.mp3",
+      "seconds": 2.967,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "RG06",
+      "pack": "ringmaster",
+      "title": "From the shadows",
+      "voice": "Gruff",
+      "sourceFile": "Gruff/from the shadows.mp3",
+      "suggestedHeroes": [
+        "ronin"
+      ],
+      "path": "/audio/audition/spells/rg06.mp3",
+      "seconds": 1.235,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "RG07",
+      "pack": "ringmaster",
+      "title": "Darkness take you",
+      "voice": "Gruff",
+      "sourceFile": "Gruff/darkness take you.mp3",
+      "suggestedHeroes": [
+        "ronin"
+      ],
+      "path": "/audio/audition/spells/rg07.mp3",
+      "seconds": 1.074,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "RG08",
+      "pack": "ringmaster",
+      "title": "I smite you",
+      "voice": "Gruff",
+      "sourceFile": "Gruff/i smite you.mp3",
+      "suggestedHeroes": [
+        "kaito"
+      ],
+      "path": "/audio/audition/spells/rg08.mp3",
+      "seconds": 1.496,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "RK01",
+      "pack": "ringmaster",
+      "title": "Summon your strength",
+      "voice": "KK",
+      "sourceFile": "KK/kk summon your strength.mp3",
+      "suggestedHeroes": [
+        "kade",
+        "kaito"
+      ],
+      "path": "/audio/audition/spells/rk01.mp3",
+      "seconds": 0.918,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "RK02",
+      "pack": "ringmaster",
+      "title": "The elements are mine to command",
+      "voice": "KK",
+      "sourceFile": "KK/kk the elements are mine to command.mp3",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/rk02.mp3",
+      "seconds": 1.953,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "RK03",
+      "pack": "ringmaster",
+      "title": "This calls for lightning",
+      "voice": "KK",
+      "sourceFile": "KK/kk this calls for lightning.mp3",
+      "suggestedHeroes": [
+        "kaito"
+      ],
+      "path": "/audio/audition/spells/rk03.mp3",
+      "seconds": 1.359,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "RK04",
+      "pack": "ringmaster",
+      "title": "This calls for flame",
+      "voice": "KK",
+      "sourceFile": "KK/kk this calls for flame.mp3",
+      "suggestedHeroes": [
+        "ronin"
+      ],
+      "path": "/audio/audition/spells/rk04.mp3",
+      "seconds": 1.287,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "RK05",
+      "pack": "ringmaster",
+      "title": "By my blade, you\u2019ll not see tomorrow",
+      "voice": "KK",
+      "sourceFile": "KK/kk by my blade youll not see tomorrow.mp3",
+      "suggestedHeroes": [
+        "ronin"
+      ],
+      "path": "/audio/audition/spells/rk05.mp3",
+      "seconds": 2.644,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "RK06",
+      "pack": "ringmaster",
+      "title": "From the shadows",
+      "voice": "KK",
+      "sourceFile": "KK/kk from the shadows.mp3",
+      "suggestedHeroes": [
+        "ronin"
+      ],
+      "path": "/audio/audition/spells/rk06.mp3",
+      "seconds": 1.473,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "RK07",
+      "pack": "ringmaster",
+      "title": "Darkness take you",
+      "voice": "KK",
+      "sourceFile": "KK/kk darkness take you.mp3",
+      "suggestedHeroes": [
+        "ronin"
+      ],
+      "path": "/audio/audition/spells/rk07.mp3",
+      "seconds": 0.954,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "RK08",
+      "pack": "ringmaster",
+      "title": "I smite you",
+      "voice": "KK",
+      "sourceFile": "KK/kk i smite you.mp3",
+      "suggestedHeroes": [
+        "kaito"
+      ],
+      "path": "/audio/audition/spells/rk08.mp3",
+      "seconds": 1.468,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "C101",
+      "pack": "cici",
+      "title": "Water",
+      "voice": "Type 1",
+      "sourceFile": "RPG Voice Starter Pack/Type 1/water.wav",
+      "suggestedHeroes": [
+        "sora",
+        "isana"
+      ],
+      "path": "/audio/audition/spells/c101.mp3",
+      "seconds": 0.498,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "C102",
+      "pack": "cici",
+      "title": "Aqua",
+      "voice": "Type 1",
+      "sourceFile": "RPG Voice Starter Pack/Type 1/aqua.wav",
+      "suggestedHeroes": [
+        "sora",
+        "isana"
+      ],
+      "path": "/audio/audition/spells/c102.mp3",
+      "seconds": 0.55,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "C103",
+      "pack": "cici",
+      "title": "Wind",
+      "voice": "Type 1",
+      "sourceFile": "RPG Voice Starter Pack/Type 1/wind.wav",
+      "suggestedHeroes": [
+        "sora"
+      ],
+      "path": "/audio/audition/spells/c103.mp3",
+      "seconds": 0.43,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "C104",
+      "pack": "cici",
+      "title": "Cyclone",
+      "voice": "Type 1",
+      "sourceFile": "RPG Voice Starter Pack/Type 1/cyclone.wav",
+      "suggestedHeroes": [
+        "sora"
+      ],
+      "path": "/audio/audition/spells/c104.mp3",
+      "seconds": 0.895,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "C105",
+      "pack": "cici",
+      "title": "Tornado",
+      "voice": "Type 1",
+      "sourceFile": "RPG Voice Starter Pack/Type 1/tornado.wav",
+      "suggestedHeroes": [
+        "sora"
+      ],
+      "path": "/audio/audition/spells/c105.mp3",
+      "seconds": 1.337,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "C106",
+      "pack": "cici",
+      "title": "Blizzard",
+      "voice": "Type 1",
+      "sourceFile": "RPG Voice Starter Pack/Type 1/blizzard.wav",
+      "suggestedHeroes": [
+        "isana"
+      ],
+      "path": "/audio/audition/spells/c106.mp3",
+      "seconds": 0.682,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "C107",
+      "pack": "cici",
+      "title": "Fire",
+      "voice": "Type 1",
+      "sourceFile": "RPG Voice Starter Pack/Type 1/fire.wav",
+      "suggestedHeroes": [],
+      "path": "/audio/audition/spells/c107.mp3",
+      "seconds": 0.443,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "C108",
+      "pack": "cici",
+      "title": "Hellstorm",
+      "voice": "Type 1",
+      "sourceFile": "RPG Voice Starter Pack/Type 1/hellstorm.wav",
+      "suggestedHeroes": [],
+      "path": "/audio/audition/spells/c108.mp3",
+      "seconds": 0.93,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "C201",
+      "pack": "cici",
+      "title": "Water",
+      "voice": "Type 2",
+      "sourceFile": "RPG Voice Starter Pack/Type 2/water.wav",
+      "suggestedHeroes": [
+        "sora",
+        "isana"
+      ],
+      "path": "/audio/audition/spells/c201.mp3",
+      "seconds": 0.44,
+      "reviewStatus": "approved"
+    },
+    {
+      "code": "C202",
+      "pack": "cici",
+      "title": "Aqua",
+      "voice": "Type 2",
+      "sourceFile": "RPG Voice Starter Pack/Type 2/aqua.wav",
+      "suggestedHeroes": [
+        "sora",
+        "isana"
+      ],
+      "path": "/audio/audition/spells/c202.mp3",
+      "seconds": 0.54,
+      "reviewStatus": "approved"
+    },
+    {
+      "code": "C203",
+      "pack": "cici",
+      "title": "Wind",
+      "voice": "Type 2",
+      "sourceFile": "RPG Voice Starter Pack/Type 2/wind.wav",
+      "suggestedHeroes": [
+        "sora"
+      ],
+      "path": "/audio/audition/spells/c203.mp3",
+      "seconds": 0.396,
+      "reviewStatus": "approved"
+    },
+    {
+      "code": "C204",
+      "pack": "cici",
+      "title": "Cyclone",
+      "voice": "Type 2",
+      "sourceFile": "RPG Voice Starter Pack/Type 2/cyclone.wav",
+      "suggestedHeroes": [
+        "sora"
+      ],
+      "path": "/audio/audition/spells/c204.mp3",
+      "seconds": 0.714,
+      "reviewStatus": "approved"
+    },
+    {
+      "code": "C205",
+      "pack": "cici",
+      "title": "Tornado",
+      "voice": "Type 2",
+      "sourceFile": "RPG Voice Starter Pack/Type 2/tornado.wav",
+      "suggestedHeroes": [
+        "sora"
+      ],
+      "path": "/audio/audition/spells/c205.mp3",
+      "seconds": 0.734,
+      "reviewStatus": "approved"
+    },
+    {
+      "code": "C206",
+      "pack": "cici",
+      "title": "Blizzard",
+      "voice": "Type 2",
+      "sourceFile": "RPG Voice Starter Pack/Type 2/blizzard.wav",
+      "suggestedHeroes": [
+        "isana"
+      ],
+      "path": "/audio/audition/spells/c206.mp3",
+      "seconds": 0.514,
+      "reviewStatus": "approved"
+    },
+    {
+      "code": "C207",
+      "pack": "cici",
+      "title": "Fire",
+      "voice": "Type 2",
+      "sourceFile": "RPG Voice Starter Pack/Type 2/fire.wav",
+      "suggestedHeroes": [],
+      "path": "/audio/audition/spells/c207.mp3",
+      "seconds": 0.533,
+      "reviewStatus": "approved"
+    },
+    {
+      "code": "C208",
+      "pack": "cici",
+      "title": "Hellstorm",
+      "voice": "Type 2",
+      "sourceFile": "RPG Voice Starter Pack/Type 2/hellstorm.wav",
+      "suggestedHeroes": [],
+      "path": "/audio/audition/spells/c208.mp3",
+      "seconds": 0.847,
+      "reviewStatus": "approved"
+    },
+    {
+      "code": "C301",
+      "pack": "cici",
+      "title": "Water",
+      "voice": "Type 3",
+      "sourceFile": "RPG Voice Starter Pack/Type 3/water.wav",
+      "suggestedHeroes": [
+        "sora",
+        "isana"
+      ],
+      "path": "/audio/audition/spells/c301.mp3",
+      "seconds": 0.515,
+      "reviewStatus": "approved"
+    },
+    {
+      "code": "C302",
+      "pack": "cici",
+      "title": "Aqua",
+      "voice": "Type 3",
+      "sourceFile": "RPG Voice Starter Pack/Type 3/aqua.wav",
+      "suggestedHeroes": [
+        "sora",
+        "isana"
+      ],
+      "path": "/audio/audition/spells/c302.mp3",
+      "seconds": 0.536,
+      "reviewStatus": "approved"
+    },
+    {
+      "code": "C303",
+      "pack": "cici",
+      "title": "Wind",
+      "voice": "Type 3",
+      "sourceFile": "RPG Voice Starter Pack/Type 3/wind.wav",
+      "suggestedHeroes": [
+        "sora"
+      ],
+      "path": "/audio/audition/spells/c303.mp3",
+      "seconds": 0.47,
+      "reviewStatus": "approved"
+    },
+    {
+      "code": "C304",
+      "pack": "cici",
+      "title": "Cyclone",
+      "voice": "Type 3",
+      "sourceFile": "RPG Voice Starter Pack/Type 3/cyclone.wav",
+      "suggestedHeroes": [
+        "sora"
+      ],
+      "path": "/audio/audition/spells/c304.mp3",
+      "seconds": 0.901,
+      "reviewStatus": "approved"
+    },
+    {
+      "code": "C305",
+      "pack": "cici",
+      "title": "Tornado",
+      "voice": "Type 3",
+      "sourceFile": "RPG Voice Starter Pack/Type 3/tornado.wav",
+      "suggestedHeroes": [
+        "sora"
+      ],
+      "path": "/audio/audition/spells/c305.mp3",
+      "seconds": 0.828,
+      "reviewStatus": "approved"
+    },
+    {
+      "code": "C306",
+      "pack": "cici",
+      "title": "Blizzard",
+      "voice": "Type 3",
+      "sourceFile": "RPG Voice Starter Pack/Type 3/blizzard.wav",
+      "suggestedHeroes": [
+        "isana"
+      ],
+      "path": "/audio/audition/spells/c306.mp3",
+      "seconds": 0.555,
+      "reviewStatus": "approved"
+    },
+    {
+      "code": "C307",
+      "pack": "cici",
+      "title": "Fire",
+      "voice": "Type 3",
+      "sourceFile": "RPG Voice Starter Pack/Type 3/fire.wav",
+      "suggestedHeroes": [],
+      "path": "/audio/audition/spells/c307.mp3",
+      "seconds": 0.559,
+      "reviewStatus": "approved"
+    },
+    {
+      "code": "C308",
+      "pack": "cici",
+      "title": "Hellstorm",
+      "voice": "Type 3",
+      "sourceFile": "RPG Voice Starter Pack/Type 3/hellstorm.wav",
+      "suggestedHeroes": [],
+      "path": "/audio/audition/spells/c308.mp3",
+      "seconds": 0.964,
+      "reviewStatus": "approved"
+    },
+    {
+      "code": "M011",
+      "pack": "mage",
+      "title": "Thunder",
+      "voice": "Take 1",
+      "sourceFile": "Mage Pack/thunder1.wav",
+      "suggestedHeroes": [
+        "kaito"
+      ],
+      "path": "/audio/audition/spells/m011.mp3",
+      "seconds": 0.871,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "M012",
+      "pack": "mage",
+      "title": "Thunder",
+      "voice": "Take 2",
+      "sourceFile": "Mage Pack/thunder2.wav",
+      "suggestedHeroes": [
+        "kaito"
+      ],
+      "path": "/audio/audition/spells/m012.mp3",
+      "seconds": 0.743,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "M013",
+      "pack": "mage",
+      "title": "Thunder",
+      "voice": "Take 3",
+      "sourceFile": "Mage Pack/thunder3.wav",
+      "suggestedHeroes": [
+        "kaito"
+      ],
+      "path": "/audio/audition/spells/m013.mp3",
+      "seconds": 1.806,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "M021",
+      "pack": "mage",
+      "title": "I summon",
+      "voice": "Take 1",
+      "sourceFile": "Mage Pack/isummon1.wav",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/m021.mp3",
+      "seconds": 0.83,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "M022",
+      "pack": "mage",
+      "title": "I summon",
+      "voice": "Take 2",
+      "sourceFile": "Mage Pack/isummon2.wav",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/m022.mp3",
+      "seconds": 0.842,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "M023",
+      "pack": "mage",
+      "title": "I summon",
+      "voice": "Take 3",
+      "sourceFile": "Mage Pack/isummon3.wav",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/m023.mp3",
+      "seconds": 1.452,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "M031",
+      "pack": "mage",
+      "title": "Summoning",
+      "voice": "Take 1",
+      "sourceFile": "Mage Pack/summoning1.wav",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/m031.mp3",
+      "seconds": 0.857,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "M032",
+      "pack": "mage",
+      "title": "Summoning",
+      "voice": "Take 2",
+      "sourceFile": "Mage Pack/summoning2.wav",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/m032.mp3",
+      "seconds": 0.861,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "M033",
+      "pack": "mage",
+      "title": "Summoning",
+      "voice": "Take 3",
+      "sourceFile": "Mage Pack/summoning3.wav",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/m033.mp3",
+      "seconds": 1.444,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "M041",
+      "pack": "mage",
+      "title": "Casting",
+      "voice": "Take 1",
+      "sourceFile": "Mage Pack/casting1.wav",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/m041.mp3",
+      "seconds": 0.88,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "M042",
+      "pack": "mage",
+      "title": "Casting",
+      "voice": "Take 2",
+      "sourceFile": "Mage Pack/casting2.wav",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/m042.mp3",
+      "seconds": 0.814,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "M043",
+      "pack": "mage",
+      "title": "Casting",
+      "voice": "Take 3",
+      "sourceFile": "Mage Pack/casting3.wav",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/m043.mp3",
+      "seconds": 1.66,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "M051",
+      "pack": "mage",
+      "title": "Fire",
+      "voice": "Take 1",
+      "sourceFile": "Mage Pack/fire1.wav",
+      "suggestedHeroes": [
+        "ronin"
+      ],
+      "path": "/audio/audition/spells/m051.mp3",
+      "seconds": 0.663,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "M052",
+      "pack": "mage",
+      "title": "Fire",
+      "voice": "Take 2",
+      "sourceFile": "Mage Pack/fire2.wav",
+      "suggestedHeroes": [
+        "ronin"
+      ],
+      "path": "/audio/audition/spells/m052.mp3",
+      "seconds": 0.671,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "M053",
+      "pack": "mage",
+      "title": "Fire",
+      "voice": "Take 3",
+      "sourceFile": "Mage Pack/fire3.wav",
+      "suggestedHeroes": [
+        "ronin"
+      ],
+      "path": "/audio/audition/spells/m053.mp3",
+      "seconds": 2.127,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "M061",
+      "pack": "mage",
+      "title": "Blizzard",
+      "voice": "Take 1",
+      "sourceFile": "Mage Pack/blizzard1.wav",
+      "suggestedHeroes": [],
+      "path": "/audio/audition/spells/m061.mp3",
+      "seconds": 0.763,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "M062",
+      "pack": "mage",
+      "title": "Blizzard",
+      "voice": "Take 2",
+      "sourceFile": "Mage Pack/blizzard2.wav",
+      "suggestedHeroes": [],
+      "path": "/audio/audition/spells/m062.mp3",
+      "seconds": 0.729,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "M063",
+      "pack": "mage",
+      "title": "Blizzard",
+      "voice": "Take 3",
+      "sourceFile": "Mage Pack/blizzard3.wav",
+      "suggestedHeroes": [],
+      "path": "/audio/audition/spells/m063.mp3",
+      "seconds": 2.135,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "M071",
+      "pack": "mage",
+      "title": "Haste",
+      "voice": "Take 1",
+      "sourceFile": "Mage Pack/haste1.wav",
+      "suggestedHeroes": [
+        "kaito"
+      ],
+      "path": "/audio/audition/spells/m071.mp3",
+      "seconds": 0.56,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "M072",
+      "pack": "mage",
+      "title": "Haste",
+      "voice": "Take 2",
+      "sourceFile": "Mage Pack/haste2.wav",
+      "suggestedHeroes": [
+        "kaito"
+      ],
+      "path": "/audio/audition/spells/m072.mp3",
+      "seconds": 0.821,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "M073",
+      "pack": "mage",
+      "title": "Haste",
+      "voice": "Take 3",
+      "sourceFile": "Mage Pack/haste3.wav",
+      "suggestedHeroes": [
+        "kaito"
+      ],
+      "path": "/audio/audition/spells/m073.mp3",
+      "seconds": 0.85,
+      "reviewStatus": "approved"
+    },
+    {
+      "code": "M081",
+      "pack": "mage",
+      "title": "Protect",
+      "voice": "Take 1",
+      "sourceFile": "Mage Pack/protect1.wav",
+      "suggestedHeroes": [],
+      "path": "/audio/audition/spells/m081.mp3",
+      "seconds": 0.694,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "M082",
+      "pack": "mage",
+      "title": "Protect",
+      "voice": "Take 2",
+      "sourceFile": "Mage Pack/protect2.wav",
+      "suggestedHeroes": [],
+      "path": "/audio/audition/spells/m082.mp3",
+      "seconds": 0.637,
+      "reviewStatus": "rejected"
+    },
+    {
+      "code": "M083",
+      "pack": "mage",
+      "title": "Protect",
+      "voice": "Take 3",
+      "sourceFile": "Mage Pack/protect3.wav",
+      "suggestedHeroes": [],
+      "path": "/audio/audition/spells/m083.mp3",
+      "seconds": 1.062,
+      "reviewStatus": "approved"
+    },
+    {
+      "code": "RV01",
+      "pack": "renvgate",
+      "title": "I call what sleeps beneath",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/1. I call what sleeps beneath.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv01.mp3",
+      "seconds": 2.056
+    },
+    {
+      "code": "RV02",
+      "pack": "renvgate",
+      "title": "Your fear feeds the spell",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/2. Your fear feeds the spell.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv02.mp3",
+      "seconds": 2.387
+    },
+    {
+      "code": "RV03",
+      "pack": "renvgate",
+      "title": "This curse is already written",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/3. This curse is already written.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv03.mp3",
+      "seconds": 2.133
+    },
+    {
+      "code": "RV04",
+      "pack": "renvgate",
+      "title": "I draw power from what you hide",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/4. I draw power from what you hide.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv04.mp3",
+      "seconds": 2.793
+    },
+    {
+      "code": "RV05",
+      "pack": "renvgate",
+      "title": "The void is listening",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/5. The void is listening.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv05.mp3",
+      "seconds": 1.927
+    },
+    {
+      "code": "RV06",
+      "pack": "renvgate",
+      "title": "The spell is sealed",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/6. The spell is sealed.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv06.mp3",
+      "seconds": 2.162
+    },
+    {
+      "code": "RV07",
+      "pack": "renvgate",
+      "title": "I weave shadow into flesh",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/7. I weave shadow into flesh.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv07.mp3",
+      "seconds": 1.993
+    },
+    {
+      "code": "RV08",
+      "pack": "renvgate",
+      "title": "I consume the remains",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/8. I consume the remains.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv08.mp3",
+      "seconds": 1.971
+    },
+    {
+      "code": "RV09",
+      "pack": "renvgate",
+      "title": "The curse awakens",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/9. The curse awakens.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv09.mp3",
+      "seconds": 1.949
+    },
+    {
+      "code": "RV10",
+      "pack": "renvgate",
+      "title": "I command the abyss",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/10. I command the abyss.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv10.mp3",
+      "seconds": 1.983
+    },
+    {
+      "code": "RV11",
+      "pack": "renvgate",
+      "title": "The spell takes hold",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/11. The spell takes hold.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv11.mp3",
+      "seconds": 1.833
+    },
+    {
+      "code": "RV12",
+      "pack": "renvgate",
+      "title": "I harvest what remains",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/12. I harvest what remains.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv12.mp3",
+      "seconds": 2.179
+    },
+    {
+      "code": "RV13",
+      "pack": "renvgate",
+      "title": "The darkness claims its due",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/13. The darkness claims its due.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv13.mp3",
+      "seconds": 2.119
+    },
+    {
+      "code": "RV14",
+      "pack": "renvgate",
+      "title": "I bind you to the void",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/14. I bind you to the void.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv14.mp3",
+      "seconds": 2.115
+    },
+    {
+      "code": "RV15",
+      "pack": "renvgate",
+      "title": "The ritual is complete",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/15. The ritual is complete.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv15.mp3",
+      "seconds": 2.118
+    },
+    {
+      "code": "RV16",
+      "pack": "renvgate",
+      "title": "The spell is done",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/16. The spell is done.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv16.mp3",
+      "seconds": 2.011
+    },
+    {
+      "code": "RV17",
+      "pack": "renvgate",
+      "title": "Ignite the shadows",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/17. Ignite the shadows.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv17.mp3",
+      "seconds": 1.6
+    },
+    {
+      "code": "RV18",
+      "pack": "renvgate",
+      "title": "Bind their soul to the void",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/18. Bind their soul to the void.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv18.mp3",
+      "seconds": 2.167
+    },
+    {
+      "code": "RV19",
+      "pack": "renvgate",
+      "title": "Unleash the darkness within",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/19. Unleash the darkness within.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv19.mp3",
+      "seconds": 1.915
+    },
+    {
+      "code": "RV20",
+      "pack": "renvgate",
+      "title": "Whisper to the unseen",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/20. Whisper to the unseen.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv20.mp3",
+      "seconds": 1.915
+    },
+    {
+      "code": "RV21",
+      "pack": "renvgate",
+      "title": "Call the night's fury",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/21. Call the night's fury.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv21.mp3",
+      "seconds": 2.016
+    },
+    {
+      "code": "RV22",
+      "pack": "renvgate",
+      "title": "Envelop them in despair",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/22. Envelop them in despair.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv22.mp3",
+      "seconds": 2.293
+    },
+    {
+      "code": "RV23",
+      "pack": "renvgate",
+      "title": "Consume their essence",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/23. Consume their essence.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv23.mp3",
+      "seconds": 1.697
+    },
+    {
+      "code": "RV24",
+      "pack": "renvgate",
+      "title": "Draw the mist of oblivion",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/24. Draw the mist of oblivion.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv24.mp3",
+      "seconds": 2.15
+    },
+    {
+      "code": "RV25",
+      "pack": "renvgate",
+      "title": "Twist the threads of fate",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/25. Twist the threads of fate.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv25.mp3",
+      "seconds": 2.157
+    },
+    {
+      "code": "RV26",
+      "pack": "renvgate",
+      "title": "Summon the cold embrace",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/26. Summon the cold embrace.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv26.mp3",
+      "seconds": 2.041
+    },
+    {
+      "code": "RV27",
+      "pack": "renvgate",
+      "title": "Raise the forgotten spirits",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/27. Raise the forgotten spirits.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv27.mp3",
+      "seconds": 2.369
+    },
+    {
+      "code": "RV28",
+      "pack": "renvgate",
+      "title": "Pierce the veil",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/28. Pierce the veil.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv28.mp3",
+      "seconds": 1.267
+    },
+    {
+      "code": "RV29",
+      "pack": "renvgate",
+      "title": "Release the blackened flame",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/29. Release the blackened flame.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv29.mp3",
+      "seconds": 2.293
+    },
+    {
+      "code": "RV30",
+      "pack": "renvgate",
+      "title": "Entangle them in shadows",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/30. Entangle them in shadows.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv30.mp3",
+      "seconds": 1.872
+    },
+    {
+      "code": "RV31",
+      "pack": "renvgate",
+      "title": "Wither the life around you",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/31. Wither the life around you.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv31.mp3",
+      "seconds": 1.709
+    },
+    {
+      "code": "RV32",
+      "pack": "renvgate",
+      "title": "Bend the air to my will",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/32. Bend the air to my will.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv32.mp3",
+      "seconds": 1.982
+    },
+    {
+      "code": "RV33",
+      "pack": "renvgate",
+      "title": "Cloak me in darkness",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/33. Cloak me in darkness.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv33.mp3",
+      "seconds": 1.383
+    },
+    {
+      "code": "RV34",
+      "pack": "renvgate",
+      "title": "Corrupt the heart of stone",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/34. Corrupt the heart of stone.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv34.mp3",
+      "seconds": 2.099
+    },
+    {
+      "code": "RV35",
+      "pack": "renvgate",
+      "title": "Awaken the abyss",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/35. Awaken the abyss.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv35.mp3",
+      "seconds": 1.512
+    },
+    {
+      "code": "RV36",
+      "pack": "renvgate",
+      "title": "Split the earth beneath",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/36. Split the earth beneath.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv36.mp3",
+      "seconds": 2.186
+    },
+    {
+      "code": "RV37",
+      "pack": "renvgate",
+      "title": "Draw forth the unseen",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/37. Draw forth the unseen.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv37.mp3",
+      "seconds": 2.179
+    },
+    {
+      "code": "RV38",
+      "pack": "renvgate",
+      "title": "Summon the cursed winds",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/38. Summon the cursed winds.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv38.mp3",
+      "seconds": 1.667
+    },
+    {
+      "code": "RV39",
+      "pack": "renvgate",
+      "title": "Shackle their soul",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/39. Shackle their soul.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv39.mp3",
+      "seconds": 1.386
+    },
+    {
+      "code": "RV40",
+      "pack": "renvgate",
+      "title": "I command the shadows to rise",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/40. I command the shadows to rise.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv40.mp3",
+      "seconds": 2.179
+    },
+    {
+      "code": "RV41",
+      "pack": "renvgate",
+      "title": "The spell sleeps, but not for long",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/41. The spell sleeps, but not for long.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv41.mp3",
+      "seconds": 2.861
+    },
+    {
+      "code": "RV42",
+      "pack": "renvgate",
+      "title": "The spell waits for my command",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/42. The spell waits for my command.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv42.mp3",
+      "seconds": 2.346
+    },
+    {
+      "code": "RV43",
+      "pack": "renvgate",
+      "title": "The spell waits, obedient",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/43. The spell waits, obedient.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv43.mp3",
+      "seconds": 2.175
+    },
+    {
+      "code": "RV44",
+      "pack": "renvgate",
+      "title": "Dark energy gathers at my call",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/44. Dark energy gathers at my call.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv44.mp3",
+      "seconds": 2.5
+    },
+    {
+      "code": "RV45",
+      "pack": "renvgate",
+      "title": "I trace the sigil of ruin",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/45. I trace the sigil of ruin.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv45.mp3",
+      "seconds": 2.44
+    },
+    {
+      "code": "RV46",
+      "pack": "renvgate",
+      "title": "Power answers my gesture",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/46. Power answers my gesture.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv46.mp3",
+      "seconds": 2.151
+    },
+    {
+      "code": "RV47",
+      "pack": "renvgate",
+      "title": "The ritual deepens",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/47. The ritual deepens.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv47.mp3",
+      "seconds": 1.745
+    },
+    {
+      "code": "RV48",
+      "pack": "renvgate",
+      "title": "I seal this fate in shadow",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/48. I seal this fate in shadow.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv48.mp3",
+      "seconds": 3.554
+    },
+    {
+      "code": "RV49",
+      "pack": "renvgate",
+      "title": "The magic obeys",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/49. The magic obeys.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv49.mp3",
+      "seconds": 1.813
+    },
+    {
+      "code": "RV50",
+      "pack": "renvgate",
+      "title": "The casting is complete",
+      "voice": "French accent",
+      "reviewStatus": "approved",
+      "sourceFile": "Dramatic dark magic_Reverb/50. The casting is complete.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/rv50.mp3",
+      "seconds": 1.926
+    },
+    {
+      "code": "FA01",
+      "pack": "frosthardr",
+      "title": "Arcane phrase \u00b7 take 01",
+      "voice": "Arcane voice",
+      "reviewStatus": "rejected",
+      "sourceFile": "553453-hq.mp3",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/fa01.mp3",
+      "seconds": 2.265,
+      "sourceRangeSeconds": [
+        0,
+        3.373
+      ]
+    },
+    {
+      "code": "FA02",
+      "pack": "frosthardr",
+      "title": "Arcane phrase \u00b7 take 02",
+      "voice": "Arcane voice",
+      "reviewStatus": "rejected",
+      "sourceFile": "553453-hq.mp3",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/fa02.mp3",
+      "seconds": 2.907,
+      "sourceRangeSeconds": [
+        3.373,
+        8.444
+      ]
+    },
+    {
+      "code": "FA03",
+      "pack": "frosthardr",
+      "title": "Arcane phrase \u00b7 take 03",
+      "voice": "Arcane voice",
+      "reviewStatus": "rejected",
+      "sourceFile": "553453-hq.mp3",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/fa03.mp3",
+      "seconds": 2.629,
+      "sourceRangeSeconds": [
+        8.444,
+        13.19
+      ]
+    },
+    {
+      "code": "FA04",
+      "pack": "frosthardr",
+      "title": "Arcane phrase \u00b7 take 04",
+      "voice": "Arcane voice",
+      "reviewStatus": "rejected",
+      "sourceFile": "553453-hq.mp3",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/fa04.mp3",
+      "seconds": 2.38,
+      "sourceRangeSeconds": [
+        13.19,
+        17.747
+      ]
+    },
+    {
+      "code": "FA05",
+      "pack": "frosthardr",
+      "title": "Arcane phrase \u00b7 take 05",
+      "voice": "Arcane voice",
+      "reviewStatus": "rejected",
+      "sourceFile": "553453-hq.mp3",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/fa05.mp3",
+      "seconds": 2.326,
+      "sourceRangeSeconds": [
+        17.747,
+        22.124
+      ]
+    },
+    {
+      "code": "FA06",
+      "pack": "frosthardr",
+      "title": "Arcane phrase \u00b7 take 06",
+      "voice": "Arcane voice",
+      "reviewStatus": "rejected",
+      "sourceFile": "553453-hq.mp3",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/fa06.mp3",
+      "seconds": 2.344,
+      "sourceRangeSeconds": [
+        22.124,
+        26.775
+      ]
+    },
+    {
+      "code": "FA07",
+      "pack": "frosthardr",
+      "title": "Arcane phrase \u00b7 take 07",
+      "voice": "Arcane voice",
+      "reviewStatus": "rejected",
+      "sourceFile": "553453-hq.mp3",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/fa07.mp3",
+      "seconds": 2.0,
+      "sourceRangeSeconds": [
+        26.775,
+        30.984
+      ]
+    },
+    {
+      "code": "FA08",
+      "pack": "frosthardr",
+      "title": "Arcane phrase \u00b7 take 08",
+      "voice": "Arcane voice",
+      "reviewStatus": "rejected",
+      "sourceFile": "553453-hq.mp3",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/fa08.mp3",
+      "seconds": 1.776,
+      "sourceRangeSeconds": [
+        30.984,
+        34.877
+      ]
+    },
+    {
+      "code": "FA09",
+      "pack": "frosthardr",
+      "title": "Arcane phrase \u00b7 take 09",
+      "voice": "Arcane voice",
+      "reviewStatus": "rejected",
+      "sourceFile": "553453-hq.mp3",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/fa09.mp3",
+      "seconds": 2.371,
+      "sourceRangeSeconds": [
+        34.877,
+        39.478
+      ]
+    },
+    {
+      "code": "FA10",
+      "pack": "frosthardr",
+      "title": "Arcane phrase \u00b7 take 10",
+      "voice": "Arcane voice",
+      "reviewStatus": "rejected",
+      "sourceFile": "553453-hq.mp3",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/fa10.mp3",
+      "seconds": 2.093,
+      "sourceRangeSeconds": [
+        39.478,
+        43.767
+      ]
+    },
+    {
+      "code": "FA11",
+      "pack": "frosthardr",
+      "title": "Arcane phrase \u00b7 take 11",
+      "voice": "Arcane voice",
+      "reviewStatus": "rejected",
+      "sourceFile": "553453-hq.mp3",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/fa11.mp3",
+      "seconds": 1.811,
+      "sourceRangeSeconds": [
+        43.767,
+        48.248
+      ]
+    },
+    {
+      "code": "FA12",
+      "pack": "frosthardr",
+      "title": "Arcane phrase \u00b7 take 12",
+      "voice": "Arcane voice",
+      "reviewStatus": "rejected",
+      "sourceFile": "553453-hq.mp3",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/fa12.mp3",
+      "seconds": 1.21,
+      "sourceRangeSeconds": [
+        48.248,
+        52.039
+      ]
+    },
+    {
+      "code": "FA13",
+      "pack": "frosthardr",
+      "title": "Arcane phrase \u00b7 take 13",
+      "voice": "Arcane voice",
+      "reviewStatus": "rejected",
+      "sourceFile": "553453-hq.mp3",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/fa13.mp3",
+      "seconds": 1.504,
+      "sourceRangeSeconds": [
+        52.039,
+        55.883
+      ]
+    },
+    {
+      "code": "FA14",
+      "pack": "frosthardr",
+      "title": "Arcane phrase \u00b7 take 14",
+      "voice": "Arcane voice",
+      "reviewStatus": "rejected",
+      "sourceFile": "553453-hq.mp3",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/fa14.mp3",
+      "seconds": 1.932,
+      "sourceRangeSeconds": [
+        55.883,
+        60.056
+      ]
+    },
+    {
+      "code": "FA15",
+      "pack": "frosthardr",
+      "title": "Arcane phrase \u00b7 take 15",
+      "voice": "Arcane voice",
+      "reviewStatus": "rejected",
+      "sourceFile": "553453-hq.mp3",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/fa15.mp3",
+      "seconds": 1.687,
+      "sourceRangeSeconds": [
+        60.056,
+        63.918
+      ]
+    },
+    {
+      "code": "FA16",
+      "pack": "frosthardr",
+      "title": "Arcane phrase \u00b7 take 16",
+      "voice": "Arcane voice",
+      "reviewStatus": "rejected",
+      "sourceFile": "553453-hq.mp3",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/fa16.mp3",
+      "seconds": 2.149,
+      "sourceRangeSeconds": [
+        63.918,
+        68.059
+      ]
+    },
+    {
+      "code": "FA17",
+      "pack": "frosthardr",
+      "title": "Arcane phrase \u00b7 take 17",
+      "voice": "Arcane voice",
+      "reviewStatus": "rejected",
+      "sourceFile": "553453-hq.mp3",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/fa17.mp3",
+      "seconds": 1.567,
+      "sourceRangeSeconds": [
+        68.059,
+        71.685
+      ]
+    },
+    {
+      "code": "FA18",
+      "pack": "frosthardr",
+      "title": "Arcane phrase \u00b7 take 18",
+      "voice": "Arcane voice",
+      "reviewStatus": "rejected",
+      "sourceFile": "553453-hq.mp3",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/fa18.mp3",
+      "seconds": 1.977,
+      "sourceRangeSeconds": [
+        71.685,
+        75.801
+      ]
+    },
+    {
+      "code": "FA19",
+      "pack": "frosthardr",
+      "title": "Arcane phrase \u00b7 take 19",
+      "voice": "Arcane voice",
+      "reviewStatus": "rejected",
+      "sourceFile": "553453-hq.mp3",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/fa19.mp3",
+      "seconds": 2.341,
+      "sourceRangeSeconds": [
+        75.801,
+        80.238
+      ]
+    },
+    {
+      "code": "FA20",
+      "pack": "frosthardr",
+      "title": "Arcane phrase \u00b7 take 20",
+      "voice": "Arcane voice",
+      "reviewStatus": "rejected",
+      "sourceFile": "553453-hq.mp3",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/fa20.mp3",
+      "seconds": 2.707,
+      "sourceRangeSeconds": [
+        80.238,
+        84.904
+      ]
+    },
+    {
+      "code": "FA21",
+      "pack": "frosthardr",
+      "title": "Arcane phrase \u00b7 take 21",
+      "voice": "Arcane voice",
+      "reviewStatus": "rejected",
+      "sourceFile": "553453-hq.mp3",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/fa21.mp3",
+      "seconds": 2.298,
+      "sourceRangeSeconds": [
+        84.904,
+        89.597
+      ]
+    },
+    {
+      "code": "FA00",
+      "pack": "frosthardr",
+      "title": "Complete recording \u00b7 all takes",
+      "voice": "Complete recording",
+      "reviewStatus": "rejected",
+      "sourceFile": "553453-hq.mp3",
+      "suggestedHeroes": [
+        "kade"
+      ],
+      "path": "/audio/audition/spells/fa00.mp3",
+      "seconds": 88.243
+    },
+    {
+      "code": "DF01",
+      "pack": "darkfemme",
+      "title": "dont mess with me",
+      "voice": "Boss taunt",
+      "reviewStatus": "rejected",
+      "sourceFile": "dont_mess_with_me.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/df01.mp3",
+      "seconds": 1.408
+    },
+    {
+      "code": "DF02",
+      "pack": "darkfemme",
+      "title": "fools 01",
+      "voice": "Boss taunt",
+      "reviewStatus": "rejected",
+      "sourceFile": "fools_01.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/df02.mp3",
+      "seconds": 0.732
+    },
+    {
+      "code": "DF03",
+      "pack": "darkfemme",
+      "title": "fools 02",
+      "voice": "Boss taunt",
+      "reviewStatus": "rejected",
+      "sourceFile": "fools_02.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/df03.mp3",
+      "seconds": 0.722
+    },
+    {
+      "code": "DF04",
+      "pack": "darkfemme",
+      "title": "i saw this coming 01",
+      "voice": "Boss taunt",
+      "reviewStatus": "rejected",
+      "sourceFile": "i_saw_this_coming_01.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/df04.mp3",
+      "seconds": 1.478
+    },
+    {
+      "code": "DF05",
+      "pack": "darkfemme",
+      "title": "i saw this coming 02",
+      "voice": "Boss taunt",
+      "reviewStatus": "rejected",
+      "sourceFile": "i_saw_this_coming_02.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/df05.mp3",
+      "seconds": 1.276
+    },
+    {
+      "code": "DF06",
+      "pack": "darkfemme",
+      "title": "is that all you got",
+      "voice": "Boss taunt",
+      "reviewStatus": "rejected",
+      "sourceFile": "is_that_all_you_got.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/df06.mp3",
+      "seconds": 1.024
+    },
+    {
+      "code": "DF07",
+      "pack": "darkfemme",
+      "title": "one more hit",
+      "voice": "Boss taunt",
+      "reviewStatus": "rejected",
+      "sourceFile": "one_more_hit.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/df07.mp3",
+      "seconds": 1.025
+    },
+    {
+      "code": "DF08",
+      "pack": "darkfemme",
+      "title": "really",
+      "voice": "Boss taunt",
+      "reviewStatus": "rejected",
+      "sourceFile": "really.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/df08.mp3",
+      "seconds": 0.628
+    },
+    {
+      "code": "DF09",
+      "pack": "darkfemme",
+      "title": "take that",
+      "voice": "Boss taunt",
+      "reviewStatus": "rejected",
+      "sourceFile": "take_that.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/df09.mp3",
+      "seconds": 1.059
+    },
+    {
+      "code": "DF10",
+      "pack": "darkfemme",
+      "title": "thats adorable",
+      "voice": "Boss taunt",
+      "reviewStatus": "rejected",
+      "sourceFile": "thats_adorable.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/df10.mp3",
+      "seconds": 1.164
+    },
+    {
+      "code": "DF11",
+      "pack": "darkfemme",
+      "title": "thats it ive had enough",
+      "voice": "Boss taunt",
+      "reviewStatus": "rejected",
+      "sourceFile": "thats_it_ive_had_enough.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/df11.mp3",
+      "seconds": 1.495
+    },
+    {
+      "code": "DF12",
+      "pack": "darkfemme",
+      "title": "this world belongs to me now",
+      "voice": "Boss taunt",
+      "reviewStatus": "rejected",
+      "sourceFile": "this_world_belongs_to_me_now.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/df12.mp3",
+      "seconds": 2.007
+    },
+    {
+      "code": "DF13",
+      "pack": "darkfemme",
+      "title": "try that again i dare you",
+      "voice": "Boss taunt",
+      "reviewStatus": "rejected",
+      "sourceFile": "try_that_again_i_dare_you.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/df13.mp3",
+      "seconds": 1.986
+    },
+    {
+      "code": "DF14",
+      "pack": "darkfemme",
+      "title": "ugh come on",
+      "voice": "Boss taunt",
+      "reviewStatus": "rejected",
+      "sourceFile": "ugh_come_on.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/df14.mp3",
+      "seconds": 1.42
+    },
+    {
+      "code": "DF15",
+      "pack": "darkfemme",
+      "title": "youll never stop me",
+      "voice": "Boss taunt",
+      "reviewStatus": "rejected",
+      "sourceFile": "youll_never_stop_me.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/df15.mp3",
+      "seconds": 1.637
+    },
+    {
+      "code": "DF16",
+      "pack": "darkfemme",
+      "title": "youll pay for that \u00b7 alternate",
+      "voice": "Boss taunt",
+      "reviewStatus": "rejected",
+      "sourceFile": "youll_pay_for_that-2.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/df16.mp3",
+      "seconds": 1.52
+    },
+    {
+      "code": "DF17",
+      "pack": "darkfemme",
+      "title": "youll pay for that",
+      "voice": "Boss taunt",
+      "reviewStatus": "rejected",
+      "sourceFile": "youll_pay_for_that.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/df17.mp3",
+      "seconds": 1.369
+    },
+    {
+      "code": "DF18",
+      "pack": "darkfemme",
+      "title": "youve got to be kidding",
+      "voice": "Boss taunt",
+      "reviewStatus": "rejected",
+      "sourceFile": "youve_got_to_be_kidding.wav",
+      "suggestedHeroes": [
+        "glasswitch"
+      ],
+      "path": "/audio/audition/spells/df18.mp3",
+      "seconds": 1.479
+    }
+  ],
+  "active": false,
+  "processing": "Quiet-edge trim, brief fades, peak level matching and mono MP3. No synthesis, pitch shift, time stretch or added reverb. Ringmaster source reverb retained."
+}

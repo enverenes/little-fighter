@@ -1,0 +1,143 @@
+{
+  "announcer_choose": "fighter/Audio/choose_your_character.ogg",
+  "announcer_round1": "fighter/Audio/round_1.ogg",
+  "announcer_round2": "fighter/Audio/round_2.ogg",
+  "announcer_final": "fighter/Audio/final_round.ogg",
+  "announcer_fight": "fighter/Audio/fight.ogg",
+  "announcer_ko": "fighter/Audio/game_over.ogg",
+  "announcer_perfect": "fighter/Audio/flawless_victory.ogg",
+  "announcer_youwin": "fighter/Audio/you_win.ogg",
+  "announcer_youlose": "fighter/Audio/you_lose.ogg",
+  "announcer_p1wins": "fighter/Audio/player_1.ogg",
+  "announcer_p2wins": "fighter/Audio/player_2.ogg",
+  "hit_light_1": "impact/Audio/impactPunch_medium_000.ogg",
+  "hit_light_2": "impact/Audio/impactPunch_medium_001.ogg",
+  "hit_light_3": "impact/Audio/impactPunch_medium_002.ogg",
+  "hit_heavy_1": "impact/Audio/impactPunch_heavy_000.ogg",
+  "hit_heavy_2": "impact/Audio/impactPunch_heavy_001.ogg",
+  "hit_heavy_3": "impact/Audio/impactPunch_heavy_002.ogg",
+  "hit_crit_1": "impact/Audio/impactPunch_heavy_000.ogg",
+  "hit_crit_2": "impact/Audio/impactPunch_heavy_001.ogg",
+  "block_1": "impact/Audio/impactMetal_light_000.ogg",
+  "block_2": "impact/Audio/impactMetal_light_001.ogg",
+  "block_3": "impact/Audio/impactMetal_light_002.ogg",
+  "block_heavy_1": "impact/Audio/impactMetal_medium_000.ogg",
+  "block_heavy_2": "impact/Audio/impactMetal_medium_001.ogg",
+  "armor_1": "impact/Audio/impactPlate_light_000.ogg",
+  "armor_2": "impact/Audio/impactPlate_light_001.ogg",
+  "step_1": "impact/Audio/footstep_concrete_000.ogg",
+  "step_2": "impact/Audio/footstep_concrete_001.ogg",
+  "step_3": "impact/Audio/footstep_concrete_002.ogg",
+  "step_4": "impact/Audio/footstep_concrete_003.ogg",
+  "body_fall_1": "impact/Audio/impactSoft_heavy_000.ogg",
+  "body_fall_2": "impact/Audio/impactSoft_heavy_001.ogg",
+  "ronin_ultimate": {
+    "model": "Kokoro-82M",
+    "license": "Apache-2.0",
+    "voice": "am_fenrir",
+    "line": "Crimson Requiem.",
+    "speed": 1.0,
+    "processing": "Continuous phrase, natural pitch, mono, light EQ/compression, edge fades and level matching; no echo or doubled voice."
+  },
+  "kaito_ultimate": {
+    "model": "Kokoro-82M",
+    "license": "Apache-2.0",
+    "voice": "am_puck",
+    "line": "Heaven Splitter!",
+    "speed": 1.08,
+    "processing": "Continuous phrase, natural pitch, mono, light EQ/compression, edge fades and level matching; no echo or doubled voice."
+  },
+  "bastion_ultimate": "Kokoro-82M TTS (Apache-2.0), voice bm_george: Earth, rise and obey. [fx stone]",
+  "kade_ultimate": {
+    "model": "Kokoro-82M",
+    "license": "Apache-2.0",
+    "voice": "am_michael",
+    "line": "Falcon, ascend!",
+    "speed": 1.08,
+    "processing": "Continuous phrase, natural pitch, mono, light EQ/compression, edge fades and level matching; no echo or doubled voice."
+  },
+  "sora_ultimate": "Kokoro-82M TTS (Apache-2.0), voice af_heart: Tide, bind them. [fx water]",
+  "isana_ultimate": "Kokoro-82M TTS (Apache-2.0), voice bf_isabella: Leviathan... Take them! [fx deep]",
+  "ronin_quote": "6 - Miscellaneous/Male/Sean Lenhart/miscellaneous_2_sean.wav",
+  "kaito_quote": "2 - Confirmation/Male/Ian Lampert/confirmation_7_ian.wav",
+  "bastion_quote": "3 - Greeting/Male/Alex Brodie/greeting_7_alex.wav pitch -2.4 st, helmet",
+  "kade_quote": "2 - Confirmation/Male/Alex Brodie/confirmation_1_alex.wav",
+  "sora_quote": "2 - Confirmation/Female/Meghan Christian/confirmation_9_meghan.wav",
+  "isana_quote": "2 - Confirmation/Female/Karen Cenon/confirmation_10_karen.wav",
+  "warden_intro": "Original line: The bell tolls for you. | Kokoro-82M Apache-2.0, am_onyx; boss-specific room/EQ/pitch.",
+  "warden_phase": {
+    "title": "Villian Speak.wav",
+    "author": "mcthespian",
+    "url": "https://freesound.org/people/mcthespian/sounds/211402/",
+    "license": "CC0-1.0",
+    "sourceFormat": "Freesound public HQ MP3 preview (original WAV requires login)",
+    "sourceRangeSeconds": [
+      44.35,
+      48.1
+    ],
+    "line": "(villain laugh)",
+    "processing": "Excerpt, mono, EQ, edge fades, gentle compression, level matching; no pitch change."
+  },
+  "warden_ultimate": "Original line: Your sentence... is silence. | Kokoro-82M Apache-2.0, am_onyx; boss-specific room/EQ/pitch.",
+  "warden_quote": "Original line: The sentence begins. | Kokoro-82M Apache-2.0, am_onyx; boss-specific room/EQ/pitch.",
+  "glasswitch_intro": "Original line: I see every flaw. | Kokoro-82M Apache-2.0, bf_emma; boss-specific room/EQ/pitch.",
+  "glasswitch_phase": "Original line: Now... shatter. | Kokoro-82M Apache-2.0, bf_emma; boss-specific room/EQ/pitch.",
+  "glasswitch_ultimate": "Original line: Every shard... remembers. | Kokoro-82M Apache-2.0, bf_emma; boss-specific room/EQ/pitch.",
+  "glasswitch_quote": "Original line: A perfect fracture. | Kokoro-82M Apache-2.0, bf_emma; boss-specific room/EQ/pitch.",
+  "regent_intro": {
+    "title": "Gather The Legions (DEEP)",
+    "author": "ArtOrDie",
+    "url": "https://freesound.org/people/ArtOrDie/sounds/170497/",
+    "license": "CC-BY-4.0",
+    "sourceFormat": "Freesound public HQ MP3 preview (original WAV requires login)",
+    "sourceRangeSeconds": [
+      0,
+      1.95
+    ],
+    "line": "Gather all the legions.",
+    "processing": "Excerpt, mono, EQ, edge fades, gentle compression, level matching; no pitch change."
+  },
+  "regent_phase": {
+    "title": "Your Messiah.wav",
+    "author": "ArtOrDie",
+    "url": "https://freesound.org/people/ArtOrDie/sounds/338141/",
+    "license": "CC-BY-4.0",
+    "sourceFormat": "Freesound public HQ MP3 preview (original WAV requires login)",
+    "sourceRangeSeconds": [
+      0,
+      2.445
+    ],
+    "line": "I am your messiah.",
+    "processing": "Excerpt, mono, EQ, edge fades, gentle compression, level matching; no pitch change."
+  },
+  "regent_ultimate": {
+    "title": "Bring Them.wav",
+    "author": "ArtOrDie",
+    "url": "https://freesound.org/people/ArtOrDie/sounds/338142/",
+    "license": "CC-BY-4.0",
+    "sourceFormat": "Freesound public HQ MP3 preview (original WAV requires login)",
+    "sourceRangeSeconds": [
+      0,
+      2.033
+    ],
+    "line": "Bring them unto me.",
+    "processing": "Excerpt, mono, EQ, edge fades, gentle compression, level matching; no pitch change."
+  },
+  "regent_quote": {
+    "title": "Gather The Legions (DEEP)",
+    "author": "ArtOrDie",
+    "url": "https://freesound.org/people/ArtOrDie/sounds/170497/",
+    "license": "CC-BY-4.0",
+    "sourceFormat": "Freesound public HQ MP3 preview (original WAV requires login)",
+    "sourceRangeSeconds": [
+      0,
+      1.95
+    ],
+    "line": "Gather all the legions.",
+    "processing": "Excerpt, mono, EQ, edge fades, gentle compression, level matching; no pitch change."
+  },
+  "sevrin_intro": "Original line: You are already out of time. | Kokoro-82M Apache-2.0, bm_daniel, speed .98; dry composed delivery, light room/EQ. No cloned voice.",
+  "sevrin_phase": "Original line: Then I will be precise. | Kokoro-82M Apache-2.0, bm_daniel, speed .98; dry composed delivery, light room/EQ. No cloned voice.",
+  "sevrin_ultimate": "Original line: Every second accounted for. | Kokoro-82M Apache-2.0, bm_daniel, speed .98; dry composed delivery, light room/EQ. No cloned voice.",
+  "sevrin_quote": "Original line: Precision is a courtesy. | Kokoro-82M Apache-2.0, bm_daniel, speed .98; dry composed delivery, light room/EQ. No cloned voice."
+}

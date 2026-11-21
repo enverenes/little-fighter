@@ -1,0 +1,203 @@
+/* Responsive composition. Combat uses physical hit areas independent of art. */
+body.arcade-theme #touch .combat-zone{position:absolute;width:252px;height:184px;right:max(14px,var(--safe-right));bottom:max(12px,var(--safe-bottom));transform:scale(var(--control-scale));transform-origin:bottom right}
+body.arcade-theme #touch .touch-actions,body.arcade-theme #touch .touch-skills{position:absolute;inset:0;height:auto;display:block}
+body.arcade-theme #touch .touch-action{position:absolute;right:auto;bottom:auto}
+body.arcade-theme #touch .touch-action.attack{left:116px;top:104px;width:76px;height:76px}
+body.arcade-theme #touch .touch-action.guard{left:0;top:128px;width:52px;height:52px}
+body.arcade-theme #touch .touch-action.jump{left:60px;top:128px;width:52px;height:52px}
+body.arcade-theme #touch .touch-skill{position:absolute;width:64px;height:72px;min-height:72px;top:12px}
+body.arcade-theme #touch .touch-skill:nth-child(1){left:12px}
+body.arcade-theme #touch .touch-skill:nth-child(2){left:84px}
+body.arcade-theme #touch .touch-skill:nth-child(3){left:156px}
+body.arcade-theme #touch .combat-zone .ultimate-control{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;left:200px;top:112px;right:auto;bottom:auto;transform:none;width:52px;height:52px;min-height:52px;pointer-events:auto;touch-action:none}
+body.arcade-theme #touch .combat-zone .ultimate-control[hidden]{display:none}
+body.arcade-theme #touch .ultimate-symbol{width:17px;height:17px}
+body.arcade-theme #touch .ultimate-name{font-size:8px;line-height:10px}
+body.arcade-theme #touch .ultimate-control small{font-size:7px;line-height:9px;margin:0}
+body.arcade-theme #touch .stick-zone{width:132px;height:132px;bottom:max(16px,var(--safe-bottom));left:max(16px,var(--safe-left))}
+body.arcade-theme #touch.left-handed .combat-zone{left:max(14px,var(--safe-left));right:auto;transform-origin:bottom left}
+body.arcade-theme #touch.left-handed .stick-zone{right:max(16px,var(--safe-right));left:auto;transform-origin:bottom right}
+body.arcade-theme #phone-hud .pause-button svg{width:18px;height:18px;margin:auto}
+body.arcade-theme:not(.touch-device) .ultimate-symbol{display:inline-block;width:18px;height:18px;vertical-align:middle;margin-right:6px}
+body.arcade-theme:not(.touch-device) .ultimate-name{display:inline}
+body.arcade-theme:not(.touch-device) .ultimate-control{bottom:22px;right:24px;top:auto;width:200px;min-height:48px}
+body.arcade-theme .guide-challenge{display:block;padding:6px 12px;font:11px/1.5 Arial,sans-serif;color:var(--gold)}
+body.arcade-theme .story-field-guide:not([open])>:not(summary){display:none}
+body.arcade-theme .story-field-guide .story-relics{padding:0 12px}
+body.arcade-theme.touch-device .fight-tools,body.arcade-theme.touch-device .battle-skills,body.arcade-theme.touch-device .battle-key-hint{display:none}
+body.arcade-theme.touch-device .test-tools{display:block;right:auto;min-width:0;max-height:calc(100dvh - 110px);overflow:auto}
+body.arcade-theme.touch-device .test-tools:not([open]){width:auto;padding:0}
+body.arcade-theme.touch-device .test-tools[open]{right:16px;z-index:30}
+body.arcade-theme.touch-device .test-tools[open] :is(.test-actions,.test-items){display:flex;flex-wrap:wrap;margin:8px 0}
+body.arcade-theme:not(.touch-device) .test-tools>summary{display:none}
+body.arcade-theme .story-party-panel{left:16px;max-width:220px}
+@media(max-width:1100px){
+ body.arcade-theme .home-hero .hero-copy{width:300px}
+ body.arcade-theme .arcade-wordmark{font-size:62px}
+ body.arcade-theme .home-hero .scene-wrap{width:85%}
+ body.arcade-theme .scene-caption{right:6%}
+}
+@media(orientation:landscape) and (max-height:600px){
+ body.arcade-theme.touch-device[data-phase="title"] .menu-shell{height:100dvh;min-height:0;padding:max(8px,var(--safe-top)) max(16px,var(--safe-right)) max(8px,var(--safe-bottom)) max(16px,var(--safe-left));overflow:hidden;display:grid;grid-template-rows:40px minmax(0,1fr)}
+ body.arcade-theme.touch-device[data-phase="title"] .topbar{position:relative;inset:auto;height:40px;min-height:0;padding:0;border:0;background:none;display:flex;flex-wrap:nowrap}
+ body.arcade-theme.touch-device[data-phase="title"] .brand{display:flex;font-size:10px;letter-spacing:3px}
+ body.arcade-theme.touch-device[data-phase="title"] .brand :is(small,.brand-mark){display:none}
+ body.arcade-theme.touch-device[data-phase="title"] nav{display:none}
+ body.arcade-theme.touch-device[data-phase="title"] .utilities{gap:6px}
+ body.arcade-theme.touch-device[data-phase="title"] .utilities button{min-height:36px;height:36px;min-width:36px;padding:6px 10px}
+ body.arcade-theme.touch-device[data-phase="title"] .utilities [data-action="fullscreen"]{display:none}
+ body.arcade-theme.touch-device[data-phase="title"] .utilities [data-action="music"]{display:block;font-size:10px}
+ body.arcade-theme.touch-device[data-phase="title"] .home-hero{position:relative;inset:auto;height:100%;min-height:0;max-height:none;display:flex;align-items:center;justify-content:flex-end;overflow:visible}
+ body.arcade-theme.touch-device[data-phase="title"] .home-hero .scene-wrap{position:absolute;inset:0 auto 0 -16px;width:70%;height:100%;opacity:1}
+ body.arcade-theme.touch-device[data-phase="title"] .home-hero .showcase{object-fit:cover;object-position:48% 72%;width:100%;height:100%}
+ body.arcade-theme.touch-device[data-phase="title"] .home-hero .scene-wrap:after{background:linear-gradient(90deg,transparent 40%,#09131f 97%),linear-gradient(0deg,#09131f,transparent 20%)}
+ body.arcade-theme.touch-device[data-phase="title"] .home-hero .hero-copy{position:relative;inset:auto;width:43%;height:auto;padding:6px 0 6px 12px;display:flex;flex-direction:column;justify-content:center;margin:0}
+ body.arcade-theme.touch-device[data-phase="title"] .home-hero :is(.eyebrow,.hero-description,.start-hint,.scene-caption){display:none}
+ body.arcade-theme.touch-device[data-phase="title"] .game-title{font-size:40px;margin:0 0 18px;line-height:1}
+ body.arcade-theme.touch-device[data-phase="title"] .arcade-wordmark{font-size:44px;line-height:1.2;text-shadow:0 2px #c58860,0 4px #713d35}
+ body.arcade-theme.touch-device[data-phase="title"] .game-title>span{font:600 8px/1.3 Arial,sans-serif;letter-spacing:2px;margin-top:6px}
+ body.arcade-theme.touch-device[data-phase="title"] .home-mode-grid{gap:8px;margin:0}
+ body.arcade-theme.touch-device[data-phase="title"] .home-mode{min-height:49px;height:49px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between}
+ body.arcade-theme.touch-device[data-phase="title"] .home-mode>strong{font:700 15px/1.2 Arial,sans-serif;margin:0}
+ body.arcade-theme.touch-device[data-phase="title"] .home-mode :is(.mode-kicker,small){display:none}
+ body.arcade-theme.touch-device[data-phase="title"] .other-modes{position:static;inset:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin:8px 0 0;padding:0;border:0}
+ body.arcade-theme.touch-device[data-phase="title"] .other-modes button{min-height:48px;height:48px;padding:8px 10px}
+ body.arcade-theme.touch-device[data-phase="title"] .other-modes strong{font-size:11px}
+ body.arcade-theme.touch-device[data-phase="title"] footer{display:none}
+ /* Fighter selection: readable detail alongside the portrait, roster below. */
+ body.arcade-theme.touch-device[data-phase="select"] .menu-shell{height:100dvh;min-height:0;padding:0;overflow:hidden}
+ body.arcade-theme.touch-device[data-phase="select"] .topbar,body.arcade-theme.touch-device[data-phase="select"] footer{display:none}
+ body.arcade-theme.touch-device .select-hero{position:absolute;inset:0 0 104px;height:auto;min-height:0;display:block}
+ body.arcade-theme.touch-device .select-hero .scene-wrap{position:absolute;inset:0;width:100%;height:100%;opacity:1}
+ body.arcade-theme.touch-device .select-hero .showcase{opacity:.25}
+ body.arcade-theme.touch-device .select-hero .featured-portrait{display:block;position:absolute;top:0;right:4%;left:auto;height:100%;width:auto;max-width:46%;border:0;border-radius:0;object-fit:contain;image-rendering:pixelated;mask-image:linear-gradient(0deg,transparent,#000 20%);-webkit-mask-image:linear-gradient(0deg,transparent,#000 20%)}
+ body.arcade-theme.touch-device .select-hero .scene-caption{display:none}
+ body.arcade-theme.touch-device .select-hero .hero-copy{position:absolute;inset:0 auto 0 max(18px,var(--safe-left));width:48%;padding:44px 0 12px;display:flex;flex-direction:column;justify-content:center}
+ body.arcade-theme.touch-device .selection-mode{position:absolute;top:6px;left:0;margin:0}
+ body.arcade-theme.touch-device .selection-mode>span{display:none}
+ body.arcade-theme.touch-device .selection-mode button{min-height:36px;font-size:11px;padding:0;color:var(--ink-dim)}
+ body.arcade-theme.touch-device .select-hero :is(.eyebrow,.story-selection-note,.selection-hint,.fighter-bio,.stats){display:none}
+ body.arcade-theme.touch-device .select-hero .selected-name{font:26px/1.3 'Kessai Pixel',monospace;margin:0;letter-spacing:0}
+ body.arcade-theme.touch-device .fighter-title{font-size:11px;margin:6px 0 10px}
+ body.arcade-theme.touch-device .select-hero .moves{display:flex;gap:5px;margin:0 0 12px;flex-wrap:wrap}
+ body.arcade-theme.touch-device .select-hero .moves>div{display:block;font-size:10px;padding:5px 7px}
+ body.arcade-theme.touch-device .select-hero .moves>div>*:not(:first-child){display:none}
+ body.arcade-theme.touch-device .select-actions{position:static;background:none;border:0;padding:0}
+ body.arcade-theme.touch-device .select-actions .primary{min-height:46px;width:100%;min-width:0;font-size:13px}
+ body.arcade-theme.touch-device[data-phase="select"] .roster{position:absolute;left:0;right:0;bottom:0;margin:0;padding:0 max(16px,var(--safe-right)) max(10px,var(--safe-bottom)) max(16px,var(--safe-left));background:#09131fe8;z-index:3}
+ body.arcade-theme.touch-device[data-phase="select"] .section-label{display:none}
+ body.arcade-theme.touch-device[data-phase="select"] .fighter-grid{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;padding:4px 0;scrollbar-width:none}
+ body.arcade-theme.touch-device[data-phase="select"] .fighter-card{flex:1 0 70px;min-width:70px;max-width:110px;height:86px;min-height:0;padding:0;position:relative}
+ body.arcade-theme.touch-device[data-phase="select"] .fighter-portrait{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 25%;opacity:.7}
+ body.arcade-theme.touch-device[data-phase="select"] .selected .fighter-portrait{opacity:1}
+ body.arcade-theme.touch-device[data-phase="select"] .card-copy{position:absolute;left:0;right:0;bottom:0;padding:3px 6px}
+ body.arcade-theme.touch-device[data-phase="select"] .card-copy :is(small,span),body.arcade-theme.touch-device[data-phase="select"] .fighter-marker{display:none}
+ body.arcade-theme.touch-device[data-phase="select"] .card-copy strong{font-size:10px}
+ /* Setup and narrative screens can scroll; their actions are never clipped. */
+ body.arcade-theme.touch-device :is(.adventure-screen,.mode-setup){height:auto;min-height:100dvh;overflow:visible;padding:16px max(20px,var(--safe-right)) 24px max(20px,var(--safe-left));display:block}
+ body.arcade-theme.touch-device .adventure-heading{margin:10px 0 18px}
+ body.arcade-theme.touch-device .adventure-screen h1{font-size:36px;margin:12px 0}
+ body.arcade-theme.touch-device .adventure-screen .story-seal{display:none}
+ body.arcade-theme.touch-device .mode-setup-panel{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:20px}
+ body.arcade-theme.touch-device .adventure-options{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+ body.arcade-theme.touch-device .adventure-options article{padding:20px}
+ body.arcade-theme.touch-device .adventure-back{min-height:40px;font-size:12px}
+ body.arcade-theme.touch-device .adventure-screen .adventure-lead{font-size:12px;margin:12px 0}
+}
+@media(max-width:700px) and (orientation:landscape){
+ body.arcade-theme.touch-device[data-phase="title"] .hero-copy{width:44%}
+ body.arcade-theme.touch-device[data-phase="title"] .game-title{margin-bottom:14px}
+ body.arcade-theme.touch-device[data-phase="title"] .arcade-wordmark{font-size:38px}
+ body.arcade-theme.touch-device[data-phase="title"] .other-modes button>b{display:none}
+ body.arcade-theme #phone-hud{gap:8px;grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr)}
+ body.arcade-theme #phone-hud .hud-name span{display:none}
+ body.arcade-theme .campaign-status{gap:8px;max-width:calc(100vw - 32px)}
+ body.arcade-theme .campaign-status>span{font-size:8px}
+ body.arcade-theme .campaign-status strong{font-size:10px}
+}
+@media(orientation:portrait) and (max-width:900px){
+ body.arcade-theme .menu-shell{padding:0 18px;overflow:visible}
+ body.arcade-theme .topbar{height:64px;min-height:64px;flex-wrap:nowrap;gap:8px}
+ body.arcade-theme .topbar nav,body.arcade-theme .brand :is(small,.brand-mark){display:none}
+ body.arcade-theme .brand{font-size:11px;letter-spacing:3px}
+ body.arcade-theme .utilities [data-action="fullscreen"]{display:none}
+ body.arcade-theme .utilities button{padding:8px;font-size:10px}
+ body.arcade-theme .home-hero{height:auto;max-height:none;min-height:0;display:block;padding-top:250px}
+ body.arcade-theme .home-hero .scene-wrap{position:absolute;inset:0 -18px auto;width:calc(100% + 36px);height:300px}
+ body.arcade-theme .home-hero .scene-wrap:after{background:linear-gradient(0deg,#09131f,transparent 70%)}
+ body.arcade-theme .home-hero .hero-copy{width:100%;padding:0 0 24px;margin:0}
+ body.arcade-theme .home-hero .eyebrow{display:none}
+ body.arcade-theme .home-hero .game-title{margin-bottom:20px}
+ body.arcade-theme .arcade-wordmark{font-size:54px}
+ body.arcade-theme .home-hero .hero-description{font-size:12px;margin-bottom:20px}
+ body.arcade-theme .home-hero .scene-caption{display:none}
+ body.arcade-theme .home-mode{min-height:72px}
+ body.arcade-theme .home-hero .start-hint{display:none}
+ body.arcade-theme .other-modes{margin-top:10px}
+ body.arcade-theme footer{display:none}
+ body.arcade-theme .select-hero{display:flex;flex-direction:column;min-height:0;padding:200px 0 20px}
+ body.arcade-theme .select-hero .scene-wrap{position:absolute;inset:0 -18px auto;width:calc(100% + 36px);height:250px}
+ body.arcade-theme .select-hero .scene-caption{display:none}
+ body.arcade-theme .select-hero .hero-copy{width:100%;padding:0}
+ body.arcade-theme .selected-name{font-size:28px}
+ body.arcade-theme .fighter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.arcade-theme .fighter-card{height:170px}
+ body.arcade-theme .adventure-screen{padding:20px 18px}
+ body.arcade-theme .adventure-screen h1{font-size:40px}
+ body.arcade-theme :is(.mode-setup-panel,.adventure-options){display:flex;flex-direction:column;gap:16px}
+ body.arcade-theme .mode-setup-panel{padding:18px}
+ body.arcade-theme .story-seal{display:none}
+ body.arcade-theme .chapter-route{grid-template-columns:1fr}
+}
+/* Short landscape story decisions fit as a complete composition. Longer reward
+   reports still scroll naturally instead of hiding actions. */
+@media(orientation:landscape) and (max-height:500px){
+ body.arcade-theme .story-choice-scene .story-card{padding:14px 20px;max-height:calc(100dvh - 24px)}
+ body.arcade-theme .story-choice-scene .story-act-track{margin:0 0 10px;gap:6px}
+ body.arcade-theme .story-choice-scene .story-act-track>span{padding-top:4px}
+ body.arcade-theme .story-choice-scene .story-act-track b{font-size:12px}
+ body.arcade-theme .story-choice-scene .story-act-track small{display:none}
+ body.arcade-theme .story-choice-scene .eyebrow{font-size:9px;line-height:1.3;margin:0 0 5px}
+ body.arcade-theme .story-choice-scene h2{font-size:24px;line-height:1.2;margin:6px 0 8px}
+ body.arcade-theme .story-choice-scene .story-card>p{font-size:12px;line-height:1.5;margin:0 0 12px}
+ body.arcade-theme .story-choice-scene :is(.relic-choices,.story-decision-choices){margin:10px 0;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+ body.arcade-theme .story-choice-scene .story-decision-choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.arcade-theme .story-choice-scene .relic-choices.four-choices{grid-template-columns:repeat(4,minmax(0,1fr))}
+ body.arcade-theme .story-choice-scene :is(.relic-choices,.story-decision-choices) button{min-height:106px;padding:10px 12px}
+ body.arcade-theme .story-choice-scene .relic-choices button>span{display:block;font-size:21px;line-height:22px;margin:0 0 5px}
+ body.arcade-theme .story-choice-scene .relic-choices button>em{font-size:8px;margin:0 0 4px}
+ body.arcade-theme .story-choice-scene :is(.relic-choices,.story-decision-choices) strong{font-size:14px;line-height:1.3;margin:4px 0}
+ body.arcade-theme .story-choice-scene :is(.relic-choices,.story-decision-choices) small{font-size:10px;line-height:1.4;margin:4px 0 0}
+ body.arcade-theme .story-choice-scene .story-reroll{min-height:36px;padding:7px 12px;margin:2px 0 0;font-size:11px}
+ body.arcade-theme .story-choice-scene .story-save-note{font-size:9px;line-height:1.4;margin:9px 0 0}
+}
+
+@media(orientation:landscape) and (max-height:500px){
+ body.arcade-theme .story-choice-scene .camp-card{padding-top:10px;padding-bottom:12px!important}
+ body.arcade-theme .story-choice-scene .camp-card .story-act-track{margin-bottom:5px}
+ body.arcade-theme .story-choice-scene .camp-card h2{font-size:21px;margin:4px 0}
+ body.arcade-theme .story-choice-scene .camp-card>p{font-size:11px;margin-bottom:7px}
+ body.arcade-theme .camp-leaders{margin:8px 0 5px}
+ body.arcade-theme .camp-leaders legend{font-size:10px;margin-bottom:5px}
+ body.arcade-theme .camp-leaders [role="radiogroup"]{grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:6px}
+ body.arcade-theme .camp-leaders button{gap:5px;min-height:48px;padding:5px}
+ body.arcade-theme .camp-leaders img{width:28px;height:28px}
+ body.arcade-theme .camp-leaders strong{font-size:11px}
+ body.arcade-theme .camp-leaders small{font-size:8px;margin-top:1px}
+ body.arcade-theme .story-choice-scene .camp-card .camp-commit-note{font-size:10px;margin:5px 0}
+ body.arcade-theme .story-choice-scene .camp-card .camp-preparations{margin:5px 0}
+ body.arcade-theme .story-choice-scene .camp-card .camp-preparations button{min-height:81px;padding:7px 10px}
+ body.arcade-theme .story-choice-scene .camp-card .camp-preparations button>span{font-size:16px;line-height:17px;margin-bottom:2px}
+ body.arcade-theme .story-choice-scene .camp-card .camp-preparations strong{font-size:12px;margin:2px 0}
+ body.arcade-theme .story-choice-scene .camp-card .camp-preparations small{font-size:9px;line-height:1.3;margin-top:2px}
+ body.arcade-theme .story-choice-scene .camp-card .story-save-note{margin-top:6px;font-size:8px}
+ body.arcade-theme .story-recruit{padding:8px 10px;margin:8px 0;gap:9px}
+ body.arcade-theme .story-recruit img{width:32px;height:32px}
+ body.arcade-theme .story-recruit strong{font:700 13px/1.3 Arial,sans-serif}
+ body.arcade-theme .story-recruit small{font-size:10px;margin-top:3px}
+}
+@media(orientation:portrait) and (max-width:600px){
+ body.arcade-theme .camp-leaders [role="radiogroup"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.arcade-theme .camp-leaders button{min-height:58px}
+ body.arcade-theme .camp-card .camp-preparations{grid-template-columns:1fr}
+}

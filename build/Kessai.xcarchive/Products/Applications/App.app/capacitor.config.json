@@ -1,0 +1,36 @@
+{
+	"appId": "com.enver.littlefighter",
+	"appName": "Kessai",
+	"webDir": "dist",
+	"server": {
+		"androidScheme": "https"
+	},
+	"android": {
+		"backgroundColor": "#10171f"
+	},
+	"ios": {
+		"backgroundColor": "#10171f",
+		"contentInset": "never",
+		"scrollEnabled": false
+	},
+	"plugins": {
+		"SplashScreen": {
+			"launchShowDuration": 1500,
+			"launchAutoHide": true,
+			"backgroundColor": "#10171f",
+			"showSpinner": false,
+			"androidSplashResourceName": "launch_background"
+		},
+		"StatusBar": {
+			"overlaysWebView": true,
+			"style": "DARK",
+			"backgroundColor": "#10171f"
+		}
+	},
+	"packageClassList": [
+		"AppPlugin",
+		"HapticsPlugin",
+		"SplashScreenPlugin",
+		"StatusBarPlugin"
+	]
+}

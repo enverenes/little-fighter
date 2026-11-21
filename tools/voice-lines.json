@@ -1,0 +1,202 @@
+{
+  "announcer": {
+    "voice": "Daniel",
+    "rate": 158,
+    "pbas": 40,
+    "targetDb": -11,
+    "filter_complex": "[0:a]aresample=44100,TRIM,asplit=3[a][b][c];[b]asetrate=44100*0.985,aresample=44100,atempo=1.01523,adelay=14,volume=0.45[b2];[c]asetrate=44100*1.012,aresample=44100,atempo=0.98814,adelay=23,volume=0.35[c2];[a][b2][c2]amix=inputs=3:normalize=0:duration=longest,highpass=f=80,lowshelf=g=3:f=180:w=0.8,equalizer=f=450:t=q:w=1.5:g=-2,equalizer=f=2800:t=q:w=1.2:g=2.5,deesser=i=0.3,acompressor=threshold=-20dB:ratio=4:attack=5:release=120:makeup=4,asoftclip=type=tanh:threshold=0.6:output=1,aecho=0.7:0.35:70|140|220:0.28|0.18|0.1,alimiter=limit=0.95:level=false[out]",
+    "lines": {
+      "round1": "Round one.",
+      "round2": "Round two.",
+      "final": "Final round.",
+      "fight": "Fight!",
+      "ko": "K.O.!",
+      "perfect": "Perfect!",
+      "p1wins": "Player one wins.",
+      "p2wins": "Player two wins.",
+      "youwin": "You win.",
+      "youlose": "You lose.",
+      "choose": "Choose your fighter."
+    }
+  },
+  "ronin": {
+    "voice": "Daniel",
+    "rate": 148,
+    "pbas": 42,
+    "targetDb": -12,
+    "fx": "aresample=44100,TRIM,highpass=f=90,lowshelf=g=2:f=220,equalizer=f=1200:t=q:w=1.2:g=1.5,equalizer=f=3500:t=q:w=1.5:g=-1.5,acompressor=threshold=-18dB:ratio=3:attack=8:release=100:makeup=3,aecho=0.8:0.25:18|31:0.2|0.12",
+    "grunt": {
+      "voice": "Daniel",
+      "pbas": 42,
+      "rate": 160
+    },
+    "lines": {
+      "intro": "Draw, or walk away. Your choice.",
+      "da": "One cut!",
+      "dua": "Come, then!",
+      "dj": "Behind you!",
+      "hurt": {
+        "text": [
+          "Ugh!",
+          "Guh!",
+          "Agh!"
+        ],
+        "grunt": true
+      },
+      "kiai": {
+        "text": [
+          "Hah!"
+        ],
+        "grunt": true,
+        "variants": 3
+      },
+      "ko": {
+        "text": "Aaagh!",
+        "grunt": true,
+        "rate": 150,
+        "variants": 2
+      },
+      "win": "Stay down. The tide is kinder than I am.",
+      "lose": "So. The debt outlives me.",
+      "quote": "The blade remembers. I do not.",
+      "rivalry": {
+        "text": "Your order sent boys to die at the Salt War, Bastion. I buried them. Now step aside.",
+        "rate": 155
+      }
+    }
+  },
+  "kaito": {
+    "voice": "Rishi",
+    "rate": 185,
+    "pbas": 50,
+    "targetDb": -12,
+    "fx": "aresample=44100,TRIM,highpass=f=120,equalizer=f=3000:t=q:w=1:g=3,highshelf=g=2:f=6000,aexciter=amount=1.5:drive=6:blend=0:freq=4000,acompressor=threshold=-18dB:ratio=3.5:attack=4:release=80:makeup=3,aecho=0.7:0.3:22:0.15",
+    "grunt": {
+      "voice": "Rishi",
+      "pbas": 50,
+      "rate": 195
+    },
+    "lines": {
+      "intro": "Catch me if you can, slowpoke!",
+      "da": {
+        "text": "One, two, three!",
+        "rate": 250
+      },
+      "dua": "Up we go!",
+      "dj": {
+        "text": "Tempest, rise!",
+        "rate": 200
+      },
+      "hurt": {
+        "text": [
+          "Gah!",
+          "Huh!",
+          "Tah!"
+        ],
+        "grunt": true
+      },
+      "kiai": {
+        "text": [
+          "Hoh!",
+          "Hyah!"
+        ],
+        "grunt": true
+      },
+      "ko": {
+        "text": "Aaah!",
+        "grunt": true,
+        "variants": 2
+      },
+      "win": "Told you. Nobody outruns the storm.",
+      "lose": "Tide got me. Not fair...",
+      "quote": "Faster than the tide.",
+      "rivalry": "You swing like a drunk on a deck, Kade. Let me show you footwork."
+    }
+  },
+  "bastion": {
+    "voice": "Daniel",
+    "rate": 140,
+    "pbas": 34,
+    "targetDb": -12,
+    "fx": "aresample=44100,TRIM,highpass=f=70,lowshelf=g=4:f=150:w=0.7,equalizer=f=900:t=q:w=1.0:g=2,lowpass=f=5000,asoftclip=type=atan:threshold=0.35:output=1,aecho=0.8:0.4:5:0.18,aecho=0.8:0.3:38|71:0.22|0.1,acompressor=threshold=-16dB:ratio=4:attack=6:release=150:makeup=3",
+    "grunt": {
+      "voice": "Thomas",
+      "pbas": 34,
+      "rate": 175
+    },
+    "lines": {
+      "intro": "The Wall stands. Come and break yourself.",
+      "da": "Iron Lunge!",
+      "dua": {
+        "text": "Earth, break!",
+        "rate": 160
+      },
+      "dj": "Skyfall!",
+      "hurt": {
+        "text": [
+          "Hup!",
+          "Huh!",
+          "Rah!"
+        ],
+        "grunt": true
+      },
+      "kiai": {
+        "text": [
+          "Rah!",
+          "Gah!"
+        ],
+        "grunt": true
+      },
+      "ko": {
+        "text": "Aargh!",
+        "grunt": true,
+        "rate": 215,
+        "variants": 2
+      },
+      "win": "The Wall holds. It always holds.",
+      "lose": "The Keep... forgive me.",
+      "quote": "Steel holds. Steel endures.",
+      "rivalry": "You broke your oath once, Ronin. I have never broken mine. Kneel."
+    }
+  },
+  "kade": {
+    "voice": "Aman",
+    "rate": 200,
+    "targetDb": -12,
+    "fx": "aresample=44100,TRIM,asetrate=44100*0.96,aresample=44100,atempo=1.04167,highpass=f=110,equalizer=f=1800:t=q:w=1.2:g=3,equalizer=f=350:t=q:w=1.5:g=-1.5,asoftclip=type=tanh:threshold=0.5:output=1,acompressor=threshold=-16dB:ratio=5:attack=3:release=90:makeup=3,aecho=0.7:0.3:26:0.14",
+    "grunt": {
+      "voice": "Aman",
+      "rate": 175
+    },
+    "lines": {
+      "intro": "Hah! Finally, someone worth hitting!",
+      "da": "Falcon, dive!",
+      "dua": "Hundred Fangs!",
+      "dj": "Feet up!",
+      "hurt": {
+        "text": [
+          "Ah!",
+          "Ugh!",
+          "Argh!"
+        ],
+        "grunt": true
+      },
+      "kiai": {
+        "text": [
+          "Ha!",
+          "Hoh!"
+        ],
+        "grunt": true
+      },
+      "ko": {
+        "text": "Aaah!",
+        "grunt": true,
+        "variants": 2
+      },
+      "win": "Haha! Who's next? Come on!",
+      "lose": "Ugh... lucky shot, that's all.",
+      "quote": "Talk less. Swing more.",
+      "rivalry": "Pretty footwork, fish boy. Let's see it after I break your knee."
+    }
+  }
+}

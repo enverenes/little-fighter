@@ -1,0 +1,138 @@
+[
+  {
+    "key": "regent_intro",
+    "path": "/audio/performed/regent_intro_freesound.mp3",
+    "use": "Nacre enters the arena",
+    "active": true,
+    "title": "Gather The Legions (DEEP)",
+    "author": "ArtOrDie",
+    "url": "https://freesound.org/people/ArtOrDie/sounds/170497/",
+    "license": "CC-BY-4.0",
+    "sourceFormat": "Freesound public HQ MP3 preview (original WAV requires login)",
+    "sourceRangeSeconds": [
+      0,
+      1.95
+    ],
+    "line": "Gather all the legions.",
+    "processing": "Excerpt, mono, EQ, edge fades, gentle compression, level matching; no pitch change."
+  },
+  {
+    "key": "regent_quote",
+    "path": "/audio/performed/regent_quote_freesound.mp3",
+    "use": "Nacre selected",
+    "active": true,
+    "title": "Gather The Legions (DEEP)",
+    "author": "ArtOrDie",
+    "url": "https://freesound.org/people/ArtOrDie/sounds/170497/",
+    "license": "CC-BY-4.0",
+    "sourceFormat": "Freesound public HQ MP3 preview (original WAV requires login)",
+    "sourceRangeSeconds": [
+      0,
+      1.95
+    ],
+    "line": "Gather all the legions.",
+    "processing": "Excerpt, mono, EQ, edge fades, gentle compression, level matching; no pitch change."
+  },
+  {
+    "key": "regent_phase",
+    "path": "/audio/performed/regent_phase_freesound.mp3",
+    "use": "Nacre drops below half health",
+    "active": true,
+    "title": "Your Messiah.wav",
+    "author": "ArtOrDie",
+    "url": "https://freesound.org/people/ArtOrDie/sounds/338141/",
+    "license": "CC-BY-4.0",
+    "sourceFormat": "Freesound public HQ MP3 preview (original WAV requires login)",
+    "sourceRangeSeconds": [
+      0,
+      2.445
+    ],
+    "line": "I am your messiah.",
+    "processing": "Excerpt, mono, EQ, edge fades, gentle compression, level matching; no pitch change."
+  },
+  {
+    "key": "regent_ultimate",
+    "path": "/audio/performed/regent_ultimate_freesound.mp3",
+    "use": "Nacre casts Drowned Coronation",
+    "active": true,
+    "title": "Bring Them.wav",
+    "author": "ArtOrDie",
+    "url": "https://freesound.org/people/ArtOrDie/sounds/338142/",
+    "license": "CC-BY-4.0",
+    "sourceFormat": "Freesound public HQ MP3 preview (original WAV requires login)",
+    "sourceRangeSeconds": [
+      0,
+      2.033
+    ],
+    "line": "Bring them unto me.",
+    "processing": "Excerpt, mono, EQ, edge fades, gentle compression, level matching; no pitch change."
+  },
+  {
+    "key": "warden_phase",
+    "path": "/audio/performed/warden_phase_freesound.mp3",
+    "use": "Morrow drops below half health",
+    "active": true,
+    "title": "Villian Speak.wav",
+    "author": "mcthespian",
+    "url": "https://freesound.org/people/mcthespian/sounds/211402/",
+    "license": "CC0-1.0",
+    "sourceFormat": "Freesound public HQ MP3 preview (original WAV requires login)",
+    "sourceRangeSeconds": [
+      44.35,
+      48.1
+    ],
+    "line": "(villain laugh)",
+    "processing": "Excerpt, mono, EQ, edge fades, gentle compression, level matching; no pitch change."
+  },
+  {
+    "key": "villain_take1",
+    "path": "/audio/audition/villain_take1_freesound.mp3",
+    "use": "Villain speech \u2014 take 1",
+    "active": false,
+    "title": "Villian Speak.wav",
+    "author": "mcthespian",
+    "url": "https://freesound.org/people/mcthespian/sounds/211402/",
+    "license": "CC0-1.0",
+    "sourceFormat": "Freesound public HQ MP3 preview (original WAV requires login)",
+    "sourceRangeSeconds": [
+      2.3,
+      24.9
+    ],
+    "line": "But now they're gone. And there will be a price to pay for every last one of them. (laugh)",
+    "processing": "Excerpt, mono, EQ, edge fades, gentle compression, level matching; no pitch change."
+  },
+  {
+    "key": "villain_take2",
+    "path": "/audio/audition/villain_take2_freesound.mp3",
+    "use": "Villain speech \u2014 take 2 (alternate performance)",
+    "active": false,
+    "title": "Villian Speak.wav",
+    "author": "mcthespian",
+    "url": "https://freesound.org/people/mcthespian/sounds/211402/",
+    "license": "CC0-1.0",
+    "sourceFormat": "Freesound public HQ MP3 preview (original WAV requires login)",
+    "sourceRangeSeconds": [
+      26.9,
+      49.0
+    ],
+    "line": "But now they're gone. And there will be a price to pay for every last one of them. (laugh)",
+    "processing": "Excerpt, mono, EQ, edge fades, gentle compression, level matching; no pitch change."
+  },
+  {
+    "key": "legions_full",
+    "path": "/audio/audition/legions_full_freesound.mp3",
+    "use": "Audition only: longer story command",
+    "active": false,
+    "title": "Gather The Legions (DEEP)",
+    "author": "ArtOrDie",
+    "url": "https://freesound.org/people/ArtOrDie/sounds/170497/",
+    "license": "CC-BY-4.0",
+    "sourceFormat": "Freesound public HQ MP3 preview (original WAV requires login)",
+    "sourceRangeSeconds": [
+      0,
+      6.48
+    ],
+    "line": "Gather all the legions. We are going to end their pitiable rebellion.",
+    "processing": "Excerpt, mono, EQ, edge fades, gentle compression, level matching; no pitch change."
+  }
+]

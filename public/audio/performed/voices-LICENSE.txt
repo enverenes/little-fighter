@@ -1,0 +1,6 @@
+Fighter pick barks (<id>_quote.mp3): "Super Dialogue Audio Pack" by Dillon Becker (dillonbecker.com), performed by
+Sean Lenhart (Ronin), Ian Lampert (Kaito), Alex Brodie (Kade, Bastion), Meghan Christian (Sora) and Karen Cenon (Isana).
+Licensed under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Source: https://dillonbecker.itch.io/sdap
+Changes: takes selected, trimmed, high-passed, loudness-normalized, peak-limited and encoded to MP3; Bastion's
+take is pitched down 2.4 semitones with a helmet resonance. sources.json maps every file to its take.

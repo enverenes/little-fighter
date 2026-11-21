@@ -1,0 +1,41 @@
+{
+  "name": "kessai-sundered-coast",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "art:bake": "node tools/bake-sprites.mjs",
+    "preview": "vite preview",
+    "check": "tsc --noEmit && tsc --noEmit -p server/tsconfig.json",
+    "native:sync": "npm run build && cap sync",
+    "android:open": "cap open android",
+    "ios:open": "cap open ios",
+    "test": "node tools/test.mjs",
+    "playtest:story": "node tools/story-playtest.mjs",
+    "server": "node tools/server.mjs",
+    "server:build": "node tools/server.mjs --build",
+    "release:check": "node tools/release-check.mjs",
+    "test:online": "npm run server:build && node tools/smoke-online.mjs",
+    "test:load": "npm run server:build && node tools/load-online.mjs"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.6.9",
+    "@types/ws": "^8.18.1",
+    "esbuild": "^0.21.5",
+    "typescript": "^5.5.4",
+    "vite": "^5.4.8"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.9",
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/core": "^7.6.9",
+    "@capacitor/haptics": "^7.0.5",
+    "@capacitor/ios": "^7.6.9",
+    "@capacitor/splash-screen": "^7.0.5",
+    "@capacitor/status-bar": "^7.0.6",
+    "peerjs": "^1.5.5",
+    "ws": "^8.21.3"
+  }
+}

@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sora — sprite scale review</title><style>body{background:#172128;color:#dee8e8;font:16px system-ui;margin:32px}canvas{image-rendering:pixelated;max-width:100%;height:auto;background:#202e37;border:1px solid #455760}h1{font-size:24px}a{color:#7fdbbf}pre{white-space:pre-wrap}</style></head><body><h1>Sora · Native sprite comparison</h1><p>Ronin, Kaito and Sora at 4× native pixels. Each square pixel is preserved.</p><canvas id="compare" width="900" height="320"></canvas><pre id="metrics">Loading…</pre><h2>Animation poses</h2><canvas id="poses" width="1152" height="768"></canvas><p><a href="/?touch">Play the game →</a></p><script type="module">
+import {loadSoraSprites} from '/src/sora-sprites.ts';
+const sprites=await loadSoraSprites(),idle=sprites.get('sora/idle');
+const ctx=document.querySelector('#compare').getContext('2d');ctx.imageSmoothingEnabled=false;
+const img=src=>new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=src});
+for(const [i,id] of ['ronin','kaito','sora'].entries()){
+ const im=id==='sora'?idle.frames[0]:await img(`/sprites/${id}/idle/frame_000.png`);
+ const origin=id==='ronin'?[94,122]:id==='kaito'?[97,128]:[40,80];
+ ctx.drawImage(im,150+i*300-origin[0]*4,270-origin[1]*4,im.width*4,im.height*4);ctx.fillStyle='#dee8e8';ctx.font='18px system-ui';ctx.fillText(id.toUpperCase(),115+i*300,303);
+}
+const sample=document.createElement('canvas');sample.width=sample.height=96;const sc=sample.getContext('2d');sc.drawImage(idle.frames[0],0,0);const pixels=sc.getImageData(0,0,96,96).data;const colors=new Set();let count=0;for(let i=0;i<pixels.length;i+=4)if(pixels[i+3]){count++;colors.add(`${pixels[i]},${pixels[i+1]},${pixels[i+2]}`)}
+document.querySelector('#metrics').textContent=`Sora idle: ${idle.boxes[0].w} × ${idle.boxes[0].h} native pixels · ${count} opaque pixels · ${colors.size} colors\nRonin: 37 × 52 · 973 opaque pixels · 22 colors\nKaito: 33 × 56 · 615 opaque pixels · 19 colors`;
+const pc=document.querySelector('#poses').getContext('2d');pc.imageSmoothingEnabled=false;
+const states=['idle','run','punch1','punch2','special','uppercut','jump','hurt','lying','getup','victory','multihit'];
+let j=0;for(const state of states){const sp=sprites.get(`sora/${state}`);for(const index of sp.clip.phased ? [sp.clip.phased.hit,Math.min(sp.frames.length-1,sp.clip.phased.hit+1)] : [0,Math.min(sp.frames.length-1,1)]){const x=(j%6)*192,y=Math.floor(j/6)*192;pc.drawImage(sp.frames[index],x,y,192,192);pc.fillStyle='#dee8e8';pc.font='12px system-ui';pc.fillText(`${state} ${index}`,x+8,y+186);j++;}}
+</script></body></html>

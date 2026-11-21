@@ -1,0 +1,7 @@
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+node_modules
+dist

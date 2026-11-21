@@ -1,0 +1,90 @@
+{
+  "boss_arrive_sevrin": {
+    "source": "forceField_002.ogg",
+    "license": "CC0-1.0",
+    "packs": [
+      "https://kenney.nl/assets/sci-fi-sounds",
+      "https://kenney.nl/assets/impact-sounds"
+    ],
+    "processing": "Pitch, filtering, short room, layered original pressure pulse; deterministic seed 7749",
+    "duration": 1.643,
+    "peak": 0.73
+  },
+  "boss_phase_sevrin": {
+    "source": "spaceEngineSmall_000.ogg",
+    "license": "CC0-1.0",
+    "packs": [
+      "https://kenney.nl/assets/sci-fi-sounds",
+      "https://kenney.nl/assets/impact-sounds"
+    ],
+    "processing": "Pitch, filtering, short room, layered original pressure pulse; deterministic seed 7749",
+    "duration": 2.17,
+    "peak": 0.73
+  },
+  "boss_pulse_sevrin": {
+    "source": "impactMetal_heavy_000.ogg",
+    "license": "CC0-1.0",
+    "packs": [
+      "https://kenney.nl/assets/sci-fi-sounds",
+      "https://kenney.nl/assets/impact-sounds"
+    ],
+    "processing": "Pitch, filtering, short room, layered original pressure pulse; deterministic seed 7749",
+    "duration": 1.27,
+    "peak": 0.73
+  },
+  "ult_charge_sevrin": {
+    "source": "original synthesis",
+    "license": "Original",
+    "packs": [
+      "https://kenney.nl/assets/sci-fi-sounds",
+      "https://kenney.nl/assets/impact-sounds"
+    ],
+    "processing": "Pitch, filtering, short room, layered original pressure pulse; deterministic seed 7749",
+    "duration": 1.57,
+    "peak": 0.73
+  },
+  "ult_release_sevrin": {
+    "source": "impactMetal_heavy_000.ogg",
+    "license": "CC0-1.0",
+    "packs": [
+      "https://kenney.nl/assets/sci-fi-sounds",
+      "https://kenney.nl/assets/impact-sounds"
+    ],
+    "processing": "Pitch, filtering, short room, layered original pressure pulse; deterministic seed 7749",
+    "duration": 1.27,
+    "peak": 0.73
+  },
+  "sevrin_needle": {
+    "source": "forceField_002.ogg",
+    "license": "CC0-1.0",
+    "packs": [
+      "https://kenney.nl/assets/sci-fi-sounds",
+      "https://kenney.nl/assets/impact-sounds"
+    ],
+    "processing": "Pitch, filtering, short room, layered original pressure pulse; deterministic seed 7749",
+    "duration": 0.77,
+    "peak": 0.73
+  },
+  "sevrin_vice": {
+    "source": "impactMetal_heavy_000.ogg",
+    "license": "CC0-1.0",
+    "packs": [
+      "https://kenney.nl/assets/sci-fi-sounds",
+      "https://kenney.nl/assets/impact-sounds"
+    ],
+    "processing": "Pitch, filtering, short room, layered original pressure pulse; deterministic seed 7749",
+    "duration": 1.02,
+    "peak": 0.73
+  },
+  "sevrin_backpressure": {
+    "source": "forceField_002.ogg",
+    "license": "CC0-1.0",
+    "packs": [
+      "https://kenney.nl/assets/sci-fi-sounds",
+      "https://kenney.nl/assets/impact-sounds"
+    ],
+    "processing": "Pitch, filtering, short room, layered original pressure pulse; deterministic seed 7749",
+    "duration": 0.903,
+    "peak": 0.73
+  }
+}

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Boss fights · review</title>
+<style>
+#boss-lab{position:fixed;top:210px;left:18px;z-index:80;padding:14px;width:240px;border:1px solid #9eb4b0;border-radius:8px;background:#14232ef2;color:#e8e0c9;font:12px system-ui}
+#boss-lab strong,#boss-lab label{display:block;margin-bottom:8px}#boss-lab button,#boss-lab select{margin:3px;padding:7px;border:1px solid #7a9696;border-radius:4px;background:#29414a;color:#f1e5cf;font:inherit}#boss-lab audio{height:30px;width:100%;margin:4px 0}#boss-lab small{display:block;margin:7px 0;color:#b6cdca}#lab-status{white-space:pre-wrap;line-height:1.5}
+@media(max-height:600px){#boss-lab{top:116px;max-height:calc(100dvh - 134px);overflow:auto}}
+</style></head><body><canvas aria-label="Little Fighter battle arena" id="game" width="800" height="450"></canvas>
+<aside id="boss-lab"><strong>BOSS FIGHT REVIEW</strong><label>Opponent <select id="boss-kind"><option value="warden">Morrow</option><option value="glasswitch">Veyra</option><option value="regent">Nacre</option><option value="sevrin">Sevrin · The Stillhand</option></select></label><button id="lab-start">Start fight</button><button id="lab-cast">Cast ultimate</button><label><input id="lab-skill-freeze" type="checkbox"> Freeze skill warning</label><label><input id="lab-skill-impact" type="checkbox"> Freeze skill impact</label><button id="lab-needle">Fault Needle</button><button id="lab-vice">Vice Meridian</button><button id="lab-trap">Backpressure</button><button id="lab-enrage">Enrage</button><button id="lab-pose">Freeze wind-up</button><button id="lab-impact">Freeze impact</button><button id="lab-live">Live AI</button><button id="lab-touch">Touch layout</button><button id="lab-test">Practice layout</button><button id="lab-hide">Hide panel</button><small>L restores this panel. Arrow keys move · A attack · S jump · D guard.</small><label>Arrival voice<audio id="intro-voice" controls></audio></label><label>Ultimate voice<audio id="ultimate-voice" controls></audio></label><label>Release sound<audio id="release-sound" controls></audio></label><pre id="lab-status"></pre><a href="/" style="color:#9fdacf">Main game →</a></aside>
+<script type="module">
+import { preferences } from '/src/preferences.ts';
+import { BOSS_SIGNATURES } from '/src/boss-ultimates.ts';
+import { spawnPressure } from '/src/sevrin-skills.ts';
+import { Brain } from '/src/ai.ts';
+import { STORY_ENEMIES } from '/src/story-enemies.ts';
+import { EMPTY_INTENT } from '/src/input.ts';
+import { sevrinEffectsReady } from '/src/sevrin-effects.ts';
+import { getExternalSprite } from '/src/sprites.ts';
+const savedStory=localStorage.getItem('little-fighter.story.v1');
+const restoreSave=()=>{if(savedStory===null)localStorage.removeItem('little-fighter.story.v1');else localStorage.setItem('little-fighter.story.v1',savedStory)};
+await import('/src/main.ts');
+const g=window.__game,kind=document.querySelector('#boss-kind');
+const voiceIndex=await fetch('/audio/performed/index.json').then(r=>r.json());
+const requestedBoss=new URLSearchParams(location.search).get("boss");
+if(requestedBoss&&STORY_ENEMIES[requestedBoss]?.boss)kind.value=requestedBoss;
+let boss=null,frozen=false,aiCasts=0;
+function start(){
+ frozen=false;aiCasts=0;preferences.match='story';preferences.trained=true;g.mode='solo';g.phase='fight';g.storyStart={warden:1,sevrin:2,glasswitch:3,regent:4}[kind.value];g.reset();
+ g.story.card=null;g.story.encounter=2;g.story.gateX=null;g.stage.queue=[];g.stage.breather=0;g.stage.banner=0;g.introTimer=0;g.fighters=[g.player];g.brains.clear();g.targets.clear();g.resume();
+ g.player.x=450;g.player.z=410;g.player.hp=g.player.maxHp=2000;g.player.hpCap=2000;g.player.mp=100;g.player.ultimateCharge=100;
+ g.spawnStageFoe({role:'boss',enemy:kind.value});boss=g.fighters.at(-1);boss.x=680;boss.z=410;boss.facing=-1;
+ for(const cue of ['intro','ultimate'])document.querySelector(`#${cue}-voice`).src=voiceIndex[`${kind.value}_${cue}`];
+ document.querySelector('#release-sound').src=`/audio/sfx/ult_release_${kind.value}.mp3`;
+ restoreSave();
+}
+function cast(){if(!boss||!boss.alive)start();frozen=false;boss.state='idle';boss.y=0;boss.ultimateAge=-1;boss.ultimateCharge=100;boss.mp=100;boss.update({...EMPTY_INTENT,ultimate:true});}
+function freeze(impact){start();cast();frozen=true;boss.state='ultimate';boss.ultimateAge=BOSS_SIGNATURES[kind.value].release+(impact?2:-24);boss.t=boss.ultimateAge;}
+document.querySelector('#lab-start').onclick=start;kind.onchange=start;
+document.querySelector('#lab-cast').onclick=cast;
+for(const [id,cmd] of [['needle','D>A'],['vice','D^A'],['trap','D>J']])document.querySelector('#lab-'+id).onclick=()=>{if(kind.value!=='sevrin'){kind.value='sevrin';start();}frozen=false;g.brains.delete(boss);boss.setState('idle');boss.ultimateAge=-1;boss.y=0;boss.mp=100;boss.startMove(cmd,boss.def.kit[cmd]);if(document.querySelector('#lab-skill-freeze').checked||document.querySelector('#lab-skill-impact').checked){frozen=true;const impact=document.querySelector('#lab-skill-impact').checked;boss.t=boss.attacking.startup+(impact?cmd==='D^A'?12:5:-6);const h=spawnPressure(boss);h.age=boss.t;if(impact&&cmd==='D>J')h.triggerAge=h.age-2;g.hazards=[h];}};
+document.querySelector('#lab-enrage').onclick=()=>{boss.hp=boss.maxHp*.4};
+document.querySelector('#lab-pose').onclick=()=>freeze(false);
+document.querySelector('#lab-impact').onclick=()=>freeze(true);
+document.querySelector('#lab-live').onclick=()=>{start();g.brains.set(boss,new Brain(19,'normal',STORY_ENEMIES[kind.value]));};
+document.querySelector('#lab-hide').onclick=()=>{document.querySelector('#boss-lab').hidden=true};
+document.querySelector('#lab-touch').onclick=()=>{location.href=location.pathname+'?touch&boss='+kind.value};
+document.querySelector('#lab-test').onclick=()=>{frozen=false;preferences.match='test';g.reset();g.introTimer=0;g.resume();boss=null};
+window.addEventListener('keydown',e=>{if(e.code==='KeyL'){const p=document.querySelector('#boss-lab');p.hidden=!p.hidden}});
+const normalUpdate=g.update.bind(g);g.update=()=>{if(!frozen){const before=boss?.ultimateAge??-1;normalUpdate();if(before<0&&boss?.ultimateAge>=0)aiCasts++}};
+const normalStage=g.updateStage.bind(g);g.updateStage=()=>{if(boss?.alive)normalStage()};
+let last=0;function status(t){if(t-last>100){last=t;document.querySelector('#lab-status').textContent=boss?`${boss.name} · ${boss.state}\nUltimate tick ${boss.ultimateAge} / ${BOSS_SIGNATURES[kind.value].duration}\n${Math.floor(boss.ultimateCharge)}% charge · ${Math.floor(boss.mp)} MP\nAI casts: ${aiCasts} · Player damage: ${2000-g.player.hp}\n${window.__audio.loadedCount} audio buffers\n${getExternalSprite('enemy-'+kind.value,'enemy-ultimate')?.ready?'Boss sprites ready':'Loading sprites'}\n${kind.value==='sevrin'?(sevrinEffectsReady()?'32 effect frames ready':'Loading effect art'):''}`: 'Practice ready';}requestAnimationFrame(status)}
+start();requestAnimationFrame(status);
+</script></body></html>

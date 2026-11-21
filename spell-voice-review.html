@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spell voice auditions · Little Fighter</title>
+<style>
+:root{font:16px system-ui,sans-serif;color-scheme:dark;background:#111c25;color:#e7efea}*{box-sizing:border-box}body{max-width:1130px;margin:auto;padding:28px 24px 56px}a{color:#93dfc4}h1{font-size:clamp(28px,5vw,40px);letter-spacing:-.04em;margin:18px 0 10px}p{color:#b8c9cf;line-height:1.55}.intro{max-width:850px}.eyebrow{color:#a6e6c8;font-size:12px;letter-spacing:.1em;text-transform:uppercase}.packs{display:flex;gap:9px;flex-wrap:wrap;margin:24px 0 16px}button,select,input{font:inherit;padding:9px 12px;border:1px solid #648593;border-radius:8px;color:#edf5ef;background:#2b4757;cursor:pointer}button:hover{background:#3a5c6f}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #99e1c4;outline-offset:3px}button[aria-pressed=true]{background:#3d6854;border-color:#a8dfc1}.toolbar{display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding:15px;background:#22333f;border-radius:12px}.toolbar label{display:flex;gap:8px;align-items:center}.toolbar label select{max-width:250px}#pack-heading{margin:24px 0 6px;font-size:23px}#pack-note{margin:8px 0}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}article{background:#1c2d38;border:1px solid #354e5c;border-radius:12px;padding:17px;display:flex;flex-direction:column}article h3{margin:0 0 9px;font-size:17px;line-height:1.35}.code{display:inline-block;background:#365446;border-radius:5px;padding:3px 7px;color:#c2f2d6;font-size:12px;margin-bottom:10px;align-self:flex-start}article p{font-size:13px;margin:4px 0 8px}article small{font-size:12px;color:#b0c3cd;overflow-wrap:anywhere}.actions{margin-top:auto;padding-top:12px;display:flex;gap:6px;flex-wrap:wrap}.actions button{font-size:13px}.decisions{display:flex;gap:8px;padding-top:12px}.decisions button{font-size:12px;padding:6px 12px;background:#233e4a}.decisions .reject[aria-pressed=true]{background:#693f3f;border-color:#dba39a}.decision-state{color:#a9d7bf!important;margin-top:10px!important}#status{color:#e4ebc2;min-height:25px;margin-bottom:8px}#error{color:#ffbbaa}#picks{padding:12px 15px;background:#192b31;border:1px solid #35534a;border-radius:8px;font-size:13px}#results{margin:20px 0 10px;font-size:13px;color:#aec4cc}footer{border-top:1px solid #354e5c;margin-top:30px;padding-top:12px;font-size:13px}.sfx{background:#2a4e43;border-color:#7cbb9d}@media(max-width:600px){body{padding:20px 15px}.toolbar label{flex-wrap:wrap}.toolbar{gap:12px}.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<nav><a href="/audio-review.html">← Combat sound studio</a> · <a href="/warrior-voice-review.html">Previously approved voices</a></nav>
+<h1>Spell voice auditions</h1>
+<span class="eyebrow" id="review-summary">Loading voice candidates…</span>
+<p class="intro">You approved <strong>RenVGate overall</strong>, alongside <strong>Cici Type 2 / 3</strong> and John Carroll’s <strong>Take 3 Haste / Protect</strong>. Rejected packs are hidden from the clip list. Character assignments are still pending; use clip codes for any further feedback.</p>
+<div class="packs" id="packs" role="group" aria-label="Voice packs"></div>
+<div class="toolbar">
+<label for="voice">Voice style <select id="voice"><option value="all">All styles</option></select></label>
+<label for="search">Find a phrase <input id="search" type="search" placeholder="Search words or codes" aria-label="Find a phrase"></label>
+<label for="hero">Effects preview <select id="hero"><option value="ronin">Ronin · Crimson Requiem</option><option value="kaito">Kaito · Heaven Splitter</option><option value="kade">Kade · Falcon Ascension</option><option value="sora">Sora · Jade Prison</option><option value="isana">Isana · Leviathan</option><option value="glasswitch">Veyra · boss spell</option></select></label>
+<button id="stop" type="button">Stop audio</button>
+</div>
+<p id="status" role="status" aria-live="polite">Choose a clip to listen.</p><p id="error" role="alert"></p>
+<p id="picks" aria-live="polite">Keep or reject clips as you listen. Your picks stay saved in this browser.</p>
+<h2 id="pack-heading"></h2><p id="pack-note"></p><p id="source"></p>
+<p id="results"></p><main class="cards" id="clips"></main>
+<footer><p>These are auditions; gameplay voices have not changed. Natural pitch and pacing are retained, with quiet edges trimmed and peaks level matched. RenVGate and Ringmaster recordings already contain reverb; no new reverb is added. Freesound takes are split at quiet pauses; the complete recording is also included. Labels follow the source filenames.</p><p><a href="/audio/audition/spells/LICENSE.txt">Pack credits and licenses</a> · <a href="/audio/credits.html">All audio credits</a></p></footer>
+<script type="module">
+const status = document.querySelector('#status'), error = document.querySelector('#error');
+const hero = document.querySelector('#hero'), voiceSelect = document.querySelector('#voice'), search = document.querySelector('#search');
+function visible(clip) { return !reviews.rejected.includes(clip.code); }
+const storeKey = 'little-fighter-spell-voice-picks-v1';
+let decisions = {}, playing = [], timers = [], run = 0, manifest, reviews, selectedPack = 'renvgate';
+function stop() {
+  run++; timers.forEach(clearTimeout); timers = [];
+  playing.forEach(sound => { sound.pause(); sound.currentTime = 0; }); playing = [];
+}
+document.querySelector('#stop').onclick = () => { stop(); status.textContent = 'Audio stopped.'; };
+hero.onchange = () => { stop(); status.textContent = 'Preview effects set to ' + hero.selectedOptions[0].textContent + '.'; };
+window.addEventListener('pagehide', stop);
+function prepare(url, volume) { const sound = new Audio(url); sound.preload = 'auto'; sound.volume = volume; playing.push(sound); return sound; }
+function ready(sound) {
+  if (sound.readyState >= 3) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => finish(new Error('Audio loading timed out.')), 8000);
+    const loaded = () => finish(), failed = () => finish(new Error('Could not load this audio.'));
+    function finish(err) { clearTimeout(timeout); sound.removeEventListener('canplay', loaded); sound.removeEventListener('error', failed); err ? reject(err) : resolve(); }
+    sound.addEventListener('canplay', loaded, {once:true}); sound.addEventListener('error', failed, {once:true}); sound.load();
+  });
+}
+async function audition(clip, full) {
+  stop(); const token = run, id = hero.value; error.textContent = ''; status.textContent = 'Loading ' + clip.code + '…';
+  const voice = prepare(clip.path, .8);
+  const charge = full ? prepare('/audio/sfx/ult_charge_' + id + '.mp3', .5) : null;
+  const release = full ? prepare('/audio/sfx/ult_release_' + id + '.mp3', .5) : null;
+  try {
+    await Promise.all(playing.map(ready)); if (token !== run) return;
+    await voice.play();
+    if (charge) {
+      await charge.play();
+      const releaseAt = id === 'kade' ? 1600 : id === 'isana' ? 967 : 500;
+      const playRelease = () => { if (token === run) release.play().catch(() => error.textContent = 'Could not play release effects.'); };
+      timers.push(setTimeout(playRelease, releaseAt));
+      if (id === 'sora') timers.push(setTimeout(() => { if (token === run) { const second = prepare(release.src, .425); second.play().catch(() => error.textContent = 'Could not play final release effects.'); } }, 1600));
+    }
+    status.textContent = clip.code + ' · ' + clip.voice + ' · ' + clip.title + (full ? ' with ' + (id === 'glasswitch' ? 'Veyra' : id) + ' ability effects' : ' · voice alone');
+  } catch (err) { if (token === run) { stop(); status.textContent = 'Playback failed.'; error.textContent = err.message; } }
+}
+function updatePicks() {
+  const known = new Set(manifest.clips.map(clip => clip.code));
+  const kept = Object.keys(decisions).filter(code => known.has(code) && decisions[code] === 'keep');
+  const rejected = Object.keys(decisions).filter(code => known.has(code) && decisions[code] === 'reject');
+  document.querySelector('#picks').textContent = kept.length + ' kept · ' + rejected.length + ' rejected. Your feedback is saved in the project; any further picks stay in this browser.';
+}
+function decide(code, choice) {
+  decisions[code] = decisions[code] === choice ? 'unreviewed' : choice;
+  try { localStorage.setItem(storeKey, JSON.stringify({revision: reviews.revision, decisions})); } catch { error.textContent = 'Browser storage is unavailable; keep a note of your clip codes.'; }
+  updatePicks();
+}
+function render() {
+  const clips = manifest.clips.filter(clip => visible(clip) && clip.pack === selectedPack && (voiceSelect.value === 'all' || clip.voice === voiceSelect.value) && (!search.value.trim() || (clip.code + ' ' + clip.title).toLowerCase().includes(search.value.trim().toLowerCase())));
+  const grid = document.querySelector('#clips'); grid.replaceChildren();
+  document.querySelector('#results').textContent = clips.length + ' clips shown. Play a voice alone or compare it with ability effects.';
+  for (const clip of clips) {
+    const card = document.createElement('article');
+    const code = document.createElement('span'); code.className = 'code'; code.textContent = clip.code + ' · ' + clip.voice; card.append(code);
+    const title = document.createElement('h3'); title.textContent = clip.title; card.append(title);
+    const use = document.createElement('p'); use.textContent = clip.suggestedHeroes.length ? 'Try for ' + clip.suggestedHeroes.map(id => id === 'glasswitch' ? 'Veyra' : id[0].toUpperCase() + id.slice(1)).join(' / ') : 'Alternate spell audition'; card.append(use);
+    const meta = document.createElement('small'); meta.textContent = clip.seconds.toFixed(2) + 's' + (clip.sourceRangeSeconds ? ' · source ' + clip.sourceRangeSeconds.map(time => time.toFixed(1) + 's').join('–') : '') + ' · ' + clip.sourceFile; card.append(meta);
+    const actions = document.createElement('div'); actions.className = 'actions';
+    for (const [full, label] of (clip.code === 'FA00' ? [] : [[false, 'Voice alone'], [true, 'With effects']])) {
+      const button = document.createElement('button'); button.type = 'button'; button.textContent = label; button.setAttribute('aria-label', clip.code + ' ' + label.toLowerCase());
+      if (full) button.className = 'sfx'; button.onclick = () => audition(clip, full); actions.append(button);
+    }
+    if (clip.code === 'FA00') {
+      const audio = document.createElement('audio'); audio.controls = true; audio.preload = 'metadata'; audio.src = clip.path; audio.volume = .8; audio.style.width = '100%'; audio.setAttribute('aria-label', 'Complete incantation recording');
+      audio.onplay = () => {
+        run++; timers.forEach(clearTimeout); timers = [];
+        playing.filter(sound => sound !== audio).forEach(sound => { sound.pause(); sound.currentTime = 0; }); playing = [audio];
+        status.textContent = 'FA00 · complete recording · voice alone'; error.textContent = '';
+      }; actions.append(audio);
+    }
+    card.append(actions);
+    const reviews = document.createElement('div'); reviews.className = 'decisions';
+    const state = document.createElement('p'); state.className = 'decision-state';
+    const buttons = [];
+    function refresh() { for (const [choice, button] of buttons) button.setAttribute('aria-pressed', String(decisions[clip.code] === choice)); state.textContent = decisions[clip.code] === 'keep' ? 'Kept for review' : decisions[clip.code] === 'reject' ? 'Rejected' : 'Not reviewed'; }
+    for (const [choice, label] of [['keep', 'Keep'], ['reject', 'Reject']]) {
+      const button = document.createElement('button'); button.type = 'button'; button.textContent = label; button.className = choice; button.setAttribute('aria-label', label + ' ' + clip.code);
+      button.onclick = () => { decide(clip.code, choice); refresh(); }; buttons.push([choice, button]); reviews.append(button);
+    }
+    card.append(reviews, state); refresh(); grid.append(card);
+  }
+}
+function selectPack(id) {
+  stop(); selectedPack = id;
+  const pack = manifest.packs.find(pack => pack.id === id);
+  document.querySelectorAll('#packs button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.pack === id)));
+  document.querySelector('#pack-heading').textContent = pack.title + ' · ' + pack.author;
+  document.querySelector('#pack-note').textContent = pack.note;
+  const source = document.querySelector('#source'); source.replaceChildren();
+  const link = document.createElement('a'); link.href = pack.url; link.target = '_blank'; link.rel = 'noopener'; link.textContent = 'Original pack';
+  const license = document.createElement('a'); license.href = pack.licenseUrl; license.textContent = pack.license;
+  source.append(link, ' · ', license, ' · ' + pack.totalRecordings + ' original recordings downloaded');
+  voiceSelect.replaceChildren(new Option('All styles / takes', 'all'));
+  for (const voice of [...new Set(manifest.clips.filter(clip => clip.pack === id && visible(clip)).map(clip => clip.voice))]) voiceSelect.append(new Option(voice, voice));
+  hero.value = ({cici:'sora',mage:'kaito',renvgate:'glasswitch',frosthardr:'kade',darkfemme:'glasswitch'})[id] || 'ronin';
+  search.value = '';
+  status.textContent = 'Choose a clip from ' + pack.author + ' to listen.'; render();
+}
+voiceSelect.onchange = () => { stop(); render(); };
+search.oninput = () => render();
+try {
+  const response = await fetch('/audio/audition/spells/clips.json'); if (!response.ok) throw new Error('Could not load the audition list.');
+  manifest = await response.json();
+  const reviewResponse = await fetch('/audio/audition/spells/reviews.json');
+  if (!reviewResponse.ok) throw new Error('Could not load saved listening feedback.');
+  reviews = await reviewResponse.json();
+  for (const code of reviews.approved) decisions[code] = 'keep';
+  for (const code of reviews.rejected) decisions[code] = 'reject';
+  try {
+    const saved = JSON.parse(localStorage.getItem(storeKey) || '{}');
+    if (saved.revision === reviews.revision && saved.decisions && typeof saved.decisions === 'object' && !Array.isArray(saved.decisions)) Object.assign(decisions, saved.decisions);
+  } catch {}
+  const newIds = ['renvgate','frosthardr','darkfemme'];
+  const usableClips = manifest.clips.filter(visible).length;
+  document.querySelector('#review-summary').textContent = usableClips + ' usable candidates · ' + reviews.rejected.length + ' rejected';
+  for (const pack of [...manifest.packs].sort((a,b) => (manifest.clips.some(clip => clip.pack === a.id && visible(clip)) ? 0 : 1) - (manifest.clips.some(clip => clip.pack === b.id && visible(clip)) ? 0 : 1) || (newIds.includes(a.id) ? 0 : 1) - (newIds.includes(b.id) ? 0 : 1))) {
+    const button = document.createElement('button'); button.type = 'button'; button.dataset.pack = pack.id;
+    const usable = manifest.clips.filter(clip => clip.pack === pack.id && visible(clip)).length;
+    button.textContent = ({ringmaster:'Ringmaster · rejected',cici:'Cici Fyre · Type 2 / 3',mage:'John Carroll · Haste / Protect',renvgate:'RenVGate · approved',frosthardr:'frosthardr · rejected',darkfemme:'Dark Femme · rejected'})[pack.id] || pack.title;
+    button.disabled = usable === 0;
+    button.onclick = () => selectPack(pack.id); document.querySelector('#packs').append(button);
+  }
+  updatePicks(); selectPack(manifest.packs.some(pack => pack.id === 'renvgate') ? 'renvgate' : 'cici');
+} catch (err) { error.textContent = err.message; }
+</script>
+</body>
+</html>

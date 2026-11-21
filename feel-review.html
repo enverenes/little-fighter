@@ -1,0 +1,21 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Combat feel review</title><style>
+body{margin:24px;background:#14212b;color:#ecede5;font:15px system-ui}h1{margin-bottom:8px}p{color:#adc4d1}button{padding:10px 14px;margin:0 8px 12px 0;background:#29414e;color:#fff;border:1px solid #638293;border-radius:5px;font:inherit;cursor:pointer}main{display:grid;grid-template-columns:repeat(5,minmax(160px,1fr));gap:12px}article{border:1px solid #385263;border-radius:8px;background:#1e303c;overflow:hidden}h2{font-size:16px;margin:12px 12px 0}canvas{width:100%;image-rendering:pixelated}output{display:block;padding:4px 12px 12px;color:#b9d3dd;font:12px monospace}a{color:#93e9d9}@media(max-width:900px){main{grid-template-columns:repeat(2,1fr)}}
+</style></head><body><h1>Combat feel · all ten fighters</h1><p>Authored wind-up, contact, follow-through and recoil through the game renderer. Queued strings keep full contact windows.</p><button id="toggle">Pause</button><button id="contact">Contact poses</button><button id="follow">Follow-through poses</button><button id="recoil">Combo recoil poses</button><button id="restart">Restart combos</button><main id="fighters"></main><p><a href="/">Play the game</a></p><script type="module">
+import { CHARACTERS } from '/src/characters.ts';
+import { playableBoss } from '/src/roster.ts';
+import { Fighter } from '/src/fighter.ts';
+import { EMPTY_INTENT } from '/src/input.ts';
+import { loadExternalSprites } from '/src/sprites.ts';
+import { drawFighter, beginRenderFrame } from '/src/render.ts';
+loadExternalSprites();
+const roster=[...CHARACTERS,...['warden','glasswitch','regent','sevrin'].map(playableBoss)];
+const cards=roster.map(def=>{const el=document.createElement('article');el.innerHTML=`<h2>${def.name}</h2><canvas width="300" height="164" aria-label="${def.name} combat animation"></canvas><output></output>`;document.querySelector('main').append(el);return {f:new Fighter(def.name,def,135,410,1),ctx:el.querySelector('canvas').getContext('2d'),status:el.querySelector('output'),tick:0};});
+let paused=false,acc=0,last=performance.now();
+function draw(){beginRenderFrame();for(const {f,ctx,status} of cards){ctx.fillStyle='#1e303c';ctx.fillRect(0,0,300,164);ctx.save();ctx.translate(0,-270);ctx.strokeStyle='#557888';ctx.beginPath();ctx.moveTo(0,411);ctx.lineTo(300,411);ctx.stroke();drawFighter(ctx,f,0);ctx.restore();status.textContent=`${f.state} · tick ${f.t} · ${f.comboQueued?'follow-up queued':'full recovery'}`;}}
+function pose(which){paused=true;document.querySelector('#toggle').textContent='Resume';for(const c of cards){c.f.state='punch1';const a=c.f.attacking;c.f.comboQueued=true;c.f.t=which==='contact'?a.startup:which==='follow'?a.startup+a.active-1:a.startup+a.active+Math.max(0,Math.ceil(a.recovery/2)-1);}draw();}
+document.querySelector('#toggle').onclick=()=>{paused=!paused;document.querySelector('#toggle').textContent=paused?'Resume':'Pause';};
+for(const id of ['contact','follow','recoil'])document.querySelector('#'+id).onclick=()=>pose(id);
+document.querySelector('#restart').onclick=()=>{for(const c of cards){c.f=new Fighter(c.f.name,c.f.def,135,410,1);c.tick=0;}paused=false;document.querySelector('#toggle').textContent='Pause';};
+function loop(now){acc+=Math.min(100,now-last);last=now;while(acc>=1000/60){if(!paused)for(const c of cards){c.tick++;c.f.update({...EMPTY_INTENT,attack:c.tick%12===1});c.f.x=135;}acc-=1000/60;}draw();requestAnimationFrame(loop);}requestAnimationFrame(loop);
+</script></body></html>

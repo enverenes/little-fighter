@@ -1,0 +1,46 @@
+{
+  "loadingGate": {
+    "tick": 97,
+    "foes": 1,
+    "loading": true
+  },
+  "summary": {
+    "canvas": [
+      974,
+      450
+    ],
+    "visible": [
+      {
+        "id": "kade",
+        "state": "idle",
+        "realArt": true
+      },
+      {
+        "id": "enemy-raider",
+        "state": "walk",
+        "realArt": true
+      },
+      {
+        "id": "enemy-raider",
+        "state": "walk",
+        "realArt": true
+      },
+      {
+        "id": "enemy-raider",
+        "state": "walk",
+        "realArt": true
+      }
+    ],
+    "frames": 51,
+    "medianDrawMs": 1.7999999523162842,
+    "p95DrawMs": 3.5999999046325684,
+    "sprites": 963,
+    "loadedImages": 1507
+  },
+  "guideLeak": {
+    "present": true,
+    "calls": 1
+  },
+  "rawSpriteRequests": 0,
+  "errors": []
+}

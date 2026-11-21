@@ -1,0 +1,61 @@
+/* Solo battle setup on the fighter select: match type, bot level and arena */
+.battle-setup { display:flex; flex-direction:column; gap:6px; margin-top:12px; }
+.setup-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.setup-row > span { font-size:10px; letter-spacing:2px; color:#b9aa8c; min-width:44px; }
+.setup-row .arena-chip { font-size:15px !important; min-width:34px !important; padding:0 !important; }
+.battle-setup .setup-hint { font-size:10px; color:#9aa6a4; margin:0 0 0 54px; }
+.segmented.compact button { min-height:30px; padding:0 9px; font-size:10.5px; }
+.setup-row .segmented button { min-height:30px; padding:0 9px; font-size:10.5px; }
+@media (max-height: 500px) {
+  .battle-setup { margin-top:6px; gap:4px; }
+  .battle-setup .setup-hint { display:none; }
+  .battle-setup + .selection-hint { display:none; }
+  .touch-device .select-hero .stats { display:none; }
+  .setup-row .segmented button { min-height:27px; padding:0 7px; font-size:10px; }
+  .setup-row { gap:7px; }
+}
+
+/* Result screen after a brawl or a stage run */
+#battle-results { position:fixed; inset:0; z-index:45; display:grid; place-items:center; background:#060c17b3; backdrop-filter:blur(6px);
+  padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)); }
+.result-card { width:min(700px,100%); max-height:100%; overflow-y:auto; overscroll-behavior:contain; background:linear-gradient(145deg,#20282c,#131b21);
+  border:1px solid #e8bc7740; border-radius:18px; padding:18px 22px; box-shadow:0 24px 100px #0008; animation:result-in .28s ease-out; }
+@keyframes result-in { from { transform:translateY(14px) scale(.97); opacity:0 } }
+@media (prefers-reduced-motion: reduce) { .result-card { animation:none } }
+.result-head .eyebrow { font-size:9px; letter-spacing:2px; color:#b9aa8c; }
+.result-head h2 { font-size:34px; letter-spacing:-1px; margin:4px 0 2px; color:var(--gold); font-style:italic; font-weight:900; }
+.result-card.lose .result-head h2 { color:#ff8d88; }
+.result-head p { margin:0; font-size:12px; color:#a8b3ae; }
+.result-extra { margin:10px 0 0; font-size:12px; color:#c9d0cc; }
+.result-extra b { color:var(--gold); }
+.result-table-wrap { margin:12px 0 14px; border:1px solid #ffffff12; border-radius:10px; overflow:hidden; }
+.result-table { width:100%; border-collapse:collapse; font-size:12px; font-variant-numeric:tabular-nums; }
+.result-table thead th { font-size:9px; letter-spacing:1.4px; text-transform:uppercase; color:#8f9b99; font-weight:600; padding:7px 8px; background:#ffffff06; text-align:right; }
+.result-table thead th:first-child { text-align:left; }
+.result-table td { text-align:right; padding:5px 10px; color:#e6e9e6; }
+.result-table tbody tr { border-top:1px solid #ffffff0c; }
+.result-table tbody tr.you { background:#e8bc770f; }
+.result-table tbody tr.down { opacity:.55; }
+.result-table tbody th { display:flex; align-items:center; gap:8px; padding:5px 8px; text-align:left; font-weight:400; }
+.result-table .tag-dot { width:8px; height:8px; border-radius:50%; background:var(--tag); flex:none; box-shadow:0 0 0 2px #0006; }
+.result-table img { width:28px; height:28px; border-radius:6px; object-fit:cover; background:#0006; }
+.result-table .who { display:flex; flex-direction:column; line-height:1.15; }
+.result-table .who strong { font-size:12px; color:var(--tag); }
+.result-table .who small { font-size:9.5px; color:#8f9b99; }
+.result-actions { display:flex; gap:10px; flex-wrap:wrap; }
+.result-actions button { min-height:44px; padding:0 18px; border-radius:9px; border:1px solid #ffffff18; font-size:12px; background:#ffffff05; }
+.result-actions button.primary { background:var(--gold); color:#221d14; border:0; font-weight:700; }
+.result-actions button span { margin-left:6px; }
+@media (max-height: 430px) {
+  .result-card { padding:12px 16px; }
+  .result-head h2 { font-size:26px; }
+  .result-table-wrap { margin:8px 0 10px; }
+  .result-table td, .result-table tbody th { padding-top:3px; padding-bottom:3px; }
+  .result-table img { width:22px; height:22px; }
+}
+
+/* A Tide Wraith's HUD portrait: the fighter it copies, drowned in sea-glass green */
+#phone-hud .hud-portrait.wraith { filter:grayscale(1) sepia(1) hue-rotate(120deg) saturate(1.8) brightness(.9); }
+
+/* An item in reach: the ATTACK button reads PICK UP and glows gently */
+#touch.pickup-ready .touch-action.attack { box-shadow:0 0 0 3px #ffd75e66, 0 0 22px #ffd75e55; }

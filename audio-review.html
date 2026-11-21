@@ -1,0 +1,34 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Combat sound studio</title><style>body{max-width:920px;margin:32px auto;padding:20px;background:#131e27;color:#e6eee8;font:16px system-ui}h1{font-size:28px}.roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}article{padding:16px;background:#21313e;border-radius:14px}img{width:100%;border-radius:9px}h3{margin:10px 0 2px;font-size:13px;color:#b7c5cc;text-transform:uppercase;letter-spacing:.06em}q{display:block;margin:6px 0 8px;color:#f3d99b;font-style:italic}button{padding:9px 11px;margin:3px;background:#355569;color:white;border:1px solid #7893a0;border-radius:7px;cursor:pointer}a{color:#88dec3}small{color:#b7c5cc}</style></head><body><h1>Combat sound studio</h1><p>Pick lines use recorded actors. Ronin, Kaito and Kade currently use sound effects only for their ultimates; their synthetic calls have been removed. Every hit plays an impact sound.</p><p><strong><a href="/spell-voice-review.html">Spell voices: 68 usable candidates — RenVGate, Cici Type 2/3, Mage Haste/Protect →</a></strong></p><p><strong><a href="/warrior-voice-review.html">Warrior Voice Pack: 4 approved voice candidates →</a></strong></p><div class="roster" id="roster"></div><h2>New boss recordings</h2><p>Nacre uses ArtOrDie’s deep voice. Morrow laughs when enraged. The two complete villain deliveries are separate audition clips below.</p><div class="roster" id="freesound"></div><h2>Projectile spells</h2><div id="spells"></div><h2>Getting hit</h2><div id="impacts"></div><p id="status" aria-live="polite">Choose a sound to listen.</p><small>Incantations: Kokoro-82M (Apache-2.0). Ronin, Kaito and Kade’s synthetic calls are disabled. Other incantations still use synthetic voices. Pick barks: Super Dialogue Audio Pack by Dillon Becker, CC BY 4.0 — Sean Lenhart, Ian Lampert, Alex Brodie, Meghan Christian, Karen Cenon. Announcer and impacts: Kenney, CC0. Boss recordings: ArtOrDie (CC BY 4.0), mcthespian (CC0). <a href="/audio/credits.html">Audio credits and licenses</a>.</small><p><a href="/?touch">Play the game</a> · <a href="/ultimate-review.html">Ultimate arena</a></p><script type="module">
+import {audio} from '/src/audio.ts';
+let timers=[];
+let current;const status=document.querySelector('#status');
+function play(url,label){current?.pause();current=new Audio(url);current.volume=.75;current.play().then(()=>status.textContent=label).catch(()=>status.textContent='Could not play this sound.');}
+const LINES={ronin:['Crimson Requiem','Crimson Requiem.'],kaito:['Heaven Splitter','Heaven Splitter!'],bastion:['Fault Line','Earth, rise and obey.'],kade:['Falcon Ascension','Falcon, ascend!'],sora:['Jade Prison','Tide, bind them.'],isana:['Leviathan','Leviathan... Take them!']};
+const index=await fetch('/audio/performed/index.json').then(r=>r.json());
+for(const [id,[ult,line]] of Object.entries(LINES)){const a=document.createElement('article');a.innerHTML=`<img src="/portraits/${id}.png" alt="${id} portrait"><h2>${id[0].toUpperCase()+id.slice(1)}</h2><h3>${ult}</h3><q>${index[`${id}_ultimate`]?line:"Sound effects only — awaiting a recorded actor"}</q>`;
+if(index[`${id}_ultimate`]){const b=document.createElement('button');b.textContent='Play incantation';b.onclick=()=>play(index[`${id}_ultimate`],`${id} · ${ult}`);a.append(b);}const full=document.createElement('button');full.textContent='Play full ultimate';full.onclick=async()=>{current?.pause();timers.forEach(clearTimeout);timers=[];audio.unlock();await new Promise(r=>setTimeout(r,150));audio.voice(id+'_ultimate');audio.play('ult_charge_'+id);timers.push(setTimeout(()=>audio.play('ult_release_'+id),id==='kade'?1600:id==='isana'?967:500));if(id==='sora')timers.push(setTimeout(()=>audio.play('ult_release_sora',{vol:.85}),1600));status.textContent=id+(index[`${id}_ultimate`]?' · incantation, ritual build and release':' · ultimate sound effects only');};a.append(full);
+const h=document.createElement('h3');h.textContent='When picked';a.append(h);
+for(const [cue,label] of [['quote','Pick']])if(index[`${id}_${cue}`]){const c=document.createElement('button');c.textContent=label;c.onclick=()=>play(index[`${id}_${cue}`],`${id} · ${label.toLowerCase()}`);a.append(c);}
+document.querySelector('#roster').append(a);}
+for(const id of ['kade','sora'])for(const event of ['shot','shot_hit']){const b=document.createElement('button');b.textContent=id+' · '+(event==='shot'?'cast':'impact');b.onclick=()=>play('/audio/sfx/'+event+'_'+id+'.mp3',b.textContent);document.querySelector('#spells').append(b);}
+for(const [name,label] of [['hit_light_1','Light hit'],['hit_heavy_1','Heavy hit'],['hit_crit_1','Launch'],['block_1','Blocked'],['body_fall_1','Knocked down']]){const b=document.createElement('button');b.textContent=label;b.onclick=()=>play(index[name],label);document.querySelector('#impacts').append(b);}
+</script></body></html>
+
+<script type="module">
+import {audio} from '/src/audio.ts';
+const clips=await fetch('/audio/performed/freesound-clips.json').then(r=>r.json());
+for(const clip of clips){
+ const card=document.createElement('article');
+ const heading=document.createElement('h3');heading.textContent=clip.use;card.append(heading);
+ const line=document.createElement('q');line.textContent=clip.line;card.append(line);
+ const player=document.createElement('audio');player.controls=true;player.preload='none';player.src=clip.path;player.style.width='100%';
+ player.onplay=()=>{document.querySelectorAll('audio').forEach(other=>{if(other!==player)other.pause();});};card.append(player);
+ if(clip.active){const button=document.createElement('button');button.textContent='Play through game mixer';button.onclick=async()=>{
+  document.querySelectorAll('audio').forEach(other=>other.pause());audio.unlock();button.disabled=true;
+  let played=false;for(let i=0;i<50&&!played;i++){played=audio.voice(clip.key,{slot:'p1'});if(!played)await new Promise(r=>setTimeout(r,100));}
+  document.querySelector('#status').textContent=played?clip.use:'Still loading. Try again.';button.disabled=false;
+ };card.append(button);}
+ const credit=document.createElement('p');const link=document.createElement('a');link.href=clip.url;link.textContent=clip.title+' · '+clip.author;credit.append(link,document.createElement('br'),clip.license);card.append(credit);
+ document.querySelector('#freesound').append(card);
+}
+</script>

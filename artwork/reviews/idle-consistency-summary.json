@@ -1,0 +1,11 @@
+{
+  "fighters": 10,
+  "movementFrames": 400,
+  "allCyclesHaveEightUniquePoses": true,
+  "foreignColors": 0,
+  "edgeClipping": 0,
+  "partialAlpha": 0,
+  "testsPassed": 214,
+  "mode": "built-in image_gen",
+  "prompts": "artwork/IDLE-CONSISTENCY-REVIEW.md"
+}

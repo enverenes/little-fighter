@@ -1,0 +1,320 @@
+{
+  "quick": true,
+  "screenshots": [
+    "artwork/reviews/cinematic/menu-desktop.png",
+    "artwork/reviews/cinematic/menu-tablet.png",
+    "artwork/reviews/cinematic/menu-phone.png",
+    "artwork/reviews/cinematic/menu-small-phone.png",
+    "artwork/reviews/cinematic/menu-portrait.png",
+    "artwork/reviews/cinematic/selection-phone.png",
+    "artwork/reviews/cinematic/practice-phone.png"
+  ],
+  "checks": [
+    {
+      "name": "desktop: [data-mode=\"0\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Story mode\nFive acts. Your road. Your legend.\nBegin your journey\n→",
+        "visible": true,
+        "width": 340,
+        "height": 80
+      }
+    },
+    {
+      "name": "desktop: [data-mode=\"1\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Online arena\n1v1 duels & 3v3 team battles.\nChoose your match\n→",
+        "visible": true,
+        "width": 340,
+        "height": 80
+      }
+    },
+    {
+      "name": "desktop: [data-mode=\"2\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Survival\n→",
+        "visible": true,
+        "width": 165,
+        "height": 60
+      }
+    },
+    {
+      "name": "desktop: [data-mode=\"3\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Training\n→",
+        "visible": true,
+        "width": 165,
+        "height": 60
+      }
+    },
+    {
+      "name": "tablet: [data-mode=\"0\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Story mode\nFive acts. Your road. Your legend.\nBegin your journey\n→",
+        "visible": true,
+        "width": 300,
+        "height": 80
+      }
+    },
+    {
+      "name": "tablet: [data-mode=\"1\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Online arena\n1v1 duels & 3v3 team battles.\nChoose your match\n→",
+        "visible": true,
+        "width": 300,
+        "height": 80
+      }
+    },
+    {
+      "name": "tablet: [data-mode=\"2\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Survival\n→",
+        "visible": true,
+        "width": 145,
+        "height": 60
+      }
+    },
+    {
+      "name": "tablet: [data-mode=\"3\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Training\n→",
+        "visible": true,
+        "width": 145,
+        "height": 60
+      }
+    },
+    {
+      "name": "phone: [data-mode=\"0\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Story mode\nBegin your journey\n→",
+        "visible": true,
+        "width": 337.15625,
+        "height": 49
+      }
+    },
+    {
+      "name": "phone: [data-mode=\"1\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Online arena\nChoose your match\n→",
+        "visible": true,
+        "width": 337.15625,
+        "height": 49
+      }
+    },
+    {
+      "name": "phone: [data-mode=\"2\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Survival\n→",
+        "visible": true,
+        "width": 164.578125,
+        "height": 48
+      }
+    },
+    {
+      "name": "phone: [data-mode=\"3\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Training\n→",
+        "visible": true,
+        "width": 164.578125,
+        "height": 48
+      }
+    },
+    {
+      "name": "small-phone: [data-mode=\"0\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Story mode\nBegin your journey\n→",
+        "visible": true,
+        "width": 261.046875,
+        "height": 49
+      }
+    },
+    {
+      "name": "small-phone: [data-mode=\"1\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Online arena\nChoose your match\n→",
+        "visible": true,
+        "width": 261.046875,
+        "height": 49
+      }
+    },
+    {
+      "name": "small-phone: [data-mode=\"2\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Survival",
+        "visible": true,
+        "width": 126.515625,
+        "height": 48
+      }
+    },
+    {
+      "name": "small-phone: [data-mode=\"3\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Training",
+        "visible": true,
+        "width": 126.53125,
+        "height": 48
+      }
+    },
+    {
+      "name": "portrait: [data-mode=\"0\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Story mode\nFive acts. Your road. Your legend.\nBegin your journey\n→",
+        "visible": true,
+        "width": 354,
+        "height": 79.546875
+      }
+    },
+    {
+      "name": "portrait: [data-mode=\"1\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Online arena\n1v1 duels & 3v3 team battles.\nChoose your match\n→",
+        "visible": true,
+        "width": 354,
+        "height": 79.546875
+      }
+    },
+    {
+      "name": "portrait: [data-mode=\"2\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Survival",
+        "visible": true,
+        "width": 172,
+        "height": 60
+      }
+    },
+    {
+      "name": "portrait: [data-mode=\"3\"] reachable",
+      "pass": true,
+      "details": {
+        "text": "Training",
+        "visible": true,
+        "width": 172,
+        "height": 60
+      }
+    },
+    {
+      "name": "phone practice: all touch targets >=48px",
+      "pass": true,
+      "details": [
+        {
+          "label": "Falcon Dive, 26 energy",
+          "rect": {
+            "left": 590,
+            "right": 654,
+            "top": 206,
+            "bottom": 278,
+            "width": 64,
+            "height": 72
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Hundred Fangs, 26 energy",
+          "rect": {
+            "left": 662,
+            "right": 726,
+            "top": 206,
+            "bottom": 278,
+            "width": 64,
+            "height": 72
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Falcon Spirit, 30 energy",
+          "rect": {
+            "left": 734,
+            "right": 798,
+            "top": 206,
+            "bottom": 278,
+            "width": 64,
+            "height": 72
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Guard: tap just before a hit",
+          "rect": {
+            "left": 578,
+            "right": 630,
+            "top": 322,
+            "bottom": 374,
+            "width": 52,
+            "height": 52
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Jump",
+          "rect": {
+            "left": 638,
+            "right": 690,
+            "top": 322,
+            "bottom": 374,
+            "width": 52,
+            "height": 52
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Attack; hold to combo",
+          "rect": {
+            "left": 694,
+            "right": 770,
+            "top": 298,
+            "bottom": 374,
+            "width": 76,
+            "height": 76
+          },
+          "clip": "none"
+        },
+        {
+          "label": "Falcon Ascension ultimate, READY · 80 MP · R",
+          "rect": {
+            "left": 778,
+            "right": 830,
+            "top": 306,
+            "bottom": 358,
+            "width": 52,
+            "height": 52
+          },
+          "clip": "none"
+        }
+      ]
+    },
+    {
+      "name": "phone practice: controls inside viewport",
+      "pass": true
+    },
+    {
+      "name": "phone practice: no cutout polygons",
+      "pass": true
+    },
+    {
+      "name": "phone practice: control targets do not overlap",
+      "pass": true,
+      "details": []
+    }
+  ],
+  "errors": [],
+  "metrics": {},
+  "pass": true
+}

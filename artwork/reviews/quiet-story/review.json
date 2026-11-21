@@ -1,0 +1,450 @@
+{
+  "checks": [
+    {
+      "name": "phone: new profile starts with Kade only",
+      "pass": true
+    },
+    {
+      "name": "phone opens directly on the quay",
+      "pass": true
+    },
+    {
+      "name": "phone bell starts combat without a dialogue click",
+      "pass": true
+    },
+    {
+      "name": "Ronin joins in play",
+      "pass": true
+    },
+    {
+      "name": "event 1: objective below health strip",
+      "pass": true
+    },
+    {
+      "name": "event 2: objective below health strip",
+      "pass": true
+    },
+    {
+      "name": "event 3: objective below health strip",
+      "pass": true
+    },
+    {
+      "name": "event 4: objective below health strip",
+      "pass": true
+    },
+    {
+      "name": "event 5: objective below health strip",
+      "pass": true
+    },
+    {
+      "name": "bastion joins in play",
+      "pass": true
+    },
+    {
+      "name": "sora joins in play",
+      "pass": true
+    },
+    {
+      "name": "kaito joins in play",
+      "pass": true
+    },
+    {
+      "name": "isana joins in play",
+      "pass": true
+    },
+    {
+      "name": "phone: camp choices fit",
+      "pass": true,
+      "detail": [
+        {
+          "text": "Kade\n90 / 90 HP",
+          "visible": true
+        },
+        {
+          "text": "Ronin\n105 / 105 HP",
+          "visible": true
+        },
+        {
+          "text": "Bastion\n130 / 130 HP",
+          "visible": true
+        },
+        {
+          "text": "Sora\n100 / 100 HP",
+          "visible": true
+        },
+        {
+          "text": "Kaito\n95 / 95 HP",
+          "visible": true
+        },
+        {
+          "text": "Isana\n110 / 110 HP",
+          "visible": true
+        },
+        {
+          "text": "✚\nTend your wounds\nHeal 60% of max HP. Restore all MP.",
+          "visible": true
+        },
+        {
+          "text": "✧\nListen to the bell\nHeal 20% of max HP. Restore all MP and gain 40 ultimate charge.",
+          "visible": true
+        },
+        {
+          "text": "✦\nSharpen your resolve\nHeal 20% of max HP. Restore all MP and gain Honed Edge (up to its cap).",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "name": "phone: leader selection explicit",
+      "pass": true
+    },
+    {
+      "name": "phone: Isana leads final encounter",
+      "pass": true
+    },
+    {
+      "name": "phone: retry action reachable",
+      "pass": true
+    },
+    {
+      "name": "phone: retry preserves final encounter",
+      "pass": true
+    },
+    {
+      "name": "phone goes straight to the pilot lamp",
+      "pass": true
+    },
+    {
+      "name": "phone: ending waits for bell",
+      "pass": true
+    },
+    {
+      "name": "phone boat docked",
+      "pass": true
+    },
+    {
+      "name": "phone: bell completes story exactly once",
+      "pass": true
+    },
+    {
+      "name": "small-phone: new profile starts with Kade only",
+      "pass": true
+    },
+    {
+      "name": "small-phone opens directly on the quay",
+      "pass": true
+    },
+    {
+      "name": "small-phone bell starts combat without a dialogue click",
+      "pass": true
+    },
+    {
+      "name": "small-phone: camp choices fit",
+      "pass": true,
+      "detail": [
+        {
+          "text": "Kade\n90 / 90 HP",
+          "visible": true
+        },
+        {
+          "text": "Ronin\n105 / 105 HP",
+          "visible": true
+        },
+        {
+          "text": "Bastion\n130 / 130 HP",
+          "visible": true
+        },
+        {
+          "text": "Sora\n100 / 100 HP",
+          "visible": true
+        },
+        {
+          "text": "Kaito\n95 / 95 HP",
+          "visible": true
+        },
+        {
+          "text": "Isana\n110 / 110 HP",
+          "visible": true
+        },
+        {
+          "text": "✚\nTend your wounds\nHeal 60% of max HP. Restore all MP.",
+          "visible": true
+        },
+        {
+          "text": "✧\nListen to the bell\nHeal 20% of max HP. Restore all MP and gain 40 ultimate charge.",
+          "visible": true
+        },
+        {
+          "text": "✦\nSharpen your resolve\nHeal 20% of max HP. Restore all MP and gain Honed Edge (up to its cap).",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "name": "small-phone: leader selection explicit",
+      "pass": true
+    },
+    {
+      "name": "small-phone: Isana leads final encounter",
+      "pass": true
+    },
+    {
+      "name": "small-phone: retry action reachable",
+      "pass": true
+    },
+    {
+      "name": "small-phone: retry preserves final encounter",
+      "pass": true
+    },
+    {
+      "name": "small-phone goes straight to the pilot lamp",
+      "pass": true
+    },
+    {
+      "name": "small-phone: ending waits for bell",
+      "pass": true
+    },
+    {
+      "name": "small-phone boat docked",
+      "pass": true
+    },
+    {
+      "name": "small-phone: bell completes story exactly once",
+      "pass": true
+    },
+    {
+      "name": "tablet: new profile starts with Kade only",
+      "pass": true
+    },
+    {
+      "name": "tablet opens directly on the quay",
+      "pass": true
+    },
+    {
+      "name": "tablet bell starts combat without a dialogue click",
+      "pass": true
+    },
+    {
+      "name": "tablet: camp choices fit",
+      "pass": true,
+      "detail": [
+        {
+          "text": "Kade\n90 / 90 HP",
+          "visible": true
+        },
+        {
+          "text": "Ronin\n105 / 105 HP",
+          "visible": true
+        },
+        {
+          "text": "Bastion\n130 / 130 HP",
+          "visible": true
+        },
+        {
+          "text": "Sora\n100 / 100 HP",
+          "visible": true
+        },
+        {
+          "text": "Kaito\n95 / 95 HP",
+          "visible": true
+        },
+        {
+          "text": "Isana\n110 / 110 HP",
+          "visible": true
+        },
+        {
+          "text": "✚\nTend your wounds\nHeal 60% of max HP. Restore all MP.",
+          "visible": true
+        },
+        {
+          "text": "✧\nListen to the bell\nHeal 20% of max HP. Restore all MP and gain 40 ultimate charge.",
+          "visible": true
+        },
+        {
+          "text": "✦\nSharpen your resolve\nHeal 20% of max HP. Restore all MP and gain Honed Edge (up to its cap).",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "name": "tablet: leader selection explicit",
+      "pass": true
+    },
+    {
+      "name": "tablet: Isana leads final encounter",
+      "pass": true
+    },
+    {
+      "name": "tablet: retry action reachable",
+      "pass": true
+    },
+    {
+      "name": "tablet: retry preserves final encounter",
+      "pass": true
+    },
+    {
+      "name": "tablet goes straight to the pilot lamp",
+      "pass": true
+    },
+    {
+      "name": "tablet: ending waits for bell",
+      "pass": true
+    },
+    {
+      "name": "tablet boat docked",
+      "pass": true
+    },
+    {
+      "name": "tablet: bell completes story exactly once",
+      "pass": true
+    },
+    {
+      "name": "desktop: new profile starts with Kade only",
+      "pass": true
+    },
+    {
+      "name": "desktop opens directly on the quay",
+      "pass": true
+    },
+    {
+      "name": "desktop bell starts combat without a dialogue click",
+      "pass": true
+    },
+    {
+      "name": "desktop: camp choices fit",
+      "pass": true,
+      "detail": [
+        {
+          "text": "Kade\n90 / 90 HP",
+          "visible": true
+        },
+        {
+          "text": "Ronin\n105 / 105 HP",
+          "visible": true
+        },
+        {
+          "text": "Bastion\n130 / 130 HP",
+          "visible": true
+        },
+        {
+          "text": "Sora\n100 / 100 HP",
+          "visible": true
+        },
+        {
+          "text": "Kaito\n95 / 95 HP",
+          "visible": true
+        },
+        {
+          "text": "Isana\n110 / 110 HP",
+          "visible": true
+        },
+        {
+          "text": "✚\nTend your wounds\nHeal 60% of max HP. Restore all MP.",
+          "visible": true
+        },
+        {
+          "text": "✧\nListen to the bell\nHeal 20% of max HP. Restore all MP and gain 40 ultimate charge.",
+          "visible": true
+        },
+        {
+          "text": "✦\nSharpen your resolve\nHeal 20% of max HP. Restore all MP and gain Honed Edge (up to its cap).",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "name": "desktop: leader selection explicit",
+      "pass": true
+    },
+    {
+      "name": "desktop: Isana leads final encounter",
+      "pass": true
+    },
+    {
+      "name": "desktop: retry action reachable",
+      "pass": true
+    },
+    {
+      "name": "desktop: retry preserves final encounter",
+      "pass": true
+    },
+    {
+      "name": "desktop goes straight to the pilot lamp",
+      "pass": true
+    },
+    {
+      "name": "desktop: ending waits for bell",
+      "pass": true
+    },
+    {
+      "name": "desktop boat docked",
+      "pass": true
+    },
+    {
+      "name": "desktop: bell completes story exactly once",
+      "pass": true
+    },
+    {
+      "name": "fallback: new profile starts with Kade only",
+      "pass": true
+    },
+    {
+      "name": "fallback opens directly on the quay",
+      "pass": true
+    },
+    {
+      "name": "fallback bell starts combat without a dialogue click",
+      "pass": true
+    },
+    {
+      "name": "Dawn load failure leaves playable epilogue",
+      "pass": true
+    }
+  ],
+  "screenshots": [
+    "artwork/reviews/quiet-story/selection-phone.png",
+    "artwork/reviews/quiet-story/opening-phone.png",
+    "artwork/reviews/quiet-story/ronin-recruited.png",
+    "artwork/reviews/quiet-story/event-ferry.png",
+    "artwork/reviews/quiet-story/event-pumps.png",
+    "artwork/reviews/quiet-story/event-foundry.png",
+    "artwork/reviews/quiet-story/event-bridge.png",
+    "artwork/reviews/quiet-story/event-anchors.png",
+    "artwork/reviews/quiet-story/bastion-recruited.png",
+    "artwork/reviews/quiet-story/sora-recruited.png",
+    "artwork/reviews/quiet-story/kaito-recruited.png",
+    "artwork/reviews/quiet-story/isana-recruited.png",
+    "artwork/reviews/quiet-story/camp-phone.png",
+    "artwork/reviews/quiet-story/retry-phone.png",
+    "artwork/reviews/quiet-story/homecoming-phone.png",
+    "artwork/reviews/quiet-story/harbor-dawn-phone.png",
+    "artwork/reviews/quiet-story/ending-phone.png",
+    "artwork/reviews/quiet-story/selection-small-phone.png",
+    "artwork/reviews/quiet-story/opening-small-phone.png",
+    "artwork/reviews/quiet-story/camp-small-phone.png",
+    "artwork/reviews/quiet-story/retry-small-phone.png",
+    "artwork/reviews/quiet-story/homecoming-small-phone.png",
+    "artwork/reviews/quiet-story/harbor-dawn-small-phone.png",
+    "artwork/reviews/quiet-story/ending-small-phone.png",
+    "artwork/reviews/quiet-story/selection-tablet.png",
+    "artwork/reviews/quiet-story/opening-tablet.png",
+    "artwork/reviews/quiet-story/camp-tablet.png",
+    "artwork/reviews/quiet-story/retry-tablet.png",
+    "artwork/reviews/quiet-story/homecoming-tablet.png",
+    "artwork/reviews/quiet-story/harbor-dawn-tablet.png",
+    "artwork/reviews/quiet-story/ending-tablet.png",
+    "artwork/reviews/quiet-story/selection-desktop.png",
+    "artwork/reviews/quiet-story/opening-desktop.png",
+    "artwork/reviews/quiet-story/camp-desktop.png",
+    "artwork/reviews/quiet-story/retry-desktop.png",
+    "artwork/reviews/quiet-story/homecoming-desktop.png",
+    "artwork/reviews/quiet-story/harbor-dawn-desktop.png",
+    "artwork/reviews/quiet-story/ending-desktop.png",
+    "artwork/reviews/quiet-story/journey-portrait.png",
+    "artwork/reviews/quiet-story/selection-fallback.png",
+    "artwork/reviews/quiet-story/opening-fallback.png",
+    "artwork/reviews/quiet-story/dawn-fallback.png"
+  ],
+  "errors": [],
+  "pass": true
+}
