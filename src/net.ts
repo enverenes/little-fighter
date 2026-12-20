@@ -12,7 +12,7 @@ export interface FighterSnap {
   x: number; z: number; y: number; vx: number; vy: number; facing: 1 | -1;
   hp: number; maxHp: number; mp: number;
   ultimateAge?: number; ultimateX?: number; ultimateZ?: number; ultimateFacing?: 1|-1; slowTicks?: number; prisonTicks?: number;
-  ultimateCharge?: number; ultimate?: boolean; powerTicks?: number;
+  ultimateCharge?: number; ultimate?: boolean; powerTicks?: number; bellTicks?: number; bellCast?: number; empowered?: boolean;
   state: string; t: number; freeze: number; weapon: string | null; pickupX?: number; pickupZ?: number;
   gaitPhase?: number; // presentation phase follows authoritative ground travel
   move: Command | null; seg: number; hidden: boolean; armored: boolean;

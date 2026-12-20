@@ -55,6 +55,7 @@ export class Input {
   private history: HistEntry[] = [];
   private tick = 0;
   private ultimateQueued = false;
+  private shortcut: 'KeyW' | 'KeyE' | null = null;
   private projectileQueued = false;
 
   constructor(keymap: KeyMap, target: Window = window) {
@@ -64,6 +65,10 @@ export class Input {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || document.querySelector('[aria-modal="true"]:not([hidden])')) return;
       if ((e as KeyboardEvent).code === (this.codeToKey['KeyF'] ? 'KeyE' : 'KeyQ') && !(e as KeyboardEvent).repeat) { this.projectileQueued = true; e.preventDefault(); }
       if ((e as KeyboardEvent).code === (this.codeToKey['KeyF'] ? 'KeyT' : 'KeyR') && !(e as KeyboardEvent).repeat) { this.ultimateQueued = true; e.preventDefault(); }
+      if (this.codeToKey.KeyA === 'attack' && (e.code === 'KeyW' || e.code === 'KeyE') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        this.shortcut = e.code;
+        e.preventDefault();
+      }
       const k = this.codeToKey[(e as KeyboardEvent).code];
       if (!k) return;
       e.preventDefault();
@@ -84,11 +89,13 @@ export class Input {
   }
 
   clear() {
+    this.shortcut = null;
     this.ultimateQueued = false; this.projectileQueued = false;
     this.down.clear(); this.pressQueue = []; this.releaseAfter.clear(); this.history = [];
   }
 
   setKeymap(keymap: KeyMap) {
+    this.shortcut = null;
     this.codeToKey = {};
     for (const [key, code] of Object.entries(keymap)) {
       this.codeToKey[code] = key as GameKey;
@@ -100,7 +107,7 @@ export class Input {
 
   /** Call once per game tick. facing is needed to resolve command direction. */
   getIntent(facing: 1 | -1): Intent {
-    void facing;
+
     this.tick++;
     const pressed = new Set(this.pressQueue);
     for (const key of this.pressQueue) {
@@ -137,6 +144,10 @@ export class Input {
       if (dirEntry) command = { trigger, dir: dirEntry.key as CommandInput['dir'] };
     }
 
+    if (this.shortcut) {
+      command = {trigger:'attack',dir:this.shortcut === 'KeyE' ? 'up' : (moveX || facing) > 0 ? 'right' : 'left'};
+      this.shortcut = null;
+    }
     const intent: Intent = {
       moveX: moveX as -1 | 0 | 1,
       moveZ: moveZ as -1 | 0 | 1,

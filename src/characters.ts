@@ -37,6 +37,7 @@ export type Archetype =
   | 'harpoon';        // a harpoon on a line: a hooked rival is reeled in straight into a catch
 
 export interface MoveSpec {
+  empowered?: boolean;
   ultimate?: boolean;
   name: string;
   archetype: Archetype;

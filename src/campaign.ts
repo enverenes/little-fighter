@@ -24,7 +24,7 @@ export const CAMPAIGN: StoryChapter[] = [
       {name:'The smugglers’ cut',detail:'Intercept the convoy. An elite brute joins the ambush; earn a fourth relic option and a reroll.',line:'The convoy manifest reveals the saltworks patrol schedule. You send a false order to draw one pikeguard away from the pumps. Sevrin has already taken the real bell heart onward.',enemies:['slinger','raider','slinger'],elite:'bruiser'},
     ],
     encounters:[
-      {name:'Broken Watch',objective:'Clear the harbor road.',enemies:['raider','raider','raider'],rule:'skirmish',tip:'Stay in the same depth lane to land punches. Tap Attack again to link the next hit.',challenge:skills(3)},
+      {name:'Broken Watch',objective:'Clear the harbor road.',enemies:['raider','raider','raider'],rule:'skirmish',tip:'Face a raider. Guard just before impact to ring the bell, then fire a half-cost skill.',challenge:skills(3)},
       {name:'Cart Ambush',objective:'Open a route through the docks.',enemies:['slinger','raider','slinger','raider'],rule:'ambush',tip:'Slingers hold a firing lane. Move up or down, then close in from their flank.',challenge:swift(65)},
       {name:'The Last Ferry',objective:'Break both mooring locks and launch the last ferry.',enemies:['raider','bruiser','slinger','raider','slinger'],rule:'gauntlet',tip:'Strike each mooring lock twice. Clear both patrols so the families can leave the quay.',challenge:unbroken(35)},
       {name:'The Toll',objective:'Defeat the brute guarding the abandoned cart.',enemies:['bruiser','raider','raider','slinger'],rule:'elite',line:'The bell belongs to the Regent now.',tip:'The elite brute hits harder. Jump its heavy swing, then punish its recovery.',challenge:guard(2)},
@@ -205,7 +205,7 @@ export function encounterReport(e:StoryEncounter,m:StoryRun['metrics']):StoryRep
   return {grade,score,seconds,taken:Math.round(m.taken),challenge:success};
 }
 export function routeCard(s:StoryRun):StoryCard {
-  return {kind:'route',eyebrow:`ACT ${s.chapter+1} · CHOOSE YOUR ROAD`,title:'Who needs you next?',text:'Both roads lead to the next fight. Choose recovery and rescue, or a harder guard with a wider relic reward.',speaker:'The road ahead',line:'The coast will remember the path you took.',action:'Choose route'};
+  return {kind:'route',eyebrow:`ACT ${s.chapter+1} · CHOOSE YOUR ROAD`,title:'Who needs you next?',text:'Help the stranded families or chase the convoy. The people you bring home will help you rebuild the bell.',speaker:'The road ahead',line:'The coast will remember the path you took.',action:'Choose route'};
 }
 export const CAMP_CHOICES={mend:{name:'Tend your wounds',detail:'Heal 60% of max HP. Restore all MP.',icon:'✚'},attune:{name:'Listen to the bell',detail:'Heal 20% of max HP. Restore all MP and gain 40 ultimate charge.',icon:'✧'},train:{name:'Sharpen your resolve',detail:'Heal 20% of max HP. Restore all MP and gain Honed Edge (up to its cap).',icon:'✦'}} as const;
 export type CampId=keyof typeof CAMP_CHOICES;

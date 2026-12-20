@@ -1,3 +1,4 @@
+import { BELL_WINDOW, bellMove } from './bell';
 import { ultimateDuration, ultimateRelease } from './ultimates';
 import { BOSS_GAIT_DISTANCE, HERO_GAIT_DISTANCE, advanceBossGait } from './boss-gait-cycle';
 import { itemGaitDistance } from './item-gait-cycle';
@@ -265,6 +266,9 @@ export class Fighter {
   hidden = false;    // blink_strike: not drawn while phased out
   // LF2 rhythm counters
   fallPts = 0;       // accumulated fall points: > 40 dizzy, > 60 knockdown
+  bellTicks = 0;
+  bellCast = 0;
+  private guardFresh = false;
   guardPts = 0;      // accumulated guard points: > 60 guard break
   invuln = 0;        // wake-up invincibility ticks
   guardBuffer = 0;   // ticks a GUARD tap waits for the fighter to be free to raise its guard
@@ -453,6 +457,7 @@ export class Fighter {
 
   private setState(s: FighterState) {
     if((s==='walk'||s==='run')&&this.state!=='walk'&&this.state!=='run')this.gaitPhase=0;
+    this.guardFresh = s === 'defend';
     this.state = s;
     if (s !== 'pickup') this.pickupInput = null;
     this.t = 0;
@@ -637,9 +642,11 @@ export class Fighter {
         projectile: q.projectile, ultimate: q.ultimate };
     }
     this.t++;
+    if (this.bellTicks > 0) this.bellTicks--;
+    if (this.bellCast > 0) this.bellCast--;
     if (this.techLock > 0) this.techLock--;
     if (!COMBO_STATES.has(this.state)) { this.comboHits = 0; this.comboDmg = 0; }
-    if (!this.alive) this.powerTicks = 0;
+    if (!this.alive) this.bellTicks = this.bellCast = this.powerTicks = 0;
     if (this.powerTicks > 0) this.powerTicks--;
     // One minute of active survival, accelerated by damage received. No charge during an ultimate.
     if (this.alive && !this.isUltimate) this.ultimateCharge = Math.min(100, this.ultimateCharge + 100 / 3600);
@@ -749,7 +756,7 @@ export class Fighter {
         // Tapping again re-raises it; otherwise it drops on its own (a blocked hit restarts the timer)
         if (this.t >= 6 && this.takeGuard()) this.t = 0;
         if (this.t >= DEFEND_TICKS) { this.setState('idle'); break; }
-        if (this.t >= DEFEND_CANCEL && (intent.attack || intent.jump || intent.runX !== 0 || this.actionBuffer)) { this.setState('idle'); this.groundControl(intent); }
+        if ((this.t >= DEFEND_CANCEL || this.bellTicks > 0) && (intent.attack || intent.jump || intent.runX !== 0 || this.actionBuffer)) { this.setState('idle'); this.groundControl(intent); }
         break;
 
       case 'jumpsquat':
@@ -1401,6 +1408,7 @@ export class Fighter {
   private tryCommand(intent: Intent): boolean {
     const airborne = this.y > 0 || this.state === 'jump';
     if (intent.ultimate && this.ultimateReady && !airborne && !this.heavyCarry) {
+      this.bellTicks = 0;
       this.ultimateCharge = 0;
       this.ultimateAge=0; this.ultimateResolvedAge=-1; this.ultimateVictims.clear();
       this.ultimateX=this.x;this.ultimateZ=this.z;this.ultimateFacing=this.facing;
@@ -1427,7 +1435,10 @@ export class Fighter {
     return true;
   }
 
-  moveCost(spec: MoveSpec) { return SHOTS.has(spec.archetype) && this.powered ? 12 : spec.mp; }
+  moveCost(spec: MoveSpec) {
+    const cost = SHOTS.has(spec.archetype) && this.powered ? 12 : spec.mp;
+    return this.bellTicks && !spec.ultimate ? Math.ceil(cost / 2) : cost;
+  }
 
   startMove(cmd: Command, spec: MoveSpec) {
     const airborne = this.y > 0;
@@ -1435,6 +1446,11 @@ export class Fighter {
     // a dash/flurry or reappear after a stationary cast. Air skills retain drift.
     if (!airborne) this.vx = this.vz = 0;
     this.mp -= this.moveCost(spec);
+    if (this.bellTicks && !spec.ultimate) {
+      spec = bellMove(spec);
+      this.bellTicks = 0;
+      this.bellCast = 24;
+    }
     const enter = (s: FighterState) => { this.setState(s); this.activeMove = spec; this.moveCmd = cmd; this.airMove = airborne; };
     switch (spec.archetype) {
       case 'fault_needle':
@@ -1694,6 +1710,17 @@ export class Fighter {
 
     const blocking = !p.ignoreBlock && this.state === 'defend' && this.facing === -pushDir;
     if (blocking) {
+      // Only an initial raise qualifies. Refreshing a block or mashing
+      // guard during a string cannot keep reopening the perfect window.
+      const perfect = this.guardFresh && this.t < 5 && !this.cloneOf
+        && (!this.def.spriteId || !!this.def.ultimateId) && !this.isUltimate;
+      this.guardFresh = false;
+      if (perfect) {
+        this.guardPts = this.vx = this.t = 0;
+        this.guardBuffer = 0;
+        this.bellTicks = BELL_WINDOW;
+        return 'blocked';
+      }
       const g = p.guard ?? 16;
       this.guardPts += g;
       this.hp = Math.max(1, this.hp - p.damage * 0.1); // chip damage stays fully recoverable

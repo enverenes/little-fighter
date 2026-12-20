@@ -1,3 +1,5 @@
+import { ink } from './ink';
+import { drawBellArt } from './bell-art';
 import { PixelLayer, INK } from './pixel-fx';
 const combatGlow = new PixelLayer();
 import { basicAttackFrame } from './basic-animation';
@@ -578,6 +580,7 @@ export function drawFighter(
 
   // External art (AI-generated / hand-drawn) takes priority when present
   if (f.hidden) return; // phased out (blink)
+  if (!ghost) drawBellArt(ctx,f,sx,feetY);
   if (!ghost) {drawCastingAura(ctx,f,camX,renderFrame);drawPoweredElectricity(ctx,f,camX,renderFrame);drawKeelbreaker(ctx,f,camX);}
   const spriteState = spriteStateFor(f);
   const spriteId = f.def.spriteId ?? f.def.id;
@@ -605,7 +608,7 @@ export function drawFighter(
     // Slash pixels are split off the body so the body can flash / recolour on its own
     const spec = f.attacking;
     const split = !ext.bakedSmear && f.def.weaponClass!=='unarmed' && ext.clip.kind === 'phased' && spec ? splitFrame(img) : null;
-    const bodySrc = split?.fx ? split.body : img;
+    const bodySrc = ink(split?.fx ? split.body : img);
     const altPalette = f.color !== f.def.color;
     const src: CanvasImageSource = tint
       ? tintedSilhouette(bodySrc, tint)
@@ -616,6 +619,15 @@ export function drawFighter(
     // so in-frame lunges and recoils show and the body never slides between frames
     const blit = (s: CanvasImageSource, dx = 0, dy = 0) =>
       ctx.drawImage(s, box.x, box.y, box.w, box.h, box.x - ox + dx, box.y - oy + dy, box.w, box.h);
+    if (!ghost && !tint && f.bellCast > 12 && !look.flash) {
+      const echo = tintedSilhouette(bodySrc,f.def.fx.aura);
+      ctx.save();
+      ctx.globalAlpha *= (f.bellCast-12)/40;
+      blit(echo,-4,0);
+      ctx.globalAlpha *= .55;
+      blit(echo,-9,1);
+      ctx.restore();
+    }
     if (OUTLINE && !ghost && !tint) {
       const sil = tintedSilhouette(bodySrc, OUTLINE_COLOR);
       for (const [nx, ny] of NEIGHBOURS) blit(sil, nx, ny);
@@ -629,7 +641,7 @@ export function drawFighter(
     if (!(f.def.ultimateId&&ext.authoredMotion&&!ext.grips) && (f.state === 'roll' || f.state === 'flip')) {
       // LF2 roll / air recovery: the tucked jump pose turning in 90-degree steps (pixel-perfect)
       const ti = ext.clip.jump ? ext.clip.jump.apex : idx;
-      const timg = ext.frames[ti];
+      const timg = ink(ext.frames[ti]);
       const tsrc = tint ? tintedSilhouette(timg, tint) : look.flash ? whiteSilhouette(timg) : f.wraith ? wraithShifted(timg) : altPalette ? hueShifted(timg) : timg;
       const steps = f.state === 'roll' ? Math.floor(f.t / 5) % 4 : f.t < 12 ? Math.floor(f.t / 3) % 4 : 0;
       const rot = rotatedFrame(tsrc as CanvasImageSource & object, ext.boxes[ti], (f.state === 'roll' ? 90 : -90) * steps);
@@ -702,7 +714,7 @@ export function drawFighter(
       const handIndex = rolling && ext.clip.jump ? ext.clip.jump.apex : idx;
       const grip = spriteGrip(f.def.spriteId ?? f.def.id, spriteState, ext, handIndex);
       const handBox = ext.boxes[handIndex], handOrigin = ext.origins[handIndex];
-      const handImage = ext.frames[handIndex];
+      const handImage = ink(ext.frames[handIndex]);
       const handSrc = handIndex === idx ? src : tint ? tintedSilhouette(handImage, tint)
         : look.flash ? whiteSilhouette(handImage) : f.wraith ? wraithShifted(handImage)
         : altPalette ? hueShifted(handImage) : handImage;

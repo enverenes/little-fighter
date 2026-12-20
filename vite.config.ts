@@ -1,10 +1,24 @@
 import { defineConfig } from 'vite';
-import { cp, mkdir, readFile } from 'node:fs/promises';
+import { framePack } from './tools/frame-pack.mjs';
+import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { artFingerprint } from './tools/art-inputs.mjs';
 
 export default defineConfig(({ command }) => ({
   publicDir: command === 'build' ? false : 'public',
   plugins: [{
+    name:'kessai-frames',
+    configureServer(server) {
+      let pending:ReturnType<typeof framePack>|undefined;
+      server.watcher.on('all',(_,file)=>{ if(file.includes('/sprites/runtime/')) pending=undefined; });
+      server.middlewares.use('/sprites/runtime/frames.bin', async (_req,res,next)=>{
+        try {
+          const bytes=await (pending??=framePack());
+          res.setHeader('Content-Type','application/octet-stream');
+          res.end(bytes);
+        } catch(error){pending=undefined;next(error);}
+      });
+    }
+  },{
     name: 'phone-ready-art',
     apply: 'build',
     async buildStart() {
@@ -19,6 +33,7 @@ export default defineConfig(({ command }) => ({
         await mkdir(`dist/${path}`, { recursive: true });
         await cp(`public/${path}`, `dist/${path}`, { recursive: true });
       }
+      await writeFile('dist/sprites/runtime/frames.bin',await framePack());
       await mkdir('dist/portraits', { recursive: true });
       await cp('public/portraits/mara-journey-v1.png', 'dist/portraits/mara-journey-v1.png');
       await cp('public/audio/credits.html', 'dist/audio/credits.html');

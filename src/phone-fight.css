@@ -36,3 +36,29 @@
 }
 /* A paused fight shows only the sheet: story buttons must not float above it */
 body.battle-paused :is(.story-field-guide,.story-party-panel,.campaign-status) { visibility:hidden; }
+
+
+/* The open side of the portrait points toward the speaker's lines. */
+body .story-overlay.bell-scene {
+  display:grid; place-items:end center; padding:4vh 4vw;
+  background:linear-gradient(transparent 8%,#060d1bad 65%,#050919f5);
+}
+.bell-scene .bell-panel {
+  display:grid; grid-template-columns:28% 1fr; align-items:end;
+  width:min(880px,92vw); max-height:90dvh; overflow:auto;
+  border-block:2px solid var(--story-accent); background:linear-gradient(105deg,#243445f7,#0c1726fa 55%);
+  box-shadow:0 12px 35px #030818aa; color:#fff4dc; text-align:left;
+}
+.bell-panel img {width:100%;height:100%;max-height:min(310px,83dvh);object-fit:contain;object-position:center bottom;image-rendering:pixelated}
+.bell-panel>div {padding:clamp(12px,3vh,32px) 4%}
+.bell-panel small {font:bold 12px monospace;color:var(--story-accent);letter-spacing:2px}
+.bell-panel h2 {margin:.25em 0;font:900 clamp(22px,5vh,40px)/1.05 system-ui}
+.bell-panel p {margin:0 0 .8em;max-width:54ch;font:500 clamp(14px,2.7vh,20px)/1.4 system-ui;color:#f4e8dc}
+.bell-panel button {border:0;background:var(--story-accent);color:#0c1726;font:800 15px system-ui;padding:10px 22px;cursor:pointer}
+body .combat-zone button.touch-skill.bell-ready:not(:disabled) {outline:2px solid #fff5a0;box-shadow:0 0 14px #ffbe4280}
+@media (prefers-reduced-motion:no-preference) {
+  .bell-panel {animation:bell-rise .22s ease-out}
+  .bell-panel img {animation:bell-arrive .36s steps(7,end)}
+}
+@keyframes bell-rise {from{transform:translateY(20px);opacity:.2}}
+@keyframes bell-arrive {from{transform:translateX(-32px);opacity:0}}

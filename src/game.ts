@@ -17,6 +17,8 @@ import {drawPressurePart} from './sevrin-skill-art';
 import {isPressure,pressureShape} from './sevrin-skills';
 import { ultimateId, BOSS_SIGNATURES } from './boss-ultimates';
 import {drawReflection} from './render';
+import { bellMove } from './bell';
+import { bellScene } from './bell-scenes';
 import { CAMPAIGN, specialStoryCard, unlockStoryHero, STORY_DIFFICULTIES, actScale, RULES, encounterQueue, storyEncounter, createStoryRun, chapterCard, encounterCard, routeCard, campCard, rewardCard, transitionCard, encounterReport, recordStoryResult, discoverStoryRelic, eligibleRelics, readStorySave, saveStoryCheckpoint, unlockStoryBoss, RELICS, type RelicId, type BossUnlock, type StoryRun, type StoryCard, type StoryDifficulty, type RouteId, type CampId } from './campaign';
 import { readActiveStory, captureStoryCheckpoint, persistStoryCheckpoint, validateStoryCheckpoint, clearActiveStory, type StoryCheckpoint } from './story-checkpoint';
 import { rescueFor, rescueDef, allyDef, companionFromFighter, uniqueAllies, rescuedAlly, allyFighter, rememberAlly, restAllies, followAlly, type StoryCaptive, type AllyOrder } from './story-allies';
@@ -211,7 +213,10 @@ export class Game {
   get storyCard(): StoryCard | null {
     const card = this.story?.card;
     if (this.phase !== 'fight' || this.online || !card) return null;
-    return ['reward', 'route', 'camp'].includes(card.kind) ? card : null;
+    if (['reward', 'route', 'camp'].includes(card.kind)) return card;
+    // The theft leads directly into the first fight. Keep its momentum.
+    if (card.kind === 'intro' && this.story!.chapter === 0) return null;
+    return bellScene(card, this.story!) ? card : null;
   }
 
   // A saved encounter can open on an old dialogue card. Resolve it before
@@ -219,11 +224,8 @@ export class Game {
   private settleStoryNarration() {
     while (this.story?.card && !this.storyCard && !this.results && this.player.alive && this.stage && !this.online) {
       const card = this.story.card;
-      let line = '';
-      if (card.kind === 'opening' && card.scene === 'theft') line = 'They took the bell heart. Get to the ferry!';
-      if (card.kind === 'intro' && this.story.chapter === 2) line = 'Mara signed the order to seal the gate.';
-      if (card.kind === 'epilogue-talk' && card.scene === 'return') line = 'Three knocks. That’s Ilen’s boat!';
-      if (line) this.storyBubble = { line, until: this.tick + 180 };
+      if (card.kind === 'recruitment') this.storyBubble = {line:'I’ve got your back!',until:this.tick+120};
+      if (card.kind === 'epilogue-talk' && card.scene === 'moored') this.storyBubble = {line:'Two strokes this time, Kade.',until:this.tick+180};
       this.advanceStory(false);
       if (this.story?.card === card) break;
     }
@@ -407,7 +409,7 @@ export class Game {
 
   /** Copy an authoritative fighter snapshot onto a local Fighter used only for drawing. */
   private fromSnap(f: Fighter, snap: FighterSnap) {
-    Object.assign(f, {x:snap.x,z:snap.z,y:snap.y,vx:snap.vx,vy:snap.vy,facing:snap.facing,hp:snap.hp,mp:snap.mp,ultimateCharge:snap.ultimateCharge??0,powerTicks:snap.powerTicks??0,ultimateAge:snap.ultimateAge??-1,ultimateX:snap.ultimateX??snap.x,ultimateZ:snap.ultimateZ??snap.z,ultimateFacing:snap.ultimateFacing??snap.facing,slowTicks:snap.slowTicks??0,prisonTicks:snap.prisonTicks??0,hpCap:snap.cap??snap.hp,burnTicks:snap.burn??0,extraHits:snap.xh??0,chainStep:snap.cs??0,airChain:snap.ac??0,comboHits:snap.ch??0,comboDmg:snap.cd??0,state:snap.state,t:snap.t,gaitPhase:snap.gaitPhase??0,freeze:snap.freeze,hidden:snap.hidden,armored:snap.armored,invuln:snap.inv,hit:snap.hit,moveCmd:snap.move,segIndex:snap.seg,activeMove:snap.move?f.def.kit[snap.move]:null});
+    Object.assign(f, {x:snap.x,z:snap.z,y:snap.y,vx:snap.vx,vy:snap.vy,facing:snap.facing,hp:snap.hp,mp:snap.mp,ultimateCharge:snap.ultimateCharge??0,powerTicks:snap.powerTicks??0,bellTicks:snap.bellTicks??0,bellCast:snap.bellCast??0,ultimateAge:snap.ultimateAge??-1,ultimateX:snap.ultimateX??snap.x,ultimateZ:snap.ultimateZ??snap.z,ultimateFacing:snap.ultimateFacing??snap.facing,slowTicks:snap.slowTicks??0,prisonTicks:snap.prisonTicks??0,hpCap:snap.cap??snap.hp,burnTicks:snap.burn??0,extraHits:snap.xh??0,chainStep:snap.cs??0,airChain:snap.ac??0,comboHits:snap.ch??0,comboDmg:snap.cd??0,state:snap.state,t:snap.t,gaitPhase:snap.gaitPhase??0,freeze:snap.freeze,hidden:snap.hidden,armored:snap.armored,invuln:snap.inv,hit:snap.hit,moveCmd:snap.move,segIndex:snap.seg,activeMove:snap.move?(snap.empowered?bellMove(f.def.kit[snap.move]):f.def.kit[snap.move]):null});
   }
 
   /** A fighter's team (clones fight for their owner's). */
@@ -2646,7 +2648,7 @@ export class Game {
     const snapF = (f: Fighter) => ({
       id: f.def.id, name: f.name, color: f.color,
       x: f.x, z: f.z, y: f.y, vx: f.vx, vy: f.vy, facing: f.facing,
-      hp: f.hp, maxHp: f.maxHp, mp: f.mp, ultimateCharge: f.ultimateCharge, ultimate: f.isUltimate, powerTicks:f.powerTicks,ultimateAge:f.ultimateAge,ultimateX:f.ultimateX,ultimateZ:f.ultimateZ,ultimateFacing:f.ultimateFacing,slowTicks:f.slowTicks,prisonTicks:f.prisonTicks, state: f.state, t: f.t, gaitPhase:f.gaitPhase, freeze: f.freeze, weapon: f.weapon, pickupX: f.pickupX, pickupZ: f.pickupZ,
+      hp: f.hp, maxHp: f.maxHp, mp: f.mp, ultimateCharge: f.ultimateCharge, ultimate: f.isUltimate, powerTicks:f.powerTicks,bellTicks:f.bellTicks,bellCast:f.bellCast,empowered:f.activeMove?.empowered,ultimateAge:f.ultimateAge,ultimateX:f.ultimateX,ultimateZ:f.ultimateZ,ultimateFacing:f.ultimateFacing,slowTicks:f.slowTicks,prisonTicks:f.prisonTicks, state: f.state, t: f.t, gaitPhase:f.gaitPhase, freeze: f.freeze, weapon: f.weapon, pickupX: f.pickupX, pickupZ: f.pickupZ,
       move: f.moveCmd, seg: f.segIndex, hidden: f.hidden, armored: f.armored,
       inv: f.invuln, hit: f.hit, cap: f.hpCap, burn: f.burnTicks, xh: f.extraHits,
       cs: f.chainStep, ac: f.airChain, ch: f.comboHits, cd: f.comboDmg,
@@ -2671,10 +2673,10 @@ export class Game {
         f = new Fighter(snap.name, CHARACTERS.find((c) => c.id === snap.id)!, snap.x, snap.z, snap.facing, snap.color);
       }
       f.x = snap.x; f.z = snap.z; f.y = snap.y; f.vx = snap.vx; f.vy = snap.vy; f.facing = snap.facing;
-      f.hp = snap.hp; f.maxHp = snap.maxHp; f.mp = snap.mp; f.ultimateCharge = snap.ultimateCharge ?? 0; f.powerTicks = snap.powerTicks ?? 0; f.ultimateAge=snap.ultimateAge??-1;f.ultimateX=snap.ultimateX??snap.x;f.ultimateZ=snap.ultimateZ??snap.z;f.ultimateFacing=snap.ultimateFacing??snap.facing;f.slowTicks=snap.slowTicks??0;f.prisonTicks=snap.prisonTicks??0; f.state = snap.state as Fighter['state'];
+      f.hp = snap.hp; f.maxHp = snap.maxHp; f.mp = snap.mp; f.ultimateCharge = snap.ultimateCharge ?? 0; f.powerTicks = snap.powerTicks ?? 0; f.bellTicks=snap.bellTicks??0; f.bellCast=snap.bellCast??0; f.ultimateAge=snap.ultimateAge??-1;f.ultimateX=snap.ultimateX??snap.x;f.ultimateZ=snap.ultimateZ??snap.z;f.ultimateFacing=snap.ultimateFacing??snap.facing;f.slowTicks=snap.slowTicks??0;f.prisonTicks=snap.prisonTicks??0; f.state = snap.state as Fighter['state'];
       f.t = snap.t; f.gaitPhase = snap.gaitPhase ?? 0; f.freeze = snap.freeze; f.weapon = snap.weapon as Fighter['weapon']; f.color = snap.color;
       f.pickupX = snap.pickupX ?? snap.x; f.pickupZ = snap.pickupZ ?? snap.z;
-      f.moveCmd = snap.move; f.activeMove = snap.move ? f.def.kit[snap.move] : null;
+      f.moveCmd = snap.move; f.activeMove = snap.move ? (snap.empowered ? bellMove(f.def.kit[snap.move]) : f.def.kit[snap.move]) : null;
       f.segIndex = snap.seg; f.hidden = snap.hidden; f.armored = snap.armored;
       f.invuln = snap.inv; f.hit = snap.hit; f.hpCap = snap.cap ?? snap.hp; f.burnTicks = snap.burn ?? 0; f.extraHits = snap.xh ?? 0;
       f.chainStep = snap.cs ?? 0; f.airChain = snap.ac ?? 0; f.comboHits = snap.ch ?? 0; f.comboDmg = snap.cd ?? 0;

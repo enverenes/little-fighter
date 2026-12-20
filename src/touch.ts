@@ -142,6 +142,7 @@ export function installTouchControls(game: Game) {
     root.querySelectorAll<HTMLButtonElement>('[data-skill]').forEach(button => {
       const move = f.def.kit[button.dataset.skill as Command];
       const cost = f.moveCost(move);
+      button.classList.toggle('bell-ready', f.bellTicks > 0);
       const art = abilityPresentation(move);
       const name = button.querySelector('.skill-name')!;
       if (name.textContent !== art.name) name.textContent = art.name;
