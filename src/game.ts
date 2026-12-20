@@ -17,7 +17,7 @@ import {drawPressurePart} from './sevrin-skill-art';
 import {isPressure,pressureShape} from './sevrin-skills';
 import { ultimateId, BOSS_SIGNATURES } from './boss-ultimates';
 import {drawReflection} from './render';
-import { bellMove } from './bell';
+import { BELL_WINDOW, bellMove } from './bell';
 import { bellScene } from './bell-scenes';
 import { CAMPAIGN, specialStoryCard, unlockStoryHero, STORY_DIFFICULTIES, actScale, RULES, encounterQueue, storyEncounter, createStoryRun, chapterCard, encounterCard, routeCard, campCard, rewardCard, transitionCard, encounterReport, recordStoryResult, discoverStoryRelic, eligibleRelics, readStorySave, saveStoryCheckpoint, unlockStoryBoss, RELICS, type RelicId, type BossUnlock, type StoryRun, type StoryCard, type StoryDifficulty, type RouteId, type CampId } from './campaign';
 import { readActiveStory, captureStoryCheckpoint, persistStoryCheckpoint, validateStoryCheckpoint, clearActiveStory, type StoryCheckpoint } from './story-checkpoint';
@@ -1682,7 +1682,9 @@ export class Game {
       else if(by===this.player)p={...p,damage:storyHitDamage(p.damage,this.story.relics,false,this.roles.get(target)==='boss'||this.roles.get(target)==='champion')};
     }
     const beforeHp = target.hp;
+    const previousWindow = target.bellTicks;
     const res = target.takeHit(p);
+    const perfectGuard = res === 'blocked' && previousWindow < BELL_WINDOW && target.bellTicks === BELL_WINDOW;
     if(this.story){
       if(target===this.player){this.story.metrics.taken+=Math.max(0,beforeHp-target.hp);if(res==='blocked'){this.story.metrics.guards++;storyGuardReward(target,this.story.relics);}}
       if(by===this.player&&beforeHp>target.hp){
@@ -1714,7 +1716,8 @@ export class Game {
       light: 'hit_light', heavy: 'hit_heavy', launch: 'hit_crit', finisher: 'finisher',
       // ko: nothing here — the 'ko' sample fired in updateFight carries the impact
     };
-    if (cue[k]) this.fx(cue[k]!);
+    if (perfectGuard) this.fx('round_gong');
+    else if (cue[k]) this.fx(cue[k]!);
 
     const connected = k === 'light' || k === 'heavy' || k === 'launch' || k === 'finisher' || k === 'ko';
 

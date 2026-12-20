@@ -61,6 +61,19 @@ export function drawBellArt(c:CanvasRenderingContext2D,f:Fighter,x:number,y:numb
       c.globalAlpha*=Math.min(1,(duration+3-t)/4);
       if(f.state==='multihit'||f.state==='dashatk'||f.state==='rush'){
         const punch=f.state==='multihit';
+        // The last fist launches. Unfold two feather trails up the launch axis.
+        if(punch && f.segIndex===f.moveHits-1){
+          for(let wing=-1;wing<=1;wing+=2){
+            for(let j=0;j<20;j++){
+              const q=j/20;
+              const u=reach-2+wing*(q*q*9+1);
+              const v=6-j*(.7+p*.65)-t*1.4;
+              dot(u,v,2,3,2);
+              dot(u+1,v,j<11?4:3);
+              if(j%4===0)dot(u+wing*4,v+2,3,1,3);
+            }
+          }
+        }
         const slope=punch?(f.segIndex%2?-.25:.16):-.08;
         const tip=reach*(punch ? .65+.35*p : 1);
         const height=punch?(f.segIndex%2?2:-4):0;
