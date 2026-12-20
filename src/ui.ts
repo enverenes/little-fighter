@@ -1,5 +1,4 @@
 import { ink } from './ink';
-import { bellScene } from './bell-scenes';
 import { arenaCanvas } from './arena-registry';
 import { adventureMarkup } from './campaign-ui';
 import type { AllyOrder } from './story-allies';
@@ -266,21 +265,10 @@ export class GameUI {
         el.innerHTML=`<article class="story-card ${['reward','route','camp','finale-report'].includes(card.kind)?'reward-card':''} ${card.kind==='camp'?'camp-card':''}"><span class="eyebrow">${card.eyebrow}</span><h2>${card.title}</h2><p>${card.kind==='camp'?'Choose a leader and preparation. Everyone rests once before departing.':card.text}</p>${choices}<small class="story-save-note">${g.storySaved?'Journey saved. Leaving during a fight retries its entrance.':'Saving is unavailable in this browser. Keep this page open to finish your run.'}</small></article>`;
         el.style.setProperty('--story-accent', CAMPAIGN[run.chapter].tint);
         {
-          const scene = bellScene(card,run);
-          if (scene) {
-            el.classList.add('bell-scene');
-            el.innerHTML = '<article class="bell-panel"><img alt=""><div><small></small><h2></h2><p></p><button type="button" data-story-continue></button></div></article>';
-            el.querySelector('img')!.src = scene.portrait === 'mara' ? '/portraits/mara-journey-v1.png' : portraitSource(scene.portrait);
-            el.querySelector('small')!.textContent = 'ACT ' + (run.chapter+1) + '   /   ' + scene.speaker.toUpperCase();
-            el.querySelector('h2')!.textContent = scene.title;
-            el.querySelector('p')!.textContent = scene.line;
-            el.querySelector('button')!.textContent = card.kind==='boss' ? 'Fight  →' : 'Continue  →';
-          } else {
           el.classList.add('story-choice-scene');
           const progress = document.createElement('div'); progress.className = 'story-act-track'; progress.setAttribute('aria-label', `Act ${run.chapter+1} of ${CAMPAIGN.length}`);
           progress.innerHTML = CAMPAIGN.map((chapter,i)=>`<span class="${i===run.chapter?'current':i<run.chapter?'complete':''}"><b>${i<run.chapter?'✓':i+1}</b><small>${chapter.location}</small></span>`).join('');
           el.querySelector('.story-card')!.prepend(progress);
-          }
         }
         el.querySelectorAll<HTMLButtonElement>('[data-relic]').forEach(b=>b.onclick=()=>g.chooseStoryReward(b.dataset.relic as RelicId));
         el.querySelectorAll<HTMLButtonElement>('[data-story-route]').forEach(b=>b.onclick=()=>g.chooseStoryRoute(b.dataset.storyRoute as RouteId));
@@ -418,4 +406,3 @@ export class GameUI {
 
   }
 }
-

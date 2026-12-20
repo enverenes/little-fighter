@@ -4,8 +4,8 @@ import {Fighter} from '../src/fighter';
 import {EMPTY_INTENT} from '../src/input';
 import {CHARACTERS} from '../src/characters';
 import {playableBoss} from '../src/roster';
-import {BOSS_UNLOCKS,createStoryRun,transitionCard,encounterCard} from '../src/campaign';
-import {bellScene} from '../src/bell-scenes';
+import {BOSS_UNLOCKS} from '../src/campaign';
+import {harborRaid,ESCAPE} from '../src/bell-scenes';
 import {BELL_WINDOW} from '../src/bell';
 
 const kade=CHARACTERS.find(c=>c.id==='kade')!;
@@ -65,18 +65,11 @@ test('all playable kits spend one counter without changing another fighter’s m
     assert.equal(JSON.stringify(def.kit),before);
   }
 });
-test('each duel gets its own line and refuge routes change the ending',()=>{
-  const run=createStoryRun();
-  const lines=new Set();
-  run.encounter=3;
-  for(let i=0;i<5;i++){
-    run.chapter=i;
-    const scene=bellScene(encounterCard(run),run);
-    assert.ok(scene);lines.add(scene.line);
-  }
-  assert.equal(lines.size,5);
-  const ending=transitionCard(run);
-  const line=bellScene(ending,run)?.line;
-  run.routes=['refuge','refuge','refuge'];
-  assert.notEqual(bellScene(ending,run)?.line,line);
+test('winch strikes the bell, hauls the heart aboard and escapes at eight seconds',()=>{
+  assert.equal(harborRaid(70).x,620);
+  assert.equal(harborRaid(108).y,236);
+  assert.equal(harborRaid(248).link,0);
+  assert.ok(harborRaid(ESCAPE).boat<0);
+  assert.equal(harborRaid(ESCAPE-1).escaped,false);
+  assert.equal(harborRaid(ESCAPE).escaped,true);
 });

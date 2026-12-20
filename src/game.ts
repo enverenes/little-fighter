@@ -18,7 +18,7 @@ import {isPressure,pressureShape} from './sevrin-skills';
 import { ultimateId, BOSS_SIGNATURES } from './boss-ultimates';
 import {drawReflection} from './render';
 import { BELL_WINDOW, bellMove } from './bell';
-import { bellScene } from './bell-scenes';
+import { drawHarborRaid, drawRescueWave, ESCAPE } from './bell-scenes';
 import { CAMPAIGN, specialStoryCard, unlockStoryHero, STORY_DIFFICULTIES, actScale, RULES, encounterQueue, storyEncounter, createStoryRun, chapterCard, encounterCard, routeCard, campCard, rewardCard, transitionCard, encounterReport, recordStoryResult, discoverStoryRelic, eligibleRelics, readStorySave, saveStoryCheckpoint, unlockStoryBoss, RELICS, type RelicId, type BossUnlock, type StoryRun, type StoryCard, type StoryDifficulty, type RouteId, type CampId } from './campaign';
 import { readActiveStory, captureStoryCheckpoint, persistStoryCheckpoint, validateStoryCheckpoint, clearActiveStory, type StoryCheckpoint } from './story-checkpoint';
 import { rescueFor, rescueDef, allyDef, companionFromFighter, uniqueAllies, rescuedAlly, allyFighter, rememberAlly, restAllies, followAlly, type StoryCaptive, type AllyOrder } from './story-allies';
@@ -191,7 +191,14 @@ export class Game {
   private objectiveStrikes=new WeakMap<Fighter,{state:FighterState;t:number;token:object}>();
   private pendingRecruitScenes:string[]=[];
   private boatX = PILOT_LAMP.x - 40;
-  private storyBubble: { line: string; until: number } | null = null;
+  private rescueWave:{x:number,z:number,start:number}|null=null;
+  get harborAmbush(){
+    const s=this.story;
+    return !!s && s.phase==='campaign' && s.chapter===0 && s.encounter===0 && s.gateX===null && !s.report;
+  }
+  get rescueTicks(){
+    return this.harborAmbush && this.captives.length ? Math.max(0,ESCAPE-this.story!.metrics.ticks) : 0;
+  }
   private bellTarget:Fighter|null=null;
   get storyLeaders(){return [{id:rosterKey(this.player.def),name:this.player.def.name,hp:this.player.hp,maxHp:this.player.maxHp},...this.storyParty.map(a=>({id:a.fighter,name:a.name,hp:a.hp,maxHp:a.maxHp}))];}
   get storyPeaceful(){return !!this.story&&this.story.phase!=='campaign';}
@@ -213,10 +220,7 @@ export class Game {
   get storyCard(): StoryCard | null {
     const card = this.story?.card;
     if (this.phase !== 'fight' || this.online || !card) return null;
-    if (['reward', 'route', 'camp'].includes(card.kind)) return card;
-    // The theft leads directly into the first fight. Keep its momentum.
-    if (card.kind === 'intro' && this.story!.chapter === 0) return null;
-    return bellScene(card, this.story!) ? card : null;
+    return ['reward','route','camp'].includes(card.kind) ? card : null;
   }
 
   // A saved encounter can open on an old dialogue card. Resolve it before
@@ -224,8 +228,6 @@ export class Game {
   private settleStoryNarration() {
     while (this.story?.card && !this.storyCard && !this.results && this.player.alive && this.stage && !this.online) {
       const card = this.story.card;
-      if (card.kind === 'recruitment') this.storyBubble = {line:'I’ve got your back!',until:this.tick+120};
-      if (card.kind === 'epilogue-talk' && card.scene === 'moored') this.storyBubble = {line:'Two strokes this time, Kade.',until:this.tick+180};
       this.advanceStory(false);
       if (this.story?.card === card) break;
     }
@@ -233,7 +235,7 @@ export class Game {
 
   get storyObjective(): string {
     const s=this.story;if(!s)return '';
-    if(s.phase==='opening')return 'Walk to the bell · Strike it with Attack';
+    if(this.rescueTicks)return 'Break the ropes twice · Shockwave '+Math.ceil(this.rescueTicks/60)+'s';
     if (s.phase === 'epilogue' && s.sceneStep === 'pilot') return 'Find the west lamp rack · Attack to lift the pilot light';
     if (s.phase === 'epilogue' && s.sceneStep === 'guide') {
       if (this.player.x - this.boatX > LAMP_REACH) return 'The boat lost your light · Walk left until it follows';
@@ -651,7 +653,7 @@ export class Game {
     this.arena = this.online ? 'tidegate' : preferences.arena;
     this.results = null; this.stage = null; this.story = null; this.battleTicks = 0; this.lastFoe = null; this.lastDown = null;
     this.captives=[];this.companions.clear();this.allyAnchors.clear();
-    this.objective=null;this.objectiveWaves=[];this.objectiveProxies.clear();this.objectiveStrikes=new WeakMap();this.storyEntrance=null;this.storyFinalized=false;this.pendingRecruitScenes=[];this.storyBubble=null;this.bellTarget=null;
+    this.objective=null;this.objectiveWaves=[];this.objectiveProxies.clear();this.objectiveStrikes=new WeakMap();this.storyEntrance=null;this.storyFinalized=false;this.pendingRecruitScenes=[];this.rescueWave=null;this.bellTarget=null;
     this.teams.clear(); this.roles.clear(); this.brains.clear(); this.targets.clear(); this.stats.clear(); this.downSeen.clear();
     for (const f of this.fighters) this.fxStop(`whirl${this.fighters.indexOf(f)}`); // a loop never outlives its round
     if (this.matchKind === 'duel' || this.isTest) {
@@ -728,7 +730,6 @@ export class Game {
         if(p.run.phase==='campaign'&&!p.run.card&&p.run.gateX===null){this.stage!.wave=Math.max(0,p.wave-1);this.story.metrics={ticks:0,taken:0,guards:0,skills:0};}
       }
       if(!resuming){
-        if(this.story.chapter===0){this.story.phase='opening';this.story.sceneStep='greeting';this.story.card=specialStoryCard('opening','greeting',this.story);this.player.x=760;}
         const key=rosterKey(this.player.def);
         if(key!=='kade'&&HERO_IDS.includes(key as typeof HERO_IDS[number])){
           const kade=new Fighter('Kade',fighterDef('kade')!,this.player.x-90,418,1);
@@ -737,7 +738,11 @@ export class Game {
       }
       this.story.allies=uniqueAllies(this.story.allies,rosterKey(this.player.def));
       if(this.story.phase==='epilogue'){this.arena='harbor';this.player.x=320;}
-      if(this.story.phase==='opening'){this.arena='harbor';this.player.x=760;}
+      // Migrate saves taken during the former bell walk directly into the ambush.
+      if(this.story.phase==='opening'){
+        this.story.phase='campaign';this.story.sceneStep='bell';this.story.card=null;
+        this.player.x=420;this.player.z=418;
+      }
       saveStoryCheckpoint(this.story.chapter,rosterKey(this.player.def));
       this.restoreCompanions();
       if(this.story.phase==='epilogue'){
@@ -1018,6 +1023,17 @@ export class Game {
     if(!this.story||!this.captives.includes(c)||!this.player.alive)return;
     c.ties--;this.burst(c.fighter.x,c.fighter.z,28,8,'#d5bd87',2);this.fx('smash',{vol:.45});
     if(c.ties>0)return;
+    if(this.rescueTicks>0){
+      const {x,z}=c.fighter;
+      this.rescueWave={x,z,start:this.tick};
+      this.fx('round_gong');
+      this.player.bellTicks=BELL_WINDOW;
+      for(const enemy of [...this.fighters]){
+        if(!enemy.alive || this.teamOf(enemy)===0)continue;
+        this.applyHit(enemy,{fromX:x,damage:16,knockdown:true,ignoreBlock:true,launchVy:8,knockVx:5},
+          {x:enemy.x,y:32},this.player,false);
+      }
+    }
     const a=rescuedAlly(c.rescue.id),f=allyFighter(a,c.fighter.x,c.fighter.z);
     f.invuln=90;
     this.story.allies.push(a);this.captives=this.captives.filter(o=>o!==c);
@@ -1162,7 +1178,7 @@ export class Game {
         if(this.objective?.kind==='anchors'){this.objectiveWaves=splitObjectiveWaves(st.queue,this.story.routes);st.queue=[];}
       }
       if(this.story&&this.objective?.kind!=='anchors'&&storyEncounter(this.story.chapter,this.story.encounter,this.story.routes[this.story.chapter]).rule==='gauntlet')st.reserve=st.queue.splice(Math.ceil(st.queue.length/2));
-      st.wave++; st.banner = 110; st.spawnCd = 0;
+      st.wave++; st.banner = this.harborAmbush ? 0 : 110; st.spawnCd = 0;
       if(this.story){this.spawnStoryCaptive();this.story.metrics={ticks:0,taken:0,guards:0,skills:0};this.checkpointStory();this.storyEntrance=captureStoryCheckpoint(this.story,this.player,this.statsOf(this.player),st,this.battleTicks,rosterKey(this.player.def));}
       this.fx('round_gong');
       return;
@@ -2327,7 +2343,8 @@ export class Game {
 
     drawBackground(ctx, w, h, this.camX, this.frameNo, this.arena);
     if(this.story?.phase==='epilogue')drawJourneyDawn(ctx,this.camX);
-    if(this.story&&!this.storyPeaceful)drawCampaignScenery(ctx,this.story,this.camX,w,this.frameNo);
+    if(this.harborAmbush)drawHarborRaid(ctx,this.camX,this.story!.metrics.ticks);
+    else if(this.story&&!this.storyPeaceful)drawCampaignScenery(ctx,this.story,this.camX,w,this.frameNo);
     if(this.objective){drawStoryObjectiveScenery(ctx,this.objective,this.camX);drawStoryObjectiveGround(ctx,this.objective,this.camX);}
     if (this.story?.phase === 'epilogue') drawPilotBoat(ctx, this.story.sceneStep, this.boatX, this.player, this.camX, this.tick);
     if(this.storyPeaceful)drawHarborResidents(ctx,this.camX,this.story!.routes,this.story!.phase as 'opening'|'epilogue',this.frameNo);
@@ -2433,24 +2450,8 @@ export class Game {
     }
     L.flush(ctx);
 
-    if (this.storyBubble && this.storyBubble.until > this.tick && this.story && !this.story.card && !this.results) {
-      const f = this.displayed(this.player);
-      const x = f.x - this.camX;
-      const y = f.z - f.y - 116;
-      ctx.save();
-      ctx.font = '600 12px system-ui';
-      const width = ctx.measureText(this.storyBubble.line).width + 18;
-      const left = Math.max(4, Math.min(this.viewW0 / this.camZoom - width - 4, x - width / 2));
-      ctx.fillStyle = '#102330ef';
-      ctx.beginPath();
-      ctx.roundRect(left, y - 20, width, 24, 6);
-      ctx.fill();
-      ctx.beginPath(); ctx.moveTo(x - 5, y + 3); ctx.lineTo(x, y + 9); ctx.lineTo(x + 4, y + 3); ctx.fill();
-      ctx.fillStyle = '#faf0dc';
-      ctx.textAlign = 'left';
-      ctx.fillText(this.storyBubble.line, left + 9, y - 4);
-      ctx.restore();
-    }
+    const wave=this.rescueWave;
+    if(wave && this.tick-wave.start<36)drawRescueWave(ctx,wave.x-this.camX,wave.z,this.tick-wave.start);
     // Callouts above heads: pixel lettering, one font pixel per sprite pixel
     for (const c of this.callouts) {
       if (c.life % 4 < 2 && c.life < 10) continue; // blink out, arcade style
