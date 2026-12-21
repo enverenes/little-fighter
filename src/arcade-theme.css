@@ -216,3 +216,9 @@ body.arcade-theme:is([data-story-phase="opening"],[data-story-phase="epilogue"])
 body.arcade-theme .result-details{margin:12px 0;border-top:1px solid var(--edge);padding-top:8px}
 body.arcade-theme .result-details summary{cursor:pointer;color:var(--ink-dim);font:600 12px/1.4 Arial,sans-serif;min-height:36px;padding:10px 0}
 body.arcade-theme .result-details .result-table-wrap{margin-top:8px}
+
+/* Controller focus: visible ring on the element the pad moved to */
+.pad-focus, body.gamepad :focus-visible {
+  outline: 3px solid #f2c46d !important;
+  outline-offset: 3px;
+}

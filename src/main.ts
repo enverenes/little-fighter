@@ -9,6 +9,7 @@ import { initSfx } from './sfx';
 import { loadExternalSprites } from './sprites';
 import { audio } from './audio';
 import { installTouchControls } from './touch';
+import { installGamepad } from './gamepad';
 import { preferences } from './preferences';
 import { preloadArenaArt, arenaSource } from './arena-registry';
 import './story-scenes.css';
@@ -52,6 +53,7 @@ const ui = new GameUI(game);
 const onlineHud = new OnlineHUD(game);
 const mobile = new MobileExperience(game);
 const touch = installTouchControls(game);
+const gamepad = installGamepad(game);
 
 // Exposed for debugging in the console
 (window as unknown as { __game: Game }).__game = game;
@@ -80,6 +82,7 @@ function frame(now: number) {
     game.update();
     acc -= TICK_MS;
   }
+  if (game.assetsReady) gamepad.update();
   game.matchmaking.present();
   const waiting = !game.assetsReady && game.phase === 'fight';
   document.body.classList.toggle('artwork-loading', waiting);
