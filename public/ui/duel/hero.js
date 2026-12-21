@@ -40,8 +40,8 @@
     }
     function strike(damage, reach, final) {
       const distance = (b.x - h.x) * h.dir;
-      const y = h.y - (final ? 36 : 29);
-      if (b.hp <= 0 || distance < -22 || distance > reach || y < b.y - 113 || y > b.y + 5) return;
+      const y = h.y - (h.pose === "cut" ? 54 : final ? 17 : 23);
+      if (b.hp <= 0 || distance < -22 || distance > reach || y < b.y - 126 || y > b.y + 5) return;
       const x = Math.round(h.x + h.dir * Math.min(reach - 34, Math.max(0, distance - 16)));
       const counter = a.counter > 0;
       events.push({type:'strike', damage: damage + (counter ? 8 : 0),

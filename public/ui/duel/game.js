@@ -19,10 +19,11 @@ function plate(x,y,w,h,col=dim){
  for(const a of [x+1,x+w-2])box(a,y+2,1,h-4,col)
 }
 let b,h,mode='title',t=0,stop=0,shake=0,fx=[],keys=new Set(),taps=new Set(),pointers=new Map(),sound,finish=0,flash=0;
+let wave=0;
 function reset(){
  b={x:353,y:216,hp:400,dir:-1,pose:'idle',p:0,phase:1,stun:0};
  h={x:107,y:216,hp:100,dir:1,energy:0,pose:'idle',p:0};
- fx=[];finish=stop=shake=flash=0;keys.clear();taps.clear()
+ fx=[];finish=stop=shake=flash=wave=0;keys.clear();taps.clear()
 }
 reset();
 function tone(f,len,type='triangle',end=40,vol=.13){
@@ -47,7 +48,6 @@ cv.onlostpointercapture=e=>{keys.delete(pointers.get(e.pointerId));pointers.dele
 function spray(x,y,col,n=18){
  for(let i=0;i<n;i++){let a=Math.random()*6.28,v=1+Math.random()*4;fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-1,life:9+Math.random()*10,col:i%3?col:paper})}
 }
-let wave=0;
 function tick(){
  if(mode==='pause'||mode==='won'||mode==='lost')return;
  if(stop){stop--;return}
@@ -74,14 +74,14 @@ function tick(){
    if(!b.hp){stop=11;shake=10;spray(b.x,162,gold,84);tone(140,1);break}
   }else{
    if(e.kind==='jump'){wave=15;for(let i=0;i<480;i+=12)spray(i,216,ice,4)}
-   else spray(e.x,213,gold,30);
+   else spray(e.x,b.pose==="sweep"?162:213,gold,30);
    shake=6;tone(95,.32);
    if(Math.abs(h.x-e.x)>e.r||h.invulnerable||(e.kind==='jump'&&h.y<200))continue;
    if(e.kind==='parry'&&h.parrying){
     b.stun=52;b.hp=Math.max(0,b.hp-13);h.riposte=1;h.energy=Math.min(100,h.energy+25);stop=8;flash=14;
-    spray(h.x+h.dir*20,181,ice,50);tone(1350,.46,'sine',780)
+    spray(h.x+h.dir*20,164,ice,50);tone(1350,.46,'sine',780)
    }else{
-    h.hp=Math.max(0,h.hp-e.damage);h.hurt=16;stop=5;shake=8;spray(h.x,h.y-27,red);tone(108,.21,'sawtooth',32,.07)
+    h.hp=Math.max(0,h.hp-e.damage);h.hurt=16;stop=5;shake=8;spray(h.x,h.y-48,red);tone(108,.21,'sawtooth',32,.07)
    }
   }
  }
