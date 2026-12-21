@@ -82,7 +82,7 @@ function frame(now: number) {
     game.update();
     acc -= TICK_MS;
   }
-  if (game.assetsReady) gamepad.update();
+  if (game.assetsReady) gamepad.update(now);
   game.matchmaking.present();
   const waiting = !game.assetsReady && game.phase === 'fight';
   document.body.classList.toggle('artwork-loading', waiting);

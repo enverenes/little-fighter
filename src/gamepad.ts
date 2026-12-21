@@ -5,17 +5,18 @@
 //           LB special 1 (D►A) · LT special 2 (D▲A) · RT special 3 (D►J) · RB ultimate
 //           Start / Menu pauses
 //   Menus:  stick / d-pad move focus between buttons · A selects · B goes back
-// Pad 1 drives player 1 through the same intent path as the touch controls.
-// In local versus, pad 2 drives player 2 by pressing player 2's keys.
+// The first pad drives the player through the same intent path as the touch controls.
 import type { Game } from './game';
 import type { Command } from './characters';
 import { touchInput, stickIntent, type Axis, type TouchAction } from './touch-input';
-import { VS_P2_KEYS, type GameKey } from './input';
 
 export const PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, BACK: 8, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 } as const;
+/** Button names for the three specials, in kit order. */
+export const PAD_SPECIAL = ['LB', 'LT', 'RT'] as const;
 const POINTER = -9000; // pointer id for touchInput; never used by a real touch
-const DOUBLE_TAP_TICKS = 15;
-const MENU_REPEAT_FIRST = 18, MENU_REPEAT_NEXT = 6;
+// Milliseconds, not frames: the pad is polled once per animation frame and monitors run at 60 to 240 Hz.
+const DOUBLE_TAP_MS = 250;
+const MENU_REPEAT_FIRST_MS = 300, MENU_REPEAT_NEXT_MS = 100;
 
 export interface PadSnapshot { buttons: boolean[]; axes: number[] }
 
@@ -32,20 +33,18 @@ export function padDirection(p: PadSnapshot, wasRunning: boolean) {
 export class PadFighter {
   private prev: boolean[] = [];
   private running = false;
-  private tick = 0;
   private lastTapX: Axis = 0;
-  private lastTapTick = -99;
+  private lastTapAt = -Infinity;
   private prevX: Axis = 0;
   constructor(private target = touchInput) {}
 
-  frame(p: PadSnapshot, facing: number) {
-    this.tick++;
+  frame(p: PadSnapshot, facing: number, now: number) {
     const dir = padDirection(p, this.running);
     if (dir.dpad) {
-      // LF2 double-tap run on the d-pad: a fresh press in the same direction within 15 ticks
+      // LF2 double-tap run on the d-pad: a fresh press in the same direction within 250 ms
       if (dir.x && dir.x !== this.prevX) {
-        if (dir.x === this.lastTapX && this.tick - this.lastTapTick <= DOUBLE_TAP_TICKS) this.running = true;
-        this.lastTapX = dir.x; this.lastTapTick = this.tick;
+        if (dir.x === this.lastTapX && now - this.lastTapAt <= DOUBLE_TAP_MS) this.running = true;
+        this.lastTapX = dir.x; this.lastTapAt = now;
       }
       if (!dir.x) this.running = false;
     } else this.running = dir.running;
@@ -72,25 +71,6 @@ export class PadFighter {
   }
 }
 
-/** Player 2 in local versus: press and release player 2's keyboard keys. */
-class PadKeys {
-  private down = new Set<string>();
-  set(code: string, on: boolean) {
-    if (on === this.down.has(code)) return;
-    if (on) this.down.add(code); else this.down.delete(code);
-    window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, key: code, bubbles: true }));
-  }
-  frame(p: PadSnapshot) {
-    const dir = padDirection(p, false);
-    const keys: Record<GameKey, boolean> = {
-      left: dir.x < 0, right: dir.x > 0, up: dir.z < 0, down: dir.z > 0,
-      attack: !!p.buttons[PAD.X], jump: !!p.buttons[PAD.A], defend: !!p.buttons[PAD.B],
-    };
-    for (const k of Object.keys(keys) as GameKey[]) this.set(VS_P2_KEYS[k], keys[k]);
-  }
-  reset() { for (const code of [...this.down]) this.set(code, false); }
-}
-
 const FOCUSABLE = 'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"]), select, input';
 
 function visible(el: HTMLElement) {
@@ -108,9 +88,7 @@ function candidates(): HTMLElement[] {
 }
 
 /** Nearest element in a direction, weighting off-axis distance so rows and columns feel natural. */
-export function pickNeighbour(from: DOMRect | null, dx: number, dz: number, rects: DOMRect[]): number {
-  if (!rects.length) return -1;
-  if (!from) return 0;
+export function pickNeighbour(from: DOMRect, dx: number, dz: number, rects: DOMRect[]): number {
   const cx = from.x + from.width / 2, cy = from.y + from.height / 2;
   let best = -1, bestScore = Infinity;
   rects.forEach((r, i) => {
@@ -125,14 +103,16 @@ export function pickNeighbour(from: DOMRect | null, dx: number, dz: number, rect
 
 class PadMenu {
   private prev: boolean[] = [];
-  private held = 0;
   private heldDir = '';
-  frame(p: PadSnapshot) {
+  private nextRepeat = 0;
+  frame(p: PadSnapshot, now: number) {
     const edge = (b: number) => !!p.buttons[b] && !this.prev[b];
     const dir = padDirection(p, false);
     const key = dir.x ? `x${dir.x}` : dir.z ? `z${dir.z}` : '';
-    if (key && key === this.heldDir) this.held++; else { this.held = 0; this.heldDir = key; }
-    const fire = key && (this.held === 0 || (this.held >= MENU_REPEAT_FIRST && (this.held - MENU_REPEAT_FIRST) % MENU_REPEAT_NEXT === 0));
+    const fresh = key !== this.heldDir;
+    const fire = !!key && (fresh || now >= this.nextRepeat);
+    if (fire) this.nextRepeat = now + (fresh ? MENU_REPEAT_FIRST_MS : MENU_REPEAT_NEXT_MS);
+    this.heldDir = key;
     if (fire) this.move(dir.x, dir.x ? 0 : dir.z);
     if (edge(PAD.A)) this.select();
     if (edge(PAD.B) || edge(PAD.BACK)) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }));
@@ -141,12 +121,12 @@ class PadMenu {
   private move(dx: number, dz: number) {
     const list = candidates();
     const current = document.activeElement instanceof HTMLElement && list.includes(document.activeElement) ? document.activeElement : null;
-    const i = pickNeighbour(current?.getBoundingClientRect() ?? null, dx, dz, list.map(el => el.getBoundingClientRect()));
-    const next = list[i];
+    // Nothing focused yet: start on the screen's main button rather than the logo in the corner
+    const next = current
+      ? list[pickNeighbour(current.getBoundingClientRect(), dx, dz, list.map(el => el.getBoundingClientRect()))]
+      : list.find(el => el.matches('[data-mode="0"], .fighter-grid .selected, .primary')) ?? list[0];
     if (!next) return;
-    document.querySelectorAll('.pad-focus').forEach(el => el.classList.remove('pad-focus'));
-    next.classList.add('pad-focus');
-    next.focus({ preventScroll: false });
+    next.focus();
     next.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   private select() {
@@ -156,7 +136,7 @@ class PadMenu {
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter', bubbles: true }));
     window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Enter', key: 'Enter', bubbles: true }));
   }
-  reset(p?: PadSnapshot) { this.prev = p ? [...p.buttons] : []; this.held = 0; this.heldDir = ''; }
+  reset(p?: PadSnapshot) { this.prev = p ? [...p.buttons] : []; this.heldDir = ''; }
 }
 
 function snapshot(pad: Gamepad): PadSnapshot {
@@ -166,37 +146,36 @@ function snapshot(pad: Gamepad): PadSnapshot {
 export function installGamepad(game: Game) {
   if (typeof navigator === 'undefined' || !navigator.getGamepads) return { update() {} };
   const fighter = new PadFighter();
-  const p2 = new PadKeys();
   const menu = new PadMenu();
   let wasFight = false, prevStart = false, connected = false;
-  window.addEventListener('gamepadconnected', () => { connected = true; document.body.classList.add('gamepad'); });
+  // Button hints follow whichever device was used last
+  const hints = (pad: boolean) => { if (document.body.classList.contains('gamepad') !== pad) document.body.classList.toggle('gamepad', pad); };
+  window.addEventListener('gamepadconnected', () => { connected = true; });
   window.addEventListener('gamepaddisconnected', () => {
-    connected = [...navigator.getGamepads()].some(Boolean);
-    document.body.classList.toggle('gamepad', connected);
-    fighter.reset(); p2.reset();
+    connected = Array.from(navigator.getGamepads()).some(Boolean);
+    fighter.reset(); hints(false);
+    if (game.phase === 'fight' && !game.online && !game.paused) game.pause('manual');
   });
-  window.addEventListener('mousemove', () => document.querySelectorAll('.pad-focus').forEach(el => el.classList.remove('pad-focus')));
-  return { update() {
+  window.addEventListener('keydown', e => { if (e.isTrusted) hints(false); }, true);
+  return { update(now: number) {
     if (!connected) return;
-    const pads = [...navigator.getGamepads()].filter((p): p is Gamepad => !!p && p.connected);
-    const first = pads[0];
+    const first = Array.from(navigator.getGamepads()).find(p => p?.connected);
     if (!first) return;
-    const p = snapshot(first);
+    const p = snapshot(first), dir = padDirection(p, false);
+    if (dir.x || dir.z || p.buttons.some(Boolean)) hints(true);
     const start = !!p.buttons[PAD.START];
-    const modal = game.paused || !!game.storyCard || !!game.results || !!document.querySelector('#online-dialog, #mobile-sheet');
-    const fight = game.phase === 'fight' && !modal && !document.hidden;
-    if (start && !prevStart && game.phase === 'fight' && !game.online) {
+    if (start && !prevStart && game.phase === 'fight' && !game.online && !game.storyCard && !game.results) {
       if (game.paused) game.resume(); else game.pause('manual');
     }
     prevStart = start;
+    const modal = game.paused || !!game.storyCard || !!game.results || !!document.querySelector('#online-dialog, #mobile-sheet');
+    const fight = game.phase === 'fight' && !modal && !document.hidden;
     if (fight) {
       if (!wasFight) fighter.prime(p);
-      const f = game.online === 'client' ? game.enemy : game.player;
-      fighter.frame(p, f.facing);
-      if (game.mode === 'versus' && !game.online && pads[1]) p2.frame(snapshot(pads[1]));
+      fighter.frame(p, (game.online === 'client' ? game.enemy : game.player).facing, now);
     } else {
-      if (wasFight) { fighter.reset(); p2.reset(); menu.reset(p); }
-      menu.frame(p);
+      if (wasFight) { fighter.reset(); menu.reset(p); }
+      menu.frame(p, now);
     }
     wasFight = fight;
   } };
