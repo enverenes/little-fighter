@@ -367,7 +367,7 @@ export class Game {
       if (e.code === 'KeyO') { this.toggleOnlineMenu(); return; }
       if (e.code === 'KeyM') { const on = music.toggle(); this.notice = on ? 'Music on' : 'Music off'; this.noticeTimer = 90; return; }
       if (this.online) return; // host/client roles don't switch modes mid-session
-      if (e.code === 'Digit1') this.openAdventure();
+      if (e.code === 'Digit1') this.openBossRush();
       if (e.code === 'Digit2') this.toggleOnlineMenu();
       if (e.code === 'KeyT' && this.phase !== 'fight') this.openSetup('test');
       if (e.code === 'KeyC' && this.phase === 'fight') this.openSelect();
@@ -1267,7 +1267,7 @@ export class Game {
   }
   private lagOf(f: Fighter) { return this.lag.get(f)?.v ?? f.hp; }
 
-  private static TITLE_ITEMS = ['Story mode', 'Online arena', 'Endless', 'Character test', 'How to play'];
+  private static TITLE_ITEMS = ['Boss Rush', 'Online arena', 'Endless', 'Character test', 'How to play'];
 
   private updateTitle() {
     if (this.phase === 'adventure' || this.phase === 'setup' || this.menuEl) { this.input1.getIntent(1); this.input2.getIntent(1); return; }
@@ -1286,6 +1286,10 @@ export class Game {
       this.fx('ui_confirm');
       this.activateTitleItem();
     }
+  }
+
+  openBossRush() {
+    if (!this.online) window.location.assign('/ui/throne.html');
   }
 
   openAdventure() {
@@ -1546,7 +1550,7 @@ export class Game {
   }
 
   activateTitleItem() {
-    if (this.titleIndex === 0) this.openAdventure();
+    if (this.titleIndex === 0) this.openBossRush();
     else if (this.titleIndex === 1) this.toggleOnlineMenu();
     else if (this.titleIndex === 2) this.openSetup('stage');
     else if (this.titleIndex === 3) this.openSetup('test');

@@ -70,7 +70,7 @@ export class GameUI {
       if (action === 'practice') game.openSetup('test');
       if (action === 'survival') game.openSetup('stage');
       if (action === 'back-mode') game.backFromSelection();
-      if (action === 'adventure') game.openAdventure();
+      if (action === 'adventure') game.openBossRush();
       if(action==='story-resume'){game.resumeStory();return;}
       if(button.dataset.allyOrder){
         game.setAllyOrder(button.dataset.allyOrder as AllyOrder);
@@ -219,7 +219,7 @@ export class GameUI {
             <h1 class="game-title"><b class="arcade-wordmark">KESSAI</b><span>RISE. FIGHT. REPEAT.</span></h1>
             <p class="hero-description">A stolen bell. A city worth saving.<br>Write your legend on the Sundered Coast.</p>
             <div class="home-mode-grid" aria-label="Game modes">
-              <button data-action="adventure" data-mode="0" class="home-mode story-mode"><span class="mode-kicker">THE MAIN JOURNEY</span><strong>Story mode</strong><small>Five acts. Your road. Your legend.</small><span class="mode-entry">Begin your journey <b>→</b></span></button>
+              <button data-action="adventure" data-mode="0" class="home-mode story-mode"><span class="mode-kicker">CROWN OF ASH</span><strong>Boss Rush</strong><small>Four bosses. One blade.</small><span class="mode-entry">Draw your blade <b>→</b></span></button>
               <button data-action="online" data-mode="1" class="home-mode online-mode"><span class="mode-kicker">FIGHT TOGETHER</span><strong>Online arena</strong><small>1v1 duels & 3v3 team battles.</small><span class="mode-entry">Choose your match <b>→</b></span></button>
             </div>
             <div class="start-hint"><kbd>ENTER</kbd> for Story <span>·</span> Choose a mode, then your fighter.</div>`}
