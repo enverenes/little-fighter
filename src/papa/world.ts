@@ -364,7 +364,7 @@ export class World {
   /** The bell's cry throws him a few steps back, without a wound. */
   shove() {
     const h = this.hero, g = this.giant!; if (h.move === 'rage' || h.move === 'dying') return;
-    h.y = 0; h.vy = 0; h.face = g.x > h.x ? 1 : -1; this.set(h, 'hurt'); h.vx = -h.face * Math.max(3, 13 - Math.abs(g.x - h.x) * .07);
+    h.y = 0; h.vy = 0; h.face = g.x > h.x ? 1 : -1; this.set(h, 'hurt'); h.vx = -h.face * Math.max(3, 17 - Math.abs(g.x - h.x) * .07);
   }
 }
 

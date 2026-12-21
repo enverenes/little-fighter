@@ -8,7 +8,7 @@ export class Sound {
   private ready = new Map<string, AudioBuffer>();
   private list: List = { takes: {}, loops: {} };
   private out!: GainNode; private beds!: GainNode; private echo!: ConvolverNode; private room!: GainNode;
-  private running = new Map<string, { gain: GainNode; level: number }>();
+  private running = new Map<string, { gain?: GainNode; level: number }>(); // no gain yet: asked for before sound was allowed
   private last = new Map<string, { take: number; at: number }>();
   private lines = new Set<AudioBufferSourceNode>();
 
@@ -28,7 +28,7 @@ export class Sound {
   private async open() {
     const c = this.ctx = new AudioContext({ latencyHint: 'interactive' });
     const limit = c.createDynamicsCompressor(); limit.threshold.value = -9; limit.knee.value = 6; limit.ratio.value = 8; limit.attack.value = .002; limit.release.value = .14;
-    this.out = c.createGain(); this.out.gain.value = .95; this.out.connect(limit).connect(c.destination);
+    this.out = c.createGain(); this.out.gain.value = .75; this.out.connect(limit).connect(c.destination);
     this.beds = c.createGain(); this.beds.connect(this.out);
     this.echo = c.createConvolver(); this.echo.buffer = this.hall(c, 2.6);
     this.room = c.createGain(); this.room.gain.value = .1; this.room.connect(this.echo).connect(this.out);
@@ -73,8 +73,8 @@ export class Sound {
 
   loop(name: string, level: number, fade = .25) {
     const r = this.running.get(name), c = this.ctx;
-    if (!c) { if (level > 0) this.running.set(name, { gain: null as never, level }); else this.running.delete(name); return; }
-    if (r) { if (r.level !== level) { r.level = level; r.gain.gain.setTargetAtTime(level, c.currentTime, fade / 2); } return; }
+    if (!c) { if (level > 0) this.running.set(name, { level }); else this.running.delete(name); return; }
+    if (r) { if (r.level !== level) { r.level = level; r.gain?.gain.setTargetAtTime(level, c.currentTime, fade / 2); } return; }
     const b = this.ready.get('loop_' + name); if (!b || level <= 0) return;
     const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = .2; s.loopEnd = .2 + this.list.loops[name];
     g.gain.value = 0; g.gain.setTargetAtTime(level, c.currentTime, fade / 2); s.connect(g).connect(this.beds); s.start(); this.running.set(name, { gain: g, level });

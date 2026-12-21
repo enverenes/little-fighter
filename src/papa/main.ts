@@ -92,7 +92,7 @@ function frame(now: number) {
   requestAnimationFrame(frame); if (still) return;
   const pad = hands.read(), gap = Math.min(100, now - last); last = now;
   bank += gap * (mode === 'play' && world && world.slow > 0 ? .38 : 1);
-  while (bank >= TICK) { bank -= TICK; tick(pad); }
+  while (bank >= TICK) { bank -= TICK; tick(pad); hands.spent(); }
   draw();
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) sound.sleep(); else { sound.resume(); last = performance.now(); } });

@@ -17,6 +17,8 @@ const SIGNS: Record<'attack' | 'jump' | 'guard' | 'rage', string> = {
 
 export class Hands {
   private down = new Set<string>(); private stick = { x: 0, z: 0 }; private touch: Partial<Record<'attack' | 'jump' | 'guard' | 'rage', boolean>> = {}; private padStart = false;
+  /** Presses so short that no tick saw them yet; kept until one did. */
+  private tapped = new Set<string>();
   /** Called on any press at all; browsers need it to allow sound. */
   onPress: () => void = () => {};
   onSkip: () => void = () => {};
@@ -26,7 +28,7 @@ export class Hands {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (KEYS[e.code] || e.code === 'Enter' || e.code === 'Escape') e.preventDefault();
       if (e.repeat) return;
-      if (KEYS[e.code]) this.down.add(e.code);
+      if (KEYS[e.code]) { this.down.add(e.code); this.tapped.add(KEYS[e.code]); }
       this.onPress(); if (e.code === 'Enter' || e.code === 'Escape') this.onSkip();
     });
     addEventListener('keyup', e => this.down.delete(e.code));
@@ -48,16 +50,17 @@ export class Hands {
     const box = document.createElement('div'); box.className = 'signs';
     (Object.keys(SIGNS) as (keyof typeof SIGNS)[]).forEach(k => {
       const b = document.createElement('button'); b.className = k; b.setAttribute('aria-label', k); b.innerHTML = `<svg viewBox="0 0 24 24">${SIGNS[k]}</svg>`;
-      b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); this.touch[k] = true; }); const up = () => { this.touch[k] = false; };
+      b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); this.touch[k] = true; this.tapped.add(k); }); const up = () => { this.touch[k] = false; };
       b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); box.append(b);
     });
     this.root.append(box); document.body.classList.add('fingers');
     addEventListener('contextmenu', e => e.preventDefault());
   }
+  spent() { this.tapped.clear(); }
   ready(full: boolean) { this.root.classList.toggle('full', full); }
 
   read(): Pad {
-    const has = (n: string) => [...this.down].some(c => KEYS[c] === n);
+    const has = (n: string) => this.tapped.has(n) || [...this.down].some(c => KEYS[c] === n);
     const p: Pad = { ...REST, x: (has('right') ? 1 : 0) - (has('left') ? 1 : 0), z: (has('down') ? 1 : 0) - (has('up') ? 1 : 0), attack: has('attack') || !!this.touch.attack, jump: has('jump') || !!this.touch.jump, guard: has('guard') || !!this.touch.guard, rage: has('rage') || !!this.touch.rage };
     if (this.stick.x || this.stick.z) { p.x = this.stick.x; p.z = this.stick.z; }
     const g = navigator.getGamepads?.().find(q => q?.connected && q.buttons.length > 9);
