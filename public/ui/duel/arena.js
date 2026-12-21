@@ -72,7 +72,7 @@
         box(x+j,v,1,1,k);if(j%8===0)box(x+j,v,2,3,slate)
       }
     }
-    gate(241,158,84,56,'#52243a');
+    if(!window.brokenGate)gate(241,158,84,56,'#52243a');
     function shrine(x,y,s,n){
       box(x-s,y-1,s*2,14,navy);
       box(x-s*.6,y-n*s*2+s*.4,s*1.2,n*s*2,navy);
