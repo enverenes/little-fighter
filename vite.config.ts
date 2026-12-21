@@ -4,6 +4,7 @@ import { artFingerprint } from './tools/art-inputs.mjs';
 
 export default defineConfig(({ command }) => ({
   publicDir: command === 'build' ? false : 'public',
+  build: { rollupOptions: { input: { main: 'index.html', papa: 'papa.html' } } },
   plugins: [{
     name: 'phone-ready-art',
     apply: 'build',
@@ -15,7 +16,7 @@ export default defineConfig(({ command }) => ({
     },
     async closeBundle() {
       // Keep authoring sheets, discarded portraits and audio auditions out of the app.
-      for (const path of ['ui','sprites/runtime','arenas','effects','fx','audio/performed','audio/sfx']) {
+      for (const path of ['ui','sprites/runtime','arenas','effects','fx','audio/performed','audio/sfx','papa']) {
         await mkdir(`dist/${path}`, { recursive: true });
         await cp(`public/${path}`, `dist/${path}`, { recursive: true });
       }

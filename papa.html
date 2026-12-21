@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <title>Kessai</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #000; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+      #papa { position: fixed; inset: 0; display: grid; place-items: center; }
+      #papa canvas { width: min(100vw, 177.778vh); width: min(100dvw, 177.778dvh); aspect-ratio: 16 / 9; image-rendering: pixelated; display: block; }
+      .skip, .signs button { background: rgba(10, 14, 22, .45); border: 1px solid rgba(243, 230, 207, .35); border-radius: 50%; padding: 0; display: grid; place-items: center; }
+      #papa svg { fill: none; stroke: #f3e6cf; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; width: 56%; pointer-events: none; }
+      .skip { position: absolute; right: max(18px, env(safe-area-inset-right)); top: max(18px, env(safe-area-inset-top)); width: 40px; height: 40px; opacity: 0; pointer-events: none; transition: opacity .4s; cursor: pointer; }
+      .skippable .skip { opacity: .6; pointer-events: auto; }
+      .stick, .signs { position: absolute; bottom: max(18px, env(safe-area-inset-bottom)); opacity: 0; pointer-events: none; transition: opacity .3s; }
+      .fight:not(.scene) .stick, .fight:not(.scene) .signs { opacity: .8; pointer-events: auto; }
+      .stick { left: max(22px, env(safe-area-inset-left)); width: 124px; height: 124px; border-radius: 50%; border: 1px solid rgba(243, 230, 207, .25); background: rgba(10, 14, 22, .3); display: grid; place-items: center; }
+      .stick i { width: 50px; height: 50px; border-radius: 50%; background: rgba(243, 230, 207, .35); pointer-events: none; }
+      .signs { right: max(20px, env(safe-area-inset-right)); width: 176px; height: 150px; }
+      .signs button { position: absolute; width: 62px; height: 62px; }
+      .signs .attack { right: 0; bottom: 40px; width: 74px; height: 74px; } .signs .jump { right: 84px; bottom: 0; } .signs .guard { right: 88px; bottom: 74px; }
+      .signs .rage { right: 8px; bottom: 122px; width: 52px; height: 52px; opacity: .25; } .full .signs .rage { opacity: 1; border-color: #ff8a3c; box-shadow: 0 0 16px rgba(255, 120, 50, .7); }
+    </style>
+  </head>
+  <body>
+    <main id="papa"><canvas aria-label="Kessai"></canvas><button class="skip" aria-label="Skip"><svg viewBox="0 0 24 24"><path d="M5 5l8 7-8 7zM13 5l8 7-8 7z" /></svg></button></main>
+    <script type="module" src="/src/papa/main.ts"></script>
+  </body>
+</html>

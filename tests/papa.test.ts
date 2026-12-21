@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { MOMENT_CUES, MOVES } from '../src/papa/moves';
+import { REST, World, type Beat, type Pad } from '../src/papa/world';
+
+const list = JSON.parse(readFileSync('public/papa/sound/list.json', 'utf8')) as { takes: Record<string, number>; loops: Record<string, number> };
+const frames = JSON.parse(readFileSync('public/papa/art/frames.json', 'utf8')) as Record<string, Record<string, number[]>>;
+const press = (p: Partial<Pad>): Pad => ({ ...REST, ...p });
+const all = Object.entries(MOVES).flatMap(([who, moves]) => Object.entries(moves).map(([name, move]) => ({ who, name, move })));
+function gather(w: World, ticks: number, pad: (i: number) => Pad = () => REST) { const out: Beat[] = []; for (let i = 0; i < ticks; i++) { w.step(pad(i)); out.push(...w.beats); w.beats = []; } return out; }
+
+test('every move of every character has its own sound', () => {
+  for (const { who, name, move } of all) assert.ok(move.hum || move.steps.some(s => s.cue?.length), `${who} ${name} is silent`);
+});
+test('every sound a move asks for exists, in every take', () => {
+  const cues = new Set([...MOMENT_CUES, ...all.flatMap(({ move }) => move.steps.flatMap(s => s.cue ?? []))]);
+  for (const c of cues) { assert.ok(list.takes[c] > 0, `no takes of ${c}`); for (let i = 1; i <= list.takes[c]; i++) assert.ok(existsSync(`public/papa/sound/${c}_${i}.mp3`), `${c}_${i}`); }
+  for (const { move } of all) if (move.hum) assert.ok(list.loops[move.hum] > 0 && existsSync(`public/papa/sound/loop_${move.hum}.mp3`));
+});
+test('every spoken line and picture exists', () => {
+  const code = readFileSync('src/papa/world.ts', 'utf8') + readFileSync('src/papa/main.ts', 'utf8');
+  for (const m of code.matchAll(/voice\('(\w+)'/g)) assert.ok(existsSync(`public/papa/sound/voice_${m[1]}.mp3`), m[1]);
+  for (const { who, name, move } of all) for (const s of move.steps) assert.ok(frames[who][s.pic], `${who} ${name} ${s.pic}`);
+});
+test('the story never writes a word on the screen', () => {
+  for (const f of readdirSync('src/papa')) assert.doesNotMatch(readFileSync('src/papa/' + f, 'utf8'), /fillText|strokeText|innerText|textContent/, f);
+  assert.equal(readFileSync('papa.html', 'utf8').replace(/<head>[\s\S]*<\/head>/, '').replace(/<[^>]+>/g, '').trim(), '');
+});
+
+const duel = () => { const w = new World('church', { seed: 3 }); w.set(w.hero, 'idle'); w.giant!.wait = 1e9; w.hero.z = w.giant!.z; w.hero.x = w.giant!.x - 80; w.beats = []; return w; };
+test('four quick presses run through four different cuts', () => {
+  const w = duel(), seen: string[] = [];
+  for (let i = 0; i < 110; i++) { w.step(press({ attack: i % 8 === 0 })); if (seen[seen.length - 1] !== w.hero.move) seen.push(w.hero.move); }
+  assert.deepEqual(seen.slice(0, 4), ['cut1', 'cut2', 'cut3', 'slam']); assert.ok(w.giant!.hp < w.giant!.max - 50);
+});
+test('a roll passes through the slam, a raised blade at the right moment throws it back', () => {
+  const hit = (act: (w: World, pic: string, t: number) => Pad) => { const w = duel(); w.set(w.giant!, 'slam'); for (let i = 0; i < 140; i++) w.step(act(w, w.now(w.giant!).pic, w.giant!.t)); return w; };
+  assert.ok(hit(() => REST).hero.hp < 100, 'standing still hurts');
+  assert.equal(hit((_, pic, t) => press(pic === 'b15' && t > 1 ? { guard: true, x: 1 } : {})).hero.hp, 100, 'rolled');
+  let stagger = false; const p = hit((w, pic) => { stagger ||= w.giant!.move === 'hurt'; return press({ guard: pic === 'b15' || pic === 'b16' || pic === 'b17' }); });
+  assert.equal(p.hero.hp, 100, 'parried'); assert.ok(stagger, 'the bell reels');
+});
+test('the ring of a toll must be jumped', () => {
+  const ring = (jump: boolean) => { const w = duel(); w.phase = 2; w.hero.x = w.giant!.x - 180; w.set(w.giant!, 'toll'); for (let i = 0; i < 140; i++) { const r = w.rings[0]; w.step(press({ jump: jump && !!r && 180 - r.r < 38 })); } return w.hero.hp; };
+  assert.ok(ring(false) < 100); assert.equal(ring(true), 100);
+});
+test('half beaten, the bell lets him hear her, and the father answers with rage', () => {
+  const w = duel(); w.giant!.hp = w.giant!.max / 2 + 1; w.hurt(w.giant!, { dmg: 5, from: 0, to: 0, depth: 0, push: 0, stop: 0 }, w.hero, 1);
+  const b = gather(w, 1100), said = b.filter(x => x.k === 'voice').map(x => (x as { name: string }).name);
+  assert.deepEqual(said, ['boss_hear', 'girl_cold']); assert.equal(w.phase, 2); assert.equal(w.mood, 'rage'); assert.ok(b.some(x => x.k === 'cue' && x.name === 'scream'));
+});
+test('skipping a scene leaves the same fight behind, without its voices', () => {
+  const w = new World('village', { intro: true, seed: 1 }); w.step(REST); w.beats = []; w.skip();
+  assert.equal(w.scene, null); assert.equal(w.hero.move, 'idle'); assert.equal(w.mood, 'hope'); assert.equal(w.beats.filter(b => b.k === 'voice').length, 0);
+});
+
+/** Walks up, cuts, and answers a wind-up most of the time. */
+function fight(place: 'village' | 'church', seed: number) {
+  const w = new World(place, { seed }); let s = seed * 77 + 5, cool = 0, dodge = 0; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  for (let i = 0; i < 60 * 240; i++) {
+    const h = w.hero, p = press({}), f = w.foes().sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0];
+    if (!w.scene) {
+      if (!f) p.x = 1; else {
+        const dx = f.x - h.x, dz = f.z - h.z, reach = f.who === 'giant' ? 68 : 52; dodge--;
+        const d = w.foes().find(q => (q.who === 'giant' ? ['b14', 'b15', 'b37'] : ['fish7']).includes(w.now(q).pic) && Math.abs(q.x - h.x) < 130 && q.t > 2);
+        if (d && dodge <= 0) { dodge = 30; if (rnd() < .7) { if (w.now(d).pic === 'b37') p.jump = true; else { p.guard = true; p.z = h.z > 36 ? -1 : 1; } } }
+        else if (w.rage >= 100) p.rage = true;
+        else if (Math.abs(dx) > reach || Math.abs(dz) > 10) { if (Math.abs(dx) > reach - 6) p.x = Math.sign(dx); if (Math.abs(dz) > 6) p.z = Math.sign(dz); }
+        else { p.x = h.face !== Math.sign(dx) ? Math.sign(dx) : 0; if (--cool <= 0) { p.attack = true; cool = 9 + rnd() * 8; } }
+      }
+    }
+    w.step(p); const over = w.beats.find(b => b.k === 'lost' || b.k === 'cleared' || b.k === 'end'); w.beats = [];
+    if (over) return { how: over.k, sec: i / 60, hp: h.hp };
+  }
+  return { how: 'stuck', sec: 240, hp: 0 };
+}
+test('a fair player gets through the village; the bell can be beaten, and can beat him', () => {
+  const seeds = [1, 2, 3, 4, 5, 6, 7, 8], v = seeds.map(s => fight('village', s)), c = seeds.map(s => fight('church', s));
+  assert.ok(v.every(r => r.how === 'cleared'), JSON.stringify(v)); assert.ok(c.every(r => r.how !== 'stuck'), JSON.stringify(c));
+  const won = c.filter(r => r.how === 'end').length; assert.ok(won >= 3 && won < c.length, JSON.stringify(c));
+});
