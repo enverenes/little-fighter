@@ -7,8 +7,11 @@ const W = 640, H = 360, ART = 'papa/art/';
 const HORIZON: Record<Place, number> = { village: 224, church: 240 };
 interface Bit { x: number; y: number; vx: number; vy: number; life: number; age: number; size: number; color: string; fall: number; floor: number }
 interface Burst { x: number; y: number; age: number; life: number; size: number; color: string; turn: number }
+/** One slice of the light behind the blade; `cut` starts a new stroke. */
+interface Slice { tx: number; ty: number; rx: number; ry: number; age: number; cut: boolean }
 interface Ghost { who: Who; pic: string; x: number; y: number; face: number; age: number; tint: 'red' | 'blue' }
 
+const TRAIL = 11;
 const half = (v: number) => Math.round(v * 2) / 2;
 // the father stays in front of whoever stands level with him
 const depth = (a: Actor) => a.z + (a.who === 'hero' ? 7 : 0) + a.id * .001;
@@ -18,7 +21,7 @@ export class View {
   private img: Record<string, HTMLImageElement> = {};
   private frames!: Record<Who, Record<string, Frame>>;
   private tinted: Record<string, HTMLCanvasElement> = {};
-  private bits: Bit[] = []; private bursts: Burst[] = []; private ghosts: Ghost[] = [];
+  private bits: Bit[] = []; private bursts: Burst[] = []; private ghosts: Ghost[] = []; private trail: Slice[] = []; private stroke = ''; private blade: [number, number, number, number] | null = null; private turn = 0;
   private quake = 0; private flash = 0; private flashRage = false; private bars = 0; private storm = 0; private time = 0; private hpShown = 100; private bossShown = 1; private heat = 0;
   private fog!: HTMLCanvasElement; private glow!: HTMLCanvasElement; private edge!: HTMLCanvasElement; private redEdge!: HTMLCanvasElement;
 
@@ -26,7 +29,7 @@ export class View {
     canvas.width = W * 2; canvas.height = H * 2; this.ctx = canvas.getContext('2d', { alpha: false })!;
   }
   async load(progress: (part: number) => void) {
-    const names = ['hero', 'fisher', 'giant', 'village-far', 'village-floor', 'church-far', 'church-floor', 'raid', 'cell']; let done = 0;
+    const names = ['hero', 'fisher', 'giant', 'village-far', 'village-floor', 'church-far', 'church-floor', 'home', 'raid', 'cell']; let done = 0;
     this.frames = await (await fetch(ART + 'frames.json')).json();
     await Promise.all(names.map(n => new Promise<void>((ok, no) => {
       const i = new Image(); i.onload = () => { this.img[n] = i; progress(++done / names.length); ok(); }; i.onerror = () => no(new Error('picture missing: ' + n)); i.src = `${ART}${n}.webp`;
@@ -59,7 +62,7 @@ export class View {
     if (b.k === 'cue') {
       const near = (n: string) => w.actors.find(a => Math.abs(a.x - b.x) < .01 && MOVES[a.who][a.move].steps[a.step].cue?.includes(n));
       const a = near(b.name); if (!a) return; const y = STREET.top + a.z;
-      if (b.name === 'ground') this.spray(a.x + a.face * 50, y, 20, ['#8fb7ff', '#5b6478', '#d8ecff'], 0, y);
+      if (b.name === 'ground') { const x = a.x + a.face * (a.move === 'crash' ? 50 : 76); this.spray(x, y, 30, ['#8fb7ff', '#5b6478', '#d8ecff'], 0, y); this.dust(x, y, 10); if (a.move !== 'crash') this.bursts.push({ x, y: y - 4, age: 0, life: 13, size: 40, color: '#cfeaff', turn: 0 }); }
       if (b.name === 'bslam') { this.spray(a.x + a.face * 86, y, 46, ['#8a93a3', '#5b6478', '#9ff0ef'], 0, y); this.dust(a.x + a.face * 86, y, 12); }
       if (b.name === 'bstep' || b.name === 'bknees') this.dust(a.x, y, 8);
       if (b.name === 'land' || b.name === 'fall' || b.name === 'roll') this.dust(a.x, y, 4);
@@ -75,6 +78,48 @@ export class View {
     for (let i = 0; i < n; i++) this.bits.push({ x: x + (Math.random() - .5) * 26, y: y - 1, vx: (Math.random() - .5) * 2.2, vy: -Math.random() * .7, life: 18 + Math.random() * 18, age: 0, size: 2, color: '#56617a', fall: -.005, floor: 999 });
   }
 
+  /** While he screams: dust is pushed out over the ground in rings and embers are torn upward. */
+  private fury(x: number, y: number, t: number) {
+    if (t % 9 === 0) for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2, v = 4.6 + Math.random() * 1.6; this.bits.push({ x: x + Math.cos(a) * 14, y: y + Math.sin(a) * 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .27, life: 18 + Math.random() * 14, age: 0, size: i % 3 ? 2 : 1, color: ['#6b7488', '#a3202a', '#454d60', '#e2553c'][i % 4], fall: 0, floor: 999 }); }
+    for (let i = 0; i < 3; i++) { const out = (Math.random() - .5) * 74; this.bits.push({ x: x + out, y: y - Math.random() * 6, vx: out * .012, vy: -1.4 - Math.random() * 2.6, life: 20 + Math.random() * 18, age: 0, size: Math.random() < .35 ? 2 : 1, color: ['#c4202b', '#ff5a3c', '#5b0a10', '#ffb08a'][i + (Math.random() < .2 ? 1 : 0)], fall: -.03, floor: 999 }); }
+  }
+
+  /** Adds the way the blade went since the last picture, bent around the body, so few pictures still give one clean arc. */
+  private sweep(w: World) {
+    const h = w.hero, now = w.now(h), turn = now.spin, key = h.id + h.move + h.step;
+    if (!h.freeze) { for (const s of this.trail) s.age++; this.trail = this.trail.filter(s => s.age < TRAIL); }
+    if (!now.blade && turn === undefined) { this.stroke = ''; this.blade = null; return; }
+    if (key === this.stroke) return;
+    const flat = (u: number): [number, number, number, number] => { const x = Math.cos(u * Math.PI * 2), y = Math.sin(u * Math.PI * 2); return [x * 64, -50 - y * 13, x * 27, -50 - y * 6]; };
+    const b = now.blade ?? flat(turn!);
+    const from = this.blade, cy = -25, polar = (x: number, y: number) => [Math.hypot(x, y - cy), Math.atan2(y - cy, x)] as const, low = (y: number) => h.y > 0 || y < 2 ? y : 2 + (y - 2) * .2, // on the ground the arc flattens instead of dipping under the stones
+      put = (q: readonly number[], cut: boolean) => this.trail.push({ tx: h.x + h.face * q[0], ty: STREET.top + h.z - h.y + low(q[1]), rx: h.x + h.face * q[2], ry: STREET.top + h.z - h.y + q[3], age: 0, cut });
+    if (!from) put(b, true);
+    else if (turn !== undefined) for (let i = 1, n = Math.max(1, Math.ceil((turn - this.turn) / .03)); i <= n; i++) put(flat(this.turn + (turn - this.turn) * i / n), false);
+    else {
+      const [r0, a0] = polar(from[0], from[1]), [r1, a1] = polar(b[0], b[1]), [s0] = polar(from[2], from[3]), [s1] = polar(b[2], b[3]);
+      let way = a1 - a0; if (way > Math.PI) way -= Math.PI * 2; if (way < -Math.PI) way += Math.PI * 2;
+      const n = Math.max(2, Math.ceil(Math.abs(way) / .16));
+      for (let i = 1; i <= n; i++) { const k = i / n, a = a0 + way * k, r = r0 + (r1 - r0) * k, s = s0 + (s1 - s0) * k; put([Math.cos(a) * r, cy + Math.sin(a) * r, Math.cos(a) * s, cy + Math.sin(a) * s], false); }
+    }
+    this.stroke = key; this.blade = b; this.turn = turn ?? 0;
+  }
+  /** Drawn small and scaled up without smoothing, so the light has the same pixels as the figures. */
+  private ribbon(cam: number, rage: boolean) {
+    const t = this.trail; if (t.length < 2) return;
+    const o = this.small ??= this.sheet(W, H), c = o.getContext('2d')!; c.clearRect(0, 0, W, H);
+    for (let i = 1; i < t.length; i++) {
+      const a = t[i - 1], b = t[i]; if (b.cut) continue;
+      const k = 1 - b.age / TRAIL, head = i / (t.length - 1), q = (.25 + .75 * k) * (.35 + .65 * head), mix = (r: number, v: number) => r + (v - r) * q; // the inner edge closes toward the tip as it fades
+      const ax = mix(a.tx, a.rx), ay = mix(a.ty, a.ry), bx = mix(b.tx, b.rx), by = mix(b.ty, b.ry);
+      c.fillStyle = rage ? `rgba(225,48,40,${.55 * k * k * head})` : `rgba(96,178,232,${.5 * k * k * head})`;
+      c.beginPath(); c.moveTo(a.tx - cam, a.ty); c.lineTo(b.tx - cam, b.ty); c.lineTo(bx - cam, by); c.lineTo(ax - cam, ay); c.closePath(); c.fill();
+      c.strokeStyle = rage ? `rgba(255,196,170,${k})` : `rgba(226,246,255,${k})`; c.lineWidth = .4 + 3 * k * head; c.beginPath(); c.moveTo(a.tx - cam, a.ty); c.lineTo(b.tx - cam, b.ty); c.stroke();
+    }
+    this.ctx.globalCompositeOperation = 'lighter'; this.ctx.drawImage(o, 0, 0, W, H); this.ctx.globalCompositeOperation = 'source-over';
+  }
+  private small: HTMLCanvasElement | null = null;
+
   /** One tick of everything that only exists to be looked at. */
   tick(w: World | null) {
     this.time++; this.quake *= .86; this.flash *= .87; this.storm *= .9;
@@ -84,8 +129,9 @@ export class View {
     this.bars += ((w.scene ? 1 : 0) - this.bars) * .08; this.hpShown += (Math.max(0, w.hero.hp) - this.hpShown) * .09;
     if (w.giant) this.bossShown += (Math.max(0, w.giant.hp / w.giant.max) - this.bossShown) * .07;
     this.heat += ((w.mood === 'rage' ? 1 : 0) - this.heat) * .03;
-    const h = w.hero, rage = h.move === 'rage';
-    if ((rage || h.move === 'roll' || h.move === 'plunge' || h.move === 'cut3' && h.step < 3) && this.time % 3 === 0 && !h.freeze) this.ghosts.push({ who: 'hero', pic: w.now(h).pic, x: h.x, y: STREET.top + h.z - h.y, face: h.face, age: 0, tint: rage ? 'red' : 'blue' });
+    const h = w.hero, rage = h.move === 'rage'; this.sweep(w);
+    if ((rage || h.move === 'roll' || h.move === 'plunge' || h.move === 'dash' && !w.now(h).free || h.move === 'dive') && this.time % 3 === 0 && !h.freeze) this.ghosts.push({ who: 'hero', pic: w.now(h).pic, x: h.x, y: STREET.top + h.z - h.y, face: h.face, age: 0, tint: rage ? 'red' : 'blue' });
+    if (rage && /^r[345]/.test(w.now(h).pic) && !h.freeze) this.fury(h.x, STREET.top + h.z, this.time);
     if (w.place === 'village') { if (this.time % 5 === 0) this.bits.push({ x: w.cam + Math.random() * 760, y: -4 + Math.random() * 220, vx: -.5 - Math.random() * .5, vy: .15 + Math.random() * .3, life: 260, age: 0, size: 1, color: Math.random() < .3 ? '#d8632a' : '#6d7588', fall: 0, floor: 999 }); }
     else if (this.time % 610 === 300) this.storm = 1;
   }
@@ -107,7 +153,7 @@ export class View {
     for (const a of w.actors) this.shadow(a, cam);
     for (const g of this.ghosts) { c.globalAlpha = .38 * (1 - g.age / 13); this.sprite(g.who, g.pic, g.x - cam, g.y, g.face, this.tinted[g.who + g.tint]); } c.globalAlpha = 1;
     for (const a of [...w.actors].sort((a, b) => depth(a) - depth(b))) this.actor(a, w, cam);
-    this.loose(cam); if (w.place === 'church') this.rain(cam);
+    this.ribbon(cam, w.hero.move === 'rage'); this.loose(cam); if (w.place === 'church') this.rain(cam);
     this.mist(cam * 1.25, H - 34, .55, .5);
     c.restore();
     this.light(w); this.gauges(w);
@@ -121,13 +167,13 @@ export class View {
   private actor(a: Actor, w: World, cam: number) {
     const s = w.now(a), c = this.ctx; let x = a.x - cam, y = STREET.top + a.z - a.y;
     if (a.freeze > 1 && a.flash > 0) x += a.freeze % 2 ? 1.5 : -1.5;
-    if (s.pic === 'rage2') x += this.time % 2 ? .5 : -.5;
+    if (/^r[345]/.test(s.pic)) x += this.time % 2 ? .5 : -.5;
     if (a.who === 'fisher' && s.pic === 'fish27' && a.move === 'dying') { c.globalAlpha = 1 - a.t / s.ticks; y += a.t * .06; }
     if (a.who === 'hero') { // a thin cold outline, so he never drowns in a bigger body behind him
       c.globalAlpha = .5; for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1]]) this.sprite('hero', s.pic, x + ox, y + oy, a.face, this.tinted.heroblue); c.globalAlpha = 1;
     }
     this.sprite(a.who, s.pic, x, y, a.face, this.img[a.who]);
-    if (a.flash > 2) { c.globalAlpha = .75; this.sprite(a.who, s.pic, x, y, a.face, this.tinted[a.who + 'white']); }
+    if (a.flash > 2) { c.globalAlpha = a.who === 'giant' ? .5 : .75; this.sprite(a.who, s.pic, x, y, a.face, this.tinted[a.who + 'white']); }
     c.globalAlpha = 1;
   }
   private shadow(a: Actor, cam: number) {
@@ -189,11 +235,14 @@ export class View {
 
   /* ---------- story pictures ---------- */
   /** Slow sideways drift over a painted picture, with ash and firelight. Never zooms. */
-  panel(name: 'raid' | 'cell', part: number, seen: number) {
+  panel(name: 'home' | 'raid' | 'cell', part: number, seen: number) {
     const c = this.ctx; c.setTransform(2, 0, 0, 2, 0, 0); c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.imageSmoothingEnabled = true;
     const q = this.quake; c.drawImage(this.img[name], half(-24 - 30 * part + (Math.random() - .5) * q), half(-20 + (Math.random() - .5) * q), W * 1.1, H * 1.1);
     if (name === 'raid') { if (this.time % 2 === 0) this.bits.push({ x: Math.random() * 700, y: 330 + Math.random() * 40, vx: -.6 - Math.random(), vy: -1 - Math.random() * 1.6, life: 150, age: 0, size: Math.random() < .3 ? 2 : 1, color: Math.random() < .6 ? '#ff8a3c' : '#ffc873', fall: -.004, floor: 999 }); c.fillStyle = `rgba(255,96,24,${.05 + Math.sin(this.time / 5) * .02 + Math.sin(this.time / 13) * .02})`; c.fillRect(0, 0, W, H); }
-    else if (this.time % 26 === 0) this.bits.push({ x: 120 + Math.random() * 420, y: 0, vx: 0, vy: 1, life: 90, age: 0, size: 1, color: '#a8d4e0', fall: .12, floor: 330 });
+    else if (name === 'home') { // the hearth breathes; one spark now and then
+      c.fillStyle = `rgba(255,150,60,${.035 + Math.sin(this.time / 9) * .012 + Math.sin(this.time / 23) * .015})`; c.fillRect(0, 0, W, H);
+      if (this.time % 34 === 0) this.bits.push({ x: 470 + Math.random() * 60, y: 236, vx: -.1 - Math.random() * .2, vy: -.4 - Math.random() * .4, life: 90, age: 0, size: 1, color: '#ffb15c', fall: -.002, floor: 999 });
+    } else if (this.time % 26 === 0) this.bits.push({ x: 120 + Math.random() * 420, y: 0, vx: 0, vy: 1, life: 90, age: 0, size: 1, color: '#a8d4e0', fall: .12, floor: 330 });
     this.loose(0); c.drawImage(this.edge, 0, 0, W, H); c.fillStyle = '#000'; c.fillRect(0, 0, W, 26); c.fillRect(0, H - 26, W, 26); this.dark(1 - seen);
     if (this.flash > .02) { c.globalAlpha = Math.min(1, this.flash); c.fillStyle = this.flashRage ? '#b30f1a' : '#eaf6ff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
   }
@@ -205,5 +254,5 @@ export class View {
     if (!ready) { c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(240, 180, 160, 2); c.fillStyle = '#e39a4e'; c.fillRect(240, 180, 160 * part, 2); return; }
     c.globalAlpha = p; c.fillStyle = '#f3e6cf'; c.beginPath(); c.moveTo(308, 158); c.lineTo(342, 180); c.lineTo(308, 202); c.closePath(); c.fill(); c.globalAlpha = 1;
   }
-  fresh() { this.bits = []; this.bursts = []; this.ghosts = []; this.quake = this.flash = this.bars = this.storm = 0; this.hpShown = 100; this.bossShown = 1; }
+  fresh() { this.bits = []; this.bursts = []; this.ghosts = []; this.trail = []; this.quake = this.flash = this.bars = this.storm = 0; this.hpShown = 100; this.bossShown = 1; }
 }

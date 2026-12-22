@@ -41,19 +41,23 @@
 "bcrack": 2,
 "bknees": 2,
 "chainbreak": 2,
-"voice_boss_afraid": 0,
-"voice_boss_another": 0,
-"voice_boss_hear": 0,
-"voice_girl_cold": 0,
-"voice_girl_taken": 0,
-"voice_girl_where": 0,
-"voice_papa_coming": 0,
-"voice_papa_giveback": 0,
-"voice_papa_sorry": 0,
-"voice_papa_where": 0,
-"voice_papa_years": 0,
 "scene_raid": 0,
-"scene_cell": 0
+"scene_cell": 0,
+"voice_girl_hum": 0,
+"voice_girl_song": 0,
+"voice_girl_papa": 0,
+"voice_girl_scream": 0,
+"voice_papa_sleep": 0,
+"voice_papa_count": 0,
+"voice_papa_hear": 0,
+"voice_papa_coming": 0,
+"voice_papa_where": 0,
+"voice_papa_no": 0,
+"voice_boss_heard": 0,
+"voice_boss_fear": 0,
+"whirl": 3,
+"dash": 3,
+"flip": 3
 },
 "loops": {
 "sea": 18.5,
@@ -61,6 +65,7 @@
 "breath": 4.5,
 "heart": 2.0,
 "shore": 62.0,
-"boss": 55.01
+"boss": 55.01,
+"hearth": 10.8
 }
 }

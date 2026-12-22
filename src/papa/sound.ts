@@ -62,7 +62,7 @@ export class Sound {
   voice(name: string, ghost = false) {
     const c = this.ctx, b = this.ready.get('voice_' + name); if (!c || !b) return 0;
     const s = c.createBufferSource(), g = c.createGain(), wet = c.createGain(); s.buffer = b;
-    g.gain.value = ghost ? .75 : 1; wet.gain.value = ghost ? 1.5 : name.startsWith('boss') ? .7 : .22;
+    g.gain.value = ghost ? .7 : 1; wet.gain.value = ghost ? 1.3 : name.startsWith('boss') ? .6 : .16;
     if (ghost) { const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 320; s.connect(f); f.connect(g); f.connect(wet); } else { s.connect(g); s.connect(wet); }
     g.connect(this.out); wet.connect(this.echo); s.start();
     const now = c.currentTime; this.beds.gain.cancelScheduledValues(now); this.beds.gain.setTargetAtTime(.4, now, .12); this.beds.gain.setTargetAtTime(1, now + b.duration, .5);

@@ -184,7 +184,7 @@ export class World {
     if (AIR.has(a.move)) {
       a.vx += (dx * 2.3 - a.vx) * .12; a.z += dz * .9;
       if (dx) a.face = dx > 0 ? 1 : -1;
-      if (this.take('attack')) { this.set(a, 'dive'); a.vy = Math.max(a.vy, 1.6); return; }
+      if (this.take('attack')) { this.set(a, 'dive'); a.vy = Math.max(a.vy, 4.1); return; }
       const want = a.vy > 1.7 ? 'rise' : a.vy > -1.4 ? 'float' : 'drop';
       if (want !== a.move) this.set(a, want);
       return;
@@ -192,7 +192,7 @@ export class World {
     const calm = NEUTRAL.has(a.move);
     if (!calm && !s.free) {
       // small pull down the street toward the body in front, so a good cut is not lost by a few pixels
-      if (/^(cut|slam)/.test(a.move)) { const f = this.near(a, 95); if (f && Math.abs(f.z - a.z) < 34) a.z += Math.sign(f.z - a.z) * Math.min(1.3, Math.abs(f.z - a.z)); }
+      if (/^(cut|slam|dash)/.test(a.move)) { const f = this.near(a, 95); if (f && Math.abs(f.z - a.z) < 34) a.z += Math.sign(f.z - a.z) * Math.min(1.3, Math.abs(f.z - a.z)); }
       return;
     }
     const face = () => { if (Math.abs(p.x) > .2) a.face = p.x > 0 ? 1 : -1; };
@@ -201,7 +201,7 @@ export class World {
       this.take('guard'); face(); this.set(a, 'roll'); a.aim = Math.max(0, Math.min(STREET.depth, a.z + dz * 40)); a.vx = 0; return;
     }
     if (a.move === 'cut1' && this.holdA > 15) { face(); this.set(a, 'slam'); return; }
-    if (this.take('attack')) { face(); this.set(a, a.move === 'cut1' ? 'cut2' : a.move === 'cut2' ? 'cut3' : a.move === 'cut3' ? 'slam' : 'cut1'); a.vx *= .5; return; }
+    if (this.take('attack')) { face(); this.set(a, a.move === 'cut1' ? 'cut2' : a.move === 'cut2' ? 'cut3' : a.move === 'cut3' ? 'slam' : a.move === 'roll' ? 'dash' : 'cut1'); a.vx *= .5; return; }
     if (this.take('jump')) { face(); this.set(a, 'crouch'); return; }
     if (p.guard) { if (a.move !== 'guard' && a.move !== 'hold' && a.move !== 'block') { this.take('guard'); this.set(a, 'guard'); } a.vx = 0; return; }
     if (len > .2) {
@@ -300,7 +300,7 @@ export class World {
       this.cue(b.who === 'giant' ? 'bellhit' : 'flesh', b.x);
       this.say({ k: 'spark', ...at, y: b.who === 'giant' ? 34 + this.rand() * 40 : at.y, dir, kind: b.who === 'giant' ? 'stone' : 'water', big: hit.dmg > 14 });
     }
-    b.flash = 6; freeze(hit.stop); if (hit.shake) this.shake(hit.shake);
+    b.flash = hit.dmg < 8 ? 4 : 6; freeze(hit.stop); if (hit.shake) this.shake(hit.shake);
     if (b.who === 'giant') { this.toughen(b, hit.dmg); return true; }
     // once the hook is on its way down, a light cut no longer stops it
     if (b.who === 'fisher' && b.move === 'hook' && b.step > 0 && b.step < 4 && !hit.lift && b.hp > 0) return true;
@@ -321,14 +321,15 @@ export class World {
 
   /* ---------- keeping bodies apart, waves, camera ---------- */
   private crowd() {
+    const through = (a: Actor) => a.move === 'roll' || (a.move === 'dash' && !this.now(a).free);
     const h = this.hero, r = h.move === 'roll' ? h.aim : null;
     if (r !== null) h.z += (r - h.z) * .12;
     for (let i = 0; i < this.actors.length; i++) for (let j = i + 1; j < this.actors.length; j++) {
       const a = this.actors[i], b = this.actors[j];
-      if (a.y > 14 || b.y > 14 || a.move === 'dying' || b.move === 'dying' || a.move === 'roll' || b.move === 'roll' || Math.abs(a.z - b.z) > (a.who === 'giant' || b.who === 'giant' ? 16 : 9)) continue;
+      if (a.y > 14 || b.y > 14 || a.move === 'dying' || b.move === 'dying' || through(a) || through(b) || Math.abs(a.z - b.z) > (a.who === 'giant' || b.who === 'giant' ? 16 : 9)) continue;
       const need = (BODY[a.who].half + BODY[b.who].half) * .85, d = b.x - a.x;
       if (Math.abs(d) >= need) continue;
-      const wall = a.who === 'giant' || b.who === 'giant', push = (need - Math.abs(d)) * (wall ? .7 : .3) * (d >= 0 ? 1 : -1);
+      const wall = a.who === 'giant' || b.who === 'giant', push = Math.min(4, (need - Math.abs(d)) * (wall ? .7 : .3)) * (d >= 0 ? 1 : -1);
       if (a.who !== 'giant') a.x -= push; if (b.who !== 'giant') b.x += push;
       if (a.who === 'fisher' && b.who === 'fisher') { const lane = b.z >= a.z ? .35 : -.35; a.z -= lane; b.z += lane; }
     }
@@ -370,38 +371,47 @@ export class World {
 
 /* ---------- scenes: no words on screen, only what is heard and seen ---------- */
 type Script = Omit<Scene, 't' | 'next'>;
+// Her humming is the thread through all of it. It leads him, and the bell keeps trying to drown it.
 function villageIntro(): Script {
   return {
-    len: 640, beats: [
-      { at: 230, act: w => w.voice('girl_where', true) },
-      { at: 400, act: w => { w.mood = 'hope'; w.set(w.hero, 'stand'); } },
-      { at: 470, act: w => { w.set(w.hero, 'idle'); } },
-      { at: 520, act: w => w.voice('papa_coming') },
+    len: 690, beats: [
+      { at: 110, act: w => w.voice('girl_hum', true) },
+      { at: 390, act: w => { w.mood = 'hope'; w.set(w.hero, 'stand'); } },
+      { at: 460, act: w => { w.set(w.hero, 'idle'); } },
+      { at: 500, act: w => w.voice('papa_hear') },
     ], done: w => { w.set(w.hero, 'idle'); w.weary(420); },
   };
 }
+/** He asks the empty street. Only the bell answers. */
 function whereIsShe(): Script {
-  return { len: 190, beats: [{ at: 40, act: w => { w.set(w.hero, 'idle'); w.mood = 'rage'; w.voice('papa_where'); } }], done: () => {} };
+  return {
+    len: 330, beats: [
+      { at: 50, act: w => { w.set(w.hero, 'idle'); w.voice('papa_where'); } },
+      { at: 190, act: w => { w.mood = 'rage'; w.cue('toll', w.cam + 760); w.shake(4); } },
+    ], done: w => { w.mood = 'rage'; },
+  };
 }
+/** Under the bell somebody hums. The giant hears it too, and rings until it stops. */
 function churchIntro(): Script {
   return {
-    len: 640, beats: [
-      { at: 60, act: w => w.set(w.giant!, 'toll') },
-      { at: 170, act: w => w.voice('boss_another') },
-      { at: 520, act: w => { w.set(w.giant!, 'toll'); } },
+    len: 560, beats: [
+      { at: 60, act: w => w.voice('girl_hum', true) },
+      { at: 290, act: w => w.voice('boss_fear') },
+      { at: 420, act: w => { w.set(w.giant!, 'toll'); } },
     ], done: w => { w.giant!.wait = 30; },
   };
 }
+/** The bell cracks and her voice comes out of it, until he smothers it. */
 function herVoice(): Script {
   return {
-    len: 960, beats: [
+    len: 900, beats: [
       { at: 14, act: w => w.shove() },
-      { at: 96, act: w => { w.set(w.hero, 'idle'); w.voice('boss_hear'); } },
-      { at: 470, act: w => { w.giant!.plan = []; w.set(w.giant!, 'toll'); } },
-      { at: 520, act: w => { w.mood = 'cold'; w.voice('girl_cold', true); } },
-      { at: 600, act: w => { w.set(w.hero, 'sob'); } },
-      { at: 780, act: w => { w.set(w.hero, 'stand'); } },
-      { at: 850, act: w => { w.mood = 'rage'; w.rage = 100; w.flash(.8, true); w.set(w.hero, 'rage'); } },
+      { at: 100, act: w => { w.set(w.hero, 'idle'); w.mood = 'hope'; w.voice('girl_hum', true); } },
+      { at: 330, act: w => { w.giant!.plan = []; w.set(w.giant!, 'toll'); } },
+      { at: 338, act: w => w.voice('girl_scream', true) },
+      { at: 460, act: w => { w.mood = 'cold'; w.set(w.hero, 'sob'); } },
+      { at: 660, act: w => { w.set(w.hero, 'stand'); } },
+      { at: 730, act: w => { w.mood = 'rage'; w.rage = 100; w.flash(.8, true); w.set(w.hero, 'rage'); } },
     ], done: w => {
       w.mood = 'rage'; w.rage = 100; w.hero.hp = Math.min(100, w.hero.hp + 40); w.giant!.plan = []; w.giant!.poise = 0; w.set(w.giant!, 'idle'); w.giant!.wait = 40;
       if (w.hero.move !== 'rage') w.set(w.hero, 'idle');
@@ -409,14 +419,16 @@ function herVoice(): Script {
     },
   };
 }
+/** Silence. She is not here. Then, from far out on the sea, the same tune. */
 function bellFalls(): Script {
   return {
-    len: 1420, beats: [
+    len: 1330, beats: [
       { at: 24, act: w => w.shove() },
-      { at: 200, act: w => { w.set(w.hero, 'idle'); w.voice('boss_afraid'); } },
-      { at: 700, act: w => { w.mood = 'cold'; w.set(w.hero, 'sob'); } },
-      { at: 780, act: w => w.voice('papa_sorry') },
-      { at: 1150, act: w => w.voice('girl_where', true) },
+      { at: 210, act: w => { w.set(w.hero, 'idle'); w.voice('boss_heard'); } },
+      { at: 470, act: w => { w.mood = 'cold'; w.set(w.hero, 'sob'); } },
+      { at: 760, act: w => w.voice('girl_song', true) },
+      { at: 1030, act: w => { w.mood = 'hope'; w.set(w.hero, 'stand'); } },
+      { at: 1100, act: w => { w.set(w.hero, 'idle'); w.voice('papa_coming'); } },
     ], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
   };
 }

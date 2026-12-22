@@ -31,8 +31,16 @@ test('the story never writes a word on the screen', () => {
 const duel = () => { const w = new World('church', { seed: 3 }); w.set(w.hero, 'idle'); w.giant!.wait = 1e9; w.hero.z = w.giant!.z; w.hero.x = w.giant!.x - 80; w.beats = []; return w; };
 test('four quick presses run through four different cuts', () => {
   const w = duel(), seen: string[] = [];
-  for (let i = 0; i < 110; i++) { w.step(press({ attack: i % 8 === 0 })); if (seen[seen.length - 1] !== w.hero.move) seen.push(w.hero.move); }
+  for (let i = 0; i < 190; i++) { w.step(press({ attack: i % 8 === 0 })); if (seen[seen.length - 1] !== w.hero.move) seen.push(w.hero.move); }
   assert.deepEqual(seen.slice(0, 4), ['cut1', 'cut2', 'cut3', 'slam']); assert.ok(w.giant!.hp < w.giant!.max - 50);
+});
+test('attacking out of a roll carries him through his enemy, attacking in the air turns him over once', () => {
+  const w = duel(), from = w.hero.x, before = w.giant!.hp, seen = new Set<string>(); w.step(press({ guard: true, x: 1 }));
+  for (let i = 0; i < 110; i++) { w.step(press({ attack: i === 8 })); seen.add(w.hero.move); }
+  assert.ok(seen.has('dash')); assert.ok(w.hero.x - from > 120, 'passed through'); assert.ok(w.giant!.hp <= before - 18, 'two cuts');
+  const v = duel(), air: string[] = []; v.step(press({ jump: true }));
+  for (let i = 0; i < 120; i++) { v.step(press({ attack: i === 8 })); if (air[air.length - 1] !== v.hero.move) air.push(v.hero.move); }
+  assert.deepEqual(air.slice(-4), ['dive', 'plunge', 'crash', 'idle']);
 });
 test('a roll passes through the slam, a raised blade at the right moment throws it back', () => {
   const hit = (act: (w: World, pic: string, t: number) => Pad) => { const w = duel(); w.set(w.giant!, 'slam'); for (let i = 0; i < 140; i++) w.step(act(w, w.now(w.giant!).pic, w.giant!.t)); return w; };
@@ -48,7 +56,7 @@ test('the ring of a toll must be jumped', () => {
 test('half beaten, the bell lets him hear her, and the father answers with rage', () => {
   const w = duel(); w.giant!.hp = w.giant!.max / 2 + 1; w.hurt(w.giant!, { dmg: 5, from: 0, to: 0, depth: 0, push: 0, stop: 0 }, w.hero, 1);
   const b = gather(w, 1100), said = b.filter(x => x.k === 'voice').map(x => (x as { name: string }).name);
-  assert.deepEqual(said, ['boss_hear', 'girl_cold']); assert.equal(w.phase, 2); assert.equal(w.mood, 'rage'); assert.ok(b.some(x => x.k === 'cue' && x.name === 'scream'));
+  assert.deepEqual(said, ['girl_hum', 'girl_scream']); assert.equal(w.phase, 2); assert.equal(w.mood, 'rage'); assert.ok(b.some(x => x.k === 'cue' && x.name === 'scream'));
 });
 test('skipping a scene leaves the same fight behind, without its voices', () => {
   const w = new World('village', { intro: true, seed: 1 }); w.step(REST); w.beats = []; w.skip();
