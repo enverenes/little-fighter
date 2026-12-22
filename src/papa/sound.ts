@@ -82,11 +82,11 @@ export class Sound {
     s.buffer = b; s.playbackRate.value = pitch * (takes ? .96 + Math.random() * .08 : 1); g.gain.value = level * (.92 + Math.random() * .16); p.pan.value = Math.max(-.8, Math.min(.8, pan));
     this.track(s).connect(g).connect(p); p.connect(this.out); p.connect(this.room); s.start();
   }
-  /** Spoken lines. A ghost line comes from far away: thin, and mostly echo. */
+  /** Spoken lines. A ghost line comes from far away: thin, and mostly echo. The being speaks inside his head: the room barely answers. */
   voice(name: string, ghost = false) {
     const c = this.ctx, b = this.ready.get('voice_' + name); if (!c || !b) return 0;
     const s = c.createBufferSource(), g = c.createGain(), wet = c.createGain(), from = this.track(s); s.buffer = b;
-    g.gain.value = ghost ? .7 : 1; wet.gain.value = ghost ? 1.3 : name.startsWith('boss') ? .6 : .16;
+    g.gain.value = ghost ? .7 : 1; wet.gain.value = ghost ? 1.3 : name.startsWith('boss') ? .6 : name.startsWith('demon') ? .08 : .16;
     if (ghost) { const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 320; from.connect(f); f.connect(g); f.connect(wet); } else { from.connect(g); from.connect(wet); }
     g.connect(this.out); wet.connect(this.echo); s.start();
     const now = c.currentTime; this.beds.gain.cancelScheduledValues(now); this.beds.gain.setTargetAtTime(.4, now, .12); this.beds.gain.setTargetAtTime(1, now + b.duration, .5);

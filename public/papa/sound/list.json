@@ -22,7 +22,6 @@
 "effort": 4,
 "scream": 2,
 "burst": 2,
-"sob": 2,
 "fstep": 3,
 "fgrowl": 3,
 "fswing": 3,
@@ -75,7 +74,23 @@
 "sworddrop": 1,
 "voice_papa_hush": 0,
 "voice_papa_weak": 0,
-"voice_papa_rise": 0
+"emerge": 2,
+"pact": 2,
+"lure": 3,
+"voice_papa_daughter": 0,
+"voice_papa_take": 0,
+"voice_demon_back": 0,
+"voice_demon_break": 0,
+"voice_demon_die": 0,
+"voice_demon_good": 0,
+"voice_demon_hear": 0,
+"voice_demon_lives": 0,
+"voice_demon_more": 0,
+"voice_demon_one": 0,
+"voice_demon_up": 0,
+"voice_demon_use": 0,
+"voice_demon_waited": 0,
+"voice_demon_years": 0
 },
 "loops": {
 "sea": 18.5,
@@ -86,6 +101,7 @@
 "boss": 55.01,
 "hearth": 10.8,
 "wind": 12.6,
-"lap": 4.6
+"lap": 4.6,
+"void": 5.7
 }
 }

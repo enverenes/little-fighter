@@ -113,13 +113,13 @@ const hero: Record<string, Move> = {
       ...film('s', [40, 44, 48, 52, 56, 58, 59, 60, 61, 62, 63], i => i < 50 ? 5 : i < 58 ? 4 : 2, { 52: { free: true }, 56: { free: true }, 58: { free: true, cue: ['cloth'] }, 59: { free: true }, 60: { free: true }, 61: { free: true }, 62: { free: true }, 63: { free: true } }),
     ],
   },
-  /** Out of a roll: he runs through them with two turns of the blade. */
+  /** Out of a roll: he runs through them with two turns of the blade and comes up standing. */
   dash: {
-    steps: film('d', [...span(25, 32), 35, 36, ...span(39, 50), 52, 54, 56, 58], i => i > 50 ? 3 : i === 32 || i === 35 || i === 36 || i === 40 ? 4 : 2, join(join(join(
+    steps: film('d', [...span(25, 32), 35, 36, ...span(39, 48), 58, 61, 64], i => i > 50 ? 3 : i === 32 || i === 35 || i === 36 || i === 40 ? 4 : 2, join(join(join(
       Object.fromEntries(([[27, .4], [28, .6], [29, .8], [30, 1], [31, 1.08], [32, 1.16], [35, 1.55], [36, 2.1], [39, 2.6], [40, 3], [41, 3.1]] as const).map(([i, u]) => [i, { spin: u }])),
       { ...passes([30], { dmg: 9, from: -24, to: 84, depth: 22, push: 3, stop: 5, shake: 3 }), ...passes([36, 40], { dmg: 9, from: -74, to: 84, depth: 22, push: 3, stop: 5, shake: 3 }) }),
-      Object.fromEntries([...span(26, 45).map(i => [i, { move: 6.4 }] as const), [46, { move: 5, free: true }], [47, { move: 4, free: true }], [48, { move: 3, free: true }], [49, { move: 2, free: true }], [50, { free: true }], [52, { free: true }], [54, { free: true }], [56, { free: true }], [58, { free: true }]])),
-      { 25: { cue: ['dash'] }, 29: { cue: ['effort'] }, 36: { cue: ['runstep'] }, 46: { cue: ['step'] }, 52: { cue: ['cloth'] } })),
+      Object.fromEntries([...span(26, 45).map(i => [i, { move: 6.4 }] as const), [46, { move: 5, free: true }], [47, { move: 4, free: true }], [48, { move: 3, free: true }], [58, { move: 2, free: true }], [61, { free: true }], [64, { free: true }]])),
+      { 25: { cue: ['dash'] }, 29: { cue: ['effort'] }, 36: { cue: ['runstep'] }, 46: { cue: ['step'] }, 58: { cue: ['cloth'] } })),
   },
   crouch: { steps: [{ pic: 'jump0', ticks: 4, cue: ['effort', 'jump'] }] },
   rise: { loop: true, steps: [{ pic: 'jump1', ticks: 9, cue: ['cloth'] }, { pic: 'jump2', ticks: 99 }] },
@@ -174,20 +174,20 @@ const hero: Record<string, Move> = {
       ...film('r', [58, 60, 62, 64], 2),
     ].map(s => ({ ...s, safe: true })),
   },
-  /** The great cut. He sinks low, everything goes dark and still, and for GREAT.away ticks he is nowhere: world.ts draws the lines he leaves.
-   *  Then he kneels behind them all with his back turned, and every blow lands at once. He ends on his feet. */
+  /** The great cut. He lifts the blade and the light runs into it, everything goes dark and still, and for GREAT.away ticks he is nowhere: world.ts draws the lines he leaves.
+   *  Then he stands behind them all with his back turned, and every blow lands at once. He never goes down. */
   rage: {
     steps: [
-      ...film('d', [2, 5, 8, 11, 14, 17, 20, 23], i => i < 12 ? 3 : 8, { 2: { cue: ['cloth', 'suck'] }, 11: { cue: ['step'] } }),
+      { pic: 'd2', ticks: 3, cue: ['cloth', 'suck'] }, { pic: 'w49', ticks: 4, cue: ['guard'] }, { pic: 'w48', ticks: 4 }, { pic: 'w47', ticks: 26 }, { pic: 'd26', ticks: 7, cue: ['step'] },
       { pic: 'd29', ticks: 70, gone: true, cue: ['dash'] },
-      ...[7, 6, 5, 4, 3, 2, 1].map((move, i): Step => ({ pic: `d${44 + i}`, ticks: 2, move, ...(i ? {} : { cue: ['skid'] }) })),
-      { pic: 'd51', ticks: 28, cue: ['glass'] },
-      { pic: 'd52', ticks: 26, cue: ['shatter'], shake: 13 },
-      ...film('d', [54, 56, 58, 61, 64, 67, 70], 3, { 54: { cue: ['cloth'] }, 61: { free: true, cue: ['step'] }, 64: { free: true }, 67: { free: true }, 70: { free: true } }),
+      ...[7, 6, 5, 4, 3, 2, 1].map((move, i): Step => ({ pic: `d${Math.min(48, 44 + i)}`, ticks: 2, move, ...(i ? {} : { cue: ['skid'] }) })),
+      ...film('d', [58, 61], 3, { 58: { cue: ['step'] } }),
+      { pic: 'd64', ticks: 22, cue: ['glass'] },
+      { pic: 'd67', ticks: 10, cue: ['shatter'], shake: 13 },
+      { pic: 'd70', ticks: 20, cue: ['cloth'] },
+      { pic: 'd70', ticks: 12, free: true },
     ].map(s => ({ ...s, safe: true })),
   },
-  sob: { loop: true, steps: run('grief', 0, 5, 10, { 0: { cue: ['sob'] } }) },
-  stand: { steps: run('grief', 6, 11, 11, { 6: { cue: ['getup'] }, 8: { cue: ['effort'] }, 10: { cue: ['step'] } }) },
   dying: {
     steps: [
       { pic: 'air6', ticks: 12, cue: ['hurt'] }, { pic: 'air7', ticks: 12, cue: ['body'] }, { pic: 'air8', ticks: 22, cue: ['sworddrop'] },

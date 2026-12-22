@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { GREAT, MOMENT_CUES, MOVES } from '../src/papa/moves';
+import { LINES, Pact } from '../src/papa/pact';
 import { ROUND } from '../src/papa/sound';
 import { PICTURES, TALES } from '../src/papa/tale';
 import { REST, World, type Beat, type Pad } from '../src/papa/world';
@@ -81,11 +82,33 @@ test('the ring of a toll must be jumped', () => {
 test('half beaten, the bell lets him hear her, and the father answers with rage', () => {
   const w = duel(); w.giant!.hp = w.giant!.max / 2 + 1; w.hurt(w.giant!, { dmg: 5, from: 0, to: 0, depth: 0, push: 0, stop: 0 }, w.hero, 1);
   const b = gather(w, 1100), said = b.filter(x => x.k === 'voice').map(x => (x as { name: string }).name);
-  assert.deepEqual(said, ['girl_hum', 'girl_scream']); assert.equal(w.phase, 2); assert.equal(w.mood, 'rage'); assert.ok(b.some(x => x.k === 'cue' && x.name === 'scream'));
+  assert.deepEqual(said, ['girl_hum', 'girl_scream', 'demon_hear']); assert.equal(w.phase, 2); assert.equal(w.mood, 'rage'); assert.ok(b.some(x => x.k === 'cue' && x.name === 'scream'));
 });
 test('skipping a scene leaves the same fight behind, without its voices', () => {
   const w = new World('village', { intro: true, seed: 1 }); w.step(REST); w.beats = []; w.skip();
   assert.equal(w.scene, null); assert.equal(w.hero.move, 'idle'); assert.equal(w.mood, 'hope'); assert.equal(w.beats.filter(b => b.k === 'voice').length, 0);
+});
+
+test('he stays on his feet: after his blows, after the great cut, and after the bell has fallen', () => {
+  const low = (pic: string) => /^grief/.test(pic) || /^d(8|11|14|17|20|23|49|5\d)$/.test(pic) && pic !== 'd58';
+  for (const [name, m] of Object.entries(MOVES.hero)) for (const s of m.steps) assert.ok(!low(s.pic), `${name} ${s.pic}`);
+  const w = duel(), g = w.giant!; w.hero.x = g.x - 190; w.hurt(g, { dmg: 999, from: 0, to: 0, depth: 0, push: 0, stop: 0 }, w.hero, 1);
+  const seen = new Set<string>(), said: string[] = [];
+  for (let i = 0; i < 1100 && !w.over; i++) { w.step(REST); seen.add(w.hero.move); for (const b of w.beats) if (b.k === 'voice') said.push(b.name); w.beats = w.beats.filter(b => b.k === 'end'); }
+  assert.deepEqual([...seen].sort(), ['hurt', 'idle', 'walk']); assert.deepEqual(said, ['boss_heard', 'demon_one', 'girl_song']); assert.ok(Math.abs(g.x - w.hero.x) < 120, 'he walked to her voice'); assert.ok(w.beats.some(b => b.k === 'end'));
+});
+test('the being makes its offer, and he takes it before the chains break', () => {
+  const said = TALES.deal.notes.filter(n => n.voice).map(n => n.voice), free = TALES.deal.shots.find(s => s.pic === 'cell-free')!;
+  assert.deepEqual(said, ['demon_years', 'demon_break', 'papa_daughter', 'demon_lives', 'girl_hum', 'demon_back', 'papa_take', 'demon_good', 'demon_up']);
+  assert.ok(TALES.deal.notes.every(n => !n.voice || n.at < free.at)); assert.ok(TALES.deal.notes.some(n => n.cue === 'pact'));
+});
+test('the being speaks now and then: never over a scene, never twice in a short time, and always when he falls', () => {
+  for (const l of Object.values(LINES)) assert.ok(existsSync(`public/papa/sound/voice_${l}.mp3`), l);
+  const w = new World('village', { seed: 4 }), p = new Pact(), at: [number, string][] = []; w.rage = 100;
+  for (let i = 0; i < 60 * 60; i++) { if (i === 700) { w.wave = 1; w.locked = false; } const l = p.listen(w); if (l) at.push([i, l]); }
+  assert.deepEqual(at.map(a => a[1]), [LINES.use, LINES.more]); assert.ok(at[1][0] - at[0][0] >= 14 * 60);
+  w.play({ len: 9999, beats: [], done: () => {} }); w.place = 'church'; for (let i = 0; i < 3000; i++) assert.equal(p.listen(w), null);
+  assert.deepEqual([p.fallen(), p.fallen(), p.fallen()], [LINES.die, LINES.up, LINES.die]);
 });
 
 /** Walks up, cuts, and answers a wind-up most of the time. */

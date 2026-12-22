@@ -1,7 +1,7 @@
 // The story told in painted pictures: what is seen and heard, second by second. No words on screen, ever.
 // main.ts turns the clock and plays the beats, view.ts paints the shots.
 
-export type Panel = 'home' | 'raid' | 'cell' | 'bell';
+export type Panel = 'home' | 'raid' | 'cell' | 'deal' | 'bell';
 
 /** What moves inside a picture, besides its slow drift. */
 export type Living = 'hands' | 'tally' | 'embers' | 'hearth' | 'drip' | 'rain' | 'bubbles' | 'lure' | 'flicker' | 'ash';
@@ -76,19 +76,15 @@ export const TALES: Record<Panel, Tale> = {
       { at: 25, loop: 'lap', level: 0, fade: 1.4 }, { at: 25, loop: 'hearth', level: 0, fade: 1 },
     ],
   },
-  // Three years: rage, counting, dreaming, emptiness. Then he hears her. He says nothing: the scratches on the wall do the counting.
+  // Three years: rage, counting, dreaming, emptiness. He says nothing: the scratches on the wall do the counting.
   cell: {
-    len: 38,
+    len: 26.4,
     shots: [
       { at: 0, pic: 'cell-fury', living: ['drip'], up: -14 },
       { at: 4.8, pic: 'cell-wall', living: ['tally'], drift: -1, fade: .5 },
       { at: 15.4, pic: 'cell-dream', living: ['drip'], fade: 1.2, water: .62 },
       { at: 19.4, pic: 'cell-awake', living: ['drip'], fade: 1.6, water: .62 },
       { at: 22.6, pic: 'cell', living: ['drip'], fade: .8, drift: -1 },
-      { at: 25.6, pic: 'cell-deep', living: ['bubbles', 'lure'], fade: 1 },
-      { at: 29.8, pic: 'cell-face', living: ['drip'], fade: .8, drift: -1 },
-      { at: 33.4, pic: 'cell-heard', living: ['drip'], fade: .35, drift: -1 },
-      { at: 36, pic: 'cell-free', living: [] },
     ],
     notes: [
       { at: .05, space: .3, cue: 'chains', quake: 7, flash: .2 }, { at: .1, loop: 'sea', level: .15, fade: 1 }, { at: .1, loop: 'lap', level: .5, fade: 1 },
@@ -97,15 +93,43 @@ export const TALES: Record<Panel, Tale> = {
       { at: 15.4, loop: 'hearth', level: .7, fade: 1.6 }, { at: 15.5, cue: 'under', level: .9 }, { at: 15.7, voice: 'girl_hum' },
       { at: 19.2, loop: 'hearth', level: 0, fade: .8 }, { at: 19.6, cue: 'wail', level: .8, pan: .5 },
       { at: 22.8, voice: 'papa_breathe' },
-      { at: 25.6, loop: 'lap', level: 0, fade: .6 }, { at: 25.7, cue: 'deep' }, { at: 26.6, quake: 4 }, { at: 27.4, cue: 'gurgle', level: .5 },
-      { at: 29.8, loop: 'lap', level: .35, fade: 1 }, { at: 31, voice: 'girl_hum', ghost: true }, { at: 31.2, cue: 'under', level: 1 },
-      { at: 33.4, loop: 'heart', level: .9, fade: .3 },
-      { at: 35.55, cue: 'scream' }, { at: 36, cue: 'snap', flash: .8, quake: 14 }, { at: 36.1, cue: 'chainbreak' }, { at: 36.1, cue: 'burst', level: .8 }, { at: 36.4, loop: 'heart', level: 0, fade: .3 }, { at: 36.9, cue: 'chainbreak', quake: 8, flash: .3 },
+      { at: 25.2, loop: 'lap', level: 0, fade: 1 },
     ],
   },
-  // What the bell hid: her drawing of the three of them. Somebody has scratched him out.
+  // Something has lain under his cell all along, and it has listened. It offers him his revenge, then his daughter. He never asks what it wants back.
+  deal: {
+    len: 51,
+    shots: [
+      { at: 0, pic: 'cell-deep', living: ['bubbles', 'lure'] },
+      { at: 4.2, pic: 'deal-under', living: ['bubbles', 'lure'], fade: 1.2, drift: -1 },
+      { at: 10.4, pic: 'deal-light', living: ['lure', 'drip'], fade: .9 },
+      { at: 14.3, pic: 'raid-door', living: ['embers', 'flicker'] },
+      { at: 14.75, pic: 'raid-pinned', living: ['embers', 'flicker'] },
+      { at: 15.2, pic: 'deal-light', living: ['lure', 'drip'] },
+      { at: 21, pic: 'cell-face', living: ['drip'], fade: .9, drift: -1 },
+      { at: 25.7, pic: 'cell-heard', living: ['drip'], drift: -1 },
+      { at: 30.4, pic: 'deal-hand', living: ['lure', 'drip'], fade: 1.1 },
+      { at: 37.6, pic: 'cell-heard', living: ['drip'], fade: .6, drift: -1 },
+      { at: 41.2, pic: 'deal-grip', living: ['lure', 'drip'] },
+      { at: 48.8, pic: 'cell-free' },
+    ],
+    notes: [
+      { at: .05, space: .22, loop: 'void', level: .9, fade: 2.5 }, { at: .05, loop: 'hearth', level: 0, fade: .5 }, { at: .05, loop: 'lap', level: 0, fade: .5 }, { at: .1, loop: 'sea', level: .1, fade: 1 }, { at: .3, cue: 'deep' }, { at: 1.2, quake: 4 }, { at: 2.2, cue: 'gurgle', level: .5 },
+      { at: 5.2, voice: 'demon_years' },
+      { at: 10.4, loop: 'lap', level: .35, fade: 1 }, { at: 11.1, voice: 'demon_break' },
+      { at: 14.3, cue: 'doorbreak', level: .5, flash: .5, quake: 7, red: true }, { at: 14.75, cue: 'thunder', level: .6, flash: .5, quake: 6, red: true },
+      { at: 21, loop: 'void', level: .45, fade: 1.5 }, { at: 22.1, voice: 'papa_daughter' },
+      { at: 24.9, voice: 'demon_lives' }, { at: 25.7, loop: 'heart', level: .8, fade: .3 }, { at: 26.9, cue: 'under', level: .9 }, { at: 27, voice: 'girl_hum', ghost: true },
+      { at: 30, cue: 'emerge' }, { at: 30.4, loop: 'void', level: 1, fade: 1 }, { at: 30.9, quake: 5 }, { at: 32.6, voice: 'demon_back' },
+      { at: 37.6, loop: 'void', level: .12, fade: .5 }, { at: 37.6, loop: 'lap', level: .15, fade: .5 }, { at: 39, voice: 'papa_take' },
+      { at: 41.2, cue: 'pact', flash: .9, quake: 15 }, { at: 41.2, loop: 'heart', level: 0, fade: .1 }, { at: 41.2, loop: 'lap', level: 0, fade: .2 }, { at: 41.3, loop: 'void', level: 1, fade: .3 }, { at: 41.7, cue: 'creak', level: .5 },
+      { at: 42.9, voice: 'demon_good' }, { at: 45.4, voice: 'demon_up' }, { at: 45.4, loop: 'heart', level: .9, fade: 1 },
+      { at: 48.35, cue: 'scream' }, { at: 48.8, cue: 'snap', flash: .8, quake: 14 }, { at: 48.8, loop: 'void', level: 0, fade: .4 }, { at: 48.9, cue: 'chainbreak' }, { at: 48.9, cue: 'burst', level: .8 }, { at: 49.2, loop: 'heart', level: 0, fade: .3 }, { at: 49.7, cue: 'chainbreak', quake: 8, flash: .3 },
+    ],
+  },
+  // What the bell hid: her drawing of the three of them. Somebody has scratched him out, and the being knows why.
   bell: {
-    len: 16.4,
+    len: 21.4,
     shots: [
       { at: 0, pic: 'bell-found', living: ['rain', 'flicker'] },
       { at: 6.6, pic: 'bell-drawing', living: ['flicker', 'drip'], fade: .9, drift: -1 },
@@ -114,7 +138,7 @@ export const TALES: Record<Panel, Tale> = {
       { at: .05, space: .3, loop: 'sea', level: .7, fade: 1 }, { at: .05, loop: 'shore', level: 0, fade: 1.5 }, { at: .1, loop: 'boss', level: 0, fade: .5 }, { at: .3, loop: 'wind', level: .4, fade: 1 },
       { at: 1.2, voice: 'papa_found' }, { at: 3.6, cue: 'thunder', level: .6, pan: -.4 }, { at: 5.2, cue: 'wail', level: .5, pan: .6 },
       { at: 6.8, loop: 'sea', level: .25, fade: 1.5 }, { at: 6.9, cue: 'under', level: 1.1 }, { at: 7.4, voice: 'girl_hum', ghost: true },
-      { at: 11.9, voice: 'papa_coming' }, { at: 14.2, cue: 'deep', level: .55 },
+      { at: 11.6, loop: 'void', level: .7, fade: 1.5 }, { at: 12.2, voice: 'demon_waited' }, { at: 16.6, loop: 'void', level: 0, fade: 1 }, { at: 16.9, voice: 'papa_coming' }, { at: 19.4, cue: 'deep', level: .55 },
     ],
   },
 };

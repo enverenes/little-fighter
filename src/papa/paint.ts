@@ -11,6 +11,8 @@ const pick = <T>(l: readonly T[]) => l[Math.random() * l.length | 0];
 
 export class Painter {
   private specks: Speck[] = []; private time = 0;
+  /** 0 to 1 while the being speaks: its light burns brighter, and any other light goes low. */
+  loud = 0;
   constructor(private c: CanvasRenderingContext2D, private img: Record<string, HTMLImageElement>, private glow: () => HTMLCanvasElement) {}
   fresh() { this.specks = []; }
   private now(name: Panel, t: number) { const s = TALES[name].shots; let i = s.length - 1; while (i > 0 && s[i].at > t) i--; return i; }
@@ -34,6 +36,7 @@ export class Painter {
     const sx = (Math.random() - .5) * quake, sy = (Math.random() - .5) * quake, seen = s.fade ? Math.min(1, (t - s.at) / s.fade) : 1;
     if (seen < 1 && i) this.shot(tale.shots[i - 1], s.at, t, sx, sy);
     c.globalAlpha = ease(seen); this.shot(s, tale.shots[i + 1]?.at ?? tale.len, t, sx, sy); c.globalAlpha = 1;
+    if (this.loud > .02 && !s.living?.includes('lure')) { c.fillStyle = `rgba(2,4,10,${.4 * this.loud})`; c.fillRect(0, 0, W, H); }
     for (const b of this.specks) { c.globalAlpha = Math.min(1, (b.life - b.age) / 12) * seen; c.fillStyle = b.color; c.fillRect(half(b.x), half(b.y), b.size, b.size); } c.globalAlpha = 1;
     c.imageSmoothingEnabled = false;
   }
@@ -54,11 +57,11 @@ export class Painter {
       const seen = Math.min(1, (t - tallyAt(i)) / .3); if (seen <= 0) return;
       const l = Math.max(0, g[0]), u = Math.max(0, g[1]), wd = (g[0] + g[2] - l) * seen, ht = g[1] + g[3] - u; if (wd > 1) c.drawImage(this.img['cell-years'], l, u, wd, ht, x + l * PX, y + u * PX, wd * PX, ht * PX);
     });
-    if (has('lure')) { const p = .5 + Math.sin(k / 17) * .3 + Math.sin(k / 41) * .2; c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * p * .55; c.drawImage(this.glow(), x + LURE[0] * PX - 70, y + LURE[1] * PX - 70, 140, 140); c.globalAlpha = a; c.globalCompositeOperation = 'source-over'; }
+    if (has('lure')) { const p = .5 + Math.sin(k / 17) * .3 + Math.sin(k / 41) * .2, [lx, ly] = LURE[s.pic], r = 70 + this.loud * 26; c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * Math.min(1, p * .55 + this.loud * .4); c.drawImage(this.glow(), x + lx * PX - r, y + ly * PX - r, r * 2, r * 2); c.globalAlpha = a; c.globalCompositeOperation = 'source-over'; }
     if (has('flicker')) { c.fillStyle = `rgba(255,120,40,${.05 + Math.sin(k / 5) * .02 + Math.sin(k / 13) * .02})`; c.fillRect(0, 0, W, H); }
     if (has('hearth')) { c.fillStyle = `rgba(255,150,60,${.035 + Math.sin(k / 9) * .012 + Math.sin(k / 23) * .015})`; c.fillRect(0, 0, W, H); }
     if (has('rain')) { c.strokeStyle = 'rgba(190,215,240,.3)'; c.lineWidth = .5; c.beginPath(); for (let i = 0; i < 70; i++) { const v = 8 + i % 5, rx = ((i * 97.3 - k * 2.4) % 700 + 700) % 700 - 30, ry = (i * 53.7 + k * v) % 400 - 20; c.moveTo(rx, ry); c.lineTo(rx - 3, ry + 11); } c.stroke(); }
   }
 }
-/** The small warm light in the deep, in pixels of the picture. */
-const LURE = [631, 293];
+/** The being's small warm light, in pixels of each picture. */
+const LURE: Record<string, readonly [x: number, y: number]> = { 'cell-deep': [631, 293], 'deal-under': [635, 268], 'deal-light': [596, 313], 'deal-hand': [668, 148], 'deal-grip': [680, 275] };

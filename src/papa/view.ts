@@ -10,6 +10,8 @@ import { STREET, WIDTH, type Actor, type Beat, type Place, type World } from './
 type Frame = [x: number, y: number, w: number, h: number, ax: number, ay: number];
 const W = 640, H = 360, ART = 'papa/art/';
 const HORIZON: Record<Place, number> = { village: 224, church: 240 };
+/** Where the two eyes lie in the picture 'deal-hand', and their middles in the cut-out. */
+const EYES = { x: 670, y: 32, w: 236, h: 66, at: [47, 188] };
 interface Bit { x: number; y: number; vx: number; vy: number; life: number; age: number; size: number; color: string; fall: number; floor: number }
 /** A mark that lives for a few ticks: splinters, a ring, a cut across a body, steel catching the light, a ball of dust. */
 interface Mark { what: 'spikes' | 'ring' | 'gash' | 'star' | 'puff'; x: number; y: number; age: number; life: number; size: number; tone: Tone; turn: number; vx?: number; vy?: number }
@@ -26,8 +28,8 @@ export class View {
   private frames!: Record<Who, Record<string, Frame>>;
   private tinted: Record<string, HTMLCanvasElement> = {};
   private bits: Bit[] = []; private marks: Mark[] = []; private ghosts: Ghost[] = []; private trail: Slice[] = []; private stroke = ''; private blade: [number, number, number, number] | null = null; private turn = 0;
-  private quake = 0; private flash = 0; private flashRage = false; private bars = 0; private storm = 0; private time = 0; private hpShown = 100; private bossShown = 1; private heat = 0; private hush = 0; private way = 0; private far = 0;
-  private fog!: HTMLCanvasElement; private glow!: HTMLCanvasElement; private warm!: HTMLCanvasElement; private abyss!: HTMLCanvasElement; private edge!: HTMLCanvasElement; private redEdge!: HTMLCanvasElement;
+  private quake = 0; private flash = 0; private flashRage = false; private bars = 0; private storm = 0; private time = 0; private hpShown = 100; private bossShown = 1; private heat = 0; private hush = 0; private way = 0; private far = 0; private words = 0; private near = 0;
+  private fog!: HTMLCanvasElement; private glow!: HTMLCanvasElement; private warm!: HTMLCanvasElement; private abyss!: HTMLCanvasElement; private eyes!: HTMLCanvasElement; private edge!: HTMLCanvasElement; private redEdge!: HTMLCanvasElement;
 
   private paint: Painter; private great: GreatCut;
 
@@ -44,7 +46,7 @@ export class View {
     for (const n of ['hero', 'fisher', 'giant']) { this.tinted[n + 'white'] = this.tint(this.img[n], '#ffffff'); this.tinted[n + 'blood'] = this.tint(this.img[n], '#e0203c'); this.tinted[n + 'dusk'] = this.tint(this.img[n], '#0a1424'); }
     this.tinted.herored = this.tint(this.img.hero, '#c01822'); this.tinted.heroblue = this.tint(this.img.hero, '#7fa9d8'); this.tinted.herolight = this.tint(this.img.hero, '#d9f1ff');
     this.fog = this.soft(256, 64, 'rgba(150,176,205,'); this.glow = this.soft(128, 128, 'rgba(120,220,235,'); this.warm = this.soft(128, 128, 'rgba(255,214,150,');
-    this.abyss = this.under(this.img['cell-deep']); this.edge = this.vignette('0,0,0', .78); this.redEdge = this.vignette('150,8,14', .85);
+    this.abyss = this.under(this.img['cell-deep']); this.eyes = this.stare(this.img['deal-hand']); this.edge = this.vignette('0,0,0', .78); this.redEdge = this.vignette('150,8,14', .85);
   }
   private sheet(w: number, h: number) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
   private tint(i: HTMLImageElement, color: string) { const c = this.sheet(i.width, i.height), g = c.getContext('2d')!; g.drawImage(i, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height); return c; }
@@ -56,6 +58,13 @@ export class View {
   private under(i: HTMLImageElement) {
     const c = this.sheet(1280, 500), g = c.getContext('2d')!; g.drawImage(i, 0, 220, 1280, 500, 0, 0, 1280, 500); g.globalCompositeOperation = 'destination-in';
     const r = g.createLinearGradient(0, 0, 0, 500); r.addColorStop(0, 'rgba(0,0,0,0)'); r.addColorStop(.13, 'rgba(0,0,0,1)'); r.addColorStop(.7, 'rgba(0,0,0,1)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 1280, 500); return c;
+  }
+  /** The being's two blind eyes, cut out of the picture with its hand, half as large. */
+  private stare(i: HTMLImageElement) {
+    const c = this.sheet(EYES.w, EYES.h), g = c.getContext('2d')!; g.drawImage(i, EYES.x, EYES.y, EYES.w * 2, EYES.h * 2, 0, 0, EYES.w, EYES.h); g.globalCompositeOperation = 'lighter'; g.drawImage(c, 0, 0);
+    const m = this.sheet(EYES.w, EYES.h), k = m.getContext('2d')!;
+    for (const x of EYES.at) { k.save(); k.translate(x, EYES.h / 2); k.scale(1, .62); const r = k.createRadialGradient(0, 0, 0, 0, 0, 50); r.addColorStop(0, '#fff'); r.addColorStop(.6, '#fff'); r.addColorStop(1, 'rgba(255,255,255,0)'); k.fillStyle = r; k.fillRect(-60, -60, 120, 120); k.restore(); }
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(m, 0, 0); return c;
   }
   private vignette(rgb: string, a: number) {
     const c = this.sheet(W / 4, H / 4), g = c.getContext('2d')!; g.scale(1, H / W); const r = g.createRadialGradient(W / 8, W / 8, W * .1, W / 8, W / 8, W * .165);
@@ -140,14 +149,14 @@ export class View {
 
   /** One tick of everything that only exists to be looked at. */
   tick(w: World | null, tale: Panel | null = null, t = 0) {
-    this.time++; this.great.tick(); if (tale) this.paint.tick(tale, t); this.quake *= .86; this.flash *= .87; this.storm *= .9;
+    this.time++; if (this.words > 0) this.words--; this.near += ((this.words > 0 ? 1 : 0) - this.near) * .05; this.paint.loud = this.near; this.great.tick(); if (tale) this.paint.tick(tale, t); this.quake *= .86; this.flash *= .87; this.storm *= .9;
     this.bits = this.bits.filter(b => { b.x += b.vx; b.y += b.vy; b.vy += b.fall; b.vx *= .97; if (b.y > b.floor) { b.y = b.floor; b.vx *= .5; b.vy = 0; } return ++b.age < b.life; });
     this.marks = this.marks.filter(m => { m.x += m.vx!; m.y += m.vy!; m.vx! *= .9; return ++m.age < m.life; }); this.hush *= .84; this.ghosts = this.ghosts.filter(g => ++g.age < 13);
     if (!w) return;
     if (w.slow) this.flash *= .8;
     if (w.great && w.great.t < GREAT.burst) this.great.split(w.great.lines, w.cam);
-    if (w.great && w.great.t < GREAT.cuts[0] - 6) for (let i = 0; i < 3; i++) { // drops lift off the ground and are drawn into the blade
-      const a = Math.random() * Math.PI, r = 60 + Math.random() * 110, h = w.hero, k = 20; this.bits.push({ x: h.x + Math.cos(a) * r, y: STREET.top + h.z - 14 - Math.sin(a) * r * .6, vx: -Math.cos(a) * r / k * 1.3, vy: Math.sin(a) * r * .6 / k, life: k, age: 0, size: i ? 1 : 2, color: ['#eaf6ff', '#7fa9d8', '#9fe3f0'][i], fall: 0, floor: 999 });
+    if (w.great && w.great.t < GREAT.cuts[0] - 14) for (let i = 0; i < 3; i++) { // drops lift off the ground and are drawn into the raised blade
+      const a = Math.random() * Math.PI * 1.7 - .55, r = 60 + Math.random() * 110, h = w.hero, k = 20; this.bits.push({ x: h.x + h.face * 42 + Math.cos(a) * r, y: STREET.top + h.z - 74 - Math.sin(a) * r * .6, vx: -Math.cos(a) * r / k * 1.3, vy: Math.sin(a) * r * .6 / k, life: k, age: 0, size: i ? 1 : 2, color: ['#eaf6ff', '#7fa9d8', '#9fe3f0'][i], fall: 0, floor: 999 });
     }
     this.bars += ((w.scene ? 1 : 0) - this.bars) * .08; this.hpShown += (Math.max(0, w.hero.hp) - this.hpShown) * .09;
     if (w.giant) this.bossShown += (Math.max(0, w.giant.hp / w.giant.max) - this.bossShown) * .07;
@@ -209,6 +218,19 @@ export class View {
   private deep(k: number) {
     const c = this.g; c.fillStyle = `rgba(3,7,15,${.9 * k})`; c.fillRect(-12, -12, W + 24, H + 24);
     c.globalCompositeOperation = 'lighter'; c.globalAlpha = .55 * k; c.drawImage(this.abyss, 0, 0, W, 250); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  }
+  /** The being speaks for so many seconds. */
+  hear(seconds: number) { this.words = Math.round(seconds * 60); }
+  /** While it speaks the street dims, two blind eyes open above it, and its small light hangs down beside him. It outshines even the dark he falls into. */
+  presence(w: World) {
+    const k = this.near, c = this.ctx; if (k < .02) return; c.setTransform(2, 0, 0, 2, 0, 0); c.imageSmoothingEnabled = false;
+    c.fillStyle = `rgba(2,4,10,${.46 * k})`; c.fillRect(0, 0, W, H);
+    const lid = half(EYES.h * Math.min(1, k * 1.15)); c.globalAlpha = Math.min(1, k * 1.3); c.drawImage(this.eyes, half(W / 2 - EYES.w / 2 - (w.hero.x - w.cam - W / 2) * .06), 40 + half((EYES.h - lid) / 2), EYES.w, lid); c.globalCompositeOperation = 'lighter';
+    const x = w.hero.x - w.cam - w.hero.face * 34, y = half(-20 + (STREET.top + w.hero.z - 58 + 20) * Math.min(1, k * 1.15) + Math.sin(this.time / 31) * 3), sway = (v: number) => half(x + Math.sin(v / 34 + this.time / 47) * 5 * (1 - v / 400));
+    c.globalAlpha = k * .5; c.fillStyle = '#7d8a94'; for (let v = 0; v < y; v++) c.fillRect(sway(v), v, 1, 1);
+    const lx = sway(y), r = half(26 + Math.sin(this.time / 11) * 2); c.globalAlpha = k * .8; c.drawImage(this.warm, lx - r, y - r, r * 2, r * 2);
+    c.globalAlpha = k; c.fillStyle = '#ffd48a'; c.fillRect(lx - 1, y - 2, 3, 5); c.fillRect(lx - 2, y - 1, 5, 3); c.fillStyle = '#fff6dc'; c.fillRect(lx - 1, y - 1, 3, 3);
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
   private shadow(a: Actor, cam: number) {
     const c = this.g, k = Math.max(.35, 1 - a.y / 110) * (a.who === 'giant' ? 46 : 20); c.fillStyle = 'rgba(0,0,0,.42)';

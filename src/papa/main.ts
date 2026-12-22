@@ -1,6 +1,7 @@
 // The story mode from its first picture to the end of the first chapter. Nothing here is ever written on screen.
 import { GREAT, MOVES } from './moves';
 import { Hands } from './hands';
+import { Pact } from './pact';
 import { Sound } from './sound';
 import { TALES, type Note, type Panel } from './tale';
 import { View } from './view';
@@ -10,16 +11,20 @@ type Mode = 'load' | 'begin' | Panel | 'play' | 'fall' | 'pass' | 'end';
 const TICK = 1000 / 60;
 const root = document.querySelector<HTMLElement>('#papa')!, canvas = root.querySelector('canvas')!;
 const view = new View(canvas), sound = new Sound(), hands = new Hands(root);
-let mode: Mode = 'load', t = 0, world: World | null = null, dark = 1, bank = 0, last = 0, loaded = [0, 0], pressed = false, faint = false;
+let mode: Mode = 'load', t = 0, world: World | null = null, dark = 1, bank = 0, last = 0, loaded = [0, 0], pressed = false, faint = false, pact = new Pact(), rises = 0;
 
 // Story pictures (tale.ts): what follows each of them.
-const AFTER: Record<Panel, () => void> = { home: () => go('raid'), raid: () => go('cell'), cell: () => enter('village', { intro: true }), bell: () => go('end') };
+const AFTER: Record<Panel, () => void> = { home: () => go('raid'), raid: () => go('cell'), cell: () => go('deal'), deal: () => enter('village', { intro: true }), bell: () => go('end') };
 const panel = () => mode in AFTER ? mode as Panel : null;
+function say(name: string, ghost = false) {
+  const long = sound.voice(name, ghost); if (name.startsWith('demon')) { sound.cue('lure'); view.hear(long); }
+  return long;
+}
 function play(n: Note) {
   if (n.space !== undefined) sound.space(n.space);
   if (n.loop) sound.loop(n.loop, n.level ?? 1, n.fade);
   if (n.cue) sound.cue(n.cue, n.pan, n.level);
-  if (n.voice) sound.voice(n.voice, n.ghost);
+  if (n.voice) say(n.voice, n.ghost);
   if (n.flash || n.quake) view.hit(n.flash ?? 0, n.quake ?? 0, n.red);
 }
 /** Now and then something far away: a beam gives, a gust, the storm. Never on a beat, never from the same side. */
@@ -34,12 +39,12 @@ let line = 0;
 function go(next: Mode) { mode = next; t = 0; line = 0; dark = next === 'play' || panel() ? 1 : dark; }
 function enter(place: 'village' | 'church', opts: ConstructorParameters<typeof World>[1]) {
   world = new World(place, { seed: Date.now() % 100000, ...opts }); view.fresh(); faint = false; go('play');
-  sound.space(place === 'church' ? .24 : .1); sound.loop('sea', place === 'church' ? .75 : .55, 2); sound.loop('heart', 0); sound.loop('hearth', 0); sound.loop('lap', place === 'church' ? .5 : 0, 1); sound.loop('wind', place === 'village' ? .8 : .35, 2);
+  sound.space(place === 'church' ? .24 : .1); sound.loop('sea', place === 'church' ? .75 : .55, 2); sound.loop('heart', 0); sound.loop('hearth', 0); sound.loop('void', 0); sound.loop('lap', place === 'church' ? .5 : 0, 1); sound.loop('wind', place === 'village' ? .8 : .35, 2);
   sound.loop('shore', place === 'village' ? .8 : 0, 2); sound.loop('boss', place === 'church' && !opts?.intro ? .8 : 0, 1);
 }
 function press() {
   void sound.wake();
-  if (mode === 'begin' && !pressed) { pressed = true; void sound.wake().then(() => go('home')); }
+  if (mode === 'begin' && !pressed) { pressed = true; pact = new Pact(); void sound.wake().then(() => go('home')); }
   if (mode === 'end' && t > 2) { pressed = false; go('begin'); }
 }
 function skip() {
@@ -54,17 +59,17 @@ function listen(w: World) {
   for (const b of w.beats) {
     view.react(b, w);
     if (b.k === 'cue') sound.cue(b.name, (b.x - w.cam - 320) / 420, 1, b.pitch);
-    else if (b.k === 'voice') { sound.voice(b.name, b.ghost); if (b.name === 'girl_hum' || b.name === 'girl_song') sound.cue('under', 0, .8); }
+    else if (b.k === 'voice') { say(b.name, b.ghost); if (b.name === 'girl_hum' || b.name === 'girl_song') sound.cue('under', 0, .8); }
     else if (b.k === 'lost') { go('fall'); sound.loop('boss', 0, 2); sound.loop('shore', 0, 2); }
     else if (b.k === 'cleared') go('pass');
     else if (b.k === 'end') { go('bell'); }
   }
-  w.beats = []; around(w); sound.hold(!!w.great && w.great.t < GREAT.burst);
+  w.beats = []; around(w); if (mode === 'play') { const l = pact.listen(w); if (l) say(l); } sound.hold(!!w.great && w.great.t < GREAT.burst);
   const h = w.hero, hum = h.hp > 0 ? MOVES.hero[h.move].hum : undefined;
   sound.loop('breath', hum === 'breath' ? .55 : 0, .3); sound.loop('drag', hum === 'drag' ? .8 : 0, .08);
   sound.loop('heart', h.hp > 0 && h.hp < 28 ? .75 : 0, .5);
   if (h.hp > 0 && h.hp < 28 && !faint && !w.scene) { faint = true; sound.voice('girl_hum', true); sound.cue('under', 0, .6); }
-  if (w.place === 'church') sound.loop('boss', w.giant!.hp > 0 && (!w.scene || w.phase === 2 && w.scene.t > 730) ? .8 : 0, 1.4);
+  if (w.place === 'church') sound.loop('boss', w.giant!.hp > 0 && (!w.scene || w.phase === 2 && w.scene.t > 700) ? .8 : 0, 1.4);
   if (w.place === 'church' && w.giant!.hp <= 0) sound.loop('shore', w.scene && w.scene.t > 640 ? .7 : 0, 3);
   hands.ready(w.rage >= 100); root.classList.toggle('scene', !!w.scene);
 }
@@ -77,8 +82,8 @@ function tick(pad: Pad) {
   } else if (mode === 'play' && world) { dark = Math.max(0, dark - .012); world.step(pad); listen(world); }
   else if (mode === 'fall' && world) {
     dark = Math.min(1, dark + .01);
-    if (t > 1 && line === 0) { line = 1; sound.voice('girl_hum', true); }
-    if (t > 4.6) { const w = world; if (w.place === 'church') enter('church', {}); else enter('village', w.wave < 0 ? {} : { wave: w.wave }); }
+    if (t > 1 && line === 0) { line = 1; rises = Math.max(4.6, t + say(pact.fallen()) + .2); sound.loop('void', .6, 1); }
+    if (line && t > rises) { const w = world; if (w.place === 'church') enter('church', {}); else enter('village', w.wave < 0 ? {} : { wave: w.wave }); }
   } else if (mode === 'pass') { dark = Math.min(1, dark + .02); if (t > 1.6) enter('church', { intro: true }); }
   else if (mode === 'end' && line === 0) { line = 1; world = null; for (const n of sound.playing()) sound.loop(n, 0, 2); }
   view.tick(mode === 'play' || mode === 'fall' ? world : null, panel(), t);
@@ -88,7 +93,7 @@ function draw() {
   root.classList.toggle('skippable', !!panel() || mode === 'play' && !!world?.scene); root.classList.toggle('fight', mode === 'play');
   if (mode === 'load' || mode === 'begin') { if (loaded[1] >= 1) view.panel('home', 0, 1); view.begin((loaded[0] + loaded[1]) / 2, mode === 'begin' && !pressed); }
   else if (p) view.panel(p, t, Math.min(1, t / (p === 'raid' ? .12 : 1.2), (TALES[p].len - t) / .9));
-  else if (world) { view.draw(world); view.dark(dark); }
+  else if (world) { view.draw(world); view.dark(dark); view.presence(world); }
   else if (mode === 'end') { view.dark(1); if (t > 2) view.begin(1, true); }
 }
 let still = false;

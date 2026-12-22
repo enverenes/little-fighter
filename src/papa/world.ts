@@ -49,6 +49,8 @@ export class World {
   /** 'cold' is grief, 'hope' after her voice, 'rage' once he hears her suffer. */
   mood: 'cold' | 'hope' | 'rage' = 'cold';
   scene: Scene | null = null;
+  /** Where the story walks him to while a scene runs. */
+  lead: number | null = null;
   /** While it runs, nobody else on the street can move. */
   great: { t: number; lines: Line[] } | null = null;
   private heavyFeet = 0; // ticks he can only walk, right after standing up
@@ -59,14 +61,14 @@ export class World {
 
   constructor(public place: Place, opts: { intro?: boolean; wave?: number; seed?: number; rage?: number } = {}) {
     this.seed = opts.seed ?? 7;
-    const start = place === 'village' ? (opts.wave ? WAVES[opts.wave].at - 90 : 170) : 190;
+    const start = place === 'village' ? (opts.wave ? WAVES[opts.wave].at - 90 : opts.intro ? 20 : 170) : 190;
     this.hero = this.spawn('hero', start, 40, 1, 100);
     if (opts.wave) this.wave = opts.wave - 1;
     this.rage = opts.rage ?? 0;
     if (place === 'church') {
       this.giant = this.spawn('giant', 560, 36, -1, 600); this.giant.wait = 70; this.mood = 'hope';
       if (opts.intro) this.play(churchIntro());
-    } else if (opts.intro) { this.set(this.hero, 'sob'); this.play(villageIntro()); } else this.mood = 'hope';
+    } else if (opts.intro) this.play(villageIntro()); else this.mood = 'hope';
     if (!opts.intro) this.set(this.hero, 'wake');
     this.cam = this.camGoal();
   }
@@ -99,12 +101,13 @@ export class World {
     if (a.who === 'giant' && a.move === 'toll' && s.cue?.includes('toll') && this.phase === 2 && !this.scene) this.rings.push({ x: a.x, z: a.z, r: 26, spent: false });
   }
   play(s: Omit<Scene, 't' | 'next'>) { this.scene = { ...s, t: 0, next: 0 }; }
+  private end(s: Scene) { this.scene = null; this.lead = null; s.done(this); }
   /** Jump to the end of a scene: everything it changes still happens, silently. */
   skip() {
     const s = this.scene; if (!s) return;
     this.hush = true;
     while (s.next < s.beats.length) s.beats[s.next++].act(this);
-    this.hush = false; this.scene = null; s.done(this);
+    this.hush = false; if (this.lead !== null) this.hero.x = this.lead; this.end(s);
   }
   foes() { return this.actors.filter(a => a.who !== 'hero' && a.move !== 'dying' && a.hp > 0); }
 
@@ -115,7 +118,7 @@ export class World {
     const s = this.scene;
     if (s) {
       while (s.next < s.beats.length && s.beats[s.next].at <= s.t) s.beats[s.next++].act(this);
-      if (++s.t >= s.len) { this.scene = null; s.done(this); }
+      if (++s.t >= s.len) this.end(s);
     }
     this.read(s ? REST : pad);
     const still = !!this.great && this.great.t < GREAT.burst;
@@ -124,7 +127,7 @@ export class World {
       if (still && a.who !== 'hero') { if (a.flash > 0) a.flash--; continue; }
       if (a.flash > 0) a.flash--;
       if (a.freeze > 0) { a.freeze--; continue; }
-      if (a.who === 'hero') this.steer(a, this.scene ? REST : pad); else if (!this.scene) (a.who === 'giant' ? this.think : this.haunt).call(this, a);
+      if (a.who === 'hero') this.steer(a, this.scene ? this.led() : pad); else if (!this.scene) (a.who === 'giant' ? this.think : this.haunt).call(this, a);
       this.advance(a); this.travel(a);
     }
     if (!still) { for (const a of this.actors) if (a.freeze === 0) this.strike(a); this.ripple(); this.crowd(); this.stage(); }
@@ -132,6 +135,10 @@ export class World {
     if (!this.great) this.cam += (this.camGoal() - this.cam) * (this.locked ? .05 : .09);
   }
 
+  private led(): Pad {
+    const way = this.lead === null ? 0 : this.lead - this.hero.x; if (Math.abs(way) < 2) { this.lead = null; return REST; }
+    return { ...REST, x: Math.sign(way) * .5 };
+  }
   private read(p: Pad) {
     for (const k of ['attack', 'jump', 'guard', 'rage'] as const) this.want[k] = p[k] && !this.held[k] ? 0 : this.want[k] + 1;
     this.holdA = p.attack ? this.holdA + 1 : 0; this.held = p;
@@ -409,11 +416,11 @@ type Script = Omit<Scene, 't' | 'next'>;
 // Her humming is the thread through all of it. It leads him, and the bell keeps trying to drown it.
 function villageIntro(): Script {
   return {
-    len: 600, beats: [
-      { at: 110, act: w => w.voice('girl_hum', true) },
-      { at: 390, act: w => { w.mood = 'hope'; w.set(w.hero, 'stand'); w.voice('papa_rise'); } },
-      { at: 460, act: w => { w.set(w.hero, 'idle'); } },
-    ], done: w => { w.set(w.hero, 'idle'); w.weary(420); },
+    len: 480, beats: [
+      { at: 20, act: w => { w.lead = 128; } }, // out of the sea, dragging the sword
+      { at: 150, act: w => w.voice('girl_hum', true) },
+      { at: 405, act: w => { w.mood = 'hope'; w.lead = 200; } },
+    ], done: w => { w.set(w.hero, 'idle'); w.weary(200); },
   };
 }
 /** He asks the empty street. Only the bell answers. */
@@ -435,18 +442,18 @@ function churchIntro(): Script {
     ], done: w => { w.giant!.wait = 30; },
   };
 }
-/** The bell cracks and her voice comes out of it, until he smothers it. */
+/** The bell cracks and her voice comes out of it, until he smothers it. The being asks what he has heard already. */
 function herVoice(): Script {
   return {
-    len: 1010, beats: [
+    len: 980, beats: [
       { at: 14, act: w => w.shove() },
       { at: 100, act: w => { w.set(w.hero, 'idle'); w.mood = 'hope'; w.voice('girl_hum', true); } },
       { at: 330, act: w => { w.giant!.plan = []; w.set(w.giant!, 'toll'); } },
       { at: 338, act: w => w.voice('girl_scream', true) },
-      { at: 460, act: w => { w.mood = 'cold'; w.set(w.hero, 'sob'); } },
-      { at: 660, act: w => { w.set(w.hero, 'stand'); } },
-      { at: 730, act: w => { w.mood = 'rage'; w.flash(.8, true); w.set(w.hero, 'howl'); } },
-      { at: 806, act: w => w.begin() },
+      { at: 420, act: w => { w.mood = 'cold'; w.lead = w.hero.x + w.hero.face * 34; } },
+      { at: 520, act: w => w.voice('demon_hear') },
+      { at: 700, act: w => { w.mood = 'rage'; w.flash(.8, true); w.set(w.hero, 'howl'); } },
+      { at: 776, act: w => w.begin() },
     ], done: w => {
       w.mood = 'rage'; w.rage = 100; w.hero.hp = Math.min(100, w.hero.hp + 40); w.giant!.plan = []; w.giant!.poise = 0; w.set(w.giant!, 'idle'); w.giant!.wait = 40;
       if (w.hero.move !== 'rage') w.set(w.hero, 'idle');
@@ -454,15 +461,15 @@ function herVoice(): Script {
     },
   };
 }
-/** Silence. She is not here. Then the same tune, from inside the fallen bell. What he finds there is told in pictures (tale.ts). */
+/** The being counts. Then the same tune, from inside the fallen bell, and he walks to it. What he finds there is told in pictures (tale.ts). */
 function bellFalls(): Script {
   return {
-    len: 1090, beats: [
+    len: 1020, beats: [
       { at: 24, act: w => w.shove() },
       { at: 210, act: w => { w.set(w.hero, 'idle'); w.voice('boss_heard'); } },
-      { at: 470, act: w => { w.mood = 'cold'; w.set(w.hero, 'sob'); } },
-      { at: 760, act: w => w.voice('girl_song', true) },
-      { at: 1030, act: w => { w.mood = 'hope'; w.set(w.hero, 'stand'); } },
+      { at: 420, act: w => { w.mood = 'cold'; w.voice('demon_one'); } },
+      { at: 640, act: w => { w.mood = 'hope'; w.voice('girl_song', true); } },
+      { at: 720, act: w => { const h = w.hero, g = w.giant!, side = h.x < g.x ? -1 : 1, near = side === g.face ? 116 : 66; if (Math.abs(h.x - g.x) > near) w.lead = g.x + side * near; } }, // up to the anchor, or right to the bell from behind
     ], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
   };
 }
