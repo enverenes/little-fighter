@@ -23,7 +23,6 @@
 "scream": 2,
 "burst": 2,
 "sob": 2,
-"sworddrop": 1,
 "fstep": 3,
 "fgrowl": 3,
 "fswing": 3,
@@ -41,8 +40,6 @@
 "bcrack": 2,
 "bknees": 2,
 "chainbreak": 2,
-"scene_raid": 0,
-"scene_cell": 0,
 "voice_girl_hum": 0,
 "voice_girl_song": 0,
 "voice_girl_papa": 0,
@@ -77,7 +74,8 @@
 "under": 1,
 "voice_papa_roar": 0,
 "voice_papa_breathe": 0,
-"voice_papa_found": 0
+"voice_papa_found": 0,
+"sworddrop": 1
 },
 "loops": {
 "sea": 18.5,
