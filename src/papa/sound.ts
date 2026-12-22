@@ -1,6 +1,10 @@
 // Plays the story mode's audio. Every cue has several takes; the same take never plays twice in a row.
 const BASE = 'papa/sound/';
-interface List { takes: Record<string, number>; loops: Record<string, number> }
+interface List {
+  takes: Record<string, number>; loops: Record<string, number>;
+  /** In a finished build all files are joined into all.mp3 (tools/pack-sound.mjs): where each one starts and how long it is. */
+  pack?: Record<string, [start: number, length: number]>;
+}
 
 /** The last stage: straight up to .6, then bending toward .95, for input up to `span`. */
 export const ROUND = {
@@ -27,6 +31,11 @@ export class Sound {
   /** Fetch everything up front, so no blow is ever silent the first time. */
   async load(progress: (part: number) => void) {
     this.list = await (await fetch(BASE + 'list.json')).json();
+    if (this.list.pack) {
+      const r = await fetch(BASE + 'all.mp3'), sizes = Object.values(this.list.pack), all = new Uint8Array(Math.max(...sizes.map(([a, n]) => a + n))), read = r.body!.getReader(); let got = 0;
+      for (;;) { const { done, value } = await read.read(); if (done) break; all.set(value.subarray(0, all.length - got), got); got += value.length; progress(Math.min(1, got / all.length)); }
+      for (const [n, [a, size]] of Object.entries(this.list.pack)) this.raw.set(n, all.buffer.slice(a, a + size)); return;
+    }
     const files = Object.entries(this.list.takes).flatMap(([n, c]) => c ? Array.from({ length: c }, (_, i) => `${n}_${i + 1}`) : [n]).concat(Object.keys(this.list.loops).map(n => 'loop_' + n));
     let done = 0;
     await Promise.all(files.map(async f => {

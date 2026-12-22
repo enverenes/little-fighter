@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node tools/pack-sound.mjs",
     "art:bake": "node tools/bake-sprites.mjs",
     "preview": "vite preview",
     "check": "tsc --noEmit && tsc --noEmit -p server/tsconfig.json",
