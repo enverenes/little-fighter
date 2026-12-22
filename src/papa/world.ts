@@ -409,20 +409,19 @@ type Script = Omit<Scene, 't' | 'next'>;
 // Her humming is the thread through all of it. It leads him, and the bell keeps trying to drown it.
 function villageIntro(): Script {
   return {
-    len: 690, beats: [
+    len: 600, beats: [
       { at: 110, act: w => w.voice('girl_hum', true) },
-      { at: 390, act: w => { w.mood = 'hope'; w.set(w.hero, 'stand'); } },
+      { at: 390, act: w => { w.mood = 'hope'; w.set(w.hero, 'stand'); w.voice('papa_rise'); } },
       { at: 460, act: w => { w.set(w.hero, 'idle'); } },
-      { at: 500, act: w => w.voice('papa_hear') },
     ], done: w => { w.set(w.hero, 'idle'); w.weary(420); },
   };
 }
 /** He asks the empty street. Only the bell answers. */
 function whereIsShe(): Script {
   return {
-    len: 330, beats: [
-      { at: 50, act: w => { w.set(w.hero, 'idle'); w.voice('papa_where'); } },
-      { at: 190, act: w => { w.mood = 'rage'; w.cue('toll', w.cam + 760); w.shake(4); } },
+    len: 400, beats: [
+      { at: 30, act: w => { w.set(w.hero, 'idle'); w.voice('papa_where'); } },
+      { at: 285, act: w => { w.mood = 'rage'; w.cue('toll', w.cam + 760); w.shake(4); } },
     ], done: w => { w.mood = 'rage'; },
   };
 }

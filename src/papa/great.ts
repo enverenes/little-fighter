@@ -14,7 +14,7 @@ const LAST = STEPS.reduce((a, b) => a + b, 0);
 
 export class GreatCut {
   private shards: Shard[] = []; private cuts = 0; private still = document.createElement('canvas'); private flying = 0; private waves: Wave[] = [];
-  constructor(private c: CanvasRenderingContext2D) { this.still.width = W * 2; this.still.height = H * 2; }
+  constructor(private c: CanvasRenderingContext2D) { this.still.width = W; this.still.height = H; }
   fresh() { this.shards = []; this.cuts = 0; this.flying = 0; this.waves = []; }
   get flood() { return this.waves.length > 0; }
   wave(x: number, y: number, dir: number, late: number) { this.waves.push({ x, y, age: -late, dir }); }
@@ -53,8 +53,8 @@ export class GreatCut {
   /** The kept picture inside one piece; its outermost pixels are stretched over the rim. */
   private inside(s: Shard) {
     const c = this.c, i = this.still, e = EDGE; c.drawImage(i, 0, 0, W, H);
-    if (s.at.some(p => p[0] < 0)) c.drawImage(i, 0, 0, 2, H * 2, -e, 0, e, H); if (s.at.some(p => p[0] > W)) c.drawImage(i, W * 2 - 2, 0, 2, H * 2, W, 0, e, H);
-    if (s.at.some(p => p[1] < 0)) c.drawImage(i, 0, 0, W * 2, 2, 0, -e, W, e); if (s.at.some(p => p[1] > H)) c.drawImage(i, 0, H * 2 - 2, W * 2, 2, 0, H, W, e);
+    if (s.at.some(p => p[0] < 0)) c.drawImage(i, 0, 0, 1, H, -e, 0, e, H); if (s.at.some(p => p[0] > W)) c.drawImage(i, W - 1, 0, 1, H, W, 0, e, H);
+    if (s.at.some(p => p[1] < 0)) c.drawImage(i, 0, 0, W, 1, 0, -e, W, e); if (s.at.some(p => p[1] > H)) c.drawImage(i, 0, H - 1, W, 1, 0, H, W, e);
   }
   private piece(s: Shard) { const c = this.c; c.beginPath(); s.at.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); }
   /** Draws the split picture over the whole one. `t` counts from the start of the move. */

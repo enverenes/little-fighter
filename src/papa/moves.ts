@@ -115,10 +115,11 @@ const hero: Record<string, Move> = {
   },
   /** Out of a roll: he runs through them with two turns of the blade. */
   dash: {
-    steps: film('d', [...span(25, 50), 52, 54, 56, 58], i => i > 50 ? 3 : 2, join(join(
-      { ...passes([30], { dmg: 9, from: -24, to: 84, depth: 22, push: 3, stop: 5, shake: 3 }), ...passes([36, 39], { dmg: 9, from: -74, to: 84, depth: 22, push: 3, stop: 5, shake: 3 }) },
+    steps: film('d', [...span(25, 32), 35, 36, ...span(39, 50), 52, 54, 56, 58], i => i > 50 ? 3 : i === 32 || i === 35 || i === 36 || i === 40 ? 4 : 2, join(join(join(
+      Object.fromEntries(([[27, .4], [28, .6], [29, .8], [30, 1], [31, 1.08], [32, 1.16], [35, 1.55], [36, 2.1], [39, 2.6], [40, 3], [41, 3.1]] as const).map(([i, u]) => [i, { spin: u }])),
+      { ...passes([30], { dmg: 9, from: -24, to: 84, depth: 22, push: 3, stop: 5, shake: 3 }), ...passes([36, 40], { dmg: 9, from: -74, to: 84, depth: 22, push: 3, stop: 5, shake: 3 }) }),
       Object.fromEntries([...span(26, 45).map(i => [i, { move: 6.4 }] as const), [46, { move: 5, free: true }], [47, { move: 4, free: true }], [48, { move: 3, free: true }], [49, { move: 2, free: true }], [50, { free: true }], [52, { free: true }], [54, { free: true }], [56, { free: true }], [58, { free: true }]])),
-      { 25: { cue: ['dash'] }, 29: { cue: ['effort'] }, 38: { cue: ['runstep'] }, 46: { cue: ['step'] }, 52: { cue: ['cloth'] } })),
+      { 25: { cue: ['dash'] }, 29: { cue: ['effort'] }, 36: { cue: ['runstep'] }, 46: { cue: ['step'] }, 52: { cue: ['cloth'] } })),
   },
   crouch: { steps: [{ pic: 'jump0', ticks: 4, cue: ['effort', 'jump'] }] },
   rise: { loop: true, steps: [{ pic: 'jump1', ticks: 9, cue: ['cloth'] }, { pic: 'jump2', ticks: 99 }] },
@@ -274,4 +275,4 @@ export const MOMENT_CUES = ['flesh', 'bellhit', 'body', 'chainbreak', 'rip'];
 /** The great cut in ticks from its start: when each line is drawn, when he comes back, when all of them burst. */
 export const GREAT = { cuts: [44, 57, 68, 77, 85, 92, 98, 103], back: 114, burst: 156, blows: 8, over: 184 } as const;
 /** Which way each line runs, and the pose he leaves behind in it. */
-export const LINES: readonly [angle: number, pic: string][] = [[-.12, 'd32'], [.46, 'c16'], [-.62, 's34'], [1.02, 'w20'], [-.26, 'c30'], [-1.1, 'a38'], [.6, 'c15'], [-.04, 'd38']];
+export const LINES: readonly [angle: number, pic: string][] = [[-.12, 'd32'], [.46, 'c16'], [-.62, 's34'], [1.02, 'w20'], [-.26, 'c30'], [-1.1, 'a38'], [.6, 'c15'], [-.04, 'd39']];

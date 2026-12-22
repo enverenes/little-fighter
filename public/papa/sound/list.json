@@ -44,9 +44,6 @@
 "voice_girl_song": 0,
 "voice_girl_papa": 0,
 "voice_girl_scream": 0,
-"voice_papa_sleep": 0,
-"voice_papa_count": 0,
-"voice_papa_hear": 0,
 "voice_papa_coming": 0,
 "voice_papa_where": 0,
 "voice_papa_no": 0,
@@ -75,7 +72,10 @@
 "voice_papa_roar": 0,
 "voice_papa_breathe": 0,
 "voice_papa_found": 0,
-"sworddrop": 1
+"sworddrop": 1,
+"voice_papa_hush": 0,
+"voice_papa_weak": 0,
+"voice_papa_rise": 0
 },
 "loops": {
 "sea": 18.5,

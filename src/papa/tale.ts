@@ -49,7 +49,7 @@ export const TALES: Record<Panel, Tale> = {
     notes: [
       { at: .1, space: .06, loop: 'hearth', level: .9, fade: 1.5 }, { at: .1, loop: 'sea', level: .12, fade: 2 }, { at: .2, loop: 'wind', level: .3, fade: 3 },
       { at: 1.3, voice: 'girl_song' }, { at: 1.9, cue: 'under', level: .75 }, { at: 8.6, cue: 'creak', level: .7, pan: -.5 },
-      { at: 10.7, voice: 'girl_papa' }, { at: 12.1, voice: 'papa_sleep' },
+      { at: 10.7, voice: 'girl_papa' }, { at: 12.1, voice: 'papa_hush' },
       { at: 17.4, cue: 'toll', pan: .5, level: .55 }, { at: 17.4, loop: 'hearth', level: 0, fade: 2, quake: 2 },
     ],
   },
@@ -76,7 +76,7 @@ export const TALES: Record<Panel, Tale> = {
       { at: 25, loop: 'lap', level: 0, fade: 1.4 }, { at: 25, loop: 'hearth', level: 0, fade: 1 },
     ],
   },
-  // Three years: rage, counting, dreaming, emptiness. Then he hears her.
+  // Three years: rage, counting, dreaming, emptiness. Then he hears her. He says nothing: the scratches on the wall do the counting.
   cell: {
     len: 38,
     shots: [
@@ -93,7 +93,7 @@ export const TALES: Record<Panel, Tale> = {
     notes: [
       { at: .05, space: .3, cue: 'chains', quake: 7, flash: .2 }, { at: .1, loop: 'sea', level: .15, fade: 1 }, { at: .1, loop: 'lap', level: .5, fade: 1 },
       { at: .3, cue: 'fight', quake: 3 }, { at: 1.6, cue: 'chains', quake: 6 }, { at: 3.1, cue: 'chains', quake: 5 },
-      { at: 5.6, voice: 'papa_count' }, ...Array.from({ length: TALLY.groups }, (_, i): Note => ({ at: tallyAt(i), cue: 'scratch', level: i < 6 ? 1 : .75, pan: (i * 7 % 11 - 5) / 9 })),
+      { at: 6.4, voice: 'papa_weak' }, ...Array.from({ length: TALLY.groups }, (_, i): Note => ({ at: tallyAt(i), cue: 'scratch', level: i < 6 ? 1 : .75, pan: (i * 7 % 11 - 5) / 9 })),
       { at: 15.4, loop: 'hearth', level: .7, fade: 1.6 }, { at: 15.5, cue: 'under', level: .9 }, { at: 15.7, voice: 'girl_hum' },
       { at: 19.2, loop: 'hearth', level: 0, fade: .8 }, { at: 19.6, cue: 'wail', level: .8, pan: .5 },
       { at: 22.8, voice: 'papa_breathe' },
@@ -114,7 +114,7 @@ export const TALES: Record<Panel, Tale> = {
       { at: .05, space: .3, loop: 'sea', level: .7, fade: 1 }, { at: .05, loop: 'shore', level: 0, fade: 1.5 }, { at: .1, loop: 'boss', level: 0, fade: .5 }, { at: .3, loop: 'wind', level: .4, fade: 1 },
       { at: 1.2, voice: 'papa_found' }, { at: 3.6, cue: 'thunder', level: .6, pan: -.4 }, { at: 5.2, cue: 'wail', level: .5, pan: .6 },
       { at: 6.8, loop: 'sea', level: .25, fade: 1.5 }, { at: 6.9, cue: 'under', level: 1.1 }, { at: 7.4, voice: 'girl_hum', ghost: true },
-      { at: 12.2, voice: 'papa_coming' }, { at: 14.2, cue: 'deep', level: .55 },
+      { at: 11.9, voice: 'papa_coming' }, { at: 14.2, cue: 'deep', level: .55 },
     ],
   },
 };
