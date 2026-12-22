@@ -38,6 +38,8 @@ export interface Step {
   shake?: number;
   /** Tip and root of the blade, in pixels from the feet (forward, up): the light it leaves in the air follows these. */
   blade?: [number, number, number, number];
+  /** He is not to be seen at all. */
+  gone?: boolean;
   /** Instead of `blade` in a whirl: how many turns the blade has made around him (0 points forward). */
   spin?: number;
 }
@@ -163,15 +165,24 @@ const hero: Record<string, Move> = {
       { pic: 'jump11', ticks: 8, safe: true },
     ],
   },
-  rage: {
+  /** Only the story uses it: he hears her suffer and screams the whole church down. */
+  howl: {
     steps: [
       ...film('r', [12, 18, 24, 26, 28], i => i < 25 ? 4 : 2, { 12: { cue: ['heavy'] } }),
       ...film('r', span(30, 56, 2), 3, { 30: { cue: ['scream', 'burst'], shake: 9, hit: { dmg: 10, from: -90, to: 90, depth: 60, push: 5, lift: 2.6, stop: 6, breaks: true } }, 42: { shake: 5 }, 50: { shake: 4 } }),
       ...film('r', [58, 60, 62, 64], 2),
-      ...film('d', span(30, 44), i => i % 2 ? 1 : 2, join(passes([30, 36], { dmg: 13, from: -30, to: 84, depth: 28, push: 2, stop: 4, shake: 4, breaks: true }), { 30: { cue: ['dash'] }, ...Object.fromEntries(span(31, 35).map(i => [i, { move: 5 }])) })),
-      ...whirl(17, 46, i => i % 2 ? 1 : 2, join(passes([20, 25, 32, 39], { dmg: 9, from: -66, to: 70, depth: 32, push: 1.6, stop: 3, shake: 3, breaks: true }), { 17: { cue: ['whirl', 'effort'] }, 32: { cue: ['whirl'] } })),
-      ...film('s', [22, 26, 29], 2), ...smash(24),
-      { pic: 's44', ticks: 12 }, { pic: 'rage11', ticks: 44, cue: ['sworddrop'] },
+    ].map(s => ({ ...s, safe: true })),
+  },
+  /** The great cut. He sinks low, everything goes dark and still, and for GREAT.away ticks he is nowhere: world.ts draws the lines he leaves.
+   *  Then he kneels behind them all with his back turned, and every blow lands at once. He ends on his feet. */
+  rage: {
+    steps: [
+      ...film('d', [2, 5, 8, 11, 14, 17, 20, 23], i => i < 12 ? 3 : 8, { 2: { cue: ['cloth', 'suck'] }, 11: { cue: ['step'] } }),
+      { pic: 'd29', ticks: 70, gone: true, cue: ['dash'] },
+      ...[7, 6, 5, 4, 3, 2, 1].map((move, i): Step => ({ pic: `d${44 + i}`, ticks: 2, move, ...(i ? {} : { cue: ['skid'] }) })),
+      { pic: 'd51', ticks: 28, cue: ['glass'] },
+      { pic: 'd52', ticks: 26, cue: ['shatter'], shake: 13 },
+      ...film('d', [54, 56, 58, 61, 64, 67, 70], 3, { 54: { cue: ['cloth'] }, 61: { free: true, cue: ['step'] }, 64: { free: true }, 67: { free: true }, 70: { free: true } }),
     ].map(s => ({ ...s, safe: true })),
   },
   sob: { loop: true, steps: run('grief', 0, 5, 10, { 0: { cue: ['sob'] } }) },
@@ -258,4 +269,9 @@ const giant: Record<string, Move> = {
 export const MOVES: Record<Who, Record<string, Move>> = { hero, fisher, giant };
 
 /** Sounds of a moment rather than of a move (a landed blow, a parry that breaks). */
-export const MOMENT_CUES = ['flesh', 'bellhit', 'body', 'chainbreak'];
+export const MOMENT_CUES = ['flesh', 'bellhit', 'body', 'chainbreak', 'rip'];
+
+/** The great cut in ticks from its start: when each line is drawn, when he comes back, when all of them burst. */
+export const GREAT = { cuts: [44, 57, 68, 77, 85, 92, 98, 103], back: 114, burst: 156, blows: 8, over: 184 } as const;
+/** Which way each line runs, and the pose he leaves behind in it. */
+export const LINES: readonly [angle: number, pic: string][] = [[-.12, 'd32'], [.46, 'c16'], [-.62, 's34'], [1.02, 'w20'], [-.26, 'c30'], [-1.1, 'a38'], [.6, 'c15'], [-.04, 'd38']];

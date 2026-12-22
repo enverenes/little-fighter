@@ -1,5 +1,8 @@
 // Draws the story mode. Pictures are 640x360 pixels shown at twice that, so things can glide by half a pixel.
-import { MOVES, type Who } from './moves';
+import { GreatCut } from './great';
+import { GREAT, MOVES, type Who } from './moves';
+import { Painter } from './paint';
+import { PICTURES, type Panel } from './tale';
 import { STREET, WIDTH, type Actor, type Beat, type Place, type World } from './world';
 
 type Frame = [x: number, y: number, w: number, h: number, ax: number, ay: number];
@@ -23,27 +26,35 @@ export class View {
   private tinted: Record<string, HTMLCanvasElement> = {};
   private bits: Bit[] = []; private bursts: Burst[] = []; private ghosts: Ghost[] = []; private trail: Slice[] = []; private stroke = ''; private blade: [number, number, number, number] | null = null; private turn = 0;
   private quake = 0; private flash = 0; private flashRage = false; private bars = 0; private storm = 0; private time = 0; private hpShown = 100; private bossShown = 1; private heat = 0;
-  private fog!: HTMLCanvasElement; private glow!: HTMLCanvasElement; private edge!: HTMLCanvasElement; private redEdge!: HTMLCanvasElement;
+  private fog!: HTMLCanvasElement; private glow!: HTMLCanvasElement; private warm!: HTMLCanvasElement; private abyss!: HTMLCanvasElement; private edge!: HTMLCanvasElement; private redEdge!: HTMLCanvasElement;
+
+  private paint: Painter; private great: GreatCut;
 
   constructor(public canvas: HTMLCanvasElement) {
     canvas.width = W * 2; canvas.height = H * 2; this.ctx = canvas.getContext('2d', { alpha: false })!;
+    this.paint = new Painter(this.ctx, this.img, () => this.warm); this.great = new GreatCut(this.ctx);
   }
   async load(progress: (part: number) => void) {
-    const names = ['hero', 'fisher', 'giant', 'village-far', 'village-floor', 'church-far', 'church-floor', 'home', 'raid', 'cell']; let done = 0;
+    const names = ['hero', 'fisher', 'giant', 'village-far', 'village-floor', 'church-far', 'church-floor', ...PICTURES]; let done = 0;
     this.frames = await (await fetch(ART + 'frames.json')).json();
     await Promise.all(names.map(n => new Promise<void>((ok, no) => {
       const i = new Image(); i.onload = () => { this.img[n] = i; progress(++done / names.length); ok(); }; i.onerror = () => no(new Error('picture missing: ' + n)); i.src = `${ART}${n}.webp`;
     })));
-    for (const n of ['hero', 'fisher', 'giant']) this.tinted[n + 'white'] = this.tint(this.img[n], '#ffffff');
-    this.tinted.herored = this.tint(this.img.hero, '#c01822'); this.tinted.heroblue = this.tint(this.img.hero, '#7fa9d8');
-    this.fog = this.soft(256, 64, 'rgba(150,176,205,'); this.glow = this.soft(128, 128, 'rgba(120,220,235,');
-    this.edge = this.vignette('0,0,0', .78); this.redEdge = this.vignette('150,8,14', .85);
+    for (const n of ['hero', 'fisher', 'giant']) { this.tinted[n + 'white'] = this.tint(this.img[n], '#ffffff'); this.tinted[n + 'dusk'] = this.tint(this.img[n], '#0a1424'); }
+    this.tinted.herored = this.tint(this.img.hero, '#c01822'); this.tinted.heroblue = this.tint(this.img.hero, '#7fa9d8'); this.tinted.herolight = this.tint(this.img.hero, '#d9f1ff');
+    this.fog = this.soft(256, 64, 'rgba(150,176,205,'); this.glow = this.soft(128, 128, 'rgba(120,220,235,'); this.warm = this.soft(128, 128, 'rgba(255,214,150,');
+    this.abyss = this.under(this.img['cell-deep']); this.edge = this.vignette('0,0,0', .78); this.redEdge = this.vignette('150,8,14', .85);
   }
   private sheet(w: number, h: number) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
   private tint(i: HTMLImageElement, color: string) { const c = this.sheet(i.width, i.height), g = c.getContext('2d')!; g.drawImage(i, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height); return c; }
   private soft(w: number, h: number, rgba: string) {
     const c = this.sheet(w, h), g = c.getContext('2d')!; g.scale(1, h / w); const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
     r.addColorStop(0, rgba + '.55)'); r.addColorStop(.5, rgba + '.18)'); r.addColorStop(1, rgba + '0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); return c;
+  }
+  /** The lower half of the picture from under the cell, faded out at its upper rim. */
+  private under(i: HTMLImageElement) {
+    const c = this.sheet(1280, 500), g = c.getContext('2d')!; g.drawImage(i, 0, 220, 1280, 500, 0, 0, 1280, 500); g.globalCompositeOperation = 'destination-in';
+    const r = g.createLinearGradient(0, 0, 0, 500); r.addColorStop(0, 'rgba(0,0,0,0)'); r.addColorStop(.13, 'rgba(0,0,0,1)'); r.addColorStop(.7, 'rgba(0,0,0,1)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 1280, 500); return c;
   }
   private vignette(rgb: string, a: number) {
     const c = this.sheet(W / 4, H / 4), g = c.getContext('2d')!; g.scale(1, H / W); const r = g.createRadialGradient(W / 8, W / 8, W * .1, W / 8, W / 8, W * .165);
@@ -59,11 +70,16 @@ export class View {
       this.bursts.push({ x: b.x, y, age: 0, life: b.big ? 11 : 8, size: b.big ? 34 : 21, color: b.kind === 'blood' ? '#ff5a5a' : b.kind === 'iron' ? '#ffe9a8' : '#e9feff', turn: Math.random() * 3 });
       this.spray(b.x, y, b.big ? 26 : 13, col, b.dir * 1.6, STREET.top + b.z);
     }
+    if (b.k === 'tide') {
+      const y = STREET.top + b.z; this.great.burst(); for (let i = 0; i < 3; i++) this.great.wave(b.x + b.dir * i * 74, y + (i % 2 ? 9 : 0), b.dir, i * 7);
+      this.spray(b.x, y - 20, 40, ['#d8ecff', '#7fa9d8', '#eaf6ff'], b.dir, y);
+    }
     if (b.k === 'cue') {
       const near = (n: string) => w.actors.find(a => Math.abs(a.x - b.x) < .01 && MOVES[a.who][a.move].steps[a.step].cue?.includes(n));
       const a = near(b.name); if (!a) return; const y = STREET.top + a.z;
       if (b.name === 'ground') { const x = a.x + a.face * (a.move === 'crash' ? 50 : 76); this.spray(x, y, 30, ['#8fb7ff', '#5b6478', '#d8ecff'], 0, y); this.dust(x, y, 10); if (a.move !== 'crash') this.bursts.push({ x, y: y - 4, age: 0, life: 13, size: 40, color: '#cfeaff', turn: 0 }); }
       if (b.name === 'bslam') { this.spray(a.x + a.face * 86, y, 46, ['#8a93a3', '#5b6478', '#9ff0ef'], 0, y); this.dust(a.x + a.face * 86, y, 12); }
+      if (b.name === 'glass') this.bursts.push({ x: a.x - a.face * 26, y: y - 14, age: 0, life: 11, size: 26, color: '#eaf6ff', turn: .4 });
       if (b.name === 'bstep' || b.name === 'bknees') this.dust(a.x, y, 8);
       if (b.name === 'land' || b.name === 'fall' || b.name === 'roll') this.dust(a.x, y, 4);
       if (b.name === 'toll') this.bursts.push({ x: a.x + a.face * 8, y: y - 84, age: 0, life: 26, size: 90, color: '#9ff0ef', turn: 0 });
@@ -121,15 +137,20 @@ export class View {
   private small: HTMLCanvasElement | null = null;
 
   /** One tick of everything that only exists to be looked at. */
-  tick(w: World | null) {
-    this.time++; this.quake *= .86; this.flash *= .87; this.storm *= .9;
+  tick(w: World | null, tale: Panel | null = null, t = 0) {
+    this.time++; this.great.tick(); if (tale) this.paint.tick(tale, t); this.quake *= .86; this.flash *= .87; this.storm *= .9;
     this.bits = this.bits.filter(b => { b.x += b.vx; b.y += b.vy; b.vy += b.fall; b.vx *= .97; if (b.y > b.floor) { b.y = b.floor; b.vx *= .5; b.vy = 0; } return ++b.age < b.life; });
     this.bursts = this.bursts.filter(b => ++b.age < b.life); this.ghosts = this.ghosts.filter(g => ++g.age < 13);
     if (!w) return;
+    if (w.slow) this.flash *= .8;
+    if (w.great && w.great.t < GREAT.burst) this.great.split(w.great.lines, w.cam);
+    if (w.great && w.great.t < GREAT.cuts[0] - 6) for (let i = 0; i < 3; i++) { // drops lift off the ground and are drawn into the blade
+      const a = Math.random() * Math.PI, r = 60 + Math.random() * 110, h = w.hero, k = 20; this.bits.push({ x: h.x + Math.cos(a) * r, y: STREET.top + h.z - 14 - Math.sin(a) * r * .6, vx: -Math.cos(a) * r / k * 1.3, vy: Math.sin(a) * r * .6 / k, life: k, age: 0, size: i ? 1 : 2, color: ['#eaf6ff', '#7fa9d8', '#9fe3f0'][i], fall: 0, floor: 999 });
+    }
     this.bars += ((w.scene ? 1 : 0) - this.bars) * .08; this.hpShown += (Math.max(0, w.hero.hp) - this.hpShown) * .09;
     if (w.giant) this.bossShown += (Math.max(0, w.giant.hp / w.giant.max) - this.bossShown) * .07;
     this.heat += ((w.mood === 'rage' ? 1 : 0) - this.heat) * .03;
-    const h = w.hero, rage = h.move === 'rage'; this.sweep(w);
+    const h = w.hero, rage = h.move === 'howl'; this.sweep(w);
     if ((rage || h.move === 'roll' || h.move === 'plunge' || h.move === 'dash' && !w.now(h).free || h.move === 'dive') && this.time % 3 === 0 && !h.freeze) this.ghosts.push({ who: 'hero', pic: w.now(h).pic, x: h.x, y: STREET.top + h.z - h.y, face: h.face, age: 0, tint: rage ? 'red' : 'blue' });
     if (rage && /^r[345]/.test(w.now(h).pic) && !h.freeze) this.fury(h.x, STREET.top + h.z, this.time);
     if (w.place === 'village') { if (this.time % 5 === 0) this.bits.push({ x: w.cam + Math.random() * 760, y: -4 + Math.random() * 220, vx: -.5 - Math.random() * .5, vy: .15 + Math.random() * .3, life: 260, age: 0, size: 1, color: Math.random() < .3 ? '#d8632a' : '#6d7588', fall: 0, floor: 999 }); }
@@ -148,14 +169,19 @@ export class View {
       c.save(); c.translate(half(i * 1080 - cam), line); if (i % 2) { c.translate(1080, 0); c.scale(-1, 1); } c.drawImage(floor, 0, 0); c.restore();
     }
     c.fillStyle = '#05070c'; c.fillRect(-10, H, W + 20, 12);
+    const great = w.great, dusk = great ? GreatCut.dusk(great.t) : 0, him = w.hero, aside = great && great.t <= GREAT.burst;
     this.mist(cam, line - 26, .5, .3); this.lantern(w, cam);
+    if (dusk > 0) this.deep(dusk);
     for (const r of w.rings) this.ring(r.x - cam, STREET.top + r.z, r.r);
-    for (const a of w.actors) this.shadow(a, cam);
+    for (const a of w.actors) if (!w.now(a).gone) this.shadow(a, cam);
     for (const g of this.ghosts) { c.globalAlpha = .38 * (1 - g.age / 13); this.sprite(g.who, g.pic, g.x - cam, g.y, g.face, this.tinted[g.who + g.tint]); } c.globalAlpha = 1;
-    for (const a of [...w.actors].sort((a, b) => depth(a) - depth(b))) this.actor(a, w, cam);
-    this.ribbon(cam, w.hero.move === 'rage'); this.loose(cam); if (w.place === 'church') this.rain(cam);
+    for (const a of [...w.actors].sort((a, b) => depth(a) - depth(b))) if (a !== him || !great && !this.great.flood) this.actor(a, w, cam, a === him ? 0 : dusk);
+    if (great) this.great.strokes(great.lines, great.t, cam, (l, x, y, a) => { c.globalAlpha = a; this.sprite('hero', l.pic, x, y + 24, l.face, this.tinted.herolight); c.globalAlpha = 1; });
+    if (aside) { c.restore(); this.great.shardsAt(great.t); c.save(); this.actor(him, w, cam); }
+    this.great.wavesAt(this.img.wave, cam); if (!aside && (great || this.great.flood)) this.actor(him, w, cam); this.ribbon(cam, false); this.loose(cam); if (w.place === 'church') this.rain(cam);
     this.mist(cam * 1.25, H - 34, .55, .5);
     c.restore();
+    if (!aside) this.great.shardsAt(0);
     this.light(w); this.gauges(w);
     if (this.bars > .01) { const b = 34 * this.bars; c.fillStyle = '#000'; c.fillRect(0, 0, W, b); c.fillRect(0, H - b, W, b + 1); }
     if (this.flash > .02) { c.globalAlpha = Math.min(1, this.flash); c.fillStyle = this.flashRage ? '#b30f1a' : '#eaf6ff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
@@ -164,8 +190,8 @@ export class View {
     const f = this.frames[who][pic]; if (!f) return; const c = this.ctx, right = who === 'hero' ? face > 0 : face < 0;
     c.save(); c.translate(half(x), half(y)); if (!right) c.scale(-1, 1); c.drawImage(from, f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]); c.restore();
   }
-  private actor(a: Actor, w: World, cam: number) {
-    const s = w.now(a), c = this.ctx; let x = a.x - cam, y = STREET.top + a.z - a.y;
+  private actor(a: Actor, w: World, cam: number, dusk = 0) {
+    const s = w.now(a), c = this.ctx; if (s.gone) return; let x = a.x - cam, y = STREET.top + a.z - a.y;
     if (a.freeze > 1 && a.flash > 0) x += a.freeze % 2 ? 1.5 : -1.5;
     if (/^r[345]/.test(s.pic)) x += this.time % 2 ? .5 : -.5;
     if (a.who === 'fisher' && s.pic === 'fish27' && a.move === 'dying') { c.globalAlpha = 1 - a.t / s.ticks; y += a.t * .06; }
@@ -173,8 +199,14 @@ export class View {
       c.globalAlpha = .5; for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1]]) this.sprite('hero', s.pic, x + ox, y + oy, a.face, this.tinted.heroblue); c.globalAlpha = 1;
     }
     this.sprite(a.who, s.pic, x, y, a.face, this.img[a.who]);
+    if (dusk > 0) { c.globalAlpha = dusk * .62; this.sprite(a.who, s.pic, x, y, a.face, this.tinted[a.who + 'dusk']); c.globalAlpha = 1; }
     if (a.flash > 2) { c.globalAlpha = a.who === 'giant' ? .5 : .75; this.sprite(a.who, s.pic, x, y, a.face, this.tinted[a.who + 'white']); }
     c.globalAlpha = 1;
+  }
+  /** While he gathers himself the street sinks into the deep, and something down there keeps a small light burning. */
+  private deep(k: number) {
+    const c = this.ctx; c.fillStyle = `rgba(3,7,15,${.9 * k})`; c.fillRect(-12, -12, W + 24, H + 24);
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = .55 * k; c.drawImage(this.abyss, 0, 0, W, 250); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
   private shadow(a: Actor, cam: number) {
     const c = this.ctx, k = Math.max(.35, 1 - a.y / 110) * (a.who === 'giant' ? 46 : 20); c.fillStyle = 'rgba(0,0,0,.42)';
@@ -215,7 +247,7 @@ export class View {
   private light(w: World) {
     const c = this.ctx; c.imageSmoothingEnabled = true; c.drawImage(this.edge, 0, 0, W, H);
     if (w.mood === 'cold') { c.fillStyle = 'rgba(34,52,92,.2)'; c.fillRect(0, 0, W, H); }
-    const hurt = w.hero.hp > 0 && w.hero.hp < 28 ? .55 + Math.sin(this.time / 9.5) * .25 : 0, a = Math.max(hurt, this.heat * (.34 + Math.sin(this.time / 24) * .07), w.hero.move === 'rage' ? .68 : 0);
+    const hurt = w.hero.hp > 0 && w.hero.hp < 28 ? .55 + Math.sin(this.time / 9.5) * .25 : 0, a = Math.max(hurt, this.heat * (.34 + Math.sin(this.time / 24) * .07), w.hero.move === 'howl' ? .68 : 0) * (w.great ? 1 - GreatCut.dusk(w.great.t) : 1);
     if (a > .02) { c.globalAlpha = Math.min(1, a); c.drawImage(this.redEdge, 0, 0, W, H); c.globalAlpha = 1; }
     c.imageSmoothingEnabled = false;
   }
@@ -234,19 +266,14 @@ export class View {
   }
 
   /* ---------- story pictures ---------- */
-  /** Slow sideways drift over a painted picture, with ash and firelight. Never zooms. */
-  panel(name: 'home' | 'raid' | 'cell', part: number, seen: number) {
-    const c = this.ctx; c.setTransform(2, 0, 0, 2, 0, 0); c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.imageSmoothingEnabled = true;
-    const q = this.quake; c.drawImage(this.img[name], half(-24 - 30 * part + (Math.random() - .5) * q), half(-20 + (Math.random() - .5) * q), W * 1.1, H * 1.1);
-    if (name === 'raid') { if (this.time % 2 === 0) this.bits.push({ x: Math.random() * 700, y: 330 + Math.random() * 40, vx: -.6 - Math.random(), vy: -1 - Math.random() * 1.6, life: 150, age: 0, size: Math.random() < .3 ? 2 : 1, color: Math.random() < .6 ? '#ff8a3c' : '#ffc873', fall: -.004, floor: 999 }); c.fillStyle = `rgba(255,96,24,${.05 + Math.sin(this.time / 5) * .02 + Math.sin(this.time / 13) * .02})`; c.fillRect(0, 0, W, H); }
-    else if (name === 'home') { // the hearth breathes; one spark now and then
-      c.fillStyle = `rgba(255,150,60,${.035 + Math.sin(this.time / 9) * .012 + Math.sin(this.time / 23) * .015})`; c.fillRect(0, 0, W, H);
-      if (this.time % 34 === 0) this.bits.push({ x: 470 + Math.random() * 60, y: 236, vx: -.1 - Math.random() * .2, vy: -.4 - Math.random() * .4, life: 90, age: 0, size: 1, color: '#ffb15c', fall: -.002, floor: 999 });
-    } else if (this.time % 26 === 0) this.bits.push({ x: 120 + Math.random() * 420, y: 0, vx: 0, vy: 1, life: 90, age: 0, size: 1, color: '#a8d4e0', fall: .12, floor: 330 });
-    this.loose(0); c.drawImage(this.edge, 0, 0, W, H); c.fillStyle = '#000'; c.fillRect(0, 0, W, 26); c.fillRect(0, H - 26, W, 26); this.dark(1 - seen);
+  /** `t` in seconds from the start of the tale, `seen` 0 to 1. */
+  panel(name: Panel, t: number, seen: number) {
+    const c = this.ctx; this.paint.draw(name, t, this.quake);
+    c.imageSmoothingEnabled = true; c.drawImage(this.edge, 0, 0, W, H); c.imageSmoothingEnabled = false;
     if (this.flash > .02) { c.globalAlpha = Math.min(1, this.flash); c.fillStyle = this.flashRage ? '#b30f1a' : '#eaf6ff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
+    c.fillStyle = '#000'; c.fillRect(0, 0, W, 26); c.fillRect(0, H - 26, W, 26); this.dark(1 - seen);
   }
-  hit(flash: number, quake: number, rage = false) { this.flash = flash; this.quake = quake; this.flashRage = rage; }
+  hit(flash: number, quake: number, red = false) { this.flash = Math.max(this.flash, flash); this.quake = Math.max(this.quake, quake); if (flash) this.flashRage = red; }
   dark(a: number) { if (a <= 0) return; const c = this.ctx; c.setTransform(2, 0, 0, 2, 0, 0); c.globalAlpha = Math.min(1, a); c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
   /** The only sign on the first picture: a plain triangle. `part` fills while things load. */
   begin(part: number, ready: boolean) {
@@ -254,5 +281,5 @@ export class View {
     if (!ready) { c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(240, 180, 160, 2); c.fillStyle = '#e39a4e'; c.fillRect(240, 180, 160 * part, 2); return; }
     c.globalAlpha = p; c.fillStyle = '#f3e6cf'; c.beginPath(); c.moveTo(308, 158); c.lineTo(342, 180); c.lineTo(308, 202); c.closePath(); c.fill(); c.globalAlpha = 1;
   }
-  fresh() { this.bits = []; this.bursts = []; this.ghosts = []; this.trail = []; this.quake = this.flash = this.bars = this.storm = 0; this.hpShown = 100; this.bossShown = 1; }
+  fresh() { this.bits = []; this.bursts = []; this.ghosts = []; this.trail = []; this.quake = this.flash = this.bars = this.storm = 0; this.hpShown = 100; this.bossShown = 1; this.great.fresh(); this.paint.fresh(); }
 }

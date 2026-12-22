@@ -57,7 +57,27 @@
 "voice_boss_fear": 0,
 "whirl": 3,
 "dash": 3,
-"flip": 3
+"flip": 3,
+"doorbreak": 1,
+"gurgle": 1,
+"wife": 1,
+"chains": 3,
+"fight": 2,
+"scratch": 8,
+"deep": 2,
+"snap": 2,
+"suck": 2,
+"rip": 4,
+"glass": 3,
+"shatter": 2,
+"skid": 2,
+"creak": 4,
+"wail": 2,
+"thunder": 2,
+"under": 1,
+"voice_papa_roar": 0,
+"voice_papa_breathe": 0,
+"voice_papa_found": 0
 },
 "loops": {
 "sea": 18.5,
@@ -66,6 +86,8 @@
 "heart": 2.0,
 "shore": 62.0,
 "boss": 55.01,
-"hearth": 10.8
+"hearth": 10.8,
+"wind": 12.6,
+"lap": 4.6
 }
 }

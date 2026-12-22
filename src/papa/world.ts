@@ -1,17 +1,18 @@
 // The rules of the story mode, without a single line about drawing or audio, so tests can play it.
 // One tick is 1/60 s. x runs along the street, z is how far down the street one stands, y is height.
-import { MOVES, type Hit, type Move, type Step, type Who } from './moves';
+import { GREAT, LINES, MOVES, type Hit, type Move, type Step, type Who } from './moves';
 
 export interface Pad { x: number; z: number; attack: boolean; jump: boolean; guard: boolean; rage: boolean }
 export const REST: Pad = { x: 0, z: 0, attack: false, jump: false, guard: false, rage: false };
 
 export type Place = 'village' | 'church';
 export type Beat =
-  | { k: 'cue'; name: string; x: number }
+  | { k: 'cue'; name: string; x: number; pitch?: number }
   | { k: 'voice'; name: string; ghost?: boolean }
   | { k: 'spark'; x: number; z: number; y: number; dir: number; kind: 'water' | 'blood' | 'iron' | 'stone'; big: boolean }
   | { k: 'shake'; v: number }
   | { k: 'flash'; v: number; rage?: boolean }
+  | { k: 'tide'; x: number; z: number; dir: number }
   | { k: 'lost' } | { k: 'cleared' } | { k: 'end' };
 
 export interface Actor {
@@ -23,6 +24,8 @@ export interface Actor {
   struck: number[];
   wait: number; poise: number; plan: string[]; aim: number; side: number; gone: boolean;
 }
+/** One line of the great cut: a point of the street it runs through (x along the street, y on the picture), its slope, and when it was drawn. */
+export interface Line { x: number; y: number; a: number; at: number; pic: string; face: 1 | -1 }
 export interface Ring { x: number; z: number; r: number; spent: boolean }
 
 export const STREET = { top: 262, depth: 74 } as const;
@@ -46,6 +49,8 @@ export class World {
   /** 'cold' is grief, 'hope' after her voice, 'rage' once he hears her suffer. */
   mood: 'cold' | 'hope' | 'rage' = 'cold';
   scene: Scene | null = null;
+  /** While it runs, nobody else on the street can move. */
+  great: { t: number; lines: Line[] } | null = null;
   private heavyFeet = 0; // ticks he can only walk, right after standing up
   private queue: { foe: number; in: number }[] = [];
   private ids = 1; private seed: number; private hush = false;
@@ -69,7 +74,7 @@ export class World {
   /* ---------- small tools ---------- */
   rand() { this.seed = (this.seed * 1664525 + 1013904223) >>> 0; return this.seed / 4294967296; }
   private say(b: Beat) { if (!this.hush) this.beats.push(b); }
-  cue(name: string, x: number) { this.say({ k: 'cue', name, x }); }
+  cue(name: string, x: number, pitch?: number) { this.say({ k: 'cue', name, x, pitch }); }
   voice(name: string, ghost = false) { this.say({ k: 'voice', name, ghost }); }
   shake(v: number) { this.say({ k: 'shake', v }); }
   flash(v: number, rage = false) { this.say({ k: 'flash', v, rage }); }
@@ -113,16 +118,18 @@ export class World {
       if (++s.t >= s.len) { this.scene = null; s.done(this); }
     }
     this.read(s ? REST : pad);
+    const still = !!this.great && this.great.t < GREAT.burst;
+    if (this.great) this.cutAll(this.great);
     for (const a of this.actors) {
+      if (still && a.who !== 'hero') { if (a.flash > 0) a.flash--; continue; }
       if (a.flash > 0) a.flash--;
       if (a.freeze > 0) { a.freeze--; continue; }
       if (a.who === 'hero') this.steer(a, this.scene ? REST : pad); else if (!this.scene) (a.who === 'giant' ? this.think : this.haunt).call(this, a);
       this.advance(a); this.travel(a);
     }
-    for (const a of this.actors) if (a.freeze === 0) this.strike(a);
-    this.ripple(); this.crowd(); this.stage();
+    if (!still) { for (const a of this.actors) if (a.freeze === 0) this.strike(a); this.ripple(); this.crowd(); this.stage(); }
     this.actors = this.actors.filter(a => !a.gone);
-    this.cam += (this.camGoal() - this.cam) * (this.locked ? .05 : .09);
+    if (!this.great) this.cam += (this.camGoal() - this.cam) * (this.locked ? .05 : .09);
   }
 
   private read(p: Pad) {
@@ -196,7 +203,7 @@ export class World {
       return;
     }
     const face = () => { if (Math.abs(p.x) > .2) a.face = p.x > 0 ? 1 : -1; };
-    if (this.rage >= 100 && this.take('rage')) { face(); this.rage = 0; this.mood = 'rage'; this.flash(.7, true); this.set(a, 'rage'); return; }
+    if (this.rage >= 100 && this.take('rage')) { face(); this.begin(); return; }
     if (this.want.guard <= BUFFER && (Math.abs(p.x) > .3 || Math.abs(p.z) > .3)) {
       this.take('guard'); face(); this.set(a, 'roll'); a.aim = Math.max(0, Math.min(STREET.depth, a.z + dz * 40)); a.vx = 0; return;
     }
@@ -211,9 +218,37 @@ export class World {
     }
     if (a.move === 'walk' || a.move === 'run' || a.move === 'hold' || a.move === 'guard') this.set(a, 'idle');
   }
-  private near(a: Actor, reach: number) {
+  /** The great cut, from the player's hand or from the story. */
+  begin() { const h = this.hero, f = this.near(h, 999, true); this.rage = 0; if (f) h.face = f.x > h.x ? 1 : -1; this.rings = []; h.vx = 0; h.y = 0; h.vy = 0; this.great = { t: 0, lines: [] }; this.set(h, 'rage'); }
+  private cutAll(g: { t: number; lines: Line[] }) {
+    const h = this.hero, foes = this.foes().filter(f => Math.abs(f.x - this.cam - VIEW / 2) < VIEW / 2 + 40), n = g.lines.length;
+    if (n < GREAT.cuts.length && g.t === GREAT.cuts[n]) {
+      const f = n % 3 === 2 ? undefined : foes[(n - (n / 3 | 0)) % Math.max(1, foes.length)], [slope, pic] = LINES[n], back = n % 2 ? -1 : 1, big = f?.who === 'giant' ? 62 : 30; // every third one just crosses the street
+      const x = (f?.x ?? this.cam + VIEW / 2) + (this.rand() - .5) * 2 * (f ? big : 190), y = STREET.top + (f ? f.z - BODY[f.who].tall * .5 : -20) + (this.rand() - .5) * 1.5 * (f ? big : 50);
+      g.lines.push({ x, y, a: slope * h.face, at: g.t, pic, face: h.face * back as 1 | -1 }); if (f) f.flash = 4;
+      this.cue('rip', x, .92 + n * .05); this.shake(1.5 + n * .4);
+    }
+    // he comes back on the far side, with all of them behind him
+    if (g.t === GREAT.back - 1) {
+      const xs = foes.map(f => f.x - this.cam), room = foes.some(f => f.who === 'giant') ? 150 : 96, past = !xs.length ? VIEW / 2 + h.face * 200 : h.face > 0 ? Math.max(...xs) + room : Math.min(...xs) - room, fits = past > 60 && past < VIEW - 60;
+      if (!fits && xs.length) h.face = h.face > 0 ? -1 : 1; // no room there: he came back through them once more
+      h.x = this.cam + (fits || !xs.length ? past : h.face > 0 ? Math.max(...xs) + room : Math.min(...xs) - room);
+      h.x = this.cam + Math.max(50, Math.min(VIEW - 50, h.x - this.cam));
+    }
+    if (g.t === GREAT.burst) { this.flash(.95); this.slow = 26; const at = foes.length ? foes : [h]; for (const f of at) this.say({ k: 'tide', x: f.who === 'hero' ? this.cam + VIEW / 2 : f.x, z: f.z, dir: h.face }); }
+    const blow = g.t - GREAT.burst;
+    if (blow >= 0 && blow % 3 === 0 && blow / 3 < GREAT.blows) {
+      const last = blow / 3 === GREAT.blows - 1;
+      for (const f of foes) {
+        const big = f.who === 'giant'; if (!big && blow) continue;
+        this.hurt(f, big ? { dmg: last ? 19 : 7, from: 0, to: 0, depth: 0, push: 0, stop: 0, shake: 5 } : { dmg: 60, from: 0, to: 0, depth: 0, push: 3.4, lift: 5.4, stop: 0, shake: 5 }, h, h.face);
+      }
+    }
+    if (++g.t >= GREAT.over || h.move !== 'rage') this.great = null;
+  }
+  private near(a: Actor, reach: number, behind = false) {
     let best: Actor | null = null, d = reach;
-    for (const f of this.foes()) { const q = Math.abs(f.x - a.x); if (q < d && (f.x - a.x) * a.face > -20) { d = q; best = f; } }
+    for (const f of this.foes()) { const q = Math.abs(f.x - a.x); if (q < d && (behind || (f.x - a.x) * a.face > -20)) { d = q; best = f; } }
     return best;
   }
 
@@ -364,7 +399,7 @@ export class World {
   weary(ticks: number) { this.heavyFeet = ticks; }
   /** The bell's cry throws him a few steps back, without a wound. */
   shove() {
-    const h = this.hero, g = this.giant!; if (h.move === 'rage' || h.move === 'dying') return;
+    const h = this.hero, g = this.giant!; if (this.great || h.move === 'dying') return;
     h.y = 0; h.vy = 0; h.face = g.x > h.x ? 1 : -1; this.set(h, 'hurt'); h.vx = -h.face * Math.max(3, 17 - Math.abs(g.x - h.x) * .07);
   }
 }
@@ -404,14 +439,15 @@ function churchIntro(): Script {
 /** The bell cracks and her voice comes out of it, until he smothers it. */
 function herVoice(): Script {
   return {
-    len: 900, beats: [
+    len: 1010, beats: [
       { at: 14, act: w => w.shove() },
       { at: 100, act: w => { w.set(w.hero, 'idle'); w.mood = 'hope'; w.voice('girl_hum', true); } },
       { at: 330, act: w => { w.giant!.plan = []; w.set(w.giant!, 'toll'); } },
       { at: 338, act: w => w.voice('girl_scream', true) },
       { at: 460, act: w => { w.mood = 'cold'; w.set(w.hero, 'sob'); } },
       { at: 660, act: w => { w.set(w.hero, 'stand'); } },
-      { at: 730, act: w => { w.mood = 'rage'; w.rage = 100; w.flash(.8, true); w.set(w.hero, 'rage'); } },
+      { at: 730, act: w => { w.mood = 'rage'; w.flash(.8, true); w.set(w.hero, 'howl'); } },
+      { at: 806, act: w => w.begin() },
     ], done: w => {
       w.mood = 'rage'; w.rage = 100; w.hero.hp = Math.min(100, w.hero.hp + 40); w.giant!.plan = []; w.giant!.poise = 0; w.set(w.giant!, 'idle'); w.giant!.wait = 40;
       if (w.hero.move !== 'rage') w.set(w.hero, 'idle');
@@ -419,16 +455,15 @@ function herVoice(): Script {
     },
   };
 }
-/** Silence. She is not here. Then, from far out on the sea, the same tune. */
+/** Silence. She is not here. Then the same tune, from inside the fallen bell. What he finds there is told in pictures (tale.ts). */
 function bellFalls(): Script {
   return {
-    len: 1330, beats: [
+    len: 1090, beats: [
       { at: 24, act: w => w.shove() },
       { at: 210, act: w => { w.set(w.hero, 'idle'); w.voice('boss_heard'); } },
       { at: 470, act: w => { w.mood = 'cold'; w.set(w.hero, 'sob'); } },
       { at: 760, act: w => w.voice('girl_song', true) },
       { at: 1030, act: w => { w.mood = 'hope'; w.set(w.hero, 'stand'); } },
-      { at: 1100, act: w => { w.set(w.hero, 'idle'); w.voice('papa_coming'); } },
     ], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
   };
 }

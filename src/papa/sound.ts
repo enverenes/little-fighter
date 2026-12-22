@@ -2,15 +2,27 @@
 const BASE = 'papa/sound/';
 interface List { takes: Record<string, number>; loops: Record<string, number> }
 
+/** The last stage: straight up to .6, then bending toward .95, for input up to `span`. */
+export const ROUND = {
+  span: 2.5,
+  bend: (v: number) => { const a = Math.abs(v); return a < .6 ? v : Math.sign(v) * (.6 + .35 * Math.tanh((a - .6) / .35)); },
+  curve() { const n = 4097, o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = this.bend((i / (n - 1) * 2 - 1) * this.span); return o; },
+};
+
+/** Sea, wind and music stay this far under the blows. */
+const BEDS = .7;
+
 export class Sound {
   private ctx: AudioContext | null = null;
   private raw = new Map<string, ArrayBuffer>();
   private ready = new Map<string, AudioBuffer>();
   private list: List = { takes: {}, loops: {} };
-  private out!: GainNode; private beds!: GainNode; private echo!: ConvolverNode; private room!: GainNode;
+  private out!: GainNode; private beds!: GainNode; private still!: GainNode; private echo!: ConvolverNode; private room!: GainNode;
   private running = new Map<string, { gain?: GainNode; level: number }>(); // no gain yet: asked for before sound was allowed
   private last = new Map<string, { take: number; at: number }>();
-  private lines = new Set<AudioBufferSourceNode>();
+  private lines = new Map<AudioBufferSourceNode, GainNode>(); private held = false;
+  /** The very last thing before the speakers, for measuring. */
+  end: AudioNode | null = null;
 
   /** Fetch everything up front, so no blow is ever silent the first time. */
   async load(progress: (part: number) => void) {
@@ -27,9 +39,12 @@ export class Sound {
   private waking: Promise<void> | null = null;
   private async open() {
     const c = this.ctx = new AudioContext({ latencyHint: 'interactive' });
-    const limit = c.createDynamicsCompressor(); limit.threshold.value = -9; limit.knee.value = 6; limit.ratio.value = 8; limit.attack.value = .002; limit.release.value = .14;
-    this.out = c.createGain(); this.out.gain.value = .75; this.out.connect(limit).connect(c.destination);
-    this.beds = c.createGain(); this.beds.connect(this.out);
+    // Everything is evened out first, then rounded off. The compressor quietly adds volume of its own (about 4 dB here), which used to push
+    // loud moments past full scale: "trim" takes it back out, and the last stage bends whatever is still too loud instead of cutting it flat.
+    const even = c.createDynamicsCompressor(); even.threshold.value = -10; even.knee.value = 10; even.ratio.value = 3; even.attack.value = .003; even.release.value = .2;
+    const trim = c.createGain(), round = c.createWaveShaper(); trim.gain.value = .88 / ROUND.span; round.curve = ROUND.curve(); round.oversample = '4x';
+    this.out = c.createGain(); this.out.gain.value = .9; this.out.connect(even).connect(trim).connect(round).connect(c.destination); this.end = round;
+    this.beds = c.createGain(); this.still = c.createGain(); this.still.gain.value = BEDS; this.beds.connect(this.still).connect(this.out);
     this.echo = c.createConvolver(); this.echo.buffer = this.hall(c, 2.6);
     this.room = c.createGain(); this.room.gain.value = .1; this.room.connect(this.echo).connect(this.out);
     await c.resume();
@@ -47,7 +62,7 @@ export class Sound {
   /** A larger, wetter space for the ruined church. */
   space(wet: number) { if (this.ctx) this.room.gain.setTargetAtTime(wet, this.ctx.currentTime, .4); }
 
-  cue(name: string, pan = 0, level = 1) {
+  cue(name: string, pan = 0, level = 1, pitch = 1) {
     const c = this.ctx, takes = this.list.takes[name]; if (!c || takes === undefined) return;
     const was = this.last.get(name), t = c.currentTime;
     if (was && t - was.at < .03) return;
@@ -55,21 +70,29 @@ export class Sound {
     this.last.set(name, { take, at: t });
     const b = this.ready.get(takes ? `${name}_${take}` : name); if (!b) return;
     const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner();
-    s.buffer = b; s.playbackRate.value = takes ? .96 + Math.random() * .08 : 1; g.gain.value = level * (.92 + Math.random() * .16); p.pan.value = Math.max(-.8, Math.min(.8, pan));
-    s.connect(g).connect(p); p.connect(this.out); p.connect(this.room); s.start();
+    s.buffer = b; s.playbackRate.value = pitch * (takes ? .96 + Math.random() * .08 : 1); g.gain.value = level * (.92 + Math.random() * .16); p.pan.value = Math.max(-.8, Math.min(.8, pan));
+    this.track(s).connect(g).connect(p); p.connect(this.out); p.connect(this.room); s.start();
   }
   /** Spoken lines. A ghost line comes from far away: thin, and mostly echo. */
   voice(name: string, ghost = false) {
     const c = this.ctx, b = this.ready.get('voice_' + name); if (!c || !b) return 0;
-    const s = c.createBufferSource(), g = c.createGain(), wet = c.createGain(); s.buffer = b;
+    const s = c.createBufferSource(), g = c.createGain(), wet = c.createGain(), from = this.track(s); s.buffer = b;
     g.gain.value = ghost ? .7 : 1; wet.gain.value = ghost ? 1.3 : name.startsWith('boss') ? .6 : .16;
-    if (ghost) { const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 320; s.connect(f); f.connect(g); f.connect(wet); } else { s.connect(g); s.connect(wet); }
+    if (ghost) { const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 320; from.connect(f); f.connect(g); f.connect(wet); } else { from.connect(g); from.connect(wet); }
     g.connect(this.out); wet.connect(this.echo); s.start();
     const now = c.currentTime; this.beds.gain.cancelScheduledValues(now); this.beds.gain.setTargetAtTime(.4, now, .12); this.beds.gain.setTargetAtTime(1, now + b.duration, .5);
-    this.lines.add(s); s.onended = () => this.lines.delete(s); return b.duration;
+    return b.duration;
   }
-  /** Cut every spoken line short, when a scene is skipped. */
-  hush() { this.lines.forEach(s => { try { s.stop(); } catch { /* already over */ } }); this.lines.clear(); if (this.ctx) { this.beds.gain.cancelScheduledValues(0); this.beds.gain.setTargetAtTime(1, this.ctx.currentTime, .2); } }
+  /** Remembers a sound while it plays, behind a volume of its own, so it can be faded out early. */
+  private track(s: AudioBufferSourceNode) { const g = this.ctx!.createGain(); s.connect(g); this.lines.set(s, g); s.onended = () => this.lines.delete(s); return g; }
+  /** Fades out everything that is being said or struck, when a scene is skipped. Stopping it dead would click. */
+  hush() {
+    const c = this.ctx; if (!c) return; const now = c.currentTime;
+    this.lines.forEach((g, s) => { g.gain.setTargetAtTime(0, now, .05); try { s.stop(now + .35); } catch { /* already over */ } }); this.lines.clear();
+    this.beds.gain.cancelScheduledValues(now); this.beds.gain.setTargetAtTime(1, now, .2);
+  }
+  /** The world holds its breath: only blows and voices are left. */
+  hold(v: boolean) { if (!this.ctx || v === this.held) return; this.held = v; this.still.gain.setTargetAtTime(v ? .04 : BEDS, this.ctx.currentTime, v ? .12 : .5); }
 
   loop(name: string, level: number, fade = .25) {
     const r = this.running.get(name), c = this.ctx;

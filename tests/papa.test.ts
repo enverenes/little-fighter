@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { MOMENT_CUES, MOVES } from '../src/papa/moves';
+import { GREAT, MOMENT_CUES, MOVES } from '../src/papa/moves';
+import { ROUND } from '../src/papa/sound';
+import { PICTURES, TALES } from '../src/papa/tale';
 import { REST, World, type Beat, type Pad } from '../src/papa/world';
 
 const list = JSON.parse(readFileSync('public/papa/sound/list.json', 'utf8')) as { takes: Record<string, number>; loops: Record<string, number> };
@@ -23,6 +25,20 @@ test('every spoken line and picture exists', () => {
   for (const m of code.matchAll(/voice\('(\w+)'/g)) assert.ok(existsSync(`public/papa/sound/voice_${m[1]}.mp3`), m[1]);
   for (const { who, name, move } of all) for (const s of move.steps) assert.ok(frames[who][s.pic], `${who} ${name} ${s.pic}`);
 });
+test('every story picture and everything heard over it exists, in order and in time', () => {
+  for (const p of PICTURES) assert.ok(existsSync(`public/papa/art/${p}.webp`), p);
+  for (const [name, t] of Object.entries(TALES)) {
+    t.notes.forEach((n, i) => {
+      assert.ok(n.at < t.len && (!i || n.at >= t.notes[i - 1].at), `${name} ${n.at}`);
+      if (n.cue) assert.ok(list.takes[n.cue] !== undefined, n.cue); if (n.loop) assert.ok(list.loops[n.loop] > 0, n.loop); if (n.voice) assert.ok(existsSync(`public/papa/sound/voice_${n.voice}.mp3`), n.voice);
+    });
+    t.shots.forEach((s, i) => assert.ok(i ? s.at > t.shots[i - 1].at : s.at === 0, `${name} ${s.pic}`));
+  }
+});
+test('nothing leaves the speakers above full scale, however loud it gets', () => {
+  const c = ROUND.curve(); for (let i = 1; i < c.length; i++) assert.ok(c[i] >= c[i - 1]); assert.ok(c[c.length - 1] <= .95 && c[0] >= -.95);
+  assert.ok(Math.abs(ROUND.bend(.5) - .5) < 1e-9, 'normal loudness stays untouched');
+});
 test('the story never writes a word on the screen', () => {
   for (const f of readdirSync('src/papa')) assert.doesNotMatch(readFileSync('src/papa/' + f, 'utf8'), /fillText|strokeText|innerText|textContent/, f);
   assert.equal(readFileSync('papa.html', 'utf8').replace(/<head>[\s\S]*<\/head>/, '').replace(/<[^>]+>/g, '').trim(), '');
@@ -41,6 +57,15 @@ test('attacking out of a roll carries him through his enemy, attacking in the ai
   const v = duel(), air: string[] = []; v.step(press({ jump: true }));
   for (let i = 0; i < 120; i++) { v.step(press({ attack: i === 8 })); if (air[air.length - 1] !== v.hero.move) air.push(v.hero.move); }
   assert.deepEqual(air.slice(-4), ['dive', 'plunge', 'crash', 'idle']);
+});
+test('the great cut: nobody can touch him, every blow lands at once, and he ends on his feet', () => {
+  const w = duel(), g = w.giant!, before = g.hp, seen: string[] = []; w.rage = 100; w.set(g, 'slam');
+  for (let i = 0; i < 240; i++) {
+    const t = w.great?.t; w.step(press({ rage: i === 0 })); if (seen[seen.length - 1] !== w.hero.move) seen.push(w.hero.move);
+    if (t !== undefined && t < GREAT.burst) assert.equal(g.hp, before, 'the blows wait');
+    if (i === 200) assert.equal(w.great, null);
+  }
+  assert.deepEqual(seen.slice(0, 2), ['rage', 'idle']); assert.ok(before - g.hp > 55 && before - g.hp < 90, String(before - g.hp)); assert.equal(w.hero.hp, 100);
 });
 test('a roll passes through the slam, a raised blade at the right moment throws it back', () => {
   const hit = (act: (w: World, pic: string, t: number) => Pad) => { const w = duel(); w.set(w.giant!, 'slam'); for (let i = 0; i < 140; i++) w.step(act(w, w.now(w.giant!).pic, w.giant!.t)); return w; };
@@ -73,7 +98,7 @@ function fight(place: 'village' | 'church', seed: number) {
         const dx = f.x - h.x, dz = f.z - h.z, reach = f.who === 'giant' ? 68 : 52; dodge--;
         const d = w.foes().find(q => (q.who === 'giant' ? ['b14', 'b15', 'b37'] : ['fish7']).includes(w.now(q).pic) && Math.abs(q.x - h.x) < 130 && q.t > 2);
         if (d && dodge <= 0) { dodge = 30; if (rnd() < .7) { if (w.now(d).pic === 'b37') p.jump = true; else { p.guard = true; p.z = h.z > 36 ? -1 : 1; } } }
-        else if (w.rage >= 100) p.rage = true;
+        else if (w.rage >= 100 && i % 20 === 0) p.rage = true;
         else if (Math.abs(dx) > reach || Math.abs(dz) > 10) { if (Math.abs(dx) > reach - 6) p.x = Math.sign(dx); if (Math.abs(dz) > 6) p.z = Math.sign(dz); }
         else { p.x = h.face !== Math.sign(dx) ? Math.sign(dx) : 0; if (--cool <= 0) { p.attack = true; cool = 9 + rnd() * 8; } }
       }

@@ -1,0 +1,64 @@
+// Paints the story pictures (tale.ts): a slow sideways drift, crossfades, and small living things on top. Never zooms.
+import { HANDS, TALES, tallyAt, type Living, type Panel, type Shot } from './tale';
+
+const W = 640, H = 360, ROOM = 1.1, PX = W * ROOM / 1280;
+interface Speck { x: number; y: number; vx: number; vy: number; age: number; life: number; size: number; color: string; fall: number }
+/** Where each group of strokes stands on the wall, in the order he scratched them: nearest his hand first. */
+const GROUPS: readonly (readonly [number, number, number, number])[] = [[604,440,92,72],[528,412,80,84],[576,500,68,72],[408,388,108,100],[644,528,84,64],[504,520,80,76],[624,204,64,68],[324,480,96,72],[644,140,84,64],[564,120,76,72],[648,664,64,56],[484,648,92,76],[240,448,96,80],[804,644,68,80],[252,224,84,84],[332,144,92,84],[460,92,88,64],[268,624,124,96],[504,40,84,56],[212,144,100,68],[676,12,52,60],[192,604,88,84],[1112,384,64,60],[828,32,56,68],[140,204,92,80],[348,16,104,116],[596,-4,68,44],[896,24,68,68],[228,56,100,72],[1140,200,56,64],[4,340,104,88],[68,588,112,92],[116,104,104,84],[116,16,112,72],[1220,112,48,60],[-4,40,92,100]];
+const half = (v: number) => Math.round(v * 2) / 2;
+const ease = (k: number) => k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k);
+const pick = <T>(l: readonly T[]) => l[Math.random() * l.length | 0];
+
+export class Painter {
+  private specks: Speck[] = []; private time = 0;
+  constructor(private c: CanvasRenderingContext2D, private img: Record<string, HTMLImageElement>, private glow: () => HTMLCanvasElement) {}
+  fresh() { this.specks = []; }
+  private now(name: Panel, t: number) { const s = TALES[name].shots; let i = s.length - 1; while (i > 0 && s[i].at > t) i--; return i; }
+
+  tick(name: Panel, t: number) {
+    this.time++; const s = TALES[name].shots[this.now(name, t)], has = (l: Living) => !!s.living?.includes(l), k = this.time;
+    if (t - s.at < 1 / 60) this.specks = [];
+    const put = (x: number, y: number, vx: number, vy: number, life: number, color: string, size = 1, fall = 0) => this.specks.push({ x, y, vx, vy, age: 0, life, size, color, fall });
+    if (has('embers') && k % 2 === 0) put(Math.random() * 700, 330 + Math.random() * 40, -.6 - Math.random(), -1 - Math.random() * 1.6, 150, pick(['#ff8a3c', '#ffc873', '#ff8a3c']), Math.random() < .3 ? 2 : 1, -.004);
+    if (has('hearth') && k % 34 === 0) put(470 + Math.random() * 60, 236, -.1 - Math.random() * .2, -.4 - Math.random() * .4, 90, '#ffb15c', 1, -.002);
+    if (has('drip') && k % 19 === 0) put(60 + Math.random() * 520, 20, 0, 1, 90, '#a8d4e0', 1, .12);
+    if (has('ash') && k % 4 === 0) put(Math.random() * 720, 10, -.25 - Math.random() * .3, .35 + Math.random() * .4, 420, pick(['#8d8a86', '#5d5a58', '#c56a3a']));
+    if (has('bubbles') && k % 5 === 0) put(150 + Math.random() * 340, 330, (Math.random() - .5) * .2, -.5 - Math.random() * .9, 260, pick(['#9fd6e6', '#5d8fa6']), Math.random() < .25 ? 2 : 1);
+    if (has('hands') && t > HANDS.slip && t < HANDS.slip + .7) for (let i = 0; i < 4; i++) put(330 + Math.random() * 60, 196 + Math.random() * 16, (Math.random() - .3) * 2.4, -Math.random() * 2, 36, pick(['#d6fbff', '#8fb7d8']), Math.random() < .4 ? 2 : 1, .12);
+    this.specks = this.specks.filter(b => { b.x += b.vx; b.y += b.vy; b.vy += b.fall; return ++b.age < b.life && b.y < 340; });
+  }
+  /** `quake` shakes the whole picture. */
+  draw(name: Panel, t: number, quake: number) {
+    const c = this.c, tale = TALES[name], i = this.now(name, t), s = tale.shots[i];
+    c.setTransform(2, 0, 0, 2, 0, 0); c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.imageSmoothingEnabled = true;
+    const sx = (Math.random() - .5) * quake, sy = (Math.random() - .5) * quake, seen = s.fade ? Math.min(1, (t - s.at) / s.fade) : 1;
+    if (seen < 1 && i) this.shot(tale.shots[i - 1], s.at, t, sx, sy);
+    c.globalAlpha = ease(seen); this.shot(s, tale.shots[i + 1]?.at ?? tale.len, t, sx, sy); c.globalAlpha = 1;
+    for (const b of this.specks) { c.globalAlpha = Math.min(1, (b.life - b.age) / 12) * seen; c.fillStyle = b.color; c.fillRect(half(b.x), half(b.y), b.size, b.size); } c.globalAlpha = 1;
+    c.imageSmoothingEnabled = false;
+  }
+  private shot(s: Shot, end: number, t: number, sx: number, sy: number) {
+    const c = this.c, long = end - s.at, way = Math.min(44, long * 4), part = (t - s.at) / long, a = c.globalAlpha, w = W * ROOM, h = H * ROOM;
+    const x = half(-32 - (s.drift ?? 1) * (part - .5) * way + sx), y = half(-(s.up ?? 18) + sy), im = this.img[s.pic], has = (l: Living) => !!s.living?.includes(l), k = this.time;
+    if (s.water === undefined) c.drawImage(im, x, y, w, h);
+    else { // the upper part stands still, the water below it sways in thin rows
+      const top = Math.round(720 * s.water); c.drawImage(im, 0, 0, 1280, top, x, y, w, top * PX);
+      for (let r = top; r < 720; r += 4) { const deep = (r - top) / (720 - top), off = Math.sin(r / 9 - k / 13) * (.4 + deep * 1.6) + Math.sin(r / 23 + k / 29) * deep; c.drawImage(im, 0, r, 1280, 4, x + off, y + r * PX, w, 4 * PX + .4); }
+    }
+    if (has('hands')) {
+      const held = Math.min(1, (t - s.at) / (HANDS.slip - s.at)), k2 = Math.max(0, (t - HANDS.slip) / HANDS.over), away = Math.pow(Math.min(1.25, k2), 1.7), shiver = k2 > 0 ? .3 : .5 + held;
+      const pull = held * 5, mx = pull + Math.min(1, k2 * 2) * 10 + (Math.random() - .5) * shiver, gx = pull + away * 190 + (Math.random() - .5) * shiver, gy = Math.sin(k / 21) * 1.2 + away * 20;
+      c.drawImage(this.img['raid-hand-girl'], x + gx, y + gy, w, h); c.drawImage(this.img['raid-hand-man'], x + mx, y + Math.sin(k / 26) * .8, w, h);
+    }
+    if (has('tally')) GROUPS.forEach((g, i) => {
+      const seen = Math.min(1, (t - tallyAt(i)) / .3); if (seen <= 0) return;
+      const l = Math.max(0, g[0]), u = Math.max(0, g[1]), wd = (g[0] + g[2] - l) * seen, ht = g[1] + g[3] - u; if (wd > 1) c.drawImage(this.img['cell-years'], l, u, wd, ht, x + l * PX, y + u * PX, wd * PX, ht * PX);
+    });
+    if (has('lure')) { const p = .5 + Math.sin(k / 17) * .3 + Math.sin(k / 41) * .2; c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * p * .55; c.drawImage(this.glow(), x + LURE[0] * PX - 70, y + LURE[1] * PX - 70, 140, 140); c.globalAlpha = a; c.globalCompositeOperation = 'source-over'; }
+    if (has('flicker')) { c.fillStyle = `rgba(255,120,40,${.05 + Math.sin(k / 5) * .02 + Math.sin(k / 13) * .02})`; c.fillRect(0, 0, W, H); }
+    if (has('hearth')) { c.fillStyle = `rgba(255,150,60,${.035 + Math.sin(k / 9) * .012 + Math.sin(k / 23) * .015})`; c.fillRect(0, 0, W, H); }
+    if (has('rain')) { c.strokeStyle = 'rgba(190,215,240,.3)'; c.lineWidth = .5; c.beginPath(); for (let i = 0; i < 70; i++) { const v = 8 + i % 5, rx = ((i * 97.3 - k * 2.4) % 700 + 700) % 700 - 30, ry = (i * 53.7 + k * v) % 400 - 20; c.moveTo(rx, ry); c.lineTo(rx - 3, ry + 11); } c.stroke(); }
+  }
+}
+/** The small warm light in the deep, in pixels of the picture. */
+const LURE = [631, 293];
