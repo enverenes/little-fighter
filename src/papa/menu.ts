@@ -15,7 +15,8 @@ export interface Host {
   begin(at?: Point): void; resume(): void; restart(): void; leave(): void;
   /** Something in the save changed: use it and keep it. */
   changed(): void;
-  quit?: () => void;
+  /** Only the desktop app has these two. */
+  quit?: () => void; full?: () => void;
 }
 interface Item { el: HTMLElement; pick(): void; side?(way: 1 | -1): void }
 /** What he can do beyond a plain press: the signs to press, and the moves that follow, played by himself. */
@@ -108,7 +109,8 @@ export class Menu {
     const low = this.row('tools');
     this.button(low, 'back', 'Back', () => this.back());
     const shake = this.button(low, 'shake', 'Shaking', () => { s.shake = !s.shake; this.host.cue('mpick'); shake.classList.toggle('chosen', s.shake); this.host.changed(); }, `far ${s.shake ? 'chosen' : ''}`);
-    if (document.fullscreenEnabled) this.button(low, 'full', 'Full screen', () => { this.host.cue('mpick'); void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); });
+    const full = this.host.full;
+    if (full) this.button(low, 'full', 'Full screen', this.yes(full)); else if (document.fullscreenEnabled) this.button(low, 'full', 'Full screen', () => { this.host.cue('mpick'); void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); });
     this.button(low, 'pad', 'Controls', this.yes(() => this.open('keys')));
   }
   /** Which key does what: the keyboard and the controller, drawn, and below them what comes out when signs are pressed together. */

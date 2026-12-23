@@ -1,0 +1,23 @@
+# Packs the desktop app on a real Windows computer and checks that it runs there.
+name: Windows app
+on:
+  workflow_dispatch:
+  push:
+    paths: ['desktop/**', '.github/workflows/windows.yml', 'src/papa/desk.ts']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run desktop:build
+      - run: node desktop/check.mjs desktop/out/Kessai-win32-x64/Kessai.exe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: check, path: desktop/out/check.png, retention-days: 7 }

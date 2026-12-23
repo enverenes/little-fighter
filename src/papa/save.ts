@@ -1,4 +1,5 @@
 // Everything that is still there the next time: how far he came, what he has won, and how the game is set.
+import { desk } from './desk';
 import { ULTIS, type Ulti } from './ulti';
 
 /** Where one can begin again, in the order of the story. */
@@ -34,8 +35,8 @@ export function mend(raw: unknown): Save {
   s.reach = Math.max(s.reach, POINTS.indexOf(s.at)); return s;
 }
 /** Some places (a private window, a framed page) don't allow storing: then it lasts as long as the page does. */
-export function load(): Save { try { return mend(JSON.parse(localStorage.getItem(KEY) ?? 'null')); } catch { return mend(null); } }
-export function store(s: Save) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* see above */ } }
+export function load(): Save { try { return mend(JSON.parse((desk ? desk.read() : localStorage.getItem(KEY)) ?? 'null')); } catch { return mend(null); } }
+export function store(s: Save) { try { if (desk) desk.write(JSON.stringify(s)); else localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* see above */ } }
 
 /** He stands at this point now. */
 export function reached(s: Save, at: Point, wave = 0) { s.at = at; s.wave = wave; s.reach = Math.max(s.reach, POINTS.indexOf(at)); if (at === 'flood' && !s.gifts.includes('bell')) s.gifts.push('bell'); store(s); }

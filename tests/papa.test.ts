@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { MOMENT_CUES, MOVES, type Small } from '../src/papa/moves';
 import { LINES, Pact } from '../src/papa/pact';
 import { FRESH, mend, reached } from '../src/papa/save';
-import { ROUND } from '../src/papa/sound';
+import { ROUND, Sound } from '../src/papa/sound';
 import { PICTURES, TALES } from '../src/papa/tale';
 import { TIMES, ULTIS } from '../src/papa/ulti';
 import { REST, World, type Actor, type Beat, type Pad, type Place } from '../src/papa/world';
@@ -208,4 +208,16 @@ test('what was saved comes back, and nothing broken or invented gets in', () => 
   reached(s, 'home'); assert.deepEqual([s.at, s.wave, s.reach], ['home', 0, 4], 'going back keeps what he has seen'); assert.deepEqual(mend(JSON.parse(JSON.stringify(s))), s);
   assert.equal(mend({ at: 'church', reach: 2 }).reach, 3, 'saved before there was a ship'); assert.equal(mend({ at: 'home', reach: 3 }).reach, 4); assert.equal(mend({ at: 'home', reach: 1 }).reach, 1);
   assert.equal(mend({ chosen: 'shade' }).chosen, 'hand', 'only what he has won'); assert.equal(mend({ chosen: 'shade', ultis: ['shade'] }).chosen, 'shade');
+});
+
+test('music asked for while the sounds are still being unpacked starts as soon as they are', async () => {
+  let started = 0; const g = globalThis as Record<string, unknown>, was = [g.AudioContext, g.fetch];
+  // Just enough of a sound card: everything can be connected to everything, and started loops are counted.
+  const node = (more = {}): object => new Proxy(more, { get: (o: Record<string, unknown>, k: string) => k in o ? o[k] : o[k] = /^(connect)$/.test(k) ? (to: unknown) => to : k === 'start' ? () => { started++; } : Object.assign(() => {}, { value: 0, setTargetAtTime() {}, cancelScheduledValues() {} }) });
+  const kind = (_: object, k: string) => k === 'currentTime' ? 0 : k === 'sampleRate' ? 100 : k === 'state' ? 'running' : k === 'resume' ? async () => {} : k === 'decodeAudioData' ? async () => ({ duration: 1 }) : k === 'createBuffer' ? (_: number, n: number) => ({ getChannelData: () => new Float32Array(n), length: n, numberOfChannels: 2 }) : k === 'then' ? undefined : () => node();
+  g.AudioContext = function () { return new Proxy({}, { get: kind }); }; g.fetch = async (url: string) => ({ ok: true, json: async () => ({ takes: {}, loops: { theme: 4, sea: 4 } }), arrayBuffer: async () => new ArrayBuffer(8), url });
+  try {
+    const s = new Sound(); await s.load(() => {}); const up = s.wake(); s.loop('theme', 1); s.loop('sea', 1); s.loop('sea', 0); assert.deepEqual(s.playing(), ['theme']); assert.equal(started, 0);
+    await up; assert.deepEqual(s.playing(), ['theme']); assert.equal(started, 1);
+  } finally { [g.AudioContext, g.fetch] = was; }
 });

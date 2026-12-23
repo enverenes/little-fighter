@@ -1,5 +1,6 @@
 // Keyboard, controller and touch, all turned into the same small Pad.
 import { PAD, padDirection } from '../gamepad';
+import { desk } from './desk';
 import { sign } from './signs';
 import { REST, type Pad } from './world';
 
@@ -33,7 +34,7 @@ export class Hands {
     addEventListener('keyup', e => this.down.delete(e.code));
     addEventListener('blur', () => { this.down.clear(); this.touch = {}; this.stick = { x: 0, z: 0 }; });
     addEventListener('pointerdown', () => this.onPress());
-    if (matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 && innerWidth < 1100) this.fingers();
+    if (!desk && (matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 && innerWidth < 1100)) this.fingers();
   }
   private fingers() {
     const area = document.createElement('div'); area.className = 'stick'; const knob = document.createElement('i'); area.append(knob); this.root.append(area);

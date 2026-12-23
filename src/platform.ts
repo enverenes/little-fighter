@@ -6,10 +6,11 @@ import { SplashScreen } from '@capacitor/splash-screen';
 import type { Game } from './game';
 import { audio } from './audio';
 import { preferences } from './preferences';
+import { desk } from './papa/desk';
 
 export const isNative = Capacitor.isNativePlatform();
 /** Running inside the desktop (Steam) app; see desktop/preload.cjs. */
-export const desktopApp = (window as unknown as { kessaiDesktop?: { quit(): void } }).kessaiDesktop;
+export const desktopApp = desk;
 // Touch-screen laptops and Steam Deck report touch points, but the desktop app is played with keys or a controller
 export const isTouchDevice = !desktopApp && (isNative || navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch'));
 let lastHaptic = 0;

@@ -1,4 +1,5 @@
 // The story mode from its menu to the end of the first chapter. Nothing here is ever written on screen.
+import { desk } from './desk';
 import { MOVES } from './moves';
 import { Hands } from './hands';
 import { Menu, type Host } from './menu';
@@ -76,7 +77,7 @@ const host: Host = {
   restart() { this.resume(); again(); },
   leave() { menu.close(); hands.calm(); sound.hold(false); sound.hush(); title(); },
   changed() { store(save); settle(); if (world) world.ulti = save.chosen; },
-  quit: (window as unknown as { kessaiDesktop?: { quit(): void } }).kessaiDesktop?.quit,
+  quit: desk?.quit, full: desk?.full,
 };
 const menu = new Menu(root, host);
 function settle() { sound.levels(save); view.calm = !save.shake; }
@@ -92,10 +93,13 @@ function skip() {
 hands.onPress = () => { void sound.wake(); if (mode === 'begin') title(); else if (mode === 'title' && !menu.page && t > .3) wait = 0; };
 hands.onEnter = () => { if (menu.page) menu.pick(); else if (skippable()) skip(); };
 hands.onPause = () => { if (menu.page) { if (menu.page === 'title') menu.pick(); else menu.back(); } else if (skippable()) skip(); else pause(); };
-// While the later chapters are being built: 9 in the menu opens everything that can be won, 0 begins from nothing again.
-hands.onKey = code => { if (menu.page !== 'title' || code !== 'Digit9' && code !== 'Digit0') return; if (code === 'Digit9') Object.assign(save, { reach: POINTS.length - 1, ultis: [...ULTIS], gifts: ['bell'] }); else Object.assign(save, FRESH, { gifts: [], ultis: ['hand'] }); sound.cue('mpick'); host.changed(); menu.open('title'); };
+// While the later chapters are being built, and only in the browser: 9 in the menu opens everything that can be won, 0 begins from nothing again.
+if (!desk) hands.onKey = code => { if (menu.page !== 'title' || code !== 'Digit9' && code !== 'Digit0') return; if (code === 'Digit9') Object.assign(save, { reach: POINTS.length - 1, ultis: [...ULTIS], gifts: ['bell'] }); else Object.assign(save, FRESH, { gifts: [], ultis: ['hand'] }); sound.cue('mpick'); host.changed(); menu.open('title'); };
 root.querySelector('.skip')!.addEventListener('click', skip); root.querySelector('.halt')!.addEventListener('click', pause);
 settle();
+// A mouse that lies still is out of the picture.
+let resting = 0; const stir = () => { root.style.cursor = ''; clearTimeout(resting); resting = window.setTimeout(() => { root.style.cursor = 'none'; }, 2500); };
+addEventListener('pointermove', stir); stir();
 
 /* ---------- one tick ---------- */
 function listen(w: World) {
@@ -156,7 +160,7 @@ function frame(now: number) {
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); sound.sleep(); } else { sound.resume(); last = performance.now(); } });
 draw(); requestAnimationFrame(frame);
-void Promise.all([sound.load(p => { loaded[0] = p; }), view.load(p => { loaded[1] = p; })]).then(() => { if (mode === 'load') mode = 'begin'; });
+void Promise.all([sound.load(p => { loaded[0] = p; }), view.load(p => { loaded[1] = p; })]).then(() => { if (mode !== 'load') return; mode = 'begin'; if (desk) hands.onPress(); }); // a browser wants a press before it lets anything be heard
 
 // For automated play-throughs: stop the clock and turn it by hand.
 (window as unknown as { __papa: unknown }).__papa = {

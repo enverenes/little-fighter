@@ -26,7 +26,7 @@ export class Sound {
   private out!: GainNode; private beds!: GainNode; private still!: GainNode; private echo!: ConvolverNode; private room!: GainNode;
   /** The player's own three volumes. */
   private tunes!: GainNode; private talk!: GainNode; private far!: GainNode; private fx!: GainNode; private air!: GainNode; private set = { music: .8, voice: .8, fx: .8 };
-  private running = new Map<string, { gain?: GainNode; from?: AudioBufferSourceNode; level: number }>(); // no gain yet: asked for before sound was allowed
+  private running = new Map<string, { gain?: GainNode; from?: AudioBufferSourceNode; level: number }>(); // no gain yet: asked for before it could be heard
   private last = new Map<string, { take: number; at: number }>();
   private lines = new Map<AudioBufferSourceNode, GainNode>(); private held = false;
   /** The very last thing before the speakers, for measuring. */
@@ -116,14 +116,14 @@ export class Sound {
   hold(v: boolean) { if (!this.ctx || v === this.held) return; this.held = v; this.still.gain.setTargetAtTime(v ? .04 : BEDS, this.ctx.currentTime, v ? .12 : .5); }
 
   loop(name: string, level: number, fade = .25) {
-    const r = this.running.get(name), c = this.ctx;
-    if (!c) { if (level > 0) this.running.set(name, { level }); else this.running.delete(name); return; }
+    const r = this.running.get(name), c = this.ctx, b = this.ready.get('loop_' + name);
+    if (!c || !b) { if (level > 0) this.running.set(name, { level }); else this.running.delete(name); return; } // open() starts it once it can be heard
     if (r) {
       if (r.level !== level) { r.level = level; r.gain?.gain.setTargetAtTime(level, c.currentTime, fade / 2); }
       if (level <= 0 && MUSIC.has(name)) { r.from?.stop(c.currentTime + fade * 4); this.running.delete(name); }
       return;
     }
-    const b = this.ready.get('loop_' + name); if (!b || level <= 0) return;
+    if (level <= 0) return;
     const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = .2; s.loopEnd = .2 + this.list.loops[name];
     g.gain.value = 0; g.gain.setTargetAtTime(level, c.currentTime, fade / 2); s.connect(g).connect(MUSIC.has(name) ? this.tunes : this.air); s.start(); this.running.set(name, { gain: g, from: s, level });
   }
