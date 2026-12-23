@@ -41,7 +41,7 @@ export function warden(w: World, a: Actor) {
 
 /* ---------- lightning ---------- */
 /** One place where it will come down: `t` runs up to `wait`, then it strikes, and for `GLOW` ticks more it can be seen. Below zero it still follows him. */
-export interface Fall { x: number; z: number; t: number; wait: number; r: number; dmg: number; by: Actor | null; /** It doesn't ask whose side anybody is on. */ all: boolean }
+export interface Fall { x: number; z: number; t: number; wait: number; r: number; dmg: number; by: Actor | null; /** It doesn't ask whose side anybody is on. */ all: boolean; /** The father has called it down himself. */ his?: boolean }
 /** One iron rod: it stands, flies where his blade sent it, or sticks in somebody. */
 export interface Rod { x: number; z: number; y: number; vx: number; t: number; state: 'stand' | 'fly' | 'stuck'; foe: Actor | null; by: Actor }
 export const GLOW = 16;
@@ -56,6 +56,8 @@ export class Storm {
   /** Where he stands in `after` ticks. */
   call(w: World, after: number, by: Actor, wait = 44, dmg = 16) { this.falls.push({ x: w.hero.x, z: w.hero.z, t: -after, wait, r: 26, dmg, by, all: false }); }
   at(x: number, z: number, by: Actor, wait: number, dmg = 16) { this.falls.push({ x, z, t: 0, wait, r: 26, dmg, by, all: false }); }
+  /** One of his scars calls it, and it knows whom he means. */
+  strikes(x: number, z: number, wait: number, dmg: number) { this.falls.push({ x, z, t: 0, wait, r: 24, dmg, by: null, all: true, his: true }); }
   plant(a: Actor) { this.rods.push({ x: a.x + a.face * 21, z: a.z + 1, y: 0, vx: 0, t: 0, state: 'stand', foe: null, by: a }); }
   still() { this.falls = this.falls.filter(f => f.t >= f.wait); this.rods = []; }
 
@@ -84,7 +86,7 @@ export class Storm {
   }
   private strike(w: World, f: Fall) {
     const h = w.hero, on = (a: Actor) => Math.abs(a.x - f.x) < f.r && Math.abs(a.z - f.z) < f.r * .4 + 2 && a.y < 90, dir = (a: Actor) => a.x < f.x ? -1 : 1; w.cue('ybolt', f.x); w.shake(6); this.lit = 26;
-    if (h.hp > 0 && !w.great && on(h)) w.hurt(h, { ...BITE, dmg: f.dmg }, { ...(f.by ?? h), x: f.x - dir(h) }, dir(h));
-    if (f.all) for (const a of w.foes()) if (on(a)) w.hurt(a, { ...BITE, dmg: isSmall(a.who) ? 30 : 20 }, { ...h, x: f.x - dir(a) }, dir(a));
+    if (h.hp > 0 && !w.great && !f.his && on(h)) w.hurt(h, { ...BITE, dmg: f.dmg }, { ...(f.by ?? h), x: f.x - dir(h) }, dir(h));
+    if (f.all) for (const a of w.foes()) if (on(a)) w.hurt(a, { ...BITE, dmg: f.his ? f.dmg : isSmall(a.who) ? 30 : 20 }, { ...h, x: f.x - dir(a) }, dir(a));
   }
 }

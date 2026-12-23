@@ -83,7 +83,7 @@ export function herVoice(): Script {
       { at: 700, act: w => { w.mood = 'rage'; w.flash(.8, true); w.set(w.hero, 'howl'); } },
       { at: 776, act: w => w.begin() },
     ], done: w => {
-      w.mood = 'rage'; w.rage = 100; w.hero.hp = Math.min(100, w.hero.hp + 40); w.giant!.plan = []; w.giant!.poise = 0; w.set(w.giant!, 'idle'); w.giant!.wait = 40;
+      w.mood = 'rage'; w.rage = 100; w.hero.hp = Math.min(w.hero.max, w.hero.hp + 40); w.giant!.plan = []; w.giant!.poise = 0; w.set(w.giant!, 'idle'); w.giant!.wait = 40;
       if (w.hero.move !== 'rage') w.set(w.hero, 'idle');
       w.drown(w.hero.x - 170, 18, 20); w.drown(w.hero.x + 190, 62, 20);
     },
@@ -158,7 +158,7 @@ export function sheSang(): Script {
       { at: 126, act: w => w.voice('morrow_sang') },
       { at: 392, act: w => { w.mood = 'rage'; w.flash(.8, true); w.set(w.hero, 'howl'); } },
       { at: 486, act: w => { w.set(w.hero, 'idle'); w.set(w.morrow!, 'roar'); } },
-    ], done: w => { w.mood = 'rage'; w.rage = 100; w.hero.hp = Math.min(100, w.hero.hp + 40); w.set(w.hero, 'idle'); w.morrow!.poise = 0; w.set(w.morrow!, 'idle'); w.morrow!.wait = 24; },
+    ], done: w => { w.mood = 'rage'; w.rage = 100; w.hero.hp = Math.min(w.hero.max, w.hero.hp + 40); w.set(w.hero, 'idle'); w.morrow!.poise = 0; w.set(w.morrow!, 'idle'); w.morrow!.wait = 24; },
   };
 }
 /** He lets the blade sink. The one on his knees holds out a key. */
@@ -305,7 +305,7 @@ export function forgiveMe(): Script {
       { at: 150, act: w => w.set(w.veyra!, 'fold') },
       { at: 184, act: w => { w.mother.dark = true; } },
       { at: 262, act: w => w.cue('yhum', w.hero.x + 200) },
-    ], done: w => { const v = w.veyra!; w.set(w.hero, 'idle'); w.mood = 'cold'; w.rage = Math.max(w.rage, 50); w.hero.hp = Math.min(100, w.hero.hp + 40); w.mother.dark = true; v.x = Math.min(930, w.hero.x + 170); v.wait = 90; v.poise = 0; w.set(v, 'idle'); },
+    ], done: w => { const v = w.veyra!; w.set(w.hero, 'idle'); w.mood = 'cold'; w.rage = Math.max(w.rage, 50); w.hero.hp = Math.min(w.hero.max, w.hero.hp + 40); w.mother.dark = true; v.x = Math.min(930, w.hero.x + 170); v.wait = 90; v.poise = 0; w.set(v, 'idle'); },
   };
 }
 /** The light comes back and she is on her knees. What she says to him she says in the picture that follows (tale.ts, laid). */
@@ -391,5 +391,31 @@ export function itIsPapa(): Script {
       { at: 0, act: w => { w.waif.show('press'); w.set(w.child!, 'tremble'); } }, { at: 90, act: w => { w.set(w.child!, 'stay'); w.set(w.hero, 'palm'); } }, { at: 130, act: w => w.voice('papa_here') },
       { at: 370, act: w => { w.set(w.child!, 'offer'); w.waif.show('cry'); w.cue('osob', w.waif.x); } }, { at: 480, act: w => w.waif.show('open') },
     ], done: w => { w.over = true; w.say({ k: 'end' }); },
+  };
+}
+
+/* ---------- the run (run.ts): the same places, and nobody tells anything any more ---------- */
+/** He walks in. */
+export function stepsIn(): Script {
+  return { len: 64, beats: [{ at: 0, act: w => { w.lead = w.hero.x + 78; } }], done: w => { w.lead = null; w.set(w.hero, 'idle'); } };
+}
+/** Half of a keeper is gone. It throws him back, and from here on it is angry. */
+export function roused(): Script {
+  return {
+    len: 128, beats: [
+      { at: 8, act: w => w.shove() }, { at: 34, act: w => { w.set(w.hero, 'idle'); w.mood = 'rage'; const k = w.giant ?? w.morrow ?? w.sevrin; if (k) w.set(k, k.who === 'giant' ? 'toll' : k.who === 'morrow' ? 'roar' : 'shout'); } },
+      { at: 62, act: w => { if (w.veyra) { w.set(w.veyra, 'fold'); w.mother.dark = true; } } },
+    ], done: w => { const k = w.giant ?? w.morrow ?? w.sevrin ?? w.veyra; if (!k) return; k.plan = []; k.poise = 0; w.set(k, 'idle'); k.wait = 26; if (w.veyra) k.x = w.hero.x + (w.hero.x > 500 ? -190 : 190); },
+  };
+}
+/** A keeper has fallen, and what it had rises out of the ground. */
+export function leavesIt(): Script {
+  return { len: 170, beats: [{ at: 20, act: w => w.shove() }, { at: 84, act: w => { w.set(w.hero, 'idle'); w.mood = 'hope'; } }], done: w => w.spoil() };
+}
+/** He looks at him, opens his hand and goes down. Nobody pushes him. */
+export function laidDown(): Script {
+  return {
+    len: 400, beats: [{ at: 24, act: w => w.shove() }, { at: 90, act: w => { const t = w.twin!; w.set(w.hero, 'idle'); w.mood = 'cold'; t.face = w.hero.x > t.x ? 1 : -1; } }, { at: 250, act: w => { w.mood = 'hope'; w.voice('girl_hum', true); } }],
+    done: w => { w.over = true; w.say({ k: 'end' }); },
   };
 }

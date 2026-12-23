@@ -2,14 +2,16 @@
 // The tests ask whether he gets through; tools/papa-odds.ts asks how often.
 import { PLEA } from '../src/papa/nest';
 import { sunken } from '../src/papa/mirror';
+import { LANDS, LAYERS, onward, setOut, ways, type Prize, type Run } from '../src/papa/run';
+import type { Hard } from '../src/papa/hard';
 import { REST, World, type Actor, type Arm, type Pad, type Place } from '../src/papa/world';
 
 export interface Fight { flood?: boolean; out?: boolean; gifts?: string[]; arm?: Arm; stubborn?: boolean; half?: 'plea' | 'dark' | 'song'; gale?: boolean }
 export interface Result { how: string; sec: number; hp: number; lost: number; by: Record<string, number> }
 /** The pictures of a blow that is on its way, and those of them he jumps over instead of rolling away. */
-const WARNING = new Set(['b14', 'b15', 'b37', 'fish7', 'hha7', 'ba7', 'ba10', 'wb3', 'na6', 'na10', 'ja7', 'ob1', 'ob7', 'la11', 'ua6', 'ua8', 'sa7', 'sb0', 'ka7', 'za9', 'yb6', 'yb3', 'c11', 's28', 'd25', 'ia1', 'gh2', 'gh9']), OVER = new Set(['b37', 'ob1']);
+const WARNING = new Set(['b14', 'b15', 'b37', 'fish7', 'hha7', 'ba7', 'ba10', 'wb3', 'na6', 'na10', 'ja7', 'ob1', 'ob7', 'la11', 'ua6', 'ua8', 'sa7', 'sb0', 'ka7', 'za9', 'yb6', 'yb3', 'c11', 's28', 'd25', 'ia1', 'gh2', 'gh9', 'q0', 'q9', 'm2', 'x0', 'x6', 'v0', 'v1', 'v2']), OVER = new Set(['b37', 'ob1']);
 /** Slow blows: he waits this many ticks before he moves out of the way. */
-const PATIENT: Record<string, number> = { fish7: 2, ua6: 15, ua8: 18, sa7: 10, sb0: 12, la11: 8, ka7: 5, za9: 14, yb6: 13, c11: 10, s28: 9, d25: 9, ia1: 14, gh2: 9, gh9: 12 };
+const PATIENT: Record<string, number> = { fish7: 2, ua6: 15, ua8: 18, sa7: 10, sb0: 12, la11: 8, ka7: 5, za9: 14, yb6: 13, c11: 10, s28: 9, d25: 9, ia1: 14, gh2: 9, gh9: 12, q0: 9, q9: 7, m2: 13, x0: 14, x6: 20, v0: 13, v1: 14, v2: 15 };
 
 /** What he presses on every tick. He only looks at what a player can see. */
 export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean; skill?: number } = {}) {
@@ -17,10 +19,11 @@ export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean
   return (w: World): Pad => {
     i++; const h = w.hero, p: Pad = { ...REST }, child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 46 && !w.now(q).gone && !(w.mother.dark && !heard(w, q))).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70), hook = w.gaol.hook?.state === 'out' && Math.abs(w.gaol.hook.x - h.x) < 80,
       race = w.gaol.runners.some(r => r.wait <= 0 && (h.x - r.x) * r.dir > 0 && Math.abs(r.x - h.x) < 130 && Math.abs(r.z - h.z) < 14), aside = () => { p.guard = true; p.z = h.z > 36 ? -1 : 1; },
-      ring = !!(w.sevrin || w.child) && w.rings.some(r => !r.spent && Math.abs(Math.hypot(h.x - r.x, (h.z - r.z) * (w.child ? 3.3 : 2)) - r.r) < 34), iron = w.slag.blobs.find(b => b.t > b.long - 26 && !b.home && Math.abs(b.to[0] - h.x) < 26 && Math.abs(b.to[1] - h.z) < 14),
+      ring = !!(w.sevrin || w.child || w.twin) && w.rings.some(r => !r.spent && Math.abs(Math.hypot(h.x - r.x, (h.z - r.z) * (w.child ? 3.3 : 2)) - r.r) < 34), iron = w.slag.blobs.find(b => b.t > b.long - 26 && !b.home && Math.abs(b.to[0] - h.x) < 26 && Math.abs(b.to[1] - h.z) < 14),
       line = w.sevrin?.move === 'pour' && w.sevrin.step === 1 || w.slag.fuses.some(q => (h.x - q.x) * q.dir > 0 && Math.abs(q.z - h.z) < 12), hot = w.slag.pools.some(q => Math.abs(q.x - h.x) < q.r + 6 && Math.abs(q.z - h.z) < q.r * .34 + 5);
     const sky = f ? undefined : w.foes().filter(q => q.who === 'shrike' && q.y < 90).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], fall = w.storm.falls.some(q => q.t > q.wait - 24 && q.t < q.wait && Math.abs(q.x - h.x) < q.r + 6 && Math.abs(q.z - h.z) < 15), rod = w.storm.rods.find(q => q.state !== 'fly' && q.t > 56 && Math.abs(q.x - h.x) < 48 && Math.abs(q.z - h.z) < 21), dart = w.quills.all.some(q => !q.his && q.state === 'fly' && Math.abs(q.x - h.x) < 74 && (h.x - q.x) * q.vx > 0),
       v = w.veyra, comes = v?.move === 'glide' && v.step === 0 && v.t > 13 || v?.move === 'glide' && v.step === 1 && v.t < 5;
+    const gift = w.lights.filter(l => !l.gone); if (!w.scene && gift.length && !w.foes().length) { const l = gift.find(q => q.prize.k === 'more' && q.prize.of === 'heart' && h.hp < h.max * .6) ?? gift.reduce((b, q) => worth(q.prize, w.run!) > worth(b.prize, w.run!) ? q : b), dx = l.x - h.x, dz = l.z - h.z; p.x = Math.abs(dx) > 14 ? Math.sign(dx) : 0; p.z = Math.abs(dz) > 9 ? Math.sign(dz) : 0; p.attack = !p.x && !p.z && i % 9 === 0; return p; }
     if (!w.scene && w.waif.way) { p.x = w.waif.way.dir; p.guard = w.waif.shade > .6; return p; }
     if (!w.scene && w.waif.healed > 5 && w.waif.shade < .7) { p.guard = h.move === 'lower'; return p; } // he has seen what his sword does to her
     const claw = w.child, under = !!claw && w.waif.body === 'look' && w.waif.shade > .74 && Math.abs(claw.x - h.x) < 56 && Math.abs(claw.z - h.z) < 26, sweep = claw?.move === 'rake' && (h.x - claw.x) * claw.face > 0 && Math.abs(h.x - claw.x) < 150;
@@ -57,6 +60,9 @@ export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean
     return p;
   };
 }
+/** He takes what sounds useful to somebody who throws few blows back and rolls when he has to, and deepens what he has. */
+const LIKES: Record<string, number> = { life: 3, bolt: 2.4, fire: 2.2, iron: 1.8, ring: 1.6, rage: 1.4, fall: 1.2, last: 1.2, hurt: 1, roll: .7, parry: .5, breath: 5, hide: 3, edge: 2.6, wing: 1, heart: 4 };
+const worth = (p: Prize, r: Run) => p.k === 'scar' ? LIKES[p.what] * LIKES[p.when] + (r.scars.some(s => s.when === p.when && s.what === p.what) ? .8 : 0) : p.k === 'more' ? LIKES[p.of] - r.more[p.of] * .3 : p.k === 'gift' ? 3.6 : 1;
 /** In the dark he only knows where she is while she hums, while something lights her, or when she is right beside him. */
 const heard = (w: World, q: Actor) => q.who !== 'veyra' || w.mother.hum > 0 || w.mother.seen > 0 || w.storm.lit > 6 || Math.abs(q.x - w.hero.x) < 70;
 export function fight(place: Place, seed: number, opts: Fight = {}): Result {
@@ -66,4 +72,15 @@ export function fight(place: Place, seed: number, opts: Fight = {}): Result {
     const last = w.beats.find(b => b.k === 'lost' || b.k === 'cleared' || b.k === 'end'); w.beats = []; if (last) return { how: last.k, sec: i / 60, hp: h.hp, lost, by };
   }
   return { how: 'stuck', sec: 240, hp: 0, lost, by };
+}
+
+/** A whole run, from his cell to himself, or as far as he comes. */
+export function goThrough(seed: number, opts: { hard?: Hard; marks?: number; arm?: Arm; skill?: number; till?: number } = {}): { won: boolean; run: Run; sec: number; lost: number[]; by: Record<string, number>; how: string } {
+  const run = setOut(seed * 7919, opts.marks ?? 0, opts.arm ?? 'sword'), by: Record<string, number> = {}, lost: number[] = []; let sec = 0;
+  for (;;) {
+    if (!run.way) { const all = ways(run); run.way = all[seed % all.length]; }
+    const land = LANDS[run.way.land], w = new World(run.lair ? land.lair : land.street, { seed: seed + run.layer * 10 + (run.lair ? 5 : 0), run, hard: opts.hard }), play = player(seed + run.layer, opts), h = w.hero; let from = 'ground', gone = 0, how = 'stuck'; const hurt = w.hurt.bind(w); w.hurt = (b, hit, a, ...rest) => { if (b === h) from = `${a.who}-${a.move}`; return hurt(b, hit, a, ...rest); };
+    for (let i = 0; i < 60 * 300; i++) { const was = h.hp; w.step(play(w)); if (h.hp < was) { gone += was - h.hp; by[from] = (by[from] ?? 0) + was - h.hp; } from = 'ground'; const last = w.beats.find(b => b.k === 'lost' || b.k === 'cleared' || b.k === 'end'); w.beats = []; sec += 1 / 60; if (last) { how = last.k; break; } }
+    lost.push(Math.round(gone)); if (how === 'stuck') how = `stuck ${w.place} ${w.wave} ${w.locked} ${w.scene?.len} ${w.actors.filter(a => a !== h).map(a => `${a.who}:${a.move}:${Math.round(a.hp)}:${Math.round(a.x)},${Math.round(a.z)},${Math.round(a.y)}`).join(' ')} hero ${h.move} ${Math.round(h.x)},${Math.round(h.z)} lights ${w.lights.length}`; if (how === 'lost' || how.startsWith('stuck')) return { won: false, run, sec, lost, by, how }; if (onward(run, h.hp, w.rage) || run.layer >= (opts.till ?? LAYERS)) return { won: true, run, sec, lost, by, how };
+  }
 }

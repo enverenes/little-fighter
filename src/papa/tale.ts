@@ -1,7 +1,7 @@
 // The story told in painted pictures: what is seen and heard, second by second. No words on screen, ever.
 // main.ts turns the clock and plays the beats, view.ts paints the shots.
 
-export type Panel = 'home' | 'raid' | 'cell' | 'deal' | 'ship' | 'bell' | 'gaol' | 'wall' | 'spared' | 'slain' | 'tower' | 'forge' | 'anvil' | 'plate' | 'deep' | 'rise' | 'mercy' | 'storm' | 'quill' | 'nest' | 'found' | 'hollow' | 'laid' | 'calm' | 'boat' | 'her' | 'waited' | 'hold' | 'sink';
+export type Panel = 'home' | 'raid' | 'cell' | 'deal' | 'ship' | 'bell' | 'gaol' | 'wall' | 'spared' | 'slain' | 'tower' | 'forge' | 'anvil' | 'plate' | 'deep' | 'rise' | 'mercy' | 'storm' | 'quill' | 'nest' | 'found' | 'hollow' | 'laid' | 'calm' | 'boat' | 'her' | 'waited' | 'hold' | 'sink' | 'loose';
 
 /** What moves inside a picture, besides its slow drift. */
 export type Living = 'hands' | 'tally' | 'embers' | 'hearth' | 'drip' | 'rain' | 'bubbles' | 'lure' | 'flicker' | 'ash';
@@ -120,6 +120,11 @@ export const TALES: Record<Panel, Tale> = {
       { at: 28, voice: 'demon_good' }, { at: 29.2, loop: 'heart', level: .9, fade: 1 },
       { at: 31.15, cue: 'scream' }, { at: 31.6, cue: 'snap', flash: .8, quake: 14 }, { at: 31.6, loop: 'void', level: 0, fade: .4 }, { at: 31.7, cue: 'chainbreak' }, { at: 31.7, cue: 'burst', level: .8 }, { at: 32, loop: 'heart', level: 0, fade: .3 }, { at: 32.5, cue: 'chainbreak', quake: 8, flash: .3 },
     ],
+  },
+  // A run begins: he tears himself off the wall once more.
+  loose: {
+    len: 3, shots: [{ at: 0, pic: 'cell-free' }],
+    notes: [{ at: .02, space: .22, cue: 'snap', flash: .8, quake: 14 }, { at: .1, cue: 'chainbreak' }, { at: .1, cue: 'burst', level: .8 }, { at: .3, cue: 'scream', level: .7 }, { at: .9, cue: 'chainbreak', quake: 8, flash: .3 }],
   },
   // Somebody hums in the stranded ship. The light in there throws a shadow that no child has.
   ship: {

@@ -1,5 +1,7 @@
 // Everything that is still there the next time: how far he came, what he has won, and how the game is set.
 import { desk } from './desk';
+import type { Hard } from './hard';
+import { known, marks, mendRun, type Run } from './run';
 import { ULTIS, type Ulti } from './ulti';
 import { ARMS, type Arm } from './world';
 
@@ -25,6 +27,14 @@ export interface Save {
   shake: boolean;
   /** He got to the end of the story when it had this many points: once there are more, the next one is open. */
   finished: number;
+  /** How hard it is, in the story and on a run. */
+  hard: Hard;
+  /** The run he is on, as it was when he came into the place he is in. */
+  run: Run | null;
+  /** Runs that have ended, one way or the other: as many scratches are on his wall. And how many he won, on each level. */
+  tries: number; wins: [number, number, number];
+  /** What all his runs were worth together (run.ts, TROVE), and what he sets out with. */
+  marks: number; start: Arm;
   /** Which list of POINTS `reach` counts in: the ship came later. */
   v: number;
 }
@@ -32,7 +42,7 @@ const NOW = 3;
 /** What he takes from the ones he has beaten, in that order. */
 export const GIFTS = ['bell', 'chain', 'ember', 'storm'] as const;
 const KEY = 'kessai-story';
-export const FRESH: Readonly<Save> = { at: 'home', wave: 0, reach: 0, gifts: [], ultis: ['hand'], chosen: 'hand', arms: ['sword'], arm: 'sword', rung: false, roped: false, lit: false, flown: false, spared: null, music: .8, voice: .8, fx: .8, shake: true, finished: 0, v: NOW };
+export const FRESH: Readonly<Save> = { at: 'home', wave: 0, reach: 0, gifts: [], ultis: ['hand'], chosen: 'hand', arms: ['sword'], arm: 'sword', rung: false, roped: false, lit: false, flown: false, spared: null, music: .8, voice: .8, fx: .8, shake: true, finished: 0, hard: 1, run: null, tries: 0, wins: [0, 0, 0], marks: 0, start: 'sword', v: NOW };
 
 /** Takes whatever was stored, by this version or an older one, and keeps only what makes sense. */
 export function mend(raw: unknown): Save {
@@ -41,10 +51,11 @@ export function mend(raw: unknown): Save {
     at: POINTS.includes(o.at as Point) ? o.at as Point : FRESH.at, wave: count(o.wave, 4), reach: count(o.v === NOW || o.v === 2 || typeof o.reach !== 'number' || o.reach < 2 ? o.reach : o.reach + 1, POINTS.length - 1),
     gifts: Array.isArray(o.gifts) ? GIFTS.filter(g => (o.gifts as unknown[]).includes(g)) : [], ultis: ULTIS.filter(u => u === 'hand' || Array.isArray(o.ultis) && o.ultis.includes(u)), chosen: 'hand',
     arms: ARMS.filter(a => a === 'sword' || Array.isArray(o.arms) && o.arms.includes(a)), arm: 'sword', finished: count(o.finished, POINTS.length),
-    rung: o.rung === true, roped: o.roped === true, lit: o.lit === true, flown: o.flown === true, spared: typeof o.spared === 'boolean' ? o.spared : null, music: part(o.music, FRESH.music), voice: part(o.voice, FRESH.voice), fx: part(o.fx, FRESH.fx), shake: o.shake !== false, v: NOW,
+    rung: o.rung === true, roped: o.roped === true, lit: o.lit === true, flown: o.flown === true, spared: typeof o.spared === 'boolean' ? o.spared : null, music: part(o.music, FRESH.music), voice: part(o.voice, FRESH.voice), fx: part(o.fx, FRESH.fx), shake: o.shake !== false,
+    hard: o.hard === 0 || o.hard === 2 ? o.hard : 1, run: mendRun(o.run), tries: count(o.tries, 99999), wins: [0, 1, 2].map(i => Array.isArray(o.wins) ? count(o.wins[i], 99999) : 0) as Save['wins'], marks: count(o.marks, 999999), start: 'sword', v: NOW,
   };
   if (s.ultis.includes(o.chosen as Ulti)) s.chosen = o.chosen as Ulti;
-  if (s.arms.includes(o.arm as Arm)) s.arm = o.arm as Arm;
+  if (s.arms.includes(o.arm as Arm)) s.arm = o.arm as Arm; if (ARMS.includes(o.start as Arm) && known(s.marks).includes(o.start as string)) s.start = o.start as Arm;
   if (o.v === 2 && s.at === 'home' && s.reach === POINTS.indexOf('out')) s.finished = POINTS.indexOf('foundry'); // the story ended there then, and nobody wrote it down
   s.reach = Math.max(s.reach, POINTS.indexOf(s.at), Math.min(s.finished, POINTS.length - 1)); return s;
 }
@@ -59,3 +70,5 @@ export const over = (s: Save) => s.finished > POINTS.indexOf('song');
 export function reached(s: Save, at: Point, wave = 0) { s.at = at; s.wave = wave; s.reach = Math.max(s.reach, POINTS.indexOf(at)); if (s.reach >= POINTS.indexOf('flood')) win(s, 'bell'); if (s.reach >= POINTS.indexOf('risen')) win(s, 'ember'); if (s.reach >= POINTS.indexOf('crucible') && !s.arms.includes('shard')) { s.arms.push('shard'); s.arm = 'shard'; } if (s.reach >= POINTS.indexOf('pier') && !s.arms.includes('quill')) { s.arms.push('quill'); s.arm = 'quill'; } if (s.reach >= POINTS.indexOf('gale')) win(s, 'storm'); if (s.reach >= POINTS.indexOf('sea') && !s.arms.includes('anchor')) { s.arms.push('anchor'); s.arm = 'anchor'; } store(s); }
 /** Something of theirs is his now. */
 export function win(s: Save, gift: typeof GIFTS[number], ulti?: Ulti) { if (!s.gifts.includes(gift)) s.gifts.push(gift); if (ulti && !s.ultis.includes(ulti)) s.ultis = ULTIS.filter(u => u === ulti || s.ultis.includes(u)); }
+/** A run is over: one more scratch on the wall, and everything he did counts for what he may find from now on. Says what that has opened. */
+export function ended(s: Save, r: Run, won: boolean): string[] { const had = known(s.marks); s.marks += marks(r, won); s.tries++; if (won) s.wins[r.hard]++; s.run = null; store(s); return known(s.marks).filter(k => !had.includes(k)); }

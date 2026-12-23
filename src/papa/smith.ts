@@ -2,7 +2,7 @@
 // And what happens when he is losing: dark hands come out of the floor and take the father. His pictures and timing are in sevrin.ts.
 import type { Hit } from './moves';
 import { within } from './pace';
-import { counted, mercy } from './scenes';
+import { counted, leavesIt, mercy, roused } from './scenes';
 import type { Actor, World } from './world';
 
 const TOSS: Hit = { dmg: 14, from: 0, to: 0, depth: 0, push: 9, lift: 4.4, stop: 6, shake: 8, breaks: true };
@@ -91,8 +91,9 @@ export class Smith {
 
   /* ---------- half of him, and the end ---------- */
   wear(w: World, a: Actor) {
+    if (w.run && w.phase === 1 && a.hp <= a.max / 2) { a.poise = 0; this.quiet(w); w.phase = 2; w.slow = 26; a.move = ''; w.set(a, 'hurt'); w.play(roused()); return; }
     if (w.phase === 1 && a.hp <= a.max / 2) { a.hp = a.max / 2; a.poise = 0; this.quiet(w); w.slow = 40; w.flash(.7); w.set(a, 'bow'); this.grasp = new Grasp(0, 0); return; }
-    if (a.hp <= 0) { a.hp = 0; a.y = 0; this.quiet(w); w.slow = 70; w.flash(1); w.set(a, 'dying'); w.play(mercy()); return; }
+    if (a.hp <= 0) { a.hp = 0; a.y = 0; this.quiet(w); w.slow = 70; w.flash(1); w.set(a, 'dying'); w.play(w.run ? leavesIt() : mercy()); return; }
     if (a.poise >= (w.phase === 2 ? 135 : 115) && a.move !== 'hurt') { a.poise = 0; this.want = null; if (w.hero.move === 'seized') w.set(w.hero, 'idle'); a.move = ''; w.set(a, 'hurt'); }
   }
   stagger(w: World, a: Actor) { if (this.grasp || w.scene || a.hp <= 0 || a.move === 'hurt') return; this.want = null; a.poise = 0; w.set(a, 'hurt'); }

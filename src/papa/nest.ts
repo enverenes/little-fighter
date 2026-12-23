@@ -2,7 +2,7 @@
 // Half way she asks him once more to go home. Whoever goes on against her wind she takes into the dark: from then on he has to listen for her.
 // Her pictures and timing are in veyra.ts, the lightning in storm.ts.
 import { within } from './pace';
-import { foundMine, forgiveMe, putItDown } from './scenes';
+import { foundMine, forgiveMe, leavesIt, putItDown, roused } from './scenes';
 import type { Actor, Pad, World } from './world';
 
 type Want = 'cut' | 'glide' | 'gust' | 'call' | 'mount';
@@ -125,8 +125,9 @@ export class Nest {
       this.mercy--; a.hp = Math.max(a.hp, a.max * .96); a.poise = 0; a.y = 0; this.wind = null; this.want = null; a.move = '';
       if (this.mercy) { w.set(a, 'flinch'); return; } w.slow = 26; w.set(a, 'cry'); w.shove(); w.storm.lit = 60; for (const s of [-150, -80, 90, 170]) w.storm.at(w.hero.x + s, 20 + (s + 200) % 40, a, 30); return;
     }
+    if (w.run && w.phase === 1 && a.hp <= a.max / 2) { a.y = 0; a.poise = 0; this.quiet(w); w.phase = 2; w.slow = 26; a.move = ''; w.set(a, 'look'); w.play(roused()); return; }
     if (w.phase === 1 && a.hp <= a.max / 2) { a.hp = a.max / 2; a.poise = 0; this.quiet(w); w.slow = 40; w.flash(.7); w.play(foundMine()); return; }
-    if (a.hp <= 0) { a.hp = 0; a.y = 0; this.quiet(w); this.dark = false; w.slow = 70; w.flash(1); w.set(a, 'dying'); w.play(putItDown()); return; }
+    if (a.hp <= 0) { a.hp = 0; a.y = 0; this.quiet(w); this.dark = false; w.slow = 70; w.flash(1); w.set(a, 'dying'); w.play(w.run ? leavesIt() : putItDown()); return; }
     this.had = Math.min(this.had, a.hp + ENOUGH[w.phase]); // a few cuts, then her wings or the sky
     if (this.had - a.hp >= ENOUGH[w.phase] && (a.move === 'idle' || a.move === 'walk') && !this.hum) { this.had = a.hp; this.start(w, a, this.last === 'gust' ? w.rand() < .5 ? 'mount' : 'cut' : 'gust'); return; }
     if (a.poise >= (w.phase === 2 ? 170 : 190) && a.move !== 'hurt') this.stagger(w, a);

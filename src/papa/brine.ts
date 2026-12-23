@@ -90,6 +90,7 @@ export class Brine {
   /** How deep somebody stands in the water, in units. */
   sunk(a: Actor, w: World) {
     if (a.who === 'echo') { if (a.move === 'rise' && a.step === 0) return (1 - a.t / 40) * 52; if (a.move === 'dying' && a.step > 1) return a.step > 2 ? 60 : a.t / 44 * 52; }
+    if (a.who === 'twin') { if (a.move === 'rise' && !a.step) return (1 - a.t / 44) * 52; if (a.move === 'sink' && a.step) return a.step > 1 ? 60 : a.t / 40 * 52; if (a.move === 'dying' && a.step > 3) return a.step > 4 ? 60 : a.t / 90 * 56; }
     return a.who === 'hero' ? w.waif.sunk * WAY.deep : 0;
   }
   over(w: World) {

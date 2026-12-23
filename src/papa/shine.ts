@@ -60,11 +60,11 @@ export class Shine {
     const g = sheet(f[2], f[3]); this.put(g, who, f, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, f[2], f[3]); return this.keep(key, g.canvas);
   }
   /** A picture the way it looks in a place: a dark line around it, the colour of the air on it and the lights on its edges. It is one pixel larger on every side. */
-  dressed(who: string, pic: string, place: Place, lit: readonly Lit[]): HTMLCanvasElement | null {
-    const key = who + pic + place + lit.map(l => l.color + l.side + l.a).join(), old = this.seen(key); if (old) return old; const f = this.frame(who, pic); if (!f) return null;
+  dressed(as: string, pic: string, place: Place, lit: readonly Lit[]): HTMLCanvasElement | null {
+    const grim = as.endsWith('!'), who = grim ? as.slice(0, -1) : as, key = as + pic + place + lit.map(l => l.color + l.side + l.a).join(), old = this.seen(key); if (old) return old; const f = this.frame(who, pic); if (!f) return null;
     const [w, h] = [f[2] + 2, f[3] + 2], line = sheet(w, h), out = sheet(w, h), [air, thick] = AIR[place]; for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]]) this.put(line, who, f, x, y);
-    const water = who === 'echo'; line.globalCompositeOperation = 'source-in'; line.fillStyle = water ? '#2f7f96' : '#05060b'; line.fillRect(0, 0, w, h); out.globalAlpha = .8; out.drawImage(line.canvas, 0, 0); out.globalAlpha = 1; this.put(out, who, f, 1, 1);
-    out.globalCompositeOperation = 'source-atop'; out.globalAlpha = water ? .84 : thick * (who === 'hero' || who === 'blaze' ? .5 : 1); out.fillStyle = water ? '#06141f' : air; // he is made of what he stands on
+    const water = who === 'echo' || who === 'twin'; line.globalCompositeOperation = 'source-in'; line.fillStyle = grim ? '#e23a2c' : water ? '#2f7f96' : '#05060b'; line.fillRect(0, 0, w, h); out.globalAlpha = grim ? 1 : .8; out.drawImage(line.canvas, 0, 0); out.globalAlpha = 1; this.put(out, who, f, 1, 1);
+    out.globalCompositeOperation = 'source-atop'; out.globalAlpha = water ? .84 : grim ? .34 : thick * (who === 'hero' || who === 'blaze' ? .5 : 1); out.fillStyle = water ? '#06141f' : grim ? '#3a0408' : air; // he is made of what he stands on
     out.fillRect(0, 0, w, h); out.globalCompositeOperation = 'source-over';
     for (const l of lit) for (const [wide, a] of EDGE) { // bright on the very edge, weaker further in
       const g = sheet(w, h); this.put(g, who, f, 1, 1); g.globalCompositeOperation = 'destination-out'; this.put(g, who, f, 1 - l.side * wide, 1 + Math.ceil(wide * .6)); g.globalCompositeOperation = 'source-in'; g.fillStyle = l.color; g.fillRect(0, 0, w, h); out.globalAlpha = l.a * a; out.drawImage(g.canvas, 0, 0);

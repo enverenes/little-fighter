@@ -31,7 +31,7 @@ export const windward: Record<string, Move> = {
 };
 
 /** `state`: on its way, in the stones, in somebody, or on its way back to his hand. */
-export interface Quill { id: number; x: number; z: number; y: number; vx: number; vy: number; vz: number; his: boolean; t: number; way: number; state: 'fly' | 'stone' | 'flesh' | 'home'; foe: Actor | null; ox: number; oy: number; struck: number[] }
+export interface Quill { id: number; x: number; z: number; y: number; vx: number; vy: number; vz: number; his: boolean; t: number; way: number; state: 'fly' | 'stone' | 'flesh' | 'home'; foe: Actor | null; ox: number; oy: number; struck: number[]; /** It came out of a scar and goes deeper. */ deep?: boolean }
 /** How fast they fly, how far, what one of them does going out and coming back, how many can lie about, and how long. */
 export const QUILL = { speed: 11, reach: 330, out: 2, back: 3, most: 12, stays: 900 } as const;
 const PRICK: Hit = { dmg: QUILL.out, from: 0, to: 0, depth: 0, push: .8, stop: 2, soft: true }, FAN: Hit = { ...PRICK, soft: false, push: 1.8, stop: 3 }, HOME: Hit = { dmg: QUILL.back, from: 0, to: 0, depth: 0, push: 1.4, stop: 2, shake: 1 }, CLAWS: Hit = { dmg: 6, from: 0, to: 0, depth: 0, push: 1.6, stop: 4, shake: 2 };
@@ -50,6 +50,10 @@ export class Quills {
   }
   /** Three out of the wings of a shrike, at the place where he stands. */
   shed(w: World, a: Actor) { const h = w.hero, n = Math.max(10, Math.hypot(h.x - a.x, a.y) / 7.4); for (const k of [-1, 0, 1]) this.all.push({ id: this.ids++, x: a.x + a.face * 16, z: a.z, y: a.y + 18, vx: (h.x - a.x - a.face * 16) / n, vy: -(a.y + 6) / n, vz: (h.z + k * 17 - a.z) / n, his: false, t: 0, way: 0, state: 'fly', foe: null, ox: 0, oy: 0, struck: [] }); }
+  /** Out of his scars, flat to both sides, `n` each way. */
+  scatter(w: World, a: Actor, n: number) { for (const face of [1, -1] as const) for (let i = 0; i < n; i++) { this.put(w, { ...a, face }, 30 + i * 3, QUILL.speed, 0, (i - (n - 1) / 2) * .8, true); this.all[this.all.length - 1].deep = true; } }
+  /** Thrown at the father by somebody who has his hands. */
+  against(w: World, a: Actor, y: number, spread: readonly number[]) { const h = w.hero, n = Math.max(6, Math.abs(h.x - a.x) / (QUILL.speed * .8)); for (const k of spread) this.all.push({ id: this.ids++, x: a.x + a.face * 24, z: a.z, y: a.y + y, vx: a.face * QUILL.speed * .8, vy: (30 - a.y - y) / n, vz: Math.max(-1.6, Math.min(1.6, (h.z - a.z) / n)) + k, his: false, t: 0, way: 0, state: 'fly', foe: null, ox: 0, oy: 0, struck: [] }); }
   /** How many would come if he called: his own, and those the birds have lost. */
   ready(w: World) { return this.all.filter(q => this.lies(q) && Math.abs(q.x - w.hero.x) < 520).length; }
   private lies(q: Quill) { return q.state === 'stone' || q.state === 'flesh'; }
@@ -71,7 +75,7 @@ export class Quills {
       q.x += q.vx; q.z += q.vz; q.y += q.vy; q.way += Math.abs(q.vx);
       if (q.his) {
         const f = w.foes().find(a => Math.abs(a.x - q.x) < 13 && Math.abs(a.z - q.z) < 12 && q.y > a.y - 4 && q.y < a.y + (isSmall(a.who) ? 62 : 104));
-        if (f && w.hurt(f, h.move === 'throw3' || h.move === 'graze' || h.move === 'hail' ? FAN : PRICK, { ...h, x: q.x - Math.sign(q.vx) * 20 }, Math.sign(q.vx))) { w.cue('xstick', q.x); q.state = 'flesh'; q.foe = f; q.t = 0; q.ox = Math.max(-9, Math.min(9, q.x - f.x)); q.oy = q.y - f.y; return true; }
+        if (f && w.hurt(f, q.deep ? { ...FAN, dmg: 8 } : h.move === 'throw3' || h.move === 'graze' || h.move === 'hail' ? FAN : PRICK, { ...h, x: q.x - Math.sign(q.vx) * 20 }, Math.sign(q.vx))) { w.cue('xstick', q.x); q.state = 'flesh'; q.foe = f; q.t = 0; q.ox = Math.max(-9, Math.min(9, q.x - f.x)); q.oy = q.y - f.y; return true; }
       } else if (h.hp > 0 && !w.great && Math.abs(h.x - q.x) < 12 && Math.abs(h.z - q.z) < 9 && q.y > h.y && q.y < h.y + 50) {
         const from = q.x - Math.sign(q.vx) * 20, turned = w.parries(from); if (w.hurt(h, CLAWS, { ...h, x: from }, Math.sign(q.vx))) { if (!turned) return false; q.his = true; q.vx *= -1.5; q.vy = 1; q.vz = 0; q.way = 0; return true; }
       }

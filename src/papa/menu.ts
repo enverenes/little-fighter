@@ -1,12 +1,13 @@
 // The menu, the pause and the settings. Everything is a picture or a sign; the names in aria-label are only read aloud by screen readers.
 import { FINE } from './ink';
 import { MOVES, type Who } from './moves';
-import { POINTS, type Point, type Save } from './save';
+import { known, LANDS, LAYERS, signsOf, giveSign, TROVE, ways, type Run, type Way } from './run';
+import { over, POINTS, type Point, type Save } from './save';
 import { SIGNS, sign, type Sign } from './signs';
 import { ULTIS } from './ulti';
 import { ARMS, CELLS, FORGE, HOLD, MIRROR, OUT, SPAN, WAVES, type Pad } from './world';
 
-export type Page = 'title' | 'pause' | 'settings' | 'keys';
+export type Page = 'title' | 'pause' | 'settings' | 'keys' | 'wall' | 'ways';
 /** What the menu needs from the game around it. */
 export interface Host {
   save: Save; pictures: Record<string, HTMLImageElement>;
@@ -14,6 +15,14 @@ export interface Host {
   cue(name: string): void; taste(what: 'music' | 'voice' | 'fx'): void;
   /** Begin at a point of the story, or go on where he stood. */
   begin(at?: Point): void; resume(): void; restart(): void; leave(): void;
+  /** To the wall in his cell, where the runs begin. From there: a new run, or on with the one he is on. */
+  wall(): void; setOut(): void; goOn(): void;
+  /** He takes this way out. */
+  take(w: Way): void;
+  /** What the last run has opened, until he sets out again. */
+  opened: string[];
+  /** Is he on a run now, and what he has on him at this moment. */
+  running(): boolean; now(): Run | null;
   /** Something in the save changed: use it and keep it. */
   changed(): void;
   /** Only the desktop app has these two. */
@@ -32,18 +41,21 @@ const FIRST = 300, NEXT = 110; // ms until a held direction moves on again
 const FIGHTS: Partial<Record<Point, number>> = { village: WAVES.length, wreck: HOLD.length + 1, cells: CELLS.length, out: OUT.length, foundry: FORGE.length, bridge: SPAN.length, sea: MIRROR.length };
 /** Where each chapter begins in POINTS. */
 const CHAPTERS = [0, POINTS.indexOf('cells'), POINTS.indexOf('foundry'), POINTS.indexOf('bridge'), POINTS.indexOf('sea')], COUNT = ['one', 'two', 'three', 'four', 'five'];
+const LEVELS = ['calm', 'rough', 'wild'] as const;
+/** What each land looks like from far away: its keeper. */
+const FACE: Record<Way['land'], Point> = { shore: 'church', ship: 'wreck', gaol: 'wheel', forge: 'crucible', span: 'pier', sea: 'sea' };
 const VOLUMES = ['music', 'voice', 'fx'] as const;
 
 export class Menu {
   page: Page | null = null;
-  private box: HTMLElement; private from: 'title' | 'pause' = 'title'; private items: Item[] = []; private at = 0; private since = 0;
+  private box: HTMLElement; private from: 'title' | 'pause' | 'wall' = 'title'; private items: Item[] = []; private at = 0; private since = 0;
   private was = { x: 0, z: 0, go: true, no: true }; private again = 0; private alive: ((time: number) => void)[] = []; private thumbs: Partial<Record<Point, HTMLCanvasElement>> = {};
 
   constructor(root: HTMLElement, private host: Host) { this.box = document.createElement('div'); this.box.className = 'menu'; root.append(this.box); }
   open(page: Page, on = 0) {
-    if (page === 'title' || page === 'pause') { this.from = page; } if (!this.page) { this.since = performance.now(); this.was.go = this.was.no = true; }
+    if (page === 'title' || page === 'pause' || page === 'wall') { this.from = page; } if (!this.page) { this.since = performance.now(); this.was.go = this.was.no = true; }
     this.page = page; this.items = []; this.alive = []; this.box.replaceChildren(); this.box.className = `menu open ${page} from-${this.from}`;
-    ({ title: () => this.main(), pause: () => this.pause(), settings: () => this.settings(), keys: () => this.keys() })[page](); this.focus(on, true);
+    ({ title: () => this.main(), pause: () => this.pause(), settings: () => this.settings(), keys: () => this.keys(), wall: () => this.wall(), ways: () => this.ways() })[page](); this.focus(on, true);
   }
   close() { this.page = null; this.box.className = 'menu'; this.items = []; this.alive = []; }
 
@@ -58,7 +70,7 @@ export class Menu {
   pick() { if (this.page && performance.now() - this.since > 200) this.items[this.at]?.pick(); }
   back() {
     if (!this.page || performance.now() - this.since < 200) return;
-    if (this.page === 'keys') { this.host.cue('mback'); this.open('settings', this.items.length); } else if (this.page === 'settings') { this.host.cue('mback'); this.open(this.from); } else if (this.page === 'pause') this.host.resume();
+    if (this.page === 'keys') { this.host.cue('mback'); this.open('settings', this.items.length); } else if (this.page === 'settings') { this.host.cue('mback'); this.open(this.from); } else if (this.page === 'pause') this.host.resume(); else if (this.page === 'wall' || this.page === 'ways') this.yes(() => this.host.leave())();
   }
   private move(x: number, z: number) {
     const here = this.items[this.at]; if (x && here?.side) { here.side(x as 1 | -1); return; }
@@ -91,11 +103,41 @@ export class Menu {
       if (!open) b.insertAdjacentHTML('beforeend', sign('lock')); else if (p === save.at && FIGHTS[p]) { const d = this.row('dots', b); for (let k = 0; k < FIGHTS[p]!; k++) { const o = document.createElement('i'); if (k < save.wave) o.className = 'lit'; d.append(o); } }
       const at = CHAPTERS.filter(c => i >= c).length - 1; this.add(rows[at], b, `Chapter ${COUNT[at]}, part ${i - CHAPTERS[at] + 1}`, () => open ? this.yes(() => host.begin(p))() : this.no(b));
     });
-    const low = this.row('tools'); this.blades(low); this.powers(low); this.button(low, 'gear', 'Settings', this.yes(() => this.open('settings')), 'far'); if (host.quit) this.button(low, 'door', 'Quit', this.yes(host.quit));
+    const low = this.row('tools'); this.blades(low); this.powers(low); const free = over(save) || save.tries > 0, b = this.button(low, 'spiral', 'The way out, another one every time', () => free ? this.yes(() => host.wall())() : this.no(b), `spin ${free ? '' : 'shut'}`); if (!free) b.insertAdjacentHTML('beforeend', `<b>${sign('lock')}</b>`); this.button(low, 'gear', 'Settings', this.yes(() => this.open('settings')), 'far'); if (host.quit) this.button(low, 'door', 'Quit', this.yes(host.quit));
   }
   private pause() {
-    const top = this.row('rest'); this.button(top, 'play', 'Go on', () => this.host.resume(), 'big'); this.button(top, 'again', 'Try this fight again', this.yes(() => this.host.restart()));
-    this.button(top, 'gear', 'Settings', this.yes(() => this.open('settings'))); this.button(top, 'house', 'Leave', this.yes(() => this.host.leave())); const low = this.row('tools'); this.blades(low); this.powers(low);
+    const run = this.host.running(), top = this.row('rest'); this.button(top, 'play', 'Go on', () => this.host.resume(), 'big'); if (!run) this.button(top, 'again', 'Try this fight again', this.yes(() => this.host.restart()));
+    this.button(top, 'gear', 'Settings', this.yes(() => this.open('settings'))); this.button(top, 'house', 'Leave', this.yes(() => this.host.leave())); if (run) { this.carried(); return; } const low = this.row('tools'); this.blades(low); this.powers(low);
+  }
+  /** Everything he has on him on this run, large enough to read. */
+  private carried() {
+    const r = this.host.save.run!, w = this.host.now(), run = w ?? r, list = this.row('carried'); const put = (signs: readonly Sign[], n: number, cls: string) => { const d = document.createElement('div'); d.className = `mark ${cls}`; d.innerHTML = signs.map(sign).join('') + (n ? `<span class="row dots">${[1, 2, 3].map(i => `<i class="${i <= n ? 'lit' : ''}"></i>`).join('')}</span>` : ''); list.append(d); };
+    for (const g of run.gifts) put([g], 0, 'gift'); put([run.ulti], 0, 'ulti');
+    for (const s of run.scars) put(signsOf({ k: 'scar', when: s.when, what: s.what }).signs, s.n, 'scar');
+    for (const [k, n] of Object.entries(run.more)) if (n) put(k === 'edge' ? ['attack', 'up'] : [k as Sign], k === 'heart' ? 0 : Math.min(3, n), 'more');
+  }
+  /** Three waves, and how high they go. */
+  private levels(to: HTMLElement) {
+    const s = this.host.save, names = ['Calm sea', 'Rough sea', 'Wild sea'], all = LEVELS.map((l, i) => this.button(to, l, names[i], () => { s.hard = i as Save['hard']; this.host.cue('mpick'); this.host.changed(); all.forEach((e, k) => e.classList.toggle('chosen', k === i)); }, `power ${s.hard === i ? 'chosen' : ''}`)); return all;
+  }
+  /** His wall. Above, what can be found out there and what comes next. Below, the way out. */
+  private wall() {
+    const host = this.host, s = host.save, trove = this.row('trove'), open = known(s.marks); let next = true;
+    for (const [i, t] of TROVE.entries()) {
+      const d = document.createElement('div'), own = open.includes(t.opens); d.className = `find ${own ? 'own' : 'shut'} ${host.opened.includes(t.opens) ? 'new' : ''}`; d.innerHTML = sign(t.sign); if (!own && next) { next = false; d.classList.add('next'); const from = i ? TROVE[i - 1].at : 0; d.style.setProperty('--part', String((s.marks - from) / (t.at - from))); } trove.append(d);
+    }
+    const low = this.row('tools'); this.button(low, 'play', s.run ? 'Go on' : 'Set out', this.yes(() => s.run ? host.goOn() : host.setOut()), 'big'); if (s.run) this.button(low, 'again', 'A new run', this.yes(() => host.setOut()));
+    const arms = ARMS.filter(a => open.includes(a)); if (!s.run) { const names = { sword: 'The long sword', shard: 'The short blade', quill: 'The iron feathers', anchor: 'The anchor' }, all = arms.map(a => this.button(low, a, names[a], () => { s.start = a; host.cue('mpick'); host.changed(); all.forEach((e, i) => e.classList.toggle('chosen', arms[i] === a)); }, `power ${s.start === a ? 'chosen' : ''}`)); all[all.length - 1].classList.add('last'); }
+    this.levels(low).forEach((b, i) => b.classList.toggle('won', s.wins[i] > 0)); this.button(low, 'house', 'Leave', this.yes(() => host.leave()), 'far');
+  }
+  /** Two ways out, as pictures: who waits there, what lies on the way, and whether somebody is on it who is worth more. */
+  private ways() {
+    const r = this.host.save.run!, path = this.row('path'); for (let i = 0; i < LAYERS; i++) { const d = document.createElement('i'); d.className = i < r.layer ? 'lit' : i === r.layer ? 'now' : ''; if (i === LAYERS - 1) d.classList.add('end'); path.append(d); }
+    const two = this.row('two'); for (const w of ways(r)) {
+      const b = document.createElement('button'), gift = LANDS[w.land].gift; b.className = `way ${w.grim ? 'grim' : ''}`; b.append(this.thumb(FACE[w.land])); const give = this.row('gives', b); give.innerHTML = `${w.grim ? `<span class="skull">${sign('skull')}</span>` : ''}<span>${sign(giveSign(w.gives))}${w.gives === 'scar' ? '' : sign('up')}</span>${gift ? `<span class="gift">${sign(gift)}</span>` : ''}`;
+      this.add(two, b, `The way to the ${w.land}`, this.yes(() => this.host.take(w)));
+    }
+    this.button(this.row('tools'), 'house', 'Leave', this.yes(() => this.host.leave()));
   }
   /** What he fights with. Until he has beaten himself a second blade there is nothing to choose. */
   private blades(to: HTMLElement) {
@@ -118,6 +160,7 @@ export class Menu {
       const n = this.items.length; this.add(this.box, r, names[k], () => set(s[k] >= 1 ? 0 : Math.round(s[k] * 10) + 1), way => set(Math.round(s[k] * 10) + way)); show();
       const at = (e: PointerEvent) => { const q = bar.getBoundingClientRect(); set(Math.round((e.clientX - q.left) / q.width * 10 + .3)); }; r.addEventListener('pointerdown', e => { this.focus(n, true); r.setPointerCapture(e.pointerId); at(e); }); r.addEventListener('pointermove', e => { if (r.hasPointerCapture(e.pointerId)) at(e); });
     }
+    this.levels(this.row('sea'));
     const low = this.row('tools');
     this.button(low, 'back', 'Back', () => this.back());
     const shake = this.button(low, 'shake', 'Shaking', () => { s.shake = !s.shake; this.host.cue('mpick'); shake.classList.toggle('chosen', s.shake); this.host.changed(); }, `far ${s.shake ? 'chosen' : ''}`);

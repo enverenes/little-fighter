@@ -68,5 +68,13 @@ export class Painter {
     if (has('rain')) { c.strokeStyle = 'rgba(190,215,240,.3)'; c.lineWidth = .5; c.beginPath(); for (let i = 0; i < 70; i++) { const v = 8 + i % 5, rx = ((i * 97.3 - k * 2.4) % 700 + 700) % 700 - 30, ry = (i * 53.7 + k * v) % 400 - 20; c.moveTo(rx, ry); c.lineTo(rx - 3, ry + 11); } c.stroke(); }
   }
 }
+/** His wall on a run: as many strokes as he has set out, five to a group. The last one is scratched while one looks on. */
+export function scratched(c: CanvasRenderingContext2D, img: Record<string, HTMLImageElement>, n: number, k: number) {
+  c.drawImage(img['cell-wall'], 0, 0, W, H); if (n > GROUPS.length * 5) n = GROUPS.length * 5, k = 1;
+  GROUPS.forEach((g, i) => {
+    const l = Math.max(0, g[0]), u = Math.max(0, g[1]), wide = g[0] + g[2] - l, high = g[1] + g[3] - u;
+    for (let j = 0; j < 5 && i * 5 + j < n; j++) { const part = i * 5 + j === n - 1 ? k : 1, x = l + wide * j / 5, tall = high * part; if (tall > 1) c.drawImage(img['cell-years'], x, u, wide / 5, tall, x / 2, u / 2, wide / 10, tall / 2); }
+  });
+}
 /** The being's small warm light, or the lantern in the ship, in pixels of each picture. */
 const LURE: Record<string, readonly [x: number, y: number]> = { 'cell-deep': [631, 293], 'deal-light': [596, 313], 'deal-hand': [668, 148], 'deal-grip': [680, 275], 'ship-far': [753, 399], 'ship-light': [767, 474] };
