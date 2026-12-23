@@ -1,7 +1,7 @@
 // How the three ideas for his full bar look (their rules are in ulti.ts). Each one takes the whole picture away and leaves a few flat tones,
 // so for two or three seconds the fight is a painting: the hand of the deep, one cut on pale paper, the shadow behind him.
 import { Colossus } from './colossus';
-import { grain, TONES } from './ink';
+import { FINE, grain, TONES } from './ink';
 import { isSmall } from './moves';
 import { TIMES, type Feat } from './ulti';
 import type { View } from './view';
@@ -19,7 +19,8 @@ const NIGHT = ['#060a14', '#0a1120', '#0f1a2e', '#16253d', '#1f3450', '#2b4866']
 export class Feats {
   private waves: { x: number; y: number; age: number; dir: number }[] = []; private giant!: Colossus;
   constructor(private v: View) {}
-  prepare() { this.giant = new Colossus(this.v.img.shade, this.v.shade); this.giant.prepare(); }
+  private clawBlack!: HTMLCanvasElement;
+  prepare() { this.clawBlack = this.v.tint(this.v.img.claw, '#0a0c12'); this.giant = new Colossus(this.v.img.shade, this.v.shade); this.giant.prepare(); }
   fresh() { this.waves = []; this.giant.fresh(); }
   /** How far the street has given way to the painting, 0 to 1. */
   static hold(f: Feat | null) {
@@ -55,22 +56,22 @@ export class Feats {
   private wash(name: string, line: number, up: readonly string[], down: readonly string[], see: number) {
     const c = this.v.g, key = name + line; let q = this.washes.get(key);
     if (!q) {
-      q = document.createElement('canvas'); q.width = W + 24; q.height = H + 24; const g = q.getContext('2d')!, d = g.createImageData(q.width, q.height), px = new Uint32Array(d.data.buffer), tones = [up, down].map(l => l.map(s => this.v.ink.color(s)));
-      for (let y = 0; y < q.height; y++) { const sky = y - 12 < line, t = tones[sky ? 0 : 1], k = sky ? Math.max(0, (y - 12) / line) ** 1.35 : ((y - 12 - line) / (H + 12 - line)) ** .7;
-        for (let x = 0; x < q.width; x++) { const u = k * (t.length - 1) + (sky ? (grain(x * .017, y * .075) - .5) * 1.7 * (1 - k * .8) : (grain(x * .02, y * .3) - .5) * .7) + (DITHER[(y & 3) * 4 + (x & 3)] / 16 - .5) * .85; px[y * q.width + x] = t[Math.max(0, Math.min(t.length - 1, Math.round(u)))]; } }
+      const w = (W + 24) * FINE, h = (H + 24) * FINE; q = document.createElement('canvas'); q.width = w; q.height = h; const g = q.getContext('2d')!, d = g.createImageData(w, h), px = new Uint32Array(d.data.buffer), tones = [up, down].map(l => l.map(s => this.v.ink.color(s)));
+      for (let j = 0; j < h; j++) { const y = j / FINE, sky = y - 12 < line, t = tones[sky ? 0 : 1], k = sky ? Math.max(0, (y - 12) / line) ** 1.35 : ((y - 12 - line) / (H + 12 - line)) ** .7;
+        for (let i = 0; i < w; i++) { const x = i / FINE, u = k * (t.length - 1) + (sky ? (grain(x * .017, y * .075) - .5) * 1.7 * (1 - k * .8) : (grain(x * .02, y * .3) - .5) * .7) + (DITHER[(j & 3) * 4 + (i & 3)] / 16 - .5) * .85; px[j * w + i] = t[Math.max(0, Math.min(t.length - 1, Math.round(u)))]; } }
       g.putImageData(d, 0, 0); this.washes.set(key, q);
     }
-    c.save(); c.globalAlpha *= see; c.drawImage(q, -12, -12); c.restore();
+    c.save(); c.globalAlpha *= see; c.drawImage(q, -12, -12, W + 24, H + 24); c.restore();
   }
   private claw(pose: number, x: number, sunk: number, sheet: CanvasImageSource = this.v.img.claw) {
-    const c = this.v.g, high = Math.round(CLAW - sunk); if (high <= 0) return; c.drawImage(sheet, pose * CLAW, 0, CLAW, high, Math.round(x - CLAW / 2), SEA - high, CLAW, high);
+    const c = this.v.g, high = Math.round(CLAW - sunk); if (high <= 0) return; c.drawImage(sheet, pose * CLAW * FINE, 0, CLAW * FINE, high * FINE, Math.round(x - CLAW / 2), SEA - high, CLAW, high);
   }
   /** Returns whether there were any, because he stands in front of them. */
   drawWaves(cam: number) {
     const c = this.v.g; for (const s of this.waves) {
       if (s.age < 0) continue; let i = 0, left = s.age; while (i < 7 && left >= WAVE.ticks[i]) left -= WAVE.ticks[i++];
       c.save(); c.translate(Math.round(s.x - cam + s.dir * s.age * .9), Math.round(s.y)); if (s.dir < 0) c.scale(-1, 1); if (i === 7) c.globalAlpha = 1 - left / WAVE.ticks[7];
-      c.drawImage(this.v.img.wave, i * WAVE.w, 0, WAVE.w, WAVE.h, -WAVE.w / 2, -WAVE.h + 6, WAVE.w, WAVE.h); c.restore();
+      c.drawImage(this.v.img.wave, i * WAVE.w * FINE, 0, WAVE.w * FINE, WAVE.h * FINE, -WAVE.w / 2, -WAVE.h + 6, WAVE.w, WAVE.h); c.restore();
     }
     return this.waves.length > 0;
   }
@@ -88,7 +89,7 @@ export class Feats {
     c.save(); c.globalAlpha = k; c.beginPath(); c.rect(-12, line, W + 24, H - line + 12); c.clip(); c.beginPath(); c.ellipse(x0, y0, r, r * .3, 0, 0, Math.PI * 2); c.clip();
     c.fillStyle = '#03060d'; c.fillRect(-12, line, W + 24, H - line + 12);
     // what stands on it stands in it too, upside down
-    c.globalAlpha = k * .42; for (const a of w.actors) if (!w.now(a).gone) { c.save(); c.translate(0, (TOP + a.z) * 2 + 1); c.scale(1, -1); v.sprite(a.who, w.now(a).pic, a.x - w.cam, TOP + a.z - a.y, a.face, v.tinted[a.who + 'dusk']); c.restore(); }
+    c.globalAlpha = k * .42; for (const a of w.actors) if (!w.now(a).gone) { c.save(); c.translate(0, (TOP + a.z) * 2 + 1); c.scale(1, -1); v.sprite(a.who, w.now(a).pic, a.x - w.cam, TOP + a.z - a.y, a.face, '#0a1424'); c.restore(); }
     c.globalAlpha = k;
     for (let i = 0; i < 90; i++) { const y = line + 2 + (i * 37 % (H - line)), deep = (y - line) / (H - line), long = 4 + deep * 34 * grain(i * 3.1, 7), x = ((i * 113.7 + Math.sin(v.time / 50 + i) * 9 - w.cam * (.6 + deep * .4)) % 700 + 700) % 700 - 30; c.fillStyle = i % 5 ? '#0e1c33' : '#29486e'; c.fillRect(Math.round(x), y, Math.round(long), 1); }
     const go = soft(part(f.t, T.call, T.up - 4)), near = part(f.t, T.call + 14, T.up + 6);
@@ -120,11 +121,11 @@ export class Feats {
   /** The moon that stands behind it, broken into the sky pixel by pixel, so the black body always has something bright at its back. */
   private moon(x: number, y: number, see: number) {
     const R = 128; if (!this.disc) {
-      const q = this.disc = document.createElement('canvas'); q.width = q.height = R * 2; const g = q.getContext('2d')!, d = g.createImageData(R * 2, R * 2), px = new Uint32Array(d.data.buffer), tones = ['#d3dde6', '#b9c8d6', '#93a9c0', '#6f88a5'].map(s => this.v.ink.color(s));
-      for (let j = 0; j < R * 2; j++) for (let i = 0; i < R * 2; i++) { const r = Math.hypot(i - R, j - R), n = grain(i * .05, j * .05), u = r < 82 ? (n > .56 ? 1 : 0) + (r > 78 ? 1 : 0) : 2 + (r - 82) / 22; if (u + DITHER[(j & 3) * 4 + (i & 3)] / 16 * (r < 82 ? .4 : 1.3) < 4) px[j * R * 2 + i] = tones[Math.min(3, Math.floor(u))]; }
+      const D = R * 2 * FINE, q = this.disc = document.createElement('canvas'); q.width = q.height = D; const g = q.getContext('2d')!, d = g.createImageData(D, D), px = new Uint32Array(d.data.buffer), tones = ['#d3dde6', '#b9c8d6', '#93a9c0', '#6f88a5'].map(s => this.v.ink.color(s));
+      for (let j = 0; j < D; j++) for (let i = 0; i < D; i++) { const x = i / FINE, y = j / FINE, r = Math.hypot(x - R, y - R), n = grain(x * .05, y * .05), u = r < 82 ? (n > .56 ? 1 : 0) + (r > 78 ? 1 : 0) : 2 + (r - 82) / 22; if (u + DITHER[(j & 3) * 4 + (i & 3)] / 16 * (r < 82 ? .4 : 1.3) < 4) px[j * D + i] = tones[Math.min(3, Math.floor(u + DITHER[(j & 3) * 4 + (i & 3)] / 16 * (r < 82 ? .4 : 1.3)))]; }
       g.putImageData(d, 0, 0);
     }
-    const c = this.v.g; c.save(); c.globalAlpha *= see; c.drawImage(this.disc, Math.round(x - R), Math.round(y - R)); c.restore();
+    const c = this.v.g; c.save(); c.globalAlpha *= see; c.drawImage(this.disc, Math.round(x - R), Math.round(y - R), R * 2, R * 2); c.restore();
   }
   private disc: HTMLCanvasElement | null = null;
   /** Where the giant stands: a little behind him, and never so close to the edge that it can't be seen. */
@@ -133,7 +134,7 @@ export class Feats {
     const v = this.v, c = v.g, T = TIMES.shade, [gx, y, face] = this.place(w), x = gx - w.cam, up = soft(part(f.t, 2, 30));
     this.moon(x + face * 30, y - 60 - 118 * up, k);
     c.save(); c.globalAlpha = k * .5; c.fillStyle = '#93a9c0'; for (let i = 0; i < 80; i++) { const v0 = 9 + i % 4, rx = ((i * 97.3 - face * f.t * 5.2) % 700 + 700) % 700 - 30, ry = (i * 53.7 + f.t * v0) % 400 - 20; for (let j = 0; j < 7; j++) c.fillRect(Math.round(rx - face * j * .5), Math.round(ry + j), 1, 1); } c.restore(); // rain on the wind
-    this.giant.draw(v.ink, f.t, Math.round(x), y, face); v.ink.flush(c); v.ink.stroke(this.giant.trail, w.cam, 'cold');
+    this.giant.draw(c, v.ink, f.t, Math.round(x), y, face); v.ink.flush(c); v.ink.stroke(this.giant.trail, w.cam, 'cold');
     const since = f.t - T.blows[1], c5 = TONES.cold; if (since >= 0 && since < 17) { const p = since / 17, far = face * (190 + 330 * soft(part(since, 0, 4))); v.ink.needle(x + far * .62, y - 155, 0, Math.abs(far) * 1.5, 26 * (1 - p) ** 1.5 + 1, v.ink.color(c5[since < 4 ? 0 : 1]), v.ink.color(c5[since < 8 ? 2 : 3]), p * .75); }
     const split = f.t - T.blows[2]; if (split >= 0) { // the street breaks open under the last one, and the sea stands in the crack
       const long = 760 * soft(part(split, 0, 7)), wide = 15 * (1 - part(split, 26, T.over - T.blows[2])), mid = x + face * 200; if (wide > .6) { v.ink.needle(mid, y + 7, 0, long, wide, v.ink.color('#04070d'), v.ink.color(c5[split < 9 ? 0 : split < 22 ? 2 : 3]), .05); if (split < 30) for (let i = 0; i < 9; i++) { const a = grain(i * 7.7, 3) * Math.PI * 2, r = (40 + grain(i * 3.1, 9) * 90) * soft(part(split, 0, 9)); v.ink.needle(mid - face * 10 + Math.cos(a) * r * .8, y + 7 + Math.sin(a) * r * .2, Math.atan2(Math.sin(a) * .25, Math.cos(a)), r * 1.5, wide * .35, v.ink.color('#04070d'), v.ink.color(c5[split < 9 ? 1 : 3]), Math.max(0, split - 16) / 15); } }
@@ -149,7 +150,7 @@ export class Feats {
     }
     if (f.kind !== 'line' || Feats.hold(f) < .5) return false;
     if (s.gone) return true;
-    const black = v.tinted[a.who + 'black']; if (!isSmall(a.who) || cut < 0) { v.sprite(a.who, s.pic, x, y, a.face, black); return true; }
+    const black = '#0a0c12'; if (!isSmall(a.who) || cut < 0) { v.sprite(a.who, s.pic, x, y, a.face, black); return true; }
     // both halves, one of them sliding down along the cut
     const m = Math.tan(this.slope(w.hero.face)), my = y - 26, d = soft(part(cut, 2, 26)) * 17 * w.hero.face;
     for (const up of [true, false]) { c.save(); if (up) c.translate(Math.round(d), Math.round(d * m + Math.abs(d) * .12)); c.beginPath(); c.moveTo(x - 90, my - 90 * m); c.lineTo(x + 90, my + 90 * m); c.lineTo(x + 90, up ? my - 90 : my + 90); c.lineTo(x - 90, up ? my - 90 : my + 90); c.closePath(); c.clip(); v.sprite(a.who, s.pic, x, y, a.face, black); c.restore(); }
@@ -157,13 +158,13 @@ export class Feats {
   }
   /** Everything in front of the figures. */
   front(w: World, f: Feat) {
-    const v = this.v, c = v.g, h = w.hero, him = () => v.sprite('hero', w.now(h).pic, h.x - w.cam, TOP + h.z - h.y, h.face, v.tinted.heroblack), all = (s: string) => { c.fillStyle = s; c.fillRect(-14, -14, W + 28, H + 28); };
+    const v = this.v, c = v.g, h = w.hero, him = () => v.sprite('hero', w.now(h).pic, h.x - w.cam, TOP + h.z - h.y, h.face, '#0a0c12'), all = (s: string) => { c.fillStyle = s; c.fillRect(-14, -14, W + 28, H + 28); };
     if (f.kind === 'hand') {
       const T = TIMES.hand, x = f.x - w.cam, now = f.t - T.shut;
       if (now >= -3 && now < 0) this.claw(1, x, 0);
       if (now >= 0 && f.t < T.sink + 18) {
         const red = (T.squeeze as readonly number[]).some(q => f.t >= q && f.t < q + 2), sunk = CLAW * part(f.t, T.sink, T.sink + 17) ** 2;
-        if (now < 6 || red) { all(now < 3 ? '#e4edf5' : '#9c1226'); this.claw(2, x, 0, v.tinted.clawblack); him(); } else this.claw(2, x + (f.t < T.sink ? v.time >> 1 & 1 : 0), sunk);
+        if (now < 6 || red) { all(now < 3 ? '#e4edf5' : '#9c1226'); this.claw(2, x, 0, this.clawBlack); him(); } else this.claw(2, x + (f.t < T.sink ? v.time >> 1 & 1 : 0), sunk);
       }
     }
     if (f.kind === 'line') {
@@ -172,7 +173,7 @@ export class Feats {
       if (since > 0 && since < 3) { all('#04050a'); v.ink.needle(W / 2, y, a, 900, since === 1 ? 4 : 10, v.ink.color('#ffffff'), v.ink.color('#cfeaff')); }
       else if (since >= 3 && since < 5) all('#ffffff'); else if (since >= 5 && since < 29) { const s = v.ink.color(['#2a2e38', '#6b7683', '#9ba6b0'][(since - 5) / 8 | 0]); v.ink.needle(W / 2, y, a, 900, 1, s, s); }
     }
-    if (f.kind === 'shade') { const since = f.t - TIMES.shade.blows[2]; if (since >= 0 && since < 5) { all(since < 3 ? '#e4edf5' : '#9c1226'); const [gx, y, face] = this.place(w); this.giant.draw(v.ink, f.t, Math.round(gx - w.cam), y, face, v.ink.color('#0a0c12')); v.ink.flush(c); v.sprite('hero', w.now(h).pic, h.x - w.cam, TOP + h.z - h.y, h.face, v.tinted.heroblood); } }
+    if (f.kind === 'shade') { const since = f.t - TIMES.shade.blows[2]; if (since >= 0 && since < 5) { all(since < 3 ? '#e4edf5' : '#9c1226'); const [gx, y, face] = this.place(w); this.giant.draw(c, v.ink, f.t, Math.round(gx - w.cam), y, face, v.ink.color('#0a0c12')); v.ink.flush(c); v.sprite('hero', w.now(h).pic, h.x - w.cam, TOP + h.z - h.y, h.face, '#e0203c'); } }
     v.ink.flush(c);
   }
 }

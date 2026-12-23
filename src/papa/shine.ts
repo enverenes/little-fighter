@@ -1,0 +1,84 @@
+// What a place does to the figures in it: every place has its own lights, and they catch the edge of whoever comes near them.
+// The wet ground shows everybody a second time, upside down.
+import { FINE, grain } from './ink';
+import type { Frame } from './view';
+import type { Place } from './world';
+
+/** Where a light hangs in the painting of the place (in units from its left edge), what colour it is, how far it reaches, and whether it is a fire. */
+interface Lamp { x: number; color: string; reach: number; power: number; fire?: boolean }
+const LAMPS: Record<Place, readonly Lamp[]> = {
+  village: [{ x: 842, color: '#ff9a4e', reach: 2000, power: .82 }],
+  wreck: [{ x: 600, color: '#bcd6ff', reach: 420, power: .7 }, { x: 60, color: '#7ff0ea', reach: 170, power: .66 }, { x: 510, color: '#7ff0ea', reach: 150, power: .6 }, { x: 1010, color: '#7ff0ea', reach: 170, power: .66 }],
+  church: [{ x: 616, color: '#9ff5e2', reach: 2000, power: .78 }],
+};
+/** The colour of the air in a place, and how much of it lies on everybody in it. */
+export const AIR: Record<Place, readonly [color: string, thick: number]> = { village: ['#5c1a2a', .2], wreck: ['#15263c', .1], church: ['#0f3340', .14] };
+/** Where water and wet stone catch the light: x, y, width and height in the painting, in units, and how many glints come and go there. */
+interface Glint { on: 'far' | 'floor'; at: readonly [x: number, y: number, w: number, h: number]; n: number; color: string }
+const GLINTS: Record<Place, readonly Glint[]> = {
+  village: [{ on: 'far', at: [812, 150, 62, 68], n: 26, color: '#ffc27a' }, { on: 'far', at: [560, 176, 250, 44], n: 16, color: '#d8603c' }, { on: 'floor', at: [92, 226, 46, 130], n: 12, color: '#ffa65c' }, { on: 'floor', at: [508, 226, 48, 130], n: 14, color: '#ffa65c' }, { on: 'floor', at: [872, 226, 52, 130], n: 14, color: '#ffa65c' }],
+  wreck: [{ on: 'far', at: [560, 118, 110, 26], n: 12, color: '#cfe2ff' }, { on: 'floor', at: [0, 230, 1080, 120], n: 18, color: '#8fb8d6' }],
+  church: [{ on: 'far', at: [0, 176, 1080, 58], n: 60, color: '#bfeee6' }, { on: 'floor', at: [0, 246, 1080, 110], n: 26, color: '#9fe6da' }],
+};
+/** How much of a figure the wet ground gives back. */
+const WET: Record<Place, number> = { village: .2, wreck: .15, church: .34 };
+/** The lit edge in layers: how many pixels wide and how strong. */
+const EDGE: readonly (readonly [number, number])[] = [[5, .2], [3, .36], [1, .9]];
+const STRIP = 3, KEEP = 420;
+/** One light on a figure: its colour, the side of the screen it comes from (1 right, -1 left) and how strong it is, 0 to 1. */
+export interface Lit { color: string; side: -1 | 1; a: number }
+
+const sheet = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d')!; };
+
+export class Shine {
+  private made = new Map<string, HTMLCanvasElement>();
+  constructor(private sheet: (who: string) => CanvasImageSource, private frame: (who: string, pic: string) => Frame | undefined) {}
+
+  private keep(key: string, c: HTMLCanvasElement) { if (this.made.size >= KEEP) this.made.delete(this.made.keys().next().value!); this.made.set(key, c); return c; }
+  private seen(key: string) { const c = this.made.get(key); if (c) { this.made.delete(key); this.made.set(key, c); } return c; }
+  private put(g: CanvasRenderingContext2D, who: string, f: Frame, x: number, y: number) { g.drawImage(this.sheet(who), f[0], f[1], f[2], f[3], x, y, f[2], f[3]); }
+  /** A picture painted over in one colour. */
+  over(who: string, pic: string, color: string): HTMLCanvasElement | null {
+    const key = who + pic + color, old = this.seen(key); if (old) return old; const f = this.frame(who, pic); if (!f) return null;
+    const g = sheet(f[2], f[3]); this.put(g, who, f, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, f[2], f[3]); return this.keep(key, g.canvas);
+  }
+  /** A picture the way it looks in a place: a dark line around it, the colour of the air on it and the lights on its edges. It is one pixel larger on every side. */
+  dressed(who: string, pic: string, place: Place, lit: readonly Lit[]): HTMLCanvasElement | null {
+    const key = who + pic + place + lit.map(l => l.color + l.side + l.a).join(), old = this.seen(key); if (old) return old; const f = this.frame(who, pic); if (!f) return null;
+    const [w, h] = [f[2] + 2, f[3] + 2], line = sheet(w, h), out = sheet(w, h), [air, thick] = AIR[place]; for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]]) this.put(line, who, f, x, y);
+    line.globalCompositeOperation = 'source-in'; line.fillStyle = '#05060b'; line.fillRect(0, 0, w, h); out.globalAlpha = .8; out.drawImage(line.canvas, 0, 0); out.globalAlpha = 1; this.put(out, who, f, 1, 1);
+    out.globalCompositeOperation = 'source-atop'; out.globalAlpha = thick * (who === 'hero' ? .5 : 1); out.fillStyle = air; out.fillRect(0, 0, w, h); out.globalCompositeOperation = 'source-over';
+    for (const l of lit) for (const [wide, a] of EDGE) { // bright on the very edge, weaker further in
+      const g = sheet(w, h); this.put(g, who, f, 1, 1); g.globalCompositeOperation = 'destination-out'; this.put(g, who, f, 1 - l.side * wide, 1 + Math.ceil(wide * .6)); g.globalCompositeOperation = 'source-in'; g.fillStyle = l.color; g.fillRect(0, 0, w, h); out.globalAlpha = l.a * a; out.drawImage(g.canvas, 0, 0);
+    }
+    return this.keep(key, out.canvas);
+  }
+  /** The lights on a figure at `x`, given in units on the screen, in quarter steps. `pan` is where the painting starts. */
+  lights(place: Place, x: number, pan: number, time: number, seen: number): Lit[] {
+    const all: Lit[] = [], add = (color: string, side: -1 | 1, a: number) => { a = Math.round(a * seen * 4) / 4; if (a > 0) all.push({ color, side, a }); };
+    for (const [i, l] of LAMPS[place].entries()) {
+      const d = l.x + pan - x, near = 1 - Math.abs(d) / l.reach; if (near <= 0) continue; const a = l.power * Math.min(1, near * 1.6) * (l.fire ? .84 + Math.sin(time / 5 + i * 2) * .12 + Math.sin(time / 2.3 + i) * .08 : 1), right = Math.max(0, Math.min(1, (d + 46) / 92)); // while he passes under it, it moves from one shoulder to the other
+      add(l.color, 1, a * right); add(l.color, -1, a * (1 - right));
+    }
+    return all;
+  }
+  /** Short glints on water and wet stone. Each one comes, burns and goes in its own time, then shows up somewhere else. */
+  glitter(c: CanvasRenderingContext2D, place: Place, on: Glint['on'], to: (x: number) => number, time: number) {
+    const was = c.globalAlpha; c.globalCompositeOperation = 'lighter';
+    for (const [z, l] of GLINTS[place].entries()) if (l.on === on) { c.fillStyle = l.color; for (let i = 0; i < l.n; i++) {
+      const long = 34 + i * 7 % 40, at = time / long + i * .618, turn = Math.floor(at), k = at - turn, u = grain(turn * 7.31 + i * 3.7, z * 5.1 + i), v = grain(i * 9.13 + z, turn * 5.77 + i * 1.9), x = to(l.at[0] + l.at[2] * Math.max(0, Math.min(1, u * 1.7 - .35)));
+      if (x < -8 || x > 648) continue; const wide = (3 + (i * 5 + turn) % 7) / FINE; c.globalAlpha = was * Math.sin(k * Math.PI) * .8; c.fillRect(Math.round((x - wide / 2) * FINE) / FINE, Math.round((l.at[1] + l.at[3] * v) * FINE) / FINE, wide, 1 / FINE);
+    } }
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = was;
+  }
+  /** The figure in the wet ground under its feet: strips that waver a little more the further down they lie, and fade. */
+  mirror(c: CanvasRenderingContext2D, place: Place, who: string, pic: string, x: number, ground: number, up: number, flip: boolean, time: number) {
+    const f = this.frame(who, pic); if (!f) return; const im = this.sheet(who), n = Math.min(15, Math.ceil(f[5] / FINE / STRIP)), h = STRIP * FINE, was = c.globalAlpha, wet = WET[place] * Math.max(0, 1 - up / 70);
+    if (wet <= .01) return; c.save(); c.translate(x, ground + up + 1); if (flip) c.scale(-1, 1);
+    for (let i = 0; i < n; i++) {
+      const sy = f[1] + f[5] - (i + 1) * h, cut = Math.max(0, f[1] - sy); if (cut >= h) break;
+      c.globalAlpha = was * wet * (1 - i / n); c.save(); c.translate(Math.round(Math.sin(time / 13 + i * 1.7) * (.3 + i * .09) * FINE) / FINE, i * STRIP); c.scale(1, -1); c.drawImage(im, f[0], sy + cut, f[2], h - cut, -f[4] / FINE, -STRIP, f[2] / FINE, STRIP - cut / FINE); c.restore();
+    }
+    c.restore(); c.globalAlpha = was;
+  }
+}

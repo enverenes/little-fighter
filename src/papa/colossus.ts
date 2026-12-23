@@ -1,9 +1,9 @@
 // The shadow that gets up behind him: a man of smoke and sea water, four times his size (rules in ulti.ts, TIMES.shade).
 // Nine painted poses. Between them nothing is faded: the body tears into smoke and pulls itself together again, and as long as it stands,
 // its hair, coat and smoke never stop moving. So every picture is bent and torn pixel by pixel here instead of being shown as it is.
-import { grain, TONES, TRAIL, type Ink, type Slice } from './ink';
+import { FINE, grain, TONES, TRAIL, type Ink, type Slice } from './ink';
 
-/** x, y, w, h in the sheet, the point between the feet, and from there: guard, tip of the blade, face, hip. */
+/** x, y, w, h in the sheet, the point between the feet, and from there: guard, tip of the blade, face, hip. All in pixels. */
 export type Giant = number[];
 interface Pose { w: number; h: number; ax: number; ay: number; px: Uint32Array; loose: Float32Array; torn: Float32Array }
 interface Key { at: number; pose: string; /** Ticks it takes to pull itself together out of smoke; 0 cuts straight in. */ form: number; /** Pixels it is still behind or ahead when it appears, and how far it creeps every tick after that. */ from: number; creep: number }
@@ -16,7 +16,7 @@ const PLAY: Key[] = [
   { at: 80, pose: 'p6', form: 11, from: 10, creep: -.35 }, { at: 113, pose: 'p7', form: 0, from: 22, creep: .1 },
   { at: 148, pose: 'p8', form: 11, from: 0, creep: -.4 },
 ];
-const GONE = [156, 178] as const, PAD = 6;
+const GONE = [156, 178] as const, PAD = 6 * FINE;
 /** The three ways of the blade: when, between which poses, and around which point. A flat one runs in front of the body. */
 const SWINGS = [{ at: 38, over: 1, a: 'p1', b: 'p2', way: -1, flat: false }, { at: 39, over: 2, a: 'p2', b: 'p3', way: -1, flat: false }, { at: 61, over: 2, a: 'p4', b: 'p5', way: -1, flat: true }, { at: 112, over: 2, a: 'p6', b: 'p7', way: 1, flat: false }] as const;
 const clamp = (v: number) => Math.max(0, Math.min(1, v)), ease = (k: number) => k * k * (3 - 2 * k);
@@ -35,35 +35,42 @@ export class Colossus {
     const at = (i: number): [number, number] => [f[i] + ax, f[i + 1] + ay], guard = at(6), tip = at(8), face = at(10), hip = at(12), bones = [[face, hip], [face, guard], [hip, guard], [guard, tip]] as const;
     const off = (x: number, y: number) => Math.min(...bones.map(([a, b]) => { const dx = b[0] - a[0], dy = b[1] - a[1], u = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy)); return Math.hypot(x - a[0] - dx * u, y - a[1] - dy * u); }));
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const i = y * w + x, l = clamp((off(x, y) - 20) / 74); loose[i] = l; torn[i] = grain(x * .06, y * .06) * .5 + grain(x * .19 + 9, y * .19) * .24 + (1 - l) * .34;
+      const i = y * w + x, l = clamp((off(x, y) / FINE - 20) / 74); loose[i] = l; torn[i] = grain(x * .03, y * .03) * .5 + grain(x * .13 + 9, y * .13) * .24 + (1 - l) * .34;
     }
     this.poses.set(name, p = { w, h, ax, ay, px, loose, torn }); return p;
   }
   /** Getting the poses ready takes a moment, so it happens while the pictures load. */
   prepare() { for (const n of Object.keys(this.frames)) this.pose(n); }
 
-  private body(ink: Ink, name: string, x: number, y: number, face: number, gone: number, t: number, flat = 0) {
-    const p = this.pose(name), edge = gone * 1.16 - .06, { w, h, px, loose, torn } = p, wisp = [ink.color(TONES.cold[3]), ink.color(TONES.cold[2])], a = t * .11, b = t * .083, sway = new Float32Array(w), lift = new Float32Array(w); for (let i = 0; i < w; i++) { sway[i] = Math.sin(i * .035 + b) * 1.8 + gone * 16; lift[i] = Math.sin(i * .06 + b * 1.6) * 2.4 + gone * 9; }
-    for (let dy = 0; dy < h; dy++) {
-      const wind = Math.sin(dy * .055 - a) * 3.4 + Math.sin(dy * .13 - a * 1.7) * 1.4;
-      for (let dx = 0; dx < w; dx++) {
-        const i = dy * w + dx, l = loose[i]; let k = i;
-        if (l > .05) {
-          // the further from the bones, the more the wind has its way; what tears off is carried back
-          const u = dx + l * (wind + sway[dx]) + .5 | 0, v = dy + l * lift[dx] + .5 | 0; if (u < 0 || v < 0 || u >= w || v >= h) continue; k = v * w + u;
+  /** One pose as a picture of its own. Hair and coat are drawn anew every sixth tick, like frames, and only while it forms or tears does it change every second one. */
+  private body(c: CanvasRenderingContext2D, ink: Ink, name: string, x: number, y: number, face: number, gone: number, t: number, flat = 0) {
+    const p = this.pose(name), { w, h, px, loose, torn } = p, step = Math.floor(t / 6) * 6, tear = gone > 0 ? Math.round(gone * 24) / 24 : 0, key = [step, tear, flat].join(); let s = this.shown.get(name);
+    if (!s) { const o = document.createElement('canvas'); o.width = w; o.height = h; this.shown.set(name, s = { g: o.getContext('2d')!, key: '' }); }
+    if (s.key !== key) {
+      s.key = key; const d = s.g.createImageData(w, h), out = new Uint32Array(d.data.buffer), edge = tear * 1.16 - .06, wisp = [ink.color(TONES.cold[3]), ink.color(TONES.cold[2])], a = step * .11, b = step * .083, sway = new Float32Array(w), lift = new Float32Array(w);
+      for (let i = 0; i < w; i++) { const at = i / FINE; sway[i] = (Math.sin(at * .035 + b) * 1.2 + tear * 16) * FINE; lift[i] = (Math.sin(at * .06 + b * 1.6) * 1.6 + tear * 9) * FINE; }
+      for (let dy = 0; dy < h; dy++) {
+        const wind = (Math.sin(dy / FINE * .055 - a) * 2.2 + Math.sin(dy / FINE * .13 - a * 1.7) * .9) * FINE;
+        for (let dx = 0, i = dy * w; dx < w; dx++, i++) {
+          const l = loose[i]; let k = i;
+          if (l > .05) { // the further from the bones, the more the wind has its way; what tears off is carried back
+            const u = dx + l * (wind + sway[dx]) + .5 | 0, v = dy + l * lift[dx] + .5 | 0; if (u < 0 || v < 0 || u >= w || v >= h) continue; k = v * w + u;
+          }
+          const q = px[k]; if (q >>> 24 < 128 || tear > 0 && torn[k] < edge) continue; out[i] = flat || (tear > 0 && torn[k] < edge + .035 ? wisp[(dx + dy) & 1] : q);
         }
-        const c = px[k]; if (c >>> 24 < 128) continue; const n = torn[k]; if (gone > 0 && n < edge) continue;
-        ink.dot(x + face * (dx - p.ax), y + dy - p.ay, flat || (gone > 0 && n < edge + .035 ? wisp[(dx + dy) & 1] : c));
       }
+      s.g.putImageData(d, 0, 0);
     }
+    c.save(); c.translate(x, y); if (face < 0) c.scale(-1, 1); c.drawImage(s.g.canvas, -p.ax / FINE, -p.ay / FINE, w / FINE, h / FINE); c.restore();
   }
+  private shown = new Map<string, { g: CanvasRenderingContext2D; key: string }>();
   /** One tick: the light behind its blade. */
   tick(t: number, x: number, y: number, face: number) {
     this.trail = this.trail.filter(s => ++s.age < TRAIL);
     for (const s of SWINGS) if (t >= s.at && t < s.at + s.over) this.swing(s, (t - s.at) / s.over, (t - s.at + 1) / s.over, x, y, face);
   }
   private swing(s: typeof SWINGS[number], from: number, to: number, x: number, y: number, face: number) {
-    const A = this.frames[s.a], B = this.frames[s.b], cx = 30, cy = -145, polar = (px: number, py: number) => [Math.hypot(px - cx, py - cy), Math.atan2(py - cy, px - cx)] as const;
+    const A = this.frames[s.a].map(v => v / FINE), B = this.frames[s.b].map(v => v / FINE), cx = 30, cy = -145, polar = (px: number, py: number) => [Math.hypot(px - cx, py - cy), Math.atan2(py - cy, px - cx)] as const;
     const root = (f: Giant): [number, number] => [f[8] + (f[6] - f[8]) * .8, f[9] + (f[7] - f[9]) * .8], [r0, a0] = polar(A[8], A[9]), [r1, a1] = polar(B[8], B[9]), [q0] = polar(...root(A)), [q1] = polar(...root(B));
     let way = a1 - a0; while (way * s.way < 0) way += s.way * Math.PI * 2; while (way * s.way > Math.PI * 2) way -= s.way * Math.PI * 2;
     const n = Math.ceil(Math.abs(way) * (to - from) / .075), low = (v: number) => v < 6 ? v : 6 + (v - 6) * .14; // near the ground the arc runs flat over the street
@@ -74,13 +81,13 @@ export class Colossus {
     }
   }
   /** `flat` paints it as one dark shape. Returns the pose it stands in. */
-  draw(ink: Ink, t: number, x: number, y: number, face: number, flat = 0): string {
+  draw(c: CanvasRenderingContext2D, ink: Ink, t: number, x: number, y: number, face: number, flat = 0): string {
     let i = 0; while (i + 1 < PLAY.length && PLAY[i + 1].at <= t) i++;
-    const put = (k: Key, gone: number) => { const age = t - k.at, on = k.from * Math.pow(.72, age) + k.creep * Math.min(age, 40); this.body(ink, k.pose, Math.round(x + face * on), y, face, gone, t, flat); };
+    const put = (k: Key, gone: number) => { const age = t - k.at, on = k.from * Math.pow(.72, age) + k.creep * Math.min(age, 40); this.body(c, ink, k.pose, Math.round(x + face * on), y, face, gone, t, flat); };
     const k = PLAY[i], made = k.form ? ease(clamp((t - k.at) / k.form)) : 1, last = PLAY[i - 1]; if (t < k.at) return k.pose;
     if (last && made < 1) put(last, made);
     put(k, Math.max(1 - made, clamp((t - GONE[0]) / (GONE[1] - GONE[0])))); return k.pose;
   }
   /** Where a point of the pose it stands in is now: 6 guard, 8 tip, 10 face, 12 hip. */
-  point(pose: string, i: number, x: number, y: number, face: number): [number, number] { const f = this.frames[pose]; return [x + face * f[i], y + f[i + 1]]; }
+  point(pose: string, i: number, x: number, y: number, face: number): [number, number] { const f = this.frames[pose]; return [x + face * f[i] / FINE, y + f[i + 1] / FINE]; }
 }

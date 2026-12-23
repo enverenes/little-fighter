@@ -1,4 +1,6 @@
 // Paints the story pictures (tale.ts): a slow sideways drift, crossfades, and small living things on top. Never zooms.
+import { Films } from './film';
+import { grain } from './ink';
 import { HANDS, TALES, tallyAt, type Living, type Panel, type Shot } from './tale';
 
 const W = 640, H = 360, ROOM = 1.1, PX = W * ROOM / 1280;
@@ -13,6 +15,8 @@ export class Painter {
   private specks: Speck[] = []; private time = 0;
   /** 0 to 1 while the being speaks: its light burns brighter, and any other light goes low. */
   loud = 0;
+  /** The paintings that have a film. */
+  readonly films = new Films(['raid-door', 'cell-fury', 'cell-free', 'ship-far']);
   constructor(private c: CanvasRenderingContext2D, private img: Record<string, HTMLImageElement>, private glow: (cold: boolean) => HTMLCanvasElement) {}
   fresh() { this.specks = []; }
   private now(name: Panel, t: number) { const s = TALES[name].shots; let i = s.length - 1; while (i > 0 && s[i].at > t) i--; return i; }
@@ -43,12 +47,12 @@ export class Painter {
   private shot(s: Shot, end: number, t: number, sx: number, sy: number) {
     const c = this.c, long = end - s.at, way = Math.min(44, long * 4), part = (t - s.at) / long, a = c.globalAlpha, w = W * ROOM, h = H * ROOM;
     const x = half(-32 - (s.drift ?? 1) * (part - .5) * way + sx), y = half(-(s.up ?? 18) + sy), im = this.img[s.pic], has = (l: Living) => !!s.living?.includes(l), k = this.time;
-    if (s.water === undefined) c.drawImage(im, x, y, w, h);
-    else { // the upper part stands still, the water below it sways in thin rows
-      const top = Math.round(720 * s.water); c.drawImage(im, 0, 0, 1280, top, x, y, w, top * PX);
-      for (let r = top; r < 720; r += 4) { const deep = (r - top) / (720 - top), off = Math.sin(r / 9 - k / 13) * (.4 + deep * 1.6) + Math.sin(r / 23 + k / 29) * deep; c.drawImage(im, 0, r, 1280, 4, x + off, y + r * PX, w, 4 * PX + .4); }
+    c.drawImage(this.films.at(s.pic, t - s.at) ?? im, x, y, w, h);
+    if (s.gleam) { // the light on the water: short glints that come and go
+      const [l, u, wd, ht, color] = s.gleam; c.globalCompositeOperation = 'lighter'; c.fillStyle = color;
+      for (let i = 0; i < 46; i++) { const long = 40 + i * 7 % 50, at = k / long + i * .618, turn = Math.floor(at), v = grain(i * 9.13, turn * 5.77 + i * 1.9), deep = Math.max(0, Math.min(1, v * 1.5 - .25)); c.globalAlpha = a * Math.sin((at - turn) * Math.PI) * .55; c.fillRect(half(x + (l + wd * Math.max(0, Math.min(1, grain(turn * 7.31 + i * 3.7, i) * 1.7 - .35))) * PX), half(y + (u + ht * deep) * PX), 2 + deep * 5 + i % 3, .5 + (deep > .6 ? .5 : 0)); }
+      c.globalAlpha = a; c.globalCompositeOperation = 'source-over';
     }
-    if (has('sway')) { const [l, u, wd, ht] = SHADOW, lean = Math.sin(k / 46) * 5 + Math.sin(k / 19) * 1.2; for (let r = 0; r < ht; r += 2) c.drawImage(im, l, u + r, wd, 2, x + (l + lean * (1 - r / ht)) * PX, y + (u + r) * PX, wd * PX, 2 * PX + .4); } // it moves, whoever throws it sits still
     if (has('hands')) {
       const held = Math.min(1, (t - s.at) / (HANDS.slip - s.at)), k2 = Math.max(0, (t - HANDS.slip) / HANDS.over), away = Math.pow(Math.min(1.25, k2), 1.7), shiver = k2 > 0 ? .3 : .5 + held;
       const pull = held * 5, mx = pull + Math.min(1, k2 * 2) * 10 + (Math.random() - .5) * shiver, gx = pull + away * 190 + (Math.random() - .5) * shiver, gy = Math.sin(k / 21) * 1.2 + away * 20;
@@ -66,5 +70,3 @@ export class Painter {
 }
 /** The being's small warm light, or the lantern in the ship, in pixels of each picture. */
 const LURE: Record<string, readonly [x: number, y: number]> = { 'cell-deep': [631, 293], 'deal-light': [596, 313], 'deal-hand': [668, 148], 'deal-grip': [680, 275], 'ship-far': [753, 399], 'ship-light': [767, 474] };
-/** The shadow on the wall of the ship: left, top, width, height. */
-const SHADOW = [648, 176, 300, 236] as const;

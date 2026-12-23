@@ -4,7 +4,7 @@
 export type Panel = 'home' | 'raid' | 'cell' | 'deal' | 'ship' | 'bell';
 
 /** What moves inside a picture, besides its slow drift. */
-export type Living = 'hands' | 'tally' | 'embers' | 'hearth' | 'drip' | 'rain' | 'bubbles' | 'lure' | 'flicker' | 'ash' | 'sway';
+export type Living = 'hands' | 'tally' | 'embers' | 'hearth' | 'drip' | 'rain' | 'bubbles' | 'lure' | 'flicker' | 'ash';
 export interface Shot {
   /** When it starts, in seconds. It stays until the next one. */
   at: number;
@@ -15,8 +15,8 @@ export interface Shot {
   drift?: 1 | -1;
   /** How far the picture is shifted up, in pixels. 18 shows its middle. */
   up?: number;
-  /** From this row down (0 to 1) the picture ripples like water. */
-  water?: number;
+  /** Water that catches light: left, top, width and height in pixels of the picture, and the colour of the light. */
+  gleam?: readonly [x: number, y: number, w: number, h: number, color: string];
   living?: Living[];
 }
 export interface Note {
@@ -82,8 +82,8 @@ export const TALES: Record<Panel, Tale> = {
     shots: [
       { at: 0, pic: 'cell-fury', living: ['drip'], up: -14 },
       { at: 4.8, pic: 'cell-wall', living: ['tally'], drift: -1, fade: .5 },
-      { at: 15.4, pic: 'cell-dream', living: ['drip'], fade: 1.2, water: .62 },
-      { at: 19.4, pic: 'cell-awake', living: ['drip'], fade: 1.6, water: .62 },
+      { at: 15.4, pic: 'cell-dream', living: ['drip'], fade: 1.2, gleam: [860, 470, 340, 240, '#ffb45a'] },
+      { at: 19.4, pic: 'cell-awake', living: ['drip'], fade: 1.6, gleam: [180, 470, 820, 240, '#7fa8ff'] },
       { at: 22.6, pic: 'cell', living: ['drip'], fade: .8, drift: -1 },
     ],
     notes: [
@@ -124,7 +124,7 @@ export const TALES: Record<Panel, Tale> = {
     len: 12.6,
     shots: [
       { at: 0, pic: 'ship-far', living: ['lure'], drift: -1 },
-      { at: 5.4, pic: 'ship-light', living: ['lure', 'drip', 'sway'], fade: 1.1 },
+      { at: 5.4, pic: 'ship-light', living: ['lure', 'drip'], fade: 1.1 },
     ],
     notes: [
       { at: .05, space: .12, loop: 'sea', level: 1.1, fade: 1 }, { at: .05, loop: 'wind', level: 1.2, fade: 1 }, { at: 1.3, cue: 'creak', level: 1.3, pan: .4 }, { at: 3.4, cue: 'creak', level: .7, pan: .1 }, { at: 3.8, loop: 'hull', level: .7, fade: 2 },

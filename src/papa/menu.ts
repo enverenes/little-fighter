@@ -1,4 +1,5 @@
 // The menu, the pause and the settings. Everything is a picture or a sign; the names in aria-label are only read aloud by screen readers.
+import { FINE } from './ink';
 import { MOVES, type Who } from './moves';
 import { POINTS, type Point, type Save } from './save';
 import { SIGNS, sign, type Sign } from './signs';
@@ -118,9 +119,9 @@ export class Menu {
     const pics = this.row('boards'); pics.innerHTML = board() + controller();
     const tricks = this.row('tricks');
     for (const t of TRICKS) {
-      const shut = !!t.gift && !this.host.save.gifts.includes(t.gift), d = document.createElement('div'); d.className = `trick ${shut ? 'shut' : ''}`; d.setAttribute('aria-label', t.name); const c = document.createElement('canvas'); c.width = 132; c.height = 84; d.append(c);
+      const shut = !!t.gift && !this.host.save.gifts.includes(t.gift), d = document.createElement('div'); d.className = `trick ${shut ? 'shut' : ''}`; d.setAttribute('aria-label', t.name); const c = document.createElement('canvas'); c.width = 132 * FINE; c.height = 84 * FINE; d.append(c);
       const s = this.row('', d); s.innerHTML = shut ? sign('lock') : t.signs.map(sign).join(''); tricks.append(d); if (shut) continue;
-      const steps = t.moves.flatMap(m => MOVES.hero[m].steps), rings = steps.findIndex(q => q.cue?.includes('knell')), long = steps.reduce((a, q) => a + Math.min(q.ticks, 14), 0) + 50, g = c.getContext('2d')!;
+      const steps = t.moves.flatMap(m => MOVES.hero[m].steps), rings = steps.findIndex(q => q.cue?.includes('knell')), long = steps.reduce((a, q) => a + Math.min(q.ticks, 14), 0) + 50, g = c.getContext('2d')!; g.scale(FINE, FINE); g.imageSmoothingEnabled = false;
       this.alive.push(now => { let k = Math.floor(now / 1000 * 50) % long, i = 0; while (i < steps.length && k >= Math.min(steps[i].ticks, 14)) k -= Math.min(steps[i++].ticks, 14); g.clearRect(0, 0, 132, 84); this.host.figure(g, 'hero', i < steps.length ? steps[i].pic : MOVES.hero.idle.steps[0].pic, 58, 76); if (t.gift && i > rings) g.drawImage(this.host.pictures.knell, 74, 20, 55, 56); });
     }
     this.button(this.row('tools'), 'back', 'Back', () => this.back());
@@ -129,14 +130,14 @@ export class Menu {
   /** A small picture of each part of the chapter, put together from what the game itself paints. */
   private thumb(p: Point) {
     const done = this.thumbs[p]; if (done) return done;
-    const o = document.createElement('canvas'), c = o.getContext('2d')!, I = this.host.pictures; o.width = 320; o.height = 180;
-    if (p === 'home') { c.drawImage(I.home, 180, 60, 960, 540, 0, 0, 320, 180); return this.thumbs[p] = o; }
-    const place = p === 'flood' ? 'church' : p, line = { village: 224, wreck: 226, church: 240 }[place]; c.imageSmoothingEnabled = false; c.setTransform(1, 0, 0, 1, -130, -148);
-    c.drawImage(I[place + '-far'], { village: -300, wreck: -170, church: -100 }[place], 0); c.drawImage(I[place + '-floor'], 0, line); const put = (who: Who, pic: string, x: number, y: number, face: 1 | -1 = -1) => this.host.figure(c, who, pic, x, y, face);
+    const o = document.createElement('canvas'), c = o.getContext('2d')!, I = this.host.pictures; o.width = 640; o.height = 360;
+    if (p === 'home') { c.drawImage(I.home, 180, 60, 960, 540, 0, 0, 640, 360); return this.thumbs[p] = o; }
+    const place = p === 'flood' ? 'church' : p, line = { village: 224, wreck: 226, church: 240 }[place]; c.imageSmoothingEnabled = false; c.setTransform(FINE, 0, 0, FINE, -130 * FINE, -148 * FINE);
+    const wide = (im: HTMLImageElement, x: number, y: number) => c.drawImage(im, x, y, im.width / FINE, im.height / FINE); wide(I[place + '-far'], { village: -300, wreck: -170, church: -100 }[place], 0); wide(I[place + '-floor'], 0, line); const put = (who: Who, pic: string, x: number, y: number, face: 1 | -1 = -1) => this.host.figure(c, who, pic, x, y, face);
     if (p === 'village') { put('whaler', 'wa2', 395, 288); put('hero', MOVES.hero.idle.steps[0].pic, 230, 300, 1); put('fisher', 'fish2', 320, 304); }
     if (p === 'wreck') { put('mender', 'nc6', 365, 300); put('hero', MOVES.hero.guard.steps[0].pic, 215, 306, 1); }
     if (p === 'church') { put('giant', 'b30', 350, 304); put('hero', MOVES.hero.idle.steps[0].pic, 215, 306, 1); }
-    if (p === 'flood') { put('bearer', 'ba2', 385, 292); put('fisher', 'fish1', 340, 302); put('hound', 'hha1', 180, 298, 1); c.fillStyle = 'rgba(20,130,140,.28)'; c.fillRect(0, 0, 640, 400); put('hero', MOVES.hero.guard.steps[0].pic, 262, 306, 1); c.globalAlpha = .8; c.drawImage(I.knell, 215, 135); }
+    if (p === 'flood') { put('bearer', 'ba2', 385, 292); put('fisher', 'fish1', 340, 302); put('hound', 'hha1', 180, 298, 1); c.fillStyle = 'rgba(20,130,140,.28)'; c.fillRect(0, 0, 640, 400); put('hero', MOVES.hero.guard.steps[0].pic, 262, 306, 1); c.globalAlpha = .8; c.drawImage(I.knell, 215, 135, 147, 150); }
     return this.thumbs[p] = o;
   }
 }
