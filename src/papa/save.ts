@@ -1,5 +1,6 @@
 // Everything that is still there the next time: how far he came, what he has won, and how the game is set.
 import { desk } from './desk';
+import { FINDS, type Find } from './ends';
 import { DEEDS, LAYS, written, type Keys } from './hands';
 import type { Hard } from './hard';
 import { known, marks, mendRun, type Run } from './run';
@@ -23,6 +24,8 @@ export interface Save {
   roped: boolean; lit: boolean; flown: boolean;
   /** Did he let Morrow live? Null until the two have met. */
   spared: boolean | null;
+  /** What he has found that was hers (ends.ts). */
+  finds: Find[];
   /** 0 to 1. */
   music: number; voice: number; fx: number;
   shake: boolean;
@@ -47,7 +50,7 @@ const LATER = [[2, 2], [4, 15], [5, 10], [6, 9], [7, POINTS.indexOf('sunk')]] as
 /** What he takes from the ones he has beaten, in that order. */
 export const GIFTS = ['bell', 'chain', 'ember', 'storm'] as const;
 const KEY = 'kessai-story';
-export const FRESH: Readonly<Save> = { at: 'home', wave: 0, reach: 0, gifts: [], ultis: ['hand'], chosen: 'hand', arms: ['sword'], arm: 'sword', rung: false, roped: false, lit: false, flown: false, spared: null, music: .8, voice: .8, fx: .8, shake: true, keys: LAYS[0], finished: 0, hard: 1, run: null, tries: 0, wins: [0, 0, 0], marks: 0, start: 'sword', v: NOW };
+export const FRESH: Readonly<Save> = { at: 'home', wave: 0, reach: 0, gifts: [], ultis: ['hand'], chosen: 'hand', arms: ['sword'], arm: 'sword', rung: false, roped: false, lit: false, flown: false, spared: null, finds: [], music: .8, voice: .8, fx: .8, shake: true, keys: LAYS[0], finished: 0, hard: 1, run: null, tries: 0, wins: [0, 0, 0], marks: 0, start: 'sword', v: NOW };
 
 /** One key for each thing, no key for two, and only those that can be drawn. Otherwise it is as it was in the beginning. */
 function mendKeys(raw: unknown): Keys { const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>, all = DEEDS.map(d => o[d]); return all.every(k => typeof k === 'string' && written(k)) && new Set(all).size === all.length ? Object.fromEntries(DEEDS.map(d => [d, o[d]])) as Keys : { ...LAYS[0] }; }
@@ -59,7 +62,7 @@ export function mend(raw: unknown): Save {
     at: POINTS.includes(o.at as Point) ? o.at as Point : FRESH.at, wave: count(o.wave, 4), reach: count(moved(o.reach), POINTS.length - 1),
     gifts: Array.isArray(o.gifts) ? GIFTS.filter(g => (o.gifts as unknown[]).includes(g)) : [], ultis: ULTIS.filter(u => u === 'hand' || Array.isArray(o.ultis) && o.ultis.includes(u)), chosen: 'hand',
     arms: ARMS.filter(a => a === 'sword' || Array.isArray(o.arms) && o.arms.includes(a)), arm: 'sword', finished: count(moved(o.finished, 1), POINTS.length),
-    rung: o.rung === true, roped: o.roped === true, lit: o.lit === true, flown: o.flown === true, spared: typeof o.spared === 'boolean' ? o.spared : null, music: part(o.music, FRESH.music), voice: part(o.voice, FRESH.voice), fx: part(o.fx, FRESH.fx), shake: o.shake !== false, keys: mendKeys(o.keys),
+    rung: o.rung === true, roped: o.roped === true, lit: o.lit === true, flown: o.flown === true, spared: typeof o.spared === 'boolean' ? o.spared : null, finds: Array.isArray(o.finds) ? FINDS.filter(f => (o.finds as unknown[]).includes(f)) : [], music: part(o.music, FRESH.music), voice: part(o.voice, FRESH.voice), fx: part(o.fx, FRESH.fx), shake: o.shake !== false, keys: mendKeys(o.keys),
     hard: o.hard === 0 || o.hard === 2 ? o.hard : 1, run: mendRun(o.run), tries: count(o.tries, 99999), wins: [0, 1, 2].map(i => Array.isArray(o.wins) ? count(o.wins[i], 99999) : 0) as Save['wins'], marks: count(o.marks, 999999), start: 'sword', v: NOW,
   };
   if (s.ultis.includes(o.chosen as Ulti)) s.chosen = o.chosen as Ulti;

@@ -4,7 +4,7 @@ import test from 'node:test';
 import { CHOKE, LOADS } from '../src/papa/furnace';
 import { LANDS, setOut, ways, mendRun } from '../src/papa/run';
 import { FORGE, OUT, REST, World, type Actor, type Beat, type Pad } from '../src/papa/world';
-import { fight } from './papa-player';
+import { fight, walksOut } from './papa-player';
 
 const press = (p: Partial<Pad>): Pad => ({ ...REST, ...p });
 const cut = { dmg: 10, from: 0, to: 60, depth: 20, push: 1, stop: 1 };
@@ -47,7 +47,7 @@ test('a blade that finds the brother takes away everything that held him back', 
 });
 test('beaten, he crawls to his brother and holds him; then the way out is open', () => {
   const s = parted(); s.a.hp = 3; s.w.hurt(s.a, cut, s.h, 1); const { seen, beats } = on(s.w, 700); assert.ok(['fallen', 'crawl', 'dying'].every(m => seen.has(m)), [...seen].join()); assert.ok(beats.some(b => b.k === 'cue' && b.name === 'qdie')); assert.ok(Math.abs(s.a.x - s.kin.x) < 40 && !s.w.actors.includes(s.kin), 'there is only one picture of them now');
-  assert.ok(!s.w.locked && !s.w.boss?.hp); on(s.w, 200); let end = false; for (let i = 0; i < 500 && !end; i++) { s.w.step(press({ x: 1 })); end = s.w.beats.some(b => b.k === 'cleared'); s.w.beats = []; } assert.ok(end);
+  assert.ok(!s.w.locked && !s.w.boss?.hp); assert.ok(s.w.quiet); on(s.w, 500, () => press({ x: 1 })); assert.ok(!s.w.over, 'the door is shut until somebody opens it'); assert.ok(walksOut(s.w).some(b => b.k === 'cleared'));
   const quick = parted(); quick.a.hp = 3; quick.w.hurt(quick.a, cut, quick.h, 1); quick.w.step(REST); quick.w.skip(); assert.equal(quick.a.move, 'dying', 'also when nobody watches');
 });
 
@@ -70,7 +70,7 @@ test('he throws himself on the floor, and the floor passes it on: it can be jump
 });
 test('at half his coals fall out and he stuffs them back; when the fire goes out he stops shaking, and the anvil waits', () => {
   const { w, h, a } = meet('stoker'); a.hp = a.max / 2 + 4; w.hurt(a, cut, h, 1); const { seen } = on(w, 266); assert.ok(seen.has('stuff') && w.phase === 2 && w.furnace.heat === 4, `${[...seen]} ${w.furnace.heat}`); a.hp = 3; w.hurt(a, cut, h, 1); assert.equal(a.move, 'dying'); const { beats } = on(w, 800);
-  assert.ok(beats.some(b => b.k === 'cue' && b.name === 'tcold') && beats.filter(b => b.k === 'cue' && b.name === 'vcount').length === 3); assert.equal(w.now(a).pic, 'fc11'); assert.ok(!w.locked && h.hp > 0); let end = false; for (let i = 0; i < 500 && !end; i++) { w.step(press({ x: 1 })); end = w.beats.some(b => b.k === 'cleared'); w.beats = []; } assert.ok(end);
+  assert.ok(beats.some(b => b.k === 'cue' && b.name === 'tcold') && beats.filter(b => b.k === 'cue' && b.name === 'vcount').length === 3); assert.equal(w.now(a).pic, 'fc11'); assert.ok(!w.locked && h.hp > 0); assert.ok(walksOut(w).some(b => b.k === 'cleared'));
 });
 test('on a run they stand in for the keepers now and then, and leave the same behind', () => {
   let other = 0, all = 0; for (let s = 1; s < 120; s++) for (const w of ways(setOut(s * 31, 200, 'sword'))) if (LANDS[w.land].other) { all++; if (w.other) other++; } else assert.equal(w.other, undefined); assert.ok(other > all * .3 && other < all * .7, `${other} of ${all}`);

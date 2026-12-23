@@ -1,5 +1,6 @@
 // Somebody who plays the story mode fairly: walks up, cuts, answers a wind-up most of the time, and gets it wrong now and then.
 // The tests ask whether he gets through; tools/papa-odds.ts asks how often.
+import { FINDS } from '../src/papa/ends';
 import { PLEA } from '../src/papa/nest';
 import { sunken } from '../src/papa/mirror';
 import { DROP, RAM, type Hammer } from '../src/papa/hammer';
@@ -8,7 +9,7 @@ import { BARS, DEPTH, POCKETS, STUMPS, SUNK } from '../src/papa/breath';
 import { across, COVERS, LIGHT } from '../src/papa/night';
 import { LANDS, LAYERS, onward, setOut, ways, type Prize, type Run } from '../src/papa/run';
 import type { Hard } from '../src/papa/hard';
-import { REST, World, type Actor, type Arm, type Pad, type Place } from '../src/papa/world';
+import { REST, World, type Actor, type Arm, type Beat, type Pad, type Place } from '../src/papa/world';
 
 export interface Fight { flood?: boolean; out?: boolean; gifts?: string[]; arm?: Arm; stubborn?: boolean; half?: 'plea' | 'dark' | 'song'; gale?: boolean; fall?: boolean; wave?: number }
 export interface Result { how: string; sec: number; hp: number; lost: number; by: Record<string, number> }
@@ -17,12 +18,21 @@ const WARNING = new Set(['b14', 'b15', 'b37', 'fish7', 'hha7', 'ba7', 'ba10', 'w
 /** Slow blows: he waits this many ticks before he moves out of the way. */
 const PATIENT: Record<string, number> = { fish7: 2, ua6: 15, ua8: 18, sa7: 10, sb0: 12, la11: 8, ka7: 5, za9: 14, yb6: 13, c11: 10, s28: 9, d25: 9, ia1: 14, gh2: 9, gh9: 12, q0: 9, q9: 7, m2: 13, x0: 14, x6: 20, v0: 13, v1: 14, v2: 15, qa6: 10, qa9: 12, qc4: 5, qc6: 9, qd3: 5, fa6: 14, fc0: 12 };
 
+/** Nobody is left to fight here: he takes what there is to take, opens what is shut, and goes where it leads. What lies on the way he takes along. */
+export function hands(w: World, i: number): Pad | null {
+  const y = w.yard, h = w.hero, p: Pad = { ...REST }; if (!y || w.scene || w.locked || w.over || y.through) return null; const aside = [...FINDS, 'cell'] as string[], calm = w.quiet || !w.foes().length, boat = y.things.some(q => q.name === 'boat' && !q.gone && !q.waits?.(w));
+  const t = (calm ? y.things.find(q => !q.gone && aside.includes(q.name) && Math.abs(q.x - h.x) < 240 && !q.waits?.(w)) : undefined) ?? (w.quiet || boat ? y.next(w, aside) : null); if (!t) { if (w.quiet && y.edge) p.x = 1; return w.quiet ? p : null; }
+  const dx = t.x - h.x, dz = t.back ? Math.min(0, 12 - h.z) : t.z - h.z, reach = t.how === 'strike' ? 34 : t.near * .5; p.x = Math.abs(dx) > reach ? Math.sign(dx) : 0; p.z = Math.abs(dz) > (t.back ? 0 : 10) ? Math.sign(dz) : 0; if (p.x || p.z) return p;
+  if (t.how === 'go') p.z = -1; else if (t.how === 'guard') p.guard = true; else if (t.how === 'hold') p.attack = true; else if (t.how === 'strike' && h.face !== Math.sign(dx)) p.x = Math.sign(dx); else p.attack = i % 14 === 0; return p;
+}
+/** The place is his: everything he does until it is over, or nothing after `ticks`. */
+export function walksOut(w: World, ticks = 1500): Beat[] { const out: Beat[] = []; for (let i = 0; i < ticks; i++) { w.step(hands(w, i) ?? REST); out.push(...w.beats); w.beats = []; if (out.some(b => b.k === 'cleared' || b.k === 'end')) return out; } return out; }
 /** What he presses on every tick. He only looks at what a player can see. */
 export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean; skill?: number } = {}) {
   const skill = opts.skill ?? .7; let i = -1, s = seed * 77 + 5, cool = 0, dodge = 0, plan = '', since = 0, thought = -1, sees = true; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
   const flee = runner(rnd, skill), lurk = lurker(rnd, skill), count = counter(rnd), swim = swimmer(rnd, skill);
   return (w: World): Pad => {
-    if (w.ruin) return flee(w); if (w.night) return lurk(w); if (w.sunk) return swim(w); if (w.mill && !w.scene) { const q = count(w); if (q) return q; } i++; const h = w.hero, p: Pad = { ...REST }, child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 46 && !w.now(q).gone && !(w.mother.dark && !heard(w, q))).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70), hook = w.gaol.hook?.state === 'out' && Math.abs(w.gaol.hook.x - h.x) < 80,
+    if (w.ruin) return flee(w); if (w.night) return lurk(w); if (w.sunk) return swim(w); if (w.mill && !w.scene) { const q = count(w); if (q) return q; } i++; const by = !w.scene && hands(w, i); if (by) return by; const h = w.hero, p: Pad = { ...REST }, child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 46 && !w.now(q).gone && !(w.mother.dark && !heard(w, q))).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70), hook = w.gaol.hook?.state === 'out' && Math.abs(w.gaol.hook.x - h.x) < 80,
       race = w.gaol.runners.some(r => r.wait <= 0 && (h.x - r.x) * r.dir > 0 && Math.abs(r.x - h.x) < 130 && Math.abs(r.z - h.z) < 14), aside = () => { p.guard = true; p.z = h.z > 36 ? -1 : 1; },
       ring = !!(w.sevrin || w.child || w.twin || w.stoker || w.mill) && w.rings.some(r => !r.spent && Math.abs(Math.hypot(h.x - r.x, (h.z - r.z) * (w.child ? 3.3 : 2)) - r.r) < 34), iron = w.slag.blobs.find(b => b.t > b.long - 26 && !b.home && Math.abs(b.to[0] - h.x) < 26 && Math.abs(b.to[1] - h.z) < 14),
       line = w.sevrin?.move === 'pour' && w.sevrin.step === 1 || w.slag.fuses.some(q => (h.x - q.x) * q.dir > 0 && Math.abs(q.z - h.z) < 12), hot = w.slag.pools.some(q => Math.abs(q.x - h.x) < q.r + 6 && Math.abs(q.z - h.z) < q.r * .34 + 5);

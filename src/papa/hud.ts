@@ -103,6 +103,10 @@ export class Hud {
     }
     c.setTransform(FINE, 0, 0, FINE, 0, 0);
   }
+  /** Something is missing here: what, and that it doesn't open without it. In pixels, `y` is its foot. */
+  lack(c: CanvasRenderingContext2D, sign: string, x: number, y: number) {
+    c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; const b = this.box('slot'), l = Math.round(x - b[2] / 2), t = Math.round(y - b[3]); this.put(c, 'slot', l, t); const a = c.globalAlpha; c.globalAlpha = a * (this.bob % 60 < 40 ? .85 : .35); this.icon(c, sign, x, t + b[3] / 2); c.globalAlpha = a; this.icon(c, 'i_lock', x + b[2] / 2 - 4, t + b[3] - 6); c.setTransform(FINE, 0, 0, FINE, 0, 0);
+  }
   /** In the dark nobody is warned of what he can't see. */
   sees: (a: Actor) => boolean = () => true;
   private foes(c: CanvasRenderingContext2D, w: World) {

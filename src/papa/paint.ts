@@ -22,11 +22,13 @@ export class Painter {
   readonly films = new Films(['raid-door', 'cell-fury', 'cell-free', 'ship-far']);
   constructor(private c: CanvasRenderingContext2D, private img: Record<string, HTMLImageElement>) {}
   fresh() { this.specks = []; }
+  /** How long this picture has waited for a press. What moves in it goes on. */
+  private stood = 0; private was = -1;
   private now(name: Panel, t: number) { const s = TALES[name].shots; let i = s.length - 1; while (i > 0 && s[i].at > t) i--; return i; }
 
   tick(name: Panel, t: number) {
-    this.time++; const s = TALES[name].shots[this.now(name, t)], has = (l: Living) => !!s.living?.includes(l), k = this.time;
-    if (t - s.at < 1 / 60) this.specks = [];
+    this.time++; if (t === this.was) this.stood += 1 / 60; this.was = t; const s = TALES[name].shots[this.now(name, t)], has = (l: Living) => !!s.living?.includes(l), k = this.time;
+    if (t - s.at < 1 / 60) { this.specks = []; this.stood = 0; }
     const put = (x: number, y: number, vx: number, vy: number, life: number, color: string, size = 1, fall = 0) => this.specks.push({ x, y, vx, vy, age: 0, life, size, color, fall });
     if (has('embers') && k % 2 === 0) put(Math.random() * 700, 330 + Math.random() * 40, -.6 - Math.random(), -1 - Math.random() * 1.6, 150, pick(['#ff8a3c', '#ffc873', '#ff8a3c']), Math.random() < .3 ? 2 : 1, -.004);
     if (has('hearth') && k % 34 === 0) put(470 + Math.random() * 60, 236, -.1 - Math.random() * .2, -.4 - Math.random() * .4, 90, '#ffb15c', 1, -.002);
@@ -49,7 +51,7 @@ export class Painter {
   private shot(s: Shot, end: number, t: number, sy: number) {
     const c = this.c, long = end - s.at, way = Math.min(LID * 1.7, long * 3.4), part = (t - s.at) / long, a = c.globalAlpha, w = W, h = H;
     const x = 0, y = half(Math.max(-LID, Math.min(LID, -(s.drift ?? 1) * (part - .5) * way + sy))), im = this.img[s.pic], has = (l: Living) => !!s.living?.includes(l), k = this.time;
-    c.drawImage(this.films.at(s.pic, t - s.at) ?? im, x, y, w, h);
+    c.drawImage(this.films.at(s.pic, t - s.at + this.stood) ?? im, x, y, w, h);
     if (s.gleam) { // the light on the water: short glints that come and go
       const [l, u, wd, ht, color] = s.gleam; c.globalCompositeOperation = 'lighter'; c.fillStyle = color;
       for (let i = 0; i < 46; i++) { const long = 40 + i * 7 % 50, at = k / long + i * .618, turn = Math.floor(at), v = grain(i * 9.13, turn * 5.77 + i * 1.9), deep = Math.max(0, Math.min(1, v * 1.5 - .25)); c.globalAlpha = a * Math.sin((at - turn) * Math.PI) * .55; c.fillRect(half(x + (l + wd * Math.max(0, Math.min(1, grain(turn * 7.31 + i * 3.7, i) * 1.7 - .35))) * PX), half(y + (u + ht * deep) * PX), 2 + deep * 5 + i % 3, .5 + (deep > .6 ? .5 : 0)); }

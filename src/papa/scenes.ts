@@ -1,6 +1,7 @@
 // The scenes that run on the street itself, between two fights or in the middle of one. No words on screen, only what is heard and seen.
 import { BARS, DEPTH, SUNK } from './breath';
 import { MILL, RAM } from './hammer';
+import { meanwhile, morrowEnds, rest, sevrinEnds, underTheBell, veyraEnds } from './ends';
 import type { Scene, World } from './world';
 
 export type Script = Omit<Scene, 't' | 'next'>;
@@ -8,24 +9,22 @@ export type Script = Omit<Scene, 't' | 'next'>;
 export function villageIntro(): Script {
   return {
     len: 480, beats: [
-      { at: 20, act: w => { w.lead = 128; } }, // out of the sea, dragging the sword
       { at: 150, act: w => w.voice('girl_hum', true) },
-      { at: 405, act: w => { w.mood = 'hope'; w.lead = 200; } },
-    ], done: w => { w.set(w.hero, 'idle'); w.weary(200); },
+    ], done: w => { w.mood = 'hope'; w.set(w.hero, 'idle'); w.weary(420); }, // out of the sea, dragging the sword
   };
 }
 /** He asks the empty street, and out of the stranded ship somebody hums. */
 export function whereIsShe(): Script {
   return {
     len: 400, beats: [
-      { at: 30, act: w => { w.set(w.hero, 'idle'); w.voice('papa_where'); } },
+      { at: 30, act: w => w.voice('papa_where') },
       { at: 200, act: w => { w.mood = 'hope'; w.voice('girl_hum', true); } },
     ], done: w => { w.mood = 'hope'; },
   };
 }
 export function wreckIntro(): Script {
   return {
-    len: 230, beats: [{ at: 10, act: w => { w.lead = 116; } }], done: w => { w.mood = 'hope'; },
+    len: 230, beats: [], done: w => { w.mood = 'hope'; w.set(w.hero, 'idle'); w.weary(150); },
   };
 }
 /** A child with a lantern hums his daughter's song. He walks up to her, and the song goes wrong. */
@@ -54,12 +53,10 @@ export function lightsOut(): Script {
 /** Only wet rope and a small lantern. Then the bell, far away: that is where the real song comes from. */
 export function onlyANet(): Script {
   return {
-    len: 720, beats: [
+    len: 130, beats: [
       { at: 10, act: w => w.shove() },
       { at: 90, act: w => { w.set(w.hero, 'idle'); w.mood = 'cold'; } },
-      { at: 300, act: w => { const h = w.hero, m = w.mender!, side = h.x < m.x ? -1 : 1; if (Math.abs(h.x - m.x) > 46) w.lead = m.x + side * 42; } },
-      { at: 560, act: w => { w.lead = null; w.mood = 'rage'; w.cue('toll', w.cam + 760); w.shake(4); } },
-    ], done: w => { w.mood = 'rage'; w.over = true; w.beats.push({ k: 'cleared' }); },
+    ], done: w => { rest(w); w.yard!.later(200, q => { q.mood = 'rage'; q.cue('toll', q.cam + 760); q.shake(4); }); },
   };
 }
 /** Under the bell somebody hums. The giant hears it too, and rings until it stops. */
@@ -106,26 +103,22 @@ export function seaGoesBack(): Script {
   return {
     len: 520, beats: [
       { at: 60, act: w => { w.mood = 'hope'; w.voice('girl_hum', true); } },
-      { at: 200, act: w => { w.lead = 900; } },
-    ], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
+    ], done: () => {},
   };
 }
 /** Silence. Then the same tune, from inside the fallen bell, and he walks to it. What he finds there is told in pictures (tale.ts). */
 export function bellFalls(): Script {
   return {
-    len: 830, beats: [
+    len: 216, beats: [
       { at: 24, act: w => w.shove() },
       { at: 210, act: w => { w.set(w.hero, 'idle'); w.voice('boss_heard'); } },
-      { at: 440, act: w => { w.mood = 'hope'; w.voice('girl_song', true); } },
-      { at: 530, act: w => { const h = w.hero, g = w.giant!, side = h.x < g.x ? -1 : 1, near = side === g.face ? 116 : 66; if (Math.abs(h.x - g.x) > near) w.lead = g.x + side * near; } }, // up to the anchor, or right to the bell from behind
-    ], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
+    ], done: w => underTheBell(w),
   };
 }
 /** Back to where he lay in chains. Somewhere further in, iron is dragged over stone. */
 export function cellsIntro(): Script {
   return {
     len: 260, beats: [
-      { at: 8, act: w => { w.lead = 122; } },
       { at: 90, act: w => w.cue('jkeys', w.cam + 700) },
       { at: 170, act: w => w.cue('gchain', w.cam + 760) },
     ], done: w => { w.mood = 'cold'; w.set(w.hero, 'idle'); w.weary(140); },
@@ -135,8 +128,7 @@ export function cellsIntro(): Script {
 export function behindTheWall(): Script {
   return {
     len: 300, beats: [
-      { at: 30, act: w => w.set(w.hero, 'idle') },
-      { at: 60, act: w => { w.mood = 'hope'; w.voice('girl_hum', true); } },
+      { at: 60, act: w => w.voice('girl_hum', true) },
     ], done: w => { w.mood = 'hope'; },
   };
 }
@@ -166,29 +158,19 @@ export function sheSang(): Script {
 /** He lets the blade sink. The one on his knees holds out a key. */
 export function theKey(): Script {
   return {
-    len: 470, beats: [
-      { at: 30, act: w => { w.set(w.hero, 'idle'); w.mood = 'hope'; } },
-      { at: 60, act: w => { const h = w.hero, m = w.morrow!; if (Math.abs(h.x - m.x) > 88) w.lead = m.x + m.face * 84; } },
-      { at: 390, act: w => { w.lead = null; w.cue('hcatch', w.hero.x); } },
-    ], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
+    len: 70, beats: [{ at: 30, act: w => { w.set(w.hero, 'idle'); w.mood = 'hope'; } }], done: w => morrowEnds(w, true),
   };
 }
 /** Nobody asks him to stop any more. */
 export function enough(): Script {
   return {
-    len: 500, beats: [
-      { at: 60, act: w => w.set(w.hero, 'idle') },
-      { at: 130, act: w => { const h = w.hero, m = w.morrow!, side = h.x < m.x ? -1 : 1; w.lead = m.x + side * 150; } }, // he turns his back on him
-      { at: 290, act: w => w.cue('sob', w.cam + 40) },
-      { at: 400, act: w => { w.mood = 'cold'; } },
-    ], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
+    len: 150, beats: [{ at: 60, act: w => w.set(w.hero, 'idle') }, { at: 120, act: w => w.cue('sob', w.cam + 40) }], done: w => { w.mood = 'cold'; morrowEnds(w, false); },
   };
 }
 /** All over the prison doors swing open. */
 export function openDoors(): Script {
   return {
     len: 210, beats: [
-      { at: 6, act: w => { w.lead = 118; } },
       { at: 24, act: w => w.cue('jdoor', w.cam + 560) },
       { at: 70, act: w => w.cue('jdoor', w.cam + 180) },
       { at: 116, act: w => w.cue('jdoor', w.cam + 700) },
@@ -198,7 +180,7 @@ export function openDoors(): Script {
 /** The last door. Behind it there is wind. */
 export function freshAir(): Script {
   return {
-    len: 150, beats: [{ at: 20, act: w => w.set(w.hero, 'idle') }, { at: 40, act: w => w.cue('wail', w.cam + 760) }], done: w => { w.mood = 'hope'; },
+    len: 150, beats: [{ at: 40, act: w => w.cue('wail', w.cam + 760) }], done: w => { w.mood = 'hope'; w.set(w.hero, 'idle'); },
   };
 }
 /** At the end of the corridor somebody kneels with his back to the way out. He hears Morrow's chain on the father's arm, and he knows that sound. */
@@ -224,14 +206,13 @@ export function bothOfThem(run: boolean): Script {
     len: run ? 400 : 640, beats: [
       { at: 10, act: w => w.shove() }, { at: 84, act: w => { w.set(w.hero, 'idle'); w.mood = 'cold'; } }, { at: 92, act: w => w.bond.toHim(w) },
       ...(run ? [] : [{ at: 520, act: (w: World) => { w.mood = 'hope' as const; } }]),
-    ], done: w => { w.bond.held(w, w.yoke!); w.locked = false; w.mood = 'hope'; if (run) w.spoil(); else w.play(freshAir()); },
+    ], done: w => { w.bond.held(w, w.yoke!); w.locked = false; w.mood = 'hope'; if (run) w.spoil(); else { rest(w); meanwhile(w, freshAir()); } },
   };
 }
 /** The foundry. Heat, and far in there somebody strikes iron: once, twice, three times. */
 export function foundryIntro(): Script {
   return {
     len: 300, beats: [
-      { at: 8, act: w => { w.lead = 122; } },
       ...[100, 150, 200].map((at, i) => ({ at, act: (w: World) => w.cue('vcount', w.cam + 760, [1, 1.18, 1.42][i]) })),
     ], done: w => { w.mood = 'cold'; w.set(w.hero, 'idle'); w.weary(120); },
   };
@@ -253,13 +234,13 @@ export function stuffsItBack(): Script {
 /** The fire in him goes out. For a moment he stops shaking. */
 export function fireGoesOut(run: boolean): Script {
   return {
-    len: run ? 300 : 560, beats: [{ at: 10, act: w => w.shove() }, { at: 84, act: w => { w.set(w.hero, 'idle'); w.mood = 'cold'; } }], done: w => { w.locked = false; w.mood = 'hope'; if (run) w.spoil(); else w.play(coldAnvil()); },
+    len: run ? 300 : 560, beats: [{ at: 10, act: w => w.shove() }, { at: 84, act: w => { w.set(w.hero, 'idle'); w.mood = 'cold'; } }], done: w => { w.locked = false; w.mood = 'hope'; if (run) w.spoil(); else { rest(w); meanwhile(w, coldAnvil()); } },
   };
 }
 /** The last of them has fallen. An anvil stands there, and nobody at it. */
 export function coldAnvil(): Script {
   return {
-    len: 190, beats: [{ at: 24, act: w => w.set(w.hero, 'idle') }, ...[60, 100, 140].map((at, i) => ({ at, act: (w: World) => w.cue('vcount', w.cam + 700, [1, 1.18, 1.42][i]) }))], done: w => { w.mood = 'hope'; },
+    len: 190, beats: [...[60, 100, 140].map((at, i) => ({ at, act: (w: World) => w.cue('vcount', w.cam + 700, [1, 1.18, 1.42][i]) }))], done: w => { w.mood = 'hope'; },
   };
 }
 /** He has said what he had to say (tale.ts, plate). Now he picks up his hammer. */
@@ -288,24 +269,16 @@ export function counted(): Script {
 /** On his knees he holds out his hand. Why he lied he says in the picture that follows (tale.ts, mercy), and nobody explains it. */
 export function mercy(): Script {
   return {
-    len: 400, beats: [
+    len: 170, beats: [
       { at: 30, act: w => w.shove() },
       { at: 120, act: w => { w.hot = 0; w.set(w.hero, 'idle'); w.mood = 'cold'; } },
-      { at: 190, act: w => { const h = w.hero, m = w.sevrin!, side = h.x < m.x ? -1 : 1; if (Math.abs(h.x - m.x) > 90) w.lead = m.x + side * 86; } },
-    ], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
-  };
-}
-/** The iron is stronger than he was. The father goes on without looking back. */
-export function crumbles(): Script {
-  return {
-    len: 600, beats: [{ at: 270, act: w => { w.lead = 940; } }], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
+    ], done: w => sevrinEnds(w),
   };
 }
 /** The bridge. Far ahead something with wings turns in the storm. */
 export function bridgeIntro(): Script {
   return {
     len: 290, beats: [
-      { at: 8, act: w => { w.lead = 122; } },
       { at: 60, act: w => { w.storm.lit = 26; w.cue('thunder', w.cam + 500); } },
       { at: 130, act: w => w.cue('ycry', w.cam + 900, .8) },
       { at: 190, act: w => w.cue('kshriek', w.cam + 760) },
@@ -315,7 +288,7 @@ export function bridgeIntro(): Script {
 /** Her birds are dead. The way to the end of the bridge is open, and from there somebody calls. */
 export function pastHerWatch(): Script {
   return {
-    len: 210, beats: [{ at: 24, act: w => w.set(w.hero, 'idle') }, { at: 70, act: w => w.cue('ycry', w.cam + 820, .8) }, { at: 90, act: w => { w.storm.lit = 26; w.cue('thunder', w.cam + 640); } }], done: w => { w.mood = 'cold'; },
+    len: 210, beats: [{ at: 70, act: w => w.cue('ycry', w.cam + 820, .8) }, { at: 90, act: w => { w.storm.lit = 26; w.cue('thunder', w.cam + 640); } }], done: w => { w.mood = 'cold'; },
   };
 }
 /** She rocks a cloth with nothing in it. She doesn't want to fight him, and he doesn't want to talk. */
@@ -359,11 +332,11 @@ export function forgiveMe(): Script {
 /** The light comes back and she is on her knees. What she says to him she says in the picture that follows (tale.ts, laid). */
 export function putItDown(): Script {
   return {
-    len: 420, beats: [
+    len: 175, beats: [
       { at: 24, act: w => w.shove() },
       { at: 110, act: w => { w.set(w.hero, 'idle'); w.mood = 'cold'; } },
-      { at: 170, act: w => { const h = w.hero, v = w.veyra!, side = h.x < v.x ? -1 : 1; v.face = side as 1 | -1; if (Math.abs(h.x - v.x) > 64) w.lead = v.x + side * 58; } },
-    ], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
+      { at: 170, act: w => { w.veyra!.face = w.hero.x < w.veyra!.x ? -1 : 1; } },
+    ], done: w => veyraEnds(w),
   };
 }
 /** Her storm goes into his blade. Her birds have nobody any more who tells them to be gentle. */
@@ -409,14 +382,14 @@ const RUIN_END = 7360;
 export function seaIntro(): Script {
   return {
     len: 330, beats: [
-      { at: 6, act: w => { w.lead = 126; } }, { at: 40, act: w => w.cue('wade', w.hero.x) }, { at: 150, act: w => w.cue('nglow', w.cam + 520) }, { at: 210, act: w => w.voice('girl_hum', true) },
+      { at: 40, act: w => w.cue('wade', w.hero.x) }, { at: 150, act: w => w.cue('nglow', w.cam + 520) }, { at: 210, act: w => w.voice('girl_hum', true) },
     ], done: w => { w.mood = 'cold'; w.set(w.hero, 'idle'); w.weary(110); },
   };
 }
 /** The village lies behind him, and it is quiet. Out there somebody groans, and he knows that groan. */
 export function openWater(): Script {
   return {
-    len: 260, beats: [{ at: 24, act: w => w.set(w.hero, 'idle') }, { at: 80, act: w => w.cue('obell', w.cam + 620, .9) }, { at: 170, act: w => w.cue('ocry', w.cam + 640, .9) }], done: w => { w.mood = 'cold'; },
+    len: 260, beats: [{ at: 80, act: w => w.cue('obell', w.cam + 620, .9) }, { at: 170, act: w => w.cue('ocry', w.cam + 640, .9) }], done: w => { w.mood = 'cold'; },
   };
 }
 /** Four voices come out of the water, one after the other, and he has killed them all. Then what they belong to stands up. */
