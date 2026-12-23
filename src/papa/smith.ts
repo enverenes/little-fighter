@@ -104,6 +104,7 @@ export class Smith {
     if (g.t <= DRAG.reel) { // the last blow drives them apart: the floor needs room
       const dir = a.x >= h.x ? 1 : -1; a.face = dir > 0 ? -1 : 1; const need = Math.max(0, DRAG.room - Math.abs(a.x - h.x)) / (DRAG.reel + 1 - g.t), to = Math.max(w.cam + 60, Math.min(w.cam + 580, a.x + dir * need)); h.x -= dir * (need - Math.abs(to - a.x)); a.x = to;
     }
+    else if (g.t < DRAG.come && Math.abs(a.x - h.x) < DRAG.room - 8) h.x = a.x + a.face * (DRAG.room - 8); // he keeps his distance
     if (g.t === 30) w.mood = 'cold'; if (g.t === 40) { w.cue('deep', h.x); w.shake(3); }
     if (g.t < DRAG.come) return;
     if (g.t === DRAG.come) { h.hp = Math.max(h.hp, 30); h.y = 0; h.vx = h.vy = 0; w.hot = 0; w.great = null; (g as { x: number }).x = h.x = Math.max(w.cam + 70, Math.min(w.cam + 570, h.x)); (g as { z: number }).z = h.z; w.set(h, 'sink'); w.shake(6); return; }
