@@ -28,7 +28,7 @@ export class Heat {
   /* ---------- under the figures ---------- */
   under(w: World) {
     const v = this.v, cam = w.cam, c = v.g, t = v.time;
-    if (w.slag.pools.length) { // the light they throw on the plates around them
+    if (w.slag.pools.length && !w.great) { // the light they throw on the plates around them
       c.globalCompositeOperation = 'lighter'; c.imageSmoothingEnabled = true; for (const p of w.slag.pools) { const k = Math.min(1, p.t / 8, (p.life - p.t) / 60), r = p.r * 2.6; c.globalAlpha = .34 * k * (.86 + Math.sin(t / 5 + p.x) * .14); c.drawImage(v.fire, p.x - cam - r, TOP + p.z - r * .42, r * 2, r * .84); } c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.globalCompositeOperation = 'source-over';
       for (const p of [...w.slag.pools].sort((a, b) => a.z - b.z)) this.pool(p.x - cam, TOP + p.z, p.r, p.t, p.life);
     }

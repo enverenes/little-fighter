@@ -165,7 +165,7 @@ export class World {
       this.morrow = this.spawn('morrow', 590, 36, -1, 760); this.morrow.wait = 60; if (opts.intro) this.play(morrowIntro());
     } else if (place === 'crucible' || place === 'flooded') {
       const a = this.sevrin = this.spawn('sevrin', place === 'flooded' ? 580 : 590, 36, -1, 900); a.wait = 60;
-      if (place === 'flooded') { a.hp = a.max / 2; this.phase = 2; this.gifts.add('ember'); this.mood = 'rage'; if (opts.fallen) { a.hp = 0; this.mood = 'cold'; this.hero.x = 494; this.set(a, 'crumble'); this.play(crumbles()); } else if (opts.intro) { this.set(this.hero, 'under'); a.face = 1; this.set(a, 'away'); this.smith.rise(this); } } else if (opts.intro) this.play(sevrinIntro());
+      if (place === 'flooded') { a.hp = a.max / 2; this.phase = 2; this.gifts.add('ember'); this.mood = 'rage'; if (opts.fallen) { a.hp = 0; this.mood = 'cold'; this.hero.x = 494; this.set(a, 'crumble'); this.play(crumbles()); } else if (opts.intro) { this.set(this.hero, 'under'); this.set(a, 'away'); this.smith.rise(this); } } else if (opts.intro) this.play(sevrinIntro());
     } else {
       if (opts.intro) this.play(place === 'wreck' ? wreckIntro() : place === 'cells' ? this.out === null ? cellsIntro() : openDoors() : place === 'foundry' ? foundryIntro() : villageIntro()); else this.mood = place === 'cells' && !this.out || place === 'foundry' ? 'cold' : 'hope';
       if (place === 'wreck' && opts.wave === HOLD.length) { this.nest(); this.met = this.locked = true; this.mood = 'cold'; this.wave = HOLD.length; this.set(this.mender!, 'rise'); }
