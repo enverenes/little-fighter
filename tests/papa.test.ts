@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { GREAT, MOMENT_CUES, MOVES } from '../src/papa/moves';
+import { MOMENT_CUES, MOVES } from '../src/papa/moves';
 import { LINES, Pact } from '../src/papa/pact';
 import { ROUND } from '../src/papa/sound';
 import { PICTURES, TALES } from '../src/papa/tale';
+import { TIMES, ULTIS } from '../src/papa/ulti';
 import { REST, World, type Beat, type Pad } from '../src/papa/world';
 
 const list = JSON.parse(readFileSync('public/papa/sound/list.json', 'utf8')) as { takes: Record<string, number>; loops: Record<string, number> };
@@ -59,14 +60,15 @@ test('attacking out of a roll carries him through his enemy, attacking in the ai
   for (let i = 0; i < 120; i++) { v.step(press({ attack: i === 8 })); if (air[air.length - 1] !== v.hero.move) air.push(v.hero.move); }
   assert.deepEqual(air.slice(-4), ['dive', 'plunge', 'crash', 'idle']);
 });
-test('the great cut: nobody can touch him, every blow lands at once, and he ends on his feet', () => {
-  const w = duel(), g = w.giant!, before = g.hp, seen: string[] = []; w.rage = 100; w.set(g, 'slam');
+for (const kind of ULTIS) test(`his full bar, "${kind}": nobody can touch him, nothing small survives it, and he ends on his feet`, () => {
+  const w = duel(), g = w.giant!, before = g.hp, seen: string[] = [], T = TIMES[kind], first = kind === 'hand' ? TIMES.hand.shut : kind === 'line' ? TIMES.line.fall : TIMES.shade.blows[0]; w.ulti = kind; w.rage = 100; w.set(g, 'slam');
   for (let i = 0; i < 240; i++) {
     const t = w.great?.t; w.step(press({ rage: i === 0 })); if (seen[seen.length - 1] !== w.hero.move) seen.push(w.hero.move);
-    if (t !== undefined && t < GREAT.burst) assert.equal(g.hp, before, 'the blows wait');
-    if (i === 200) assert.equal(w.great, null);
+    if (t !== undefined && t < first) assert.equal(g.hp, before, 'no blow before its time'); if (i > T.over) { assert.equal(w.great, null); assert.equal(g.y, 0, 'he stands on the street again'); break; }
   }
-  assert.deepEqual(seen.slice(0, 2), ['rage', 'idle']); assert.ok(before - g.hp > 55 && before - g.hp < 90, String(before - g.hp)); assert.equal(w.hero.hp, 100);
+  assert.deepEqual(seen, [kind, 'idle']); assert.ok(before - g.hp > 55 && before - g.hp < 90, String(before - g.hp)); assert.equal(w.hero.hp, 100);
+  const v = new World('village', { seed: 5 }); v.scene = null; v.wave = 1; for (const x of [90, 150, 230]) v.drown(v.hero.x + x, 20 + x / 5, 38); for (let i = 0; i < 110; i++) { v.step(REST); v.hero.hp = 100; }
+  v.ulti = kind; v.rage = 100; for (let i = 0; i < T.over + 90; i++) v.step(press({ rage: i === 0 })); assert.equal(v.foes().length, 0); assert.equal(v.actors.length, 1, 'their bodies are gone'); assert.equal(v.hero.hp, 100);
 });
 test('a roll passes through the slam, a raised blade at the right moment throws it back', () => {
   const hit = (act: (w: World, pic: string, t: number) => Pad) => { const w = duel(); w.set(w.giant!, 'slam'); for (let i = 0; i < 140; i++) w.step(act(w, w.now(w.giant!).pic, w.giant!.t)); return w; };
@@ -89,7 +91,7 @@ test('skipping a scene leaves the same fight behind, without its voices', () => 
   assert.equal(w.scene, null); assert.equal(w.hero.move, 'idle'); assert.equal(w.mood, 'hope'); assert.equal(w.beats.filter(b => b.k === 'voice').length, 0);
 });
 
-test('he stays on his feet: after his blows, after the great cut, and after the bell has fallen', () => {
+test('he stays on his feet: after his blows, after what his full bar does, and after the bell has fallen', () => {
   const low = (pic: string) => /^grief/.test(pic) || /^d(8|11|14|17|20|23|49|5\d)$/.test(pic) && pic !== 'd58';
   for (const [name, m] of Object.entries(MOVES.hero)) for (const s of m.steps) assert.ok(!low(s.pic), `${name} ${s.pic}`);
   const w = duel(), g = w.giant!; w.hero.x = g.x - 190; w.hurt(g, { dmg: 999, from: 0, to: 0, depth: 0, push: 0, stop: 0 }, w.hero, 1);

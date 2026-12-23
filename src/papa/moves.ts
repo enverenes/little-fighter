@@ -65,6 +65,8 @@ const span = (from: number, to: number, by = 1): number[] => Array.from({ length
 /** The whirl: the blade points forward on pictures 16.5, 25.5, 33, 40, 47 and backward halfway between. */
 const TURNS: [number, number][] = [[16.5, 0], [21, .5], [25.5, 1], [29, 1.5], [33, 2], [37, 2.5], [40, 3], [43, 3.5], [47, 4]];
 const spin = (i: number) => { for (let k = 1; k < TURNS.length; k++) if (i <= TURNS[k][0]) { const [a, u] = TURNS[k - 1], [b, v] = TURNS[k]; return u + (v - u) * (i - a) / (b - a); } return 4; };
+/** Where the blade is while he brings it down from over his head. */
+const DOWN: Record<number, Partial<Step>> = { 30: { blade: [-12, -87, 24, -64] }, 31: { blade: [-1, -93, 30, -61] }, 32: { blade: [18, -98, 32, -49] }, 33: { blade: [45, -82, 33, -33] }, 34: { blade: [72, -64, 31, -24] }, 35: { blade: [81, -19, 27, -16] }, 36: { blade: [78, -3, 24, -14] } };
 const whirl = (from: number, to: number, ticks: (i: number) => number, extra: Record<number, Partial<Step>>) => film('w', span(from, to), ticks, extra).map((s, i) => ({ ...s, spin: spin(from + i) }));
 /** Each pass of the blade is a new blow: hit on two pictures, nothing on the next. */
 const passes = (list: number[], hit: Hit) => Object.fromEntries(list.flatMap(i => [[i, { hit }], [i + 1, { hit }]])) as Record<number, Partial<Step>>;
@@ -76,6 +78,8 @@ const smash = (dmg: number, before = 1): Step[] => {
     34: { blade: [72, -64, 31, -24], move: 4, hit }, 35: { blade: [81, -19, 27, -16], hit }, 36: { blade: [78, -3, 24, -14], ticks: 6, hit, cue: ['ground'], shake: 6 },
   });
 };
+
+const feat = (steps: Step[]): Move => ({ steps: steps.map((s, i) => ({ ...s, safe: true, ...(i === steps.length - 1 ? { free: true } : {}) })) });
 
 const hero: Record<string, Move> = {
   idle: { loop: true, hum: 'breath', steps: run('idle', 0, 11, 7, { 0: { cue: ['cloth'] } }) },
@@ -174,20 +178,28 @@ const hero: Record<string, Move> = {
       ...film('r', [58, 60, 62, 64], 2),
     ].map(s => ({ ...s, safe: true })),
   },
-  /** The great cut. He lifts the blade and the light runs into it, everything goes dark and still, and for GREAT.away ticks he is nowhere: world.ts draws the lines he leaves.
-   *  Then he stands behind them all with his back turned, and every blow lands at once. He never goes down. */
-  rage: {
-    steps: [
-      { pic: 'd2', ticks: 3, cue: ['cloth', 'suck'] }, { pic: 'w49', ticks: 4, cue: ['guard'] }, { pic: 'w48', ticks: 4 }, { pic: 'w47', ticks: 26 }, { pic: 'd26', ticks: 7, cue: ['step'] },
-      { pic: 'd29', ticks: 70, gone: true, cue: ['dash'] },
-      ...[7, 6, 5, 4, 3, 2, 1].map((move, i): Step => ({ pic: `d${Math.min(48, 44 + i)}`, ticks: 2, move, ...(i ? {} : { cue: ['skid'] }) })),
-      ...film('d', [58, 61], 3, { 58: { cue: ['step'] } }),
-      { pic: 'd64', ticks: 22, cue: ['glass'] },
-      { pic: 'd67', ticks: 10, cue: ['shatter'], shake: 13 },
-      { pic: 'd70', ticks: 20, cue: ['cloth'] },
-      { pic: 'd70', ticks: 12, free: true },
-    ].map(s => ({ ...s, safe: true })),
-  },
+  /* What his full bar lets loose, one move for each idea in ulti.ts. He never goes down in any of them. */
+  /** He lifts the blade over his head and drives it into the street. The rest is not his doing. */
+  hand: feat([
+    ...film('s', [16, 18, 19, 20, 21, 22, 24, 26, 28], 2, { 16: { cue: ['cloth', 'suck'] }, 22: { cue: ['effort'] } }),
+    ...film('s', [30, 32, 33, 34, 35, 36], i => i === 30 ? 8 : i === 36 ? 10 : 2, { ...DOWN, 36: { ...DOWN[36], cue: ['heavy', 'ground'], shake: 9 } }),
+    ...film('s', [40, 44, 48, 44, 40, 44, 48, 44, 40, 44, 48, 44, 40, 44, 48, 44], 8), // he leans on it with all he has, only his coat moves
+    ...film('s', [52, 56, 58, 59, 60, 61, 62, 63], i => i < 57 || i > 62 ? 4 : 2, { 56: { cue: ['cloth'] } }),
+  ]),
+  /** The blade goes back and he waits. Then he is on the other side of them, with his back turned, and still nothing has happened. */
+  line: feat([
+    ...film('s', [16, 18], 4, { 16: { cue: ['cloth', 'suck'] } }), { pic: 's19', ticks: 62, cue: ['guard'] }, { pic: 'd29', ticks: 4, gone: true, cue: ['dash'] },
+    ...film('d', [44, 45, 46, 47, 48], 2, { 44: { cue: ['skid'], move: 7 }, 45: { move: 5 }, 46: { move: 3 }, 47: { move: 2 } }), ...film('d', [58, 61], 3, { 58: { cue: ['step'] } }),
+    { pic: 'd64', ticks: 30 }, { pic: 'd67', ticks: 46, cue: ['glass'] }, { pic: 'd70', ticks: 14, cue: ['cloth'] },
+  ]),
+  /** Three slow, wide blows into empty air. What stands behind him lands them. */
+  shade: feat([
+    ...film('s', [16], 22, { 16: { cue: ['cloth', 'suck', 'deep'] } }),
+    ...film('c', [11, 13, 14, 15, 16, 17, 20, 22, 24, 25, 26, 28, 30, 31, 32], i => i < 14 ? 3 : i < 16 ? 2 : i === 17 ? 5 : i > 31 ? 8 : 2, { 11: { cue: ['effort'] }, 13: { blade: [-44, -9, -8, -16] }, 14: { blade: [14, 6, 4, -12], cue: ['slash'] }, 15: { blade: [58, -20, 14, -26] }, 16: { blade: [44, -84, 15, -57] }, 17: { blade: [39, -84, 9, -60] }, 25: { cue: ['wide'] }, 30: { cue: ['thrust'] } }),
+    ...film('s', [19, 21, 22, 26], i => i < 22 ? 3 : 4, { 19: { cue: ['effort'] } }),
+    ...film('s', [30, 31, 32, 33, 34, 35, 36], i => i === 30 ? 15 : i === 36 ? 10 : 2, { ...DOWN, 31: { ...DOWN[31], cue: ['heavy'] } }),
+    ...film('s', [48, 56, 58, 60, 62], i => i === 48 ? 26 : i === 62 ? 24 : 6, { 56: { cue: ['cloth'] } }),
+  ]),
   dying: {
     steps: [
       { pic: 'air6', ticks: 12, cue: ['hurt'] }, { pic: 'air7', ticks: 12, cue: ['body'] }, { pic: 'air8', ticks: 22, cue: ['sworddrop'] },
@@ -271,8 +283,3 @@ export const MOVES: Record<Who, Record<string, Move>> = { hero, fisher, giant };
 
 /** Sounds of a moment rather than of a move (a landed blow, a parry that breaks). */
 export const MOMENT_CUES = ['flesh', 'bellhit', 'body', 'chainbreak', 'rip'];
-
-/** The great cut in ticks from its start: when each line is drawn, when he comes back, when all of them burst. */
-export const GREAT = { cuts: [44, 57, 68, 77, 85, 92, 98, 103], back: 114, burst: 156, blows: 8, over: 184 } as const;
-/** Which way each line runs, and the pose he leaves behind in it. */
-export const LINES: readonly [angle: number, pic: string][] = [[-.12, 'd32'], [.46, 'c16'], [-.62, 's34'], [1.02, 'w20'], [-.26, 'c30'], [-1.1, 'a38'], [.6, 'c15'], [-.04, 'd39']];

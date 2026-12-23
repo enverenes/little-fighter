@@ -1,6 +1,7 @@
 // The rules of the story mode, without a single line about drawing or audio, so tests can play it.
 // One tick is 1/60 s. x runs along the street, z is how far down the street one stands, y is height.
-import { GREAT, LINES, MOVES, type Hit, type Move, type Step, type Who } from './moves';
+import { MOVES, type Hit, type Move, type Step, type Who } from './moves';
+import { strike, TIMES, type Feat, type Ulti } from './ulti';
 
 export interface Pad { x: number; z: number; attack: boolean; jump: boolean; guard: boolean; rage: boolean }
 export const REST: Pad = { x: 0, z: 0, attack: false, jump: false, guard: false, rage: false };
@@ -12,7 +13,6 @@ export type Beat =
   | { k: 'spark'; x: number; z: number; y: number; dir: number; kind: 'water' | 'blood' | 'iron' | 'stone'; big: boolean }
   | { k: 'shake'; v: number }
   | { k: 'flash'; v: number; rage?: boolean }
-  | { k: 'tide'; x: number; z: number; dir: number }
   | { k: 'lost' } | { k: 'cleared' } | { k: 'end' };
 
 export interface Actor {
@@ -24,8 +24,6 @@ export interface Actor {
   struck: number[];
   wait: number; poise: number; plan: string[]; aim: number; side: number; gone: boolean;
 }
-/** One line of the great cut: a point of the street it runs through (x along the street, y on the picture), its slope, and when it was drawn. */
-export interface Line { x: number; y: number; a: number; at: number; pic: string; face: 1 | -1 }
 export interface Ring { x: number; z: number; r: number; spent: boolean }
 
 export const STREET = { top: 262, depth: 74 } as const;
@@ -52,7 +50,7 @@ export class World {
   /** Where the story walks him to while a scene runs. */
   lead: number | null = null;
   /** While it runs, nobody else on the street can move. */
-  great: { t: number; lines: Line[] } | null = null;
+  great: Feat | null = null; ulti: Ulti = 'hand';
   private heavyFeet = 0; // ticks he can only walk, right after standing up
   private queue: { foe: number; in: number }[] = [];
   private ids = 1; private seed: number; private hush = false;
@@ -121,8 +119,8 @@ export class World {
       if (++s.t >= s.len) this.end(s);
     }
     this.read(s ? REST : pad);
-    const still = !!this.great && this.great.t < GREAT.burst;
-    if (this.great) this.cutAll(this.great);
+    const g = this.great, still = !!g && g.t < TIMES[g.kind].free;
+    if (g) { strike(this, g); if (++g.t >= TIMES[g.kind].over || this.hero.move !== g.kind) this.great = null; }
     for (const a of this.actors) {
       if (still && a.who !== 'hero') { if (a.flash > 0) a.flash--; continue; }
       if (a.flash > 0) a.flash--;
@@ -225,34 +223,8 @@ export class World {
     }
     if (a.move === 'walk' || a.move === 'run' || a.move === 'hold' || a.move === 'guard') this.set(a, 'idle');
   }
-  /** The great cut, from the player's hand or from the story. */
-  begin() { const h = this.hero, f = this.near(h, 999, true); this.rage = 0; if (f) h.face = f.x > h.x ? 1 : -1; this.rings = []; h.vx = 0; h.y = 0; h.vy = 0; this.great = { t: 0, lines: [] }; this.set(h, 'rage'); }
-  private cutAll(g: { t: number; lines: Line[] }) {
-    const h = this.hero, foes = this.foes().filter(f => Math.abs(f.x - this.cam - VIEW / 2) < VIEW / 2 + 40), n = g.lines.length;
-    if (n < GREAT.cuts.length && g.t === GREAT.cuts[n]) {
-      const f = n % 3 === 2 ? undefined : foes[(n - (n / 3 | 0)) % Math.max(1, foes.length)], [slope, pic] = LINES[n], back = n % 2 ? -1 : 1, big = f?.who === 'giant' ? 62 : 30; // every third one just crosses the street
-      const x = (f?.x ?? this.cam + VIEW / 2) + (this.rand() - .5) * 2 * (f ? big : 190), y = STREET.top + (f ? f.z - BODY[f.who].tall * .5 : -20) + (this.rand() - .5) * 1.5 * (f ? big : 50);
-      g.lines.push({ x, y, a: slope * h.face, at: g.t, pic, face: h.face * back as 1 | -1 }); if (f) f.flash = 4;
-      this.cue('rip', x, .92 + n * .05); this.shake(1.5 + n * .4);
-    }
-    // he comes back on the far side, with all of them behind him
-    if (g.t === GREAT.back - 1) {
-      const xs = foes.map(f => f.x - this.cam), room = foes.some(f => f.who === 'giant') ? 150 : 96, past = !xs.length ? VIEW / 2 + h.face * 200 : h.face > 0 ? Math.max(...xs) + room : Math.min(...xs) - room, fits = past > 60 && past < VIEW - 60;
-      if (!fits && xs.length) h.face = h.face > 0 ? -1 : 1; // no room there: he came back through them once more
-      h.x = this.cam + (fits || !xs.length ? past : h.face > 0 ? Math.max(...xs) + room : Math.min(...xs) - room);
-      h.x = this.cam + Math.max(50, Math.min(VIEW - 50, h.x - this.cam));
-    }
-    if (g.t === GREAT.burst) { this.flash(.95); this.slow = 26; const at = foes.length ? foes : [h]; for (const f of at) this.say({ k: 'tide', x: f.who === 'hero' ? this.cam + VIEW / 2 : f.x, z: f.z, dir: h.face }); }
-    const blow = g.t - GREAT.burst;
-    if (blow >= 0 && blow % 3 === 0 && blow / 3 < GREAT.blows) {
-      const last = blow / 3 === GREAT.blows - 1;
-      for (const f of foes) {
-        const big = f.who === 'giant'; if (!big && blow) continue;
-        this.hurt(f, big ? { dmg: last ? 19 : 7, from: 0, to: 0, depth: 0, push: 0, stop: 0, shake: 5 } : { dmg: 60, from: 0, to: 0, depth: 0, push: 3.4, lift: 5.4, stop: 0, shake: 5 }, h, h.face);
-      }
-    }
-    if (++g.t >= GREAT.over || h.move !== 'rage') this.great = null;
-  }
+  /** His full bar, from the player's hand or from the story. */
+  begin() { const h = this.hero, f = this.near(h, 999, true); this.rage = 0; if (f) h.face = f.x > h.x ? 1 : -1; this.rings = []; h.vx = 0; h.y = 0; h.vy = 0; this.great = { kind: this.ulti, t: 0, x: h.x }; this.set(h, this.ulti); }
   private near(a: Actor, reach: number, behind = false) {
     let best: Actor | null = null, d = reach;
     for (const f of this.foes()) { const q = Math.abs(f.x - a.x); if (q < d && (behind || (f.x - a.x) * a.face > -20)) { d = q; best = f; } }
@@ -338,7 +310,7 @@ export class World {
       this.say({ k: 'spark', ...at, dir, kind: 'blood', big: hit.dmg > 14 });
     } else {
       const open = b.who === 'giant' && b.move === 'hurt', dmg = hit.dmg * (open ? 1.3 : 1);
-      b.hp -= dmg; if (by.move !== 'rage') this.rage = Math.min(100, this.rage + dmg * .42);
+      b.hp -= dmg; if (!this.great) this.rage = Math.min(100, this.rage + dmg * .42);
       this.cue(b.who === 'giant' ? 'bellhit' : 'flesh', b.x);
       this.say({ k: 'spark', ...at, y: b.who === 'giant' ? 34 + this.rand() * 40 : at.y, dir, kind: b.who === 'giant' ? 'stone' : 'water', big: hit.dmg > 14 });
     }

@@ -1,9 +1,10 @@
 // The story mode from its first picture to the end of the first chapter. Nothing here is ever written on screen.
-import { GREAT, MOVES } from './moves';
+import { MOVES } from './moves';
 import { Hands } from './hands';
 import { Pact } from './pact';
 import { Sound } from './sound';
 import { TALES, type Note, type Panel } from './tale';
+import { TIMES, ULTIS, type Ulti } from './ulti';
 import { View } from './view';
 import { World, type Pad } from './world';
 
@@ -15,6 +16,9 @@ let mode: Mode = 'load', t = 0, world: World | null = null, dark = 1, bank = 0, 
 
 // Story pictures (tale.ts): what follows each of them.
 const AFTER: Record<Panel, () => void> = { home: () => go('raid'), raid: () => go('cell'), cell: () => go('deal'), deal: () => enter('village', { intro: true }), bell: () => go('end') };
+/** For the owner to choose from: 1, 2 and 3 pick one of the three ideas for the full bar, and fill it. */
+let ulti: Ulti = 'hand';
+addEventListener('keydown', e => { const u = ULTIS[+e.key - 1]; if (!u) return; ulti = u; if (world) { world.ulti = u; world.rage = 100; } });
 const panel = () => mode in AFTER ? mode as Panel : null;
 function say(name: string, ghost = false) {
   const long = sound.voice(name, ghost); if (name.startsWith('demon')) view.hear(long);
@@ -38,7 +42,7 @@ let line = 0;
 
 function go(next: Mode) { mode = next; t = 0; line = 0; dark = next === 'play' || panel() ? 1 : dark; }
 function enter(place: 'village' | 'church', opts: ConstructorParameters<typeof World>[1]) {
-  world = new World(place, { seed: Date.now() % 100000, ...opts }); view.fresh(); faint = false; go('play');
+  world = new World(place, { seed: Date.now() % 100000, ...opts }); world.ulti = ulti; view.fresh(); faint = false; go('play');
   sound.space(place === 'church' ? .24 : .1); sound.loop('sea', place === 'church' ? .75 : .55, 2); sound.loop('heart', 0); sound.loop('hearth', 0); sound.loop('void', 0); sound.loop('lap', place === 'church' ? .5 : 0, 1); sound.loop('wind', place === 'village' ? .8 : .35, 2);
   sound.loop('shore', place === 'village' ? .8 : 0, 2); sound.loop('boss', place === 'church' && !opts?.intro ? .8 : 0, 1);
 }
@@ -64,7 +68,7 @@ function listen(w: World) {
     else if (b.k === 'cleared') go('pass');
     else if (b.k === 'end') { go('bell'); }
   }
-  w.beats = []; around(w); if (mode === 'play') { const l = pact.listen(w); if (l) say(l); } sound.hold(!!w.great && w.great.t < GREAT.burst);
+  w.beats = []; around(w); if (mode === 'play') { const l = pact.listen(w); if (l) say(l); } sound.hold(!!w.great && w.great.t < TIMES[w.great.kind].free);
   const h = w.hero, hum = h.hp > 0 ? MOVES.hero[h.move].hum : undefined;
   sound.loop('breath', hum === 'breath' ? .55 : 0, .3); sound.loop('drag', hum === 'drag' ? .8 : 0, .08);
   sound.loop('heart', h.hp > 0 && h.hp < 28 ? .75 : 0, .5);
