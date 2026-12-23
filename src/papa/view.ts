@@ -405,7 +405,8 @@ export class View {
     if (isSmall(a.who) && a.move === 'dying' && a.step === MOVES[a.who].dying.steps.length - 1) { c.globalAlpha = 1 - a.t / s.ticks; y += a.t * .06; }
     this.standing(a, s.pic, x, y, w.place, 1 - Math.min(1, dusk), a.who === 'hero' && w.hot > 0 ? 'blaze' : a.grim ? a.who + '!' : a.who); this.lone.skin(a, w, x, y, s.pic); if (a.who === 'ram') this.stamps.glow(w, a, x, y);
     if (dusk > 0) { c.globalAlpha = dusk * .62; this.sprite(a.who, s.pic, x, y, a.face, '#0a1424'); c.globalAlpha = 1; }
-    if (a.flash > (isSmall(a.who) || a.who === 'hero' ? 0 : 1) && a.move !== 'dying') this.sprite(a.who, s.pic, x, y, a.face, a.flash > 3 ? '#ffffff' : '#e0203c'); // a blow turns the whole body into one flat shape, white and then red
+    // a blow turns the whole body into one flat shape, white and then red. On somebody large it is light on him, and he can still be seen beneath it
+    const large = !isSmall(a.who) && a.who !== 'hero'; if (a.flash > (large ? 1 : 0) && a.move !== 'dying') { const hot = a.flash > 3; if (large) c.globalAlpha = hot ? .72 : .4; this.sprite(a.who, s.pic, x, y, a.face, hot ? '#ffffff' : '#e0203c'); }
     c.globalAlpha = 1;
   }
   /** The bell he won, as large as a house, hanging over the place where his blade went in. It swings once and turns back into water. */
