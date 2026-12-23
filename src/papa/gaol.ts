@@ -4,7 +4,7 @@ import { lift, melt, run } from './drowned';
 import type { Hit, Move } from './moves';
 
 /** The shackle closes around whoever it meets and brings him along. */
-const LASH: Hit = { dmg: 12, from: 16, to: 112, depth: 10, push: 0, pull: 8.6, stop: 7, shake: 3 };
+const LASH: Hit = { dmg: 12, from: 16, to: 112, depth: 10, up: 24, push: 0, pull: 8.6, stop: 7, shake: 3 };
 export const jailer: Record<string, Move> = {
   rise: { steps: lift('jb', 0, 2, 15, 'jkeys') },
   walk: { loop: true, steps: run('ja', 0, 5, 10, { 0: { cue: ['jstep'] }, 3: { cue: ['jstep'] } }) },

@@ -200,7 +200,7 @@ export class World {
     }
     this.read(s ? REST : pad);
     const g = this.great, still = !!g && g.t < TIMES[g.kind].free;
-    if (g) { strike(this, g); if (++g.t >= TIMES[g.kind].over || this.hero.move !== g.kind) this.great = null; }
+    if (g) { strike(this, g); if (++g.t >= TIMES[g.kind].over || this.hero.move !== g.kind) { this.great = null; if (this.morrow) this.gaol.stagger(this, this.morrow); } }
     for (const a of this.actors) {
       if (still && a.who !== 'hero') { if (a.flash > 0) a.flash--; continue; }
       if (a.flash > 0) a.flash--;
@@ -497,7 +497,10 @@ export class World {
   private camGoal() {
     const free = this.hero.x - VIEW / 2 + this.hero.face * 26, w = WIDTH[this.place] - VIEW;
     if (this.locked) return this.place === 'church' ? 170 : Math.min(w, Math.max(0, (this.waves[this.wave]?.at ?? WIDTH[this.place]) - VIEW / 2 + 40));
-    const big = this.giant ?? this.morrow; if (big) return Math.max(0, Math.min(w, free * .7 + (big.x - VIEW / 2) * .3));
+    const big = this.giant ?? this.morrow;
+    if (big) { // all of him, as long as the father stays in the picture too
+      const h = this.hero.x, seen = Math.min(Math.max(free * .7 + (big.x - VIEW / 2) * .3, big.x + 78 - VIEW), big.x - 78); return Math.max(0, Math.min(w, Math.min(Math.max(seen, h + 60 - VIEW), h - 60)));
+    }
     return Math.max(0, Math.min(w, free));
   }
   weary(ticks: number) { this.heavyFeet = ticks; }

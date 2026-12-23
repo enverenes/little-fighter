@@ -87,7 +87,7 @@ export class Gaoler {
     const h = w.hero; k.t++; if (k.state !== 'home' && !/^(hook|reach|haul)$/.test(a.move)) { this.hook = null; return; }
     if (k.state === 'out') {
       k.x += k.dir * SPEED; k.way += SPEED; k.y = 26 + (HAND.y - 26) * Math.max(0, 1 - k.way / 96);
-      if (Math.abs(k.x - h.x) < 14 && Math.abs(k.z - h.z) < 12 && Math.abs(k.y - 26) < 26 && h.y < 34 && h.hp > 0 && !w.great) {
+      if (Math.abs(k.x - h.x) < 14 && Math.abs(k.z - h.z) < 12 && Math.abs(k.y - 26) < 26 && h.y < 28 && h.hp > 0 && !w.great) {
         const turned = w.parries(k.x - k.dir * 20); if (w.hurt(h, GRAB, turned ? h : a, k.dir)) {
           k.t = 0; if (turned) { k.state = 'home'; k.dir = k.dir > 0 ? -1 : 1; return; } if (h.move === 'block') { k.state = 'down'; return; } if (h.hp <= 0) { k.state = 'back'; return; }
           k.state = 'held'; this.tugs = TUGS; h.y = 0; h.vy = 0; h.vx = 0; h.face = k.dir > 0 ? -1 : 1; w.cue('gcatch', h.x); w.set(h, 'dragged'); w.set(a, 'haul'); return;
@@ -115,6 +115,8 @@ export class Gaoler {
     if (w.phase === 1 && a.hp <= a.max / 2) { a.poise = 0; this.still(w); this.want = null; w.phase = 2; w.slow = 26; a.move = ''; w.set(a, 'hurt'); w.play(sheSang()); return; }
     if (a.poise >= (w.phase === 2 ? 135 : 115) && a.move !== 'hurt') { a.poise = 0; this.hook = null; if (w.hero.move === 'dragged') w.set(w.hero, 'idle'); a.move = ''; w.set(a, 'hurt'); }
   }
+  /** Whatever he was about to do when the great blow came is gone. */
+  stagger(w: World, a: Actor) { if (this.plea || w.scene || a.hp <= 0 || a.move === 'hurt') return; this.hook = null; this.want = null; a.poise = 0; w.set(a, 'hurt'); }
   /** A blow against somebody who no longer lifts a hand. */
   strike(w: World, a: Actor) {
     const p = this.plea!; p.still = 0; if (this.mercy !== null || p.since < PLEA.apart) return; p.since = 0; p.blows++; w.mood = 'rage'; w.cue('flesh', a.x);
