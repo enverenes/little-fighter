@@ -7,6 +7,7 @@ import { Lights } from './lights';
 import { Lone } from './lone';
 import { Brine, onWater } from './brine';
 import { Burning } from './burning';
+import type { Shown } from './lesson';
 import { Props } from './props';
 import { Press } from './press';
 import { Silt } from './silt';
@@ -498,7 +499,10 @@ export class View {
     for (const a of w.actors) if (hidden(a)) shed(c, 'cold', a.x - cam + a.face * 3, STREET.top + a.z - 20, 30, 30, .55 * k); this.dusk.heard(w, k);
   }
   /** Until he has used what he won for the first time, the keys for it stand over his head: guard and blade for the bell, guard and leap for the chain, guard and scream for the burning sword. */
+  /** Something he does for the first time (lesson.ts). */
+  lesson: Shown | null = null;
   private teach(w: World) {
+    if (this.lesson) { this.ask(w, this.lesson.keys, this.lesson.now, undefined, this.lesson.how); return; }
     if (w.ruin) { const q = w.ruin.holes.find(o => o.z0 <= 0 && o.z1 >= 74 && o.x0 > w.hero.x); if (!w.ruin.leapt && !w.scene && q && q.x0 - w.hero.x < 190) this.ask(w, ['leap'], q.x0 - w.hero.x < 40); return; }
     const g = w.mother.plea; if (g && !w.scene) { const at = g.t % (PLEA.calm + PLEA.warn + PLEA.blow); if (at >= PLEA.calm - 8) this.ask(w, ['shield'], !!g.braced); return; }
     const s = w.waif; if (s.known) { if (w.scene) return; if (s.way) { if (s.shade > .12) this.ask(w, ['shield'], !!s.way.braced); } else if (w.hero.move === 'lower') this.ask(w, ['shield'], !!s.laid); else if (s.healed > 2) this.ask(w, ['down'], false); return; }
@@ -510,7 +514,7 @@ export class View {
   }
   /** The keys for something, over his head. `now`: this is the moment. */
   private ask(w: World, what: readonly string[], now: boolean, sign?: string, how?: Want['how'], part?: number) {
-    const keys = what.map(s => KEY[s]); this.hud.over(w.hero, w, { keys, now, sign: sign ?? (keys.length === 1 ? FOR[what[0]] : undefined), how: how ?? (what[0] === 'shield' && what.length === 1 ? 'hold' : undefined), part }, w.sunk ? 46 : 66);
+    const keys = what.map(s => KEY[s]); this.hud.over(w.hero, w, { keys, now, sign: sign ?? (keys.length === 1 ? FOR[what[0]] : undefined), how: how ?? (what[0] === 'shield' && what.length === 1 ? 'hold' : undefined), part, either: what[0] === 'up' }, w.sunk ? 46 : 66);
   }
   /** Something is about to come down here: its shadow, in whole rows. */
   falls(x: number, y: number, r: number) { const c = this.g, h = Math.round(r * .24); c.fillStyle = 'rgba(0,0,0,.5)'; for (let v = -h; v <= h; v++) { const e = Math.round(r * Math.sqrt(1 - v * v / (h * h + h))); c.fillRect(Math.round(x) - e, Math.round(y) + v, e * 2, 1); } }

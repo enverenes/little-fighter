@@ -10,6 +10,7 @@
       #papa canvas { width: min(100vw, 177.778vh); width: min(100dvw, 177.778dvh); aspect-ratio: 16 / 9; image-rendering: pixelated; display: block; }
       #papa { --u: min(100vw / 1280, 100dvh / 720); }
       .px { display: inline-block; flex: none; background-repeat: no-repeat; image-rendering: pixelated; pointer-events: none; }
+      #papa canvas.pane { image-rendering: auto; }
       #papa canvas.cap { aspect-ratio: auto; flex: none; }
       /* the glass under his thumbs */
       .skip, .halt { position: absolute; right: max(14px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); width: 46px; height: 46px; padding: 0; border: 0; background: var(--box) center / 100% 100% no-repeat; image-rendering: pixelated; opacity: 0; pointer-events: none; cursor: pointer; display: grid; place-items: center; --u: 1px; }

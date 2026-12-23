@@ -3,7 +3,9 @@ import { CHAIN } from './chain';
 import { desk } from './desk';
 import { MOVES, type Who } from './moves';
 import type { Find } from './ends';
+import { Glass } from './glass';
 import { Hands } from './hands';
+import { Lessons } from './lesson';
 import { Menu, type Host } from './menu';
 import type { Night } from './night';
 import { Pact } from './pact';
@@ -87,6 +89,7 @@ const AFTER: Record<Panel, () => void> = { home: () => go('raid'), raid: () => g
 };
 /** Under the sea every press is a stroke: how far one carries him, and how much of it he loses while he rests. */
 const CLIMB = { stroke: .082, loss: .0011 } as const;
+let lessons = new Lessons(save.learned);
 let climb = 0, pressed = false;
 /** Which of the presses a picture waits for comes next, whether it waits right now, and how long a press that came too early still counts, in seconds. */
 let stop = 0, waits = false, early = 9; const EARLY = .35;
@@ -168,7 +171,7 @@ hands.onPress = () => { if (skippable() && !waits) remind = Math.max(remind, 110
 hands.onEnter = () => { if (menu.page) menu.pick(); };
 hands.onPause = () => { if (menu.page) { if (/^(title|wall|ways)$/.test(menu.page)) menu.pick(); else menu.back(); } else pause(); };
 // While the later chapters are being built, and only in the browser: 9 in the menu opens everything that can be won, 0 begins from nothing again.
-if (!desk) hands.onKey = code => { if (menu.page !== 'title' || code !== 'Digit9' && code !== 'Digit0') return; if (code === 'Digit9') Object.assign(save, { reach: POINTS.length - 1, ultis: [...ULTIS], gifts: [...GIFTS], arms: [...ARMS], finished: POINTS.length }); else Object.assign(save, FRESH, { finds: [], gifts: [], ultis: ['hand'], arms: ['sword'], wins: [0, 0, 0] }); sound.cue('mpick'); host.changed(); menu.open('title'); };
+if (!desk) hands.onKey = code => { if (menu.page !== 'title' || code !== 'Digit9' && code !== 'Digit0') return; if (code === 'Digit9') Object.assign(save, { reach: POINTS.length - 1, ultis: [...ULTIS], gifts: [...GIFTS], arms: [...ARMS], finished: POINTS.length }); else Object.assign(save, FRESH, { finds: [], learned: [], gifts: [], ultis: ['hand'], arms: ['sword'], wins: [0, 0, 0] }); sound.cue('mpick'); host.changed(); menu.open('title'); };
 root.querySelector('.skip')!.addEventListener('click', skip); root.querySelector('.halt')!.addEventListener('click', pause);
 settle();
 // A mouse that lies still is out of the picture.
@@ -240,7 +243,7 @@ function tick(pad: Pad) {
   if (p) {
     const s = TALES[p]; if (s.stops) byHand(p, pad.attack || pad.jump || pad.guard); while (line < s.notes.length && s.notes[line].at <= t) play(s.notes[line++]);
     if (p === 'rise') swim(pad.attack || pad.jump || pad.guard); else if (p === 'slip') cling(pad.attack || pad.jump || pad.guard); if (mode === p && t >= s.len) AFTER[p]();
-  } else if (mode === 'play' && world) { dark = Math.max(0, dark - .012); world.step(pad); listen(world); }
+  } else if (mode === 'play' && world) { dark = Math.max(0, dark - .012); world.step(pad); if (lessons.learned !== save.learned) lessons = new Lessons(save.learned); if (lessons.watch(world)) store(save); view.lesson = lessons.shown; listen(world); }
   else if (mode === 'title') { dark = Math.max(0, dark - .012); if (t > wait && !menu.page) menu.open('title'); if (wait > 5 && !view.dawn && line === 0 && t > 2.5) { line = 1; sound.voice('girl_hum', true); } }
   else if (mode === 'hub') {
     dark = Math.max(0, dark - .014); if (cut < 1 && t > 1.1) { if (!cut) sound.cue('scratch', 0, 1.2); cut = Math.min(1, cut + .055); }
@@ -249,7 +252,7 @@ function tick(pad: Pad) {
   else if (mode === 'fall') {
     const short = !!world?.night; dark = Math.min(1, dark + (short ? .016 : .01));
     if (t > 1 && line === 0) { line = 1; const l = short ? null : pact.fallen(); if (l) say(l); else sound.voice('girl_hum', true); }
-    if (t > (short ? 3 : 5.2)) again();
+    if (t > (short ? 3 : 5.2) || t > 1.6 && (pad.attack || pad.jump)) again(); // whoever wants to go on doesn't have to wait
   } else if (mode === 'pass') { dark = Math.min(1, dark + .02); if (t > 1.6) onward(); }
   else if (mode === 'done') { // the same shore, and nobody stands on it any more
     dark = Math.min(1, dark + .012); if (line === 0) { line = 1; beds({ sea: .4 }, 3); save.at = 'home'; save.wave = 0; save.finished = POINTS.length; store(save); } if (t > 2.6) title(11);
@@ -269,7 +272,7 @@ function draw() {
   if (p && menu.page) view.dark(.62); if (skippable() && remind > 0 && !menu.page && hands.held !== 'glass') view.hud.want(view.g, { keys: ['skip'], how: 'hold', part: holding }, 1236, 702);
   if (hands.held === 'glass') { const a = view.hud.asked.join(' '); if (root.dataset.ask !== a) root.dataset.ask = a; }
 }
-let still = false;
+let still = false; const glass = new Glass(view.canvas);
 function frame(now: number) {
   requestAnimationFrame(frame); if (still) return;
   const pad = hands.read(), gap = Math.min(100, now - last); last = now; view.hud.held = hands.held; view.hud.caps = hands.caps; view.hud.pad = pad;
@@ -278,7 +281,7 @@ function frame(now: number) {
     bank += gap * (mode === 'play' && world && world.slow > 0 ? .38 : 1);
     while (bank >= TICK) { bank -= TICK; holds(); tick(pad); if (!menu.page) hands.spent(); }
   }
-  draw();
+  draw(); glass.show();
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); sound.sleep(); } else { sound.resume(); last = performance.now(); } });
 draw(); requestAnimationFrame(frame);

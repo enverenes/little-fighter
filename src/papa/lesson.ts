@@ -1,0 +1,41 @@
+// The first time he needs something, the key for it hangs over his head, and time waits for him a little.
+// Whoever has done it once is never shown it again. Nobody explains anything.
+import { threat } from './warn';
+import type { World } from './world';
+
+export const LESSONS = ['walk', 'depth', 'cut', 'roll', 'guard', 'heavy', 'rage', 'leap'] as const;
+export type Lesson = typeof LESSONS[number];
+/** For how many ticks altogether somebody is reminded who doesn't do it. After that he is left in peace. */
+const PATIENCE = 900;
+/** So many cuts, and so many times the door has rung, until it is clear. */
+const CUTS = 3, CLANGS = 2;
+/** How close a blow has to be before time slows down for it, in ticks. */
+const CLOSE = 22;
+
+export interface Shown { of: Lesson; keys: readonly string[]; how?: 'press' | 'hold' | 'mash'; /** This is the moment. */ now: boolean }
+
+export class Lessons {
+  /** What he is shown right now. */
+  shown: Shown | null = null;
+  private seen: Partial<Record<Lesson, number>> = {}; private from: World | null = null; private x = 0; private z = 0; private deep = 0; private cuts = 0; private clangs = 0; private was = '';
+  constructor(readonly learned: Lesson[]) {}
+  private knows(l: Lesson) { return this.learned.includes(l); }
+  /** Looks once a tick. Says whether he has just learned something. */
+  watch(w: World): boolean {
+    const h = w.hero, before = this.learned.length, learn = (l: Lesson) => { if (!this.knows(l)) this.learned.push(l); };
+    if (this.from !== w) { this.from = w; this.x = h.x; this.z = h.z; this.deep = 0; this.was = h.move; }
+    this.shown = null; if (w.run || w.night || w.sunk || w.ruin || w.mill || w.scene || w.over || h.hp <= 0) { this.x = h.x; this.z = h.z; return false; }
+    // what he does, whether he was asked for it or not
+    if (Math.abs(h.x - this.x) > 90) learn('walk'); this.deep += Math.abs(h.z - this.z); this.z = h.z; if (this.deep > 30) learn('depth');
+    if (h.move !== this.was) { this.was = h.move; if (/^(slash|wide|thrust|whirl|dash|qcut|qstab)$/.test(h.move) && ++this.cuts >= CUTS) learn('cut'); if (h.move === 'roll') learn('roll'); if (h.move === 'block') learn('guard'); if (h.move === 'heavy') learn('heavy'); }
+    if (w.great) learn('rage'); if (h.y > 12 && w.rings.some(r => Math.abs(Math.abs(h.x - r.x) - r.r) < 40)) learn('leap'); this.clangs += w.beats.filter(b => b.k === 'cue' && b.name === 'dclang').length;
+    // what he needs next
+    const foes = w.foes(), near = foes.filter(f => Math.abs(f.x - h.x) < 120 && Math.abs(f.z - h.z) < 30), blow = near.map(f => ({ f, n: threat(f, w) })).filter(q => q.n).sort((a, b) => a.n!.wait - b.n!.wait)[0], ring = w.rings.find(r => !r.spent && Math.abs(h.x - r.x) - r.r > 0 && Math.abs(h.x - r.x) - r.r < 70);
+    const ask = (of: Lesson, keys: readonly string[], now = false, how?: Shown['how']) => { if (this.shown || this.knows(of)) return; this.shown = { of, keys, now, how }; if (now) w.slow = Math.max(w.slow, 2); if ((this.seen[of] = (this.seen[of] ?? 0) + (now ? 3 : 1)) > PATIENCE) learn(of); };
+    if (ring) ask('leap', ['leap'], true); if (w.rage >= 100 && foes.length) ask('rage', ['flame'], false);
+    if (blow && blow.n!.wait <= CLOSE && blow.n!.help !== 'jump') { if (!this.knows('roll') || blow.n!.help === 'roll') ask('roll', ['shield', blow.f.x > h.x ? 'on' : 'off'], true); else if ((blow.f.x - h.x) * h.face > 0) ask('guard', ['shield'], true, 'hold'); }
+    if (this.clangs >= CLANGS && near.some(f => f.who === 'bearer')) ask('heavy', ['blade'], false, 'hold');
+    if (near.length && w.locked) ask('cut', ['blade'], false, 'mash'); if (!foes.length || !near.length) { ask('walk', ['on']); if (this.knows('walk')) ask('depth', ['up', 'down']); }
+    return this.learned.length > before;
+  }
+}
