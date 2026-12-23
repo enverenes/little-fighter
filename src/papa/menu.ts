@@ -1,0 +1,150 @@
+// The menu, the pause and the settings. Everything is a picture or a sign; the names in aria-label are only read aloud by screen readers.
+import { MOVES, type Who } from './moves';
+import { POINTS, type Point, type Save } from './save';
+import { SIGNS, sign, type Sign } from './signs';
+import { ULTIS } from './ulti';
+import { WAVES, type Pad } from './world';
+
+export type Page = 'title' | 'pause' | 'settings' | 'keys';
+/** What the menu needs from the game around it. */
+export interface Host {
+  save: Save; pictures: Record<string, HTMLImageElement>;
+  figure(c: CanvasRenderingContext2D, who: Who, pic: string, x: number, y: number, face?: 1 | -1): void;
+  cue(name: string): void; taste(what: 'music' | 'voice' | 'fx'): void;
+  /** Begin at a point of the story, or go on where he stood. */
+  begin(at?: Point): void; resume(): void; restart(): void; leave(): void;
+  /** Something in the save changed: use it and keep it. */
+  changed(): void;
+  quit?: () => void;
+}
+interface Item { el: HTMLElement; pick(): void; side?(way: 1 | -1): void }
+/** What he can do beyond a plain press: the signs to press, and the moves that follow, played by himself. */
+const TRICKS: readonly { signs: readonly Sign[]; moves: readonly string[]; gift?: string; name: string }[] = [
+  { name: 'Four cuts', signs: ['attack', 'attack', 'attack', 'attack'], moves: ['cut1', 'cut2', 'cut3', 'slam'] },
+  { name: 'Roll', signs: ['guard', 'right'], moves: ['roll'] }, { name: 'Dash', signs: ['guard', 'right', 'attack'], moves: ['roll', 'dash'] }, { name: 'Dive', signs: ['jump', 'attack'], moves: ['crouch', 'dive', 'crash'] },
+  { name: 'Throw a blow back', signs: ['guard'], moves: ['guard', 'block'] }, { name: 'Bell', signs: ['guard', 'attack'], moves: ['knell'], gift: 'bell' }, { name: 'Full bar', signs: ['rage'], moves: ['howl'] },
+];
+const FIRST = 300, NEXT = 110; // ms until a held direction moves on again
+const VOLUMES = ['music', 'voice', 'fx'] as const;
+
+export class Menu {
+  page: Page | null = null;
+  private box: HTMLElement; private from: 'title' | 'pause' = 'title'; private items: Item[] = []; private at = 0; private since = 0;
+  private was = { x: 0, z: 0, go: true, no: true }; private again = 0; private alive: ((time: number) => void)[] = []; private thumbs: Partial<Record<Point, HTMLCanvasElement>> = {};
+
+  constructor(root: HTMLElement, private host: Host) { this.box = document.createElement('div'); this.box.className = 'menu'; root.append(this.box); }
+  open(page: Page, on = 0) {
+    if (page === 'title' || page === 'pause') { this.from = page; } if (!this.page) { this.since = performance.now(); this.was.go = this.was.no = true; }
+    this.page = page; this.items = []; this.alive = []; this.box.replaceChildren(); this.box.className = `menu open ${page} from-${this.from}`;
+    ({ title: () => this.main(), pause: () => this.pause(), settings: () => this.settings(), keys: () => this.keys() })[page](); this.focus(on, true);
+  }
+  close() { this.page = null; this.box.className = 'menu'; this.items = []; this.alive = []; }
+
+  /* ---------- hands ---------- */
+  /** Called for every picture on the screen while the menu is open. */
+  read(p: Pad, now: number) {
+    const x = Math.abs(p.x) > .4 ? Math.sign(p.x) : 0, z = Math.abs(p.z) > .4 ? Math.sign(p.z) : 0, go = p.attack || p.jump, w = this.was;
+    if ((x || z) && (x !== w.x || z !== w.z || now > this.again)) { this.again = now + (x !== w.x || z !== w.z ? FIRST : NEXT); this.move(x, x ? 0 : z); }
+    if (go && !w.go) this.pick(); else if (p.guard && !w.no) this.back();
+    this.was = { x, z, go, no: p.guard }; for (const a of this.alive) a(now);
+  }
+  pick() { if (this.page && performance.now() - this.since > 200) this.items[this.at]?.pick(); }
+  back() {
+    if (!this.page || performance.now() - this.since < 200) return;
+    if (this.page === 'keys') { this.host.cue('mback'); this.open('settings', this.items.length); } else if (this.page === 'settings') { this.host.cue('mback'); this.open(this.from); } else if (this.page === 'pause') this.host.resume();
+  }
+  private move(x: number, z: number) {
+    const here = this.items[this.at]; if (x && here?.side) { here.side(x as 1 | -1); return; }
+    const mid = (e: HTMLElement) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [hx, hy] = mid(here.el); let best = -1, d = 1e9;
+    this.items.forEach((it, i) => { if (i === this.at) return; const [ix, iy] = mid(it.el), on = x ? (ix - hx) * x : (iy - hy) * z, off = Math.abs(x ? iy - hy : ix - hx); if (on > 6 && (z || off < it.el.offsetHeight * .5)) { const far = on + off * .6; if (far < d) { d = far; best = i; } } });
+    if (best >= 0) this.focus(best);
+  }
+  private focus(i: number, quiet = false) {
+    i = Math.max(0, Math.min(this.items.length - 1, i)); if (!quiet && i !== this.at) this.host.cue('mmove');
+    this.items[this.at]?.el.classList.remove('on'); this.at = i; const el = this.items[i]?.el; el?.classList.add('on'); el?.focus({ preventScroll: true });
+  }
+
+  /* ---------- building blocks ---------- */
+  private add(to: HTMLElement, el: HTMLElement, name: string, pick: () => void, side?: (way: 1 | -1) => void) {
+    const n = this.items.length; el.setAttribute('aria-label', name); el.tabIndex = -1; this.items.push({ el, pick, side }); to.append(el);
+    el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') this.focus(n); }); if (!side) el.addEventListener('click', () => { this.focus(n, true); this.pick(); }); return el;
+  }
+  private button(to: HTMLElement, s: Sign, name: string, act: () => void, cls = '') { const b = document.createElement('button'); b.className = 'round ' + cls; b.innerHTML = sign(s); return this.add(to, b, name, act); }
+  private row(cls = '', to: HTMLElement = this.box) { const r = document.createElement('div'); r.className = 'row ' + cls; to.append(r); return r; }
+  private no(el: HTMLElement) { this.host.cue('mback'); el.classList.remove('no'); void el.offsetWidth; el.classList.add('no'); }
+  private yes(act: () => void) { return () => { this.host.cue('mpick'); act(); }; }
+
+  /* ---------- pages ---------- */
+  private main() {
+    const host = this.host, save = host.save, top = this.row('story');
+    this.button(top, 'play', 'Go on', this.yes(() => host.begin()), 'big');
+    POINTS.forEach((p, i) => {
+      const open = i <= save.reach, b = document.createElement('button'); b.className = `place ${open ? '' : 'shut'} ${p === save.at && save.reach > 0 ? 'here' : ''}`; b.append(this.thumb(p));
+      if (!open) b.insertAdjacentHTML('beforeend', sign('lock')); else if (p === 'village' && save.at === 'village') { const d = this.row('dots', b); WAVES.forEach((_, k) => { const o = document.createElement('i'); if (k < save.wave) o.className = 'lit'; d.append(o); }); }
+      this.add(top, b, `Chapter one, part ${i + 1}`, () => open ? this.yes(() => host.begin(p))() : this.no(b));
+    });
+    const low = this.row('tools'); this.powers(low); this.button(low, 'gear', 'Settings', this.yes(() => this.open('settings')), 'far'); if (host.quit) this.button(low, 'door', 'Quit', this.yes(host.quit));
+  }
+  private pause() {
+    const top = this.row('rest'); this.button(top, 'play', 'Go on', () => this.host.resume(), 'big'); this.button(top, 'again', 'Try this fight again', this.yes(() => this.host.restart()));
+    this.button(top, 'gear', 'Settings', this.yes(() => this.open('settings'))); this.button(top, 'house', 'Leave', this.yes(() => this.host.leave())); this.powers(this.row('tools'));
+  }
+  /** What his full bar lets loose: one of those he has won. */
+  private powers(to: HTMLElement) {
+    const s = this.host.save, all: HTMLElement[] = [], names = { hand: 'The hand', line: 'The single cut', shade: 'The shadow' };
+    for (const u of ULTIS) {
+      const own = s.ultis.includes(u), b = this.button(to, u, names[u], () => { if (!own) { this.no(b); return; } s.chosen = u; this.host.cue('mpick'); this.host.changed(); all.forEach((e, i) => e.classList.toggle('chosen', ULTIS[i] === u)); }, `power ${own ? '' : 'shut'} ${s.chosen === u ? 'chosen' : ''}`);
+      if (!own) b.insertAdjacentHTML('beforeend', `<b>${sign('lock')}</b>`); all.push(b);
+    }
+  }
+  private settings() {
+    const s = this.host.save, names = { music: 'Music', voice: 'Voices', fx: 'Effects' };
+    for (const k of VOLUMES) {
+      const r = document.createElement('div'); r.className = 'slide'; r.setAttribute('role', 'slider'); r.setAttribute('aria-valuemin', '0'); r.setAttribute('aria-valuemax', '10'); r.innerHTML = sign(k); const bar = this.row('pips', r), pips = Array.from({ length: 10 }, () => bar.appendChild(document.createElement('i')));
+      const show = () => { const v = Math.round(s[k] * 10); r.setAttribute('aria-valuenow', String(v)); pips.forEach((p, i) => { p.className = i < v ? 'lit' : ''; }); }, set = (v: number) => { v = Math.max(0, Math.min(10, v)) / 10; if (v === s[k]) return; s[k] = v; show(); this.host.changed(); this.host.taste(k); };
+      const n = this.items.length; this.add(this.box, r, names[k], () => set(s[k] >= 1 ? 0 : Math.round(s[k] * 10) + 1), way => set(Math.round(s[k] * 10) + way)); show();
+      const at = (e: PointerEvent) => { const q = bar.getBoundingClientRect(); set(Math.round((e.clientX - q.left) / q.width * 10 + .3)); }; r.addEventListener('pointerdown', e => { this.focus(n, true); r.setPointerCapture(e.pointerId); at(e); }); r.addEventListener('pointermove', e => { if (r.hasPointerCapture(e.pointerId)) at(e); });
+    }
+    const low = this.row('tools');
+    this.button(low, 'back', 'Back', () => this.back());
+    const shake = this.button(low, 'shake', 'Shaking', () => { s.shake = !s.shake; this.host.cue('mpick'); shake.classList.toggle('chosen', s.shake); this.host.changed(); }, `far ${s.shake ? 'chosen' : ''}`);
+    if (document.fullscreenEnabled) this.button(low, 'full', 'Full screen', () => { this.host.cue('mpick'); void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); });
+    this.button(low, 'pad', 'Controls', this.yes(() => this.open('keys')));
+  }
+  /** Which key does what: the keyboard and the controller, drawn, and below them what comes out when signs are pressed together. */
+  private keys() {
+    const pics = this.row('boards'); pics.innerHTML = board() + controller();
+    const tricks = this.row('tricks');
+    for (const t of TRICKS) {
+      const shut = !!t.gift && !this.host.save.gifts.includes(t.gift), d = document.createElement('div'); d.className = `trick ${shut ? 'shut' : ''}`; d.setAttribute('aria-label', t.name); const c = document.createElement('canvas'); c.width = 132; c.height = 84; d.append(c);
+      const s = this.row('', d); s.innerHTML = shut ? sign('lock') : t.signs.map(sign).join(''); tricks.append(d); if (shut) continue;
+      const steps = t.moves.flatMap(m => MOVES.hero[m].steps), rings = steps.findIndex(q => q.cue?.includes('knell')), long = steps.reduce((a, q) => a + Math.min(q.ticks, 14), 0) + 50, g = c.getContext('2d')!;
+      this.alive.push(now => { let k = Math.floor(now / 1000 * 50) % long, i = 0; while (i < steps.length && k >= Math.min(steps[i].ticks, 14)) k -= Math.min(steps[i++].ticks, 14); g.clearRect(0, 0, 132, 84); this.host.figure(g, 'hero', i < steps.length ? steps[i].pic : MOVES.hero.idle.steps[0].pic, 58, 76); if (t.gift && i > rings) g.drawImage(this.host.pictures.knell, 74, 20, 55, 56); });
+    }
+    this.button(this.row('tools'), 'back', 'Back', () => this.back());
+  }
+
+  /** A small picture of each part of the chapter, put together from what the game itself paints. */
+  private thumb(p: Point) {
+    const done = this.thumbs[p]; if (done) return done;
+    const o = document.createElement('canvas'), c = o.getContext('2d')!, I = this.host.pictures; o.width = 320; o.height = 180;
+    if (p === 'home') { c.drawImage(I.home, 180, 60, 960, 540, 0, 0, 320, 180); return this.thumbs[p] = o; }
+    const place = p === 'village' ? 'village' : 'church', line = place === 'village' ? 224 : 240; c.imageSmoothingEnabled = false; c.setTransform(1, 0, 0, 1, -130, -148);
+    c.drawImage(I[place + '-far'], place === 'village' ? -300 : -100, 0); c.drawImage(I[place + '-floor'], 0, line); const put = (who: Who, pic: string, x: number, y: number, face: 1 | -1 = -1) => this.host.figure(c, who, pic, x, y, face);
+    if (p === 'village') { put('whaler', 'wa2', 395, 288); put('hero', MOVES.hero.idle.steps[0].pic, 230, 300, 1); put('fisher', 'fish2', 320, 304); }
+    if (p === 'church') { put('giant', 'b30', 350, 304); put('hero', MOVES.hero.idle.steps[0].pic, 215, 306, 1); }
+    if (p === 'flood') { put('bearer', 'ba2', 385, 292); put('fisher', 'fish1', 340, 302); put('hound', 'hha1', 180, 298, 1); c.fillStyle = 'rgba(20,130,140,.28)'; c.fillRect(0, 0, 640, 400); put('hero', MOVES.hero.guard.steps[0].pic, 262, 306, 1); c.globalAlpha = .8; c.drawImage(I.knell, 215, 135); }
+    return this.thumbs[p] = o;
+  }
+}
+
+/** One sign inside a drawing, `size` wide, its middle at x, y. */
+const inside = (s: Sign, x: number, y: number, size: number) => `<g transform="translate(${x - size / 2} ${y - size / 2}) scale(${size / 24})">${SIGNS[s]}</g>`;
+function board() {
+  const key = (x: number, y: number, w = 26, s?: Sign) => `<g class="${s ? 'key' : 'dull'}"><rect x="${x}" y="${y}" width="${w}" height="26" rx="4"/>${s ? inside(s, x + w / 2, y + 13, 18) : ''}</g>`, line = (x: number, y: number, n: number, signs: readonly (Sign | undefined)[] = []) => Array.from({ length: n }, (_, i) => key(x + i * 30, y, 26, signs[i])).join('');
+  return `<svg class="board" viewBox="0 0 520 176">${key(4, 4, 26, 'pause')}${line(46, 4, 11)}${key(4, 40, 36)}${line(44, 40, 11)}${key(4, 70, 44)}${line(52, 70, 9, ['attack', 'jump', 'guard', 'rage'])}${key(322, 70, 50, 'skip')}${key(4, 100, 58)}${line(66, 100, 9)}${key(336, 100, 36)}${key(4, 130, 40)}${key(100, 130, 150)}${key(332, 130, 40)}<path class="key" d="M154 92h10"/>${key(432, 100, 26, 'jump')}${key(402, 130, 26, 'left')}${key(432, 130, 26, 'down')}${key(462, 130, 26, 'right')}</svg>`;
+}
+function controller() {
+  const dot = (x: number, y: number, s: Sign) => `<g class="key"><circle cx="${x}" cy="${y}" r="13"/>${inside(s, x, y, 17)}</g>`;
+  return `<svg class="board" viewBox="0 0 300 176"><path class="dull" d="M84 34h132c42 0 66 44 72 96 4 34-30 44-48 18l-22-30H82l-22 30c-18 26-52 16-48-18 6-52 30-96 72-96z"/><path class="dull" d="M60 28c8-10 40-12 52-4M188 24c12-8 44-6 52 4"/><g class="key"><circle cx="86" cy="76" r="20"/><circle cx="86" cy="76" r="9"/><path d="M86 50v-7M86 102v7M60 76h-7M112 76h7"/></g>${dot(214, 48, 'rage')}${dot(186, 74, 'attack')}${dot(242, 74, 'guard')}${dot(214, 100, 'jump')}<g class="key"><rect x="160" y="44" width="16" height="11" rx="5"/><path d="M165.5 47v5M170.5 47v5"/></g></svg>`;
+}

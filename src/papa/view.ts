@@ -7,6 +7,7 @@ import { grain, Ink, TONES, TRAIL, type Slice, type Tone } from './ink';
 import { isSmall, MOVES, type Who } from './moves';
 import { Painter } from './paint';
 import { PICTURES, type Panel } from './tale';
+import { Shore } from './title';
 import { PEAL, STREET, WIDTH, type Actor, type Beat, type Place, type World } from './world';
 
 type Frame = [x: number, y: number, w: number, h: number, ax: number, ay: number];
@@ -39,25 +40,28 @@ export class View {
   private quake = 0; private flash = 0; private flashRage = false; private bars = 0; private storm = 0; time = 0; private hpShown = 100; private bossShown = 1; private heat = 0; private hush = 0; private way = 0; private far = 0; private words = 0;
   private fog!: HTMLCanvasElement; private glow!: HTMLCanvasElement; warm!: HTMLCanvasElement; private edge!: HTMLCanvasElement; private redEdge!: HTMLCanvasElement;
 
-  private paint: Painter; private feats: Feats; private bells: HTMLCanvasElement[] = []; private ringing: { x: number; y: number; age: number; face: number }[] = [];
+  /** The player wants no shaking. */
+  calm = false;
+  private shore: Shore | null = null; private paint: Painter; private feats: Feats; private bells: HTMLCanvasElement[] = []; private ringing: { x: number; y: number; age: number; face: number }[] = [];
 
   constructor(public canvas: HTMLCanvasElement) {
     canvas.width = W * 2; canvas.height = H * 2; this.ctx = canvas.getContext('2d', { alpha: false })!;
     this.paint = new Painter(this.ctx, this.img, () => this.warm); this.g = this.sheet(W, H).getContext('2d')!; this.haze = this.sheet(128, 72).getContext('2d')!; this.feats = new Feats(this);
   }
   async load(progress: (part: number) => void) {
-    const cast = ['hero', 'giant', 'fisher', 'hound', 'whaler', 'bearer'], names = [...cast, 'knell', 'title', 'village-far', 'village-floor', 'church-far', 'church-floor', 'claw', 'shade', ...PICTURES]; let done = 0;
+    const cast = ['hero', 'giant', 'fisher', 'hound', 'whaler', 'bearer'], names = [...cast, 'knell', 'village-far', 'village-floor', 'church-far', 'church-floor', 'claw', 'shade', ...PICTURES]; let done = 0;
     this.frames = await (await fetch(ART + 'frames.json')).json();
-    await Promise.all(names.map(n => new Promise<void>((ok, no) => {
+    const one = (n: string) => new Promise<void>((ok, no) => {
       const i = new Image(); i.onload = () => { this.img[n] = i; progress(++done / names.length); ok(); }; i.onerror = () => no(new Error('picture missing: ' + n)); i.src = `${ART}${n}.webp`;
-    })));
+    });
+    await one('title'); await Promise.all(names.map(one)); // something to look at first
     for (const n of cast) { this.tinted[n + 'white'] = this.tint(this.img[n], '#ffffff'); this.tinted[n + 'blood'] = this.tint(this.img[n], '#e0203c'); this.tinted[n + 'dusk'] = this.tint(this.img[n], '#0a1424'); this.tinted[n + 'black'] = this.tint(this.img[n], '#0a0c12'); }
     this.tinted.herored = this.tint(this.img.hero, '#c01822'); this.tinted.heroblue = this.tint(this.img.hero, '#7fa9d8'); this.tinted.clawblack = this.tint(this.img.claw, '#0a0c12'); this.feats.prepare();
     const bell = this.img.knell; this.bells = Array.from({ length: TOLL.stages }, (_, i) => { // it is eaten away from the rim up, pixel by pixel
       const c = this.sheet(bell.width, bell.height), g = c.getContext('2d')!; g.drawImage(bell, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), k = i / (TOLL.stages - 1);
       for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (grain(x * .16, y * .07) * .75 + (1 - y / c.height) * .35 < k * 1.15 - .06) d.data[(y * c.width + x) * 4 + 3] = 0; g.putImageData(d, 0, 0); return c;
     });
-    this.fog = this.soft(256, 64, 'rgba(150,176,205,'); this.glow = this.soft(128, 128, 'rgba(120,220,235,'); this.warm = this.soft(128, 128, 'rgba(255,214,150,');
+    this.shore = new Shore(this.img.title); this.fog = this.soft(256, 64, 'rgba(150,176,205,'); this.glow = this.soft(128, 128, 'rgba(120,220,235,'); this.warm = this.soft(128, 128, 'rgba(255,214,150,');
     this.edge = this.vignette('0,0,0', .78); this.redEdge = this.vignette('150,8,14', .85);
   }
   private sheet(w: number, h: number) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
@@ -172,7 +176,7 @@ export class View {
 
   /* ---------- one picture ---------- */
   draw(w: World) {
-    const c = this.g, q = this.quake, sx = (Math.random() - .5) * q, sy = (Math.random() - .5) * q * .8, cam = w.cam, line = HORIZON[w.place];
+    if (this.calm) this.quake = 0; const c = this.g, q = this.quake, sx = (Math.random() - .5) * q, sy = (Math.random() - .5) * q * .8, cam = w.cam, line = HORIZON[w.place];
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.fillStyle = '#05070c'; c.fillRect(0, 0, W, H);
     c.save(); c.translate(half(sx), half(sy));
     const far = this.img[w.place + '-far'], floor = this.img[w.place + '-floor'], room = WIDTH[w.place] - W;
@@ -200,10 +204,12 @@ export class View {
     if (this.flash > .02) { c.globalAlpha = Math.min(1, this.flash); c.fillStyle = this.flashRage ? '#b30f1a' : '#eaf6ff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
     const o = this.ctx; o.setTransform(2, 0, 0, 2, 0, 0); o.imageSmoothingEnabled = false; o.drawImage(c.canvas, 0, 0);
   }
-  sprite(who: Who, pic: string, x: number, y: number, face: number, from: CanvasImageSource) {
-    const f = this.frames[who][pic]; if (!f) return; const c = this.g, right = who === 'hero' ? face > 0 : face < 0;
+  sprite(who: Who, pic: string, x: number, y: number, face: number, from: CanvasImageSource, c = this.g) {
+    const f = this.frames[who][pic]; if (!f) return; const right = who === 'hero' ? face > 0 : face < 0;
     c.save(); c.translate(half(x), half(y)); if (!right) c.scale(-1, 1); c.drawImage(from, f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]); c.restore();
   }
+  /** One figure on any sheet, with its feet at x, y. */
+  figure(c: CanvasRenderingContext2D, who: Who, pic: string, x: number, y: number, face: 1 | -1 = 1) { this.sprite(who, pic, x, y, face, this.img[who], c); }
   actor(a: Actor, w: World, cam: number, dusk = 0) {
     const s = w.now(a), c = this.g; if (s.gone) return; let x = a.x - cam, y = STREET.top + a.z - a.y;
     if (a.freeze > 1 && a.flash > 0) x += a.freeze % 2 ? 1 : -1;
@@ -305,18 +311,22 @@ export class View {
   hear(seconds: number) { this.words = Math.round(seconds * 60); }
   /** `t` in seconds from the start of the tale, `seen` 0 to 1. */
   panel(name: Panel, t: number, seen: number) {
-    const c = this.ctx; this.paint.draw(name, t, this.quake);
+    if (this.calm) this.quake = 0; const c = this.ctx; this.paint.draw(name, t, this.quake);
     c.imageSmoothingEnabled = true; c.drawImage(this.edge, 0, 0, W, H); c.imageSmoothingEnabled = false;
     if (this.flash > .02) { c.globalAlpha = Math.min(1, this.flash); c.fillStyle = this.flashRage ? '#b30f1a' : '#eaf6ff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
     c.fillStyle = '#000'; c.fillRect(0, 0, W, 26); c.fillRect(0, H - 26, W, 26); this.dark(1 - seen);
   }
+  /** The shore behind the menu, `seen` 0 to 1. As long as only the title is loaded it stands still. */
+  title(seen: number) {
+    const c = this.ctx; if (this.shore) this.shore.draw(c, this.time, this.glow, this.fog); else if (this.img.title) { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.img.title, 0, 0); } this.dark(1 - seen);
+  }
   hit(flash: number, quake: number, red = false) { this.flash = Math.max(this.flash, flash); this.quake = Math.max(this.quake, quake); if (flash) this.flashRage = red; }
   dark(a: number) { if (a <= 0) return; const c = this.ctx; c.setTransform(2, 0, 0, 2, 0, 0); c.globalAlpha = Math.min(1, a); c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
-  /** The only sign on the first picture: a plain triangle. `part` fills while things load. */
+  /** The only sign before the menu: a plain triangle. `part` fills while things load. */
   begin(part: number, ready: boolean) {
-    const c = this.ctx, p = .75 + Math.sin(this.time / 26) * .25; c.setTransform(2, 0, 0, 2, 0, 0); this.dark(.45);
-    if (!ready) { c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(240, 180, 160, 2); c.fillStyle = '#e39a4e'; c.fillRect(240, 180, 160 * part, 2); return; }
-    c.globalAlpha = p; c.fillStyle = '#f3e6cf'; c.beginPath(); c.moveTo(308, 158); c.lineTo(342, 180); c.lineTo(308, 202); c.closePath(); c.fill(); c.globalAlpha = 1;
+    const c = this.ctx, p = .75 + Math.sin(this.time / 26) * .25; c.setTransform(2, 0, 0, 2, 0, 0);
+    if (!ready) { c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(360, 290, 160, 2); c.fillStyle = '#e39a4e'; c.fillRect(360, 290, 160 * part, 2); return; }
+    c.globalAlpha = p; c.fillStyle = '#f3e6cf'; c.beginPath(); c.moveTo(428, 272); c.lineTo(456, 290); c.lineTo(428, 308); c.closePath(); c.fill(); c.globalAlpha = 1;
   }
   fresh() { this.ringing = []; this.bits = []; this.marks = []; this.ghosts = []; this.trail = []; this.hush = 0; this.quake = this.flash = this.bars = this.storm = 0; this.hpShown = 100; this.bossShown = 1; this.feats.fresh(); this.paint.fresh(); }
 }

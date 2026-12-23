@@ -66,6 +66,10 @@ export class World {
   tick = 0; cam = 0; actors: Actor[] = []; rings: Ring[] = []; beats: Beat[] = []; bolts: Bolt[] = []; peals: Peal[] = [];
   /** The powers he has won. */
   gifts = new Set<string>(); private waves: readonly Wave[] = [];
+  /** The sea has come into the church after the bell fell. */
+  readonly flood: boolean;
+  /** He has rung his bell at least once, so nobody has to show him how any more. */
+  rung = false;
   hero: Actor; giant: Actor | null = null;
   rage = 0; phase = 1; wave = -1; locked = false; slow = 0; over = false;
   /** 'cold' is grief, 'hope' after her voice, 'rage' once he hears her suffer. */
@@ -81,8 +85,8 @@ export class World {
   private held: Pad = REST; private want = { attack: 99, jump: 99, guard: 99, rage: 99 };
   private holdA = 0; private guardAge = 99;
 
-  constructor(public place: Place, opts: { intro?: boolean; wave?: number; seed?: number; rage?: number; flood?: boolean; gifts?: readonly string[] } = {}) {
-    this.seed = opts.seed ?? 7;
+  constructor(public place: Place, opts: { intro?: boolean; wave?: number; seed?: number; rage?: number; flood?: boolean; gifts?: readonly string[]; rung?: boolean } = {}) {
+    this.seed = opts.seed ?? 7; this.flood = !!opts.flood; this.rung = !!opts.rung;
     const start = place === 'village' ? (opts.wave ? WAVES[opts.wave].at - 90 : opts.intro ? 20 : 170) : opts.flood ? 420 : 190;
     this.waves = place === 'village' ? WAVES : opts.flood ? FLOOD : []; opts.gifts?.forEach(g => this.gifts.add(g));
     this.hero = this.spawn('hero', start, 40, 1, 100);
@@ -263,8 +267,6 @@ export class World {
     return best;
   }
 
-  /** He has rung it at least once, so nobody has to show him how any more. */
-  rung = false;
   private peal(a: Actor) { this.peals.push({ x: a.x + a.face * 74, z: a.z, r: 8, struck: [] }); this.rings = []; this.say({ k: 'peal', x: a.x + a.face * 74, z: a.z }); for (const b of this.bolts) if (b.state === 'out') { b.state = 'down'; b.t = 0; } }
   private toll() {
     for (const p of this.peals) {

@@ -1,5 +1,6 @@
 // Keyboard, controller and touch, all turned into the same small Pad.
 import { PAD, padDirection } from '../gamepad';
+import { sign } from './signs';
 import { REST, type Pad } from './world';
 
 const KEYS: Record<string, keyof Pad | 'left' | 'right' | 'up' | 'down'> = {
@@ -7,29 +8,27 @@ const KEYS: Record<string, keyof Pad | 'left' | 'right' | 'up' | 'down'> = {
   KeyA: 'attack', KeyS: 'jump', KeyD: 'guard', KeyF: 'rage', KeyR: 'rage', KeyQ: 'rage',
   KeyZ: 'attack', KeyX: 'jump', KeyC: 'guard', KeyV: 'rage', Space: 'jump',
 };
-// Plain signs instead of words: blade, arrow up, shield, flame.
-const SIGNS: Record<'attack' | 'jump' | 'guard' | 'rage', string> = {
-  attack: '<path d="M5 19 17.5 6.5 20 4l-1 4L7 21zM4 15l5 5"/>',
-  jump: '<path d="M12 20V6M6 12l6-7 6 7"/>',
-  guard: '<path d="M12 3l7 3v6c0 5-3.4 8-7 9-3.6-1-7-4-7-9V6z"/>',
-  rage: '<path d="M12 3c1 4 5 5.500 5 11a5 5 0 0 1-10 0c0-3 2-4 2-7 1.600 1 2.400 2 3 4 .9-2 .7-5 0-8z"/>',
-};
+/** Everything a thumb can press. The bell is his guard and his blade at once, for a hand that has no two fingers free. */
+const THUMBS = ['attack', 'jump', 'guard', 'rage', 'bell'] as const;
 
 export class Hands {
-  private down = new Set<string>(); private stick = { x: 0, z: 0 }; private touch: Partial<Record<'attack' | 'jump' | 'guard' | 'rage', boolean>> = {}; private padStart = false;
+  private down = new Set<string>(); private stick = { x: 0, z: 0 }; private touch: Partial<Record<typeof THUMBS[number], boolean>> = {}; private padStart = false; private quiet = false;
   /** Presses so short that no tick saw them yet; kept until one did. */
   private tapped = new Set<string>();
   /** Called on any press at all; browsers need it to allow sound. */
   onPress: () => void = () => {};
-  onSkip: () => void = () => {};
+  /** Enter; Escape, P or Start; and any other key by its code. */
+  onEnter: () => void = () => {};
+  onPause: () => void = () => {};
+  onKey: (code: string) => void = () => {};
 
   constructor(private root: HTMLElement) {
     addEventListener('keydown', e => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (KEYS[e.code] || e.code === 'Enter' || e.code === 'Escape') e.preventDefault();
+      if (KEYS[e.code] || e.code === 'Enter' || e.code === 'Escape' || e.code === 'Tab') e.preventDefault();
       if (e.repeat) return;
       if (KEYS[e.code]) { this.down.add(e.code); this.tapped.add(KEYS[e.code]); }
-      this.onPress(); if (e.code === 'Enter' || e.code === 'Escape') this.onSkip();
+      this.onPress(); if (e.code === 'Enter') this.onEnter(); else if (e.code === 'Escape' || e.code === 'KeyP') this.onPause(); else this.onKey(e.code);
     });
     addEventListener('keyup', e => this.down.delete(e.code));
     addEventListener('blur', () => { this.down.clear(); this.touch = {}; this.stick = { x: 0, z: 0 }; });
@@ -48,8 +47,8 @@ export class Hands {
     const end = (e: PointerEvent) => { if (e.pointerId !== id) return; id = -1; this.stick = { x: 0, z: 0 }; knob.style.transform = ''; };
     area.addEventListener('pointerup', end); area.addEventListener('pointercancel', end);
     const box = document.createElement('div'); box.className = 'signs';
-    (Object.keys(SIGNS) as (keyof typeof SIGNS)[]).forEach(k => {
-      const b = document.createElement('button'); b.className = k; b.setAttribute('aria-label', k); b.innerHTML = `<svg viewBox="0 0 24 24">${SIGNS[k]}</svg>`;
+    THUMBS.forEach(k => {
+      const b = document.createElement('button'); b.className = k; b.setAttribute('aria-label', k); b.innerHTML = sign(k);
       b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); this.touch[k] = true; this.tapped.add(k); }); const up = () => { this.touch[k] = false; };
       b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); box.append(b);
     });
@@ -57,19 +56,25 @@ export class Hands {
     addEventListener('contextmenu', e => e.preventDefault());
   }
   spent() { this.tapped.clear(); }
-  ready(full: boolean) { this.root.classList.toggle('full', full); }
+  /** Which of his signs he can use right now. */
+  ready(full: boolean, bell: boolean, loud: boolean) { this.root.classList.toggle('full', full); this.root.classList.toggle('bell', bell); this.root.classList.toggle('loud', loud); }
+  /** Whatever is held down now belongs to the menu that just closed: it counts again once it has been let go. */
+  calm() { this.quiet = true; this.tapped.clear(); }
+  /** The controller shakes in his hands, 0 to 1. */
+  rumble(v: number, ms: number) { for (const g of navigator.getGamepads?.() ?? []) void g?.vibrationActuator?.playEffect('dual-rumble', { duration: ms, strongMagnitude: v, weakMagnitude: v * .6 }).catch(() => {}); }
 
   read(): Pad {
     const has = (n: string) => this.tapped.has(n) || [...this.down].some(c => KEYS[c] === n);
     const p: Pad = { ...REST, x: (has('right') ? 1 : 0) - (has('left') ? 1 : 0), z: (has('down') ? 1 : 0) - (has('up') ? 1 : 0), attack: has('attack') || !!this.touch.attack, jump: has('jump') || !!this.touch.jump, guard: has('guard') || !!this.touch.guard, rage: has('rage') || !!this.touch.rage };
-    if (this.stick.x || this.stick.z) { p.x = this.stick.x; p.z = this.stick.z; }
+    const bell = this.tapped.has('bell') || !!this.touch.bell; if (bell) { p.guard = p.attack = true; p.x = p.z = 0; } else if (this.stick.x || this.stick.z) { p.x = this.stick.x; p.z = this.stick.z; }
     const g = navigator.getGamepads?.().find(q => q?.connected && q.buttons.length > 9);
     if (g) {
       const b = g.buttons.map(q => q.pressed), d = padDirection({ buttons: b, axes: [...g.axes] }, true);
       if (d.x || d.z) { const push = Math.min(1, Math.hypot(g.axes[0] ?? 0, g.axes[1] ?? 0)); const k = d.dpad ? 1 : push < .62 ? .5 : 1; p.x = d.x * k; p.z = d.z * k; }
       p.attack ||= b[PAD.X]; p.jump ||= b[PAD.A]; p.guard ||= b[PAD.B] || b[PAD.RT] || b[PAD.LT]; p.rage ||= b[PAD.Y] || b[PAD.RB];
-      const start = b[PAD.START]; if (b.some(Boolean)) this.onPress(); if (start && !this.padStart) this.onSkip(); this.padStart = start;
+      const start = b[PAD.START]; if (b.some(Boolean)) this.onPress(); if (start && !this.padStart) this.onPause(); this.padStart = start;
     }
+    if (this.quiet) { if (p.attack || p.jump || p.guard || p.rage) { p.attack = p.jump = p.guard = p.rage = false; } else this.quiet = false; }
     return p;
   }
 }

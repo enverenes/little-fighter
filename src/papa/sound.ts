@@ -15,6 +15,8 @@ export const ROUND = {
 
 /** Sea, wind and music stay this far under the blows. */
 const BEDS = .7;
+/** Pieces of music. Once they have died away they start from their beginning again; the sea just goes on. */
+const MUSIC = new Set(['theme', 'street', 'fight', 'boss', 'shore']);
 
 export class Sound {
   private ctx: AudioContext | null = null;
@@ -22,7 +24,9 @@ export class Sound {
   private ready = new Map<string, AudioBuffer>();
   private list: List = { takes: {}, loops: {} };
   private out!: GainNode; private beds!: GainNode; private still!: GainNode; private echo!: ConvolverNode; private room!: GainNode;
-  private running = new Map<string, { gain?: GainNode; level: number }>(); // no gain yet: asked for before sound was allowed
+  /** The player's own three volumes. */
+  private tunes!: GainNode; private talk!: GainNode; private far!: GainNode; private fx!: GainNode; private air!: GainNode; private set = { music: .8, voice: .8, fx: .8 };
+  private running = new Map<string, { gain?: GainNode; from?: AudioBufferSourceNode; level: number }>(); // no gain yet: asked for before sound was allowed
   private last = new Map<string, { take: number; at: number }>();
   private lines = new Map<AudioBufferSourceNode, GainNode>(); private held = false;
   /** The very last thing before the speakers, for measuring. */
@@ -56,10 +60,18 @@ export class Sound {
     this.beds = c.createGain(); this.still = c.createGain(); this.still.gain.value = BEDS; this.beds.connect(this.still).connect(this.out);
     this.echo = c.createConvolver(); this.echo.buffer = this.hall(c, 2.6);
     this.room = c.createGain(); this.room.gain.value = .1; this.room.connect(this.echo).connect(this.out);
+    this.fx = c.createGain(); this.fx.connect(this.out); this.fx.connect(this.room); this.air = c.createGain(); this.air.connect(this.beds); this.tunes = c.createGain(); this.tunes.connect(this.beds);
+    this.talk = c.createGain(); this.talk.connect(this.out); this.far = c.createGain(); this.far.connect(this.echo); this.levels(this.set, 0);
     await c.resume();
     await Promise.all([...this.raw].map(async ([n, b]) => { try { this.ready.set(n, await c.decodeAudioData(b)); } catch { /* skip a broken file */ } }));
     this.raw.clear();
     for (const [n, r] of [...this.running]) { this.running.delete(n); this.loop(n, r.level, 1); }
+  }
+  /** 0 to 1 each. Everything was mixed at .8, so there is a little room above it. */
+  levels(v: { music: number; voice: number; fx: number }, soft = .05) {
+    this.set = { music: v.music, voice: v.voice, fx: v.fx }; const c = this.ctx; if (!c || !this.fx) return;
+    const to = (g: GainNode, x: number) => { const y = (x / .8) ** 2; if (soft) g.gain.setTargetAtTime(y, c.currentTime, soft); else g.gain.value = y; };
+    to(this.tunes, v.music); to(this.talk, v.voice); to(this.far, v.voice); to(this.fx, v.fx); to(this.air, v.fx);
   }
   sleep() { void this.ctx?.suspend(); }
   resume() { void this.ctx?.resume(); }
@@ -80,7 +92,7 @@ export class Sound {
     const b = this.ready.get(takes ? `${name}_${take}` : name); if (!b) return;
     const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner();
     s.buffer = b; s.playbackRate.value = pitch * (takes ? .96 + Math.random() * .08 : 1); g.gain.value = level * (.92 + Math.random() * .16); p.pan.value = Math.max(-.8, Math.min(.8, pan));
-    this.track(s).connect(g).connect(p); p.connect(this.out); p.connect(this.room); s.start();
+    this.track(s).connect(g).connect(p).connect(this.fx); s.start();
   }
   /** Spoken lines. A ghost line comes from far away: thin, and mostly echo. The being speaks inside his head: the room barely answers. */
   voice(name: string, ghost = false) {
@@ -88,7 +100,7 @@ export class Sound {
     const s = c.createBufferSource(), g = c.createGain(), wet = c.createGain(), from = this.track(s); s.buffer = b;
     g.gain.value = ghost ? .7 : 1; wet.gain.value = ghost ? 1.3 : name.startsWith('boss') ? .6 : name.startsWith('demon') ? .08 : .16;
     if (ghost) { const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 320; from.connect(f); f.connect(g); f.connect(wet); } else { from.connect(g); from.connect(wet); }
-    g.connect(this.out); wet.connect(this.echo); s.start();
+    g.connect(this.talk); wet.connect(this.far); s.start();
     const now = c.currentTime; this.beds.gain.cancelScheduledValues(now); this.beds.gain.setTargetAtTime(.4, now, .12); this.beds.gain.setTargetAtTime(1, now + b.duration, .5);
     return b.duration;
   }
@@ -106,10 +118,14 @@ export class Sound {
   loop(name: string, level: number, fade = .25) {
     const r = this.running.get(name), c = this.ctx;
     if (!c) { if (level > 0) this.running.set(name, { level }); else this.running.delete(name); return; }
-    if (r) { if (r.level !== level) { r.level = level; r.gain?.gain.setTargetAtTime(level, c.currentTime, fade / 2); } return; }
+    if (r) {
+      if (r.level !== level) { r.level = level; r.gain?.gain.setTargetAtTime(level, c.currentTime, fade / 2); }
+      if (level <= 0 && MUSIC.has(name)) { r.from?.stop(c.currentTime + fade * 4); this.running.delete(name); }
+      return;
+    }
     const b = this.ready.get('loop_' + name); if (!b || level <= 0) return;
     const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = .2; s.loopEnd = .2 + this.list.loops[name];
-    g.gain.value = 0; g.gain.setTargetAtTime(level, c.currentTime, fade / 2); s.connect(g).connect(this.beds); s.start(); this.running.set(name, { gain: g, level });
+    g.gain.value = 0; g.gain.setTargetAtTime(level, c.currentTime, fade / 2); s.connect(g).connect(MUSIC.has(name) ? this.tunes : this.air); s.start(); this.running.set(name, { gain: g, from: s, level });
   }
   playing() { return [...this.running].filter(([, r]) => r.level > 0).map(([n]) => n); }
 }

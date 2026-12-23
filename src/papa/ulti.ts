@@ -1,4 +1,4 @@
-// What a full bar lets loose. Three answers to the same question stand here side by side until the owner has picked one (keys 1 to 3, main.ts).
+// What a full bar lets loose. The hand is his from the beginning, the other two are won from later enemies (save.ts keeps which).
 // Only the rules: what it looks like is in feats.ts. What the enemies suffer adds up to about the same each time.
 import { isSmall } from './moves';
 import type { Actor, World } from './world';
