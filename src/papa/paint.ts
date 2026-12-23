@@ -15,6 +15,8 @@ export class Painter {
   private specks: Speck[] = []; private time = 0;
   /** 0 to 1 while the being speaks: its light burns brighter, and any other light goes low. */
   loud = 0;
+  /** Her hand in his, 1 to 0, and for how many seconds she has been gone. */
+  grip = 1; lost = 0;
   /** The paintings that have a film. */
   readonly films = new Films(['raid-door', 'cell-fury', 'cell-free', 'ship-far']);
   constructor(private c: CanvasRenderingContext2D, private img: Record<string, HTMLImageElement>, private glow: (cold: boolean) => HTMLCanvasElement) {}
@@ -53,9 +55,9 @@ export class Painter {
       for (let i = 0; i < 46; i++) { const long = 40 + i * 7 % 50, at = k / long + i * .618, turn = Math.floor(at), v = grain(i * 9.13, turn * 5.77 + i * 1.9), deep = Math.max(0, Math.min(1, v * 1.5 - .25)); c.globalAlpha = a * Math.sin((at - turn) * Math.PI) * .55; c.fillRect(half(x + (l + wd * Math.max(0, Math.min(1, grain(turn * 7.31 + i * 3.7, i) * 1.7 - .35))) * PX), half(y + (u + ht * deep) * PX), 2 + deep * 5 + i % 3, .5 + (deep > .6 ? .5 : 0)); }
       c.globalAlpha = a; c.globalCompositeOperation = 'source-over';
     }
-    if (has('hands')) {
-      const held = Math.min(1, (t - s.at) / (HANDS.slip - s.at)), k2 = Math.max(0, (t - HANDS.slip) / HANDS.over), away = Math.pow(Math.min(1.25, k2), 1.7), shiver = k2 > 0 ? .3 : .5 + held;
-      const pull = held * 5, mx = pull + Math.min(1, k2 * 2) * 10 + (Math.random() - .5) * shiver, gx = pull + away * 190 + (Math.random() - .5) * shiver, gy = Math.sin(k / 21) * 1.2 + away * 20;
+    if (has('hands') || has('grip')) {
+      const his = has('grip'), held = his ? 1 - this.grip : Math.min(1, (t - s.at) / (HANDS.slip - s.at)), k2 = Math.max(0, (his ? this.lost : t - HANDS.slip) / HANDS.over), away = Math.pow(Math.min(1.25, k2), 1.7), shiver = k2 > 0 ? .3 : .5 + held;
+      const pull = held * (his ? 11 : 5), mx = pull * (his ? .5 : 1) + Math.min(1, k2 * 2) * 10 + (Math.random() - .5) * shiver, gx = pull + away * 190 + (Math.random() - .5) * shiver, gy = Math.sin(k / 21) * 1.2 + away * 20;
       c.drawImage(this.img['raid-hand-girl'], x + gx, y + gy, w, h); c.drawImage(this.img['raid-hand-man'], x + mx, y + Math.sin(k / 26) * .8, w, h);
     }
     if (has('tally')) GROUPS.forEach((g, i) => {

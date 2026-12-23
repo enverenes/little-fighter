@@ -50,8 +50,8 @@ test('halfway is remembered, and he begins again there with his health', () => {
   const s = mend(null); reached(s, 'ruin', 1); assert.deepEqual([s.at, s.wave], ['ruin', 1]); assert.ok(s.gifts.includes('storm')); assert.ok(!s.arms.includes('anchor'), 'the anchor is out on the sea');
 });
 test('who had been further than this before it was there still is', () => {
-  for (const [at, was] of [['sea', 15], ['child', 16], ['song', 17]] as const) assert.equal(mend({ v: 3, at, reach: was }).reach, POINTS.indexOf(at)); assert.equal(mend({ v: 3, at: 'gale', reach: 14 }).reach, 14);
-  assert.equal(mend({ v: 3, at: 'home', reach: 17, finished: 18 }).finished, POINTS.length, 'the story he has finished stays finished'); assert.equal(mend({ v: 3, at: 'home', reach: 14, finished: 15 }).reach, 15, 'who had finished the storm goes on here'); const s = mend({ v: 3, at: 'sea', reach: 15 }); assert.deepEqual(mend(JSON.parse(JSON.stringify(s))), s);
+  for (const [at, was] of [['sea', 15], ['child', 16], ['song', 17]] as const) assert.equal(mend({ v: 3, at, reach: was }).reach, POINTS.indexOf(at)); assert.equal(mend({ v: 3, at: 'gale', reach: 14 }).reach, POINTS.indexOf('gale'));
+  assert.equal(mend({ v: 3, at: 'home', reach: 17, finished: 18 }).finished, POINTS.length, 'the story he has finished stays finished'); assert.equal(mend({ v: 3, at: 'home', reach: 14, finished: 15 }).reach, POINTS.indexOf('ruin'), 'who had finished the storm goes on here'); const s = mend({ v: 3, at: 'sea', reach: 15 }); assert.deepEqual(mend(JSON.parse(JSON.stringify(s))), s);
 });
 test('on the calm level it is slower, on the wild one faster, and the player can still get through', () => {
   const won = (hard: 0 | 2) => Array.from({ length: 10 }, (_, i) => { const w = chase({ seed: i + 1, hard }), p = player(i + 1); for (let k = 0; k < 9000 && !w.over; k++) { w.step(p(w)); w.beats = []; } return w.hero.hp > 0; }).filter(Boolean).length; assert.equal(won(0), 10); assert.ok(won(2) >= 6);

@@ -350,7 +350,22 @@
 "rcrack": 3,
 "rbreak": 3,
 "rfall": 4,
-"rchain": 3
+"rchain": 3,
+"pstep": 4,
+"prun": 5,
+"phuddle": 2,
+"pgasp": 4,
+"pfear": 3,
+"ppant": 2,
+"ptrip": 2,
+"pshove": 2,
+"plift": 2,
+"plamp": 3,
+"pnotice": 3,
+"palarm": 3,
+"pbeam": 3,
+"pcrash": 3,
+"pfire": 2
 },
 "loops": {
 "sea": 18.5,
@@ -385,6 +400,8 @@
 "brothers": 66.6732,
 "stove": 62.6128,
 "ruin": 7.0,
-"chase": 30.3917
+"chase": 30.3917,
+"blaze": 11.5,
+"many": 10.0
 }
 }

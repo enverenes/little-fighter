@@ -27,6 +27,7 @@ test('every sound a move asks for exists, in every take', () => {
 test('every spoken line and picture exists', () => {
   const code = ['world', 'main', 'scenes', 'gaoler', 'snare', 'smith', 'nest', 'waif', 'twin', 'scars', 'run'].map(f => readFileSync(`src/papa/${f}.ts`, 'utf8')).join('');
   for (const m of code.matchAll(/voice\('(\w+)'/g)) assert.ok(existsSync(`public/papa/sound/voice_${m[1]}.mp3`), m[1]);
+  for (const m of code.matchAll(/\bcue\('(\w+)'/g)) assert.ok(list.takes[m[1]] !== undefined, `nobody recorded ${m[1]}`);
   for (const { who, name, move } of all) for (const s of move.steps) assert.ok(frames[who === 'echo' || who === 'twin' ? 'hero' : who][s.pic], `${who} ${name} ${s.pic}`);
 });
 test('every story picture and everything heard over it exists, in order and in time', () => {

@@ -2,6 +2,7 @@
 // The tests ask whether he gets through; tools/papa-odds.ts asks how often.
 import { PLEA } from '../src/papa/nest';
 import { sunken } from '../src/papa/mirror';
+import { across, COVERS, LIGHT } from '../src/papa/night';
 import { LANDS, LAYERS, onward, setOut, ways, type Prize, type Run } from '../src/papa/run';
 import type { Hard } from '../src/papa/hard';
 import { REST, World, type Actor, type Arm, type Pad, type Place } from '../src/papa/world';
@@ -16,9 +17,9 @@ const PATIENT: Record<string, number> = { fish7: 2, ua6: 15, ua8: 18, sa7: 10, s
 /** What he presses on every tick. He only looks at what a player can see. */
 export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean; skill?: number } = {}) {
   const skill = opts.skill ?? .7; let i = -1, s = seed * 77 + 5, cool = 0, dodge = 0, plan = '', since = 0, thought = -1, sees = true; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-  const flee = runner(rnd, skill);
+  const flee = runner(rnd, skill), lurk = lurker(rnd, skill);
   return (w: World): Pad => {
-    if (w.ruin) return flee(w); i++; const h = w.hero, p: Pad = { ...REST }, child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 46 && !w.now(q).gone && !(w.mother.dark && !heard(w, q))).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70), hook = w.gaol.hook?.state === 'out' && Math.abs(w.gaol.hook.x - h.x) < 80,
+    if (w.ruin) return flee(w); if (w.night) return lurk(w); i++; const h = w.hero, p: Pad = { ...REST }, child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 46 && !w.now(q).gone && !(w.mother.dark && !heard(w, q))).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70), hook = w.gaol.hook?.state === 'out' && Math.abs(w.gaol.hook.x - h.x) < 80,
       race = w.gaol.runners.some(r => r.wait <= 0 && (h.x - r.x) * r.dir > 0 && Math.abs(r.x - h.x) < 130 && Math.abs(r.z - h.z) < 14), aside = () => { p.guard = true; p.z = h.z > 36 ? -1 : 1; },
       ring = !!(w.sevrin || w.child || w.twin || w.stoker) && w.rings.some(r => !r.spent && Math.abs(Math.hypot(h.x - r.x, (h.z - r.z) * (w.child ? 3.3 : 2)) - r.r) < 34), iron = w.slag.blobs.find(b => b.t > b.long - 26 && !b.home && Math.abs(b.to[0] - h.x) < 26 && Math.abs(b.to[1] - h.z) < 14),
       line = w.sevrin?.move === 'pour' && w.sevrin.step === 1 || w.slag.fuses.some(q => (h.x - q.x) * q.dir > 0 && Math.abs(q.z - h.z) < 12), hot = w.slag.pools.some(q => Math.abs(q.x - h.x) < q.r + 6 && Math.abs(q.z - h.z) < q.r * .34 + 5);
@@ -65,6 +66,28 @@ export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean
   };
 }
 /** The bridge falls behind him: he runs, takes the lane that stays whole the longest, and leaps where none does. Now and then he leaps too early or too late. */
+/** The night: he waits behind something until the light has gone by, follows it, and when he has her in his arms he runs. */
+function lurker(rnd: () => number, skill: number) {
+  let hear = 0, press = 0, wait = 0; const lazy = skill < .5;
+  return (w: World): Pad => {
+    const n = w.night!, h = w.hero, p: Pad = { ...REST }; if (w.scene || w.over) return p; press++;
+    if (h.move === 'seized') { p.attack = press % (lazy ? 17 : 11) < 4; return p; }
+    if (n.song >= 0) { if (++hear > 24 + rnd() * (lazy ? 90 : 34)) { p.attack = true; } else p.guard = true; return p; } hear = 0;
+    if (n.arms) {
+      p.x = 1; if (h.y > 0) return p; const b = n.beams.map(q => across(q, h.z) - h.x).filter(d => d > -4).sort((a, c) => a - c)[0]; if (b !== undefined && b < 30 + rnd() * 6 && b > 9 && rnd() < .3 + skill * .5) { p.jump = true; return p; }
+      const near = [...n.fires.map(f => [f.x, f.z, 14]), ...n.guards.filter(g => g.state === 'claw').map(g => [g.a.x, g.a.z, 16])].filter(q => q[0] > h.x - 24 && q[0] - h.x < (lazy ? 90 : 170)), bad = (z: number) => near.reduce((s, q) => s + (Math.abs(q[1] - z) < q[2] ? 200 - (q[0] - h.x) : 0), 0) + Math.abs(z - h.z) * .6;
+      const best = [4, 12, 20, 28, 37, 46, 54, 62, 70].sort((a, c) => bad(a) - bad(c))[0]; p.z = Math.abs(best - h.z) > 3 ? Math.sign(best - h.z) : 0; return p;
+    }
+    if (h.y > 0) { p.x = 1; return p; } const log = n.beams.find(q => q.t >= 0 && across(q, h.z) > h.x - 4 && across(q, h.z) - h.x < 62); if (log && (log.t < log.wait || across(log, h.z) - h.x < 34) && !n.guards.some(g => /^(spot|hunt)$/.test(g.state))) { if (log.t >= log.wait && across(log, h.z) - h.x > 8) { p.x = 1; p.jump = press % 3 === 0; } return p; }
+    const up = n.guards.filter(g => g.state !== 'down'), after = up.find(g => /^(spot|hunt)$/.test(g.state)), spots = COVERS.filter(c => c.x > h.x - 260 && c.x < h.x + 260).sort((a, c) => Math.abs(a.x - h.x) - Math.abs(c.x - h.x)), to = (x: number, fast = false) => { p.x = Math.abs(x - h.x) > 6 ? Math.sign(x - h.x) : 0; if (fast && p.x) p.guard = true; const z = 39; p.z = Math.abs(h.z - z) > 5 ? Math.sign(z - h.z) * .7 : 0; };
+    const near = up.filter(g => Math.abs(g.a.x - h.x) < 40 && Math.abs(g.a.z - h.z) < 18)[0]; if (after) { if (near && Math.abs(near.a.x - h.x) < 38) { p.x = Math.sign(near.a.x - h.x) * .3; p.attack = press % 9 < 3; return p; } const s = spots[0]; if (s && Math.abs(after.a.x - h.x) > 170) { if (Math.abs(s.x - h.x) < 10) { p.guard = true; return p; } to(s.x, true); return p; } return p; }
+    const danger = (x: number, more = 34) => up.some(g => { const d = (x - g.a.x) * g.a.face; return d > -LIGHT.back - 26 && d < LIGHT.long + more; }), here = spots.find(c => Math.abs(c.x - h.x) < 14), next = COVERS.find(c => c.x > h.x + 20);
+    if (n.march >= 0 && !n.past) { const c = COVERS[COVERS.length - 1]; if (Math.abs(c.x - h.x) < 10) p.guard = true; else to(c.x, Math.abs(c.x - h.x) > 60); return p; }
+    if (here) { const goal = next ? next.x : h.x + 200; if (danger(h.x) || danger(h.x + 40) || up.some(g => g.a.face < 0 && g.a.x > h.x && g.a.x < goal + LIGHT.long + 60) || up.some(g => g.a.face > 0 && g.a.x > h.x - 40 && g.a.x < h.x + 74)) { wait = 0; if (rnd() < .1 + skill || h.move === 'hide') { p.guard = true; if (Math.abs(here.x - h.x) > 9) { p.guard = false; to(here.x); } return p; } } if (++wait < 10) { p.guard = h.move === 'hide'; return p; } }
+    if (danger(h.x, 60) && !here) { const s = spots[0]; if (s) { to(s.x, true); if (!p.x) p.guard = true; return p; } }
+    if (!here && up.some(g => g.a.face > 0 && g.a.x > h.x && g.a.x < h.x + 58)) return p; to(h.x + 100); return p;
+  };
+}
 function runner(rnd: () => number, skill: number) {
   let hole = -1, at = 0, tow = -1, sees = true;
   return (w: World): Pad => {

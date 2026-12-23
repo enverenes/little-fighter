@@ -491,3 +491,33 @@ export function laidDown(): Script {
     done: w => { w.over = true; w.say({ k: 'end' }); },
   };
 }
+/* ---------- the night they came ---------- */
+/** The door is broken, their house burns, and he has her hand. */
+export function theyCame(): Script {
+  return {
+    len: 250, beats: [
+      { at: 4, act: w => { w.lead = 110; } }, { at: 30, act: w => { w.cue('toll', w.cam + 760, .8); } }, { at: 76, act: w => w.voice('girl_papa') }, { at: 128, act: w => { w.set(w.hero, 'down'); w.hero.face = -1; w.cue('pcrash', w.cam - 40, .9); w.shake(5); } },
+      { at: 188, act: w => { w.hero.face = 1; } }, { at: 196, act: w => w.cue('plamp', w.cam + 600) },
+    ], done: w => { w.set(w.hero, 'idle'); w.hero.face = 1; },
+  };
+}
+/** The last house of the street comes down behind them, and every lantern turns round. He takes her in his arms. */
+export function sheIsLight(): Script {
+  return {
+    len: 210, beats: [
+      { at: 0, act: w => { w.set(w.hero, 'down'); w.cue('pbeam', w.hero.x - 90); } }, { at: 34, act: w => { w.cue('pcrash', w.hero.x - 100); w.cue('pfire', w.hero.x - 100); w.shake(12); w.flash(.7); w.hero.face = -1; } },
+      { at: 74, act: w => w.cue('palarm', w.cam - 30) }, { at: 100, act: w => { w.night!.gather(w); w.cue('palarm', w.cam - 60, .85); } }, { at: 112, act: w => w.voice('girl_papa') },
+      { at: 140, act: w => { w.set(w.hero, 'lift'); w.hero.face = 1; } }, { at: 158, act: w => { w.lead = w.hero.x + 90; } },
+    ], done: w => { w.night!.gather(w); w.hero.face = 1; w.set(w.hero, 'held'); },
+  };
+}
+/** Here lay their boat. */
+export function noBoat(): Script {
+  return {
+    len: 560, beats: [
+      { at: 0, act: w => { w.set(w.hero, 'held'); w.lead = w.hero.x + 40; } }, { at: 60, act: w => { w.set(w.hero, 'held'); w.cue('wade', w.hero.x + 140); } }, { at: 104, act: w => w.voice('girl_papa') },
+      { at: 170, act: w => { w.set(w.hero, 'down'); w.hero.face = -1; w.cue('palarm', w.cam); } }, { at: 200, act: w => w.night!.rise(w) }, { at: 250, act: w => { w.hero.face = 1; w.set(w.hero, 'shield'); w.shake(3); } }, { at: 262, act: w => w.voice('papa_roar') },
+      { at: 350, act: w => { w.cue('hcatch', w.hero.x); w.shake(7); w.flash(.4); w.set(w.hero, 'reach'); } }, { at: 366, act: w => w.voice('girl_scream') },
+    ], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
+  };
+}

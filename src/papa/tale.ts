@@ -1,10 +1,10 @@
 // The story told in painted pictures: what is seen and heard, second by second. No words on screen, ever.
 // main.ts turns the clock and plays the beats, view.ts paints the shots.
 
-export type Panel = 'home' | 'raid' | 'cell' | 'deal' | 'ship' | 'bell' | 'gaol' | 'wall' | 'spared' | 'slain' | 'tower' | 'forge' | 'anvil' | 'plate' | 'deep' | 'rise' | 'mercy' | 'storm' | 'quill' | 'nest' | 'found' | 'hollow' | 'laid' | 'calm' | 'boat' | 'her' | 'waited' | 'hold' | 'sink' | 'loose';
+export type Panel = 'home' | 'raid' | 'cell' | 'deal' | 'ship' | 'bell' | 'gaol' | 'wall' | 'spared' | 'slain' | 'tower' | 'forge' | 'anvil' | 'plate' | 'sinks' | 'slip' | 'deep' | 'rise' | 'mercy' | 'storm' | 'quill' | 'nest' | 'found' | 'hollow' | 'laid' | 'calm' | 'boat' | 'her' | 'waited' | 'hold' | 'sink' | 'loose';
 
 /** What moves inside a picture, besides its slow drift. */
-export type Living = 'hands' | 'tally' | 'embers' | 'hearth' | 'drip' | 'rain' | 'bubbles' | 'lure' | 'flicker' | 'ash';
+export type Living = 'hands' | 'grip' | 'tally' | 'embers' | 'hearth' | 'drip' | 'rain' | 'bubbles' | 'lure' | 'flicker' | 'ash';
 export interface Shot {
   /** When it starts, in seconds. It stays until the next one. */
   at: number;
@@ -239,17 +239,31 @@ export const TALES: Record<Panel, Tale> = {
     ],
   },
   // Down there it is quiet. He could stay. Something bends over him, and it has other plans.
+  sinks: {
+    len: 8.8,
+    shots: [{ at: 0, pic: 'deep-sink', living: ['bubbles'], drift: -1 }],
+    notes: [
+      { at: .05, space: .3, loop: 'flood', level: 0, fade: .4 }, { at: .05, loop: 'forge', level: 0, fade: .4 }, { at: .05, loop: 'abyss', level: 1.1, fade: 1.5 }, { at: .4, cue: 'under', level: 1.1 }, { at: 1.2, loop: 'heart', level: .7, fade: .5 }, { at: 3.4, voice: 'girl_hum', ghost: true },
+      { at: 6.6, cue: 'toll', level: .4, pan: .3 }, { at: 7, loop: 'blaze', level: .5, fade: 1.6 }, { at: 7.2, loop: 'abyss', level: 0, fade: 1.6 },
+    ],
+  },
+  // And with it that night, up to the last thing he felt of her. Every press holds on a little longer (main.ts, GRIP). He never holds on for good.
+  slip: {
+    len: 90,
+    shots: [{ at: 0, pic: 'raid-shore', living: ['grip', 'embers'], drift: -1 }],
+    notes: [{ at: .05, space: .12, loop: 'sea', level: .8, fade: .6 }, { at: .05, loop: 'blaze', level: .35, fade: .6 }, { at: .1, loop: 'heart', level: .9, fade: .3 }, { at: .1, loop: 'many', level: 0, fade: 1 }, { at: 1, voice: 'girl_papa' }],
+  },
+  // Down here somebody has been waiting for him.
   deep: {
-    len: 23.4,
+    len: 15.4,
     shots: [
-      { at: 0, pic: 'deep-sink', living: ['bubbles'], drift: -1 },
-      { at: 8, pic: 'deep-being', fade: 1.6, living: ['bubbles'] },
-      { at: 16.6, pic: 'deep-hilt', fade: .25, living: ['bubbles'] },
+      { at: 0, pic: 'deep-being', living: ['bubbles'] },
+      { at: 8.6, pic: 'deep-hilt', fade: .25, living: ['bubbles'] },
     ],
     notes: [
-      { at: .05, space: .3, loop: 'flood', level: 0, fade: .4 }, { at: .05, loop: 'forge', level: 0, fade: .4 }, { at: .05, loop: 'abyss', level: 1.1, fade: 1.5 }, { at: .4, cue: 'under', level: 1.1 }, { at: 1.2, loop: 'heart', level: .7, fade: .5 }, { at: 3.4, voice: 'girl_hum', ghost: true }, { at: 7.2, loop: 'heart', level: 0, fade: 2.4 },
-      { at: 8.8, cue: 'deep' }, { at: 9.4, loop: 'void', level: .8, fade: 2 }, { at: 9.8, quake: 3 }, { at: 12.6, voice: 'demon_notyet' },
-      { at: 16.6, cue: 'eglow', flash: .7, quake: 9 }, { at: 16.7, loop: 'void', level: .2, fade: 1 }, { at: 16.8, loop: 'heart', level: 1, fade: .3 }, { at: 18.2, voice: 'girl_song', ghost: true }, { at: 20.6, cue: 'gurgle', level: .7 },
+      { at: .05, space: .3, loop: 'abyss', level: 1.1, fade: 1.2 }, { at: .05, loop: 'heart', level: 0, fade: 1.6 }, { at: .05, loop: 'blaze', level: 0, fade: 1 }, { at: .05, loop: 'sea', level: 0, fade: 1 },
+      { at: .8, cue: 'deep' }, { at: 1.4, loop: 'void', level: .8, fade: 2 }, { at: 1.8, quake: 3 }, { at: 4.6, voice: 'demon_notyet' },
+      { at: 8.6, cue: 'eglow', flash: .7, quake: 9 }, { at: 8.7, loop: 'void', level: .2, fade: 1 }, { at: 8.8, loop: 'heart', level: 1, fade: .3 }, { at: 10.2, voice: 'girl_song', ghost: true }, { at: 12.6, cue: 'gurgle', level: .7 },
     ],
   },
   // Every press is a stroke of his arms (main.ts, CLIMB). Nobody pulls him up.
