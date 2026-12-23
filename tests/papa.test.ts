@@ -173,17 +173,19 @@ test('in the ship they drop out of the rigging, and whatever ends them in the ai
   const f = w.drown(w.hero.x + 90, 30); w.step(REST); f.y = 0; for (let i = 0; i < 5; i++) w.step(REST); assert.notEqual(f.move, 'tumble');
 });
 /** Walks up, cuts, and answers a wind-up most of the time. */
-function fight(place: Place, seed: number, flood = false) {
-  const w = new World(place, { seed, flood }); let s = seed * 77 + 5, cool = 0, dodge = 0; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+function fight(place: Place, seed: number, opts: { flood?: boolean; out?: boolean; gifts?: string[] } = {}) {
+  const w = new World(place, { seed, ...opts }), flood = !!opts.flood; let s = seed * 77 + 5, cool = 0, dodge = 0; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
   for (let i = 0; i < 60 * 240; i++) {
-    const h = w.hero, p = press({}), child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 60).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70);
+    const h = w.hero, p = press({}), child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 60).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70), hook = w.gaol.hook?.state === 'out' && Math.abs(w.gaol.hook.x - h.x) < 80,
+      race = w.gaol.runners.some(r => r.wait <= 0 && (h.x - r.x) * r.dir > 0 && Math.abs(r.x - h.x) < 130 && Math.abs(r.z - h.z) < 14);
     if (!w.scene) {
-      if (h.move === 'caught') p.attack = i % 7 === 0;
+      if (/^(caught|gripped|dragged)$/.test(h.move)) p.attack = i % 7 === 0; else if (w.gaol.plea) { /* he lets the blade sink */ }
+      else if (hook || race) { if (dodge-- <= 0) { dodge = 30; if (rnd() < .7) { if (race) p.jump = true; else { p.guard = true; p.z = h.z > 36 ? -1 : 1; } } } }
       else if (over || net) { if (dodge-- <= 0 && (net || over!.move === 'fall' || over!.move === 'aim')) { dodge = 34; if (rnd() < .75) { p.guard = true; p.x = h.x > w.cam + 320 ? -1 : 1; } } }
       else if (!f) p.x = w.met ? 0 : 1; else {
-        const dx = f.x - h.x, dz = f.z - h.z, reach = f.who === 'giant' ? 68 : 52, bolt = w.bolts.some(b => b.state === 'out' && Math.abs(b.z - h.z) < 12 && (h.x - b.x) * b.dir > 0 && Math.abs(h.x - b.x) < 90); dodge--;
-        const d = w.foes().find(q => (['b14', 'b15', 'b37', 'fish7', 'hha7', 'ba7', 'ba10', 'wb3', 'na6', 'na10']).includes(w.now(q).pic) && Math.abs(q.x - h.x) < 130 && q.t > (q.who === 'hound' ? 12 : 2)) ?? (bolt ? f : undefined);
-        if (d && dodge <= 0) { dodge = 30; if (rnd() < .7) { if (w.now(d).pic === 'b37') p.jump = true; else { p.guard = true; p.z = h.z > 36 ? -1 : 1; } } }
+        const dx = f.x - h.x, dz = f.z - h.z, reach = f.who === 'giant' || f.who === 'morrow' ? 68 : 52, bolt = w.bolts.some(b => b.state === 'out' && Math.abs(b.z - h.z) < 12 && (h.x - b.x) * b.dir > 0 && Math.abs(h.x - b.x) < 90); dodge--;
+        const d = w.foes().find(q => (['b14', 'b15', 'b37', 'fish7', 'hha7', 'ba7', 'ba10', 'wb3', 'na6', 'na10', 'ja7', 'ob1', 'ob7']).includes(w.now(q).pic) && Math.abs(q.x - h.x) < 130 && q.t > (q.who === 'hound' ? 12 : 2)) ?? (bolt ? f : undefined);
+        if (d && dodge <= 0) { dodge = 30; if (rnd() < .7) { if (/^(b37|ob1)$/.test(w.now(d).pic)) p.jump = true; else { p.guard = true; p.z = h.z > 36 ? -1 : 1; } } }
         else if (flood && w.rage >= 30 && w.rage < 90 && Math.abs(dx) < 120 && !h.y && i % 200 < 14) { p.guard = true; p.attack = i % 200 === 8; }
         else if (w.rage >= 100 && i % 20 === 0) p.rage = true;
         else if (Math.abs(dx) > reach || Math.abs(dz) > 10) { if (Math.abs(dx) > reach - 6) p.x = Math.sign(dx); if (Math.abs(dz) > 6) p.z = Math.sign(dz); }
@@ -196,7 +198,7 @@ function fight(place: Place, seed: number, flood = false) {
   return { how: 'stuck', sec: 240, hp: 0 };
 }
 test('a fair player gets through the village and the ship; the bell can be beaten, and can beat him', () => {
-  const seeds = [1, 2, 3, 4, 5, 6, 7, 8], v = seeds.map(s => fight('village', s)), n = seeds.map(s => fight('wreck', s)), c = seeds.map(s => fight('church', s)), f = seeds.map(s => fight('church', s, true));
+  const seeds = [1, 2, 3, 4, 5, 6, 7, 8], v = seeds.map(s => fight('village', s)), n = seeds.map(s => fight('wreck', s)), c = seeds.map(s => fight('church', s)), f = seeds.map(s => fight('church', s, { flood: true }));
   assert.ok(v.filter(r => r.how === 'cleared').length >= 7 && v.every(r => r.how !== 'stuck'), JSON.stringify(v)); assert.ok(f.filter(r => r.how === 'end').length >= 6 && f.every(r => r.how !== 'stuck'), JSON.stringify(f)); assert.ok(c.every(r => r.how !== 'stuck'), JSON.stringify(c));
   assert.ok(n.filter(r => r.how === 'cleared').length >= 4 && n.every(r => r.how !== 'stuck'), JSON.stringify(n));
   const won = c.filter(r => r.how === 'end').length; assert.ok(won >= 3 && won < c.length, JSON.stringify(c));

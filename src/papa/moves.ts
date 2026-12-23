@@ -3,12 +3,14 @@
 // Rule from the owner: no move without its own sound (tests/papa.test.ts checks it).
 
 import { bearer, fisher, hound, run, whaler } from './drowned';
+import { jailer, wretch } from './gaol';
 import { mender } from './mender';
+import { morrow } from './morrow';
 
-export type Who = 'hero' | 'giant' | 'mender' | Small;
+export type Who = 'hero' | 'giant' | 'mender' | 'morrow' | Small;
 /** The drowned that come in numbers. */
-export type Small = 'fisher' | 'hound' | 'whaler' | 'bearer';
-export const isSmall = (who: Who): who is Small => who !== 'hero' && who !== 'giant' && who !== 'mender';
+export type Small = 'fisher' | 'hound' | 'whaler' | 'bearer' | 'jailer' | 'wretch';
+export const isSmall = (who: Who): who is Small => who !== 'hero' && who !== 'giant' && who !== 'mender' && who !== 'morrow';
 
 export interface Hit {
   dmg: number;
@@ -19,6 +21,8 @@ export interface Hit {
   /** Height above the ground the target must stay under to be hit. */
   up?: number;
   push: number;
+  /** Instead of a push: how hard it drags the target toward whoever struck. */
+  pull?: number;
   /** Throws the target into the air. */
   lift?: number;
   /** Ticks both sides freeze on contact. */
@@ -161,6 +165,16 @@ const hero: Record<string, Move> = {
   hurt: { steps: [{ pic: 'roll9', ticks: 6, cue: ['hurt'], move: -8 }, { pic: 'roll10', ticks: 7, move: -5 }, { pic: 'roll11', ticks: 8, free: true, cue: ['step'] }] },
   /** A net has closed around him. He stays on his feet and tears at it. */
   caught: { loop: true, steps: [{ pic: 'roll9', ticks: 9, cue: ['cloth'] }, { pic: 'roll10', ticks: 12 }, { pic: 'roll11', ticks: 10 }, { pic: 'roll10', ticks: 12 }] },
+  /** Arms around his legs: he can't take a step and has to shake them off. */
+  gripped: { loop: true, steps: [{ pic: 'roll10', ticks: 11, cue: ['cloth'] }, { pic: 'roll9', ticks: 9 }, { pic: 'roll10', ticks: 11 }, { pic: 'roll11', ticks: 12, cue: ['step'] }] },
+  /** An iron hook in his coat takes him along, heels in the stones. */
+  dragged: { loop: true, steps: [{ pic: 'roll9', ticks: 12, cue: ['skid'] }, { pic: 'roll10', ticks: 12 }] },
+  /* won from Morrow: his chain (chain.ts). What is small comes to him, and he flies to what is not. */
+  toss: { steps: [{ pic: 'h0', ticks: 3, cue: ['cloth'] }, { pic: 'h1', ticks: 4, cue: ['effort'] }, { pic: 'h2', ticks: 4 }, { pic: 'h3', ticks: 3, cue: ['hchain'] }] },
+  reach: { loop: true, steps: [{ pic: 'h4', ticks: 60, cue: ['cloth'] }] },
+  reel: { loop: true, steps: [{ pic: 'h5', ticks: 5, cue: ['hpull'] }, { pic: 'h6', ticks: 9 }, { pic: 'h7', ticks: 9 }] },
+  ride: { loop: true, steps: [{ pic: 'h8', ticks: 9, cue: ['hpull', 'flip'], safe: true }, { pic: 'h9', ticks: 60, safe: true }] },
+  touch: { steps: [{ pic: 'h10', ticks: 7, cue: ['land'], safe: true }, { pic: 'h11', ticks: 9, free: true, cue: ['cloth'] }] },
   thrown: { loop: true, steps: [{ pic: 'jump5', ticks: 99, cue: ['hurt'], safe: true }] },
   floor: {
     steps: [
@@ -265,7 +279,7 @@ const giant: Record<string, Move> = {
   },
 };
 
-export const MOVES: Record<Who, Record<string, Move>> = { hero, giant, mender, fisher, hound, whaler, bearer };
+export const MOVES: Record<Who, Record<string, Move>> = { hero, giant, mender, morrow, fisher, hound, whaler, bearer, jailer, wretch };
 
 /** Sounds of a moment rather than of a move (a landed blow, a parry that breaks). */
-export const MOMENT_CUES = ['flesh', 'bellhit', 'body', 'chainbreak', 'rip', 'wstone', 'daze', 'mtug', 'mcatch', 'mrip', 'wood'];
+export const MOMENT_CUES = ['flesh', 'bellhit', 'body', 'chainbreak', 'rip', 'wstone', 'daze', 'mtug', 'mcatch', 'mrip', 'wood', 'gcatch', 'grattle', 'grace', 'hcatch', 'sob', 'gwheel'];

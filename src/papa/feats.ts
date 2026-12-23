@@ -11,6 +11,8 @@ const W = 640, H = 360, CLAW = 340, TOP = STREET.top;
 /** Where the hand comes through the water. */
 const SEA = 326;
 const WAVE = { ticks: [3, 3, 4, 5, 5, 6, 7, 9], w: 160, h: 173 } as const, WAVES = WAVE.ticks.reduce((a, b) => a + b, 0);
+/** Those two stand over everybody else. */
+const big = (a: Actor) => a.who === 'giant' || a.who === 'morrow';
 const part = (t: number, a: number, b: number) => Math.max(0, Math.min(1, (t - a) / (b - a)));
 const soft = (k: number) => 1 - (1 - k) ** 3;
 const DITHER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -38,7 +40,7 @@ export class Feats {
       if (f.t === T.sink) this.splash(x, 0); if (f.t === T.sink + 14) { this.splash(x, 46); v.spray(x, SEA - 8, 60, ['#d8ecff', '#7fa9d8', '#eaf6ff'], 0, SEA); }
     }
     if (f.kind === 'line' && f.t === TIMES.line.fall) for (const a of w.actors) if (a !== h && a.move !== 'dying') {
-      const y = TOP + a.z - (a.who === 'giant' ? 62 : 27); v.spray(a.x, y, a.who === 'giant' ? 120 : 60, ['#c4202b', '#8f1019', '#e02a3c'], h.face * .9, TOP + a.z); v.mark('gash', a.x, y, 26, a.who === 'giant' ? 360 : 230, 'blood', this.slope(h.face));
+      const y = TOP + a.z - (big(a) ? 62 : 27); v.spray(a.x, y, big(a) ? 120 : 60, ['#c4202b', '#8f1019', '#e02a3c'], h.face * .9, TOP + a.z); v.mark('gash', a.x, y, 26, big(a) ? 360 : 230, 'blood', this.slope(h.face));
     }
     if (f.kind === 'shade') {
       const [gx, gy, face] = this.place(w), [a, b, c] = TIMES.shade.blows; this.giant.tick(f.t, gx, gy, face); if (f.t % 4 === 0 && f.t < 160) for (const d of [-96, 88]) v.mark('puff', gx + d + (Math.random() - .5) * 50, gy - 2, 24 + Math.random() * 12, 9 + Math.random() * 6, 'night', Math.random() * 40, -face * .6, -.5);
@@ -105,9 +107,9 @@ export class Feats {
     const v = this.v, c = v.g, T = TIMES.line, h = w.hero, x0 = h.x - w.cam, y0 = TOP + h.z - 30, r = k * k * 740; c.save(); if (k < 1) { c.beginPath(); c.arc(x0, y0, r, 0, Math.PI * 2); c.clip(); }
     this.wash('line', line, PAPER, ['#d3d9dd', '#c6cdd3', '#b3bcc4'], .86);
     const sx = Math.round(W / 2 + (f.x - w.cam - W / 2) * .35), sy = line - 84; c.fillStyle = '#f7f8f6'; for (let i = -68; i <= 68; i++) { const q = Math.round(Math.sqrt(68 * 68 - i * i)); c.fillRect(sx - q, sy + i, q * 2, 1); } // a moon as pale as the paper
-    c.fillStyle = '#9aa5af'; for (const a of w.actors) if (!w.now(a).gone) { const wide = a.who === 'giant' ? 62 : 30, y = Math.round(TOP + a.z); for (let i = -2; i <= 2; i++) c.fillRect(Math.round(a.x - w.cam) - wide + i * i * 4, y + i, (wide - i * i * 4) * 2, 1); }
+    c.fillStyle = '#9aa5af'; for (const a of w.actors) if (!w.now(a).gone) { const wide = big(a) ? 62 : 30, y = Math.round(TOP + a.z); for (let i = -2; i <= 2; i++) c.fillRect(Math.round(a.x - w.cam) - wide + i * i * 4, y + i, (wide - i * i * 4) * 2, 1); }
     if (f.t >= T.fall) for (const a of w.actors) if (a !== h && a.move !== 'dying') { // the paper takes the colour
-      this.stain(a.x - w.cam, TOP + a.z - (a.who === 'giant' ? 62 : 27), h.face, a.who === 'giant' ? 1.7 : 1, soft(part(f.t, T.fall, T.fall + 8)), a.id);
+      this.stain(a.x - w.cam, TOP + a.z - (big(a) ? 62 : 27), h.face, big(a) ? 1.7 : 1, soft(part(f.t, T.fall, T.fall + 8)), a.id);
     }
     v.ink.flush(c); c.fillStyle = '#20242c'; for (let i = 0; i < 26; i++) { const slow = f.t > T.cut && f.t < T.fall ? T.cut + (f.t - T.cut) * .12 : f.t, x = ((i * 97.3 - slow * (.5 + i % 3 * .3)) % 680 + 680) % 680 - 20, y = (i * 53.7 + slow * (.6 + i % 4 * .22)) % 380 - 10; c.fillRect(Math.round(x), Math.round(y), i % 3 ? 1 : 2, 1); } // ash
     c.restore();

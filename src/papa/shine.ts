@@ -10,18 +10,22 @@ const LAMPS: Record<Place, readonly Lamp[]> = {
   village: [{ x: 842, color: '#ff9a4e', reach: 2000, power: .82 }],
   wreck: [{ x: 600, color: '#bcd6ff', reach: 420, power: .7 }, { x: 60, color: '#7ff0ea', reach: 170, power: .66 }, { x: 510, color: '#7ff0ea', reach: 150, power: .6 }, { x: 1010, color: '#7ff0ea', reach: 170, power: .66 }],
   church: [{ x: 616, color: '#9ff5e2', reach: 2000, power: .78 }],
+  cells: [{ x: 168, color: '#ffae5a', reach: 250, power: .9, fire: true }, { x: 679, color: '#ffae5a', reach: 250, power: .9, fire: true }, { x: 303, color: '#a9ccff', reach: 170, power: .62 }, { x: 770, color: '#a9ccff', reach: 170, power: .62 }, { x: 1000, color: '#ffae5a', reach: 170, power: .5, fire: true }],
+  wheel: [{ x: 540, color: '#ff8f40', reach: 900, power: .92, fire: true }, { x: 152, color: '#a9ccff', reach: 210, power: .55 }, { x: 930, color: '#a9ccff', reach: 210, power: .55 }],
 };
 /** The colour of the air in a place, and how much of it lies on everybody in it. */
-export const AIR: Record<Place, readonly [color: string, thick: number]> = { village: ['#5c1a2a', .2], wreck: ['#15263c', .1], church: ['#0f3340', .14] };
+export const AIR: Record<Place, readonly [color: string, thick: number]> = { village: ['#5c1a2a', .2], wreck: ['#15263c', .1], church: ['#0f3340', .14], cells: ['#142436', .12], wheel: ['#2a1614', .14] };
 /** Where water and wet stone catch the light: x, y, width and height in the painting, in units, and how many glints come and go there. */
 interface Glint { on: 'far' | 'floor'; at: readonly [x: number, y: number, w: number, h: number]; n: number; color: string }
 const GLINTS: Record<Place, readonly Glint[]> = {
   village: [{ on: 'far', at: [812, 150, 62, 68], n: 26, color: '#ffc27a' }, { on: 'far', at: [560, 176, 250, 44], n: 16, color: '#d8603c' }, { on: 'floor', at: [92, 226, 46, 130], n: 12, color: '#ffa65c' }, { on: 'floor', at: [508, 226, 48, 130], n: 14, color: '#ffa65c' }, { on: 'floor', at: [872, 226, 52, 130], n: 14, color: '#ffa65c' }],
   wreck: [{ on: 'far', at: [560, 118, 110, 26], n: 12, color: '#cfe2ff' }, { on: 'floor', at: [0, 230, 1080, 120], n: 18, color: '#8fb8d6' }],
   church: [{ on: 'far', at: [0, 176, 1080, 58], n: 60, color: '#bfeee6' }, { on: 'floor', at: [0, 246, 1080, 110], n: 26, color: '#9fe6da' }],
+  cells: [{ on: 'far', at: [281, 68, 46, 21], n: 8, color: '#a9ccff' }, { on: 'far', at: [746, 68, 46, 21], n: 8, color: '#a9ccff' }, { on: 'floor', at: [148, 246, 40, 108], n: 14, color: '#ffbe6e' }, { on: 'floor', at: [660, 246, 40, 108], n: 14, color: '#ffbe6e' }, { on: 'floor', at: [290, 246, 32, 108], n: 12, color: '#bfe0ff' }, { on: 'floor', at: [816, 246, 30, 108], n: 12, color: '#bfe0ff' }, { on: 'floor', at: [985, 246, 30, 108], n: 8, color: '#ffbe6e' }],
+  wheel: [{ on: 'far', at: [494, 196, 92, 38], n: 18, color: '#ffd07a' }, { on: 'floor', at: [498, 240, 88, 112], n: 40, color: '#ffae5a' }, { on: 'floor', at: [138, 240, 28, 112], n: 12, color: '#bfe0ff' }, { on: 'floor', at: [914, 240, 28, 112], n: 12, color: '#bfe0ff' }],
 };
 /** How much of a figure the wet ground gives back. */
-const WET: Record<Place, number> = { village: .2, wreck: .15, church: .34 };
+const WET: Record<Place, number> = { village: .2, wreck: .15, church: .34, cells: .25, wheel: .28 };
 /** The lit edge in layers: how many pixels wide and how strong. */
 const EDGE: readonly (readonly [number, number])[] = [[5, .2], [3, .36], [1, .9]];
 const STRIP = 3, KEEP = 420;

@@ -1,7 +1,7 @@
 // The story told in painted pictures: what is seen and heard, second by second. No words on screen, ever.
 // main.ts turns the clock and plays the beats, view.ts paints the shots.
 
-export type Panel = 'home' | 'raid' | 'cell' | 'deal' | 'ship' | 'bell';
+export type Panel = 'home' | 'raid' | 'cell' | 'deal' | 'ship' | 'bell' | 'gaol' | 'wall' | 'spared' | 'slain' | 'tower';
 
 /** What moves inside a picture, besides its slow drift. */
 export type Living = 'hands' | 'tally' | 'embers' | 'hearth' | 'drip' | 'rain' | 'bubbles' | 'lure' | 'flicker' | 'ash';
@@ -144,6 +144,59 @@ export const TALES: Record<Panel, Tale> = {
       { at: 1.2, voice: 'papa_found' }, { at: 3.6, cue: 'thunder', level: .6, pan: -.4 }, { at: 5.2, cue: 'wail', level: .5, pan: .6 },
       { at: 6.8, loop: 'sea', level: .25, fade: 1.5 }, { at: 6.9, cue: 'under', level: 1.1 }, { at: 7.4, voice: 'girl_hum', ghost: true },
       { at: 11.6, loop: 'void', level: .7, fade: 1.5 }, { at: 12.2, voice: 'demon_waited' }, { at: 16.6, loop: 'void', level: 0, fade: 1 }, { at: 16.9, voice: 'papa_coming' }, { at: 19.4, cue: 'deep', level: .55 },
+    ],
+  },
+  // The prison in the sea. He goes back in by himself.
+  gaol: {
+    len: 12.4,
+    shots: [
+      { at: 0, pic: 'gaol-far', living: ['rain'], drift: -1, gleam: [520, 430, 300, 260, '#ffb45a'] },
+      { at: 5.8, pic: 'gaol-cell', living: ['drip'], fade: 1.1, gleam: [380, 400, 420, 300, '#ffb45a'] },
+    ],
+    notes: [
+      { at: .05, space: .12, loop: 'sea', level: 1.1, fade: 1 }, { at: .05, loop: 'wind', level: 1.2, fade: 1 }, { at: .9, cue: 'thunder', level: .8, pan: -.4 }, { at: 2.8, cue: 'gchain', level: .7, pan: .4 }, { at: 4.2, cue: 'thunder', level: .5, pan: .5 },
+      { at: 5.8, space: .3 }, { at: 5.8, loop: 'sea', level: .14, fade: 1.2 }, { at: 5.8, loop: 'wind', level: .1, fade: 1.2 }, { at: 5.9, loop: 'gaol', level: .9, fade: 1.5 }, { at: 6, loop: 'lap', level: .4, fade: 1 }, { at: 6.3, cue: 'jdoor', level: .6 },
+      { at: 8, voice: 'papa_breathe' }, { at: 10.3, cue: 'jkeys', level: .4, pan: .6 },
+    ],
+  },
+  // On the other side of his wall. For three years he thought he had dreamed her voice.
+  wall: {
+    len: 25.6,
+    shots: [
+      { at: 0, pic: 'gaol-draw', living: ['flicker'], drift: -1 },
+      { at: 8.4, pic: 'gaol-wall', living: ['drip'], fade: 1.3, gleam: [20, 470, 520, 230, '#7fa8ff'] },
+      { at: 18, pic: 'gaol-rage', living: ['drip'], fade: .5 },
+    ],
+    notes: [
+      { at: .05, space: .24, loop: 'gaol', level: .35, fade: 1 }, { at: .05, loop: 'hearth', level: .45, fade: 1 }, { at: .1, loop: 'lap', level: .2, fade: 1 }, { at: 1.4, cue: 'under', level: 1 }, { at: 3.4, voice: 'papa_her' },
+      { at: 8.4, loop: 'gaol', level: 0, fade: 1.2 }, { at: 8.6, loop: 'lap', level: .5, fade: 1 }, { at: 8.6, loop: 'hearth', level: .6, fade: 1 }, { at: 9.2, voice: 'girl_hum' }, { at: 9.4, cue: 'under', level: .9 },
+      { at: 14.6, cue: 'gstep', level: .6, pan: .7 }, { at: 15.5, cue: 'gstep', level: .8, pan: .55 }, { at: 16.2, cue: 'sob', level: .8, pan: .5 }, { at: 16.9, cue: 'jkeys', level: .9, pan: .5 }, { at: 17.9, loop: 'hearth', level: 0, fade: .2 },
+      { at: 18, cue: 'gchain', level: 1.2, flash: .3, quake: 5, pan: .4 }, { at: 18.1, loop: 'lap', level: .15, fade: .3 }, { at: 18.2, loop: 'heart', level: .9, fade: .5 }, { at: 18.3, loop: 'void', level: .5, fade: 2 }, { at: 20.4, cue: 'gwheel', level: .8, pan: .5 }, { at: 22.6, cue: 'groar', level: .7, pan: .5, quake: 4 },
+      { at: 24.6, loop: 'heart', level: 0, fade: .8 }, { at: 24.6, loop: 'void', level: 0, fade: .8 },
+    ],
+  },
+  // He let him live. Tied to the key is a strip of her shawl.
+  spared: {
+    len: 9.6,
+    shots: [{ at: 0, pic: 'gaol-key', living: ['drip'], drift: -1, gleam: [560, 470, 600, 230, '#cfe2ff'] }],
+    notes: [
+      { at: .05, space: .26, loop: 'gaol', level: .3, fade: 1.5 }, { at: .1, loop: 'lap', level: .4, fade: 1 }, { at: .6, cue: 'gkey', level: .8 }, { at: 1.6, cue: 'under', level: 1 }, { at: 2.8, voice: 'papa_breathe' }, { at: 5.2, voice: 'girl_hum', ghost: true }, { at: 6.8, cue: 'gchain', level: .4, pan: .5 },
+    ],
+  },
+  // He did not. In the black water somebody stands behind him.
+  slain: {
+    len: 9.6,
+    shots: [{ at: 0, pic: 'gaol-mirror', living: ['drip'], drift: 1, gleam: [80, 120, 700, 560, '#8fa8c8'] }],
+    notes: [
+      { at: .05, space: .26, loop: 'gaol', level: .2, fade: 1.5 }, { at: .1, loop: 'lap', level: .5, fade: 1 }, { at: .8, loop: 'void', level: .9, fade: 2 }, { at: 1.2, cue: 'mdrip', level: 1.4, pan: .3 }, { at: 3.4, voice: 'demon_good' }, { at: 5.6, cue: 'gkey', level: .6 }, { at: 7.4, cue: 'sob', level: .5, pan: -.6 }, { at: 8.4, loop: 'void', level: 0, fade: 1 },
+    ],
+  },
+  // Out of the prison. Far out, where the sea ends, a tower burns.
+  tower: {
+    len: 11.8,
+    shots: [{ at: 0, pic: 'gaol-tower', living: ['rain'], drift: -1, gleam: [420, 420, 820, 270, '#ff9a4e'] }],
+    notes: [
+      { at: .05, space: .1, loop: 'gaol', level: 0, fade: 1.5 }, { at: .05, loop: 'sea', level: 1, fade: 1.2 }, { at: .05, loop: 'wind', level: 1, fade: 1.2 }, { at: .4, loop: 'shore', level: .7, fade: 2 }, { at: 1.8, cue: 'thunder', level: .6, pan: .5 }, { at: 4.4, voice: 'girl_hum', ghost: true }, { at: 8.6, cue: 'thunder', level: .8, pan: .4 },
     ],
   },
 };

@@ -1,17 +1,8 @@
 // How the drowned think, and the harpoon that flies between them and him. Their pictures and timing are in drowned.ts.
-import { isSmall, type Hit, type Small } from './moves';
+import { jailer, wretch } from './cells';
+import type { Hit, Small } from './moves';
+import { busy, lane, toward, turnTo } from './pace';
 import type { Actor, World } from './world';
-
-/** Moves that can hurt him: only a few of the drowned may be in one at the same time, the rest wait their turn. */
-const BUSY = new Set(['hook', 'spring', 'leap', 'stab', 'cast', 'charge', 'chop']);
-const busy = (w: World) => w.actors.filter(a => isSmall(a.who) && BUSY.has(a.move)).length;
-const turnTo = (a: Actor, h: Actor) => { a.face = h.x > a.x ? 1 : -1; };
-/** Walks toward a point of the street, slower across it than along it. Says whether there was still some way to go. */
-function toward(a: Actor, x: number, z: number, v: number) {
-  const dx = x - a.x, dz = Math.max(4, Math.min(70, z)) - a.z; if (Math.abs(dx) > 3) a.x += Math.sign(dx) * v; if (Math.abs(dz) > 2) a.z += Math.sign(dz) * v * .7;
-  return Math.abs(dx) > 3 || Math.abs(dz) > 2;
-}
-const lane = (a: Actor, h: Actor) => h.z + (a.id % 2 ? 26 : -26);
 
 /** One tick of thought each. */
 export const MINDS: Record<Small, (w: World, a: Actor) => void> = {
@@ -56,6 +47,7 @@ export const MINDS: Record<Small, (w: World, a: Actor) => void> = {
     }
     toward(a, h.x - a.face * (a.wait > 0 ? 78 : 42), h.z, a.wait > 0 ? .5 : .72);
   },
+  jailer, wretch,
 };
 /** What each of them does when a move has run its course. */
 export function after(w: World, a: Actor) {
@@ -63,7 +55,7 @@ export function after(w: World, a: Actor) {
   if (a.move === 'spring') { turnTo(a, w.hero); a.vx = a.face * 5.1; a.vy = 3.5; a.y = .1; w.set(a, 'leap'); return; }
   if (a.move === 'cast') { w.set(a, 'haul'); return; }
   if (a.move === 'skid') a.side = a.x > w.hero.x ? 1 : -1;
-  a.wait = ({ hook: 40 + r * 60, skid: 55 + r * 80, stab: 40 + r * 30, haul: 70 + r * 60, charge: 70 + r * 50, chop: 46 + r * 40, open: 14, block: Math.max(a.wait, 6), hurt: 10 + r * 22 } as Record<string, number>)[a.move] ?? 8 + r * 26;
+  a.wait = ({ hook: 40 + r * 60, skid: 55 + r * 80, stab: 40 + r * 30, haul: 70 + r * 60, charge: 70 + r * 50, chop: 46 + r * 40, open: 14, lash: 26 + r * 44, call: 90 + r * 60, lunge: 40 + r * 40, block: Math.max(a.wait, 6), hurt: 10 + r * 22 } as Record<string, number>)[a.move] ?? 8 + r * 26;
   w.set(a, 'walk');
 }
 

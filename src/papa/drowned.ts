@@ -9,9 +9,10 @@ export const run = (sheet: string, from: number, to: number, ticks: number, extr
   return out;
 };
 
-const lift = (sheet: string, from: number, to: number, ticks: number, cue: string): Step[] => run(sheet, from, to, ticks, { [from]: { cue: ['frise'], safe: true }, [from + 1]: { safe: true }, [to]: { cue: [cue] } });
+/** Gets up out of the water, and makes its sound. */
+export const lift = (sheet: string, from: number, to: number, ticks: number, cue: string): Step[] => run(sheet, from, to, ticks, { [from]: { cue: ['frise'], safe: true }, [from + 1]: { safe: true }, [to]: { cue: [cue] } });
 /** Lies there, turns to water, and is gone. */
-const melt = (sheet: string, from: number, cue: string, ticks: number): Step[] => [
+export const melt = (sheet: string, from: number, cue: string, ticks: number): Step[] => [
   { pic: sheet + from, ticks, cue: [cue], safe: true }, { pic: sheet + (from + 1), ticks: 11, safe: true, cue: ['frise'] }, { pic: sheet + (from + 2), ticks: 11, safe: true }, { pic: sheet + (from + 3), ticks: 60, safe: true },
 ];
 

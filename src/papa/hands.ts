@@ -9,8 +9,8 @@ const KEYS: Record<string, keyof Pad | 'left' | 'right' | 'up' | 'down'> = {
   KeyA: 'attack', KeyS: 'jump', KeyD: 'guard', KeyF: 'rage', KeyR: 'rage', KeyQ: 'rage',
   KeyZ: 'attack', KeyX: 'jump', KeyC: 'guard', KeyV: 'rage', Space: 'jump',
 };
-/** Everything a thumb can press. The bell is his guard and his blade at once, for a hand that has no two fingers free. */
-const THUMBS = ['attack', 'jump', 'guard', 'rage', 'bell'] as const;
+/** Everything a thumb can press. The bell is his guard and his blade at once and the chain his guard and his leap, for a hand that has no two fingers free. */
+const THUMBS = ['attack', 'jump', 'guard', 'rage', 'bell', 'chain'] as const;
 
 export class Hands {
   private down = new Set<string>(); private stick = { x: 0, z: 0 }; private touch: Partial<Record<typeof THUMBS[number], boolean>> = {}; private padStart = false; private quiet = false;
@@ -58,7 +58,7 @@ export class Hands {
   }
   spent() { this.tapped.clear(); }
   /** Which of his signs he can use right now. */
-  ready(full: boolean, bell: boolean, loud: boolean) { this.root.classList.toggle('full', full); this.root.classList.toggle('bell', bell); this.root.classList.toggle('loud', loud); }
+  ready(on: Partial<Record<'full' | 'bell' | 'loud' | 'chain' | 'long', boolean>>) { for (const [k, v] of Object.entries(on)) this.root.classList.toggle(k, v); }
   /** Whatever is held down now belongs to the menu that just closed: it counts again once it has been let go. */
   calm() { this.quiet = true; this.tapped.clear(); }
   /** The controller shakes in his hands, 0 to 1. */
@@ -67,7 +67,7 @@ export class Hands {
   read(): Pad {
     const has = (n: string) => this.tapped.has(n) || [...this.down].some(c => KEYS[c] === n);
     const p: Pad = { ...REST, x: (has('right') ? 1 : 0) - (has('left') ? 1 : 0), z: (has('down') ? 1 : 0) - (has('up') ? 1 : 0), attack: has('attack') || !!this.touch.attack, jump: has('jump') || !!this.touch.jump, guard: has('guard') || !!this.touch.guard, rage: has('rage') || !!this.touch.rage };
-    const bell = this.tapped.has('bell') || !!this.touch.bell; if (bell) { p.guard = p.attack = true; p.x = p.z = 0; } else if (this.stick.x || this.stick.z) { p.x = this.stick.x; p.z = this.stick.z; }
+    const bell = this.tapped.has('bell') || !!this.touch.bell, chain = this.tapped.has('chain') || !!this.touch.chain; if (bell || chain) { p.guard = true; if (bell) p.attack = true; else p.jump = true; p.x = p.z = 0; } else if (this.stick.x || this.stick.z) { p.x = this.stick.x; p.z = this.stick.z; }
     const g = navigator.getGamepads?.().find(q => q?.connected && q.buttons.length > 9);
     if (g) {
       const b = g.buttons.map(q => q.pressed), d = padDirection({ buttons: b, axes: [...g.axes] }, true);
