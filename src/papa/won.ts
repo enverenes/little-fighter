@@ -3,18 +3,18 @@
 import { run } from './drowned';
 import type { Hit, Move, Step } from './moves';
 
-const CUT: Hit = { dmg: 5, from: -6, to: 42, depth: 16, push: 1.1, stop: 3, shake: 1 };
+const CUT: Hit = { dmg: 6, from: -6, to: 42, depth: 16, push: 1.1, stop: 3, shake: 1 };
 /** Three pictures: the arm goes back, the blade passes, and from there on he may do whatever he likes. */
 const quick = (from: number, hit: Hit, move: number): Move => ({ steps: [{ pic: 'q' + from, ticks: 3, cue: ['qcut'] }, { pic: 'q' + (from + 1), ticks: 3, move, hit }, { pic: 'q' + (from + 2), ticks: 3, move: 2, hit }, { pic: 'q' + (from + 2), ticks: 9, free: true }] });
 
 /** The blade he beat out of his own shackle. Short and very fast, and it never leaves the left hand, so everything else he does stays the same. */
 export const shard: Record<string, Move> = {
   quick1: quick(0, CUT, 6), quick2: quick(3, CUT, 6), quick3: quick(6, { ...CUT, to: 52 }, 9),
-  quick4: { steps: [{ pic: 'q9', ticks: 4, cue: ['effort', 'qcut'], move: 5 }, { pic: 'q10', ticks: 3, move: 7, hit: { ...CUT, dmg: 10, to: 54, push: 4.4, stop: 6, shake: 3 } }, { pic: 'q11', ticks: 4, hit: { ...CUT, dmg: 10, to: 54, push: 4.4, stop: 6, shake: 3 } }, { pic: 'q11', ticks: 12, free: true, cue: ['cloth'] }] },
+  quick4: { steps: [{ pic: 'q9', ticks: 4, cue: ['effort', 'qcut'], move: 5 }, { pic: 'q10', ticks: 3, move: 7, hit: { ...CUT, dmg: 13, to: 54, push: 4.4, stop: 6, shake: 3 } }, { pic: 'q11', ticks: 4, hit: { ...CUT, dmg: 13, to: 54, push: 4.4, stop: 6, shake: 3 } }, { pic: 'q11', ticks: 12, free: true, cue: ['cloth'] }] },
   /** In the air, without coming down for it. */
-  skim: { steps: [{ pic: 'e0', ticks: 3, cue: ['qcut'] }, { pic: 'e1', ticks: 5, hit: { ...CUT, dmg: 7, to: 48, depth: 19, up: 70, stop: 4, shake: 2 } }, { pic: 'e2', ticks: 6 }] },
+  skim: { steps: [{ pic: 'e0', ticks: 3, cue: ['qcut'] }, { pic: 'e1', ticks: 5, hit: { ...CUT, dmg: 8, to: 48, depth: 19, up: 70, stop: 4, shake: 2 } }, { pic: 'e2', ticks: 6 }] },
   /** Out of a roll, up from the ground: whatever is small goes up with it. */
-  stab: { steps: [{ pic: 'e3', ticks: 3, cue: ['qstab'], move: 5 }, { pic: 'e4', ticks: 3, move: 16 }, { pic: 'e5', ticks: 5, move: 8, cue: ['effort'], hit: { dmg: 13, from: -8, to: 50, depth: 19, push: 2.4, lift: 5, stop: 7, shake: 4 } }, { pic: 'e5', ticks: 13, free: true, cue: ['cloth'] }] },
+  stab: { steps: [{ pic: 'e3', ticks: 3, cue: ['qstab'], move: 5 }, { pic: 'e4', ticks: 3, move: 16 }, { pic: 'e5', ticks: 5, move: 8, cue: ['effort'], hit: { dmg: 16, from: -8, to: 50, depth: 19, push: 2.4, lift: 5, stop: 7, shake: 4 } }, { pic: 'e5', ticks: 13, free: true, cue: ['cloth'] }] },
 };
 
 const safe = (steps: Step[]): Step[] => steps.map(s => ({ ...s, safe: true }));

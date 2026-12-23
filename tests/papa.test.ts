@@ -3,11 +3,12 @@ import test from 'node:test';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { MOMENT_CUES, MOVES, type Small } from '../src/papa/moves';
 import { LINES, Pact } from '../src/papa/pact';
-import { FRESH, mend, reached, win } from '../src/papa/save';
+import { FRESH, POINTS, mend, reached, win } from '../src/papa/save';
 import { ROUND, Sound } from '../src/papa/sound';
 import { PICTURES, TALES } from '../src/papa/tale';
 import { TIMES, ULTIS } from '../src/papa/ulti';
-import { REST, World, type Actor, type Beat, type Pad, type Place } from '../src/papa/world';
+import { REST, World, type Actor, type Arm, type Beat, type Pad } from '../src/papa/world';
+import { fight } from './papa-player';
 
 const list = JSON.parse(readFileSync('public/papa/sound/list.json', 'utf8')) as { takes: Record<string, number>; loops: Record<string, number> };
 const frames = JSON.parse(readFileSync('public/papa/art/frames.json', 'utf8')) as Record<string, Record<string, number[]>>;
@@ -113,8 +114,8 @@ test('the being whispers rarely: once in the village, never over a fight or a sc
   assert.deepEqual([1, 2, 3, 4, 5].map(() => p.fallen()), [LINES.up, null, null, LINES.up, null]);
 });
 
-const clear = (who: Small, dx: number, o: { gifts?: string[]; seed?: number } = {}) => { // the two of them alone on an open street
-  const w = new World('village', { seed: o.seed ?? 5, gifts: o.gifts }); w.scene = null; w.wave = 4; for (let i = 0; i < 80; i++) w.step(REST); w.hero.x = 700; w.cam = 380; const f = w.drown(700 + dx, w.hero.z, undefined, who); f.x = 700 + dx; while (f.move === 'rise') w.step(REST); w.hero.hp = 100; w.hero.face = dx > 0 ? 1 : -1; return { w, f, h: w.hero };
+const clear = (who: Small, dx: number, o: { gifts?: string[]; seed?: number; arm?: Arm } = {}) => { // the two of them alone on an open street
+  const w = new World('village', { seed: o.seed ?? 5, gifts: o.gifts, arm: o.arm }); w.scene = null; w.wave = 4; for (let i = 0; i < 80; i++) w.step(REST); w.hero.x = 700; w.cam = 380; const f = w.drown(700 + dx, w.hero.z, undefined, who); f.x = 700 + dx; while (f.move === 'rise') w.step(REST); w.hero.hp = 100; w.hero.face = dx > 0 ? 1 : -1; return { w, f, h: w.hero };
 };
 test('a hound sinks to the ground before it springs; a cut in that moment stops it, a blade held up at the last moment throws it down', () => {
   const leap = (pad: (w: World, f: Actor) => Pad) => { const { w, f, h } = clear('hound', 120); f.wait = 0; const seen = new Set<string>(); for (let i = 0; i < 400 && !(seen.has('skid') || seen.has('floor') || seen.has('dying')); i++) { w.step(pad(w, f)); seen.add(f.move); } return { hp: h.hp, seen }; };
@@ -223,31 +224,6 @@ test('the way out remembers what he did: whoever was spared is followed by no wr
   assert.ok(!met(true).has('wretch') && met(false).has('wretch'));
 });
 
-/** Walks up, cuts, and answers a wind-up most of the time. */
-function fight(place: Place, seed: number, opts: { flood?: boolean; out?: boolean; gifts?: string[] } = {}) {
-  const w = new World(place, { seed, ...opts }), flood = !!opts.flood; let s = seed * 77 + 5, cool = 0, dodge = 0; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-  for (let i = 0; i < 60 * 240; i++) {
-    const h = w.hero, p = press({}), child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 60).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70), hook = w.gaol.hook?.state === 'out' && Math.abs(w.gaol.hook.x - h.x) < 80,
-      race = w.gaol.runners.some(r => r.wait <= 0 && (h.x - r.x) * r.dir > 0 && Math.abs(r.x - h.x) < 130 && Math.abs(r.z - h.z) < 14);
-    if (!w.scene) {
-      if (/^(caught|gripped|dragged)$/.test(h.move)) p.attack = i % 7 === 0; else if (w.gaol.plea) { /* he lets the blade sink */ }
-      else if (hook || race) { if (dodge-- <= 0) { dodge = 30; if (rnd() < .7) { if (race) p.jump = true; else { p.guard = true; p.z = h.z > 36 ? -1 : 1; } } } }
-      else if (over || net) { if (dodge-- <= 0 && (net || over!.move === 'fall' || over!.move === 'aim')) { dodge = 34; if (rnd() < .75) { p.guard = true; p.x = h.x > w.cam + 320 ? -1 : 1; } } }
-      else if (!f) p.x = w.met ? 0 : 1; else {
-        const dx = f.x - h.x, dz = f.z - h.z, reach = f.who === 'giant' || f.who === 'morrow' ? 68 : 52, bolt = w.bolts.some(b => b.state === 'out' && Math.abs(b.z - h.z) < 12 && (h.x - b.x) * b.dir > 0 && Math.abs(h.x - b.x) < 90); dodge--;
-        const d = w.foes().find(q => (['b14', 'b15', 'b37', 'fish7', 'hha7', 'ba7', 'ba10', 'wb3', 'na6', 'na10', 'ja7', 'ob1', 'ob7']).includes(w.now(q).pic) && Math.abs(q.x - h.x) < 130 && q.t > (q.who === 'hound' ? 12 : 2)) ?? (bolt ? f : undefined);
-        if (d && dodge <= 0) { dodge = 30; if (rnd() < .7) { if (/^(b37|ob1)$/.test(w.now(d).pic)) p.jump = true; else { p.guard = true; p.z = h.z > 36 ? -1 : 1; } } }
-        else if (flood && w.rage >= 30 && w.rage < 90 && Math.abs(dx) < 120 && !h.y && i % 200 < 14) { p.guard = true; p.attack = i % 200 === 8; }
-        else if (w.rage >= 100 && i % 20 === 0) p.rage = true;
-        else if (Math.abs(dx) > reach || Math.abs(dz) > 10) { if (Math.abs(dx) > reach - 6) p.x = Math.sign(dx); if (Math.abs(dz) > 6) p.z = Math.sign(dz); }
-        else { p.x = h.face !== Math.sign(dx) ? Math.sign(dx) : 0; if (--cool <= 0) { p.attack = true; cool = 9 + rnd() * 8; } }
-      }
-    }
-    w.step(p); const last = w.beats.find(b => b.k === 'lost' || b.k === 'cleared' || b.k === 'end'); w.beats = [];
-    if (last) return { how: last.k, sec: i / 60, hp: h.hp };
-  }
-  return { how: 'stuck', sec: 240, hp: 0 };
-}
 test('a fair player gets through the village and the ship; the bell can be beaten, and can beat him', () => {
   const seeds = [1, 2, 3, 4, 5, 6, 7, 8], v = seeds.map(s => fight('village', s)), n = seeds.map(s => fight('wreck', s)), c = seeds.map(s => fight('church', s)), f = seeds.map(s => fight('church', s, { flood: true }));
   assert.ok(v.filter(r => r.how === 'cleared').length >= 7 && v.every(r => r.how !== 'stuck'), JSON.stringify(v)); assert.ok(f.filter(r => r.how === 'end').length >= 6 && f.every(r => r.how !== 'stuck'), JSON.stringify(f)); assert.ok(c.every(r => r.how !== 'stuck'), JSON.stringify(c));
@@ -260,6 +236,57 @@ test('a fair player gets through the prison, past Morrow, and out again', () => 
   const won = m.filter(r => r.how === 'end').length; assert.ok(won >= 6 && m.every(r => r.how !== 'stuck'), JSON.stringify(m));
 });
 
+/* ---------- the foundry ---------- */
+const alight = (w: World, ticks = 300) => { w.hot = ticks; w.hero.step = 0; };
+test('molten iron comes down where he stood: whoever moves is not hit, what lies there burns whoever stays, and a blade at the right moment sends it home', () => {
+  const toss = (pad: (w: World, i: number) => Pad) => { const { w, f, h } = clear('ladler', 170); w.set(f, 'scoop'); let pools = 0; for (let i = 0; i < 150; i++) { f.wait = 999; w.step(pad(w, i)); pools = Math.max(pools, w.slag.pools.length); } return { hp: h.hp, foe: f, pools }; };
+  const down = (w: World) => w.slag.blobs.some(b => !b.home && b.t > b.long - 7), stay = toss(() => REST), step = toss((w, i) => press({ z: i > 40 && i < 80 ? 1 : 0 })), back = toss(w => press({ guard: down(w) }));
+  assert.ok(stay.pools === 1 && stay.hp < 86, `${stay.hp}`); assert.equal(step.hp, 100, 'stepped aside'); assert.ok(back.hp >= 98 && (back.foe.hp < 20 || back.foe.gone), `${back.hp} ${back.foe.hp}`);
+  const { w, h } = clear('ladler', 260); w.slag.burn(h.x, h.z, 21, 400); for (let i = 0; i < 100; i++) w.step(REST); assert.ok(h.hp < 90 && h.hp > 60, String(h.hp)); const was = h.hp; alight(w); for (let i = 0; i < 100; i++) w.step(REST); assert.equal(h.hp, was, 'with the sword alight it is his own fire');
+});
+test('a husk feels nothing until the iron breaks; what was inside cannot fight and lies down by itself', () => {
+  const { w, f, h } = clear('husk', 40), seen = new Set<string>(); f.wait = 9999; let i = 0; for (; i < 600 && f.move !== 'burst'; i++) { w.step(press({ attack: i % 8 === 0 })); f.wait = 9999; h.hp = 100; seen.add(f.move); if (f.move !== 'burst') assert.ok(!/hurt|thrown|floor/.test(f.move), f.move); }
+  assert.ok(i > 60 && i < 400, String(i)); assert.equal(f.hp, 12); h.x = f.x - 260; for (i = 0; i < 700 && !f.gone; i++) { w.step(REST); seen.add(f.move); } assert.ok(f.gone && seen.has('bare') && seen.has('dying') && !seen.has('swing') && !seen.has('smash'), [...seen].join()); assert.equal(h.hp, 100);
+});
+
+/** Alone with Sevrin, who waits for as long as the test wants him to. */
+function smith(place: 'crucible' | 'flooded' = 'crucible', arm: 'sword' | 'shard' = 'sword') { const w = new World(place, { seed: 3, arm }), h = w.hero, a = w.sevrin!; a.wait = 999; for (let i = 0; i < 70; i++) { a.wait = 999; w.step(REST); } h.x = a.x - 60; h.z = a.z; h.face = 1; a.face = -1; w.beats = []; return { w, h, a, deed(kind: 'cut' | 'roll' | 'jump') { const seen = new Set<string>(), hp = a.hp; for (let i = 0; i < 110; i++) { a.wait = 999; w.step(press(kind === 'cut' ? { attack: i === 0 } : kind === 'roll' ? { guard: i === 0, x: i === 0 ? Math.sign(a.x - h.x) : 0, attack: i === 9 } : { jump: i === 0, attack: i === 14 })); seen.add(h.move); if (h.move === 'idle') { h.x = a.x - 60; h.z = a.z; h.face = 1; } } w.rage = 0; return { seen, cost: h.hp, took: hp - a.hp }; } }; }
+test('Sevrin counts: the third blow of the same kind is taken out of the air, another kind starts him over', () => {
+  const a = smith(), said: string[] = []; const hear = () => { for (const b of a.w.beats) if (b.k === 'voice') said.push(b.name); a.w.beats = []; };
+  assert.ok(a.deed('cut').took > 0); assert.equal(a.w.smith.marks, 1); hear(); assert.ok(a.deed('cut').took > 0); assert.equal(a.w.smith.marks, 2); hear(); const third = a.deed('cut'); hear(); assert.equal(third.took, 0); assert.ok(third.seen.has('seized') && third.seen.has('thrown') && a.h.hp < 90, `${[...third.seen]} ${a.h.hp}`); assert.deepEqual(said, ['sevrin_one', 'sevrin_two', 'sevrin_three']);
+  const b = smith(); for (const k of ['cut', 'cut', 'roll', 'cut', 'cut', 'jump', 'cut'] as const) { const d = b.deed(k); assert.ok(d.took > 0 && !d.seen.has('seized'), `${k} ${d.took} ${[...d.seen]}`); } assert.equal(b.h.hp, 100);
+});
+test('two rounds with the short blade are one to him; a burning blade is one he should not have caught', () => {
+  const a = smith('crucible', 'shard'); for (let i = 0; i < 4; i++) assert.ok(!a.deed('cut').seen.has('seized'), String(i)); assert.equal(a.w.smith.marks, 2); assert.ok(a.deed('cut').seen.has('seized'));
+  const b = smith('flooded'); alight(b.w, 9999); b.deed('cut'); b.deed('cut'); let reeled = false; const hurt = b.w.set.bind(b.w); b.w.set = (x, m) => { reeled ||= x === b.a && m === 'hurt'; hurt(x, m); }; const d = b.deed('cut'); assert.ok(reeled && !d.seen.has('seized') && d.took > 0, `${reeled} ${d.took}`);
+});
+test('his fire runs along the lane the father stood in, the ring of his hammer must be jumped', () => {
+  const pour = (pad: (w: World, i: number) => Pad) => { const { w, h, a } = smith(); h.x = a.x - 190; w.set(a, 'pour'); for (let i = 0; i < 130; i++) { w.step(pad(w, i)); if (a.move === 'idle') a.wait = 999; } return h.hp; }; assert.ok(pour(() => REST) < 90); assert.equal(pour((_, i) => press({ z: i > 32 && i < 60 ? -1 : 0 })), 100, 'stepped aside');
+  const slam = (pad: (w: World) => Pad) => { const { w, h, a } = smith(); h.x = a.x - 150; w.set(a, 'slam'); for (let i = 0; i < 130; i++) { w.step(pad(w)); if (a.move === 'idle') a.wait = 999; } return h.hp; }; assert.ok(slam(() => REST) < 100); assert.equal(slam(w => press({ jump: w.rings.some(r => r.r > 34 && r.r < 50) })), 100, 'jumped');
+});
+test('half beaten he bows his head, and the floor takes the father: pulling makes it longer, never different', () => {
+  const sink = (pad: (i: number) => Pad) => { const { w, h, a } = smith(), said: string[] = []; a.hp = a.max / 2 + 1; w.hurt(a, { dmg: 9, from: 0, to: 0, depth: 0, push: 0, stop: 0 }, h, 1); let n = 0, end = false; for (; n < 2000 && !end; n++) { w.step(pad(n)); for (const b of w.beats) { end ||= b.k === 'end'; if (b.k === 'voice') said.push(b.name); assert.notEqual(b.k, 'lost'); } w.beats = []; } assert.ok(end && w.phase === 1 && h.move === 'gone' && h.hp > 0 && a.hp === a.max / 2 && said.includes('sevrin_sleep'), `${end} ${h.move} ${a.hp} ${said}`); return n; };
+  const still = sink(() => REST), fought = sink(i => press({ attack: i % 8 < 3 })); assert.ok(fought > still + 60 && fought < still * 2, `${still} ${fought}`);
+});
+test('he comes back up through the floor with fire on his sword, and that is the end of the counting', () => {
+  const w = new World('flooded', { seed: 3, intro: true }), seen = new Set<string>(), said: string[] = []; for (let i = 0; i < 900 && (w.scene || i < 5); i++) { w.step(REST); seen.add(w.hero.move); seen.add('s ' + w.sevrin!.move); for (const b of w.beats) if (b.k === 'voice') said.push(b.name); w.beats = []; }
+  assert.ok(['under', 'burst', 's away', 's startle', 's shout'].every(m => seen.has(m)), [...seen].join()); assert.ok(said.includes('sevrin_counted') && w.hot > 0 && w.phase === 2 && w.sevrin!.hp === w.sevrin!.max / 2, `${said} ${w.hot}`);
+  w.sevrin!.hp = 1; w.hurt(w.sevrin!, { dmg: 9, from: 0, to: 0, depth: 0, push: 0, stop: 0 }, w.hero, 1); let end = false; for (let i = 0; i < 900 && !end; i++) { w.step(REST); end = w.beats.some(b => b.k === 'end'); w.beats = []; } assert.ok(end); assert.equal(w.now(w.sevrin!).pic, 'sd9', 'he still kneels when the picture of it begins');
+});
+test('the fire on his sword: it costs a part of his bar, burns on in whoever it hits, and answers nobody who has not won it', () => {
+  const light = (gifts: string[], rage = 60) => { const { w, h } = clear('bearer', 260, { gifts }); w.rage = rage; for (let i = 0; i < 60; i++) w.step(press({ guard: i < 16, rage: i === 8 })); return { w, h }; };
+  const a = light(['ember']); assert.ok(a.w.hot > 300 && a.w.rage < 40 && a.w.lit, `${a.w.hot} ${a.w.rage}`); assert.equal(light([]).w.hot, 0); assert.equal(light(['ember'], 10).w.hot, 0, 'not without the strength for it');
+  const { w, f, h } = clear('jailer', 44); alight(w); w.hurt(f, { dmg: 4, from: 0, to: 0, depth: 0, push: 0, stop: 0 }, h, 1); const hp = f.hp; assert.ok(f.burn > 0); for (let i = 0; i < 100; i++) { f.wait = 999; w.step(REST); } assert.ok(f.hp < hp - 5, `${hp} ${f.hp}`);
+});
+test('the short blade: four quick cuts, three more in the air, one up out of a roll', () => {
+  const run = (pad: (i: number) => Pad, ticks = 110) => { const { w, h } = clear('bearer', 260, { arm: 'shard' }), seen: string[] = []; for (let i = 0; i < ticks; i++) { w.step(pad(i)); if (seen[seen.length - 1] !== h.move) seen.push(h.move); } return seen; };
+  assert.deepEqual(run(i => press({ attack: i % 8 === 0 }), 90).slice(0, 4), ['quick1', 'quick2', 'quick3', 'quick4']); assert.ok(run(i => press({ jump: i === 0, attack: i > 10 && i < 40 && i % 6 === 0 })).filter(m => m === 'skim').length >= 1); assert.ok(run(i => press({ guard: i === 0, x: i === 0 ? 1 : 0, attack: i === 9 })).includes('stab'));
+});
+test('a fair player gets through the foundry, past Sevrin with either blade, and past what is left of him', () => {
+  const seeds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], gifts = ['bell', 'chain'], won = (place: 'foundry' | 'crucible' | 'flooded', opts = {}) => { const r = seeds.map(s => fight(place, s, { gifts, ...opts })); assert.ok(r.every(x => x.how !== 'stuck'), JSON.stringify(r)); return r.filter(x => x.how !== 'lost').length; };
+  const f = won('foundry'), c = won('crucible'), s = won('crucible', { arm: 'shard' }), r = won('flooded'), b = won('crucible', { stubborn: true }); assert.ok(f >= 8 && c >= 7 && s >= 6 && r >= 8, `${f} ${c} ${s} ${r}`); assert.ok(b < c, 'who always does the same is worse off');
+});
+
 test('what was saved comes back, and nothing broken or invented gets in', () => {
   for (const junk of [null, 3, 'x', [], { at: 'moon', wave: 99, music: 7, ultis: 'all', gifts: ['sword'] }]) { const m = mend(junk); assert.deepEqual({ ...m, wave: 0 }, { ...FRESH, wave: 0 }); assert.ok(m.wave <= 4); }
   const s = mend(null); reached(s, 'village', 3); assert.deepEqual([s.at, s.wave, s.reach], ['village', 3, 1]); reached(s, 'flood'); reached(s, 'flood'); assert.deepEqual(s.gifts, ['bell'], 'the bell is his, once');
@@ -267,6 +294,8 @@ test('what was saved comes back, and nothing broken or invented gets in', () => 
   assert.equal(mend({ at: 'church', reach: 2 }).reach, 3, 'saved before there was a ship'); assert.equal(mend({ at: 'home', reach: 3 }).reach, 4); assert.equal(mend({ at: 'home', reach: 1 }).reach, 1);
   assert.equal(mend({ chosen: 'shade' }).chosen, 'hand', 'only what he has won'); assert.equal(mend({ chosen: 'shade', ultis: ['shade'] }).chosen, 'shade');
   win(s, 'chain', 'line'); win(s, 'chain', 'line'); s.spared = false; s.roped = true; const again = mend(JSON.parse(JSON.stringify(s))); assert.deepEqual([again.gifts, again.ultis, again.spared, again.roped], [['bell', 'chain'], ['hand', 'line'], false, true]); assert.equal(mend({ spared: 'yes' }).spared, null);
+  assert.deepEqual([mend({ v: 2, at: 'home', reach: POINTS.indexOf('out') }).reach, mend({ v: 2, at: 'out', reach: POINTS.indexOf('out') }).reach], [POINTS.indexOf('foundry'), POINTS.indexOf('out')], 'who had finished goes on from the foundry');
+  assert.equal(mend({ arm: 'shard' }).arm, 'sword', 'only a blade he has'); const c = mend(null); reached(c, 'crucible'); assert.deepEqual([c.arms, c.arm, c.gifts], [['sword', 'shard'], 'shard', ['bell']]); reached(c, 'risen'); assert.ok(c.gifts.includes('ember'));
 });
 
 test('music asked for while the sounds are still being unpacked starts as soon as they are', async () => {

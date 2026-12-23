@@ -464,7 +464,7 @@ export class View {
   private light(w: World) {
     const c = this.g; c.imageSmoothingEnabled = true; c.globalAlpha = w.great?.kind === 'line' ? 1 - Feats.hold(w.great) * .75 : 1; c.drawImage(this.edge, 0, 0, W, H); c.globalAlpha = 1;
     if (w.mood === 'cold') { c.fillStyle = 'rgba(34,52,92,.2)'; c.fillRect(0, 0, W, H); }
-    const hurt = w.hero.hp > 0 && w.hero.hp < 28 ? .55 + Math.sin(this.time / 9.5) * .25 : 0, a = Math.max(hurt, this.heat * (.34 + Math.sin(this.time / 24) * .07), w.hero.move === 'howl' ? .68 : 0) * (1 - Feats.hold(w.great));
+    const hurt = w.hero.hp > 0 && w.hero.hp < 28 ? .55 + Math.sin(this.time / 9.5) * .25 : 0, a = Math.max(hurt, this.heat * (.34 + Math.sin(this.time / 24) * .07) * (1 - this.bars), w.hero.move === 'howl' ? .68 : 0) * (1 - Feats.hold(w.great));
     if (a > .02) { c.globalAlpha = Math.min(1, a); c.drawImage(this.redEdge, 0, 0, W, H); c.globalAlpha = 1; }
     c.imageSmoothingEnabled = false;
   }
@@ -496,7 +496,7 @@ export class View {
   }
   /** Under the sea: the sign of his blade beats where he has to press, and over the picture the light he swims to. */
   press(climb: number) {
-    const c = this.ctx; c.setTransform(FINE, 0, 0, FINE, 0, 0); c.imageSmoothingEnabled = true; c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, climb * .8); const r = 120 + climb * 330; c.drawImage(this.glow, 377 - r, 14 - r, r * 2, r * 2); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.imageSmoothingEnabled = false;
+    const c = this.ctx; c.setTransform(FINE, 0, 0, FINE, 0, 0); c.imageSmoothingEnabled = true; c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, climb * .8); const r = 120 + climb * 330; c.save(); c.beginPath(); c.rect(0, 26, W, H - 52); c.clip(); c.drawImage(this.glow, 377 - r, 14 - r, r * 2, r * 2); c.restore(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.imageSmoothingEnabled = false;
     const down = this.time % 14 < 6, x = 316, y = 296 + (down ? 2 : 0), on = this.ink.color(down ? '#ffffff' : '#ffb340'), d = this.ink.color('#0b1a24'); for (let v = -4; v < 13; v++) for (let u = -4; u < 13; u++) if (Math.abs(u - 4) + Math.abs(v - 4) < 13) this.ink.dot(x + u, y + v, d); this.sign('blade', x, y, on); this.ink.flush(c);
   }
   /** The shore behind the menu, `seen` 0 to 1. As long as only the title is loaded it stands still. */

@@ -3,7 +3,7 @@
 import { run } from './drowned';
 import type { Hit, Move, Step } from './moves';
 
-const SLAM: Hit = { dmg: 20, from: 4, to: 82, depth: 21, push: 5, lift: 3.5, stop: 10, shake: 9, breaks: true };
+const SLAM: Hit = { dmg: 18, from: 4, to: 82, depth: 21, push: 5, lift: 3.5, stop: 10, shake: 9, breaks: true };
 const SWEEP: Hit = { dmg: 15, from: -16, to: 78, depth: 27, up: 26, push: 6, lift: 2.4, stop: 7, shake: 5, breaks: true };
 const safe = (steps: Step[]): Step[] => steps.map(s => ({ ...s, safe: true }));
 

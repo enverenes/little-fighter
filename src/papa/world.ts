@@ -54,7 +54,7 @@ export const STREET = { top: 262, depth: 74 } as const;
 export const WIDTH: Record<Place, number> = { village: 2900, wreck: 1780, church: 1000, cells: 2620, wheel: 1000, foundry: 2620, crucible: 1000, flooded: 1000 };
 const VIEW = 640, RUN = 2.55, WALK = 1.02, GRAVITY = .33, LEAP = 6.2, BUFFER = 10, PARRY = 9;
 const BODY: Record<Who, { half: number; tall: number }> = { hero: { half: 9, tall: 48 }, giant: { half: 34, tall: 100 }, mender: { half: 15, tall: 84 }, fisher: { half: 11, tall: 46 }, hound: { half: 14, tall: 28 }, whaler: { half: 11, tall: 58 }, bearer: { half: 16, tall: 58 }, jailer: { half: 12, tall: 54 }, wretch: { half: 15, tall: 24 }, morrow: { half: 31, tall: 100 }, sevrin: { half: 26, tall: 104 }, ladler: { half: 12, tall: 48 }, husk: { half: 17, tall: 66 } };
-const LIFE: Record<Small, number> = { fisher: 38, hound: 18, whaler: 34, bearer: 66, jailer: 50, wretch: 20, ladler: 40, husk: 88 };
+const LIFE: Record<Small, number> = { fisher: 38, hound: 18, whaler: 34, bearer: 66, jailer: 50, wretch: 20, ladler: 40, husk: 70 };
 /** What one stroke of his bell costs, and how far it carries. */
 export const PEAL = { price: 30, reach: 250, daze: 95 } as const;
 /** What it costs to set his sword on fire, for how long it burns, how much deeper it cuts, and how long it goes on burning in whoever it met. */
@@ -104,7 +104,7 @@ export const FORGE: readonly Wave[] = [
   { at: 430, foes: [[215, 36, 0, 'ladler'], [-190, 56, 80], [-230, 20, 260, 'ladler'], [150, 14, 330]] },
   { at: 1000, foes: [[150, 36, 0, 'husk'], [-235, 20, 300, 'ladler'], [225, 58, 520, 'husk']] },
   { at: 1570, foes: [[230, 18, 0, 'ladler'], [245, 58, 30, 'ladler'], [-190, 40, 150, 'husk'], [-250, 18, 460, 'hound'], [250, 50, 480, 'hound'], [-240, 56, 700, 'jailer']] },
-  { at: 2130, foes: [[170, 36, 0, 'husk'], [-190, 48, 40, 'husk'], [240, 16, 200, 'ladler'], [-250, 24, 480, 'ladler'], [215, 40, 700, 'bearer'], [130, 60, 900, 'husk']] },
+  { at: 2130, foes: [[170, 36, 0, 'husk'], [-190, 48, 40, 'husk'], [240, 16, 200, 'ladler'], [-250, 24, 480, 'ladler'], [215, 40, 700, 'bearer'], [130, 60, 980, 'husk']] },
 ];
 const NEUTRAL = new Set(['idle', 'walk', 'run', 'land', 'guard', 'hold']);
 const AIR = new Set(['rise', 'float', 'drop']);
@@ -134,7 +134,7 @@ export class World {
   sevrin: Actor | null = null; readonly smith = new Smith(); readonly slag = new Slag(); hot = 0;
   arm: Arm = 'sword';
   /** What he is doing just now, as Sevrin sees it: a new number for every new thing he begins. */
-  deed = { n: 0, kind: '' }; private skims = 0;
+  deed = { n: 0, kind: '' }; private skims = 0; private quicks = 0;
   rage = 0; phase = 1; wave = -1; locked = false; slow = 0; over = false;
   /** 'cold' is grief, 'hope' after her voice, 'rage' once he hears her suffer. */
   mood: 'cold' | 'hope' | 'rage' = 'cold';
@@ -188,9 +188,14 @@ export class World {
   }
   now(a: Actor): Step { return this.def(a).steps[a.step]; }
   def(a: Actor): Move { return MOVES[a.who][this.hot > 0 && a.who === 'hero' && a.move === 'idle' ? 'smoulder' : a.move]; }
+  /** Something new for Sevrin to count. A jump with several cuts is one thing, and so are two rounds with the short blade: they are over in half the time. */
+  private begun(move: string) {
+    const kind = DEED[move]; if (move === 'skim' && this.skims !== 1) return;
+    if (move === 'quick1' && kind === this.deed.kind && ++this.quicks % 2) return; if (move !== 'quick1') this.quicks = 0; this.deed = { n: this.deed.n + 1, kind };
+  }
   set(a: Actor, move: string) {
     if (a.move === move && this.def(a).loop) return;
-    a.move = move; a.step = 0; a.t = 0; a.struck = []; if (a.who === 'hero' && BEGINS.has(move) && (move !== 'skim' || this.skims === 1)) this.deed = { n: this.deed.n + 1, kind: DEED[move] }; this.enter(a);
+    a.move = move; a.step = 0; a.t = 0; a.struck = []; if (a.who === 'hero' && BEGINS.has(move)) this.begun(move); this.enter(a);
   }
   /** Shows a certain picture of the move somebody is in. */
   stepTo(a: Actor, step: number) { a.step = step; a.t = 0; this.enter(a); }

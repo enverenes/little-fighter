@@ -1,0 +1,15 @@
+// How often the fair player of tests/papa-player.ts gets through each part of the story mode, and how long it takes him.
+// npx esbuild tools/papa-odds.ts --bundle --platform=node --define:import.meta.env={} --outfile=/tmp/odds.cjs && node /tmp/odds.cjs 40 [part]
+import { fight, type Fight } from '../tests/papa-player';
+import type { Place } from '../src/papa/world';
+
+const both = ['bell', 'chain'], PARTS: Record<string, [Place, Fight?]> = {
+  village: ['village'], wreck: ['wreck'], church: ['church'], flood: ['church', { flood: true }], cells: ['cells'], wheel: ['wheel'], out: ['cells', { out: true, gifts: both }], back: ['cells', { out: false, gifts: both }],
+  foundry: ['foundry', { gifts: both }], crucible: ['crucible', { gifts: both }], shard: ['crucible', { gifts: both, arm: 'shard' }], stubborn: ['crucible', { gifts: both, stubborn: true }], flooded: ['flooded', { gifts: [...both, 'ember'] }], cold: ['flooded', { gifts: [...both, 'ember'], arm: 'shard' }],
+};
+const n = +process.argv[2] || 24, only = process.argv.slice(3);
+for (const [name, [place, opts]] of Object.entries(PARTS)) {
+  if (only.length && !only.includes(name)) continue; const r = Array.from({ length: n }, (_, i) => fight(place, i + 1, opts)), won = r.filter(x => x.how === 'cleared' || x.how === 'end'), mean = (v: number[]) => Math.round(v.reduce((a, x) => a + x, 0) / (v.length || 1)), by: Record<string, number> = {};
+  for (const x of r) for (const k in x.by) by[k] = (by[k] ?? 0) + x.by[k] / n;
+  console.log(name.padEnd(9), `won ${won.length}/${n}`, `stuck ${r.filter(x => x.how === 'stuck').length}`, `sec ${mean(r.map(x => x.sec))}`, `lost ${mean(r.map(x => x.lost))}`, `left ${mean(won.map(x => x.hp))}`, Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 7).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(' '));
+}

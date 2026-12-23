@@ -18,13 +18,13 @@ export const ladler: Record<string, Move> = {
   dying: { steps: [{ pic: 'lb8', ticks: 13, cue: ['ldie'], safe: true }, { pic: 'lb9', ticks: 15, safe: true }, { pic: 'lb10', ticks: 14, safe: true, cue: ['lsplash'] }, { pic: 'lb11', ticks: 60, safe: true }] },
 };
 
-const FIST: Hit = { dmg: 14, from: 0, to: 52, depth: 13, push: 6, lift: 2.4, stop: 9, shake: 6 };
+const FIST: Hit = { dmg: 10, from: 0, to: 52, depth: 13, push: 6, lift: 2.4, stop: 9, shake: 6 };
 export const husk: Record<string, Move> = {
   rise: { steps: wake('ub', 19, 'umould') },
   walk: { loop: true, steps: run('ua', 0, 5, 13, { 0: { cue: ['ustep'], shake: 1 }, 3: { cue: ['ustep'], shake: 1 } }) },
-  swing: { steps: [{ pic: 'ua6', ticks: 30, cue: ['uswing'] }, { pic: 'ua7', ticks: 7, move: 14, hit: FIST }, { pic: 'ua7', ticks: 20 }, { pic: 'ua11', ticks: 14, cue: ['ustep'] }] },
+  swing: { steps: [{ pic: 'ua6', ticks: 34, cue: ['uswing'] }, { pic: 'ua7', ticks: 7, move: 14, hit: FIST }, { pic: 'ua7', ticks: 20 }, { pic: 'ua11', ticks: 14, cue: ['ustep'] }] },
   /** Both fists. What runs out of the cracks stays on the ground and burns. */
-  smash: { steps: [{ pic: 'ua8', ticks: 34, cue: ['uswing'] }, { pic: 'ua9', ticks: 7, move: 8, cue: ['uslam'], shake: 6, hit: { ...FIST, dmg: 18, to: 44, breaks: true, lift: 3.4 } }, { pic: 'ua10', ticks: 30 }, { pic: 'ua11', ticks: 14, cue: ['ustep'] }] },
+  smash: { steps: [{ pic: 'ua8', ticks: 38, cue: ['uswing'] }, { pic: 'ua9', ticks: 7, move: 8, cue: ['uslam'], shake: 6, hit: { ...FIST, dmg: 13, to: 44, breaks: true, lift: 3.4 } }, { pic: 'ua10', ticks: 30 }, { pic: 'ua11', ticks: 14, cue: ['ustep'] }] },
   /** Thrown off his feet by his own fist: for a moment the iron rings and he can't lift a hand. */
   open: { steps: [{ pic: 'ua11', ticks: 14, cue: ['uclank'], move: -10 }, { pic: 'ua10', ticks: 62 }, { pic: 'ua11', ticks: 12, cue: ['ustep'] }] },
   /** The iron flies off. What was inside is thin and no longer knows how to fight. */

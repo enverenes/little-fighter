@@ -56,7 +56,7 @@ export function after(w: World, a: Actor) {
   if (a.move === 'spring') { turnTo(a, w.hero); a.vx = a.face * 5.1; a.vy = 3.5; a.y = .1; w.set(a, 'leap'); return; }
   if (a.move === 'cast') { w.set(a, 'haul'); return; }
   if (a.move === 'skid') a.side = a.x > w.hero.x ? 1 : -1;
-  a.wait = ({ hook: 40 + r * 60, skid: 55 + r * 80, stab: 40 + r * 30, haul: 70 + r * 60, charge: 70 + r * 50, chop: 46 + r * 40, open: 14, lash: 26 + r * 44, call: 90 + r * 60, lunge: 40 + r * 40, scoop: 78 + r * 60, jab: 34 + r * 30, swing: 34 + r * 34, smash: 44 + r * 40, block: Math.max(a.wait, 6), hurt: 10 + r * 22 } as Record<string, number>)[a.move] ?? 8 + r * 26;
+  a.wait = ({ hook: 40 + r * 60, skid: 55 + r * 80, stab: 40 + r * 30, haul: 70 + r * 60, charge: 70 + r * 50, chop: 46 + r * 40, open: 14, lash: 26 + r * 44, call: 90 + r * 60, lunge: 40 + r * 40, scoop: 78 + r * 60, jab: 34 + r * 30, swing: 62 + r * 46, smash: 74 + r * 50, block: Math.max(a.wait, 6), hurt: 10 + r * 22 } as Record<string, number>)[a.move] ?? 8 + r * 26;
   w.set(a, 'walk');
 }
 

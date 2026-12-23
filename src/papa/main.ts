@@ -63,7 +63,7 @@ const AFTER: Record<Panel, () => void> = { home: () => go('raid'), raid: () => g
   forge: () => enter('foundry', { intro: true }), anvil: () => begin('crucible'), plate: () => enter('crucible', { intro: true }), deep: () => go('rise'), rise: () => begin('risen'), mercy: () => enter('flooded', { fallen: true }), storm: () => go('done'),
 };
 /** Under the sea every press is a stroke: how far one carries him, and how much of it he loses while he rests. */
-const CLIMB = { stroke: .105, loss: .0011 } as const;
+const CLIMB = { stroke: .082, loss: .0011 } as const;
 let climb = 0, pressed = false;
 const panel = () => mode in AFTER ? mode as Panel : null;
 function go(next: Mode) { mode = next; t = 0; line = 0; climb = 0; dark = next === 'play' || panel() ? 1 : dark; }
