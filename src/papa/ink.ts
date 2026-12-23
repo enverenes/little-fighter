@@ -111,9 +111,9 @@ export class Ink {
       }
     }
   }
-  /** The wall of water a blow sends over the ground: a bright foot and a ragged crest. */
-  surge(x: number, y: number, r: number, fade: number) {
-    const c = INK.sea, n = Math.ceil(r * 5.4 * FINE);
+  /** The wall of water (or of sparks) a blow sends over the ground: a bright foot and a ragged crest. */
+  surge(x: number, y: number, r: number, fade: number, tone: Tone = 'sea') {
+    const c = INK[tone], n = Math.ceil(r * 5.4 * FINE);
     for (let i = 0; i < n; i++) {
       const a = i / n * Math.PI * 2, px = x + Math.cos(a) * r; if (px < -2 || px > W + 2) continue;
       const py = y + Math.sin(a) * r * .3; if (py < 236) continue; const w = grain(i * .11 * 160 / n * 3 * FINE, r * .12) * .84 + grain(i * .31, r * .2) * .16, up = Math.floor(w * w * 17 * FINE * fade), X = px * FINE, Y = py * FINE;

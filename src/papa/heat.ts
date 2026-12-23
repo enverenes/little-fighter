@@ -1,0 +1,93 @@
+// What burns in the foundry, and what comes out of its floor: molten iron on the ground and in the air, the sword on fire, the dark hands,
+// and the marks over Sevrin's head. The rules are in foundry.ts, smith.ts and world.ts.
+import { FINE, grain, TONES, type Slice } from './ink';
+import { DRAG } from './smith';
+import type { View } from './view';
+import { STREET, type Actor, type World } from './world';
+
+const TOP = STREET.top;
+/** The three blues of his sword and the steel beside them, and what becomes of them in the fire. */
+const LIGHT: Record<string, string> = { '26,98,168': '#ee6a14', '54,174,242': '#ffb03a', '192,244,255': '#fff0b4' }, STEEL: Record<string, string> = { '107,120,148': '#a83208', '131,134,163': '#d2541a', '88,87,119': '#6e2410', '180,195,216': '#ffc878', '244,249,255': '#fff6d2' };
+/** So close to the light a piece of steel takes its colour. */
+const NEXT = 3;
+/** The hands: where each one stands around him, how long after the first it comes, and which way it leans. */
+const HANDS: readonly (readonly [x: number, z: number, late: number, face: 1 | -1, big: number])[] = [[-26, -5, 0, -1, 1], [24, -6, 7, 1, 1], [-46, 1, 15, -1, 0], [44, 2, 20, 1, 0], [-15, 7, 11, -1, 0], [17, 8, 17, 1, 0], [-64, -2, 30, -1, 0], [62, -3, 34, 1, 0]];
+const KIND: Record<string, 'blade' | 'turn' | 'leap' | 'chain' | 'bell'> = { string: 'blade', roll: 'turn', air: 'leap', chain: 'chain', bell: 'bell' };
+
+export class Heat {
+  constructor(private v: View) {}
+  /** The father with his sword on fire: the same pictures, only the light in the blade is another one. */
+  kindled(im: HTMLImageElement): HTMLCanvasElement {
+    const w = im.width, h = im.height, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, w, h), p = d.data, near = new Uint8Array(w * h), rgb = (s: string) => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16));
+    const light = new Map(Object.entries(LIGHT).map(([k, v]) => { const [r, q, b] = k.split(',').map(Number); return [r << 16 | q << 8 | b, rgb(v)] as const; })), steel = new Map(Object.entries(STEEL).map(([k, v]) => { const [r, q, b] = k.split(',').map(Number); return [r << 16 | q << 8 | b, rgb(v)] as const; }));
+    for (let i = 0; i < w * h; i++) { const o = i * 4; if (p[o + 3] < 200) continue; const to = light.get(p[o] << 16 | p[o + 1] << 8 | p[o + 2]); if (!to) continue; p[o] = to[0]; p[o + 1] = to[1]; p[o + 2] = to[2]; for (let y = -NEXT; y <= NEXT; y++) for (let x = -NEXT; x <= NEXT; x++) if (Math.abs(x) + Math.abs(y) <= NEXT + 1) { const n = i + y * w + x; if (n >= 0 && n < near.length) near[n] = 1; } }
+    for (let i = 0; i < w * h; i++) if (near[i]) { const o = i * 4, to = steel.get(p[o] << 16 | p[o + 1] << 8 | p[o + 2]); if (to && p[o + 3] > 200) { p[o] = to[0]; p[o + 1] = to[1]; p[o + 2] = to[2]; } }
+    g.putImageData(d, 0, 0); return c;
+  }
+
+  /* ---------- under the figures ---------- */
+  under(w: World) {
+    const v = this.v, cam = w.cam, c = v.g, t = v.time;
+    if (w.slag.pools.length) { // the light they throw on the plates around them
+      c.globalCompositeOperation = 'lighter'; c.imageSmoothingEnabled = true; for (const p of w.slag.pools) { const k = Math.min(1, p.t / 8, (p.life - p.t) / 60), r = p.r * 2.6; c.globalAlpha = .34 * k * (.86 + Math.sin(t / 5 + p.x) * .14); c.drawImage(v.fire, p.x - cam - r, TOP + p.z - r * .42, r * 2, r * .84); } c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.globalCompositeOperation = 'source-over';
+      for (const p of [...w.slag.pools].sort((a, b) => a.z - b.z)) this.pool(p.x - cam, TOP + p.z, p.r, p.t, p.life);
+    }
+    for (const b of w.slag.blobs) if (b.t > 0 && !b.home) { const k = b.t / b.long, x = b.to[0] - cam, y = TOP + b.to[1]; v.ink.ring(x, y, 25 - k * 9, 8 - k * 3, v.ink.color(k > .7 || t % 8 < 4 ? '#ffb340' : '#a5441c')); if (k > .5) v.ink.ring(x, y, 13, 4, v.ink.color('#ffeaa4'), .3); }
+    const s = w.sevrin; if (s?.move === 'pour' && s.step < 2) { const y = TOP + w.smith.lane, from = s.x - cam + s.face * 66; for (let i = 0; i < 330; i += 1) if (grain(i * .21 - t * .5, 3) > .62 - (s.step ? .2 : s.t / 90)) v.ink.dot(from + s.face * i, y + Math.sin(i * .3) * .6, v.ink.color(i % 7 < 3 ? '#ffb340' : '#e2621e')); }
+    v.ink.flush(c); if (w.smith.grasp) this.dark(w, true);
+  }
+  /** Molten iron on the plates: white where it is thickest, and a black skin that closes over it from the edge. */
+  private pool(x: number, y: number, r: number, age: number, life: number) {
+    const i = this.v.ink, tone = TONES.iron, open = Math.min(1, age / 7), cool = Math.max(0, (age / life - .5) * 2), R = r * open, ry = R * .34; if (x < -R - 4 || x > 644 + R) return;
+    for (let dy = -Math.ceil(ry * FINE); dy <= ry * FINE; dy++) for (let dx = -Math.ceil(R * FINE); dx <= R * FINE; dx++) {
+      const u = dx / (R * FINE), q = dy / (ry * FINE), edge = grain(dx * .11 + x * .4, dy * .2 + 7), d = Math.sqrt(u * u + q * q) + (edge - .5) * .42; if (d > 1) continue;
+      const n = grain((dx + x * FINE) * .1 + age * .035, dy * .22 - age * .02), deep = d * 2 + (n - .5) * 1.9 + cool * 2.6; if (cool > .82 && n > 1.6 - cool) continue;
+      i.speck(x + dx / FINE, y + dy / FINE, i.color(deep > 3.6 ? '#1c0f10' : tone[Math.max(0, Math.min(4, Math.floor(deep + .6)))]));
+    }
+    if (cool < .7) for (let f = 0; f < 4; f++) { const at = (age * .9 + f * 13) % 34, h = Math.sin(at / 34 * Math.PI) * (6 + (f * 7 + Math.floor(x)) % 6) * (1 - cool), fx = x + (grain(f * 3.1, x * .2) - .5) * R * 1.5; for (let k = 0; k < h; k += .5) i.dot(fx + Math.sin((age + k * 5) / 6 + f) * k * .16, y - k, i.color(tone[k < h * .3 ? 1 : k < h * .7 ? 2 : 3])); }
+  }
+
+  /* ---------- in front of them ---------- */
+  over(w: World) {
+    const v = this.v, i = v.ink, cam = w.cam;
+    for (const b of w.slag.blobs) if (b.t > 0) {
+      const x = b.x - cam, y = TOP + b.z - b.y, u = b.t / b.long, vx = (b.to[0] - b.from[0]) / b.long, vy = b.cold ? -b.from[2] * 2 * u / b.long : -b.from[2] / b.long + 4 * b.high * (1 - 2 * u) / b.long, tone = TONES.iron;
+      for (let k = 16; k >= 0; k--) { const r = 4.6 * (1 - k / 20) * (k ? .8 + grain(k, b.t * .7) * .4 : 1), px = x - vx * k * .55, py = y + vy * k * .55, c = i.color(b.cold && k > 5 ? tone[4] : tone[k < 4 ? 1 : k < 9 ? 2 : 3]); if (k > 7 && grain(k * .7, b.t) < .4) continue; for (let dy = -r; dy <= r; dy += .5) for (let dx = -r; dx <= r; dx += .5) if (dx * dx + dy * dy <= r * r) i.speck(px + dx, py + dy, c); }
+    }
+    i.flush(v.g); if (w.smith.grasp) this.dark(w, false); if (w.sevrin) this.marks(w, w.sevrin);
+  }
+  /** So many times has it been the same: three strokes over his head, and over them the sign of the blow he means. */
+  private marks(w: World, s: Actor) {
+    const m = w.smith, v = this.v, i = v.ink; if (!m.marks || m.age > (m.marks === 3 ? 54 : 900) || m.grasp || s.hp <= 0 || w.scene || w.great) return;
+    const x = Math.round(s.x - w.cam), y = Math.round(TOP + s.z - 137), fresh = m.age < 12, done = m.marks === 3, black = i.color('#0a0608');
+    for (let k = 0; k < 3; k++) { const lit = k < m.marks, sx = x - 14 + k * 11, new1 = k === m.marks - 1 && fresh, c = i.color(done ? m.age % 8 < 4 ? '#ffffff' : '#f0304a' : lit ? new1 ? '#ffffff' : '#ffb340' : '#3a2724'); for (let q = -1; q < 14; q += .5) for (let o = -2; o <= 3; o++) i.dot(sx + 3 - q * .22 + o * .5, y + q, o < -1 || o > 2 || q < 0 || q > 13 ? black : c); }
+    const sign = KIND[m.of]; if (sign) { for (let dy = -3; dy < 12; dy++) for (let dx = -3; dx < 12; dx++) if (Math.abs(dx - 4) + Math.abs(dy - 4) < 12) i.dot(x - 5 + dx, y - 19 + dy, black); v.sign(sign, x - 5, y - 19, i.color(done ? '#f0304a' : fresh ? '#ffffff' : '#ffb340')); }
+    i.flush(v.g);
+  }
+  /** Black water in the floor and the hands in it. */
+  private dark(w: World, behind: boolean) {
+    const g = w.smith.grasp!, v = this.v, i = v.ink, age = g.t - DRAG.come; if (age < 0) return; const x = g.x - w.cam, y = TOP + g.z, shut = Math.max(0, g.after - 30) / 60, wide = Math.min(1, age / 26) * Math.max(0, 1 - shut); if (wide <= 0) return;
+    if (behind) {
+      const R = 78 * wide, ry = 20 * wide; for (let dy = -Math.ceil(ry * FINE); dy <= ry * FINE; dy++) { const q = dy / FINE / ry, e = R * Math.sqrt(Math.max(0, 1 - q * q)) * (.93 + grain(dy * .3, age * .04) * .12), n = Math.round(e * FINE); for (let dx = -n; dx <= n; dx++) { const rim = Math.abs(dx) > n - 3 || Math.abs(q) > .93, wave = grain((dx + age * .5) * .03, dy * .3 + age * .03); i.speck(x + dx / FINE, y + dy / FINE, i.color(rim ? '#2c4a5c' : wave > .72 ? '#14303c' : '#03060a')); } } i.flush(v.g);
+    }
+    for (const [n, [dx, dz, late, face, big]] of HANDS.entries()) {
+      if (dz < 0 !== behind) continue; const t = age - late; if (t < 0) continue; const calm = Math.floor((t + n * 9) / 13) % 4, lost = g.depth, deep = lost > .97 ? 5 : lost > .84 ? 4 : lost > .62 ? 3 : 2;
+      const pic = g.after > 0 ? g.after < 22 + n * 3 ? 'ha10' : 'ha11' : t < 5 ? 'ha0' : t < 11 ? 'ha1' : deep === 5 ? 'ha10' : deep === 4 ? 'ha0' : deep === 3 ? calm % 2 ? 'ha1' : 'ha0' : big ? calm < 2 ? 'ha3' : calm === 2 ? 'ha2' : 'ha3' : calm % 3 ? 'ha1' : 'ha3';
+      const in1 = Math.min(1, t / 40) * 9 + lost * 14; v.limb(pic, x + dx - Math.sign(dx) * in1, y + dz + 2, -face);
+    }
+    if (!behind && age > 30) { const d = g.depth, calm = Math.floor(age / 11) % 2, pic = g.after ? g.after < 20 ? 'ha10' : 'ha11' : d < .1 ? 'ha8' : d < .3 ? calm ? 'ha9' : 'ha8' : d < .62 ? calm ? 'ha5' : 'ha9' : d < .8 ? 'ha6' : d < .93 ? 'ha7' : 'ha10'; if (pic !== 'ha6' || d > .7) v.limb(pic, x, y + 11, 1); }
+  }
+
+  /* ---------- the sword on fire ---------- */
+  /** Sparks from the blade while it burns. */
+  tick(w: World) {
+    const v = this.v, h = w.hero; if (w.hot <= 0 || w.now(h).gone) return; const b = w.now(h).blade, u = Math.random(), low = w.hot < 90 && v.time % 3; if (low) return;
+    const [bx, by] = b ? [b[2] + (b[0] - b[2]) * u, b[3] + (b[1] - b[3]) * u] : [20 + u * 26, -(26 - u * 20)]; v.bit(h.x + h.face * bx, TOP + h.z - h.y + by, (Math.random() - .5) * .7, -.5 - Math.random() * 1.1, 16 + Math.random() * 22, ['#ffeaa4', '#ffb340', '#e2621e', '#a5321a'][Math.random() * 4 | 0], -.02);
+  }
+  /** The short blade leaves a thin, fast arc. */
+  arc(a: Actor, y: number): Slice[] {
+    const l: Slice[] = [], n = 16, [r0, r1, cx, cy, far, flat] = a.move === 'quick1' ? [-1.5, .35, 12, 38, 40, .55] : a.move === 'quick2' ? [1.1, -1.35, 12, 34, 42, .9] : a.move === 'quick3' ? [-.5, .12, 16, 30, 46, .35] : a.move === 'quick4' ? [-1.9, .95, 10, 34, 50, .95] : a.move === 'stab' ? [1.2, -1.5, 8, 28, 48, 1.1] : [-1.8, 1.2, 8, 34, 46, .9];
+    for (let i = 0; i <= n; i++) { const u = i / n, r = r0 + (r1 - r0) * u, x = Math.cos(r), q = Math.sin(r) * flat; l.push({ tx: a.x + a.face * (cx + x * far), ty: Math.min(y + 2, y - a.y - cy + q * far), rx: a.x + a.face * (cx + x * far * .52), ry: y - a.y - cy + q * far * .52, age: (1 - u) * 5 + 3, cut: !i, s: u * 150 }); }
+    return l;
+  }
+}

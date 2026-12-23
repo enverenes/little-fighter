@@ -3,14 +3,18 @@
 // Rule from the owner: no move without its own sound (tests/papa.test.ts checks it).
 
 import { bearer, fisher, hound, run, whaler } from './drowned';
+import { husk, ladler } from './forge';
 import { jailer, wretch } from './gaol';
 import { mender } from './mender';
 import { morrow } from './morrow';
+import { sevrin } from './sevrin';
+import { deep, ember, shard } from './won';
 
-export type Who = 'hero' | 'giant' | 'mender' | 'morrow' | Small;
+export type Who = 'hero' | 'giant' | 'mender' | 'morrow' | 'sevrin' | Small;
 /** The drowned that come in numbers. */
-export type Small = 'fisher' | 'hound' | 'whaler' | 'bearer' | 'jailer' | 'wretch';
-export const isSmall = (who: Who): who is Small => who !== 'hero' && who !== 'giant' && who !== 'mender' && who !== 'morrow';
+export type Small = 'fisher' | 'hound' | 'whaler' | 'bearer' | 'jailer' | 'wretch' | 'ladler' | 'husk';
+const TALL = new Set<Who>(['hero', 'giant', 'mender', 'morrow', 'sevrin']);
+export const isSmall = (who: Who): who is Small => !TALL.has(who);
 
 export interface Hit {
   dmg: number;
@@ -231,6 +235,7 @@ const hero: Record<string, Move> = {
     ],
   },
   wake: { steps: run('jump', 8, 11, 13, { 8: { cue: ['getup'] }, 10: { cue: ['effort'] }, 11: { cue: ['step'] } }) },
+  ...shard, ...ember, ...deep,
 };
 
 const SLAM: Hit = { dmg: 20, from: 42, to: 118, depth: 21, push: 5, lift: 3.6, stop: 10, shake: 9, breaks: true };
@@ -279,7 +284,7 @@ const giant: Record<string, Move> = {
   },
 };
 
-export const MOVES: Record<Who, Record<string, Move>> = { hero, giant, mender, morrow, fisher, hound, whaler, bearer, jailer, wretch };
+export const MOVES: Record<Who, Record<string, Move>> = { hero, giant, mender, morrow, sevrin, fisher, hound, whaler, bearer, jailer, wretch, ladler, husk };
 
 /** Sounds of a moment rather than of a move (a landed blow, a parry that breaks). */
-export const MOMENT_CUES = ['flesh', 'bellhit', 'body', 'chainbreak', 'rip', 'wstone', 'daze', 'mtug', 'mcatch', 'mrip', 'wood', 'gcatch', 'grattle', 'grace', 'hcatch', 'sob', 'gwheel'];
+export const MOMENT_CUES = ['flesh', 'bellhit', 'body', 'chainbreak', 'rip', 'wstone', 'daze', 'mtug', 'mcatch', 'mrip', 'wood', 'gcatch', 'grattle', 'grace', 'hcatch', 'sob', 'gwheel', 'burnt', 'lsplash', 'uclank', 'ecut', 'ehit', 'eend', 'eglow', 'vcount', 'vcatch', 'vcrack', 'gdrag', 'swim', 'anvil', 'quench'];

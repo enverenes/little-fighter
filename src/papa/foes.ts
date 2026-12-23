@@ -1,5 +1,6 @@
 // How the drowned think, and the harpoon that flies between them and him. Their pictures and timing are in drowned.ts.
 import { jailer, wretch } from './cells';
+import { husk, ladler } from './foundry';
 import type { Hit, Small } from './moves';
 import { busy, lane, toward, turnTo } from './pace';
 import type { Actor, World } from './world';
@@ -47,7 +48,7 @@ export const MINDS: Record<Small, (w: World, a: Actor) => void> = {
     }
     toward(a, h.x - a.face * (a.wait > 0 ? 78 : 42), h.z, a.wait > 0 ? .5 : .72);
   },
-  jailer, wretch,
+  jailer, wretch, ladler, husk,
 };
 /** What each of them does when a move has run its course. */
 export function after(w: World, a: Actor) {
@@ -55,7 +56,7 @@ export function after(w: World, a: Actor) {
   if (a.move === 'spring') { turnTo(a, w.hero); a.vx = a.face * 5.1; a.vy = 3.5; a.y = .1; w.set(a, 'leap'); return; }
   if (a.move === 'cast') { w.set(a, 'haul'); return; }
   if (a.move === 'skid') a.side = a.x > w.hero.x ? 1 : -1;
-  a.wait = ({ hook: 40 + r * 60, skid: 55 + r * 80, stab: 40 + r * 30, haul: 70 + r * 60, charge: 70 + r * 50, chop: 46 + r * 40, open: 14, lash: 26 + r * 44, call: 90 + r * 60, lunge: 40 + r * 40, block: Math.max(a.wait, 6), hurt: 10 + r * 22 } as Record<string, number>)[a.move] ?? 8 + r * 26;
+  a.wait = ({ hook: 40 + r * 60, skid: 55 + r * 80, stab: 40 + r * 30, haul: 70 + r * 60, charge: 70 + r * 50, chop: 46 + r * 40, open: 14, lash: 26 + r * 44, call: 90 + r * 60, lunge: 40 + r * 40, scoop: 78 + r * 60, jab: 34 + r * 30, swing: 34 + r * 34, smash: 44 + r * 40, block: Math.max(a.wait, 6), hurt: 10 + r * 22 } as Record<string, number>)[a.move] ?? 8 + r * 26;
   w.set(a, 'walk');
 }
 

@@ -199,3 +199,57 @@ export function freshAir(): Script {
     len: 150, beats: [{ at: 20, act: w => w.set(w.hero, 'idle') }, { at: 40, act: w => w.cue('wail', w.cam + 760) }], done: w => { w.mood = 'hope'; },
   };
 }
+/** The foundry. Heat, and far in there somebody strikes iron: once, twice, three times. */
+export function foundryIntro(): Script {
+  return {
+    len: 300, beats: [
+      { at: 8, act: w => { w.lead = 122; } },
+      ...[100, 150, 200].map((at, i) => ({ at, act: (w: World) => w.cue('vcount', w.cam + 760, [1, 1.18, 1.42][i]) })),
+    ], done: w => { w.mood = 'cold'; w.set(w.hero, 'idle'); w.weary(120); },
+  };
+}
+/** The last of them has fallen. An anvil stands there, and nobody at it. */
+export function coldAnvil(): Script {
+  return {
+    len: 190, beats: [{ at: 24, act: w => w.set(w.hero, 'idle') }, ...[60, 100, 140].map((at, i) => ({ at, act: (w: World) => w.cue('vcount', w.cam + 700, [1, 1.18, 1.42][i]) }))], done: w => { w.mood = 'hope'; },
+  };
+}
+/** He has said what he had to say (tale.ts, plate). Now he picks up his hammer. */
+export function sevrinIntro(): Script {
+  return {
+    len: 270, beats: [
+      { at: 6, act: w => { w.lead = 214; } },
+      { at: 100, act: w => { w.set(w.sevrin!, 'three'); w.cue('vcount', w.sevrin!.x, 1.42); } },
+      { at: 176, act: w => w.set(w.sevrin!, 'shout') },
+    ], done: w => { w.lead = null; w.set(w.hero, 'idle'); w.set(w.sevrin!, 'idle'); w.sevrin!.wait = 34; w.mood = 'cold'; },
+  };
+}
+/** The sea has put out his fire. He counts his dead, and one of them is missing. */
+export function counted(): Script {
+  return {
+    len: 500, beats: [
+      { at: 20, act: w => w.cue('deep', w.hero.x) },
+      { at: 70, act: w => { w.shake(5); w.cue('gdrag', w.hero.x); } },
+      { at: 110, act: w => { w.mood = 'rage'; w.flash(1); w.hot = 900; w.set(w.hero, 'burst'); w.hero.y = 1; w.hero.vy = 5.4; w.say({ k: 'melt', x: w.hero.x, z: w.hero.z, cold: true }); } },
+      { at: 122, act: w => w.set(w.sevrin!, 'startle') },
+      { at: 232, act: w => { w.set(w.sevrin!, 'idle'); w.voice('sevrin_counted'); } },
+      { at: 400, act: w => w.set(w.sevrin!, 'shout') },
+    ], done: w => { w.mood = 'rage'; w.hot = 480; w.rage = Math.max(w.rage, 60); w.hero.y = 0; w.hero.vy = 0; w.set(w.hero, 'idle'); w.set(w.sevrin!, 'idle'); w.sevrin!.face = -1; w.sevrin!.wait = 20; },
+  };
+}
+/** On his knees he holds out his hand. Why he lied he says in the picture that follows (tale.ts, mercy), and nobody explains it. */
+export function mercy(): Script {
+  return {
+    len: 400, beats: [
+      { at: 30, act: w => w.shove() },
+      { at: 120, act: w => { w.hot = 0; w.set(w.hero, 'idle'); w.mood = 'cold'; } },
+      { at: 190, act: w => { const h = w.hero, m = w.sevrin!, side = h.x < m.x ? -1 : 1; if (Math.abs(h.x - m.x) > 90) w.lead = m.x + side * 86; } },
+    ], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
+  };
+}
+/** The iron is stronger than he was. The father goes on without looking back. */
+export function crumbles(): Script {
+  return {
+    len: 600, beats: [{ at: 270, act: w => { w.lead = 940; } }], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
+  };
+}

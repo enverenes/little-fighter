@@ -1,7 +1,7 @@
 // The story told in painted pictures: what is seen and heard, second by second. No words on screen, ever.
 // main.ts turns the clock and plays the beats, view.ts paints the shots.
 
-export type Panel = 'home' | 'raid' | 'cell' | 'deal' | 'ship' | 'bell' | 'gaol' | 'wall' | 'spared' | 'slain' | 'tower';
+export type Panel = 'home' | 'raid' | 'cell' | 'deal' | 'ship' | 'bell' | 'gaol' | 'wall' | 'spared' | 'slain' | 'tower' | 'forge' | 'anvil' | 'plate' | 'deep' | 'rise' | 'mercy' | 'storm';
 
 /** What moves inside a picture, besides its slow drift. */
 export type Living = 'hands' | 'tally' | 'embers' | 'hearth' | 'drip' | 'rain' | 'bubbles' | 'lure' | 'flicker' | 'ash';
@@ -197,6 +197,74 @@ export const TALES: Record<Panel, Tale> = {
     shots: [{ at: 0, pic: 'gaol-tower', living: ['rain'], drift: -1, gleam: [420, 420, 820, 270, '#ff9a4e'] }],
     notes: [
       { at: .05, space: .1, loop: 'gaol', level: 0, fade: 1.5 }, { at: .05, loop: 'sea', level: 1, fade: 1.2 }, { at: .05, loop: 'wind', level: 1, fade: 1.2 }, { at: .4, loop: 'shore', level: .7, fade: 2 }, { at: 1.8, cue: 'thunder', level: .6, pan: .5 }, { at: 4.4, voice: 'girl_hum', ghost: true }, { at: 8.6, cue: 'thunder', level: .8, pan: .4 },
+    ],
+  },
+  // The burning tower is a foundry. What they pour into iron there was alive once.
+  forge: {
+    len: 14.6,
+    shots: [
+      { at: 0, pic: 'forge-far', drift: -1, living: ['ash'], gleam: [600, 390, 420, 180, '#ff9a4e'] },
+      { at: 6.4, pic: 'forge-mould', fade: 1.1, living: ['flicker'], gleam: [300, 560, 520, 140, '#ff9a4e'] },
+    ],
+    notes: [
+      { at: .05, space: .1, loop: 'sea', level: 1.1, fade: 1 }, { at: .05, loop: 'wind', level: .8, fade: 1 }, { at: 1.4, cue: 'vcount', level: .35, pan: .5 }, { at: 1.6, loop: 'forge', level: .35, fade: 3 }, { at: 2.7, cue: 'vcount', level: .35, pan: .5 }, { at: 4, cue: 'vcount', level: .4, pan: .5 },
+      { at: 6.4, space: .26 }, { at: 6.4, loop: 'sea', level: .08, fade: 1 }, { at: 6.4, loop: 'wind', level: 0, fade: 1 }, { at: 6.4, loop: 'forge', level: 1.1, fade: 1 }, { at: 7.3, cue: 'lscoop', level: .8, pan: .2 }, { at: 8.4, cue: 'lsplash', level: .7 }, { at: 8.9, cue: 'ugroan', level: .8 }, { at: 11.2, cue: 'umould', level: .7, pan: -.2 }, { at: 12.6, cue: 'ustep', level: .5, pan: .6 },
+    ],
+  },
+  // For three years it held him by the wrist. Now he holds it.
+  anvil: {
+    len: 13.8,
+    shots: [
+      { at: 0, pic: 'forge-anvil', living: ['embers', 'flicker'] },
+      { at: 7.6, pic: 'forge-blade', fade: .3, living: ['drip'], gleam: [560, 520, 620, 160, '#ffb45a'] },
+    ],
+    notes: [
+      { at: .05, space: .22, loop: 'forge', level: .9, fade: 1 }, { at: .3, cue: 'chains', level: .6 }, { at: 1.4, cue: 'anvil', flash: .25, quake: 5 }, { at: 2.9, cue: 'anvil', flash: .25, quake: 5 }, { at: 4.3, cue: 'anvil', flash: .3, quake: 6 }, { at: 5.1, voice: 'papa_breathe' }, { at: 6.4, cue: 'anvil', flash: .3, quake: 7 },
+      { at: 7.6, cue: 'quench', flash: .5, quake: 4 }, { at: 7.7, loop: 'forge', level: .4, fade: 1 }, { at: 9.2, cue: 'under', level: 1 }, { at: 9.6, voice: 'girl_hum', ghost: true }, { at: 12.4, cue: 'qcut' }, { at: 12.7, cue: 'qcut' },
+    ],
+  },
+  // He kept a plate of iron for everyone who was ever brought here. This one has the hand of a child in it.
+  plate: {
+    len: 12.6,
+    shots: [{ at: 0, pic: 'forge-plate', drift: 1, living: ['flicker', 'embers'] }],
+    notes: [
+      { at: .05, space: .28, loop: 'forge', level: .7, fade: 1.2 }, { at: .6, cue: 'vstep', level: .8 }, { at: 1.8, cue: 'hchain', level: .4, pan: -.4 }, { at: 2.6, cue: 'vcount', level: .5 }, { at: 3.6, voice: 'sevrin_dead' }, { at: 7.6, loop: 'forge', level: .2, fade: .6 }, { at: 7.7, loop: 'heart', level: .9, fade: .4 }, { at: 9.4, voice: 'papa_liar' }, { at: 11.6, loop: 'heart', level: 0, fade: .4 },
+    ],
+  },
+  // Down there it is quiet. He could stay. Something bends over him, and it has other plans.
+  deep: {
+    len: 23.4,
+    shots: [
+      { at: 0, pic: 'deep-sink', living: ['bubbles'], drift: -1 },
+      { at: 8, pic: 'deep-being', fade: 1.6, living: ['bubbles'] },
+      { at: 16.6, pic: 'deep-hilt', fade: .25, living: ['bubbles'] },
+    ],
+    notes: [
+      { at: .05, space: .3, loop: 'flood', level: 0, fade: .4 }, { at: .05, loop: 'forge', level: 0, fade: .4 }, { at: .05, loop: 'abyss', level: 1.1, fade: 1.5 }, { at: .4, cue: 'under', level: 1.1 }, { at: 1.2, loop: 'heart', level: .7, fade: .5 }, { at: 3.4, voice: 'girl_hum', ghost: true }, { at: 7.2, loop: 'heart', level: 0, fade: 2.4 },
+      { at: 8.8, cue: 'deep' }, { at: 9.4, loop: 'void', level: .8, fade: 2 }, { at: 9.8, quake: 3 }, { at: 12.6, voice: 'demon_notyet' },
+      { at: 16.6, cue: 'eglow', flash: .7, quake: 9 }, { at: 16.7, loop: 'void', level: .2, fade: 1 }, { at: 16.8, loop: 'heart', level: 1, fade: .3 }, { at: 18.2, voice: 'girl_song', ghost: true }, { at: 20.6, cue: 'gurgle', level: .7 },
+    ],
+  },
+  // Every press is a stroke of his arms (main.ts, CLIMB). Nobody pulls him up.
+  rise: {
+    len: 90,
+    shots: [{ at: 0, pic: 'deep-rise', living: ['bubbles'] }],
+    notes: [{ at: .05, loop: 'abyss', level: 1, fade: .5 }, { at: .05, loop: 'heart', level: 1, fade: .3 }, { at: .1, loop: 'void', level: .2, fade: 1 }],
+  },
+  // He gives him the plate. The hand in it is small, and it is not the hand of somebody who died.
+  mercy: {
+    len: 12.4,
+    shots: [{ at: 0, pic: 'forge-end', living: ['drip'], drift: -1, gleam: [60, 420, 1100, 270, '#a9c8e6'] }],
+    notes: [
+      { at: .05, space: .28, loop: 'flood', level: .5, fade: 1 }, { at: 1.8, voice: 'sevrin_mercy' }, { at: 6.4, cue: 'under', level: 1 }, { at: 7, voice: 'girl_hum', ghost: true }, { at: 11, cue: 'vcrack', level: .5 },
+    ],
+  },
+  // The last bridge, and a storm at the end of it that has wings.
+  storm: {
+    len: 12.6,
+    shots: [{ at: 0, pic: 'forge-storm', living: ['rain'], drift: -1, gleam: [60, 520, 700, 180, '#b9b4ff'] }],
+    notes: [
+      { at: .05, space: .12, loop: 'flood', level: 0, fade: 1.5 }, { at: .05, loop: 'sea', level: 1.1, fade: 1.2 }, { at: .05, loop: 'wind', level: 1.4, fade: 1.2 }, { at: 1.4, cue: 'thunder', flash: .5, quake: 4, pan: .3 }, { at: 4.2, voice: 'girl_scream', ghost: true }, { at: 4.4, cue: 'thunder', flash: .35, quake: 3, pan: .4 }, { at: 7.4, voice: 'papa_breathe' }, { at: 9.8, cue: 'thunder', flash: .6, quake: 6, pan: .2 }, { at: 10.4, cue: 'wail', level: .9, pan: .4 },
     ],
   },
 };
