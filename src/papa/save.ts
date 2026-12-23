@@ -2,10 +2,10 @@
 import { ULTIS, type Ulti } from './ulti';
 
 /** Where one can begin again, in the order of the story. */
-export const POINTS = ['home', 'village', 'church', 'flood'] as const;
+export const POINTS = ['home', 'village', 'wreck', 'church', 'flood'] as const;
 export type Point = typeof POINTS[number];
 export interface Save {
-  /** Where "go on" goes on, and in which fight of the village. */
+  /** Where "go on" goes on, and in which fight of that street. */
   at: Point; wave: number;
   /** The furthest point he ever reached, as a place in POINTS. */
   reach: number;
@@ -15,17 +15,20 @@ export interface Save {
   /** 0 to 1. */
   music: number; voice: number; fx: number;
   shake: boolean;
+  /** Which list of POINTS `reach` counts in: the ship came later. */
+  v: number;
 }
+const NOW = 2;
 const KEY = 'kessai-story';
-export const FRESH: Readonly<Save> = { at: 'home', wave: 0, reach: 0, gifts: [], ultis: ['hand'], chosen: 'hand', rung: false, music: .8, voice: .8, fx: .8, shake: true };
+export const FRESH: Readonly<Save> = { at: 'home', wave: 0, reach: 0, gifts: [], ultis: ['hand'], chosen: 'hand', rung: false, music: .8, voice: .8, fx: .8, shake: true, v: NOW };
 
 /** Takes whatever was stored, by this version or an older one, and keeps only what makes sense. */
 export function mend(raw: unknown): Save {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>, part = (v: unknown, d: number) => typeof v === 'number' && v >= 0 && v <= 1 ? v : d, count = (v: unknown, top: number) => typeof v === 'number' && Number.isInteger(v) ? Math.max(0, Math.min(top, v)) : 0;
   const s: Save = {
-    at: POINTS.includes(o.at as Point) ? o.at as Point : FRESH.at, wave: count(o.wave, 4), reach: count(o.reach, POINTS.length - 1),
+    at: POINTS.includes(o.at as Point) ? o.at as Point : FRESH.at, wave: count(o.wave, 4), reach: count(o.v === NOW || typeof o.reach !== 'number' || o.reach < 2 ? o.reach : o.reach + 1, POINTS.length - 1),
     gifts: Array.isArray(o.gifts) ? o.gifts.filter((g): g is string => g === 'bell') : [], ultis: ULTIS.filter(u => u === 'hand' || Array.isArray(o.ultis) && o.ultis.includes(u)), chosen: 'hand',
-    rung: o.rung === true, music: part(o.music, FRESH.music), voice: part(o.voice, FRESH.voice), fx: part(o.fx, FRESH.fx), shake: o.shake !== false,
+    rung: o.rung === true, music: part(o.music, FRESH.music), voice: part(o.voice, FRESH.voice), fx: part(o.fx, FRESH.fx), shake: o.shake !== false, v: NOW,
   };
   if (s.ultis.includes(o.chosen as Ulti)) s.chosen = o.chosen as Ulti;
   s.reach = Math.max(s.reach, POINTS.indexOf(s.at)); return s;

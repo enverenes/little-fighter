@@ -8,11 +8,12 @@ import { isSmall, MOVES, type Who } from './moves';
 import { Painter } from './paint';
 import { PICTURES, type Panel } from './tale';
 import { Shore } from './title';
+import { hidden, type Net } from './snare';
 import { PEAL, STREET, WIDTH, type Actor, type Beat, type Place, type World } from './world';
 
 type Frame = [x: number, y: number, w: number, h: number, ax: number, ay: number];
 const W = 640, H = 360, ART = 'papa/art/';
-const HORIZON: Record<Place, number> = { village: 224, church: 240 };
+const HORIZON: Record<Place, number> = { village: 224, wreck: 226, church: 240 };
 interface Bit { x: number; y: number; vx: number; vy: number; life: number; age: number; size: number; color: string; fall: number; floor: number }
 /** A mark that lives for a few ticks: splinters, a ring, a cut across a body, steel catching the light, a ball of dust. */
 interface Mark { what: 'spikes' | 'ring' | 'gash' | 'star' | 'puff'; x: number; y: number; age: number; life: number; size: number; tone: Tone; turn: number; vx?: number; vy?: number }
@@ -42,14 +43,16 @@ export class View {
 
   /** The player wants no shaking. */
   calm = false;
+  /** Her needle on its way down, and how dark it is in the ship just now. */
+  private arcs: Slice[][] = []; private night = 0; private wraps = new Map<string, HTMLCanvasElement>(); private shade2!: CanvasRenderingContext2D;
   private shore: Shore | null = null; private paint: Painter; private feats: Feats; private bells: HTMLCanvasElement[] = []; private ringing: { x: number; y: number; age: number; face: number }[] = [];
 
   constructor(public canvas: HTMLCanvasElement) {
     canvas.width = W * 2; canvas.height = H * 2; this.ctx = canvas.getContext('2d', { alpha: false })!;
-    this.paint = new Painter(this.ctx, this.img, () => this.warm); this.g = this.sheet(W, H).getContext('2d')!; this.haze = this.sheet(128, 72).getContext('2d')!; this.feats = new Feats(this);
+    this.paint = new Painter(this.ctx, this.img, cold => cold ? this.glow : this.warm); this.g = this.sheet(W, H).getContext('2d')!; this.haze = this.sheet(128, 72).getContext('2d')!; this.shade2 = this.sheet(W, H).getContext('2d')!; this.feats = new Feats(this);
   }
   async load(progress: (part: number) => void) {
-    const cast = ['hero', 'giant', 'fisher', 'hound', 'whaler', 'bearer'], names = [...cast, 'knell', 'village-far', 'village-floor', 'church-far', 'church-floor', 'claw', 'shade', ...PICTURES]; let done = 0;
+    const cast = ['hero', 'giant', 'mender', 'fisher', 'hound', 'whaler', 'bearer'], names = [...cast, 'knell', 'village-far', 'village-floor', 'wreck-far', 'wreck-floor', 'church-far', 'church-floor', 'claw', 'shade', ...PICTURES]; let done = 0;
     this.frames = await (await fetch(ART + 'frames.json')).json();
     const one = (n: string) => new Promise<void>((ok, no) => {
       const i = new Image(); i.onload = () => { this.img[n] = i; progress(++done / names.length); ok(); }; i.onerror = () => no(new Error('picture missing: ' + n)); i.src = `${ART}${n}.webp`;
@@ -89,6 +92,7 @@ export class View {
       this.spray(b.x, y, b.big ? 26 : 13, col, b.dir * 1.6, STREET.top + b.z);
     }
     if (b.k === 'peal') { this.ringing.push({ x: b.x, y: STREET.top + b.z, age: 0, face: w.hero.face }); this.spray(b.x, STREET.top + b.z - 4, 50, ['#b6fff6', '#3ad8d6', '#148093'], 0, STREET.top + b.z); this.mark('spikes', b.x, STREET.top + b.z - 6, 18, 60, 'sea', 0); this.hush = .55; this.storm = Math.max(this.storm, .3); }
+    if (b.k === 'torn') { const y = STREET.top + b.z; for (const [n, col] of [[34, ['#8a7a5a', '#5b4d38', '#b7a47c']], [16, ['#7fe3e6', '#2c8f9c', '#d6fbff']]] as const) this.spray(b.x, y - (b.y ?? 26), n, [...col], 0, y); this.mark('ring', b.x, y - (b.y ?? 26), 16, 40, 'cold'); }
     if (b.k === 'cue') {
       const near = (n: string) => w.actors.find(a => Math.abs(a.x - b.x) < .01 && MOVES[a.who][a.move].steps[a.step].cue?.includes(n));
       const a = near(b.name); if (!a) return; const y = STREET.top + a.z;
@@ -103,6 +107,7 @@ export class View {
       if (b.name === 'toll') for (const [size, life] of [[96, 26], [70, 30], [44, 34]]) this.mark('ring', a.x + a.face * 8, y - 84, life, size, 'sea');
       if (b.name === 'scream') { this.dust(a.x, y, 16); this.spray(a.x, y - 26, 40, ['#c4202b', '#ff5a3c', '#5b0a10'], 0, y); }
       if (b.name === 'knell') for (const [size, life] of [[90, 22], [60, 28]]) this.mark('ring', a.x + a.face * 74, y - 6, life, size, 'sea');
+      if (a.who === 'mender') this.weaves(b.name, a, y);
       if (b.name === 'fdie' || b.name === 'frise') this.spray(a.x, y - 8, 18, ['#7fe3e6', '#2c8f9c', '#d6fbff'], 0, y);
     }
   }
@@ -165,12 +170,14 @@ export class View {
       const a = Math.random() * Math.PI * 1.7 - .55, r = 60 + Math.random() * 110, h = w.hero, k = 20; this.bits.push({ x: h.x + h.face * 42 + Math.cos(a) * r, y: STREET.top + h.z - 74 - Math.sin(a) * r * .6, vx: -Math.cos(a) * r / k * 1.3, vy: Math.sin(a) * r * .6 / k, life: k, age: 0, size: i ? 1 : 2, color: ['#eaf6ff', '#7fa9d8', '#9fe3f0'][i], fall: 0, floor: 999 });
     }
     this.bars += ((w.scene ? 1 : 0) - this.bars) * .08; this.hpShown += (Math.max(0, w.hero.hp) - this.hpShown) * .09;
-    if (w.giant) this.bossShown += (Math.max(0, w.giant.hp / w.giant.max) - this.bossShown) * .07;
+    if (w.boss) this.bossShown += (Math.max(0, w.boss.hp / w.boss.max) - this.bossShown) * .07;
+    this.night += (w.snare.dark - this.night) * .06; for (const l of this.arcs) for (const s of l) s.age++; this.arcs = this.arcs.filter(l => l.some(s => s.age < TRAIL));
     this.heat += ((w.mood === 'rage' ? 1 : 0) - this.heat) * .03;
     const h = w.hero, rage = h.move === 'howl'; this.sweep(w);
     if ((rage || h.move === 'roll' || h.move === 'plunge' || h.move === 'dash' && !w.now(h).free || h.move === 'dive') && this.time % 3 === 0 && !h.freeze) this.ghosts.push({ who: 'hero', pic: w.now(h).pic, x: h.x, y: STREET.top + h.z - h.y, face: h.face, age: 0, tint: rage ? 'red' : 'blue' });
     if (rage && /^r[345]/.test(w.now(h).pic) && !h.freeze) this.fury(h.x, STREET.top + h.z, this.time);
     if (w.place === 'village') { if (this.time % 5 === 0) this.bits.push({ x: w.cam + Math.random() * 760, y: -4 + Math.random() * 220, vx: -.5 - Math.random() * .5, vy: .15 + Math.random() * .3, life: 260, age: 0, size: 1, color: Math.random() < .3 ? '#d8632a' : '#6d7588', fall: 0, floor: 999 }); }
+    else if (w.place === 'wreck') { if (this.time % 11 === 0) this.bits.push({ x: w.cam + Math.random() * W, y: 26 + Math.random() * 30, vx: 0, vy: 1, life: 90, age: 0, size: 1, color: Math.random() < .5 ? '#7fa9b8' : '#4d6f80', fall: .16, floor: STREET.top + Math.random() * 80 }); if (this.time % 7 === 0) this.bits.push({ x: w.cam + Math.random() * W, y: 60 + Math.random() * 180, vx: .12, vy: -.05, life: 200, age: 0, size: 1, color: '#4a5a68', fall: 0, floor: 999 }); }
     else if (this.time % 610 === 300) this.storm = 1;
   }
 
@@ -195,9 +202,9 @@ export class View {
     this.tolling(cam); if (dusk < .5) for (const a of w.actors) if (!w.now(a).gone) this.shadow(a, cam);
     for (const g of this.ghosts) { c.globalAlpha = .38 * (1 - g.age / 13); this.sprite(g.who, g.pic, g.x - cam, g.y, g.face, this.tinted[g.who + g.tint]); } c.globalAlpha = 1;
     for (const a of [...w.actors].sort((a, b) => depth(a) - depth(b))) { if (great && this.feats.figure(a, w, great)) continue; if (a === him) { this.ink.stroke(this.side(true), cam, 'cold'); this.ink.flush(c); } this.actor(a, w, cam, a === him ? 0 : great?.kind === 'hand' && a.y > 12 ? dusk * .3 : dusk); }
-    for (const b of w.bolts) this.harpoon(b, cam); this.ink.flush(c);
+    if (w.mender && w.mender.y > 0) this.rigged(w.mender, cam); for (const b of w.bolts) this.harpoon(b, cam); for (const n of w.snare.nets) this.net(n, cam); if (him.move === 'caught') this.meshed(him, w, cam); for (const l of this.arcs) this.ink.stroke(l, cam, 'sea'); this.ink.flush(c);
     if (this.feats.drawWaves(cam)) this.actor(him, w, cam); if (great) this.feats.front(w, great); this.ink.stroke(this.side(false), cam, 'cold'); this.loose(cam); this.marked(cam, false); this.ink.flush(c); if (w.place === 'church') this.rain(cam);
-    this.mist(cam * 1.25, H - 34, .55, .5);
+    this.mist(cam * 1.25, H - 34, .55, .5); this.gloom(w, cam);
     c.restore();
     this.light(w); this.gauges(w); this.teach(w);
     if (this.bars > .01) { const b = 34 * this.bars; c.fillStyle = '#000'; c.fillRect(0, 0, W, b); c.fillRect(0, H - b, W, b + 1); }
@@ -218,7 +225,7 @@ export class View {
     if (isSmall(a.who) && a.move === 'dying' && a.step === MOVES[a.who].dying.steps.length - 1) { c.globalAlpha = 1 - a.t / s.ticks; y += a.t * .06; }
     this.sprite(a.who, s.pic, x, y, a.face, this.img[a.who]);
     if (dusk > 0) { c.globalAlpha = dusk * .62; this.sprite(a.who, s.pic, x, y, a.face, this.tinted[a.who + 'dusk']); c.globalAlpha = 1; }
-    if (a.flash > (a.who === 'giant' ? 1 : 0) && a.move !== 'dying') this.sprite(a.who, s.pic, x, y, a.face, this.tinted[a.who + (a.flash > 3 ? 'white' : 'blood')]); // a blow turns the whole body into one flat shape, white and then red
+    if (a.flash > (isSmall(a.who) || a.who === 'hero' ? 0 : 1) && a.move !== 'dying') this.sprite(a.who, s.pic, x, y, a.face, this.tinted[a.who + (a.flash > 3 ? 'white' : 'blood')]); // a blow turns the whole body into one flat shape, white and then red
     c.globalAlpha = 1;
   }
   /** The bell he won, as large as a house, hanging over the place where his blade went in. It swings once and turns back into water. */
@@ -239,6 +246,64 @@ export class View {
     line(-34, 0, 0, '#7a5c3c'); line(-34, 0, 1, '#3a2a1c'); line(0, 13, 0, '#c9d6e2'); line(0, 12, 1, '#5d6b7c'); line(2, 5, -1, '#8d9bab'); line(3, 6, 2, '#5d6b7c'); line(12, 14, 0, '#ffffff');
     if (b.state === 'out' || b.state === 'home') for (const [o, long, c] of [[-1, 26, '#cfeaff'], [2, 18, '#68b2f4']] as const) for (let k = 0; k < long; k++) if (grain(k * .4, b.t * 3.1 + o) > k / long * .8) i.dot(x - dir * (36 + k), y + o, i.color(c));
   }
+  /** What the net-mender's sounds look like. */
+  private weaves(name: string, a: Actor, y: number) {
+    if (name === 'mcoil' && a.move !== 'rise') { const [dx, dy] = a.move === 'thrust' ? [-46, 68] : a.move === 'sweep' ? [-34, 96] : [0, a.y - 6]; this.mark('star', a.x + a.face * dx, y - dy, 15, 26, 'iron'); }
+    if (name === 'mthrust' && a.move === 'thrust') this.mark('gash', a.x + a.face * 58, y - 49, 10, 130, 'cold', a.face > 0 ? 0 : Math.PI);
+    if (name === 'msweep') { const l: Slice[] = [], n = 26; for (let i = 0; i <= n; i++) { const u = i / n, r = -2.1 + u * 2.55, x = Math.cos(r) * a.face, v = Math.sin(r); l.push({ tx: a.x + x * 72, ty: Math.min(y + 3, y - 34 + v * 66), rx: a.x + x * 34, ry: y - 38 + v * 32, age: (1 - u) * 7, cut: !i, s: u * 190 }); } this.arcs.push(l); this.spray(a.x + a.face * 58, y, 18, ['#7fa9b8', '#4d6f80', '#d6fbff'], a.face, y); this.kick(a.x + a.face * 58, y, a.face); }
+    if (name === 'mfall') { this.spray(a.x, y, 40, ['#7fa9b8', '#6b5a44', '#d6fbff'], 0, y); this.dust(a.x, y, 12); this.kick(a.x, y, 1.4); this.kick(a.x, y, -1.4); this.mark('spikes', a.x, y - 6, 18, 54, 'smoke', 0); this.mark('ring', a.x, y, 20, 64, 'sea'); this.hush = .4; }
+    if (name === 'mhum') for (const [size, life] of [[26, 44], [40, 60]]) this.mark('ring', a.x, y - 22, life, size, 'sea'); // the only one of the three whose light sings
+    if (name === 'mwail') for (const [size, life] of [[150, 26], [100, 32], [60, 38]]) this.mark('ring', a.x, y - 74, life, size, 'sea');
+    if (name === 'mhurt') this.spray(a.x, y - 46, 24, ['#3c7263', '#255048', '#a9bbd3'], -a.face, y);
+  }
+  /** A casting net: spokes of rope run from the knot to a rim with weights on it, and the knot is always a little late. */
+  private web(x: number, y: number, r: number, ry: number, kx: number, ky: number, turn: number) {
+    const i = this.ink, n = 11, rim = Array.from({ length: n }, (_, k) => { const a = turn + k / n * Math.PI * 2; return [x + Math.cos(a) * r, y + Math.sin(a) * ry + Math.sin(k * 2.4 + turn * 3) * 1.2]; }), at = (k: number, u: number) => [kx + (rim[k % n][0] - kx) * u, ky + (rim[k % n][1] - ky) * u];
+    for (const [down, spoke, ring, edge] of [[1, '#0d0f14', '#0d0f14', '#0d0f14'], [0, '#8f8062', '#6f6350', '#d9c899']] as const) {
+      for (let k = 0; k < n; k++) { i.line(kx, ky + down, rim[k][0], rim[k][1] + down, i.color(spoke)); for (const u of [.36, .68]) { const a = at(k, u), b = at(k + 1, u); i.line(a[0], a[1] + down, b[0], b[1] + down, i.color(ring)); } const b = rim[(k + 1) % n]; i.line(rim[k][0], rim[k][1] + down, b[0], b[1] + down, i.color(edge)); }
+    }
+    for (const [bx, by] of rim) for (let u = -1; u < 3; u++) for (let v = -1; v < 3; v++) i.dot(bx + u, by + v, i.color(u < 0 || v < 0 || u > 1 || v > 1 ? '#0d0f14' : v ? '#8a5a3a' : '#d08a55'));
+  }
+  private net(n: Net, cam: number) {
+    const x = n.x - cam, y = STREET.top + n.z - n.y; if (n.state === 'floor') { if (n.t < 56 || n.t % 4 < 2) this.web(x, y, 25, 7, x + 2, y - 1, .3); return; }
+    const k = Math.min(1, n.t / 15); this.web(x, y, 8 + k * 17, 7 + k * 10, x - n.vx * 2.6 * k, y - 4 * k + n.vy * 2, n.t * .16);
+  }
+  /** The net drawn tight around one of his pictures. Every picture is made once for each pull. */
+  private wrap(pic: string, face: number, turn: number) {
+    const key = pic + face + turn, old = this.wraps.get(key); if (old) return old; const S = 120, pad = 4 - Math.floor(turn / 3), c = this.sheet(S, S), g = c.getContext('2d', { willReadFrequently: true })!; this.sprite('hero', pic, S / 2, S - 20, face, this.img.hero, g);
+    const d = g.getImageData(0, 0, S, S), solid = new Uint8Array(S * S), wide = new Uint8Array(S * S); let n = 0, mx = 0, my = 0; for (let i = 0; i < S * S; i++) if (d.data[i * 4 + 3] > 90) { n++; mx += i % S; my += Math.floor(i / S); } mx /= n; my /= n;
+    for (let i = 0; i < S * S; i++) solid[i] = d.data[i * 4 + 3] > 90 && ((i % S - mx) / 29) ** 2 + ((Math.floor(i / S) - my) / 33) ** 2 < 1 ? 1 : 0; // the blade sticks out of it
+    for (let y = pad; y < S - pad; y++) for (let x = pad; x < S - pad; x++) if (solid[y * S + x]) for (let v = -pad; v <= pad; v++) for (let u = -pad; u <= pad; u++) if (u * u + v * v <= pad * pad + 1) wide[(y + v) * S + x + u] = 1;
+    const paint = (i: number, hex: string) => { for (let k = 0; k < 3; k++) d.data[i * 4 + k] = parseInt(hex.slice(1 + k * 2, 3 + k * 2), 16); d.data[i * 4 + 3] = 255; }, step = 9; d.data.fill(0);
+    for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) {
+      const i = y * S + x, bend = Math.round(Math.sin(y * .16 + turn) * 2), p = ((x + bend + y + turn * 2) % step + step) % step, q = ((x + bend - y - turn) % step + step) % step;
+      if (!wide[i]) { if (wide[i - 1] || wide[i + 1] || wide[i - S] || wide[i + S]) paint(i, '#0d0f14'); } else if (!wide[i - 1] || !wide[i + 1] || !wide[i - S] || !wide[i + S]) paint(i, '#d9c899'); else if (!p && !q || p + q === 1) paint(i, '#e9dcb4'); else if (!p) paint(i, '#b7a47c'); else if (!q) paint(i, '#8f8062');
+    }
+    g.putImageData(d, 0, 0); this.wraps.set(key, c); return c;
+  }
+  /** The net around him: it follows his shape and tightens with every pull. Over his head the sign for what sets him free. */
+  private meshed(h: Actor, w: World, cam: number) {
+    const x = Math.round(h.x - cam), y = Math.round(STREET.top + h.z); this.web(x, y, 21, 5, x, y - 2, .3 + w.snare.tugs * .2); this.ink.flush(this.g); this.g.drawImage(this.wrap(w.now(h).pic, h.face, w.snare.tugs), x - 60, y - 100);
+    const down = this.time % 10 < 5, px = x - 5, py = y - 76 + (down ? 2 : 0), c = this.ink.color(down ? '#ffffff' : '#7fe3e6'), d = this.ink.color('#0b1a24'); for (let v = -3; v < 12; v++) for (let u = -3; u < 12; u++) if (Math.abs(u - 4) + Math.abs(v - 4) < 12) this.ink.dot(px + u, py + v, d); this.sign('blade', px, py, c);
+  }
+  /** The rope she hangs from, and where on the planks she will come down. */
+  private rigged(a: Actor, cam: number) {
+    const x = a.x - cam, y = STREET.top + a.z - a.y, i = this.ink; if (a.move === 'fall') return; const [tx, ty] = a.move === 'climb' ? [a.face * 25, 112] : [-a.face * 2, 104];
+    if (y - ty > 0) for (let v = 0; v < y - ty; v++) { const s = Math.round(Math.sin((v + this.time * 2) * .02) * 1.5 * (1 - v / (y - ty))); i.dot(x + tx + s, v, i.color(v % 4 < 2 ? '#8f8062' : '#5b4d38')); i.dot(x + tx + s + 1, v, i.color('#0d0f14')); }
+    if (a.move === 'climb') return; const k = a.move === 'aim' ? 1 - a.t / 19 : 1, f = STREET.top + a.z; i.ring(x, f, 12 + k * 14, 4 + k * 4, i.color(a.move === 'aim' ? '#d6fbff' : '#2c8f9c'), a.move === 'aim' ? 0 : .4);
+  }
+  /** She has put out the lights. Only lanterns, the blade and a little of the moon are left, in flat steps like everything else here. */
+  private gloom(w: World, cam: number) {
+    const k = this.night * (1 - Feats.hold(w.great)); if (k < .03) return; const g = this.shade2; g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.fillStyle = '#04070d'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'destination-out';
+    const hole = (x: number, y: number, r: number, m = 1) => { for (const [part, a] of [[1, .3], [.74, .42], [.48, .7]]) { const q = r * part; g.fillStyle = `rgba(0,0,0,${a * m})`; for (let v = -Math.round(q * .8); v <= q * .8; v++) { const e = Math.round(q * Math.sqrt(1 - v * v / (q * q * .64 + 1))); g.fillRect(Math.round(x) - e, Math.round(y) + v, e * 2, 1); } } };
+    for (const a of w.actors) {
+      const x = a.x - cam, y = STREET.top + a.z - a.y;
+      if (a.who === 'hero') hole(x, y - 24, 62, .8); else if (hidden(a)) hole(x + a.face * 5, y - 16, a.move === 'huddle' ? 44 + Math.sin(this.time / 17) * 7 : 42 + (grain(this.time * .21, a.id * 9) - .5) * 14); else if (a.who === 'mender') hole(x, y - (a.y > 0 ? 40 : 46), a.move === 'dying' ? 40 : 78);
+    }
+    for (const n of w.snare.nets) hole(n.x - cam, STREET.top + n.z - n.y, 30, .7);
+    const c = this.g; c.globalAlpha = Math.min(1, k * .93); c.drawImage(g.canvas, 0, 0); c.globalAlpha = 1;
+    c.globalCompositeOperation = 'lighter'; for (const a of w.actors) if (hidden(a)) for (const q of [30, 19, 9]) { c.fillStyle = `rgba(20,96,108,${.16 * k})`; for (let v = -q; v <= q; v++) { const e = Math.round(Math.sqrt(q * q - v * v)); c.fillRect(Math.round(a.x - cam + a.face * 3) - e, Math.round(STREET.top + a.z - 20) + v, e * 2, 1); } } c.globalCompositeOperation = 'source-over';
+  }
   private sign(name: keyof typeof SIGNS, x: number, y: number, c: number) { SIGNS[name].forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') this.ink.dot(x + i, y + j, c); }); }
   /** Until he has rung it for the first time, the two signs of the grip stand over his head: shield and blade together. */
   private teach(w: World) {
@@ -248,7 +313,7 @@ export class View {
     this.sign('bell', x - 5, y - 17, this.ink.color('#3ad8d6')); this.ink.flush(this.g);
   }
   private shadow(a: Actor, cam: number) {
-    const c = this.g, k = Math.max(.35, 1 - a.y / 110) * (a.who === 'giant' ? 46 : a.who === 'bearer' ? 25 : 20); c.fillStyle = 'rgba(0,0,0,.42)';
+    const c = this.g, k = Math.max(.35, 1 - a.y / 110) * (a.who === 'giant' ? 46 : a.who === 'mender' ? 30 : a.who === 'bearer' ? 25 : 20); c.fillStyle = 'rgba(0,0,0,.42)';
     const y = Math.round(STREET.top + a.z + 1), x = Math.round(a.x - cam), h = Math.round(k * .2); for (let i = -h; i <= h; i++) { const r = Math.round(k * Math.sqrt(1 - i * i / (h * h + h))); c.fillRect(x - r, y + i, r * 2, 1); }
   }
   private loose(cam: number) {
@@ -280,7 +345,7 @@ export class View {
   }
   /** Her light: a small glow that waits further down the street whenever the way is clear. */
   private lantern(w: World, cam: number) {
-    if (w.place !== 'village' || w.locked || w.scene || w.foes().length) return;
+    if (w.place === 'church' || w.locked || w.scene || w.foes().length) return;
     const c = this.g, x = w.hero.x + 170 + Math.sin(this.time / 40) * 9 - cam, y = STREET.top - 14 + Math.sin(this.time / 26) * 5; c.imageSmoothingEnabled = true; c.globalCompositeOperation = 'lighter';
     c.globalAlpha = .75 + Math.sin(this.time / 9) * .12; c.drawImage(this.glow, x - 34, y - 34, 68, 68); c.globalAlpha = 1; c.fillStyle = '#dffcff'; c.fillRect(half(x - 1), half(y - 1), 2.5, 2.5); c.globalCompositeOperation = 'source-over'; c.imageSmoothingEnabled = false;
   }
@@ -302,7 +367,7 @@ export class View {
       c.fillStyle = '#ff8a3c'; const f = Math.sin(this.time / 4); c.beginPath(); c.moveTo(113, 30); c.quadraticCurveTo(109, 25, 114 + f, 17); c.quadraticCurveTo(122, 25, 118, 30); c.fill(); c.fillStyle = '#ffe9a8'; c.fillRect(114.5, 26, 2, 3);
     }
     if (w.gifts.has('bell')) { this.sign('bell', 113 + (full ? 16 : 0), 21, this.ink.color(w.rage < PEAL.price ? '#33424c' : '#7ff0ea')); this.ink.flush(c); }
-    if (w.giant && w.giant.hp > 0) bar(170, H - 20, 300, 5, w.giant.hp / w.giant.max, this.bossShown, w.phase === 2 ? '#1f8f92' : '#6f6a4c', w.phase === 2 ? '#8ff5ee' : '#b9ad78');
+    const b = w.boss; if (b && b.hp > 0) { const wide = b.who === 'giant' ? 300 : 210; bar((W - wide) / 2, H - 20, wide, 5, b.hp / b.max, this.bossShown, w.phase === 2 ? '#1f8f92' : b.who === 'giant' ? '#6f6a4c' : '#3c7263', w.phase === 2 ? '#8ff5ee' : b.who === 'giant' ? '#b9ad78' : '#8fc9ac'); }
     c.globalAlpha = 1;
   }
 
@@ -328,5 +393,5 @@ export class View {
     if (!ready) { c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(360, 290, 160, 2); c.fillStyle = '#e39a4e'; c.fillRect(360, 290, 160 * part, 2); return; }
     c.globalAlpha = p; c.fillStyle = '#f3e6cf'; c.beginPath(); c.moveTo(428, 272); c.lineTo(456, 290); c.lineTo(428, 308); c.closePath(); c.fill(); c.globalAlpha = 1;
   }
-  fresh() { this.ringing = []; this.bits = []; this.marks = []; this.ghosts = []; this.trail = []; this.hush = 0; this.quake = this.flash = this.bars = this.storm = 0; this.hpShown = 100; this.bossShown = 1; this.feats.fresh(); this.paint.fresh(); }
+  fresh() { this.arcs = []; this.night = 0; this.ringing = []; this.bits = []; this.marks = []; this.ghosts = []; this.trail = []; this.hush = 0; this.quake = this.flash = this.bars = this.storm = 0; this.hpShown = 100; this.bossShown = 1; this.feats.fresh(); this.paint.fresh(); }
 }

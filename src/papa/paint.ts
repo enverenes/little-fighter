@@ -13,7 +13,7 @@ export class Painter {
   private specks: Speck[] = []; private time = 0;
   /** 0 to 1 while the being speaks: its light burns brighter, and any other light goes low. */
   loud = 0;
-  constructor(private c: CanvasRenderingContext2D, private img: Record<string, HTMLImageElement>, private glow: () => HTMLCanvasElement) {}
+  constructor(private c: CanvasRenderingContext2D, private img: Record<string, HTMLImageElement>, private glow: (cold: boolean) => HTMLCanvasElement) {}
   fresh() { this.specks = []; }
   private now(name: Panel, t: number) { const s = TALES[name].shots; let i = s.length - 1; while (i > 0 && s[i].at > t) i--; return i; }
 
@@ -48,6 +48,7 @@ export class Painter {
       const top = Math.round(720 * s.water); c.drawImage(im, 0, 0, 1280, top, x, y, w, top * PX);
       for (let r = top; r < 720; r += 4) { const deep = (r - top) / (720 - top), off = Math.sin(r / 9 - k / 13) * (.4 + deep * 1.6) + Math.sin(r / 23 + k / 29) * deep; c.drawImage(im, 0, r, 1280, 4, x + off, y + r * PX, w, 4 * PX + .4); }
     }
+    if (has('sway')) { const [l, u, wd, ht] = SHADOW, lean = Math.sin(k / 46) * 5 + Math.sin(k / 19) * 1.2; for (let r = 0; r < ht; r += 2) c.drawImage(im, l, u + r, wd, 2, x + (l + lean * (1 - r / ht)) * PX, y + (u + r) * PX, wd * PX, 2 * PX + .4); } // it moves, whoever throws it sits still
     if (has('hands')) {
       const held = Math.min(1, (t - s.at) / (HANDS.slip - s.at)), k2 = Math.max(0, (t - HANDS.slip) / HANDS.over), away = Math.pow(Math.min(1.25, k2), 1.7), shiver = k2 > 0 ? .3 : .5 + held;
       const pull = held * 5, mx = pull + Math.min(1, k2 * 2) * 10 + (Math.random() - .5) * shiver, gx = pull + away * 190 + (Math.random() - .5) * shiver, gy = Math.sin(k / 21) * 1.2 + away * 20;
@@ -57,11 +58,13 @@ export class Painter {
       const seen = Math.min(1, (t - tallyAt(i)) / .3); if (seen <= 0) return;
       const l = Math.max(0, g[0]), u = Math.max(0, g[1]), wd = (g[0] + g[2] - l) * seen, ht = g[1] + g[3] - u; if (wd > 1) c.drawImage(this.img['cell-years'], l, u, wd, ht, x + l * PX, y + u * PX, wd * PX, ht * PX);
     });
-    if (has('lure')) { const p = .5 + Math.sin(k / 17) * .3 + Math.sin(k / 41) * .2, [lx, ly] = LURE[s.pic], r = 70 + this.loud * 26; c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * Math.min(1, p * .55 + this.loud * .4); c.drawImage(this.glow(), x + lx * PX - r, y + ly * PX - r, r * 2, r * 2); c.globalAlpha = a; c.globalCompositeOperation = 'source-over'; }
+    if (has('lure')) { const p = .5 + Math.sin(k / 17) * .3 + Math.sin(k / 41) * .2, [lx, ly] = LURE[s.pic], r = 70 + this.loud * 26; c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * Math.min(1, p * .55 + this.loud * .4); c.drawImage(this.glow(s.pic.startsWith('ship')), x + lx * PX - r, y + ly * PX - r, r * 2, r * 2); c.globalAlpha = a; c.globalCompositeOperation = 'source-over'; }
     if (has('flicker')) { c.fillStyle = `rgba(255,120,40,${.05 + Math.sin(k / 5) * .02 + Math.sin(k / 13) * .02})`; c.fillRect(0, 0, W, H); }
     if (has('hearth')) { c.fillStyle = `rgba(255,150,60,${.035 + Math.sin(k / 9) * .012 + Math.sin(k / 23) * .015})`; c.fillRect(0, 0, W, H); }
     if (has('rain')) { c.strokeStyle = 'rgba(190,215,240,.3)'; c.lineWidth = .5; c.beginPath(); for (let i = 0; i < 70; i++) { const v = 8 + i % 5, rx = ((i * 97.3 - k * 2.4) % 700 + 700) % 700 - 30, ry = (i * 53.7 + k * v) % 400 - 20; c.moveTo(rx, ry); c.lineTo(rx - 3, ry + 11); } c.stroke(); }
   }
 }
-/** The being's small warm light, in pixels of each picture. */
-const LURE: Record<string, readonly [x: number, y: number]> = { 'cell-deep': [631, 293], 'deal-light': [596, 313], 'deal-hand': [668, 148], 'deal-grip': [680, 275] };
+/** The being's small warm light, or the lantern in the ship, in pixels of each picture. */
+const LURE: Record<string, readonly [x: number, y: number]> = { 'cell-deep': [631, 293], 'deal-light': [596, 313], 'deal-hand': [668, 148], 'deal-grip': [680, 275], 'ship-far': [753, 399], 'ship-light': [767, 474] };
+/** The shadow on the wall of the ship: left, top, width, height. */
+const SHADOW = [648, 176, 300, 236] as const;

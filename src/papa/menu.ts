@@ -3,7 +3,7 @@ import { MOVES, type Who } from './moves';
 import { POINTS, type Point, type Save } from './save';
 import { SIGNS, sign, type Sign } from './signs';
 import { ULTIS } from './ulti';
-import { WAVES, type Pad } from './world';
+import { HOLD, WAVES, type Pad } from './world';
 
 export type Page = 'title' | 'pause' | 'settings' | 'keys';
 /** What the menu needs from the game around it. */
@@ -80,7 +80,7 @@ export class Menu {
     this.button(top, 'play', 'Go on', this.yes(() => host.begin()), 'big');
     POINTS.forEach((p, i) => {
       const open = i <= save.reach, b = document.createElement('button'); b.className = `place ${open ? '' : 'shut'} ${p === save.at && save.reach > 0 ? 'here' : ''}`; b.append(this.thumb(p));
-      if (!open) b.insertAdjacentHTML('beforeend', sign('lock')); else if (p === 'village' && save.at === 'village') { const d = this.row('dots', b); WAVES.forEach((_, k) => { const o = document.createElement('i'); if (k < save.wave) o.className = 'lit'; d.append(o); }); }
+      if (!open) b.insertAdjacentHTML('beforeend', sign('lock')); else if (p === save.at && (p === 'village' || p === 'wreck')) { const d = this.row('dots', b); (p === 'village' ? WAVES : [...HOLD, 0]).forEach((_, k) => { const o = document.createElement('i'); if (k < save.wave) o.className = 'lit'; d.append(o); }); }
       this.add(top, b, `Chapter one, part ${i + 1}`, () => open ? this.yes(() => host.begin(p))() : this.no(b));
     });
     const low = this.row('tools'); this.powers(low); this.button(low, 'gear', 'Settings', this.yes(() => this.open('settings')), 'far'); if (host.quit) this.button(low, 'door', 'Quit', this.yes(host.quit));
@@ -129,9 +129,10 @@ export class Menu {
     const done = this.thumbs[p]; if (done) return done;
     const o = document.createElement('canvas'), c = o.getContext('2d')!, I = this.host.pictures; o.width = 320; o.height = 180;
     if (p === 'home') { c.drawImage(I.home, 180, 60, 960, 540, 0, 0, 320, 180); return this.thumbs[p] = o; }
-    const place = p === 'village' ? 'village' : 'church', line = place === 'village' ? 224 : 240; c.imageSmoothingEnabled = false; c.setTransform(1, 0, 0, 1, -130, -148);
-    c.drawImage(I[place + '-far'], place === 'village' ? -300 : -100, 0); c.drawImage(I[place + '-floor'], 0, line); const put = (who: Who, pic: string, x: number, y: number, face: 1 | -1 = -1) => this.host.figure(c, who, pic, x, y, face);
+    const place = p === 'flood' ? 'church' : p, line = { village: 224, wreck: 226, church: 240 }[place]; c.imageSmoothingEnabled = false; c.setTransform(1, 0, 0, 1, -130, -148);
+    c.drawImage(I[place + '-far'], { village: -300, wreck: -170, church: -100 }[place], 0); c.drawImage(I[place + '-floor'], 0, line); const put = (who: Who, pic: string, x: number, y: number, face: 1 | -1 = -1) => this.host.figure(c, who, pic, x, y, face);
     if (p === 'village') { put('whaler', 'wa2', 395, 288); put('hero', MOVES.hero.idle.steps[0].pic, 230, 300, 1); put('fisher', 'fish2', 320, 304); }
+    if (p === 'wreck') { put('mender', 'nc6', 365, 300); put('hero', MOVES.hero.guard.steps[0].pic, 215, 306, 1); }
     if (p === 'church') { put('giant', 'b30', 350, 304); put('hero', MOVES.hero.idle.steps[0].pic, 215, 306, 1); }
     if (p === 'flood') { put('bearer', 'ba2', 385, 292); put('fisher', 'fish1', 340, 302); put('hound', 'hha1', 180, 298, 1); c.fillStyle = 'rgba(20,130,140,.28)'; c.fillRect(0, 0, 640, 400); put('hero', MOVES.hero.guard.steps[0].pic, 262, 306, 1); c.globalAlpha = .8; c.drawImage(I.knell, 215, 135); }
     return this.thumbs[p] = o;

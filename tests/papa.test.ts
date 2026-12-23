@@ -7,7 +7,7 @@ import { FRESH, mend, reached } from '../src/papa/save';
 import { ROUND } from '../src/papa/sound';
 import { PICTURES, TALES } from '../src/papa/tale';
 import { TIMES, ULTIS } from '../src/papa/ulti';
-import { REST, World, type Actor, type Beat, type Pad } from '../src/papa/world';
+import { REST, World, type Actor, type Beat, type Pad, type Place } from '../src/papa/world';
 
 const list = JSON.parse(readFileSync('public/papa/sound/list.json', 'utf8')) as { takes: Record<string, number>; loops: Record<string, number> };
 const frames = JSON.parse(readFileSync('public/papa/art/frames.json', 'utf8')) as Record<string, Record<string, number[]>>;
@@ -142,15 +142,47 @@ test('the bell he won stuns every small one it reaches, breaks open the door, co
   assert.ok(!ring([], 50).w.rung); assert.ok(!ring(['bell'], 20).w.rung);
 });
 
+/** Alone with the net-mender, after he has seen through her. */
+function hold(set: (w: World, h: Actor, m: Actor) => void = () => {}, seed = 3) {
+  const w = new World('wreck', { seed, wave: 2 }); gather(w, 185); const h = w.hero, m = w.mender!; h.x = w.cam + 260; h.z = 34; m.x = h.x + 120; m.z = 34; m.face = -1; m.wait = 999; w.set(m, 'idle'); w.set(h, 'idle'); h.face = 1; set(w, h, m); return { w, h, m };
+}
+test('her net closes around him until he tears it or waits long enough; it can be cut, rolled under, or sent back over her', () => {
+  const thrown = (pad: (i: number, w: World) => Pad = () => REST) => { const { w, h, m } = hold((w, _, m) => w.set(m, 'cast')); let was = false; for (let i = 0; i < 90; i++) { w.step(pad(i, w)); m.wait = 999; was ||= h.move === 'caught'; } return { w, h, m, was }; };
+  const a = thrown(); assert.ok(a.was, 'standing still he is caught');
+  const free = (press1: boolean) => { const { w, h } = hold(); w.mender!.hp = 1e6; w.snare.catch(w); let i = 0; while (h.move === 'caught' && i < 400) { w.step(press({ attack: press1 && i % 6 < 3 })); w.mender!.x = w.cam + 600; w.set(w.mender!, 'idle'); i++; } return i; };
+  const quick = free(true), slow = free(false); assert.ok(quick < 45 && slow > 150 && slow < 220, `${quick} ${slow}`);
+  const near = (w: World, d: number) => w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - w.hero.x) < d);
+  const cut = thrown((i, w) => press({ attack: near(w, 74) })); assert.ok(!cut.was && cut.h.hp === 100, 'cut out of the air');
+  const roll = thrown((i, w) => press({ guard: near(w, 60), x: near(w, 60) ? 1 : 0 })); assert.ok(!roll.was, 'rolled under');
+  let back = false; const parry = hold((w, _, m) => w.set(m, 'cast')); for (let i = 0; i < 120; i++) { parry.w.step(press({ guard: near(parry.w, 34) || parry.w.hero.move === 'guard' })); back ||= parry.m.move === 'hurt'; } assert.ok(back, 'thrown back over her');
+});
+test('she comes down where he stood; whoever moves finds her needle stuck in the planks', () => {
+  const drop = (go: boolean) => { const { w, h, m } = hold((w, _, m) => { m.wait = 0; w.snare.drops = 1; w.set(m, 'climb'); }); let stuck = 0, high = 0; for (let i = 0; i < 300 && !stuck; i++) { w.step(press({ x: go && m.move === 'fall' ? -1 : 0 })); high = Math.max(high, m.y); if (m.move === 'stuck') stuck = i; } for (let i = 0; i < 6; i++) w.step(REST); return { hp: h.hp, stuck, high }; };
+  const stay = drop(false), away = drop(true); assert.ok(stay.stuck && stay.high > 100 && stay.hp < 100, JSON.stringify(stay)); assert.ok(away.stuck && away.hp === 100, JSON.stringify(away));
+});
+test('half beaten she puts out the lights: three children sit there, only one hums, and only the right one bleeds', () => {
+  const dark = () => { const { w, h, m } = hold(); m.hp = m.max / 2 + 1; w.hurt(m, { dmg: 4, from: 0, to: 60, depth: 20, push: 1, stop: 1 }, h, 1); const seen: Beat[] = []; for (let i = 0; i < 400 && m.move !== 'huddle'; i++) { w.step(REST); seen.push(...w.beats); w.beats = []; } assert.equal(m.move, 'huddle'); assert.equal(w.phase, 2); assert.equal(w.snare.dark, 1); assert.ok(seen.some(b => b.k === 'cue' && b.name === 'mwail')); return { w, h, m, dolls: w.actors.filter(a => a.move === 'doll') }; };
+  const strike = (w: World, h: Actor, at: Actor) => { h.x = at.x - 34; h.z = at.z; h.face = 1; w.set(h, 'cut1'); for (let i = 0; i < 40 && !h.struck.length; i++) w.step(REST); };
+  const right = dark(); assert.equal(right.dolls.length, 2); const hums = gather(right.w, 180).filter((b): b is Extract<Beat, { k: 'cue' }> => b.k === 'cue' && b.name === 'mhum'); assert.ok(hums.length && hums.every(b => Math.abs(b.x - right.m.x) < 2), 'the hum comes from her');
+  const hp = right.m.hp; strike(right.w, right.h, right.m); assert.ok(right.m.hp < hp && right.m.move === 'hurt'); right.w.step(REST); assert.ok(!right.w.actors.some(a => a.move === 'doll'), 'the others were never there'); assert.ok(right.w.snare.dark < 1);
+  const wrong = dark(), before = wrong.m.hp; strike(wrong.w, wrong.h, wrong.dolls[0]); assert.equal(wrong.m.hp, before); assert.equal(wrong.h.move, 'caught'); assert.ok(wrong.m.y > 100, 'she is over him');
+  const none = dark(); gather(none.w, 600); assert.ok(!none.w.actors.some(a => a.move === 'doll'), 'she does not wait for ever');
+});
+test('in the ship they drop out of the rigging, and whatever ends them in the air, they land', () => {
+  const w = new World('wreck', { seed: 2, wave: 0 }); w.hero.x = 420; let high = 0; for (let i = 0; i < 90; i++) { w.step(REST); high = Math.max(high, ...w.actors.map(a => a.y)); } assert.ok(high > 150);
+  const f = w.drown(w.hero.x + 90, 30); w.step(REST); f.y = 0; for (let i = 0; i < 5; i++) w.step(REST); assert.notEqual(f.move, 'tumble');
+});
 /** Walks up, cuts, and answers a wind-up most of the time. */
-function fight(place: 'village' | 'church', seed: number, flood = false) {
+function fight(place: Place, seed: number, flood = false) {
   const w = new World(place, { seed, flood }); let s = seed * 77 + 5, cool = 0, dodge = 0; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
   for (let i = 0; i < 60 * 240; i++) {
-    const h = w.hero, p = press({}), f = w.foes().sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0];
+    const h = w.hero, p = press({}), child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 60).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70);
     if (!w.scene) {
-      if (!f) p.x = 1; else {
+      if (h.move === 'caught') p.attack = i % 7 === 0;
+      else if (over || net) { if (dodge-- <= 0 && (net || over!.move === 'fall' || over!.move === 'aim')) { dodge = 34; if (rnd() < .75) { p.guard = true; p.x = h.x > w.cam + 320 ? -1 : 1; } } }
+      else if (!f) p.x = w.met ? 0 : 1; else {
         const dx = f.x - h.x, dz = f.z - h.z, reach = f.who === 'giant' ? 68 : 52, bolt = w.bolts.some(b => b.state === 'out' && Math.abs(b.z - h.z) < 12 && (h.x - b.x) * b.dir > 0 && Math.abs(h.x - b.x) < 90); dodge--;
-        const d = w.foes().find(q => (['b14', 'b15', 'b37', 'fish7', 'hha7', 'ba7', 'ba10', 'wb3']).includes(w.now(q).pic) && Math.abs(q.x - h.x) < 130 && q.t > (q.who === 'hound' ? 12 : 2)) ?? (bolt ? f : undefined);
+        const d = w.foes().find(q => (['b14', 'b15', 'b37', 'fish7', 'hha7', 'ba7', 'ba10', 'wb3', 'na6', 'na10']).includes(w.now(q).pic) && Math.abs(q.x - h.x) < 130 && q.t > (q.who === 'hound' ? 12 : 2)) ?? (bolt ? f : undefined);
         if (d && dodge <= 0) { dodge = 30; if (rnd() < .7) { if (w.now(d).pic === 'b37') p.jump = true; else { p.guard = true; p.z = h.z > 36 ? -1 : 1; } } }
         else if (flood && w.rage >= 30 && w.rage < 90 && Math.abs(dx) < 120 && !h.y && i % 200 < 14) { p.guard = true; p.attack = i % 200 === 8; }
         else if (w.rage >= 100 && i % 20 === 0) p.rage = true;
@@ -158,20 +190,22 @@ function fight(place: 'village' | 'church', seed: number, flood = false) {
         else { p.x = h.face !== Math.sign(dx) ? Math.sign(dx) : 0; if (--cool <= 0) { p.attack = true; cool = 9 + rnd() * 8; } }
       }
     }
-    w.step(p); const over = w.beats.find(b => b.k === 'lost' || b.k === 'cleared' || b.k === 'end'); w.beats = [];
-    if (over) return { how: over.k, sec: i / 60, hp: h.hp };
+    w.step(p); const last = w.beats.find(b => b.k === 'lost' || b.k === 'cleared' || b.k === 'end'); w.beats = [];
+    if (last) return { how: last.k, sec: i / 60, hp: h.hp };
   }
   return { how: 'stuck', sec: 240, hp: 0 };
 }
-test('a fair player gets through the village; the bell can be beaten, and can beat him', () => {
-  const seeds = [1, 2, 3, 4, 5, 6, 7, 8], v = seeds.map(s => fight('village', s)), c = seeds.map(s => fight('church', s)), f = seeds.map(s => fight('church', s, true));
+test('a fair player gets through the village and the ship; the bell can be beaten, and can beat him', () => {
+  const seeds = [1, 2, 3, 4, 5, 6, 7, 8], v = seeds.map(s => fight('village', s)), n = seeds.map(s => fight('wreck', s)), c = seeds.map(s => fight('church', s)), f = seeds.map(s => fight('church', s, true));
   assert.ok(v.filter(r => r.how === 'cleared').length >= 7 && v.every(r => r.how !== 'stuck'), JSON.stringify(v)); assert.ok(f.filter(r => r.how === 'end').length >= 6 && f.every(r => r.how !== 'stuck'), JSON.stringify(f)); assert.ok(c.every(r => r.how !== 'stuck'), JSON.stringify(c));
+  assert.ok(n.filter(r => r.how === 'cleared').length >= 4 && n.every(r => r.how !== 'stuck'), JSON.stringify(n));
   const won = c.filter(r => r.how === 'end').length; assert.ok(won >= 3 && won < c.length, JSON.stringify(c));
 });
 
 test('what was saved comes back, and nothing broken or invented gets in', () => {
   for (const junk of [null, 3, 'x', [], { at: 'moon', wave: 99, music: 7, ultis: 'all', gifts: ['sword'] }]) { const m = mend(junk); assert.deepEqual({ ...m, wave: 0 }, { ...FRESH, wave: 0 }); assert.ok(m.wave <= 4); }
   const s = mend(null); reached(s, 'village', 3); assert.deepEqual([s.at, s.wave, s.reach], ['village', 3, 1]); reached(s, 'flood'); reached(s, 'flood'); assert.deepEqual(s.gifts, ['bell'], 'the bell is his, once');
-  reached(s, 'home'); assert.deepEqual([s.at, s.wave, s.reach], ['home', 0, 3], 'going back keeps what he has seen'); assert.deepEqual(mend(JSON.parse(JSON.stringify(s))), s);
+  reached(s, 'home'); assert.deepEqual([s.at, s.wave, s.reach], ['home', 0, 4], 'going back keeps what he has seen'); assert.deepEqual(mend(JSON.parse(JSON.stringify(s))), s);
+  assert.equal(mend({ at: 'church', reach: 2 }).reach, 3, 'saved before there was a ship'); assert.equal(mend({ at: 'home', reach: 3 }).reach, 4); assert.equal(mend({ at: 'home', reach: 1 }).reach, 1);
   assert.equal(mend({ chosen: 'shade' }).chosen, 'hand', 'only what he has won'); assert.equal(mend({ chosen: 'shade', ultis: ['shade'] }).chosen, 'shade');
 });

@@ -1,10 +1,10 @@
 // The story told in painted pictures: what is seen and heard, second by second. No words on screen, ever.
 // main.ts turns the clock and plays the beats, view.ts paints the shots.
 
-export type Panel = 'home' | 'raid' | 'cell' | 'deal' | 'bell';
+export type Panel = 'home' | 'raid' | 'cell' | 'deal' | 'ship' | 'bell';
 
 /** What moves inside a picture, besides its slow drift. */
-export type Living = 'hands' | 'tally' | 'embers' | 'hearth' | 'drip' | 'rain' | 'bubbles' | 'lure' | 'flicker' | 'ash';
+export type Living = 'hands' | 'tally' | 'embers' | 'hearth' | 'drip' | 'rain' | 'bubbles' | 'lure' | 'flicker' | 'ash' | 'sway';
 export interface Shot {
   /** When it starts, in seconds. It stays until the next one. */
   at: number;
@@ -117,6 +117,19 @@ export const TALES: Record<Panel, Tale> = {
       { at: 26.6, cue: 'pact', flash: .9, quake: 15 }, { at: 26.6, loop: 'heart', level: 0, fade: .1 }, { at: 26.6, loop: 'lap', level: 0, fade: .2 }, { at: 26.7, loop: 'void', level: 1, fade: .3 }, { at: 27.1, cue: 'creak', level: .5 },
       { at: 28, voice: 'demon_good' }, { at: 29.2, loop: 'heart', level: .9, fade: 1 },
       { at: 31.15, cue: 'scream' }, { at: 31.6, cue: 'snap', flash: .8, quake: 14 }, { at: 31.6, loop: 'void', level: 0, fade: .4 }, { at: 31.7, cue: 'chainbreak' }, { at: 31.7, cue: 'burst', level: .8 }, { at: 32, loop: 'heart', level: 0, fade: .3 }, { at: 32.5, cue: 'chainbreak', quake: 8, flash: .3 },
+    ],
+  },
+  // Somebody hums in the stranded ship. The light in there throws a shadow that no child has.
+  ship: {
+    len: 12.6,
+    shots: [
+      { at: 0, pic: 'ship-far', living: ['lure'], drift: -1 },
+      { at: 5.4, pic: 'ship-light', living: ['lure', 'drip', 'sway'], fade: 1.1 },
+    ],
+    notes: [
+      { at: .05, space: .12, loop: 'sea', level: 1.1, fade: 1 }, { at: .05, loop: 'wind', level: 1.2, fade: 1 }, { at: 1.3, cue: 'creak', level: 1.3, pan: .4 }, { at: 3.4, cue: 'creak', level: .7, pan: .1 }, { at: 3.8, loop: 'hull', level: .7, fade: 2 },
+      { at: 5.4, space: .2 }, { at: 5.4, loop: 'sea', level: .16, fade: 1.2 }, { at: 5.4, loop: 'wind', level: .15, fade: 1.2 }, { at: 5.7, cue: 'under', level: .9 }, { at: 6, voice: 'girl_hum' }, { at: 7.2, cue: 'mdrip', level: 1.4, pan: -.4 },
+      { at: 10.6, cue: 'mclimb', level: .7, pan: .3 }, { at: 10.8, quake: 2 }, { at: 11.2, cue: 'mdrip', level: 1.4, pan: .5 },
     ],
   },
   // What the bell hid: her drawing of the three of them. Somebody has scratched him out, and the being knows why.

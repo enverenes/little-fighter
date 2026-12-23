@@ -111,7 +111,28 @@
 "daze": 2,
 "mmove": 2,
 "mpick": 2,
-"mback": 2
+"mback": 2,
+"mdrift": 3,
+"msway": 2,
+"mcoil": 2,
+"mthrust": 2,
+"msweep": 3,
+"mpull": 2,
+"mnet": 3,
+"mcatch": 2,
+"mtug": 3,
+"mrip": 2,
+"mclimb": 2,
+"mfall": 2,
+"mhurt": 3,
+"mwail": 2,
+"mdie": 2,
+"wood": 3,
+"mdrip": 3,
+"mhum": 2,
+"voice_false_hum": 0,
+"voice_false_papa": 0,
+"mstick": 2
 },
 "loops": {
 "sea": 18.5,
@@ -126,6 +147,8 @@
 "void": 5.7,
 "theme": 62.8,
 "street": 46.0,
-"fight": 61.825
+"fight": 61.825,
+"hull": 10.7,
+"mourn": 71.5
 }
 }

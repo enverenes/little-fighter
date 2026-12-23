@@ -3,11 +3,12 @@
 // Rule from the owner: no move without its own sound (tests/papa.test.ts checks it).
 
 import { bearer, fisher, hound, run, whaler } from './drowned';
+import { mender } from './mender';
 
-export type Who = 'hero' | 'giant' | Small;
+export type Who = 'hero' | 'giant' | 'mender' | Small;
 /** The drowned that come in numbers. */
 export type Small = 'fisher' | 'hound' | 'whaler' | 'bearer';
-export const isSmall = (who: Who): who is Small => who !== 'hero' && who !== 'giant';
+export const isSmall = (who: Who): who is Small => who !== 'hero' && who !== 'giant' && who !== 'mender';
 
 export interface Hit {
   dmg: number;
@@ -158,6 +159,8 @@ const hero: Record<string, Move> = {
   hold: { loop: true, hum: 'breath', steps: [{ pic: 'roll7', ticks: 60 }] },
   block: { steps: [{ pic: 'roll8', ticks: 9, cue: ['block'], move: -8 }, { pic: 'roll7', ticks: 6, free: true, cue: ['cloth'] }] },
   hurt: { steps: [{ pic: 'roll9', ticks: 6, cue: ['hurt'], move: -8 }, { pic: 'roll10', ticks: 7, move: -5 }, { pic: 'roll11', ticks: 8, free: true, cue: ['step'] }] },
+  /** A net has closed around him. He stays on his feet and tears at it. */
+  caught: { loop: true, steps: [{ pic: 'roll9', ticks: 9, cue: ['cloth'] }, { pic: 'roll10', ticks: 12 }, { pic: 'roll11', ticks: 10 }, { pic: 'roll10', ticks: 12 }] },
   thrown: { loop: true, steps: [{ pic: 'jump5', ticks: 99, cue: ['hurt'], safe: true }] },
   floor: {
     steps: [
@@ -262,7 +265,7 @@ const giant: Record<string, Move> = {
   },
 };
 
-export const MOVES: Record<Who, Record<string, Move>> = { hero, giant, fisher, hound, whaler, bearer };
+export const MOVES: Record<Who, Record<string, Move>> = { hero, giant, mender, fisher, hound, whaler, bearer };
 
 /** Sounds of a moment rather than of a move (a landed blow, a parry that breaks). */
-export const MOMENT_CUES = ['flesh', 'bellhit', 'body', 'chainbreak', 'rip', 'wstone', 'daze'];
+export const MOMENT_CUES = ['flesh', 'bellhit', 'body', 'chainbreak', 'rip', 'wstone', 'daze', 'mtug', 'mcatch', 'mrip', 'wood'];

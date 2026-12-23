@@ -30,6 +30,8 @@ export const fisher: Record<string, Move> = {
   },
   hurt: { steps: [{ pic: 'fish20', ticks: 5, cue: ['fhurt'], move: -4 }, { pic: 'fish21', ticks: 9, move: -6 }, { pic: 'fish22', ticks: 8, free: true, cue: ['fstep'] }] },
   thrown: { loop: true, steps: [{ pic: 'fish21', ticks: 99, cue: ['fhurt'] }] },
+  /** Out of the ropes over his head. */
+  tumble: { loop: true, steps: [{ pic: 'fish21', ticks: 99, cue: ['wrope'] }] },
   floor: { steps: [{ pic: 'fish27', ticks: 26, cue: ['body'], safe: true }, ...run('fish2', 9, 11, 9, { 9: { cue: ['frise'], safe: true } })] },
   dying: {
     steps: [
