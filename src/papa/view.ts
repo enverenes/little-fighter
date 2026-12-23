@@ -192,7 +192,7 @@ export class View {
   /** What the sounds of the bridge look like, those that belong to nobody first. */
   private gale(name: string, x: number, w: World) {
     const violet = ['#ffffff', '#ddd0ff', '#a07cf0', '#5a3fae'], dark = ['#2c2740', '#15121f', '#6a6480', '#8f7fd0'];
-    if (name === 'ybolt') { const f = w.storm.falls.find(q => Math.abs(q.x - x) < .01), y = STREET.top + (f?.z ?? 36); this.storm = 1; this.spray(x, y - 4, 60, violet, 0, y); this.kick(x, y, 1.5); this.kick(x, y, -1.5); this.mark('spikes', x, y - 6, 18, f?.all ? 90 : 62, 'storm', 0); this.mark('ring', x, y, 18, f?.all ? 90 : 60, 'storm'); this.hush = .3; return; }
+    if (name === 'ybolt') { const f = w.storm.falls.find(q => Math.abs(q.x - x) < .01), y = STREET.top + (f?.z ?? 36); this.storm = 1; this.spray(x, y - 4, 60, violet, 0, y); this.kick(x, y, 1.5); this.kick(x, y, -1.5); this.mark('spikes', x, y - 6, 18, f?.all ? 90 : 62, 'storm', 0); this.hush = .3; return; }
     if (name === 'zrod') { this.mark('star', x, STREET.top + w.hero.z - 30, 15, 56, 'iron'); return; } if (name === 'xcatch') { this.mark('star', x + w.hero.face * 20, STREET.top + w.hero.z - 36, 9, 20, 'storm'); return; }
     const a = w.actors.find(q => Math.abs(q.x - x) < .01 && MOVES[q.who][q.move].steps[q.step].cue?.includes(name)); if (!a) return; const y = STREET.top + a.z, ahead = (n: number) => a.x + a.face * n;
     if (name === 'ywing') { for (let i = 0; i < 5; i++) { this.kick(ahead(30 + i * 34), y - 4 + i * 2, a.face * (2.2 - i * .2)); } this.spray(ahead(40), y - 40, 26, dark, a.face * 5, y); this.mark('ring', ahead(30), y - 44, 18, 90, 'storm'); }

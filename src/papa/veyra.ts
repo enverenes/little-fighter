@@ -3,10 +3,10 @@
 import { run } from './drowned';
 import type { Hit, Move, Step } from './moves';
 
-const WING: Hit = { dmg: 12, from: -6, to: 62, depth: 20, push: 3, stop: 7, shake: 4 };
-const OVERHEAD: Hit = { dmg: 14, from: -8, to: 62, depth: 22, push: 5, lift: 3.2, stop: 8, shake: 6, breaks: true };
-const PASS: Hit = { dmg: 14, from: -12, to: 58, depth: 18, push: 6, lift: 2.8, stop: 7, shake: 5 };
-const LAND: Hit = { dmg: 18, from: -46, to: 58, depth: 20, push: 6, lift: 3.6, stop: 9, shake: 9, breaks: true };
+const WING: Hit = { dmg: 14, from: -6, to: 62, depth: 20, push: 3, stop: 7, shake: 4 };
+const OVERHEAD: Hit = { dmg: 18, from: -8, to: 62, depth: 22, push: 5, lift: 3.2, stop: 8, shake: 6, breaks: true };
+const PASS: Hit = { dmg: 18, from: -12, to: 58, depth: 18, push: 6, lift: 2.8, stop: 7, shake: 5 };
+const LAND: Hit = { dmg: 24, from: -46, to: 58, depth: 20, push: 6, lift: 3.6, stop: 9, shake: 9, breaks: true };
 const safe = (steps: Step[]): Step[] => steps.map(s => ({ ...s, safe: true }));
 
 export const veyra: Record<string, Move> = {

@@ -305,7 +305,7 @@ export function forgiveMe(): Script {
       { at: 150, act: w => w.set(w.veyra!, 'fold') },
       { at: 184, act: w => { w.mother.dark = true; } },
       { at: 262, act: w => w.cue('yhum', w.hero.x + 200) },
-    ], done: w => { const v = w.veyra!; w.set(w.hero, 'idle'); w.mood = 'rage'; w.rage = Math.max(w.rage, 50); w.hero.hp = Math.min(100, w.hero.hp + 40); w.mother.dark = true; v.x = Math.min(930, w.hero.x + 170); v.wait = 90; v.poise = 0; w.set(v, 'idle'); },
+    ], done: w => { const v = w.veyra!; w.set(w.hero, 'idle'); w.mood = 'cold'; w.rage = Math.max(w.rage, 50); w.hero.hp = Math.min(100, w.hero.hp + 40); w.mother.dark = true; v.x = Math.min(930, w.hero.x + 170); v.wait = 90; v.poise = 0; w.set(v, 'idle'); },
   };
 }
 /** The light comes back and she is on her knees. What she says to him she says in the picture that follows (tale.ts, laid). */

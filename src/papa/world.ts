@@ -118,13 +118,13 @@ export const SPAN: readonly Wave[] = [
   { at: 430, foes: [[190, 36, 0, 'shrike'], [-170, 50, 120], [-230, 24, 330, 'shrike'], [170, 18, 380]] },
   { at: 1000, foes: [[210, 36, 0, 'warden'], [-160, 54, 60], [-215, 20, 300, 'warden'], [130, 60, 330], [230, 14, 560, 'shrike']] },
   { at: 1570, foes: [[215, 36, 0, 'bearer'], [-230, 20, 60, 'shrike'], [230, 58, 120, 'shrike'], [-240, 44, 460, 'warden'], [250, 24, 620, 'ladler']] },
-  { at: 2130, foes: [[220, 24, 0, 'warden'], [-200, 50, 40, 'shrike'], [200, 60, 80, 'shrike'], [-240, 34, 420, 'husk'], [240, 40, 700, 'warden'], [-160, 16, 740, 'shrike'], [160, 56, 780, 'shrike']] },
+  { at: 2130, foes: [[220, 24, 0, 'warden'], [-200, 50, 40, 'shrike'], [200, 60, 80, 'shrike'], [-240, 34, 420, 'husk'], [230, 14, 440, 'jailer'], [240, 40, 760, 'warden'], [-160, 16, 800, 'shrike'], [160, 56, 840, 'shrike'], [-220, 36, 880, 'bearer']] },
 ];
 /** Nobody holds them back any more. He has her storm now. */
 export const GALE: readonly Wave[] = [
-  { at: 0, foes: [[190, 30, 0, 'shrike'], [-200, 50, 20, 'shrike'], [240, 58, 40, 'shrike'], [-150, 22, 60]] },
-  { at: 0, foes: [[230, 24, 0, 'warden'], [-230, 48, 20, 'warden'], [120, 60, 120, 'shrike'], [-120, 14, 140, 'shrike'], [200, 40, 300, 'bearer']] },
-  { at: 0, foes: [[-240, 36, 0, 'warden'], [240, 20, 40, 'whaler'], [180, 56, 80, 'shrike'], [-180, 16, 100, 'shrike'], [60, 40, 260, 'shrike'], [-220, 58, 420, 'husk'], [240, 40, 520, 'warden']] },
+  { at: 0, foes: [[190, 30, 0, 'shrike'], [-200, 50, 20, 'shrike'], [240, 58, 40, 'shrike'], [-150, 22, 60], [150, 50, 90]] },
+  { at: 0, foes: [[230, 24, 0, 'warden'], [-230, 48, 20, 'warden'], [120, 60, 120, 'shrike'], [-120, 14, 140, 'shrike'], [200, 40, 300, 'bearer'], [-210, 30, 340, 'whaler'], [150, 14, 480, 'shrike'], [-150, 56, 500, 'shrike']] },
+  { at: 0, foes: [[-240, 36, 0, 'warden'], [240, 20, 40, 'whaler'], [180, 56, 80, 'shrike'], [-180, 16, 100, 'shrike'], [60, 40, 260, 'shrike'], [-220, 58, 420, 'husk'], [240, 40, 520, 'warden'], [-240, 20, 660, 'bearer'], [200, 60, 700, 'husk'], [-160, 50, 900, 'shrike'], [160, 16, 920, 'shrike'], [0, 34, 940, 'shrike']] },
 ];
 const NEUTRAL = new Set(['idle', 'walk', 'run', 'land', 'guard', 'hold']);
 const AIR = new Set(['rise', 'float', 'drop']);
@@ -191,9 +191,9 @@ export class World {
       const a = this.sevrin = this.spawn('sevrin', place === 'flooded' ? 580 : 590, 36, -1, 900); a.wait = 60;
       if (place === 'flooded') { a.hp = a.max / 2; this.phase = 2; this.gifts.add('ember'); this.mood = 'rage'; if (opts.fallen) { a.hp = 0; this.mood = 'cold'; this.hero.x = 494; this.set(a, 'crumble'); this.play(crumbles()); } else if (opts.intro) { this.set(this.hero, 'under'); this.set(a, 'away'); this.smith.rise(this); } } else if (opts.intro) this.play(sevrinIntro());
     } else if (place === 'pier') {
-      const a = this.veyra = this.spawn('veyra', opts.gale ? 600 : 620, opts.gale ? 30 : 36, -1, 820); a.wait = 60;
+      const a = this.veyra = this.spawn('veyra', opts.gale ? 600 : 620, opts.gale ? 30 : 36, -1, 1120); a.wait = 60;
       if (opts.gale) { a.hp = 0; this.set(a, 'fade'); this.stepTo(a, 3); this.gifts.add('storm'); this.rage = Math.max(this.rage, 60); this.mood = 'rage'; this.beats = []; this.play(galeComes()); }
-      else if (opts.half) { a.hp = a.max / 2; this.phase = 2; this.mother.mercy = 0; this.mood = opts.half === 'plea' ? 'cold' : 'rage'; if (opts.half === 'plea') { a.x = PLEA.at; this.mother.plea = { t: 0, blows: false, braced: false }; this.set(a, 'bar'); this.set(this.hero, 'bowed'); } else { this.mother.dark = true; a.x = 760; } }
+      else if (opts.half) { a.hp = a.max / 2; this.phase = 2; this.mother.mercy = 0; this.mood = 'cold'; if (opts.half === 'plea') { a.x = PLEA.at; this.mother.plea = { t: 0, blows: false, braced: false }; this.set(a, 'bar'); this.set(this.hero, 'bowed'); } else { this.mother.dark = true; a.x = 760; } }
       else if (opts.intro) this.play(veyraIntro());
     } else {
       if (opts.intro) this.play(place === 'bridge' ? bridgeIntro() : place === 'wreck' ? wreckIntro() : place === 'cells' ? this.out === null ? cellsIntro() : openDoors() : place === 'foundry' ? foundryIntro() : villageIntro()); else this.mood = place === 'cells' && !this.out || place === 'foundry' || place === 'bridge' ? 'cold' : 'hope';
@@ -479,7 +479,7 @@ export class World {
   /** Thrown back by a guard at the right moment. */
   private reel(a: Actor, dir: number) {
     a.plan = []; if (!isSmall(a.who)) a.poise = 0;
-    if (a.who === 'hound') { a.hp -= 8; a.vx = -dir * 3; a.vy = 3.6; a.y = Math.max(a.y, .1); this.set(a, 'thrown'); } else this.set(a, a.who === 'bearer' || a.who === 'husk' && a.hp > CORE ? 'open' : 'hurt');
+    if (a.who === 'hound' || a.who === 'shrike') { a.hp -= 8; a.vx = -dir * 3; a.vy = 3.6; a.y = Math.max(a.y, .1); this.set(a, 'thrown'); } else this.set(a, a.who === 'bearer' || a.who === 'husk' && a.hp > CORE ? 'open' : 'hurt');
   }
   /** Behind the door nothing reaches him from the front. A heavy blow strikes the door aside. */
   private clang(b: Actor, hit: Hit, by: Actor, dir: number): boolean {

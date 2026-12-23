@@ -82,14 +82,15 @@ export class Dusk {
   private feather(q: Quill, cam: number) {
     const i = this.v.ink, x = q.x - cam, y = TOP + q.z - q.y; if (x < -30 || x > W + 30) return;
     if (q.state === 'flesh') { const s = q.ox > 0 ? 1 : -1; i.line(x, y, x + s * 8, y - 4, i.color('#15121f')); i.line(x + s, y - 1, x + s * 8, y - 5, i.color('#8f7fd0')); i.dot(x + s * 9, y - 5, i.color((this.v.time + q.id * 11) % 40 < 6 ? WHITE : PALE)); return; }
-    if (q.state === 'home' && q.t < 0) return; const far = Math.hypot(q.vx, q.vy + q.vz) || 1, dx = q.vx / far, dy = (q.vz - (q.state === 'home' ? 0 : q.vy)) / far; const home = q.state === 'home';
-    for (let k = 0; k < 13; k++) { const wide = k < 3 ? 0 : k < 9 ? 1 : 0; for (let o = -wide; o <= wide; o++) i.dot(x - dx * k - dy * o, y - dy * k + dx * o, i.color(o < 0 ? '#b9a9f0' : k < 2 ? WHITE : '#231d36')); }
-    for (let k = 14; k < (home ? 44 : 34); k++) if (grain(k * .5, q.t * 2.7 + q.id) > (k - 10) / (home ? 34 : 26)) i.dot(x - dx * k, y - dy * k, i.color(k % 3 ? VIOLET : PALE));
+    if (q.state === 'home' && q.t < 0) return; const far = Math.hypot(q.vx, q.vy + q.vz) || 1, dx = q.vx / far, dy = (q.vz - (q.state === 'home' ? 0 : q.vy)) / far; const home = q.state === 'home', near = q.his ? '#c9f4ff' : PALE, last = q.his ? '#4fb8ee' : VIOLET; // his leave the light of his own sword behind
+    for (let k = 18; k < (home ? 74 : 58); k += .5) { const u = (k - 18) / (home ? 56 : 40); if (grain(k * .5, q.t * 2.7 + q.id) > u) { i.dot(x - dx * k, y - dy * k, i.color(u < .3 ? WHITE : u < .6 ? near : last)); if (u < .35) i.dot(x - dx * k - dy, y - dy * k + dx, i.color(last)); } }
+    for (let k = 0; k < 20; k += .5) { const wide = k < 2 ? .5 : k < 5 ? 1.5 : k < 15 ? 2.5 - (k % 4 < 1 ? 1 : 0) : .5; for (let o = -wide; o <= wide; o += .5) i.dot(x - dx * k - dy * o, y - dy * k + dx * o, i.color(k < 3 || o === -wide ? WHITE : o === 0 ? near : o < 0 ? last : '#2b2346')); }
   }
   /** Her wind, as it can be seen: long flat streaks of rain and dust. */
   private gusts(w: World, cam: number) {
     const i = this.v.ink, t = this.v.time, g = w.mother.wind, dir = g ? g.dir : -1, from = (g ? g.x : PLEA.at) - cam;
-    for (let n = 0; n < 26; n++) { const long = 30 + grain(n * 3.1, 7) * 80, at = ((t * (11 + n % 5 * 2) + n * 61) % 420), x = from + dir * at, y = TOP - 58 + grain(n * 7.7, 2) * 120; for (let k = 0; k < long; k++) if (grain(k * .22 + n * 5, t * .35) > .36 + (1 - this.wind) * .6) i.dot(x + dir * k, y + Math.sin((k + n * 9) / 21) * 2.5, i.color(k > long - 14 ? PALE : n % 3 ? '#8f80c4' : '#5b5388')); }
+    const reach = g ? 300 : 700, many = g ? 30 : 46;
+    for (let n = 0; n < many; n++) { const long = 40 + grain(n * 3.1, 7) * 120, at = ((t * (13 + n % 5 * 3) + n * 61) % reach), x = from + dir * at, bend = Math.sin(t / 19 + n) * 5, y = TOP - 84 + grain(n * 7.7, 2) * 150, thick = n % 4 === 0; for (let k = 0; k < long; k++) if (grain(k * .16 + n * 5, t * .3) > .34 + (1 - this.wind) * .6) { const px = x + dir * k, py = y + Math.sin((k + n * 9) / 26) * bend, c = i.color(k > long - 18 ? WHITE : k > long * .5 ? PALE : n % 3 ? VIOLET : '#6f63a8'); i.dot(px, py, c); if (thick && k > long * .3) i.dot(px, py + 1, c); } }
     i.flush(this.v.g);
   }
 

@@ -3,7 +3,7 @@
 import { run } from './drowned';
 import type { Hit, Move } from './moves';
 
-const CLAW: Hit = { dmg: 9, from: -16, to: 24, depth: 13, push: 3.2, stop: 5, shake: 3 };
+const CLAW: Hit = { dmg: 12, from: -16, to: 24, depth: 13, push: 3.2, stop: 5, shake: 3 };
 export const shrike: Record<string, Move> = {
   /** Down out of the clouds. */
   rise: { loop: true, steps: run('ka', 0, 5, 5, { 0: { cue: ['kflap'], safe: true }, 1: { safe: true }, 2: { safe: true }, 3: { safe: true }, 4: { safe: true }, 5: { safe: true } }) },
@@ -25,7 +25,7 @@ export const warden: Record<string, Move> = {
   walk: { loop: true, steps: run('za', 0, 5, 10, { 0: { cue: ['zstep'] }, 3: { cue: ['zstep'] } }) },
   /** On `za7` the rod stands. From then on the sky knows where to strike. */
   plant: { steps: [{ pic: 'za6', ticks: 28, cue: ['zswing'] }, { pic: 'za7', ticks: 12, cue: ['zplant'], shake: 3 }, { pic: 'za8', ticks: 34, cue: ['ycall'] }] },
-  stab: { steps: [{ pic: 'za9', ticks: 23, cue: ['zswing'], move: -4 }, { pic: 'za10', ticks: 7, move: 14, cue: ['zstab'], hit: { dmg: 11, from: 0, to: 58, depth: 11, push: 4, stop: 6, shake: 3 } }, { pic: 'za11', ticks: 22, cue: ['zstep'] }] },
+  stab: { steps: [{ pic: 'za9', ticks: 23, cue: ['zswing'], move: -4 }, { pic: 'za10', ticks: 7, move: 14, cue: ['zstab'], hit: { dmg: 13, from: 0, to: 58, depth: 11, push: 4, stop: 6, shake: 3 } }, { pic: 'za11', ticks: 22, cue: ['zstep'] }] },
   hurt: { steps: [{ pic: 'zb3', ticks: 10, cue: ['zhurt'], move: -6 }, { pic: 'zb4', ticks: 12, move: -3 }] },
   thrown: { loop: true, steps: [{ pic: 'zb5', ticks: 99, cue: ['zhurt'] }] },
   floor: { steps: [{ pic: 'zb6', ticks: 24, cue: ['body'], safe: true }, { pic: 'zb7', ticks: 18, cue: ['zstep'], safe: true }, { pic: 'zb2', ticks: 8 }] },

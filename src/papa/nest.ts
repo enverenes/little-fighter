@@ -10,6 +10,8 @@ type Want = 'cut' | 'glide' | 'gust' | 'call' | 'mount';
 export const MERCY = 3;
 /** One beat of her wings: how far it reaches, how many ticks it lasts, how hard it pushes. */
 const BEAT = { reach: 260, long: 15, push: 6.2 } as const;
+/** So much she takes before she gets him away from her, in the light and in the dark. */
+const ENOUGH = [0, 58, 44] as const;
 /** How high she flies, how fast she comes down. */
 const HIGH = 104, DIVE = 8.4;
 /** The way to her against the wind: where he begins, how fast he gets on, how long the wind holds its breath, how long it warns, how long it blows and how hard. */
@@ -30,12 +32,12 @@ export class Nest {
   plea: { t: number; blows: boolean; braced: boolean } | null = null;
   /** Her wings have just beaten. */
   wind: { x: number; dir: 1 | -1; t: number } | null = null;
-  private want: Want | null = null; private last: Want | null = null; private air = 0; private spot: number | null = null; private spotZ = 36; private asked = 0; private since = 0; private called = 0;
+  private want: Want | null = null; private last: Want | null = null; private air = 0; private spot: number | null = null; private spotZ = 36; private asked = 0; private since = 0; private called = 0; private had = Infinity;
 
   /** One tick of thought. */
   think(w: World, a: Actor) {
     const h = w.hero, dx = h.x - a.x, gap = Math.abs(dx), dz = h.z - a.z, second = w.phase === 2, face = () => { if (Math.abs(h.x - a.x) > 6) a.face = h.x > a.x ? 1 : -1; };
-    if (this.plea) { a.x = PLEA.at; a.z += within(36 - a.z, .5); a.face = -1; if (a.move !== 'bar' && a.move !== 'beg') w.set(a, 'bar'); return; }
+    if (this.plea) { a.x = PLEA.at; a.z += within(36 - a.z, .5); a.face = -1; if (a.move !== 'bar' && a.move !== 'beg' && a.move !== 'gust') w.set(a, 'bar'); return; }
     if (a.move === 'gust' && a.step === 0) { face(); return; }
     if ((a.move === 'cut' || a.move === 'glide') && a.step === 0) { face(); a.z += within(dz, second ? .9 : .75); return; }
     if (a.move === 'call' && a.step === 0) { face(); return; }
@@ -78,17 +80,18 @@ export class Nest {
   /** What follows when a move of hers has run its course. */
   after(w: World, a: Actor) {
     const r = w.rand(), second = w.phase === 2, h = w.hero, gap = Math.abs(h.x - a.x);
+    if (this.plea) { w.set(a, 'bar'); return; }
     if (a.move === 'mount') { a.y = HIGH; w.set(a, 'soar'); return; }
     if (a.move === 'gust' && this.mercy <= 0 && r < .6) { this.last = null; a.face = h.x > a.x ? 1 : -1; w.set(a, gap > 110 ? 'call' : 'glide'); return; }
     if (a.move === 'cut' && second && r < .35 && gap < 90) { a.face = h.x > a.x ? 1 : -1; w.set(a, 'gust'); return; }
     if (this.mercy > 0) { a.wait = Math.max(a.wait, a.move === 'flinch' ? 40 : 0); w.set(a, 'idle'); return; }
-    a.wait = a.move === 'hurt' ? 12 : a.move === 'cry' ? 20 : second ? 44 + r * 34 : 26 + r * 28; w.set(a, 'idle');
+    a.wait = a.move === 'hurt' ? 12 : a.move === 'cry' ? 20 : second ? 44 + r * 34 : 14 + r * 22; w.set(a, 'idle');
   }
   /** What her pictures set loose. */
   act(w: World, a: Actor, pic: string) {
-    if (w.scene) return;
+    if (w.scene || this.plea) return;
     if (pic === 'ya7') this.wind = { x: a.x, dir: a.face, t: 0 };
-    if (pic === 'ya10') { this.seen = Math.max(this.seen, 60); const n = w.phase === 2 ? 4 : 3; for (let i = 0; i < n; i++) w.storm.call(w, i * 24, a); }
+    if (pic === 'ya10') { this.seen = Math.max(this.seen, 60); for (let i = 0; i < 3; i++) w.storm.call(w, i * 24, a); }
     if (pic === 'ya9' && this.dark) this.seen = Math.max(this.seen, 40);
   }
 
@@ -106,7 +109,7 @@ export class Nest {
   }
   /** His hands while he walks to her: he can only go on, hold on, or go home. */
   lead(w: World, h: Actor, p: Pad) {
-    const g = this.plea!; g.t++; const all = PLEA.calm + PLEA.warn + PLEA.blow, at = g.t % all, was = g.blows; g.blows = at >= PLEA.calm + PLEA.warn; if (at === PLEA.calm) w.cue('ydraw', PLEA.at); if (g.blows && !was) { w.cue('ywing', PLEA.at); w.shake(5); }
+    const g = this.plea!; g.t++; const all = PLEA.calm + PLEA.warn + PLEA.blow, at = g.t % all, was = g.blows; g.blows = at >= PLEA.calm + PLEA.warn; if (at === PLEA.calm + PLEA.warn - 27) w.set(w.veyra!, 'gust'); if (g.blows && !was) w.shake(5);
     if (g.t === 190) w.voice('veyra_home'); if (this.asked < 1 && h.x > 520) { this.asked = 1; w.voice('veyra_home2'); w.set(w.veyra!, 'beg'); } h.z += within(36 - h.z, .4) + (Math.abs(p.z) > .3 ? Math.sign(p.z) * .5 : 0);
     g.braced = p.guard; const right = p.x > .2, left = p.x < -.2 && !p.guard;
     if (p.guard) { h.face = 1; w.set(h, 'brace'); if (g.blows) h.x -= .12; }
@@ -124,8 +127,10 @@ export class Nest {
     }
     if (w.phase === 1 && a.hp <= a.max / 2) { a.hp = a.max / 2; a.poise = 0; this.quiet(w); w.slow = 40; w.flash(.7); w.play(foundMine()); return; }
     if (a.hp <= 0) { a.hp = 0; a.y = 0; this.quiet(w); this.dark = false; w.slow = 70; w.flash(1); w.set(a, 'dying'); w.play(putItDown()); return; }
-    if (a.poise >= (w.phase === 2 ? 105 : 115) && a.move !== 'hurt') this.stagger(w, a);
+    this.had = Math.min(this.had, a.hp + ENOUGH[w.phase]); // a few cuts, then her wings or the sky
+    if (this.had - a.hp >= ENOUGH[w.phase] && (a.move === 'idle' || a.move === 'walk') && !this.hum) { this.had = a.hp; this.start(w, a, this.last === 'gust' ? w.rand() < .5 ? 'mount' : 'cut' : 'gust'); return; }
+    if (a.poise >= (w.phase === 2 ? 170 : 190) && a.move !== 'hurt') this.stagger(w, a);
   }
-  stagger(w: World, a: Actor) { if (w.scene || a.hp <= 0 || a.move === 'hurt' || this.plea || this.mercy > 0) return; this.want = null; this.hum = 0; this.air = 0; a.poise = 0; a.y = 0; a.move = ''; w.set(a, 'hurt'); }
+  stagger(w: World, a: Actor) { if (w.scene || a.hp <= 0 || a.move === 'hurt' || this.plea || this.mercy > 0) return; this.want = null; this.hum = 0; this.air = 0; a.poise = 0; a.y = 0; a.move = ''; w.set(a, 'hurt'); w.storm.falls = w.storm.falls.filter(f => f.t > 0 || f.by !== a); }
   private quiet(w: World) { this.want = null; this.wind = null; this.hum = 0; this.air = 0; w.storm.still(); }
 }

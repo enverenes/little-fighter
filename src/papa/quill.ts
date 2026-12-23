@@ -13,7 +13,7 @@ export const quills: Record<string, Move> = {
   graze: { steps: [{ pic: 'x7', ticks: 3, move: 8, cue: ['xthrow'] }, { pic: 'x8', ticks: 5, move: 10 }, { pic: 'x8', ticks: 11, free: true, cue: ['cloth'] }] },
   /** Out of the air, down at their feet. */
   hail: { steps: [{ pic: 'x9', ticks: 11, cue: ['xthrow'] }] },
-  /** On `x10` they all come back. */
+  /** For as long as he calls (`x10`) they all come back. */
   recall: { steps: [{ pic: 'x10', ticks: 20, cue: ['xcall'] }, { pic: 'x11', ticks: 14, cue: ['xcatch'], free: true }] },
 };
 /** What he does with the storm he took from her: gone, and behind somebody before the thunder is over. On `m2` he is there. */
@@ -33,7 +33,7 @@ export const windward: Record<string, Move> = {
 /** `state`: on its way, in the stones, in somebody, or on its way back to his hand. */
 export interface Quill { id: number; x: number; z: number; y: number; vx: number; vy: number; vz: number; his: boolean; t: number; way: number; state: 'fly' | 'stone' | 'flesh' | 'home'; foe: Actor | null; ox: number; oy: number; struck: number[] }
 /** How fast they fly, how far, what one of them does going out and coming back, how many can lie about, and how long. */
-export const QUILL = { speed: 11, reach: 330, out: 4, back: 5, most: 12, stays: 900 } as const;
+export const QUILL = { speed: 11, reach: 330, out: 2, back: 3, most: 12, stays: 900 } as const;
 const PRICK: Hit = { dmg: QUILL.out, from: 0, to: 0, depth: 0, push: .8, stop: 2, soft: true }, FAN: Hit = { ...PRICK, soft: false, push: 1.8, stop: 3 }, HOME: Hit = { dmg: QUILL.back, from: 0, to: 0, depth: 0, push: 1.4, stop: 2, shake: 1 }, CLAWS: Hit = { dmg: 6, from: 0, to: 0, depth: 0, push: 1.6, stop: 4, shake: 2 };
 
 export class Quills {
@@ -47,7 +47,6 @@ export class Quills {
     if (a.move === 'throw3' && pic === 'x7') { const [vz, vy] = this.lean(w, a); for (const k of [-1, 0, 1]) this.put(w, a, 34 + k * 3, QUILL.speed, vy, vz + k * .85, true); }
     if (a.move === 'graze' && pic === 'x8' && a.step === 1) { const [vz] = this.lean(w, a); for (const k of [-.5, .5]) this.put(w, a, 14, QUILL.speed * 1.1, 0, vz + k, true); }
     if (a.move === 'hail') for (const k of [0, 1, 2]) this.put(w, a, 30, 6.5 + k * 1.6, -5.2 + k * .5, (k - 1) * .5, true);
-    if (a.move === 'recall' && pic === 'x10') this.call(w);
   }
   /** Three out of the wings of a shrike, at the place where he stands. */
   shed(w: World, a: Actor) { const h = w.hero, n = Math.max(10, Math.hypot(h.x - a.x, a.y) / 7.4); for (const k of [-1, 0, 1]) this.all.push({ id: this.ids++, x: a.x + a.face * 16, z: a.z, y: a.y + 18, vx: (h.x - a.x - a.face * 16) / n, vy: -(a.y + 6) / n, vz: (h.z + k * 17 - a.z) / n, his: false, t: 0, way: 0, state: 'fly', foe: null, ox: 0, oy: 0, struck: [] }); }
@@ -57,7 +56,7 @@ export class Quills {
   private call(w: World) { for (const q of this.all) if (this.lies(q)) { q.state = 'home'; q.t = -Math.floor(Math.abs(q.x - w.hero.x) / 90); q.struck = []; q.his = true; if (q.foe) { q.x = q.foe.x + q.ox; q.y = q.foe.y + q.oy; q.z = q.foe.z; } } }
 
   fly(w: World) {
-    const h = w.hero;
+    const h = w.hero; if (h.move === 'recall' && h.step === 0) this.call(w); // whatever is still on its way out comes as soon as it has found something
     this.all = this.all.filter(q => {
       q.t++;
       if (q.state === 'stone') return q.t < (q.his ? QUILL.stays : 420);
@@ -68,6 +67,7 @@ export class Quills {
         for (const f of w.foes()) if (!q.struck.includes(f.id) && Math.abs(f.x - q.x) < 15 && Math.abs(f.z - q.z) < 13 && f.y < 90) { q.struck.push(f.id); if (q.foe === f && f.who === 'bearer' && q.ox * f.face > 0) continue; w.hurt(f, HOME, { ...h, x: q.x - dir * 20 }, dir); }
         return q.t < 160;
       }
+      const g = w.mother.wind; if (g && q.his && (q.x - g.x) * g.dir > 0 && Math.abs(q.x - g.x) < 150 && q.vx * g.dir < 0) { q.vx *= -.4; q.vy = -1.5; } // her wings throw them back
       q.x += q.vx; q.z += q.vz; q.y += q.vy; q.way += Math.abs(q.vx);
       if (q.his) {
         const f = w.foes().find(a => Math.abs(a.x - q.x) < 13 && Math.abs(a.z - q.z) < 12 && q.y > a.y - 4 && q.y < a.y + (isSmall(a.who) ? 62 : 104));
