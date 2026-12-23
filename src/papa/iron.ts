@@ -9,7 +9,10 @@ import { STREET, type Actor, type World } from './world';
 /** One link seen from the front and the next one from its edge, in pixels: `a` lit, `b` rust, `c` in the shade, `o` the dark line around it. */
 const SLIM = [['..ooooooo..', '.oabaabbbo.', 'oabooooobbo', 'oao.....oco', 'obbooooobco', '.obbbcbcco.', '..ooooooo..'], ['.ooooooo.', 'oaabaabbo', 'obccbccco', '.ooooooo.']];
 const THICK = [['...ooooooooo...', '.ooaabaaabboo..', '.oaabbbbbbbbbo.', 'oabbooooooobbbo', 'oabo.......obco', 'obbo.......obco', 'obbbooooooobcco', '.obbbcbbbcccco.', '..oobcccbccoo..', '...ooooooooo...'], ['..oooooooooo..', '.oaaabaaabbbo.', 'oaabbbbbbbbbco', 'obbccbbcccbcco', '.obccccccccco.', '..oooooooooo..']];
-const RUST: Record<string, string> = { a: '#c4743a', b: '#8c4526', c: '#552719', o: '#08060d' }, HOT: Record<string, string> = { a: '#f0a052', b: '#b0572a', c: '#69301c', o: '#08060d' }, STEEL: Record<string, string> = { a: '#d9e6f5', b: '#7f93b4', c: '#3f4c6c', o: '#070912' };
+type Look = Record<string, string>;
+const RUST: Look = { a: '#c4743a', b: '#8c4526', c: '#552719', o: '#08060d' }, HOT: Look = { a: '#f0a052', b: '#b0572a', c: '#69301c', o: '#08060d' }, STEEL: Look = { a: '#d9e6f5', b: '#7f93b4', c: '#3f4c6c', o: '#070912' };
+/** How many ways a link can lie, over half a circle. */
+const TURNS = 24;
 type Point = readonly [x: number, y: number];
 /** Where a figure's pictures hold the chain, ahead of the feet and above them. */
 const FISTS: Record<string, Point> = { oa8: [HAND.x, HAND.y + 2], oa9: [71, 83], oa10: [15, 47], oa11: [-24, 40], h3: [FIST.x, FIST.y], h4: [FIST.x + 1, FIST.y - 1], h5: [5, 32], h6: [2, 27], h7: [12, 28], h8: [35, 41], h9: [29, 39] };
@@ -17,18 +20,22 @@ const FISTS: Record<string, Point> = { oa8: [HAND.x, HAND.y + 2], oa9: [71, 83],
 export class Iron {
   constructor(private v: View) {}
 
+  /** Links that have been turned once, kept: a chain across the whole room has more than a hundred of them. */
+  private turned = new Map<string, HTMLCanvasElement>();
   /** A chain along a line of points, given in units on the screen. */
-  private links(p: readonly Point[], look: Record<string, string>, thick = false) {
-    const i = this.v.ink, link = thick ? THICK : SLIM, pitch = thick ? 5.1 : 3.6; let left = 0, n = 0;
+  private links(p: readonly Point[], look: Look, thick = false) {
+    const c = this.v.g, pitch = thick ? 5.1 : 3.6; let left = 0, n = 0;
     for (let k = 1; k < p.length; k++) {
-      const [ax, ay] = p[k - 1], [bx, by] = p[k], long = Math.hypot(bx - ax, by - ay); if (long < .01) continue; const ux = (bx - ax) / long, uy = (by - ay) / long;
-      for (; left <= long; left += pitch, n++) { const x = ax + ux * left, y = ay + uy * left; if (x > -8 && x < 648) this.link(link[n % 2], x, y, ux, uy, look); } left -= long;
+      const [ax, ay] = p[k - 1], [bx, by] = p[k], long = Math.hypot(bx - ax, by - ay); if (long < .01) continue; const ux = (bx - ax) / long, uy = (by - ay) / long, turn = Math.round(Math.atan(uy / (Math.abs(ux) < .001 ? .001 : ux)) / Math.PI * TURNS);
+      for (; left <= long; left += pitch, n++) { const x = ax + ux * left, y = ay + uy * left; if (x > -8 && x < 648) { const s = this.link(n % 2, turn, look, thick), half = s.width / 2; c.drawImage(s, (Math.round(x * FINE) - half) / FINE, (Math.round(y * FINE) - half) / FINE, s.width / FINE, s.height / FINE); } } left -= long;
     }
-    i.flush(this.v.g);
   }
-  private link(rows: readonly string[], x: number, y: number, ux: number, uy: number, look: Record<string, string>) {
-    const i = this.v.ink, h = rows.length, w = rows[0].length, straight = Math.abs(uy) < .04 || Math.abs(ux) < .04, by = straight ? 1 : .5; if (ux < 0) { ux = -ux; uy = -uy; } // the light always comes from above
-    for (let r = 0; r < h; r += by) for (let q = 0; q < w; q += by) { const c = look[rows[Math.floor(r)][Math.floor(q)]]; if (!c) continue; const a = (q - w / 2 + .5) / FINE, b = (r - h / 2 + .5) / FINE; i.speck(x + ux * a - uy * b, y + uy * a + ux * b, i.color(c)); }
+  /** One link, turned by so many steps of the half circle. The light always comes from above. */
+  private link(edge: number, turn: number, look: Look, thick: boolean) {
+    const key = `${look.a}${edge}${turn}${thick}`; let s = this.turned.get(key); if (s) return s;
+    const rows = (thick ? THICK : SLIM)[edge], h = rows.length, w = rows[0].length, size = thick ? 18 : 14, a = turn / TURNS * Math.PI, ux = Math.cos(a), uy = Math.sin(a), by = turn ? .5 : 1; s = document.createElement('canvas'); s.width = s.height = size; const g = s.getContext('2d')!;
+    for (let r = 0; r < h; r += by) for (let q = 0; q < w; q += by) { const c = look[rows[Math.floor(r)][Math.floor(q)]]; if (!c) continue; const x = q - w / 2 + .5, y = r - h / 2 + .5; g.fillStyle = c; g.fillRect(Math.round(size / 2 + x * ux - y * uy - .5), Math.round(size / 2 + x * uy + y * ux - .5), 1, 1); }
+    this.turned.set(key, s); return s;
   }
   /** From one point to another, hanging through by `sag` and running in waves of `shake`. */
   private hang(ax: number, ay: number, bx: number, by: number, sag: number, shake = 0, floor = 999): Point[] {

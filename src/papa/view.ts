@@ -377,7 +377,7 @@ export class View {
   private sign(name: keyof typeof SIGNS, x: number, y: number, c: number) { SIGNS[name].forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') this.ink.dot(x + i, y + j, c); }); }
   /** Until he has used what he won for the first time, the two signs of the grip stand over his head: shield and blade for the bell, shield and leap for the chain. */
   private teach(w: World) {
-    const chain = w.gifts.has('chain') && !w.roped, bell = w.gifts.has('bell') && !w.rung && !chain; if (!chain && !bell || w.scene || w.hero.hp <= 0 || w.rage < (chain ? CHAIN.price : PEAL.price)) return;
+    const chain = w.gifts.has('chain') && !w.roped, bell = w.gifts.has('bell') && !w.rung && !chain; if (!chain && !bell || w.scene || /^(caught|gripped|dragged)$/.test(w.hero.move) || w.hero.hp <= 0 || w.rage < (chain ? CHAIN.price : PEAL.price)) return;
     const x = Math.round(w.hero.x - w.cam), y = Math.round(STREET.top + w.hero.z - w.hero.y - 74 + Math.sin(this.time / 14) * 1.5), on = this.time % 60 < 30, c = this.ink.color(on ? '#ffffff' : '#7fe3e6'), d = this.ink.color('#0b1a24');
     for (const [i, s] of (['shield', chain ? 'leap' : 'blade'] as const).entries()) { const px = x - 15 + i * 18; for (let v = -3; v < 12; v++) for (let u = -3; u < 12; u++) if (Math.abs(u - 4) + Math.abs(v - 4) < 12) this.ink.dot(px + u, y + v, d); this.sign(s, px, y, c); }
     this.sign(chain ? 'chain' : 'bell', x - 5, y - 17, this.ink.color('#3ad8d6')); this.ink.flush(this.g);
