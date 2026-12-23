@@ -84,7 +84,34 @@
 "voice_demon_more": 0,
 "voice_demon_hear": 0,
 "voice_demon_waited": 0,
-"voice_demon_rise": 0
+"voice_demon_rise": 0,
+"hgrowl": 3,
+"hleap": 3,
+"hbite": 3,
+"hhurt": 3,
+"hdie": 2,
+"hstep": 3,
+"waim": 3,
+"wthrow": 3,
+"wstab": 2,
+"wrope": 3,
+"wstone": 2,
+"whurt": 2,
+"wdie": 3,
+"dstep": 2,
+"dclang": 3,
+"dcharge": 3,
+"dlift": 2,
+"dram": 2,
+"dbreak": 2,
+"dchop": 2,
+"dhurt": 2,
+"ddie": 2,
+"knell": 2,
+"daze": 2,
+"mmove": 2,
+"mpick": 2,
+"mback": 2
 },
 "loops": {
 "sea": 18.5,
@@ -96,6 +123,9 @@
 "hearth": 10.8,
 "wind": 12.6,
 "lap": 4.6,
-"void": 5.7
+"void": 5.7,
+"theme": 62.8,
+"street": 46.0,
+"fight": 61.825
 }
 }

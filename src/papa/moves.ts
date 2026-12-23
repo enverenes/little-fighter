@@ -2,7 +2,12 @@
 // when the blade can hit, and which sound plays on that exact picture.
 // Rule from the owner: no move without its own sound (tests/papa.test.ts checks it).
 
-export type Who = 'hero' | 'fisher' | 'giant';
+import { bearer, fisher, hound, run, whaler } from './drowned';
+
+export type Who = 'hero' | 'giant' | Small;
+/** The drowned that come in numbers. */
+export type Small = 'fisher' | 'hound' | 'whaler' | 'bearer';
+export const isSmall = (who: Who): who is Small => who !== 'hero' && who !== 'giant';
 
 export interface Hit {
   dmg: number;
@@ -50,12 +55,6 @@ export interface Move {
   /** Sound that keeps running while the move lasts. */
   hum?: string;
 }
-
-const run = (sheet: string, from: number, to: number, ticks: number, extra: Record<number, Partial<Step>> = {}): Step[] => {
-  const out: Step[] = [];
-  for (let i = from; i <= to; i++) out.push({ pic: sheet + i, ticks, ...extra[i] });
-  return out;
-};
 
 /** Pictures that come from one filmed attack: `list` names them, everything else is given per picture. */
 const film = (sheet: string, list: number[], ticks: number | ((i: number) => number), extra: Record<number, Partial<Step>> = {}): Step[] =>
@@ -200,6 +199,14 @@ const hero: Record<string, Move> = {
     ...film('s', [30, 31, 32, 33, 34, 35, 36], i => i === 30 ? 15 : i === 36 ? 10 : 2, { ...DOWN, 31: { ...DOWN[31], cue: ['heavy'] } }),
     ...film('s', [48, 56, 58, 60, 62], i => i === 48 ? 26 : i === 62 ? 24 : 6, { 56: { cue: ['cloth'] } }),
   ]),
+  /** Won from the bell: he lets it ring once through his own blade. */
+  knell: {
+    steps: [
+      ...film('s', [18, 20, 22, 26, 28], i => i > 25 ? 5 : 3, { 18: { cue: ['cloth'] }, 22: { cue: ['effort'] } }),
+      ...film('s', span(30, 36), i => i === 36 ? 15 : 1, { ...DOWN, 31: { ...DOWN[31], cue: ['heavy'] }, 36: { ...DOWN[36], cue: ['knell'], shake: 8 } }),
+      ...film('s', [44, 52, 56, 58, 59, 60, 61, 62, 63], i => i < 57 ? 5 : 2, Object.fromEntries([56, 58, 59, 60, 61, 62, 63].map(i => [i, { free: true, ...(i === 58 ? { cue: ['cloth'] } : {}) }]))),
+    ],
+  },
   dying: {
     steps: [
       { pic: 'air6', ticks: 12, cue: ['hurt'] }, { pic: 'air7', ticks: 12, cue: ['body'] }, { pic: 'air8', ticks: 22, cue: ['sworddrop'] },
@@ -207,30 +214,6 @@ const hero: Record<string, Move> = {
     ],
   },
   wake: { steps: run('jump', 8, 11, 13, { 8: { cue: ['getup'] }, 10: { cue: ['effort'] }, 11: { cue: ['step'] } }) },
-};
-
-const fisher: Record<string, Move> = {
-  rise: { steps: run('fish2', 8, 11, 13, { 8: { cue: ['frise'], safe: true }, 9: { safe: true }, 10: { cue: ['fgrowl'] } }) },
-  walk: { loop: true, steps: run('fish', 0, 5, 9, { 0: { cue: ['fstep'] }, 3: { cue: ['fstep'] } }) },
-  hook: {
-    steps: [
-      { pic: 'fish6', ticks: 15, cue: ['fgrowl'] },
-      { pic: 'fish7', ticks: 15 },
-      { pic: 'fish8', ticks: 4, move: 8, cue: ['fswing'], hit: { dmg: 9, from: 0, to: 54, depth: 13, push: 2.4, stop: 5, shake: 3 } },
-      { pic: 'fish9', ticks: 7, move: 5, hit: { dmg: 9, from: 0, to: 66, depth: 13, push: 2.4, stop: 5, shake: 3 } },
-      { pic: 'fish10', ticks: 16, cue: ['fstep'] },
-      { pic: 'fish11', ticks: 10 },
-    ],
-  },
-  hurt: { steps: [{ pic: 'fish20', ticks: 5, cue: ['fhurt'], move: -4 }, { pic: 'fish21', ticks: 9, move: -6 }, { pic: 'fish22', ticks: 8, free: true, cue: ['fstep'] }] },
-  thrown: { loop: true, steps: [{ pic: 'fish21', ticks: 99, cue: ['fhurt'] }] },
-  floor: { steps: [{ pic: 'fish27', ticks: 26, cue: ['body'], safe: true }, ...run('fish2', 9, 11, 9, { 9: { cue: ['frise'], safe: true } })] },
-  dying: {
-    steps: [
-      { pic: 'fish23', ticks: 9, cue: ['fdie'], safe: true }, { pic: 'fish24', ticks: 10, safe: true }, { pic: 'fish25', ticks: 9, safe: true, cue: ['frise'] },
-      { pic: 'fish26', ticks: 11, safe: true }, { pic: 'fish27', ticks: 60, safe: true },
-    ],
-  },
 };
 
 const SLAM: Hit = { dmg: 20, from: 42, to: 118, depth: 21, push: 5, lift: 3.6, stop: 10, shake: 9, breaks: true };
@@ -279,7 +262,7 @@ const giant: Record<string, Move> = {
   },
 };
 
-export const MOVES: Record<Who, Record<string, Move>> = { hero, fisher, giant };
+export const MOVES: Record<Who, Record<string, Move>> = { hero, giant, fisher, hound, whaler, bearer };
 
 /** Sounds of a moment rather than of a move (a landed blow, a parry that breaks). */
-export const MOMENT_CUES = ['flesh', 'bellhit', 'body', 'chainbreak', 'rip'];
+export const MOMENT_CUES = ['flesh', 'bellhit', 'body', 'chainbreak', 'rip', 'wstone', 'daze'];

@@ -9,6 +9,7 @@ export const TONES = {
   blood: ['#ffffff', '#ffb3b0', '#f0304a', '#a5132f', '#520a22'],
   iron: ['#ffffff', '#ffeaa4', '#ffb340', '#e2621e', '#7a2414'],
   sea: ['#ffffff', '#b6fff6', '#3ad8d6', '#148093', '#0c3f58'],
+  night: ['#4a6fae', '#22355c', '#141f38', '#0c1424', '#070c17'],
   smoke: ['#dfe5f2', '#aeb7ce', '#7a83a2', '#50587a', '#343a58'],
 } as const;
 export type Tone = keyof typeof TONES;

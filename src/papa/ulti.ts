@@ -1,5 +1,6 @@
 // What a full bar lets loose. Three answers to the same question stand here side by side until the owner has picked one (keys 1 to 3, main.ts).
 // Only the rules: what it looks like is in feats.ts. What the enemies suffer adds up to about the same each time.
+import { isSmall } from './moves';
 import type { Actor, World } from './world';
 
 export const ULTIS = ['hand', 'line', 'shade'] as const;
@@ -11,11 +12,11 @@ export interface Feat { kind: Ulti; t: number; x: number }
 export const TIMES = {
   hand: { plant: 34, call: 44, up: 78, shut: 118, squeeze: [130, 142], sink: 152, free: 172, over: 194 },
   line: { cut: 70, back: 74, fall: 120, free: 166, over: 180 },
-  shade: { blows: [40, 63, 114], late: 9, sink: 158, free: 40, over: 180 },
+  shade: { blows: [40, 63, 114], free: 40, over: 180 },
 } as const;
 const VIEW = 640, BLOW = { from: 0, to: 0, depth: 0, push: 0, stop: 0 };
 const mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length;
-const small = (a: Actor) => a.who === 'fisher';
+const small = (a: Actor) => isSmall(a.who);
 
 /** One tick of it: what happens to everybody on the screen. */
 export function strike(w: World, f: Feat) {

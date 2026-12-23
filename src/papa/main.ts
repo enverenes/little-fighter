@@ -4,7 +4,7 @@ import { Hands } from './hands';
 import { Pact } from './pact';
 import { Sound } from './sound';
 import { TALES, type Note, type Panel } from './tale';
-import { TIMES, ULTIS, type Ulti } from './ulti';
+import { TIMES, type Ulti } from './ulti';
 import { View } from './view';
 import { World, type Pad } from './world';
 
@@ -16,9 +16,7 @@ let mode: Mode = 'load', t = 0, world: World | null = null, dark = 1, bank = 0, 
 
 // Story pictures (tale.ts): what follows each of them.
 const AFTER: Record<Panel, () => void> = { home: () => go('raid'), raid: () => go('cell'), cell: () => go('deal'), deal: () => enter('village', { intro: true }), bell: () => go('end') };
-/** For the owner to choose from: 1, 2 and 3 pick one of the three ideas for the full bar, and fill it. */
 let ulti: Ulti = 'hand';
-addEventListener('keydown', e => { const u = ULTIS[+e.key - 1]; if (!u) return; ulti = u; if (world) { world.ulti = u; world.rage = 100; } });
 const panel = () => mode in AFTER ? mode as Panel : null;
 function say(name: string, ghost = false) {
   const long = sound.voice(name, ghost); if (name.startsWith('demon')) view.hear(long);

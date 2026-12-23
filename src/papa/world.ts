@@ -1,6 +1,7 @@
 // The rules of the story mode, without a single line about drawing or audio, so tests can play it.
 // One tick is 1/60 s. x runs along the street, z is how far down the street one stands, y is height.
-import { MOVES, type Hit, type Move, type Step, type Who } from './moves';
+import { after, fly, loose, MINDS, type Bolt } from './foes';
+import { isSmall, MOVES, type Hit, type Move, type Small, type Step, type Who } from './moves';
 import { strike, TIMES, type Feat, type Ulti } from './ulti';
 
 export interface Pad { x: number; z: number; attack: boolean; jump: boolean; guard: boolean; rage: boolean }
@@ -13,6 +14,7 @@ export type Beat =
   | { k: 'spark'; x: number; z: number; y: number; dir: number; kind: 'water' | 'blood' | 'iron' | 'stone'; big: boolean }
   | { k: 'shake'; v: number }
   | { k: 'flash'; v: number; rage?: boolean }
+  | { k: 'peal'; x: number; z: number }
   | { k: 'lost' } | { k: 'cleared' } | { k: 'end' };
 
 export interface Actor {
@@ -23,25 +25,47 @@ export interface Actor {
   /** Who the current blow already struck. */
   struck: number[];
   wait: number; poise: number; plan: string[]; aim: number; side: number; gone: boolean;
+  /** Ticks left in which the bell still rings in its skull and it can't do anything at all. */
+  daze: number;
 }
+/** The ring his own bell sends down the street. */
+export interface Peal { x: number; z: number; r: number; struck: number[] }
 export interface Ring { x: number; z: number; r: number; spent: boolean }
 
 export const STREET = { top: 262, depth: 74 } as const;
-export const WIDTH: Record<Place, number> = { village: 1760, church: 1000 };
+export const WIDTH: Record<Place, number> = { village: 2900, church: 1000 };
 const VIEW = 640, RUN = 2.55, WALK = 1.02, GRAVITY = .33, LEAP = 6.2, BUFFER = 10, PARRY = 9;
-const BODY: Record<Who, { half: number; tall: number }> = { hero: { half: 9, tall: 48 }, fisher: { half: 11, tall: 46 }, giant: { half: 34, tall: 100 } };
-export const WAVES = [
-  { at: 400, foes: [[150, 40, 0], [-250, 24, 50]] },
-  { at: 800, foes: [[160, 18, 0], [230, 58, 40], [-240, 40, 90]] },
-  { at: 1230, foes: [[140, 22, 0], [220, 56, 25], [-250, 24, 70], [-190, 60, 110]] },
-] as const;
+const BODY: Record<Who, { half: number; tall: number }> = { hero: { half: 9, tall: 48 }, giant: { half: 34, tall: 100 }, fisher: { half: 11, tall: 46 }, hound: { half: 14, tall: 28 }, whaler: { half: 11, tall: 58 }, bearer: { half: 16, tall: 58 } };
+const LIFE: Record<Small, number> = { fisher: 38, hound: 18, whaler: 34, bearer: 66 };
+/** What one stroke of his bell costs, and how far it carries. */
+export const PEAL = { price: 30, reach: 250, daze: 95 } as const;
+/** Who comes out of the ground: how far from the middle of the picture, how far down the street, after how many ticks, and what it is. */
+type Come = readonly [x: number, z: number, after: number, who?: Small];
+/** `at`: where the street closes behind him. */
+interface Wave { at: number; foes: readonly Come[] }
+// Every fight in the village brings one new thing, and the last one brings all of them.
+export const WAVES: readonly Wave[] = [
+  { at: 420, foes: [[150, 40, 0], [-250, 24, 60]] },
+  { at: 930, foes: [[190, 20, 0, 'hound'], [-230, 52, 40, 'hound'], [220, 36, 230, 'hound']] },
+  { at: 1440, foes: [[255, 34, 0, 'whaler'], [130, 58, 50], [-240, 20, 150]] },
+  { at: 1950, foes: [[190, 36, 0, 'bearer'], [-240, 24, 260, 'hound'], [-200, 56, 290, 'hound']] },
+  { at: 2460, foes: [[210, 40, 0, 'bearer'], [-265, 26, 90, 'whaler'], [150, 14, 330], [-150, 60, 360], [240, 30, 560, 'hound'], [-240, 50, 590, 'hound']] },
+];
+/** After the bell has fallen the sea comes into the church. He has the bell's voice now. */
+export const FLOOD: readonly Wave[] = [
+  { at: 0, foes: [[110, 30, 0], [170, 56, 10], [-120, 22, 20], [-190, 52, 30]] },
+  { at: 0, foes: [[200, 40, 0, 'bearer'], [-210, 20, 40, 'hound'], [-240, 56, 50, 'hound'], [250, 14, 70, 'hound']] },
+  { at: 0, foes: [[-250, 34, 0, 'whaler'], [260, 34, 30, 'whaler'], [130, 20, 60], [-120, 56, 80], [190, 60, 100, 'bearer']] },
+];
 const NEUTRAL = new Set(['idle', 'walk', 'run', 'land', 'guard', 'hold']);
 const AIR = new Set(['rise', 'float', 'drop']);
 
 interface Scene { len: number; beats: { at: number; act: (w: World) => void }[]; t: number; next: number; done: (w: World) => void }
 
 export class World {
-  tick = 0; cam = 0; actors: Actor[] = []; rings: Ring[] = []; beats: Beat[] = [];
+  tick = 0; cam = 0; actors: Actor[] = []; rings: Ring[] = []; beats: Beat[] = []; bolts: Bolt[] = []; peals: Peal[] = [];
+  /** The powers he has won. */
+  gifts = new Set<string>(); private waves: readonly Wave[] = [];
   hero: Actor; giant: Actor | null = null;
   rage = 0; phase = 1; wave = -1; locked = false; slow = 0; over = false;
   /** 'cold' is grief, 'hope' after her voice, 'rage' once he hears her suffer. */
@@ -57,13 +81,16 @@ export class World {
   private held: Pad = REST; private want = { attack: 99, jump: 99, guard: 99, rage: 99 };
   private holdA = 0; private guardAge = 99;
 
-  constructor(public place: Place, opts: { intro?: boolean; wave?: number; seed?: number; rage?: number } = {}) {
+  constructor(public place: Place, opts: { intro?: boolean; wave?: number; seed?: number; rage?: number; flood?: boolean; gifts?: readonly string[] } = {}) {
     this.seed = opts.seed ?? 7;
-    const start = place === 'village' ? (opts.wave ? WAVES[opts.wave].at - 90 : opts.intro ? 20 : 170) : 190;
+    const start = place === 'village' ? (opts.wave ? WAVES[opts.wave].at - 90 : opts.intro ? 20 : 170) : opts.flood ? 420 : 190;
+    this.waves = place === 'village' ? WAVES : opts.flood ? FLOOD : []; opts.gifts?.forEach(g => this.gifts.add(g));
     this.hero = this.spawn('hero', start, 40, 1, 100);
     if (opts.wave) this.wave = opts.wave - 1;
     this.rage = opts.rage ?? 0;
-    if (place === 'church') {
+    if (opts.flood) { // the bell lies where it fell
+      const g = this.giant = this.spawn('giant', 600, 30, -1, 600); g.hp = 0; g.move = 'dying'; g.step = MOVES.giant.dying.steps.length - 1; this.gifts.add('bell'); this.rage = Math.max(this.rage, 60); this.beats = []; this.play(floodComes());
+    } else if (place === 'church') {
       this.giant = this.spawn('giant', 560, 36, -1, 600); this.giant.wait = 70; this.mood = 'hope';
       if (opts.intro) this.play(churchIntro());
     } else if (opts.intro) this.play(villageIntro()); else this.mood = 'hope';
@@ -79,8 +106,8 @@ export class World {
   shake(v: number) { this.say({ k: 'shake', v }); }
   flash(v: number, rage = false) { this.say({ k: 'flash', v, rage }); }
   spawn(who: Who, x: number, z: number, face: 1 | -1, hp: number): Actor {
-    const a: Actor = { id: this.ids++, who, x, z, y: 0, vx: 0, vy: 0, face, move: 'idle', step: 0, t: 0, hp, max: hp, freeze: 0, flash: 0, struck: [], wait: 0, poise: 0, plan: [], aim: z, side: 1, gone: false };
-    if (who === 'fisher') a.move = 'walk';
+    const a: Actor = { id: this.ids++, who, x, z, y: 0, vx: 0, vy: 0, face, move: 'idle', step: 0, t: 0, hp, max: hp, freeze: 0, flash: 0, struck: [], wait: 0, poise: 0, plan: [], aim: z, side: this.ids % 2 ? 1 : -1, gone: false, daze: 0 };
+    if (isSmall(who)) a.move = 'walk';
     this.actors.push(a); this.enter(a); return a;
   }
   now(a: Actor): Step { return this.def(a).steps[a.step]; }
@@ -96,6 +123,8 @@ export class World {
     // a second blow in one move may strike the same body again, two pictures of one blow may not
     const before = this.def(a).steps[a.step - 1];
     if (s.hit && !before?.hit) a.struck = [];
+    if (s.pic === 'wa8') this.bolts.push(loose(a));
+    if (a.move === 'knell' && s.cue?.includes('knell')) this.peal(a);
     if (a.who === 'giant' && a.move === 'toll' && s.cue?.includes('toll') && this.phase === 2 && !this.scene) this.rings.push({ x: a.x, z: a.z, r: 26, spent: false });
   }
   play(s: Omit<Scene, 't' | 'next'>) { this.scene = { ...s, t: 0, next: 0 }; }
@@ -125,10 +154,11 @@ export class World {
       if (still && a.who !== 'hero') { if (a.flash > 0) a.flash--; continue; }
       if (a.flash > 0) a.flash--;
       if (a.freeze > 0) { a.freeze--; continue; }
-      if (a.who === 'hero') this.steer(a, this.scene ? this.led() : pad); else if (!this.scene) (a.who === 'giant' ? this.think : this.haunt).call(this, a);
+      if (a.daze > 0 && a.y <= 0 && a.move !== 'dying') { a.daze--; a.x += a.vx; a.vx *= .82; continue; }
+      if (a.who === 'hero') this.steer(a, this.scene ? this.led() : pad); else if (!this.scene) { if (a.who === 'giant') this.think(a); else { if (a.wait > 0) a.wait--; MINDS[a.who](this, a); } }
       this.advance(a); this.travel(a);
     }
-    if (!still) { for (const a of this.actors) if (a.freeze === 0) this.strike(a); this.ripple(); this.crowd(); this.stage(); }
+    if (!still) { for (const a of this.actors) if (a.freeze === 0 && a.daze === 0) this.strike(a); this.ripple(); fly(this); this.crowd(); this.stage(); }
     this.actors = this.actors.filter(a => !a.gone);
     if (!this.great) this.cam += (this.camGoal() - this.cam) * (this.locked ? .05 : .09);
   }
@@ -155,7 +185,7 @@ export class World {
   private finish(a: Actor) {
     if (a.move === 'dying') {
       a.step = this.def(a).steps.length - 1; a.t = 0;
-      if (a.who === 'fisher') a.gone = true;
+      if (isSmall(a.who)) a.gone = true;
       if (a.who === 'hero' && !this.over) { this.over = true; this.say({ k: 'lost' }); }
       return;
     }
@@ -166,7 +196,7 @@ export class World {
       if (a.move === 'block' && this.held.guard) { this.set(a, 'hold'); return; }
       this.set(a, 'idle'); return;
     }
-    if (a.who === 'fisher') { a.wait = a.move === 'hook' ? 40 + this.rand() * 60 : 8 + this.rand() * 26; this.set(a, 'walk'); return; }
+    if (isSmall(a.who)) { after(this, a); return; }
     const next = a.plan.shift();
     if (next) { this.turn(a); this.set(a, next); return; }
     if (a.move !== 'idle' && a.move !== 'walk') a.wait = this.phase === 2 ? 34 : 50;
@@ -181,6 +211,7 @@ export class World {
         if (a.move === 'thrown') { if (a.hp <= 0) { this.cue('body', a.x); this.set(a, 'dying'); } else this.set(a, 'floor'); }
         else if (a.move === 'plunge') this.set(a, 'crash');
         else if (a.move === 'dive') this.set(a, 'crash');
+        else if (a.move === 'leap') this.set(a, 'skid');
         else if (AIR.has(a.move)) this.set(a, 'land');
       }
     } else a.vx *= .82;
@@ -213,6 +244,7 @@ export class World {
       this.take('guard'); face(); this.set(a, 'roll'); a.aim = Math.max(0, Math.min(STREET.depth, a.z + dz * 40)); a.vx = 0; return;
     }
     if (a.move === 'cut1' && this.holdA > 15) { face(); this.set(a, 'slam'); return; }
+    if (p.guard && this.gifts.has('bell') && this.rage >= PEAL.price && this.take('attack')) { face(); this.rage -= PEAL.price; this.rung = true; a.vx = 0; this.set(a, 'knell'); return; }
     if (this.take('attack')) { face(); this.set(a, a.move === 'cut1' ? 'cut2' : a.move === 'cut2' ? 'cut3' : a.move === 'cut3' ? 'slam' : a.move === 'roll' ? 'dash' : 'cut1'); a.vx *= .5; return; }
     if (this.take('jump')) { face(); this.set(a, 'crouch'); return; }
     if (p.guard) { if (a.move !== 'guard' && a.move !== 'hold' && a.move !== 'block') { this.take('guard'); this.set(a, 'guard'); } a.vx = 0; return; }
@@ -231,19 +263,19 @@ export class World {
     return best;
   }
 
-  /* ---------- the drowned ---------- */
-  private haunt(a: Actor) {
-    const h = this.hero;
-    if (a.move !== 'walk' || h.hp <= 0) return;
-    const dx = h.x - a.x, dz = h.z - a.z, gap = Math.abs(dx);
-    a.face = dx > 0 ? 1 : -1;
-    if (a.wait > 0) a.wait--;
-    const busy = this.actors.filter(o => o.who === 'fisher' && o.move === 'hook').length;
-    if (a.wait <= 0 && gap < 66 && gap > 10 && Math.abs(dz) < 10 && busy < (this.wave > 0 ? 2 : 1)) { this.set(a, 'hook'); return; }
-    const hang = a.wait > 0 ? 84 + a.id % 3 * 16 : 50, v = a.wait > 0 ? .7 : 1.3;
-    const gx = h.x - a.face * hang, gz = a.wait > 0 ? Math.max(4, Math.min(70, h.z + (a.id % 2 ? 26 : -26))) : h.z;
-    if (Math.abs(gx - a.x) > 3) a.x += Math.sign(gx - a.x) * v;
-    if (Math.abs(gz - a.z) > 2) a.z += Math.sign(gz - a.z) * v * .7;
+  /** He has rung it at least once, so nobody has to show him how any more. */
+  rung = false;
+  private peal(a: Actor) { this.peals.push({ x: a.x + a.face * 74, z: a.z, r: 8, struck: [] }); this.rings = []; this.say({ k: 'peal', x: a.x + a.face * 74, z: a.z }); for (const b of this.bolts) if (b.state === 'out') { b.state = 'down'; b.t = 0; } }
+  private toll() {
+    for (const p of this.peals) {
+      p.r += 6.4;
+      for (const f of this.foes()) {
+        if (p.struck.includes(f.id) || Math.hypot(f.x - p.x, (f.z - p.z) / .3) > p.r) continue; p.struck.push(f.id);
+        this.hurt(f, { dmg: f.who === 'giant' ? 16 : 7, from: 0, to: 0, depth: 0, push: 2.4, stop: 0, breaks: true }, this.hero, f.x < p.x ? -1 : 1);
+        if (f.who === 'giant') f.poise += 45; else if (f.hp > 0) { f.daze = f.who === 'bearer' ? PEAL.daze * .7 : PEAL.daze; this.cue('daze', f.x); }
+      }
+    }
+    this.peals = this.peals.filter(p => p.r < PEAL.reach);
   }
 
   /* ---------- the bell ---------- */
@@ -275,7 +307,7 @@ export class World {
       const d = Math.hypot(h.x - r.x, (h.z - r.z) / .3);
       if (!r.spent && Math.abs(d - r.r) < 6 && h.y < 7 && this.hurt(h, { dmg: 9, from: 0, to: 0, depth: 0, push: 3, lift: 2.6, stop: 5, shake: 4 }, this.giant ?? h, h.x > r.x ? 1 : -1)) r.spent = true;
     }
-    this.rings = this.rings.filter(r => r.r < 380);
+    this.rings = this.rings.filter(r => r.r < 380); this.toll();
   }
 
   /* ---------- blows ---------- */
@@ -289,6 +321,23 @@ export class World {
       a.struck.push(b.id); this.hurt(b, hit, a, a.x < b.x ? 1 : a.x > b.x ? -1 : a.face);
     }
   }
+  /** Would a blow from over there be thrown back right now? */
+  parries(from: number) { const h = this.hero; return (from - h.x) * h.face >= 0 && (h.move === 'guard' || h.move === 'hold') && this.guardAge <= PARRY; }
+  wet(x: number, z: number, y: number) { this.say({ k: 'spark', x, z, y, dir: 1, kind: 'water', big: false }); }
+  chip(x: number, z: number) { this.say({ k: 'spark', x, z, y: 3, dir: 1, kind: 'iron', big: false }); }
+  /** Thrown back by a guard at the right moment. */
+  private reel(a: Actor, dir: number) {
+    a.plan = []; if (a.who === 'giant') a.poise = 0;
+    if (a.who === 'hound') { a.hp -= 8; a.vx = -dir * 3; a.vy = 3.6; a.y = Math.max(a.y, .1); this.set(a, 'thrown'); } else this.set(a, a.who === 'bearer' ? 'open' : 'hurt');
+  }
+  /** Behind the door nothing reaches him from the front. A heavy blow strikes the door aside. */
+  private clang(b: Actor, hit: Hit, by: Actor, dir: number): boolean {
+    const stop = hit.breaks ? 9 : 5; b.freeze = Math.max(b.freeze, stop); by.freeze = Math.max(by.freeze, stop); this.shake(hit.breaks ? 7 : 2);
+    this.say({ k: 'spark', x: b.x + b.face * 18, z: b.z, y: 32, dir: -dir, kind: 'iron', big: !!hit.breaks });
+    if (hit.breaks) { b.hp -= hit.dmg * .4; b.vx = dir * 2.4; b.move = ''; this.set(b, b.hp > 0 ? 'open' : 'dying'); return true; }
+    if (b.move === 'charge') this.cue('dclang', b.x); else { b.move = ''; this.set(b, 'block'); }
+    if (by.y <= 0) by.vx = -dir * 2.4; return true;
+  }
   hurt(b: Actor, hit: Hit, by: Actor, dir: number): boolean {
     const s = this.now(b), at = { x: b.x - dir * BODY[b.who].half * .6, z: b.z, y: b.y + BODY[b.who].tall * .55 };
     if (s.safe || b.move === 'dying') return false;
@@ -299,7 +348,7 @@ export class World {
         // struck at the very moment the blade came up: the blow comes back
         this.set(b, 'block'); this.cue('chainbreak', b.x); this.flash(.5); this.shake(7); freeze(13); this.rage = Math.min(100, this.rage + 22);
         this.say({ k: 'spark', ...at, x: b.x + b.face * 18, dir, kind: 'iron', big: true });
-        if (by !== b) { by.plan = []; this.set(by, 'hurt'); if (by.who === 'giant') by.poise = 0; }
+        if (by !== b) this.reel(by, dir);
         return true;
       }
       if (facing && !hit.breaks && (b.move === 'guard' || b.move === 'hold' || b.move === 'block')) {
@@ -309,7 +358,8 @@ export class World {
       b.hp -= hit.dmg; this.rage = Math.min(100, this.rage + hit.dmg * 1.1); this.cue('body', b.x);
       this.say({ k: 'spark', ...at, dir, kind: 'blood', big: hit.dmg > 14 });
     } else {
-      const open = b.who === 'giant' && b.move === 'hurt', dmg = hit.dmg * (open ? 1.3 : 1);
+      if (b.who === 'bearer' && !this.great && (by.x - b.x) * b.face > 0 && /^(walk|block|charge|rise)$/.test(b.move) && b.daze <= 0) return this.clang(b, hit, by, dir);
+      const open = b.who === 'giant' && b.move === 'hurt' || b.move === 'open' || b.daze > 0, dmg = hit.dmg * (open ? 1.3 : 1);
       b.hp -= dmg; if (!this.great) this.rage = Math.min(100, this.rage + dmg * .42);
       this.cue(b.who === 'giant' ? 'bellhit' : 'flesh', b.x);
       this.say({ k: 'spark', ...at, y: b.who === 'giant' ? 34 + this.rand() * 40 : at.y, dir, kind: b.who === 'giant' ? 'stone' : 'water', big: hit.dmg > 14 });
@@ -318,7 +368,9 @@ export class World {
     if (b.who === 'giant') { this.toughen(b, hit.dmg); return true; }
     // once the hook is on its way down, a light cut no longer stops it
     if (b.who === 'fisher' && b.move === 'hook' && b.step > 0 && b.step < 4 && !hit.lift && b.hp > 0) return true;
-    b.face = dir > 0 ? -1 : 1; b.vx = dir * hit.push;
+    // a door that hangs open stays open, an axe that is up comes down, and who still hears the bell doesn't even flinch
+    if ((b.move === 'open' || b.move === 'chop' || b.daze > 0) && !hit.lift && b.hp > 0) { if (b.move !== 'chop') b.vx = dir * 1.2; return true; }
+    b.daze = 0; b.face = dir > 0 ? -1 : 1; b.vx = dir * hit.push;
     if (hit.lift) { b.vy = hit.lift; b.y = Math.max(b.y, .1); this.set(b, 'thrown'); b.t = 0; b.vx = dir * hit.push * .55; }
     else if (b.y > 0) { b.vy = 1.5; this.set(b, 'thrown'); }
     else if (b.hp <= 0) this.set(b, 'dying');
@@ -328,7 +380,7 @@ export class World {
   }
   private toughen(b: Actor, dmg: number) {
     b.poise += dmg;
-    if (b.hp <= 0) { b.hp = 0; b.plan = []; this.rings = []; this.slow = 70; this.flash(1); this.set(b, 'dying'); this.actors.forEach(o => { if (o.who === 'fisher' && o.move !== 'dying') { o.hp = 0; o.y = 0; this.set(o, 'dying'); } }); this.play(bellFalls()); return; }
+    if (b.hp <= 0) { b.hp = 0; b.plan = []; this.rings = []; this.slow = 70; this.flash(1); this.set(b, 'dying'); this.actors.forEach(o => { if (isSmall(o.who) && o.move !== 'dying') { o.hp = 0; o.y = 0; o.daze = 0; this.set(o, 'dying'); } }); this.play(bellFalls()); return; }
     if (this.phase === 1 && b.hp <= b.max / 2) { b.plan = []; b.poise = 0; this.set(b, 'hurt'); this.phase = 2; this.slow = 30; this.play(herVoice()); return; }
     if (b.poise >= (this.phase === 2 ? 130 : 115) && b.move !== 'hurt') { b.poise = 0; b.plan = []; this.set(b, 'hurt'); }
   }
@@ -345,33 +397,34 @@ export class World {
       if (Math.abs(d) >= need) continue;
       const wall = a.who === 'giant' || b.who === 'giant', push = Math.min(4, (need - Math.abs(d)) * (wall ? .7 : .3)) * (d >= 0 ? 1 : -1);
       if (a.who !== 'giant') a.x -= push; if (b.who !== 'giant') b.x += push;
-      if (a.who === 'fisher' && b.who === 'fisher') { const lane = b.z >= a.z ? .35 : -.35; a.z -= lane; b.z += lane; }
+      if (isSmall(a.who) && isSmall(b.who)) { const lane = b.z >= a.z ? .35 : -.35; a.z -= lane; b.z += lane; }
     }
   }
-  drown(x: number, z: number, hp: number) {
-    const f = this.spawn('fisher', Math.max(this.cam + 24, Math.min(this.cam + VIEW - 24, x)), z, x > this.hero.x ? -1 : 1, hp);
+  drown(x: number, z: number, hp?: number, who: Small = 'fisher') {
+    const f = this.spawn(who, Math.max(this.cam + 24, Math.min(this.cam + VIEW - 24, x)), z, x > this.hero.x ? -1 : 1, hp ?? LIFE[who]);
     this.set(f, 'rise'); return f;
   }
   private stage() {
     if (this.scene || this.over || this.hero.hp <= 0) return;
-    if (this.place === 'church') {
+    if (this.place === 'church' && !this.waves.length) {
       const g = this.giant!;
       if (this.phase === 2 && g.hp < g.max * .24 && this.wave < 9) { this.wave = 9; this.drown(this.hero.x - 150, 20, 20); this.drown(this.hero.x + 150, 60, 20); }
       return;
     }
-    for (const q of this.queue) if (--q.in === 0) { const f = WAVES[this.wave].foes[q.foe]; this.drown(this.cam + VIEW / 2 + f[0], f[1], 38); }
+    for (const q of this.queue) if (--q.in === 0) { const f = this.waves[this.wave].foes[q.foe]; this.drown(this.cam + VIEW / 2 + f[0], f[1], undefined, f[3]); }
     this.queue = this.queue.filter(q => q.in > 0);
     if (this.locked && !this.queue.length && !this.foes().length) {
-      this.locked = false; this.hero.hp = Math.min(100, this.hero.hp + 22);
-      if (this.wave === WAVES.length - 1) this.play(whereIsShe());
+      this.locked = false; this.hero.hp = Math.min(100, this.hero.hp + 28);
+      if (this.wave === this.waves.length - 1) this.play(this.place === 'village' ? whereIsShe() : seaGoesBack());
     }
-    const next = WAVES[this.wave + 1];
+    if (this.waves === FLOOD) this.rage = Math.min(100, this.rage + .09); // the bell lies right there and lends him its voice
+    const next = this.waves[this.wave + 1];
     if (!this.locked && next && this.hero.x > next.at) { this.wave++; this.locked = true; this.heavyFeet = 0; this.queue = next.foes.map((f, i) => ({ foe: i, in: 8 + f[2] })); }
-    if (!this.locked && !next && this.hero.x > WIDTH.village - 60) { this.over = true; this.say({ k: 'cleared' }); }
+    if (!this.locked && !next && this.place === 'village' && this.hero.x > WIDTH.village - 60) { this.over = true; this.say({ k: 'cleared' }); }
   }
   private camGoal() {
     const free = this.hero.x - VIEW / 2 + this.hero.face * 26, w = WIDTH[this.place] - VIEW;
-    if (this.locked) return Math.min(w, Math.max(0, WAVES[this.wave].at - VIEW / 2 + 40));
+    if (this.locked) return this.place === 'church' ? 170 : Math.min(w, Math.max(0, WAVES[this.wave].at - VIEW / 2 + 40));
     if (this.place === 'church' && this.giant) return Math.max(0, Math.min(w, free * .7 + (this.giant.x - VIEW / 2) * .3));
     return Math.max(0, Math.min(w, free));
   }
@@ -431,6 +484,25 @@ function herVoice(): Script {
       if (w.hero.move !== 'rage') w.set(w.hero, 'idle');
       w.drown(w.hero.x - 170, 18, 20); w.drown(w.hero.x + 190, 62, 20);
     },
+  };
+}
+/** The bell's voice goes over into his blade. Then the sea wants its dead back. */
+function floodComes(): Script {
+  return {
+    len: 250, beats: [
+      { at: 30, act: w => { w.cue('knell', w.giant!.x); w.flash(.5); w.shake(5); } },
+      { at: 34, act: w => w.beats.push({ k: 'peal', x: w.giant!.x - 20, z: 40 }) },
+      { at: 190, act: w => { w.mood = 'rage'; w.cue('burst', w.hero.x); w.cue('emerge', w.hero.x); w.shake(8); } },
+    ], done: w => { w.mood = 'rage'; },
+  };
+}
+/** Quiet water. Far away she hums, and he goes after her. */
+function seaGoesBack(): Script {
+  return {
+    len: 520, beats: [
+      { at: 60, act: w => { w.mood = 'hope'; w.voice('girl_hum', true); } },
+      { at: 200, act: w => { w.lead = 900; } },
+    ], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
   };
 }
 /** Silence. Then the same tune, from inside the fallen bell, and he walks to it. What he finds there is told in pictures (tale.ts). */
