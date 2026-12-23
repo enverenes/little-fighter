@@ -3,6 +3,7 @@ import { jailer, wretch } from './cells';
 import { husk, ladler } from './foundry';
 import type { Hit, Small } from './moves';
 import { busy, lane, toward, turnTo } from './pace';
+import { shrike, warden } from './storm';
 import type { Actor, World } from './world';
 
 /** One tick of thought each. */
@@ -48,15 +49,15 @@ export const MINDS: Record<Small, (w: World, a: Actor) => void> = {
     }
     toward(a, h.x - a.face * (a.wait > 0 ? 78 : 42), h.z, a.wait > 0 ? .5 : .72);
   },
-  jailer, wretch, ladler, husk,
+  jailer, wretch, ladler, husk, shrike, warden,
 };
 /** What each of them does when a move has run its course. */
 export function after(w: World, a: Actor) {
   const r = w.rand();
   if (a.move === 'spring') { turnTo(a, w.hero); a.vx = a.face * 5.1; a.vy = 3.5; a.y = .1; w.set(a, 'leap'); return; }
-  if (a.move === 'cast') { w.set(a, 'haul'); return; }
-  if (a.move === 'skid') a.side = a.x > w.hero.x ? 1 : -1;
-  a.wait = ({ hook: 40 + r * 60, skid: 55 + r * 80, stab: 40 + r * 30, haul: 70 + r * 60, charge: 70 + r * 50, chop: 46 + r * 40, open: 14, lash: 26 + r * 44, call: 90 + r * 60, lunge: 40 + r * 40, scoop: 78 + r * 60, jab: 34 + r * 30, swing: 62 + r * 46, smash: 74 + r * 50, block: Math.max(a.wait, 6), hurt: 10 + r * 22 } as Record<string, number>)[a.move] ?? 8 + r * 26;
+  if (a.move === 'cast') { w.set(a, 'haul'); return; } if (a.move === 'hang') { w.set(a, 'swoop'); return; }
+  if (a.move === 'skid' || a.move === 'swoop') a.side = a.x > w.hero.x ? 1 : -1;
+  a.wait = ({ hook: 40 + r * 60, skid: 55 + r * 80, stab: 40 + r * 30, haul: 70 + r * 60, charge: 70 + r * 50, chop: 46 + r * 40, open: 14, lash: 26 + r * 44, call: 90 + r * 60, lunge: 40 + r * 40, scoop: 78 + r * 60, jab: 34 + r * 30, swing: 62 + r * 46, smash: 74 + r * 50, swoop: 74 + r * 70, fling: 96 + r * 80, plant: 170 + r * 80, block: Math.max(a.wait, 6), hurt: 10 + r * 22 } as Record<string, number>)[a.move] ?? 8 + r * 26;
   w.set(a, 'walk');
 }
 

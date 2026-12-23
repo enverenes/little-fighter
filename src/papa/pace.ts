@@ -3,7 +3,7 @@ import { isSmall } from './moves';
 import type { Actor, World } from './world';
 
 /** Moves that can hurt him: only a few of the drowned may be in one at the same time, the rest wait their turn. */
-const BUSY = new Set(['hook', 'spring', 'leap', 'stab', 'cast', 'charge', 'chop', 'lash', 'scoop', 'jab', 'swing', 'smash']);
+const BUSY = new Set(['hook', 'spring', 'leap', 'stab', 'cast', 'charge', 'chop', 'lash', 'scoop', 'jab', 'swing', 'smash', 'hang', 'swoop', 'fling', 'plant']);
 export const busy = (w: World) => w.actors.filter(a => isSmall(a.who) && BUSY.has(a.move)).length;
 export const turnTo = (a: Actor, h: Actor) => { a.face = h.x > a.x ? 1 : -1; };
 /** `v`, but never more than `most` in either direction. */

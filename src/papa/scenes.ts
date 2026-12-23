@@ -253,3 +253,84 @@ export function crumbles(): Script {
     len: 600, beats: [{ at: 270, act: w => { w.lead = 940; } }], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
   };
 }
+/** The bridge. Far ahead something with wings turns in the storm. */
+export function bridgeIntro(): Script {
+  return {
+    len: 290, beats: [
+      { at: 8, act: w => { w.lead = 122; } },
+      { at: 60, act: w => { w.storm.lit = 26; w.cue('thunder', w.cam + 500); } },
+      { at: 130, act: w => w.cue('ycry', w.cam + 900, .8) },
+      { at: 190, act: w => w.cue('kshriek', w.cam + 760) },
+    ], done: w => { w.mood = 'cold'; w.set(w.hero, 'idle'); w.weary(120); },
+  };
+}
+/** Her birds are dead. The way to the end of the bridge is open, and from there somebody calls. */
+export function pastHerWatch(): Script {
+  return {
+    len: 210, beats: [{ at: 24, act: w => w.set(w.hero, 'idle') }, { at: 70, act: w => w.cue('ycry', w.cam + 820, .8) }, { at: 90, act: w => { w.storm.lit = 26; w.cue('thunder', w.cam + 640); } }], done: w => { w.mood = 'cold'; },
+  };
+}
+/** She rocks a cloth with nothing in it. She doesn't want to fight him, and he doesn't want to talk. */
+export function veyraIntro(): Script {
+  return {
+    len: 500, beats: [
+      { at: 0, act: w => w.set(w.veyra!, 'rock') },
+      { at: 6, act: w => { w.lead = 330; } },
+      { at: 40, act: w => w.cue('yhum', w.veyra!.x) },
+      { at: 214, act: w => w.set(w.veyra!, 'beg') },
+      { at: 232, act: w => w.voice('veyra_turn') },
+      { at: 416, act: w => w.voice('papa_move') },
+      { at: 440, act: w => w.set(w.veyra!, 'bar') },
+    ], done: w => { w.lead = null; w.set(w.hero, 'idle'); w.set(w.veyra!, 'idle'); w.veyra!.wait = 46; w.mood = 'cold'; },
+  };
+}
+/** Half of her strength is gone. She lands and looks at what she carries. Then she tells him the only thing he never wanted to hear. */
+export function foundMine(): Script {
+  return {
+    len: 470, beats: [
+      { at: 0, act: w => { w.veyra!.y = 0; w.set(w.veyra!, 'look'); } },
+      { at: 26, act: w => w.shove() },
+      { at: 110, act: w => { w.set(w.hero, 'idle'); w.mood = 'cold'; } },
+      { at: 190, act: w => { const h = w.hero, v = w.veyra!; v.face = h.x > v.x ? 1 : -1; } },
+      { at: 300, act: w => w.voice('veyra_found') },
+    ], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
+  };
+}
+/** He has reached her against all of her wind. She asks him to forgive her, and takes the light away from both of them. */
+export function forgiveMe(): Script {
+  return {
+    len: 330, beats: [
+      { at: 4, act: w => w.set(w.veyra!, 'beg') },
+      { at: 70, act: w => w.voice('veyra_sorry') },
+      { at: 150, act: w => w.set(w.veyra!, 'fold') },
+      { at: 184, act: w => { w.mother.dark = true; } },
+      { at: 262, act: w => w.cue('yhum', w.hero.x + 200) },
+    ], done: w => { const v = w.veyra!; w.set(w.hero, 'idle'); w.mood = 'rage'; w.rage = Math.max(w.rage, 50); w.hero.hp = Math.min(100, w.hero.hp + 40); w.mother.dark = true; v.x = Math.min(930, w.hero.x + 170); v.wait = 90; v.poise = 0; w.set(v, 'idle'); },
+  };
+}
+/** The light comes back and she is on her knees. What she says to him she says in the picture that follows (tale.ts, laid). */
+export function putItDown(): Script {
+  return {
+    len: 420, beats: [
+      { at: 24, act: w => w.shove() },
+      { at: 110, act: w => { w.set(w.hero, 'idle'); w.mood = 'cold'; } },
+      { at: 170, act: w => { const h = w.hero, v = w.veyra!, side = h.x < v.x ? -1 : 1; v.face = side as 1 | -1; if (Math.abs(h.x - v.x) > 64) w.lead = v.x + side * 58; } },
+    ], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
+  };
+}
+/** Her storm goes into his blade. Her birds have nobody any more who tells them to be gentle. */
+export function galeComes(): Script {
+  return {
+    len: 210, beats: [
+      { at: 20, act: w => { w.storm.lit = 40; w.cue('ybolt', w.hero.x); w.flash(.7); w.shake(8); } },
+      { at: 34, act: w => w.cue('flit', w.hero.x) },
+      { at: 120, act: w => w.cue('kshriek', w.cam + 60) }, { at: 150, act: w => w.cue('kshriek', w.cam + 580) },
+    ], done: w => { w.mood = 'rage'; },
+  };
+}
+/** The wind lies down. */
+export function stormEnds(): Script {
+  return {
+    len: 420, beats: [{ at: 40, act: w => w.set(w.hero, 'idle') }, { at: 80, act: w => { w.mood = 'hope'; } }, { at: 130, act: w => { w.lead = 760; } }, { at: 300, act: w => w.voice('girl_hum', true) }], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
+  };
+}

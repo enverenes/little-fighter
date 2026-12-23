@@ -4,7 +4,7 @@ import { MOVES, type Who } from './moves';
 import { POINTS, type Point, type Save } from './save';
 import { SIGNS, sign, type Sign } from './signs';
 import { ULTIS } from './ulti';
-import { ARMS, CELLS, FORGE, HOLD, OUT, WAVES, type Pad } from './world';
+import { ARMS, CELLS, FORGE, HOLD, OUT, SPAN, WAVES, type Pad } from './world';
 
 export type Page = 'title' | 'pause' | 'settings' | 'keys';
 /** What the menu needs from the game around it. */
@@ -21,17 +21,17 @@ export interface Host {
 }
 interface Item { el: HTMLElement; pick(): void; side?(way: 1 | -1): void }
 /** What he can do beyond a plain press: the signs to press, and the moves that follow, played by himself. */
-/** `short`: what the same signs do with the short blade in his hand. */
-const TRICKS: readonly { signs: readonly Sign[]; moves: readonly string[]; short?: readonly string[]; gift?: string; name: string }[] = [
-  { name: 'Four cuts', signs: ['attack', 'attack', 'attack', 'attack'], moves: ['cut1', 'cut2', 'cut3', 'slam'], short: ['quick1', 'quick2', 'quick3', 'quick4'] },
-  { name: 'Roll', signs: ['guard', 'right'], moves: ['roll'] }, { name: 'Dash', signs: ['guard', 'right', 'attack'], moves: ['roll', 'dash'], short: ['roll', 'stab'] }, { name: 'Dive', signs: ['jump', 'attack'], moves: ['crouch', 'dive', 'crash'], short: ['crouch', 'skim', 'drop', 'land'] },
-  { name: 'Throw a blow back', signs: ['guard'], moves: ['guard', 'block'] }, { name: 'Bell', signs: ['guard', 'attack'], moves: ['knell'], gift: 'bell' }, { name: 'Chain', signs: ['guard', 'jump'], moves: ['toss', 'reach', 'reel'], gift: 'chain' }, { name: 'Burning sword', signs: ['guard', 'rage'], moves: ['kindle', 'smoulder'], gift: 'ember' }, { name: 'Full bar', signs: ['rage'], moves: ['howl'] },
+/** `short`: what the same signs do with the short blade in his hand, `quill`: with the feathers. */
+const TRICKS: readonly { signs: readonly Sign[]; moves: readonly string[]; short?: readonly string[]; quill?: readonly string[]; gift?: string; name: string }[] = [
+  { name: 'Four cuts', signs: ['attack', 'attack', 'attack', 'attack'], moves: ['cut1', 'cut2', 'cut3', 'slam'], short: ['quick1', 'quick2', 'quick3', 'quick4'], quill: ['throw1', 'throw2', 'throw3', 'recall'] },
+  { name: 'Roll', signs: ['guard', 'right'], moves: ['roll'] }, { name: 'Dash', signs: ['guard', 'right', 'attack'], moves: ['roll', 'dash'], short: ['roll', 'stab'], quill: ['roll', 'graze'] }, { name: 'Dive', signs: ['jump', 'attack'], moves: ['crouch', 'dive', 'crash'], short: ['crouch', 'skim', 'drop', 'land'], quill: ['crouch', 'hail', 'drop', 'land'] },
+  { name: 'Throw a blow back', signs: ['guard'], moves: ['guard', 'block'] }, { name: 'Bell', signs: ['guard', 'attack'], moves: ['knell'], gift: 'bell' }, { name: 'Chain', signs: ['guard', 'jump'], moves: ['toss', 'reach', 'reel'], gift: 'chain' }, { name: 'Burning sword', signs: ['guard', 'rage'], moves: ['kindle', 'smoulder'], gift: 'ember' }, { name: 'Like lightning', signs: ['guard', 'right', 'jump'], moves: ['roll', 'flit'], gift: 'storm' }, { name: 'Full bar', signs: ['rage'], moves: ['howl'] },
 ];
 const FIRST = 300, NEXT = 110; // ms until a held direction moves on again
 /** The parts in which he fights his way down a street: one dot for each fight. */
-const FIGHTS: Partial<Record<Point, number>> = { village: WAVES.length, wreck: HOLD.length + 1, cells: CELLS.length, out: OUT.length, foundry: FORGE.length };
+const FIGHTS: Partial<Record<Point, number>> = { village: WAVES.length, wreck: HOLD.length + 1, cells: CELLS.length, out: OUT.length, foundry: FORGE.length, bridge: SPAN.length };
 /** Where each chapter begins in POINTS. */
-const CHAPTERS = [0, POINTS.indexOf('cells'), POINTS.indexOf('foundry')], COUNT = ['one', 'two', 'three'];
+const CHAPTERS = [0, POINTS.indexOf('cells'), POINTS.indexOf('foundry'), POINTS.indexOf('bridge')], COUNT = ['one', 'two', 'three', 'four'];
 const VOLUMES = ['music', 'voice', 'fx'] as const;
 
 export class Menu {
@@ -99,8 +99,8 @@ export class Menu {
   }
   /** What he fights with. Until he has beaten himself a second blade there is nothing to choose. */
   private blades(to: HTMLElement) {
-    const s = this.host.save, names = { sword: 'The long sword', shard: 'The short blade' }; if (s.arms.length < 2) return;
-    const all = ARMS.map(a => this.button(to, a, names[a], () => { s.arm = a; this.host.cue('mpick'); this.host.changed(); all.forEach((e, i) => e.classList.toggle('chosen', ARMS[i] === a)); }, `power ${s.arm === a ? 'chosen' : ''}`)); all[all.length - 1].classList.add('last');
+    const s = this.host.save, names = { sword: 'The long sword', shard: 'The short blade', quill: 'The iron feathers' }; if (s.arms.length < 2) return;
+    const own = ARMS.filter(a => s.arms.includes(a)), all = own.map(a => this.button(to, a, names[a], () => { s.arm = a; this.host.cue('mpick'); this.host.changed(); all.forEach((e, i) => e.classList.toggle('chosen', own[i] === a)); }, `power ${s.arm === a ? 'chosen' : ''}`)); all[all.length - 1].classList.add('last');
   }
   /** What his full bar lets loose: one of those he has won. */
   private powers(to: HTMLElement) {
@@ -132,7 +132,7 @@ export class Menu {
     for (const t of TRICKS) {
       const shut = !!t.gift && !this.host.save.gifts.includes(t.gift), d = document.createElement('div'); d.className = `trick ${shut ? 'shut' : ''}`; d.setAttribute('aria-label', t.name); const c = document.createElement('canvas'); c.width = 132 * FINE; c.height = 84 * FINE; d.append(c);
       const s = this.row('', d); s.innerHTML = shut ? sign('lock') : t.signs.map(sign).join(''); tricks.append(d); if (shut) continue;
-      const steps = (this.host.save.arm === 'shard' && t.short || t.moves).flatMap(m => MOVES.hero[m].steps), rings = steps.findIndex(q => q.cue?.includes('knell')), long = steps.reduce((a, q) => a + Math.min(q.ticks, 14), 0) + 50, g = c.getContext('2d')!; g.scale(FINE, FINE); g.imageSmoothingEnabled = false;
+      const steps = (this.host.save.arm === 'shard' && t.short || this.host.save.arm === 'quill' && t.quill || t.moves).flatMap(m => MOVES.hero[m].steps), rings = steps.findIndex(q => q.cue?.includes('knell')), long = steps.reduce((a, q) => a + Math.min(q.ticks, 14), 0) + 50, g = c.getContext('2d')!; g.scale(FINE, FINE); g.imageSmoothingEnabled = false;
       this.alive.push(now => { let k = Math.floor(now / 1000 * 50) % long, i = 0; while (i < steps.length && k >= Math.min(steps[i].ticks, 14)) k -= Math.min(steps[i++].ticks, 14); g.clearRect(0, 0, 132, 84); this.host.figure(g, 'hero', i < steps.length ? steps[i].pic : MOVES.hero.idle.steps[0].pic, 58, 76); if (t.gift === 'bell' && i > rings) g.drawImage(this.host.pictures.knell, 74, 20, 55, 56); });
     }
     this.button(this.row('tools'), 'back', 'Back', () => this.back());
@@ -143,8 +143,8 @@ export class Menu {
     const done = this.thumbs[p]; if (done) return done;
     const o = document.createElement('canvas'), c = o.getContext('2d')!, I = this.host.pictures; o.width = 640; o.height = 360;
     if (p === 'home') { c.drawImage(I.home, 180, 60, 960, 540, 0, 0, 640, 360); return this.thumbs[p] = o; }
-    const place = p === 'flood' ? 'church' : p === 'out' ? 'cells' : p === 'risen' ? 'flooded' : p, line = { village: 224, wreck: 226, church: 240, cells: 240, wheel: 236, foundry: 240, crucible: 240, flooded: 240 }[place]; c.imageSmoothingEnabled = false; c.setTransform(FINE, 0, 0, FINE, -130 * FINE, -148 * FINE);
-    const wide = (im: HTMLImageElement, x: number, y: number) => c.drawImage(im, x, y, im.width / FINE, im.height / FINE); wide(I[place + '-far'], { village: -300, wreck: -170, church: -100, cells: p === 'out' ? -420 : 0, wheel: -230, foundry: -420, crucible: -250, flooded: 0 }[place], 0); wide(I[place + '-floor'], 0, line); const put = (who: Who, pic: string, x: number, y: number, face: 1 | -1 = -1) => this.host.figure(c, who, pic, x, y, face);
+    const place = p === 'flood' ? 'church' : p === 'out' ? 'cells' : p === 'risen' ? 'flooded' : p === 'plea' || p === 'gale' ? 'pier' : p, line = { village: 224, wreck: 226, church: 240, cells: 240, wheel: 236, foundry: 240, crucible: 240, flooded: 240, bridge: 240, pier: 240 }[place]; c.imageSmoothingEnabled = false; c.setTransform(FINE, 0, 0, FINE, -130 * FINE, -148 * FINE);
+    const wide = (im: HTMLImageElement, x: number, y: number) => c.drawImage(im, x, y, im.width / FINE, im.height / FINE); wide(I[place + '-far'], { village: -300, wreck: -170, church: -100, cells: p === 'out' ? -420 : 0, wheel: -230, foundry: -420, crucible: -250, flooded: 0, bridge: -330, pier: -210 }[place], 0); wide(I[place + '-floor'], 0, line); const put = (who: Who, pic: string, x: number, y: number, face: 1 | -1 = -1) => this.host.figure(c, who, pic, x, y, face);
     if (p === 'village') { put('whaler', 'wa2', 395, 288); put('hero', MOVES.hero.idle.steps[0].pic, 230, 300, 1); put('fisher', 'fish2', 320, 304); }
     if (p === 'wreck') { put('mender', 'nc6', 365, 300); put('hero', MOVES.hero.guard.steps[0].pic, 215, 306, 1); }
     if (p === 'church') { put('giant', 'b30', 350, 304); put('hero', MOVES.hero.idle.steps[0].pic, 215, 306, 1); }
@@ -155,6 +155,10 @@ export class Menu {
     if (p === 'foundry') { put('husk', 'ua8', 340, 304); put('ladler', 'la7', 400, 290); put('hero', MOVES.hero.guard.steps[0].pic, 212, 306, 1); }
     if (p === 'crucible') { put('sevrin', 'sa7', 352, 304); put('hero', 'q9', 205, 308, 1); }
     if (p === 'risen') { put('sevrin', 'sd5', 352, 304); put('hero', 'e8', 196, 308, 1); }
+    if (p === 'bridge') { put('warden', 'za8', 372, 296); put('shrike', 'ka7', 300, 246); put('hero', MOVES.hero.guard.steps[0].pic, 208, 306, 1); }
+    if (p === 'pier') { put('veyra', 'yc10', 350, 302); put('hero', MOVES.hero.idle.steps[0].pic, 205, 308, 1); }
+    if (p === 'plea') { put('veyra', 'yd3', 372, 302); c.fillStyle = 'rgba(6,5,20,.62)'; c.fillRect(0, 0, 640, 400); put('hero', 'm6', 222, 308, 1); }
+    if (p === 'gale') { put('shrike', 'ka8', 372, 262); put('shrike', 'ka2', 196, 232, 1); put('hero', 'm3', 286, 306, 1); }
     return this.thumbs[p] = o;
   }
 }

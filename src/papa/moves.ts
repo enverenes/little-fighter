@@ -4,16 +4,19 @@
 
 import { bearer, fisher, hound, run, whaler } from './drowned';
 import { husk, ladler } from './forge';
+import { shrike, warden } from './gale';
 import { jailer, wretch } from './gaol';
 import { mender } from './mender';
 import { morrow } from './morrow';
+import { flit, quills, windward } from './quill';
 import { sevrin } from './sevrin';
+import { veyra } from './veyra';
 import { deep, ember, shard } from './won';
 
-export type Who = 'hero' | 'giant' | 'mender' | 'morrow' | 'sevrin' | Small;
+export type Who = 'hero' | 'giant' | 'mender' | 'morrow' | 'sevrin' | 'veyra' | Small;
 /** The drowned that come in numbers. */
-export type Small = 'fisher' | 'hound' | 'whaler' | 'bearer' | 'jailer' | 'wretch' | 'ladler' | 'husk';
-const TALL = new Set<Who>(['hero', 'giant', 'mender', 'morrow', 'sevrin']);
+export type Small = 'fisher' | 'hound' | 'whaler' | 'bearer' | 'jailer' | 'wretch' | 'ladler' | 'husk' | 'shrike' | 'warden';
+const TALL = new Set<Who>(['hero', 'giant', 'mender', 'morrow', 'sevrin', 'veyra']);
 export const isSmall = (who: Who): who is Small => !TALL.has(who);
 
 export interface Hit {
@@ -32,6 +35,8 @@ export interface Hit {
   /** Ticks both sides freeze on contact. */
   stop: number;
   shake?: number;
+  /** Too small to make anybody stop what they are doing. */
+  soft?: boolean;
   /** A low sweep can be jumped over; a heavy blow breaks through a guard. */
   breaks?: boolean;
 }
@@ -235,7 +240,7 @@ const hero: Record<string, Move> = {
     ],
   },
   wake: { steps: run('jump', 8, 11, 13, { 8: { cue: ['getup'] }, 10: { cue: ['effort'] }, 11: { cue: ['step'] } }) },
-  ...shard, ...ember, ...deep,
+  ...shard, ...ember, ...deep, ...quills, ...flit, ...windward,
 };
 
 const SLAM: Hit = { dmg: 20, from: 42, to: 118, depth: 21, push: 5, lift: 3.6, stop: 10, shake: 9, breaks: true };
@@ -284,7 +289,7 @@ const giant: Record<string, Move> = {
   },
 };
 
-export const MOVES: Record<Who, Record<string, Move>> = { hero, giant, mender, morrow, sevrin, fisher, hound, whaler, bearer, jailer, wretch, ladler, husk };
+export const MOVES: Record<Who, Record<string, Move>> = { hero, giant, mender, morrow, sevrin, veyra, fisher, hound, whaler, bearer, jailer, wretch, ladler, husk, shrike, warden };
 
 /** Sounds of a moment rather than of a move (a landed blow, a parry that breaks). */
 export const MOMENT_CUES = ['flesh', 'bellhit', 'body', 'chainbreak', 'rip', 'wstone', 'daze', 'mtug', 'mcatch', 'mrip', 'wood', 'gcatch', 'grattle', 'grace', 'hcatch', 'sob', 'gwheel', 'burnt', 'lsplash', 'uclank', 'ecut', 'ehit', 'eend', 'eglow', 'vcount', 'vcatch', 'vcrack', 'gdrag', 'swim', 'anvil', 'quench'];

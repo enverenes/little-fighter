@@ -1,7 +1,7 @@
 // The story told in painted pictures: what is seen and heard, second by second. No words on screen, ever.
 // main.ts turns the clock and plays the beats, view.ts paints the shots.
 
-export type Panel = 'home' | 'raid' | 'cell' | 'deal' | 'ship' | 'bell' | 'gaol' | 'wall' | 'spared' | 'slain' | 'tower' | 'forge' | 'anvil' | 'plate' | 'deep' | 'rise' | 'mercy' | 'storm';
+export type Panel = 'home' | 'raid' | 'cell' | 'deal' | 'ship' | 'bell' | 'gaol' | 'wall' | 'spared' | 'slain' | 'tower' | 'forge' | 'anvil' | 'plate' | 'deep' | 'rise' | 'mercy' | 'storm' | 'quill' | 'nest' | 'found' | 'hollow' | 'laid' | 'calm';
 
 /** What moves inside a picture, besides its slow drift. */
 export type Living = 'hands' | 'tally' | 'embers' | 'hearth' | 'drip' | 'rain' | 'bubbles' | 'lure' | 'flicker' | 'ash';
@@ -265,6 +265,54 @@ export const TALES: Record<Panel, Tale> = {
     shots: [{ at: 0, pic: 'forge-storm', living: ['rain'], drift: -1, gleam: [60, 520, 700, 180, '#b9b4ff'] }],
     notes: [
       { at: .05, space: .12, loop: 'flood', level: 0, fade: 1.5 }, { at: .05, loop: 'sea', level: 1.1, fade: 1.2 }, { at: .05, loop: 'wind', level: 1.4, fade: 1.2 }, { at: 1.4, cue: 'thunder', flash: .5, quake: 4, pan: .3 }, { at: 4.2, voice: 'girl_scream', ghost: true }, { at: 4.4, cue: 'thunder', flash: .35, quake: 3, pan: .4 }, { at: 7.4, voice: 'papa_breathe' }, { at: 9.8, cue: 'thunder', flash: .6, quake: 6, pan: .2 }, { at: 10.4, cue: 'wail', level: .9, pan: .4 },
+    ],
+  },
+  // He pulls their feathers out of his own shoulder. They are made of iron, and he can use iron.
+  quill: {
+    len: 9.4,
+    shots: [{ at: 0, pic: 'storm-quill', living: ['rain'], drift: 1, gleam: [860, 360, 420, 340, '#b48cff'] }],
+    notes: [
+      { at: .05, space: .12, loop: 'gale', level: .7, fade: 1 }, { at: .05, loop: 'sea', level: .5, fade: 1 }, { at: .9, voice: 'papa_breathe' }, { at: 3.6, cue: 'kclaw', level: .8 }, { at: 3.65, cue: 'hurt', level: .8 }, { at: 5.2, cue: 'thunder', flash: .4, quake: 3, pan: .5 }, { at: 6.3, cue: 'xcatch', level: 1 }, { at: 7.2, cue: 'xcatch', level: .8 }, { at: 8.4, cue: 'ycry', level: .3, pan: .5 },
+    ],
+  },
+  // At the end of the bridge somebody has built a nest.
+  nest: {
+    len: 9.8,
+    shots: [{ at: 0, pic: 'storm-plea', living: ['rain'], drift: -1, gleam: [80, 470, 900, 230, '#b48cff'] }],
+    notes: [
+      { at: .05, space: .16, loop: 'gale', level: 1, fade: 1 }, { at: .05, loop: 'sea', level: .8, fade: 1 }, { at: 1.4, cue: 'thunder', flash: .5, quake: 4, pan: .4 }, { at: 2.6, cue: 'yhum', level: .8, pan: .2 }, { at: 6, cue: 'ydraw', level: .9, pan: .2 }, { at: 7.2, cue: 'thunder', flash: .35, quake: 3, pan: -.3 },
+    ],
+  },
+  // What she found. Nobody says what it is, and he doesn't ask.
+  found: {
+    len: 13.2,
+    shots: [{ at: 0, pic: 'storm-found', fade: 1.6, drift: -1, gleam: [880, 140, 160, 520, '#cfd8e8'] }],
+    notes: [
+      { at: .05, space: .2, loop: 'gale', level: 0, fade: 1 }, { at: .05, loop: 'sea', level: .5, fade: 1.5 }, { at: .6, loop: 'lap', level: .9, fade: 1.5 }, { at: 2.4, cue: 'yhum', level: .7, pan: -.2 }, { at: 6.6, cue: 'sob', level: .4, pan: -.1 }, { at: 8.8, cue: 'under', level: .9 }, { at: 9.2, voice: 'girl_hum', ghost: true },
+    ],
+  },
+  // The way home. It is quiet there, and it stays quiet for the rest of his life.
+  hollow: {
+    len: 14.6,
+    shots: [{ at: 0, pic: 'storm-home', fade: 2, living: ['ash'], drift: 1 }],
+    notes: [
+      { at: .05, space: .06, loop: 'gale', level: 0, fade: 1.5 }, { at: .05, loop: 'lap', level: 0, fade: 1 }, { at: .05, loop: 'sea', level: .12, fade: 2 }, { at: .4, loop: 'wind', level: .25, fade: 3 }, { at: 3, cue: 'creak', level: .6, pan: .3 }, { at: 5.2, voice: 'papa_breathe' }, { at: 8.2, cue: 'creak', level: .4, pan: -.4 }, { at: 10.4, voice: 'girl_papa', ghost: true }, { at: 12.7, cue: 'thunder', flash: .8, quake: 5 }, { at: 12.75, loop: 'gale', level: 1, fade: .4 },
+    ],
+  },
+  // Her hand lies on his blade. She tells him how it ends, and he doesn't understand her yet.
+  laid: {
+    len: 14.4,
+    shots: [{ at: 0, pic: 'storm-end', fade: 1.2, living: ['drip'], drift: -1, gleam: [560, 560, 640, 150, '#ffb98a'] }],
+    notes: [
+      { at: .05, space: .16, loop: 'gale', level: .3, fade: 1.5 }, { at: .05, loop: 'sea', level: .5, fade: 1 }, { at: 2.2, voice: 'veyra_put' }, { at: 7.4, cue: 'yfall', level: .7 }, { at: 9, cue: 'yspark', level: .8 }, { at: 9.8, cue: 'ybolt', level: 1, flash: .6, quake: 6 }, { at: 10.6, loop: 'gale', level: 1.1, fade: .8 }, { at: 11.8, cue: 'kshriek', level: .8, pan: -.6 }, { at: 12.8, cue: 'kshriek', level: .8, pan: .6 },
+    ],
+  },
+  // No wind at all. A small light out on the water, and something very large underneath it.
+  calm: {
+    len: 16.4,
+    shots: [{ at: 0, pic: 'storm-calm', fade: 2.4, drift: 1, gleam: [420, 250, 760, 330, '#ffc27a'] }],
+    notes: [
+      { at: .05, space: .3, loop: 'gale', level: 0, fade: 1.5 }, { at: .05, loop: 'sea', level: .35, fade: 2 }, { at: .6, loop: 'shore', level: .7, fade: 3 }, { at: 3.4, voice: 'girl_song', ghost: true }, { at: 3.9, cue: 'under', level: .7 }, { at: 13, cue: 'deep', level: 1, quake: 3 }, { at: 13.6, loop: 'shore', level: 0, fade: 2 },
     ],
   },
 };
