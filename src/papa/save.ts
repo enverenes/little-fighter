@@ -6,7 +6,7 @@ import { ULTIS, type Ulti } from './ulti';
 import { ARMS, type Arm } from './world';
 
 /** Where one can begin again, in the order of the story. */
-export const POINTS = ['home', 'village', 'wreck', 'church', 'flood', 'cells', 'wheel', 'out', 'foundry', 'crucible', 'risen', 'bridge', 'pier', 'plea', 'gale', 'sea', 'child', 'song'] as const;
+export const POINTS = ['home', 'village', 'wreck', 'church', 'flood', 'cells', 'wheel', 'out', 'foundry', 'crucible', 'risen', 'bridge', 'pier', 'plea', 'gale', 'ruin', 'sea', 'child', 'song'] as const;
 export type Point = typeof POINTS[number];
 export interface Save {
   /** Where "go on" goes on, and in which fight of that street. */
@@ -35,10 +35,12 @@ export interface Save {
   tries: number; wins: [number, number, number];
   /** What all his runs were worth together (run.ts, TROVE), and what he sets out with. */
   marks: number; start: Arm;
-  /** Which list of POINTS `reach` counts in: the ship came later. */
+  /** Which list of POINTS `reach` counts in: the ship came later, and the falling bridge later still. */
   v: number;
 }
-const NOW = 3;
+const NOW = 4;
+/** Where the falling bridge was put in. Everything after it has moved on by one. */
+const LATER = POINTS.indexOf('ruin');
 /** What he takes from the ones he has beaten, in that order. */
 export const GIFTS = ['bell', 'chain', 'ember', 'storm'] as const;
 const KEY = 'kessai-story';
@@ -46,11 +48,11 @@ export const FRESH: Readonly<Save> = { at: 'home', wave: 0, reach: 0, gifts: [],
 
 /** Takes whatever was stored, by this version or an older one, and keeps only what makes sense. */
 export function mend(raw: unknown): Save {
-  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>, part = (v: unknown, d: number) => typeof v === 'number' && v >= 0 && v <= 1 ? v : d, count = (v: unknown, top: number) => typeof v === 'number' && Number.isInteger(v) ? Math.max(0, Math.min(top, v)) : 0;
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>, part = (v: unknown, d: number) => typeof v === 'number' && v >= 0 && v <= 1 ? v : d, moved = (v: unknown, from: number) => o.v !== NOW && typeof v === 'number' && v >= from ? v + 1 : v, count = (v: unknown, top: number) => typeof v === 'number' && Number.isInteger(v) ? Math.max(0, Math.min(top, v)) : 0;
   const s: Save = {
-    at: POINTS.includes(o.at as Point) ? o.at as Point : FRESH.at, wave: count(o.wave, 4), reach: count(o.v === NOW || o.v === 2 || typeof o.reach !== 'number' || o.reach < 2 ? o.reach : o.reach + 1, POINTS.length - 1),
+    at: POINTS.includes(o.at as Point) ? o.at as Point : FRESH.at, wave: count(o.wave, 4), reach: count(moved(o.v === NOW || o.v === 3 || o.v === 2 || typeof o.reach !== 'number' || o.reach < 2 ? o.reach : o.reach + 1, LATER), POINTS.length - 1),
     gifts: Array.isArray(o.gifts) ? GIFTS.filter(g => (o.gifts as unknown[]).includes(g)) : [], ultis: ULTIS.filter(u => u === 'hand' || Array.isArray(o.ultis) && o.ultis.includes(u)), chosen: 'hand',
-    arms: ARMS.filter(a => a === 'sword' || Array.isArray(o.arms) && o.arms.includes(a)), arm: 'sword', finished: count(o.finished, POINTS.length),
+    arms: ARMS.filter(a => a === 'sword' || Array.isArray(o.arms) && o.arms.includes(a)), arm: 'sword', finished: count(moved(o.finished, LATER + 1), POINTS.length),
     rung: o.rung === true, roped: o.roped === true, lit: o.lit === true, flown: o.flown === true, spared: typeof o.spared === 'boolean' ? o.spared : null, music: part(o.music, FRESH.music), voice: part(o.voice, FRESH.voice), fx: part(o.fx, FRESH.fx), shake: o.shake !== false,
     hard: o.hard === 0 || o.hard === 2 ? o.hard : 1, run: mendRun(o.run), tries: count(o.tries, 99999), wins: [0, 1, 2].map(i => Array.isArray(o.wins) ? count(o.wins[i], 99999) : 0) as Save['wins'], marks: count(o.marks, 999999), start: 'sword', v: NOW,
   };

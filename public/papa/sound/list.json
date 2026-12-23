@@ -346,7 +346,11 @@
 "troar": 2,
 "tcoal": 3,
 "tgrunt": 3,
-"tcold": 2
+"tcold": 2,
+"rcrack": 3,
+"rbreak": 3,
+"rfall": 4,
+"rchain": 3
 },
 "loops": {
 "sea": 18.5,
@@ -379,6 +383,8 @@
 "giant": 84.7823,
 "hush": 148,
 "brothers": 66.6732,
-"stove": 62.6128
+"stove": 62.6128,
+"ruin": 7.0,
+"chase": 30.3917
 }
 }

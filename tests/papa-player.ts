@@ -6,7 +6,7 @@ import { LANDS, LAYERS, onward, setOut, ways, type Prize, type Run } from '../sr
 import type { Hard } from '../src/papa/hard';
 import { REST, World, type Actor, type Arm, type Pad, type Place } from '../src/papa/world';
 
-export interface Fight { flood?: boolean; out?: boolean; gifts?: string[]; arm?: Arm; stubborn?: boolean; half?: 'plea' | 'dark' | 'song'; gale?: boolean; wave?: number }
+export interface Fight { flood?: boolean; out?: boolean; gifts?: string[]; arm?: Arm; stubborn?: boolean; half?: 'plea' | 'dark' | 'song'; gale?: boolean; fall?: boolean; wave?: number }
 export interface Result { how: string; sec: number; hp: number; lost: number; by: Record<string, number> }
 /** The pictures of a blow that is on its way, and those of them he jumps over instead of rolling away. */
 const WARNING = new Set(['b14', 'b15', 'b37', 'fish7', 'hha7', 'ba7', 'ba10', 'wb3', 'na6', 'na10', 'ja7', 'ob1', 'ob7', 'la11', 'ua6', 'ua8', 'sa7', 'sb0', 'ka7', 'za9', 'yb6', 'yb3', 'c11', 's28', 'd25', 'ia1', 'gh2', 'gh9', 'q0', 'q9', 'm2', 'x0', 'x6', 'v0', 'v1', 'v2', 'qa6', 'qa9', 'qc4', 'qc6', 'qd3', 'fa6', 'fc0']), OVER = new Set(['b37', 'ob1', 'fa6']);
@@ -16,8 +16,9 @@ const PATIENT: Record<string, number> = { fish7: 2, ua6: 15, ua8: 18, sa7: 10, s
 /** What he presses on every tick. He only looks at what a player can see. */
 export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean; skill?: number } = {}) {
   const skill = opts.skill ?? .7; let i = -1, s = seed * 77 + 5, cool = 0, dodge = 0, plan = '', since = 0, thought = -1, sees = true; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const flee = runner(rnd, skill);
   return (w: World): Pad => {
-    i++; const h = w.hero, p: Pad = { ...REST }, child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 46 && !w.now(q).gone && !(w.mother.dark && !heard(w, q))).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70), hook = w.gaol.hook?.state === 'out' && Math.abs(w.gaol.hook.x - h.x) < 80,
+    if (w.ruin) return flee(w); i++; const h = w.hero, p: Pad = { ...REST }, child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 46 && !w.now(q).gone && !(w.mother.dark && !heard(w, q))).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70), hook = w.gaol.hook?.state === 'out' && Math.abs(w.gaol.hook.x - h.x) < 80,
       race = w.gaol.runners.some(r => r.wait <= 0 && (h.x - r.x) * r.dir > 0 && Math.abs(r.x - h.x) < 130 && Math.abs(r.z - h.z) < 14), aside = () => { p.guard = true; p.z = h.z > 36 ? -1 : 1; },
       ring = !!(w.sevrin || w.child || w.twin || w.stoker) && w.rings.some(r => !r.spent && Math.abs(Math.hypot(h.x - r.x, (h.z - r.z) * (w.child ? 3.3 : 2)) - r.r) < 34), iron = w.slag.blobs.find(b => b.t > b.long - 26 && !b.home && Math.abs(b.to[0] - h.x) < 26 && Math.abs(b.to[1] - h.z) < 14),
       line = w.sevrin?.move === 'pour' && w.sevrin.step === 1 || w.slag.fuses.some(q => (h.x - q.x) * q.dir > 0 && Math.abs(q.z - h.z) < 12), hot = w.slag.pools.some(q => Math.abs(q.x - h.x) < q.r + 6 && Math.abs(q.z - h.z) < q.r * .34 + 5);
@@ -60,6 +61,20 @@ export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean
         else { p.x = h.face !== Math.sign(dx) ? Math.sign(dx) : 0; if (--cool <= 0) { p.attack = true; cool = (w.arm === 'shard' ? 6 : 9) + rnd() * 8; } }
       }
     }
+    return p;
+  };
+}
+/** The bridge falls behind him: he runs, takes the lane that stays whole the longest, and leaps where none does. Now and then he leaps too early or too late. */
+function runner(rnd: () => number, skill: number) {
+  let hole = -1, at = 0, tow = -1, sees = true;
+  return (w: World): Pad => {
+    const r = w.ruin!, h = w.hero, p: Pad = { ...REST }; if (w.scene || r.down || r.done || h.move === 'floor') return p; p.x = 1; if (h.y > 0) return p;
+    const free = (z: number) => { for (let d = 10; d < 180; d += 8) { const x = h.x + d; if (r.holes.some(q => x > q.x0 - 4 && x < q.x1 + 4 && z > q.z0 - 4 && z < q.z1 + 4) || w.storm.falls.some(f => f.t < f.wait && Math.abs(f.x - x) < f.r && Math.abs(f.z - z) < f.r * .4 + 3)) return d; } return 180; };
+    const pulled = (z: number) => r.tows.some(c => c.t > 8 && Math.abs(c.z - z) < 13 && c.x - h.x < 240 && c.x + 172 > h.x) ? 70 : 0, best = [8, 22, 37, 52, 66].map(z => ({ z, far: free(z) - pulled(z) - Math.abs(z - h.z) * .7 })).sort((a, b) => b.far - a.far)[0], here = free(h.z);
+    if (best.far > here - pulled(h.z) + 6 && Math.abs(best.z - h.z) > 3) p.z = Math.sign(best.z - h.z);
+    const next = r.holes.filter(q => q.x1 > h.x + 8 && h.z > q.z0 - 2 && h.z < q.z1 + 2).sort((a, b) => a.x0 - b.x0)[0]; if (next && next.id !== hole) { hole = next.id; at = rnd() < skill * .3 + .68 ? 4 + rnd() * 18 : rnd() < .5 ? -14 : 44; }
+    if (next && next.x0 + 8 - h.x < at + 10 && (next.z1 - next.z0 > 70 || Math.abs(best.z - h.z) > 12 || best.far < 60)) p.jump = true;
+    const c = r.tows.find(q => q.t > 30 && !q.struck && Math.abs(q.z - h.z) < 12 && q.x - h.x < 46 && q.x + 172 > h.x); if (c && !p.jump) { if (Math.round(c.z * 7 + r.falls) !== tow) { tow = Math.round(c.z * 7 + r.falls); sees = rnd() < skill; } if (sees) p.guard = true; }
     return p;
   };
 }

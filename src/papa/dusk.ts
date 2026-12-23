@@ -21,7 +21,7 @@ export class Dusk {
 
   tick(w: World) {
     const m = w.mother, t = this.v.time; this.streaks = this.streaks.filter(s => ++s.age < 13); this.drops = this.drops.filter(d => ++d.age < 9);
-    this.wind += ((m.wind || m.plea?.blows ? 1 : 0) - this.wind) * .2; this.calm += ((w.gale && w.mood === 'hope' ? 1 : 0) - this.calm) * .012; if (!w.veyra) return;
+    this.wind += ((m.wind || m.plea?.blows ? 1 : 0) - this.wind) * .2; this.calm += (((w.gale || w.ruin) && w.mood === 'hope' ? 1 : 0) - this.calm) * .012; if (!w.veyra) return;
     const v = w.veyra; if (m.dark && v.hp > 0 && v.move !== 'fold') for (let i = 0; i < (m.hum ? 5 : 2); i++) { const up = Math.random(), wide = v.y > 0 ? 34 : up > .8 ? 6 : 9 + (1 - up) * 8; this.drops.push({ x: v.x + (Math.random() - .5) * 2 * wide, y: TOP + v.z - v.y - 4 - up * 74, age: 0 }); }
     if (m.plea?.blows && t % 2 === 0 || m.wind && !w.scene) { const from = m.wind ? m.wind.x : PLEA.at, dir = m.wind ? m.wind.dir : -1; this.v.bit(from + dir * Math.random() * 200, TOP + Math.random() * 74 - Math.random() * 60, dir * (6 + Math.random() * 4), -.2 + Math.random() * .4, 26, ['#cbb8ff', '#8f7fc0', '#5f5788'][Math.random() * 3 | 0], 0); }
   }

@@ -1,5 +1,5 @@
 // The menu, the pause and the settings. Everything is a picture or a sign; the names in aria-label are only read aloud by screen readers.
-import { FINE } from './ink';
+import { FINE, grain } from './ink';
 import { MOVES, type Who } from './moves';
 import { known, LANDS, LAYERS, signsOf, giveSign, TROVE, ways, type Run, type Way } from './run';
 import { over, POINTS, type Point, type Save } from './save';
@@ -38,7 +38,7 @@ const TRICKS: readonly { signs: readonly Sign[]; moves: readonly string[]; short
 ];
 const FIRST = 300, NEXT = 110; // ms until a held direction moves on again
 /** The parts in which he fights his way down a street: one dot for each fight. */
-const FIGHTS: Partial<Record<Point, number>> = { village: WAVES.length, wreck: HOLD.length + 1, cells: CELLS.length, out: OUT.length + 1, foundry: FORGE.length + 1, bridge: SPAN.length, sea: MIRROR.length };
+const FIGHTS: Partial<Record<Point, number>> = { village: WAVES.length, wreck: HOLD.length + 1, cells: CELLS.length, out: OUT.length + 1, foundry: FORGE.length + 1, bridge: SPAN.length, ruin: 2, sea: MIRROR.length };
 /** Where each chapter begins in POINTS. */
 const CHAPTERS = [0, POINTS.indexOf('cells'), POINTS.indexOf('foundry'), POINTS.indexOf('bridge'), POINTS.indexOf('sea')], COUNT = ['one', 'two', 'three', 'four', 'five'];
 const LEVELS = ['calm', 'rough', 'wild'] as const;
@@ -186,8 +186,8 @@ export class Menu {
     const key = (p + (other ? '+' : '')) as Point, done = this.thumbs[key]; if (done) return done;
     const o = document.createElement('canvas'), c = o.getContext('2d')!, I = this.host.pictures; o.width = 640; o.height = 360;
     if (p === 'home') { c.drawImage(I.home, 180, 60, 960, 540, 0, 0, 640, 360); return this.thumbs[p] = o; }
-    const place = p === 'flood' ? 'church' : p === 'out' ? 'cells' : p === 'risen' ? 'flooded' : p === 'plea' || p === 'gale' ? 'pier' : p === 'child' || p === 'song' ? 'deep' : p, line = { village: 224, wreck: 226, church: 240, cells: 240, wheel: 236, foundry: 240, crucible: 240, flooded: 240, bridge: 240, pier: 240, sea: 225, deep: 237 }[place]; c.imageSmoothingEnabled = false; c.setTransform(FINE, 0, 0, FINE, -130 * FINE, -148 * FINE);
-    const wide = (im: HTMLImageElement, x: number, y: number) => c.drawImage(im, x, y, im.width / FINE, im.height / FINE); wide(I[place + '-far'], { village: -300, wreck: -170, church: -100, cells: p === 'out' ? -420 : 0, wheel: -230, foundry: -420, crucible: -250, flooded: 0, bridge: -330, pier: -210, sea: -250, deep: -250 }[place], 0); wide(I[place + '-floor'], place === 'sea' || place === 'deep' ? -250 : 0, line); const put = (who: Who, pic: string, x: number, y: number, face: 1 | -1 = -1) => this.host.figure(c, who, pic, x, y, face);
+    const place = p === 'flood' ? 'church' : p === 'out' ? 'cells' : p === 'risen' ? 'flooded' : p === 'plea' || p === 'gale' ? 'pier' : p === 'ruin' ? 'bridge' : p === 'child' || p === 'song' ? 'deep' : p, line = { village: 224, wreck: 226, church: 240, cells: 240, wheel: 236, foundry: 240, crucible: 240, flooded: 240, bridge: 240, pier: 240, sea: 225, deep: 237 }[place]; c.imageSmoothingEnabled = false; c.setTransform(FINE, 0, 0, FINE, -130 * FINE, -148 * FINE);
+    const wide = (im: HTMLImageElement, x: number, y: number) => c.drawImage(im, x, y, im.width / FINE, im.height / FINE); if (p === 'ruin') { this.fallen(c); return this.thumbs[key] = o; } wide(I[place + '-far'], { village: -300, wreck: -170, church: -100, cells: p === 'out' ? -420 : 0, wheel: -230, foundry: -420, crucible: -250, flooded: 0, bridge: -330, pier: -210, sea: -250, deep: -250 }[place], 0); wide(I[place + '-floor'], place === 'sea' || place === 'deep' ? -250 : 0, line); const put = (who: Who, pic: string, x: number, y: number, face: 1 | -1 = -1) => this.host.figure(c, who, pic, x, y, face);
     if (p === 'village') { put('whaler', 'wa2', 395, 288); put('hero', MOVES.hero.idle.steps[0].pic, 230, 300, 1); put('fisher', 'fish2', 320, 304); }
     if (p === 'wreck') { put('mender', 'nc6', 365, 300); put('hero', MOVES.hero.guard.steps[0].pic, 215, 306, 1); }
     if (p === 'church') { put('giant', 'b30', 350, 304); put('hero', MOVES.hero.idle.steps[0].pic, 215, 306, 1); }
@@ -206,6 +206,12 @@ export class Menu {
     if (p === 'child') { put('child', 'ga3', 345, 262); put('child', 'gh2', 292, 300); put('hero', MOVES.hero.guard.steps[0].pic, 205, 306, 1); }
     if (p === 'song') { put('child', 'gb6', 330, 262); put('hero', 'o3', 232, 306, 1); }
     return this.thumbs[key] = o;
+  }
+  /** The bridge that falls: sea where there was a road, and he in the middle of his leap. */
+  private fallen(c: CanvasRenderingContext2D) {
+    const I = this.host.pictures; c.drawImage(I['fall-far'], -330, 0, 1080, 360); c.fillStyle = 'rgba(5,4,16,.5)'; c.fillRect(0, 236, 640, 130);
+    c.save(); c.beginPath(); for (let y = 240; y < 360; y += 2) { const row = y >> 3, off = (n: number) => (grain(row * 3.7 + n, n) - .5) * 26 + (grain(y * 1.9, n + 7) - .5) * 3; c.rect(0, y, 254 + off(3), 2); c.rect(346 + off(11), y, 300, 2); } c.clip(); c.drawImage(I['bridge-floor'], 0, 240, 1080, 120); c.restore();
+    this.host.figure(c, 'hero', MOVES.hero.float.steps[0].pic, 300, 262, 1);
   }
 }
 

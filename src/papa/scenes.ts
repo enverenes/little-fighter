@@ -374,12 +374,35 @@ export function galeComes(): Script {
     ], done: w => { w.mood = 'rage'; },
   };
 }
-/** The wind lies down. */
-export function stormEnds(): Script {
+/** For a moment the wind lies down. Then it takes hold of the bridge, because nobody holds it back any more. */
+export function nobodyHolds(): Script {
   return {
-    len: 420, beats: [{ at: 40, act: w => w.set(w.hero, 'idle') }, { at: 80, act: w => { w.mood = 'hope'; } }, { at: 130, act: w => { w.lead = 760; } }, { at: 300, act: w => w.voice('girl_hum', true) }], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
+    len: 330, beats: [
+      { at: 40, act: w => w.set(w.hero, 'idle') }, { at: 70, act: w => { w.mood = 'hope'; } }, { at: 110, act: w => w.voice('girl_hum', true) },
+      { at: 226, act: w => { w.mood = 'cold'; w.storm.lit = 40; w.cue('ybolt', w.hero.x - 200); w.cue('rbreak', w.hero.x - 160); w.shake(11); w.flash(.5); } }, { at: 250, act: w => { w.hero.face = -1; w.cue('rcrack', w.cam + 40); w.shake(5); } }, { at: 284, act: w => { w.cue('rbreak', w.cam + 60, .8); w.shake(9); } },
+    ], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
   };
 }
+/** He looks back. There is no bridge there any more. */
+export function bridgeFalls(): Script {
+  return {
+    len: 176, beats: [
+      { at: 0, act: w => { w.mood = 'cold'; w.lead = 190; } }, { at: 6, act: w => { w.cue('rfall', w.cam); w.shake(4); } }, { at: 70, act: w => { w.lead = null; w.set(w.hero, 'idle'); w.hero.face = -1; w.cue('rcrack', w.cam + 40); } },
+      { at: 92, act: w => { w.ruin!.edge = 6; w.storm.lit = 30; w.cue('rbreak', w.cam + 30); w.shake(9); } }, { at: 118, act: w => { w.ruin!.edge = 44; w.cue('rfall', w.cam + 40); w.shake(6); } }, { at: 130, act: w => w.voice('girl_papa', true) }, { at: 150, act: w => { w.hero.face = 1; } },
+    ], done: w => { w.set(w.hero, 'idle'); w.ruin!.loose = true; },
+  };
+}
+/** The last arch stands. The storm has what it wanted, and lies down. */
+export function itStops(): Script {
+  return {
+    len: 520, beats: [
+      { at: 10, act: w => { w.set(w.hero, 'idle'); w.hero.vx = 0; } }, { at: 40, act: w => { w.hero.face = -1; w.cue('rfall', w.cam + 40, .8); } }, { at: 96, act: w => { w.mood = 'hope'; } }, { at: 150, act: w => w.cue('gfall', w.hero.x, .9) },
+      { at: 230, act: w => { w.hero.face = 1; w.lead = RUIN_END; } }, { at: 330, act: w => w.voice('girl_hum', true) },
+    ], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
+  };
+}
+/** Where he looks out over the water. */
+const RUIN_END = 7360;
 /** The water carries him. As long as he belongs to what lies underneath, it will. */
 export function seaIntro(): Script {
   return {
