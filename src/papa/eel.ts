@@ -26,6 +26,8 @@ export class Eel {
   shut = [0, 0]; private down = 0; private due = 0; private hung = 0;
   /** Ticks since it bit, and since something bit into the iron. */
   bitten = 99; private count = 0; private twice = false; private same = 0; private hits = 0; caught = 0; passed = 0;
+  /** How far behind its collar it was cut last: 0 is the head. */
+  struck = 0;
 
   constructor(w: World, private s: Sunk) { this.a = w.spawn('eel', -999, 37, -1, EEL.band * EEL.bands); }
   private to(state: State) { this.state = state; this.t = 0; }
@@ -99,8 +101,8 @@ export class Eel {
   /** Can his blade get at it? Only its head counts for much. */
   cut(w: World, h: Actor): boolean {
     if (this.far || this.hits > 0 || !w.up || this.bands <= 0) return false; const px = h.x + h.face * 24, front = /^(peers|gasps)$/.test(this.state), at = front ? this.x : this.x + this.dir * 26;
-    if (front ? Math.hypot(px - at, h.y - this.y) < 52 : this.state === 'hangs' && Math.abs(px - at) < 48 && Math.abs(h.y - this.y) < 42) { this.wound(w, h, 24); return true; }
-    if (this.state !== 'rushes' && this.state !== 'hangs') return false; const i = Math.round((this.x - px) * this.dir / EEL.step); if (i < 1 || i > PARTS || Math.abs(h.y - this.high(i)) > this.thick(i) + 26) return false; this.wound(w, h, this.state === 'hangs' ? 9 : 6); return true;
+    if (front ? Math.hypot(px - at, h.y - this.y) < 52 : this.state === 'hangs' && Math.abs(px - at) < 48 && Math.abs(h.y - this.y) < 42) { this.struck = 0; this.wound(w, h, 24); return true; }
+    if (this.state !== 'rushes' && this.state !== 'hangs') return false; const i = Math.round((this.x - px) * this.dir / EEL.step); if (i < 1 || i > PARTS || Math.abs(h.y - this.high(i)) > this.thick(i) + 26) return false; this.struck = i; this.wound(w, h, this.state === 'hangs' ? 9 : 6); return true;
   }
   private wound(w: World, h: Actor, dmg: number) {
     const a = this.a, least = (this.bands - 1) * EEL.band; this.hits = 9; a.hp = Math.max(least, a.hp - dmg); a.flash = 5; w.cue('eelhurt', a.x, .94 + w.rand() * .12); w.shake(dmg > 9 ? 5 : 2); w.say({ k: 'spark', x: h.x + h.face * 30, z: 37, y: (h.y + this.y) / 2, dir: h.face, kind: 'blood', big: dmg > 9 });

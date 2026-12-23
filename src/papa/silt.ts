@@ -100,9 +100,9 @@ export class Silt {
     const c = this.v.g, cam = w.cam, img = this.v.img.eel, white = e.a.flash > 2, step = (e.high(2) - e.high(0)) / (EEL.step * 2); c.globalAlpha = far ? .42 : 1;
     for (let i = BODY.length; i >= 1; i--) {
       const x = e.x - e.dir * i * EEL.step - cam; if (x < -30 || x > W + 30) continue; const f = this.v.box('eel', BODY[i - 1]), y = e.high(i), a = Math.atan2(e.high(i - 1) - e.high(i + 1), EEL.step * 2); c.save(); c.translate(px(x), px(LINE - y)); if (e.dir > 0) c.scale(-1, 1); c.rotate(a);
-      const im = white ? this.v.shine.over('eel', BODY[i - 1], '#dffcff') : null; if (im) c.drawImage(im, -f[4] / FINE, -f[5] / FINE, f[2] / FINE, f[3] / FINE); else c.drawImage(img, f[0], f[1], f[2], f[3], -f[4] / FINE, -f[5] / FINE, f[2] / FINE, f[3] / FINE); c.restore();
+      c.drawImage(img, f[0], f[1], f[2], f[3], -f[4] / FINE, -f[5] / FINE, f[2] / FINE, f[3] / FINE); const hot = white ? 1 - Math.abs(i - e.struck) / 8 : 0, im = hot > 0 ? this.v.shine.over('eel', BODY[i - 1], '#dffcff') : null; if (im) { c.globalAlpha = hot; c.drawImage(im, -f[4] / FINE, -f[5] / FINE, f[2] / FINE, f[3] / FINE); c.globalAlpha = 1; } c.restore();
     }
-    const pic = far ? 'eh0' : e.bitten < 16 && e.state !== 'tears' ? 'eh3' : w.now(e.a).pic; c.save(); c.translate(px(e.x - cam), px(LINE - e.y)); if (e.dir > 0) c.scale(-1, 1); c.rotate(-step * .6 + (e.state === 'hangs' ? Math.sin(e.t * .34) * .07 : 0)); this.stamp('eel', pic, white); c.restore(); c.globalAlpha = 1;
+    const pic = far ? 'eh0' : e.bitten < 16 && e.state !== 'tears' ? 'eh3' : w.now(e.a).pic; c.save(); c.translate(px(e.x - cam), px(LINE - e.y)); if (e.dir > 0) c.scale(-1, 1); c.rotate(-step * .6 + (e.state === 'hangs' ? Math.sin(e.t * .34) * .07 : 0)); this.stamp('eel', pic, white && e.struck < 5); c.restore(); c.globalAlpha = 1;
   }
   /** Its face, as wide as the drain. */
   private face(w: World, e: Eel) {
