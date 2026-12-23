@@ -6,7 +6,7 @@ import { ULTIS, type Ulti } from './ulti';
 import { ARMS, type Arm } from './world';
 
 /** Where one can begin again, in the order of the story. */
-export const POINTS = ['home', 'village', 'wreck', 'church', 'flood', 'cells', 'wheel', 'out', 'foundry', 'crucible', 'night', 'risen', 'bridge', 'pier', 'plea', 'gale', 'ruin', 'sea', 'child', 'song'] as const;
+export const POINTS = ['home', 'village', 'wreck', 'church', 'flood', 'cells', 'wheel', 'out', 'foundry', 'mill', 'crucible', 'night', 'risen', 'bridge', 'pier', 'plea', 'gale', 'ruin', 'sea', 'child', 'song'] as const;
 export type Point = typeof POINTS[number];
 export interface Save {
   /** Where "go on" goes on, and in which fight of that street. */
@@ -35,12 +35,12 @@ export interface Save {
   tries: number; wins: [number, number, number];
   /** What all his runs were worth together (run.ts, TROVE), and what he sets out with. */
   marks: number; start: Arm;
-  /** Which list of POINTS `reach` counts in: the ship came later, then the falling bridge, and the night last of all. */
+  /** Which list of POINTS `reach` counts in: the ship came later, then the falling bridge, the night, and the hall of the hammers last of all. */
   v: number;
 }
-const NOW = 5;
+const NOW = 6;
 /** What was put in later, as the number it had then, and the version that has it. Everything after it has moved on by one. */
-const LATER = [[2, 2], [4, 15], [5, POINTS.indexOf('night')]] as const;
+const LATER = [[2, 2], [4, 15], [5, 10], [6, POINTS.indexOf('mill')]] as const;
 /** What he takes from the ones he has beaten, in that order. */
 export const GIFTS = ['bell', 'chain', 'ember', 'storm'] as const;
 const KEY = 'kessai-story';
@@ -69,7 +69,7 @@ export function store(s: Save) { try { if (desk) desk.write(JSON.stringify(s)); 
 export const over = (s: Save) => s.finished > POINTS.indexOf('song');
 
 /** He stands at this point now. */
-export function reached(s: Save, at: Point, wave = 0) { s.at = at; s.wave = wave; s.reach = Math.max(s.reach, POINTS.indexOf(at)); if (s.reach >= POINTS.indexOf('flood')) win(s, 'bell'); if (s.reach >= POINTS.indexOf('risen')) win(s, 'ember'); if (s.reach >= POINTS.indexOf('crucible') && !s.arms.includes('shard')) { s.arms.push('shard'); s.arm = 'shard'; } if (s.reach >= POINTS.indexOf('pier') && !s.arms.includes('quill')) { s.arms.push('quill'); s.arm = 'quill'; } if (s.reach >= POINTS.indexOf('gale')) win(s, 'storm'); if (s.reach >= POINTS.indexOf('sea') && !s.arms.includes('anchor')) { s.arms.push('anchor'); s.arm = 'anchor'; } store(s); }
+export function reached(s: Save, at: Point, wave = 0) { s.at = at; s.wave = wave; s.reach = Math.max(s.reach, POINTS.indexOf(at)); if (s.reach >= POINTS.indexOf('flood')) win(s, 'bell'); if (s.reach >= POINTS.indexOf('risen')) win(s, 'ember'); if (s.reach >= POINTS.indexOf('mill') && !s.arms.includes('shard')) { s.arms.push('shard'); s.arm = 'shard'; } if (s.reach >= POINTS.indexOf('pier') && !s.arms.includes('quill')) { s.arms.push('quill'); s.arm = 'quill'; } if (s.reach >= POINTS.indexOf('gale')) win(s, 'storm'); if (s.reach >= POINTS.indexOf('sea') && !s.arms.includes('anchor')) { s.arms.push('anchor'); s.arm = 'anchor'; } store(s); }
 /** Something of theirs is his now. */
 export function win(s: Save, gift: typeof GIFTS[number], ulti?: Ulti) { if (!s.gifts.includes(gift)) s.gifts.push(gift); if (ulti && !s.ultis.includes(ulti)) s.ultis = ULTIS.filter(u => u === ulti || s.ultis.includes(u)); }
 /** A run is over: one more scratch on the wall, and everything he did counts for what he may find from now on. Says what that has opened. */

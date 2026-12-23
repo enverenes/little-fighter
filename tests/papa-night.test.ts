@@ -86,6 +86,6 @@ test('where the boat lay there is only water, they come out of it, and he reache
 test('every picture of theirs has something to be heard with it', () => { for (const [name, m] of Object.entries(MOVES.pair)) assert.ok(m.steps.some(s => s.cue?.length), name); });
 test('the place he has reached is remembered, and who had been further than this before still is', () => {
   const w = night({ wave: 1 }); w.hero.x = NIGHT.from[2] + 5; w.step(REST); assert.equal(w.wave, 2); const s = mend(null); reached(s, 'night', 2); assert.deepEqual([s.at, s.wave], ['night', 2]); assert.ok(!s.gifts.includes('ember'), 'the fire on his sword comes after it');
-  for (const [at, was] of [['risen', 10], ['bridge', 11], ['ruin', 15], ['song', 18]] as const) assert.equal(mend({ v: 4, at, reach: was }).reach, POINTS.indexOf(at), at); assert.equal(mend({ v: 4, at: 'crucible', reach: 9 }).reach, 9); assert.equal(mend({ v: 4, at: 'home', reach: 18, finished: 19 }).finished, POINTS.length);
+  for (const [at, was] of [['risen', 10], ['bridge', 11], ['ruin', 15], ['song', 18]] as const) assert.equal(mend({ v: 4, at, reach: was }).reach, POINTS.indexOf(at), at); assert.equal(mend({ v: 4, at: 'crucible', reach: 9 }).reach, POINTS.indexOf('crucible')); assert.equal(mend({ v: 4, at: 'home', reach: 18, finished: 19 }).finished, POINTS.length);
   assert.equal(mend({ v: 3, at: 'song', reach: 17 }).reach, POINTS.indexOf('song'), 'and an even older one'); const again = mend({ v: 4, at: 'sea', reach: 16 }); assert.deepEqual(mend(JSON.parse(JSON.stringify(again))), again);
 });

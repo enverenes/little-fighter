@@ -365,7 +365,15 @@
 "palarm": 3,
 "pbeam": 3,
 "pcrash": 3,
-"pfire": 2
+"pfire": 2,
+"cslam": 3,
+"clift": 2,
+"chaul": 3,
+"cpant": 2,
+"crelief": 1,
+"cband": 2,
+"cgate": 1,
+"cpour": 2
 },
 "loops": {
 "sea": 18.5,
@@ -402,6 +410,7 @@
 "ruin": 7.0,
 "chase": 30.3917,
 "blaze": 11.5,
-"many": 10.0
+"many": 10.0,
+"mill": 10.4
 }
 }

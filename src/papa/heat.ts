@@ -38,7 +38,7 @@ export class Heat {
   }
   /** Molten iron on the plates: white where it is thickest, and a black skin that closes over it from the edge. */
   private pool(x: number, y: number, r: number, age: number, life: number) {
-    const i = this.v.ink, tone = TONES.iron, open = Math.min(1, age / 7), cool = Math.max(0, (age / life - .5) * 2), R = r * open, ry = R * .34; if (x < -R - 4 || x > 644 + R) return;
+    const i = this.v.ink, tone = TONES.iron, open = Math.min(1, age / 7), cool = Math.max(0, (age / life - .5) * 2), R = r * open, ry = R * .34; if (R <= 0 || x < -R - 4 || x > 644 + R) return;
     for (let dy = -Math.ceil(ry * FINE); dy <= ry * FINE; dy++) for (let dx = -Math.ceil(R * FINE); dx <= R * FINE; dx++) {
       const u = dx / (R * FINE), q = dy / (ry * FINE), edge = grain(dx * .11 + x * .4, dy * .2 + 7), d = Math.sqrt(u * u + q * q) + (edge - .5) * .42; if (d > 1) continue;
       const n = grain((dx + x * FINE) * .1 + age * .035, dy * .22 - age * .02), deep = d * 2 + (n - .5) * 1.9 + cool * 2.6; if (cool > .82 && n > 1.6 - cool) continue;

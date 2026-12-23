@@ -1,4 +1,5 @@
 // The scenes that run on the street itself, between two fights or in the middle of one. No words on screen, only what is heard and seen.
+import { MILL, RAM } from './hammer';
 import type { Scene, World } from './world';
 
 export type Script = Omit<Scene, 't' | 'next'>;
@@ -519,5 +520,47 @@ export function noBoat(): Script {
       { at: 170, act: w => { w.set(w.hero, 'down'); w.hero.face = -1; w.cue('palarm', w.cam); } }, { at: 200, act: w => w.night!.rise(w) }, { at: 250, act: w => { w.hero.face = 1; w.set(w.hero, 'shield'); w.shake(3); } }, { at: 262, act: w => w.voice('papa_roar') },
       { at: 350, act: w => { w.cue('hcatch', w.hero.x); w.shake(7); w.flash(.4); w.set(w.hero, 'reach'); } }, { at: 366, act: w => w.voice('girl_scream') },
     ], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
+  };
+}
+/** Behind the last anvil the counting is so loud that the floor shakes. The first thing he sees of it comes down in front of him. */
+export function millIntro(): Script {
+  return {
+    len: 250, beats: [{ at: 4, act: w => { w.lead = 168; } }, { at: 192, act: w => { w.set(w.hero, 'guard'); } }], done: w => { w.mood = 'cold'; w.lead = null; w.set(w.hero, 'idle'); },
+  };
+}
+/** The moulds stand in a row, and everything holds still. The last one is only half as long as the others. */
+export function oneIsSmall(): Script {
+  return {
+    len: 452, beats: [
+      { at: 0, act: w => { w.mill!.still = true; w.mood = 'cold'; w.lead = MILL.row[3] - 30; } }, { at: 128, act: w => { w.lead = null; w.set(w.hero, 'idle'); w.hero.face = 1; } }, { at: 168, act: w => w.set(w.hero, 'lower') },
+      { at: 200, act: w => w.voice('girl_hum', true) }, { at: 372, act: w => { w.set(w.hero, 'idle'); w.voice('papa_breathe'); } },
+    ], done: w => { w.mill!.still = false; w.lead = null; w.mood = 'rage'; w.set(w.hero, 'idle'); },
+  };
+}
+/** Before a closed gate somebody hauls at a chain. He can't see what hangs on it. */
+export function ramWakes(): Script {
+  return {
+    len: 330, beats: [
+      { at: 0, act: w => { w.locked = true; w.lead = 5448; w.hero.hp = w.hero.max; w.say({ k: 'mend', x: w.hero.x, z: w.hero.z }); w.mill!.ram.wake(w); } }, { at: 96, act: w => w.cue('chaul', RAM.gate) }, { at: 110, act: w => { w.lead = null; w.set(w.hero, 'idle'); w.hero.face = 1; } }, { at: 150, act: w => w.cue('clift', RAM.gate) },
+      { at: 200, act: w => w.mill!.ram.drop() }, { at: 211, act: w => { w.flash(.4); w.shove(); } }, { at: 262, act: w => { w.set(w.hero, 'idle'); w.cue('cpant', RAM.gate); } },
+    ], done: w => { w.up = true; w.wave = 4; w.lead = null; w.set(w.hero, 'idle'); w.mill!.ram.begin(); },
+  };
+}
+/** The iron is in pieces, the chain is slack, and for the first time his hands are empty. Somewhere behind the gate she hums, and he hears it too. */
+export function letsGo(): Script {
+  return {
+    len: 520, beats: [
+      { at: 0, act: w => { w.mill!.ram.free = 0; } }, { at: 14, act: w => { w.cue('chainbreak', RAM.gate); w.cue('hchain', RAM.gate); w.shake(6); } }, { at: 70, act: w => { w.set(w.hero, 'idle'); w.mood = 'cold'; w.cue('cpant', RAM.gate); } }, { at: 150, act: w => w.cue('crelief', RAM.gate) },
+      { at: 232, act: w => w.voice('girl_hum', true) }, { at: 420, act: w => { w.mill!.ram.gate = 0; w.cue('chaul', RAM.gate); w.cue('cgate', RAM.gate); w.shake(4); } },
+    ], done: w => { w.locked = false; w.mood = 'hope'; w.set(w.hero, 'idle'); },
+  };
+}
+/** He holds the gate up until the father is through. Then he lets it down behind him and sits down before it. */
+export function heHolds(): Script {
+  return {
+    len: 420, beats: [
+      { at: 0, act: w => { w.lead = RAM.gate - 6; } }, { at: 96, act: w => { w.lead = null; w.hero.x = RAM.gate - 6; w.mill!.ram.through = 0; w.set(w.hero, 'walk'); } }, { at: 176, act: w => { w.set(w.hero, 'under'); } },
+      { at: 214, act: w => { w.mill!.ram.shut = 0; w.cue('cgate', RAM.gate); } }, { at: 236, act: w => { w.cue('cslam', RAM.gate, 1.3); w.shake(5); } }, { at: 262, act: w => w.cue('crelief', RAM.gate) },
+    ], done: w => { w.over = true; w.say({ k: 'cleared' }); },
   };
 }

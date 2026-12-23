@@ -4,6 +4,7 @@ import { Lights } from './lights';
 import { Lone } from './lone';
 import { Brine, onWater } from './brine';
 import { Burning } from './burning';
+import { Press } from './press';
 import { CHAIN } from './chain';
 import { Crumble } from './crumble';
 import type { Giant } from './colossus';
@@ -36,6 +37,7 @@ const NEAR: Record<Place, readonly (readonly [thing: string, x: number, deep: nu
   cells: [['chains', 90, -30], ['bars', 560, -64], ['posts', 1010, 86], ['chains', 1420, -44], ['bars', 1900, -58], ['rocks', 2330, 70], ['chains', 2700, -26], ['bars', 3180, -62], ['chains', 3560, -40]],
   wheel: [['chains', 60, -50], ['rocks', 470, 76], ['chains', 830, -34], ['rail', 1320, 100]],
   foundry: [['chains', 40, -40], ['posts', 520, 84], ['bars', 930, -66], ['chains', 1340, -30], ['rocks', 1820, 68], ['chains', 2250, -46], ['bars', 2700, -60], ['posts', 3160, 86], ['chains', 3560, -34]],
+  mill: [['chains', 60, -40], ['bars', 700, -66], ['posts', 1290, 88], ['chains', 1990, -44], ['chains', 2720, -34], ['posts', 3420, 90], ['chains', 4470, -46], ['bars', 5230, -62], ['posts', 5560, 92], ['chains', 6330, -40], ['rocks', 6900, 72], ['chains', 7300, -36], ['bars', 7660, -70]],
   crucible: [['chains', 20, -46], ['rail', 520, 104], ['chains', 900, -38], ['rocks', 1330, 74]],
   night: [['posts', 640, 74], ['net', 980, -14], ['fence', 1700, 62], ['ropes', 2360, -28], ['rocks', 3100, 60], ['posts', 3900, 80], ['net', 4700, -10], ['fence', 5600, 66], ['posts', 6500, 78], ['ropes', 7400, -26], ['rocks', 8300, 62], ['fence', 9200, 70], ['net', 10100, -12]],
   flooded: [['chains', 20, -46], ['rocks', 420, 70], ['chains', 900, -38], ['rail', 1300, 100]],
@@ -44,7 +46,7 @@ const NEAR: Record<Place, readonly (readonly [thing: string, x: number, deep: nu
   sea: [['posts', 90, 78], ['fence', 640, 74], ['ribs', 1240, 70], ['posts', 1900, 84], ['rocks', 2440, 74], ['fence', 3010, 78], ['posts', 3620, 80]],
   deep: [['ribs', -40, 92], ['posts', 1880, 90]],
 };
-const HORIZON: Record<Place, number> = { village: 224, wreck: 226, church: 240, cells: 240, wheel: 236, foundry: 240, crucible: 240, night: 224, flooded: 240, bridge: 240, pier: 240, sea: 225, deep: 237 };
+const HORIZON: Record<Place, number> = { village: 224, wreck: 226, church: 240, cells: 240, wheel: 236, foundry: 240, mill: 251, crucible: 240, night: 224, flooded: 240, bridge: 240, pier: 240, sea: 225, deep: 237 };
 /** Prisoners who no longer get up: where along the street they sit with their backs to the wall, and which way they face. They lift their heads when he comes by. */
 const SEATED: Partial<Record<Place, readonly (readonly [x: number, face: number])[]>> = { cells: [[236, -1], [596, 1], [742, -1], [1190, 1], [1316, 1], [1742, -1], [1880, 1], [2330, -1], [2462, 1]] };
 interface Bit { x: number; y: number; vx: number; vy: number; life: number; age: number; size: number; color: string; fall: number; floor: number }
@@ -76,7 +78,7 @@ export class View {
   /** What is shown. The fight paints on it in units. */
   readonly ctx: CanvasRenderingContext2D; readonly g: CanvasRenderingContext2D; readonly ink = new Ink();
   readonly img: Record<string, HTMLImageElement> = {}; private blaze!: HTMLCanvasElement;
-  private frames!: Record<Who | 'hands' | 'blaze', Record<string, Frame>> & { shade: Record<string, Giant>; front: Record<string, Frame>; iron: Record<string, Frame>; ruin: Record<string, Frame>; night: Record<string, Frame> };
+  private frames!: Record<Who | 'hands' | 'blaze', Record<string, Frame>> & { shade: Record<string, Giant>; front: Record<string, Frame>; iron: Record<string, Frame>; ruin: Record<string, Frame>; night: Record<string, Frame>; mill: Record<string, Frame> };
   readonly shine = new Shine(who => who === 'blaze' ? this.blaze : this.img[who], (who, pic) => this.frames[who as Who][pic]);
   private bits: Bit[] = []; private marks: Mark[] = []; private ghosts: Ghost[] = []; private trail: Slice[] = []; private stroke = ''; private blade: [number, number, number, number] | null = null; private turn = 0;
   private quake = 0; private flash = 0; private flashRage = false; private bars = 0; private storm = 0; time = 0; private hpShown = 100; private bossShown = 1; private heat = 0; hush = 0; private way = 0; private far = 0; private words = 0;
@@ -90,7 +92,7 @@ export class View {
   private arcs: Slice[][] = []; private quick: Slice[][] = []; private night = 0; private wraps = new Map<string, HTMLCanvasElement>(); private shade2!: CanvasRenderingContext2D;
   private shore: Shore | null = null; private paint: Painter; private feats: Feats; private bells: HTMLCanvasElement[] = []; private ringing: { x: number; y: number; age: number; face: number }[] = [];
 
-  private iron = new Iron(this); private heat2 = new Heat(this); private dusk = new Dusk(this); private brine = new Brine(this); private lights = new Lights(this); private lone = new Lone(this); private crumble = new Crumble(this); private burning = new Burning(this); cam = 0;
+  private iron = new Iron(this); private heat2 = new Heat(this); private dusk = new Dusk(this); private brine = new Brine(this); private lights = new Lights(this); private lone = new Lone(this); private crumble = new Crumble(this); private burning = new Burning(this); private stamps = new Press(this); cam = 0;
   /** A round, orange glow. */
   fire!: HTMLCanvasElement; violet!: HTMLCanvasElement;
 
@@ -99,7 +101,7 @@ export class View {
     this.paint = new Painter(this.ctx, this.img, cold => cold ? this.glow : this.warm); this.shade2 = this.sheet(W, H).getContext('2d')!; this.feats = new Feats(this);
   }
   async load(progress: (part: number) => void) {
-    const names = ['title-cloak', 'title-sea0', 'title-sea1', 'hero', 'giant', 'mender', 'fisher', 'hound', 'whaler', 'bearer', 'jailer', 'wretch', 'morrow', 'sevrin', 'ladler', 'husk', 'veyra', 'shrike', 'warden', 'hands', 'front', 'iron', 'knell', 'village-far', 'village-floor', 'wreck-far', 'wreck-floor', 'church-far', 'church-floor', 'cells-far', 'cells-floor', 'wheel-far', 'wheel-floor', 'foundry-far', 'foundry-floor', 'crucible-far', 'crucible-floor', 'flooded-far', 'flooded-floor', 'bridge-far', 'bridge-floor', 'pier-far', 'pier-floor', 'sea-far', 'sea-floor', 'deep-far', 'deep-floor', 'child', 'lurer', 'yoke', 'stoker', 'title-dawn', 'claw', 'shade', 'ruin', 'fall-far', 'night-far', 'night-floor', 'night', 'pair', ...PICTURES]; let done = 0;
+    const names = ['title-cloak', 'title-sea0', 'title-sea1', 'hero', 'giant', 'mender', 'fisher', 'hound', 'whaler', 'bearer', 'jailer', 'wretch', 'morrow', 'sevrin', 'ladler', 'husk', 'veyra', 'shrike', 'warden', 'hands', 'front', 'iron', 'knell', 'village-far', 'village-floor', 'wreck-far', 'wreck-floor', 'church-far', 'church-floor', 'cells-far', 'cells-floor', 'wheel-far', 'wheel-floor', 'foundry-far', 'foundry-floor', 'crucible-far', 'crucible-floor', 'flooded-far', 'flooded-floor', 'bridge-far', 'bridge-floor', 'pier-far', 'pier-floor', 'sea-far', 'sea-floor', 'deep-far', 'deep-floor', 'child', 'lurer', 'yoke', 'stoker', 'title-dawn', 'claw', 'shade', 'ruin', 'fall-far', 'night-far', 'night-floor', 'night', 'pair', 'mill-far', 'mill-floor', 'mill', 'ram', ...PICTURES]; let done = 0;
     this.frames = await (await fetch(ART + 'frames.json')).json();
     const one = (n: string) => new Promise<void>((ok, no) => {
       const i = new Image(); i.onload = () => { this.img[n] = i; progress(++done / names.length); ok(); }; i.onerror = () => no(new Error('picture missing: ' + n)); i.src = `${ART}${n}.webp`;
@@ -171,6 +173,8 @@ export class View {
   get ruins() { return this.frames.ruin; }
   /** What stands and burns in the street of that night. */
   get nights() { return this.frames.night; }
+  /** The hammers, and everything around them. */
+  get mills() { return this.frames.mill; }
   get coal() { return this.frames.stoker.heap; }
   /** What the sounds of the prison look like. */
   private clatter(name: string, a: Actor, y: number) {
@@ -300,7 +304,7 @@ export class View {
     }
     this.bars += ((w.scene ? 1 : 0) - this.bars) * .08; this.hpShown += (Math.max(0, w.hero.hp) - this.hpShown) * .09;
     if (w.boss) this.bossShown += (Math.max(0, w.boss.hp / w.boss.max) - this.bossShown) * .07;
-    this.cam = w.cam; this.dusk.tick(w); this.brine.tick(w); this.night += ((w.mother.dark ? 1 : w.snare.dark) - this.night) * .06; this.storm = Math.max(this.storm, w.storm.lit / 30); for (const l of this.arcs) for (const s of l) s.age++; this.arcs = this.arcs.filter(l => l.some(s => s.age < TRAIL)); for (const l of this.quick) for (const s of l) s.age += 1.5; this.quick = this.quick.filter(l => l.some(s => s.age < TRAIL)); this.heat2.tick(w); this.lone.tick(w); this.crumble.tick(w); if (w.night) this.burning.tick(w, w.night);
+    this.cam = w.cam; if (w.mill) this.stamps.tick(w); this.dusk.tick(w); this.brine.tick(w); this.night += ((w.mother.dark ? 1 : w.snare.dark) - this.night) * .06; this.storm = Math.max(this.storm, w.storm.lit / 30); for (const l of this.arcs) for (const s of l) s.age++; this.arcs = this.arcs.filter(l => l.some(s => s.age < TRAIL)); for (const l of this.quick) for (const s of l) s.age += 1.5; this.quick = this.quick.filter(l => l.some(s => s.age < TRAIL)); this.heat2.tick(w); this.lone.tick(w); this.crumble.tick(w); if (w.night) this.burning.tick(w, w.night);
     this.heat += ((w.mood === 'rage' ? 1 : 0) - this.heat) * .03;
     const h = w.hero, rage = h.move === 'howl'; this.sweep(w);
     if ((rage || h.move === 'roll' || h.move === 'ride' || h.move === 'flit' || h.move === 'plunge' || h.move === 'dash' && !w.now(h).free || h.move === 'dive') && this.time % 3 === 0 && !h.freeze) this.ghosts.push({ who: 'hero', pic: w.now(h).pic, x: h.x, y: STREET.top + h.z - h.y, face: h.face, age: 0, tint: rage ? 'red' : 'blue' });
@@ -308,7 +312,7 @@ export class View {
     if (w.place === 'village') { if (this.time % 5 === 0) this.bits.push({ x: w.cam + Math.random() * 760, y: -4 + Math.random() * 220, vx: -.5 - Math.random() * .5, vy: .15 + Math.random() * .3, life: 260, age: 0, size: 1, color: Math.random() < .3 ? '#f08a3c' : '#8c4a40', fall: 0, floor: 999 }); }
     else if (w.place === 'wreck') { if (this.time % 11 === 0) this.bits.push({ x: w.cam + Math.random() * W, y: 26 + Math.random() * 30, vx: 0, vy: 1, life: 90, age: 0, size: 1, color: Math.random() < .5 ? '#7fa9b8' : '#4d6f80', fall: .16, floor: STREET.top + Math.random() * 80 }); if (this.time % 7 === 0) this.bits.push({ x: w.cam + Math.random() * W, y: 60 + Math.random() * 180, vx: .12, vy: -.05, life: 200, age: 0, size: 1, color: '#4a5a68', fall: 0, floor: 999 }); }
     else if (w.place === 'cells') { if (this.time % 9 === 0) this.bits.push({ x: w.cam + Math.random() * W, y: 4 + Math.random() * 60, vx: 0, vy: 1, life: 90, age: 0, size: 1, color: Math.random() < .5 ? '#7fa9b8' : '#4d6f80', fall: .16, floor: STREET.top + Math.random() * 80 }); }
-    else if (w.place === 'foundry') { if (this.time % 3 === 0) this.bits.push({ x: w.cam + Math.random() * (W + 60), y: 236 - Math.random() * 6, vx: -.1 - Math.random() * .4, vy: -.35 - Math.random() * .9, life: 120 + Math.random() * 120, age: 0, size: Math.random() < .15 ? 2 : 1, color: ['#ffb04a', '#e2621e', '#8c3a1c'][this.time % 3], fall: -.001, floor: 999 }); }
+    else if (w.place === 'foundry' || w.place === 'mill') { if (this.time % 3 === 0) this.bits.push({ x: w.cam + Math.random() * (W + 60), y: 236 - Math.random() * 6, vx: -.1 - Math.random() * .4, vy: -.35 - Math.random() * .9, life: 120 + Math.random() * 120, age: 0, size: Math.random() < .15 ? 2 : 1, color: ['#ffb04a', '#e2621e', '#8c3a1c'][this.time % 3], fall: -.001, floor: 999 }); }
     else if (w.place === 'crucible') { if (this.time % 2 === 0) this.bits.push({ x: w.cam + 540 + this.pan + (Math.random() - .5) * 70, y: 230 - Math.random() * 10, vx: (Math.random() - .5) * 1.6, vy: -.6 - Math.random() * 1.4, life: 80 + Math.random() * 110, age: 0, size: Math.random() < .2 ? 2 : 1, color: ['#ffd07a', '#ffb04a', '#e2621e', '#8c3a1c'][this.time % 4], fall: -.003, floor: 999 }); }
     else if (w.place === 'flooded') { if (this.time % 5 === 0) this.bits.push({ x: w.cam + Math.random() * W, y: 4 + Math.random() * 60, vx: 0, vy: 1, life: 90, age: 0, size: 1, color: Math.random() < .5 ? '#b4d8ff' : '#5d86a8', fall: .16, floor: STREET.top + Math.random() * 80 }); if (this.time % 3 === 0) for (const x of [60, 1024]) this.bits.push({ x: w.cam + this.pan + x + (Math.random() - .5) * 90, y: 232, vx: (Math.random() - .5) * 1.4, vy: -.6 - Math.random(), life: 40, age: 0, size: 1, color: '#cfe4f6', fall: .05, floor: 240 }); if (this.time % 700 === 350) this.storm = 1; }
     else if (inStorm(w)) { if (w.mood !== 'hope' && (this.time % 540 === 200 || this.time % 910 === 640)) this.storm = .8; }
@@ -333,14 +337,15 @@ export class View {
     if (!water && !w.ruin) for (let i = Math.floor(cam / 1080); i * 1080 < cam + W; i++) this.shine.glitter(c, w.place, 'floor', x => i * 1080 + (i % 2 ? 1080 - x : x) - cam, this.time + i * 400);
     c.fillStyle = '#05070c'; c.fillRect(-10, H, W + 20, 12);
     const great = w.great, dusk = Feats.hold(great), him = w.hero, light: Tone = w.hot > 0 ? 'iron' : 'cold';
-    const smoky = w.place === 'village' || w.place === 'night' || w.place === 'foundry' || w.place === 'crucible'; this.mist(w.place, cam, line - 26, smoky ? .34 : water ? .28 : .5, .3); if (w.child) this.brine.behind(w); this.lantern(w, cam);
+    const smoky = w.place === 'village' || w.place === 'night' || w.place === 'foundry' || w.place === 'mill' || w.place === 'crucible'; this.mist(w.place, cam, line - 26, smoky ? .34 : water ? .28 : .5, .3); if (w.child) this.brine.behind(w); this.lantern(w, cam);
     if (great) this.feats.back(w, great, line);
     if (this.hush > .03 && !great) { c.fillStyle = `rgba(6,6,16,${this.hush})`; c.fillRect(-12, -12, W + 24, H + 24); }
-    for (const r of w.rings) this.ink.surge(r.x - cam, STREET.top + r.z, r.r, Math.max(.25, 1 - r.r / (w.place === 'crucible' ? 230 : 420)), w.place === 'crucible' ? 'iron' : 'sea'); for (const r of w.peals) for (const o of [0, 26, 60]) if (r.r > o) this.ink.surge(r.x - cam, STREET.top + r.z, r.r - o, Math.max(.2, (1 - r.r / PEAL.reach) * (o ? .7 : 1.4))); this.marked(cam, true); this.ink.flush(c);
+    if (w.mill) this.stamps.under(w);
+    for (const r of w.rings) this.ink.surge(r.x - cam, STREET.top + r.z, r.r, Math.max(.25, 1 - r.r / (w.place === 'crucible' || w.mill ? 260 : 420)), w.place === 'crucible' || w.mill ? 'iron' : 'sea'); for (const r of w.peals) for (const o of [0, 26, 60]) if (r.r > o) this.ink.surge(r.x - cam, STREET.top + r.z, r.r - o, Math.max(.2, (1 - r.r / PEAL.reach) * (o ? .7 : 1.4))); this.marked(cam, true); this.ink.flush(c);
     if (w.slow > 0 && !great) { c.fillStyle = `rgba(4,6,14,${Math.min(.5, w.slow / 24)})`; c.fillRect(-12, -12, W + 24, H + 24); } // the place goes dark while time crawls, and only the two of them are left
     if (w.lights.length) this.lights.under(w); this.seated(w, cam, dusk); if (water) this.brine.under(w); this.heat2.under(w); this.lone.under(w); this.crumble.under(w); if (w.night) this.burning.under(w, w.night); if (!great || dusk < .5) this.dusk.under(w); this.iron.under(w); this.tolling(cam); if (dusk < .5) for (const a of w.actors) if (!w.now(a).gone && !(veiled(w, a) && this.night > .6 && !w.mother.seen)) { const low = this.brine.sunk(a, w); const bare = this.crumble.bare(w, a.x, a.z); if (low < 40 && !bare) this.mirrored(a, w, cam, low); if (!sunken(a) && !low && !bare) this.shadow(a, cam); }
     for (const g of this.ghosts) { c.globalAlpha = .38 * (1 - g.age / 13); this.sprite(g.who, g.pic, g.x - cam, g.y, g.face, g.tint === 'red' ? '#c01822' : '#7fa9d8'); } c.globalAlpha = 1;
-    if (w.night) this.burning.all(w, w.night); else for (const a of [...w.actors].sort((a, b) => depth(a) - depth(b))) { if (great && this.feats.figure(a, w, great)) continue; if (a === him) { this.ink.stroke(this.side(true), cam, light); this.ink.flush(c); } this.actor(a, w, cam, a === him ? 0 : great?.kind === 'hand' && a.y > 12 ? dusk * .3 : dusk); }
+    if (w.mill) this.stamps.begin(w); const taken = this.stamps.taken(w); if (w.night) this.burning.all(w, w.night); else for (const a of [...w.actors].sort((a, b) => depth(a) - depth(b))) { if (w.mill) this.stamps.upto(w, depth(a)); if (a.who === 'ram') this.stamps.rod(w, a); if (great && this.feats.figure(a, w, great)) continue; if (a === him) { this.ink.stroke(this.side(true), cam, light); this.ink.flush(c); } this.actor(a, w, cam, a === him ? taken : great?.kind === 'hand' && a.y > 12 ? dusk * .3 : dusk); } if (w.mill) this.stamps.upto(w, 999);
     if (w.mender && w.mender.y > 0) this.rigged(w.mender, cam); for (const b of w.bolts) this.harpoon(b, cam); this.iron.over(w); this.heat2.over(w); this.lone.over(w); this.crumble.over(w); for (const n of w.snare.nets) this.net(n, cam); if (him.move === 'caught') this.meshed(him, w, cam); if (w.night) this.burning.over(w, w.night); if (/^(caught|gripped|dragged|seized)$/.test(him.move) || him.move === 'sink' && him.step > 0 && w.smith.grasp!.depth < .8) this.tap(him, cam); this.dusk.over(w); if (water) this.brine.over(w); for (const l of this.arcs) this.ink.stroke(l, cam, w.sevrin ? 'iron' : inStorm(w) ? 'storm' : 'sea'); this.ink.flush(c);
     if (this.feats.drawWaves(cam)) this.actor(him, w, cam); if (great) this.feats.front(w, great); for (const l of this.quick) this.ink.stroke(l, cam, light); this.ink.stroke(this.side(false), cam, light); this.loose(cam); this.marked(cam, false); this.ink.flush(c); if (w.place === 'church') this.rain(cam); if (inStorm(w)) this.dusk.rain(w);
     this.mist(w.place, cam * 1.25, H - 34, smoky ? .2 : .55, .5); if (!w.ruin) this.near(w.place, cam, great ? 1 - dusk : 1); this.gloom(w, cam);
@@ -376,7 +381,7 @@ export class View {
     if (/^r[345]/.test(s.pic)) x += this.time >> 1 & 1;
     if (a.daze > 0 && a.y <= 0) x += (a.daze >> 1) % 2 ? 1 : -1;
     if (isSmall(a.who) && a.move === 'dying' && a.step === MOVES[a.who].dying.steps.length - 1) { c.globalAlpha = 1 - a.t / s.ticks; y += a.t * .06; }
-    this.standing(a, s.pic, x, y, w.place, 1 - Math.min(1, dusk), a.who === 'hero' && w.hot > 0 ? 'blaze' : a.grim ? a.who + '!' : a.who); this.lone.skin(a, w, x, y, s.pic);
+    this.standing(a, s.pic, x, y, w.place, 1 - Math.min(1, dusk), a.who === 'hero' && w.hot > 0 ? 'blaze' : a.grim ? a.who + '!' : a.who); this.lone.skin(a, w, x, y, s.pic); if (a.who === 'ram') this.stamps.glow(w, a, x, y);
     if (dusk > 0) { c.globalAlpha = dusk * .62; this.sprite(a.who, s.pic, x, y, a.face, '#0a1424'); c.globalAlpha = 1; }
     if (a.flash > (isSmall(a.who) || a.who === 'hero' ? 0 : 1) && a.move !== 'dying') this.sprite(a.who, s.pic, x, y, a.face, a.flash > 3 ? '#ffffff' : '#e0203c'); // a blow turns the whole body into one flat shape, white and then red
     c.globalAlpha = 1;
@@ -522,7 +527,7 @@ export class View {
   }
   private mist(place: Place, cam: number, y: number, a: number, v: number) {
     const c = this.g; c.globalAlpha = a; c.imageSmoothingEnabled = true;
-    for (let i = 0; i < 6; i++) { const x = ((i * 211 + this.time * v * (i % 2 ? .3 : .5) - cam * .7) % 1100 + 1100) % 1100 - 330; c.drawImage(place === 'village' || place === 'night' || place === 'foundry' || place === 'crucible' ? this.smoke : this.fog, x, y + Math.sin(this.time / 90 + i * 2) * 4, 330, 46); }
+    for (let i = 0; i < 6; i++) { const x = ((i * 211 + this.time * v * (i % 2 ? .3 : .5) - cam * .7) % 1100 + 1100) % 1100 - 330; c.drawImage(place === 'village' || place === 'night' || place === 'foundry' || place === 'mill' || place === 'crucible' ? this.smoke : this.fog, x, y + Math.sin(this.time / 90 + i * 2) * 4, 330, 46); }
     c.globalAlpha = 1; c.imageSmoothingEnabled = false;
   }
   /** Her light: a small glow that waits further down the street whenever the way is clear. */
@@ -550,7 +555,7 @@ export class View {
     }
     if (w.hot > 0) bar(16, 32, 92, 2, w.hot / EMBER.burns, w.hot / EMBER.burns, '#ff8a2b', '#ffeaa4'); // how long the sword still burns
     let at = 113 + (full ? 16 : 0); for (const [gift, price] of [['bell', PEAL.price], ['chain', CHAIN.price], ['ember', EMBER.price], ['storm', FLIT.price]] as const) if (w.gifts.has(gift)) { const burns = gift === 'ember'; this.sign(burns ? 'flame' : gift === 'storm' ? 'bolt' : gift, at, 21, this.ink.color(burns && w.hot > 0 ? '#ffffff' : w.rage < price ? '#33424c' : burns ? '#ffb340' : gift === 'storm' ? '#c4a8ff' : '#7ff0ea')); at += 13; } this.ink.flush(c);
-    const b = w.boss; if (b && b.hp > 0) { const wide = b.who === 'mender' || b.who === 'yoke' || b.who === 'stoker' ? 210 : 300, [low, top] = ({ giant: ['#6f6a4c', '#b9ad78'], mender: ['#3c7263', '#8fc9ac'], morrow: ['#7a4428', '#c98350'], sevrin: ['#6c5a4c', '#c4a888'], veyra: ['#55477c', '#b3a0e2'], child: ['#3d5a72', '#a9c4dc'], twin: ['#1f4f62', '#7fd0e0'], yoke: ['#5a5a3a', '#aaa878'], stoker: ['#5f4a42', '#b09080'] } as Record<string, [string, string]>)[b.who], angry = b.who === 'morrow' || b.who === 'sevrin' || b.who === 'stoker' ? ['#b03a14', '#ffb04a'] : b.who === 'veyra' ? ['#6d3fc0', '#cfa8ff'] : b.who === 'child' ? ['#b8863c', '#ffe2a8'] : ['#1f8f92', '#8ff5ee']; bar((W - wide) / 2, H - 20, wide, 5, b.hp / b.max, this.bossShown, w.phase === 2 ? angry[0] : low, w.phase === 2 ? angry[1] : top); }
+    const b = w.boss; if (b && b.hp > 0) { const wide = b.who === 'mender' || b.who === 'yoke' || b.who === 'stoker' ? 210 : 300, [low, top] = ({ giant: ['#6f6a4c', '#b9ad78'], mender: ['#3c7263', '#8fc9ac'], morrow: ['#7a4428', '#c98350'], sevrin: ['#6c5a4c', '#c4a888'], veyra: ['#55477c', '#b3a0e2'], child: ['#3d5a72', '#a9c4dc'], twin: ['#1f4f62', '#7fd0e0'], yoke: ['#5a5a3a', '#aaa878'], ram: ['#5c5450', '#b4a698'], stoker: ['#5f4a42', '#b09080'] } as Record<string, [string, string]>)[b.who], angry = b.who === 'morrow' || b.who === 'sevrin' || b.who === 'stoker' || b.who === 'ram' ? ['#b03a14', '#ffb04a'] : b.who === 'veyra' ? ['#6d3fc0', '#cfa8ff'] : b.who === 'child' ? ['#b8863c', '#ffe2a8'] : ['#1f8f92', '#8ff5ee']; bar((W - wide) / 2, H - 20, wide, 5, b.hp / b.max, this.bossShown, w.phase === 2 ? angry[0] : low, w.phase === 2 ? angry[1] : top); if (b.who === 'ram') { c.fillStyle = '#000'; for (const u of [1, 2]) c.fillRect((W - wide) / 2 + wide * u / 3 - 1, H - 21, 2, 7); } }
     c.globalAlpha = 1;
   }
 

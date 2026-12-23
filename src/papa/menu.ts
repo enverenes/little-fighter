@@ -11,6 +11,8 @@ export type Page = 'title' | 'pause' | 'settings' | 'keys' | 'wall' | 'ways';
 /** What the menu needs from the game around it. */
 export interface Host {
   save: Save; pictures: Record<string, HTMLImageElement>;
+  /** Where things stand on a picture that holds many. */
+  pieces(on: 'mill'): Record<string, readonly number[]>;
   figure(c: CanvasRenderingContext2D, who: Who, pic: string, x: number, y: number, face?: 1 | -1): void;
   cue(name: string): void; taste(what: 'music' | 'voice' | 'fx'): void;
   /** Begin at a point of the story, or go on where he stood. */
@@ -38,7 +40,7 @@ const TRICKS: readonly { signs: readonly Sign[]; moves: readonly string[]; short
 ];
 const FIRST = 300, NEXT = 110; // ms until a held direction moves on again
 /** The parts in which he fights his way down a street: one dot for each fight. */
-const FIGHTS: Partial<Record<Point, number>> = { village: WAVES.length, wreck: HOLD.length + 1, cells: CELLS.length, out: OUT.length + 1, foundry: FORGE.length + 1, night: 5, bridge: SPAN.length, ruin: 2, sea: MIRROR.length };
+const FIGHTS: Partial<Record<Point, number>> = { village: WAVES.length, wreck: HOLD.length + 1, cells: CELLS.length, out: OUT.length + 1, foundry: FORGE.length + 1, mill: 5, night: 5, bridge: SPAN.length, ruin: 2, sea: MIRROR.length };
 /** Where each chapter begins in POINTS. */
 const CHAPTERS = [0, POINTS.indexOf('cells'), POINTS.indexOf('foundry'), POINTS.indexOf('bridge'), POINTS.indexOf('sea')], COUNT = ['one', 'two', 'three', 'four', 'five'];
 const LEVELS = ['calm', 'rough', 'wild'] as const;
@@ -186,8 +188,8 @@ export class Menu {
     const key = (p + (other ? '+' : '')) as Point, done = this.thumbs[key]; if (done) return done;
     const o = document.createElement('canvas'), c = o.getContext('2d')!, I = this.host.pictures; o.width = 640; o.height = 360;
     if (p === 'home') { c.drawImage(I.home, 180, 60, 960, 540, 0, 0, 640, 360); return this.thumbs[p] = o; }
-    const place = p === 'flood' ? 'church' : p === 'out' ? 'cells' : p === 'risen' ? 'flooded' : p === 'plea' || p === 'gale' ? 'pier' : p === 'ruin' ? 'bridge' : p === 'child' || p === 'song' ? 'deep' : p, line = { village: 224, wreck: 226, church: 240, cells: 240, wheel: 236, foundry: 240, crucible: 240, night: 224, flooded: 240, bridge: 240, pier: 240, sea: 225, deep: 237 }[place]; c.imageSmoothingEnabled = false; c.setTransform(FINE, 0, 0, FINE, -130 * FINE, -148 * FINE);
-    const wide = (im: HTMLImageElement, x: number, y: number) => c.drawImage(im, x, y, im.width / FINE, im.height / FINE); if (p === 'ruin') { this.fallen(c); return this.thumbs[key] = o; } wide(I[place + '-far'], { village: -300, wreck: -170, church: -100, cells: p === 'out' ? -420 : 0, wheel: -230, foundry: -420, crucible: -250, night: -20, flooded: 0, bridge: -330, pier: -210, sea: -250, deep: -250 }[place], 0); wide(I[place + '-floor'], place === 'sea' || place === 'deep' ? -250 : 0, line); const put = (who: Who, pic: string, x: number, y: number, face: 1 | -1 = -1) => this.host.figure(c, who, pic, x, y, face);
+    const place = p === 'flood' ? 'church' : p === 'out' ? 'cells' : p === 'risen' ? 'flooded' : p === 'plea' || p === 'gale' ? 'pier' : p === 'ruin' ? 'bridge' : p === 'child' || p === 'song' ? 'deep' : p, line = { village: 224, wreck: 226, church: 240, cells: 240, wheel: 236, foundry: 240, mill: 251, crucible: 240, night: 224, flooded: 240, bridge: 240, pier: 240, sea: 225, deep: 237 }[place]; c.imageSmoothingEnabled = false; c.setTransform(FINE, 0, 0, FINE, -130 * FINE, -148 * FINE);
+    const wide = (im: HTMLImageElement, x: number, y: number) => c.drawImage(im, x, y, im.width / FINE, im.height / FINE); if (p === 'ruin') { this.fallen(c); return this.thumbs[key] = o; } wide(I[place + '-far'], { village: -300, wreck: -170, church: -100, cells: p === 'out' ? -420 : 0, wheel: -230, foundry: -420, mill: -300, crucible: -250, night: -20, flooded: 0, bridge: -330, pier: -210, sea: -250, deep: -250 }[place], 0); wide(I[place + '-floor'], place === 'sea' || place === 'deep' ? -250 : 0, line); const put = (who: Who, pic: string, x: number, y: number, face: 1 | -1 = -1) => this.host.figure(c, who, pic, x, y, face);
     if (p === 'village') { put('whaler', 'wa2', 395, 288); put('hero', MOVES.hero.idle.steps[0].pic, 230, 300, 1); put('fisher', 'fish2', 320, 304); }
     if (p === 'wreck') { put('mender', 'nc6', 365, 300); put('hero', MOVES.hero.guard.steps[0].pic, 215, 306, 1); }
     if (p === 'church') { put('giant', 'b30', 350, 304); put('hero', MOVES.hero.idle.steps[0].pic, 215, 306, 1); }
@@ -196,6 +198,7 @@ export class Menu {
     if (p === 'wheel') { if (other) put('yoke', 'qa9', 340, 304); else put('morrow', 'oa7', 352, 304); put('hero', MOVES.hero.idle.steps[0].pic, 205, 308, 1); }
     if (p === 'out') { put('jailer', 'jb4', 372, 296, -1); put('hero', 'h4', 222, 304, 1); }
     if (p === 'foundry') { put('husk', 'ua8', 340, 304); put('ladler', 'la7', 400, 290); put('hero', MOVES.hero.guard.steps[0].pic, 212, 306, 1); }
+    if (p === 'mill') { const f = I.mill, m = this.host.pieces('mill'), piece = (n: string, x: number, y: number) => { const q = m[n]; c.drawImage(f, q[0], q[1], q[2], q[3], x - q[4] / FINE, y - q[5] / FINE, q[2] / FINE, q[3] / FINE); }; piece('rod', 366, 170); piece('head', 366, 276); piece('small', 452, 300); put('hero', 'roll7', 240, 312, 1); }
     if (p === 'crucible') { if (other) put('stoker', 'fb7', 352, 304); else put('sevrin', 'sa7', 352, 304); put('hero', 'q9', 205, 308, 1); }
     if (p === 'night') { const f = I.night; c.drawImage(f, 583, 296, 299, 83, 236, 262, 149.5, 41.5); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(40,120,116,.4)'; c.beginPath(); c.ellipse(372, 294, 60, 17, 0, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over'; put('fisher', 'fish2', 424, 286); c.drawImage(f, 937, 296, 22, 37, 398, 246, 11, 18.5); put('pair', 'pa14', 300, 312, 1); }
     if (p === 'risen') { put('sevrin', 'sd5', 352, 304); put('hero', 'e8', 196, 308, 1); }

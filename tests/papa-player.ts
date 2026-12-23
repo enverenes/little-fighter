@@ -2,6 +2,8 @@
 // The tests ask whether he gets through; tools/papa-odds.ts asks how often.
 import { PLEA } from '../src/papa/nest';
 import { sunken } from '../src/papa/mirror';
+import { DROP, RAM, type Hammer } from '../src/papa/hammer';
+import { BELT } from '../src/papa/mill';
 import { across, COVERS, LIGHT } from '../src/papa/night';
 import { LANDS, LAYERS, onward, setOut, ways, type Prize, type Run } from '../src/papa/run';
 import type { Hard } from '../src/papa/hard';
@@ -17,11 +19,11 @@ const PATIENT: Record<string, number> = { fish7: 2, ua6: 15, ua8: 18, sa7: 10, s
 /** What he presses on every tick. He only looks at what a player can see. */
 export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean; skill?: number } = {}) {
   const skill = opts.skill ?? .7; let i = -1, s = seed * 77 + 5, cool = 0, dodge = 0, plan = '', since = 0, thought = -1, sees = true; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-  const flee = runner(rnd, skill), lurk = lurker(rnd, skill);
+  const flee = runner(rnd, skill), lurk = lurker(rnd, skill), count = counter(rnd);
   return (w: World): Pad => {
-    if (w.ruin) return flee(w); if (w.night) return lurk(w); i++; const h = w.hero, p: Pad = { ...REST }, child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 46 && !w.now(q).gone && !(w.mother.dark && !heard(w, q))).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70), hook = w.gaol.hook?.state === 'out' && Math.abs(w.gaol.hook.x - h.x) < 80,
+    if (w.ruin) return flee(w); if (w.night) return lurk(w); if (w.mill && !w.scene) { const q = count(w); if (q) return q; } i++; const h = w.hero, p: Pad = { ...REST }, child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 46 && !w.now(q).gone && !(w.mother.dark && !heard(w, q))).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70), hook = w.gaol.hook?.state === 'out' && Math.abs(w.gaol.hook.x - h.x) < 80,
       race = w.gaol.runners.some(r => r.wait <= 0 && (h.x - r.x) * r.dir > 0 && Math.abs(r.x - h.x) < 130 && Math.abs(r.z - h.z) < 14), aside = () => { p.guard = true; p.z = h.z > 36 ? -1 : 1; },
-      ring = !!(w.sevrin || w.child || w.twin || w.stoker) && w.rings.some(r => !r.spent && Math.abs(Math.hypot(h.x - r.x, (h.z - r.z) * (w.child ? 3.3 : 2)) - r.r) < 34), iron = w.slag.blobs.find(b => b.t > b.long - 26 && !b.home && Math.abs(b.to[0] - h.x) < 26 && Math.abs(b.to[1] - h.z) < 14),
+      ring = !!(w.sevrin || w.child || w.twin || w.stoker || w.mill) && w.rings.some(r => !r.spent && Math.abs(Math.hypot(h.x - r.x, (h.z - r.z) * (w.child ? 3.3 : 2)) - r.r) < 34), iron = w.slag.blobs.find(b => b.t > b.long - 26 && !b.home && Math.abs(b.to[0] - h.x) < 26 && Math.abs(b.to[1] - h.z) < 14),
       line = w.sevrin?.move === 'pour' && w.sevrin.step === 1 || w.slag.fuses.some(q => (h.x - q.x) * q.dir > 0 && Math.abs(q.z - h.z) < 12), hot = w.slag.pools.some(q => Math.abs(q.x - h.x) < q.r + 6 && Math.abs(q.z - h.z) < q.r * .34 + 5);
     const lone = w.yoke ?? w.stoker, down = lone?.move === 'bound' && lone.vy < -1.5 && Math.abs(lone.x - h.x) < 70, wind = !!w.stoker && (w.stoker.move === 'suck' && w.stoker.step === 1 || w.stoker.move === 'blast' && w.stoker.step < 3) && (h.x - w.stoker.x) * w.stoker.face > -10;
     const sky = f ? undefined : w.foes().filter(q => q.who === 'shrike' && q.y < 90).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], fall = w.storm.falls.some(q => q.t > q.wait - 24 && q.t < q.wait && Math.abs(q.x - h.x) < q.r + 6 && Math.abs(q.z - h.z) < 15), rod = w.storm.rods.find(q => q.state !== 'fly' && q.t > 56 && Math.abs(q.x - h.x) < 48 && Math.abs(q.z - h.z) < 21), dart = w.quills.all.some(q => !q.his && q.state === 'fly' && Math.abs(q.x - h.x) < 74 && (h.x - q.x) * q.vx > 0),
@@ -43,8 +45,8 @@ export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean
       else if (rod && !plan) { if (rnd() < .1 && (rod.x - h.x) * h.face > 0) p.attack = true; else { p.x = Math.sign(h.x - rod.x) || 1; if (h.x < w.cam + 40 || h.x > w.cam + 600) p.z = h.z > 36 ? -1 : 1; } }
       else if (plan) { since++; if (plan === 'flit') { p.jump = since === 6; if (since > 20) plan = ''; } else if (plan === 'roll') p.attack = since === 9; else p.attack = since === 15; if (since > 24) plan = ''; }
       else if (sky) { const dx = sky.x - h.x, dz = sky.z - h.z; dodge--; if (w.arm === 'quill') { p.x = h.face !== Math.sign(dx) ? Math.sign(dx) : 0; p.z = Math.abs(dz) > 9 ? Math.sign(dz) : 0; if (--cool <= 0) { p.attack = true; cool = 9 + rnd() * 8; } } else if (Math.abs(dx) < 56 && Math.abs(dz) < 13 && --cool <= 0) { plan = 'air'; since = 0; p.jump = true; p.x = Math.sign(dx); cool = 26 + rnd() * 20; } else { p.x = Math.abs(dx) > 44 ? Math.sign(dx) * .5 : 0; p.z = Math.abs(dz) > 9 ? Math.sign(dz) : 0; } }
-      else if (!f) { dodge--; p.x = claw ? h.x < w.cam + 170 ? 1 : h.x > w.cam + 470 ? -1 : h.face : w.met || w.veyra ? 0 : 1; } else {
-        const dx = f.x - h.x, dz = f.z - h.z, reach = f.who === 'giant' || f.who === 'morrow' || f.who === 'sevrin' || f.who === 'stoker' ? 68 : 52, near = w.arm === 'shard' ? reach - 12 : w.arm === 'anchor' ? 66 : w.arm === 'quill' ? 190 : reach, bolt = w.bolts.some(b => b.state === 'out' && Math.abs(b.z - h.z) < 12 && (h.x - b.x) * b.dir > 0 && Math.abs(h.x - b.x) < 90); dodge--;
+      else if (!f) { dodge--; p.x = w.mill?.ram.a ? 0 : claw ? h.x < w.cam + 170 ? 1 : h.x > w.cam + 470 ? -1 : h.face : w.met || w.veyra ? 0 : 1; } else {
+        const dx = f.x - h.x, dz = f.z - h.z, reach = f.who === 'giant' || f.who === 'morrow' || f.who === 'sevrin' || f.who === 'stoker' || f.who === 'ram' ? 68 : 52, near = w.arm === 'shard' ? reach - 12 : w.arm === 'anchor' ? 66 : w.arm === 'quill' ? 190 : reach, bolt = w.bolts.some(b => b.state === 'out' && Math.abs(b.z - h.z) < 12 && (h.x - b.x) * b.dir > 0 && Math.abs(h.x - b.x) < 90); dodge--;
         const late = (q: Actor) => q.t > (q.who === 'hound' ? 12 : (PATIENT[w.now(q).pic] ?? 2) + (q.move === 'press' ? 7 : 0)), d = w.foes().find(q => WARNING.has(w.now(q).pic) && Math.abs(q.x - h.x) < 130 && late(q)) ?? (bolt ? f : undefined);
         // two marks over the smith's head: a third of the same is a mistake, and he usually sees it
         const n = w.sevrin && w.smith.marks === 2 && w.deed.kind === w.smith.of ? w.deed.n : -1; if (n >= 0 && n !== thought) { thought = n; sees = !opts.stubborn && rnd() < .8; }
@@ -66,6 +68,26 @@ export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean
   };
 }
 /** The bridge falls behind him: he runs, takes the lane that stays whole the longest, and leaps where none does. Now and then he leaps too early or too late. */
+/** The hall of the hammers: he steps under one only while it is on its way up, gets out from below it in time, and jumps whatever comes along the belt. Says nothing as long as there is nothing to heed. */
+function counter(rnd: () => number) {
+  let nerve = 12, last = -1, deaf = false;
+  return (w: World): Pad | null => {
+    const m = w.mill!, h = w.hero, r = m.ram, p: Pad = { ...REST }, k = r.k(w), belt = !r.a && h.x > 3900 && h.x < 4860 ? BELT.step / m.k : 0, turn = r.a ? r.t : m.clock % m.long; if (turn < last) { nerve = 5 + rnd() * 16; deaf = rnd() < .06; } last = turn; if (/^(thrown|floor|hurt|wake)$/.test(h.move) || m.clock < 0 && !r.a) return p; if (r.state === 'broken') { p.x = Math.sign(RAM.gate - h.x); return p; }
+    // how long until each of them comes down
+    const all: [p: Hammer, left: number, down: boolean][] = r.a ? r.sides.map(q => [q, q.c < 0 ? -q.c : 999, q.c >= 0 && q.h < DROP.clear]) : m.hammers.map(q => [q, m.long - q.c, q.h < DROP.clear && q.c < DROP.lies + DROP.up]); if (r.a && (r.state === 'up' && r.t > 0 || r.state === 'again')) all.push([{ ...r.foot }, r.state === 'up' ? 2 * k - r.t : RAM.again - r.t, false]);
+    for (const b of w.slag.blobs) all.push([{ x: b.to[0], z: b.to[1], half: 24, deep: 10, big: false, on: 0, c: 0, h: 0 }, b.long - b.t, false]);
+    const over = all.filter(([q]) => Math.abs(q.x - h.x) < q.half + 10 && Math.abs(q.z - h.z) < q.deep + 8).sort((a, b) => a[1] - b[1])[0];
+    if (over && !h.y && !deaf) {
+      const [q, left] = over, ways: [t: number, x: number, z: number][] = [[(q.x + q.half + 11 - h.x) / (2.55 - belt), 1, 0], [(h.x - q.x + q.half + 11) / (2.55 + belt), -1, 0]]; if (!q.big) { if (q.z - q.deep - 9 > 2) ways.push([(h.z - q.z + q.deep + 9) / 1.1, 0, -1]); if (q.z + q.deep + 9 < 74) ways.push([(q.z + q.deep + 9 - h.z) / 1.1, 0, 1]); }
+      const free = ways.filter(([, x]) => !x || !all.some(([o, l]) => o !== q && Math.abs(o.x - (q.x + x * (q.half + 14))) < o.half + 8 && Math.abs(o.z - h.z) < o.deep + 8 && l < 40) && h.x + x * 60 > w.cam + 14 && h.x + x * 60 < w.cam + 626), best = (free.length ? free : ways).sort((a, b) => a[0] - b[0])[0]; if (left < best[0] + nerve) { p.x = best[1]; p.z = best[2]; return p; }
+    }
+    const burns = r.a && !h.y ? w.slag.pools.find(q => Math.abs(q.x - h.x) < q.r + 5 && Math.abs(q.z - h.z) < q.r * .34 + 5) : null; if (burns) { p.z = h.z > burns.z && h.z < 66 || h.z < 10 ? 1 : -1; return p; }
+    if (belt) for (const o of m.moulds) { const d = o.x - h.x; if (d > -20 && d < 74 && Math.abs(o.z - h.z) < BELT.deep + 3 && !h.y) { p.x = 1; if (d < 58 && d > 0) p.jump = true; return p; } }
+    if (r.a && r.state !== 'lies' && !h.y) { const mid = w.cam + 320 - h.x; if (Math.abs(mid) > 100 && r.t < k * 1.2) { p.x = Math.sign(mid); return p; } } if (r.a || w.locked) return null; const pool = w.slag.pools.find(q => q.x > h.x && q.x - h.x < q.r + 44 && Math.abs(q.z - h.z) < q.r * .34 + 7), next = all.filter(([q]) => q.x > h.x && q.x - q.half - h.x < 24 && q.x - q.half - h.x > -4 && Math.abs(q.z - h.z) < q.deep + 6).sort((a, b) => a[0].x - b[0].x)[0];
+    if (next) { const [q, left, down] = next, need = (q.x + q.half + 12 - h.x) / (2.55 - belt); if (down || left < need + nerve * .6) { p.x = belt ? (q.x - q.half - h.x < 14 ? -1 : 1) : q.x - q.half - h.x < 8 ? -1 : 0; return p; } }
+    if (pool) { p.x = pool.x - pool.r - h.x > 10 ? 1 : 0; p.z = h.z > pool.z ? 1 : -1; if (h.z > 66) p.z = -1; return p; } return null;
+  };
+}
 /** The night: he waits behind something until the light has gone by, follows it, and when he has her in his arms he runs. */
 function lurker(rnd: () => number, skill: number) {
   let hear = 0, press = 0, wait = 0; const lazy = skill < .5;
