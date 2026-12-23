@@ -11,15 +11,17 @@ import { mender } from './mender';
 import { morrow } from './morrow';
 import { flit, quills, windward } from './quill';
 import { sevrin } from './sevrin';
+import { stoker } from './stoker';
 import { anchor, echo, lurer } from './tide';
 import { twin } from './twin';
 import { veyra } from './veyra';
 import { deep, ember, shard } from './won';
+import { yoke } from './yoke';
 
-export type Who = 'hero' | 'giant' | 'mender' | 'morrow' | 'sevrin' | 'veyra' | 'child' | 'twin' | Small;
+export type Who = 'hero' | 'giant' | 'mender' | 'morrow' | 'sevrin' | 'veyra' | 'child' | 'twin' | 'yoke' | 'stoker' | Small;
 /** The drowned that come in numbers. */
 export type Small = 'fisher' | 'hound' | 'whaler' | 'bearer' | 'jailer' | 'wretch' | 'ladler' | 'husk' | 'shrike' | 'warden' | 'echo' | 'lurer';
-const TALL = new Set<Who>(['hero', 'giant', 'mender', 'morrow', 'sevrin', 'veyra', 'child', 'twin']);
+const TALL = new Set<Who>(['hero', 'giant', 'mender', 'morrow', 'sevrin', 'veyra', 'child', 'twin', 'yoke', 'stoker']);
 export const isSmall = (who: Who): who is Small => !TALL.has(who);
 
 export interface Hit {
@@ -292,7 +294,7 @@ const giant: Record<string, Move> = {
   },
 };
 
-export const MOVES: Record<Who, Record<string, Move>> = { hero, giant, mender, morrow, sevrin, veyra, child, twin, fisher, hound, whaler, bearer, jailer, wretch, ladler, husk, shrike, warden, echo, lurer };
+export const MOVES: Record<Who, Record<string, Move>> = { hero, giant, mender, morrow, sevrin, veyra, child, twin, yoke, stoker, fisher, hound, whaler, bearer, jailer, wretch, ladler, husk, shrike, warden, echo, lurer };
 
 /** Sounds of a moment rather than of a move (a landed blow, a parry that breaks). */
 export const MOMENT_CUES = ['flesh', 'bellhit', 'body', 'chainbreak', 'rip', 'wstone', 'daze', 'mtug', 'mcatch', 'mrip', 'wood', 'gcatch', 'grattle', 'grace', 'hcatch', 'sob', 'gwheel', 'burnt', 'lsplash', 'uclank', 'ecut', 'ehit', 'eend', 'eglow', 'vcount', 'vcatch', 'vcrack', 'gdrag', 'swim', 'anvil', 'quench', 'obell', 'ochain', 'oiron', 'ostorm', 'ocry', 'osob'];

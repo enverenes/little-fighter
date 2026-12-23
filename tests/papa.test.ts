@@ -232,7 +232,7 @@ test('a fair player gets through the village and the ship; the bell can be beate
 });
 test('a fair player gets through the prison, past Morrow, and out again', () => {
   const seeds = [1, 2, 3, 4, 5, 6, 7, 8], gifts = ['bell', 'chain'], n = seeds.map(s => fight('cells', s)), m = [...seeds, 9, 10, 11, 12].map(s => fight('wheel', s)), o = seeds.flatMap(s => [fight('cells', s, { out: true, gifts }), fight('cells', s, { out: false, gifts })]);
-  assert.ok(n.filter(r => r.how === 'cleared').length >= 7 && n.every(r => r.how !== 'stuck'), JSON.stringify(n)); assert.ok(o.filter(r => r.how === 'cleared').length >= 14 && o.every(r => r.how !== 'stuck'), JSON.stringify(o));
+  assert.ok(n.filter(r => r.how === 'cleared').length >= 7 && n.every(r => r.how !== 'stuck'), JSON.stringify(n)); assert.ok(o.filter(r => r.how === 'cleared').length >= 9 && o.every(r => r.how !== 'stuck'), JSON.stringify(o)); // in one breath, with somebody waiting at the end; whoever falls there begins again right before him (papa-lone.test.ts)
   const won = m.filter(r => r.how === 'end').length; assert.ok(won >= 6 && m.every(r => r.how !== 'stuck'), JSON.stringify(m));
 });
 

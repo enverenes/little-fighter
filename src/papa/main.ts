@@ -23,13 +23,16 @@ let mode: Mode = 'load', t = 0, world: World | null = null, dark = 1, bank = 0, 
 /** These loops and no others, each this loud. */
 function beds(on: Record<string, number>, fade = 2) { for (const n of sound.playing()) if (!(n in on)) sound.loop(n, 0, fade); for (const [n, level] of Object.entries(on)) sound.loop(n, level, fade); }
 /** What a keeper is fought to, when it is met on a run. */
-const KEEPS: Partial<Record<Who, string>> = { giant: 'boss', mender: 'mourn', morrow: 'cage', sevrin: 'march', veyra: 'lament' };
+const KEEPS: Partial<Record<Who, string>> = { giant: 'boss', mender: 'mourn', morrow: 'cage', sevrin: 'march', veyra: 'lament', yoke: 'brothers', stoker: 'stove' };
+/** While he lays his brother down, or picks up his coals, nobody plays. It begins again when he screams. */
+const lonely = (w: World) => /^(scream|pant)$/.test(w.yoke?.move ?? '') || !!w.stoker?.hp && w.phase === 2 && (w.scene?.t ?? 0) >= 176;
 /** The street is nearly empty of music, every fight has its own, and it goes silent when somebody has to be heard. */
 function music(w: World) {
   const g = w.giant, sc = w.scene; let want = '', level = .8, fade = 2;
-  if (w.run?.lair) { const k = w.boss; want = !k || k.hp <= 0 || sc ? '' : w.twin ? 'mirror' : w.mother.dark ? 'blind' : KEEPS[k.who] ?? 'boss'; if (sc && sc.len === 128) want = KEEPS[w.boss!.who] ?? 'boss'; level = want === 'mourn' ? 1 : .92; fade = want ? .8 : 3; }
+  if (w.run?.lair) { const k = w.boss; want = !k || k.hp <= 0 || sc ? '' : w.twin ? 'mirror' : w.mother.dark ? 'blind' : KEEPS[k.who] ?? 'boss'; if (sc && (sc.len === 128 || w.phase === 2 && w.up && w.boss && lonely(w))) want = KEEPS[w.boss!.who] ?? 'boss'; level = want === 'mourn' ? 1 : .92; fade = want ? .8 : 3; }
   else if (w.place === 'village') { want = w.locked ? 'fight' : 'street'; fade = w.locked ? .8 : 4; if (sc && sc.len === 400) want = ''; }
   else if (w.place === 'wreck') { want = w.met ? w.mender!.hp > 0 ? 'mourn' : '' : w.locked && !sc ? 'fight' : ''; level = want === 'mourn' ? 1 : .8; fade = 1.2; }
+  else if (w.yoke ?? w.stoker) { const k = (w.yoke ?? w.stoker)!; want = w.up && k.hp > 0 && (!sc || lonely(w)) ? KEEPS[k.who]! : ''; level = .95; fade = want ? .6 : 2.4; }
   else if (w.place === 'cells') { want = w.locked ? 'fight' : ''; fade = .8; }
   else if (w.place === 'wheel') { want = !w.gaol.plea && (!sc || w.phase === 2 && sc.t > 380) ? 'cage' : ''; level = .95; fade = .8; } // on his knees he hears nothing but the water
   else if (w.place === 'foundry') { want = w.locked ? 'fight' : ''; fade = .8; }
@@ -41,7 +44,7 @@ function music(w: World) {
   else if (w.place === 'deep') { const s = w.waif; want = s.known || sc && sc.len === 930 ? sc && sc.len === 930 && sc.t < 700 ? '' : 'hush' : sc ? '' : 'giant'; level = want === 'giant' ? .95 : s.way || sc ? .95 : .7; fade = want === 'giant' ? .6 : 3; } // while she sings nobody else does
   else if (w.flood) { want = sc ? sc.len > 300 && sc.t > 60 ? 'shore' : '' : 'fight'; level = want === 'shore' ? .7 : .85; fade = want === 'fight' ? .3 : 3; }
   else if (g!.hp > 0) { want = !sc || w.phase === 2 && sc.t > 700 ? 'boss' : ''; fade = 1.4; } else { want = sc && sc.t > 440 ? 'shore' : ''; level = .7; fade = 3; }
-  for (const n of ['street', 'fight', 'boss', 'mourn', 'shore', 'cage', 'march', 'ember', 'lament', 'blind', 'mirror', 'giant', 'hush']) sound.loop(n, n === want ? level : 0, n === want ? fade : w.gaol.plea || w.smith.grasp || w.veyra || w.child ? .5 : 2.4);
+  for (const n of ['street', 'fight', 'boss', 'mourn', 'shore', 'cage', 'march', 'ember', 'lament', 'blind', 'mirror', 'giant', 'hush', 'brothers', 'stove']) sound.loop(n, n === want ? level : 0, n === want ? fade : w.gaol.plea || w.smith.grasp || w.veyra || w.child ? .5 : 2.4);
   if (w.smith.grasp) { sound.loop('void', w.smith.grasp.t > 40 ? .9 : 0, 1); sound.loop('forge', Math.max(0, .5 - w.smith.grasp.depth * .5), 1); }
 }
 /** Now and then something far away: a beam gives, a gust, the storm. Never on a beat, never from the same side. */

@@ -199,6 +199,32 @@ export function freshAir(): Script {
     len: 150, beats: [{ at: 20, act: w => w.set(w.hero, 'idle') }, { at: 40, act: w => w.cue('wail', w.cam + 760) }], done: w => { w.mood = 'hope'; },
   };
 }
+/** At the end of the corridor somebody kneels with his back to the way out. He hears Morrow's chain on the father's arm, and he knows that sound. */
+export function hisChain(): Script {
+  return {
+    len: 372, beats: [
+      { at: 4, act: w => { w.mood = 'cold'; w.lead = w.yoke!.x - 172; } }, { at: 118, act: w => w.cue('hchain', w.hero.x) }, { at: 136, act: w => { w.lead = null; w.set(w.hero, 'idle'); } },
+      { at: 158, act: w => { w.yoke!.face = w.hero.x > w.yoke!.x ? 1 : -1; w.set(w.yoke!, 'lift'); } }, { at: 282, act: w => w.set(w.yoke!, 'roar') },
+    ], done: w => { w.up = true; w.lead = null; w.set(w.hero, 'idle'); w.set(w.yoke!, 'idle'); w.yoke!.wait = 34; },
+  };
+}
+/** He can't fight like this. He carries his brother to the wall, unties the rope and lays him down, as carefully as if he could wake him. */
+export function laysHimDown(): Script {
+  return {
+    len: 420, beats: [
+      { at: 8, act: w => w.shove() }, { at: 56, act: w => { w.set(w.hero, 'idle'); w.mood = 'cold'; } }, { at: 60, act: w => { const y = w.yoke!; w.bond.lead(w, y.x + (y.x > w.cam + 320 ? 26 : -26), 8, .95, 'walk', 'lay'); } },
+    ], done: w => { w.set(w.hero, 'idle'); w.mood = 'rage'; w.hero.hp = Math.min(w.hero.max, w.hero.hp + 35); w.bond.settle(w); },
+  };
+}
+/** The iron falls out of his hand. There is only one place he wants to be. */
+export function bothOfThem(run: boolean): Script {
+  return {
+    len: run ? 400 : 640, beats: [
+      { at: 10, act: w => w.shove() }, { at: 84, act: w => { w.set(w.hero, 'idle'); w.mood = 'cold'; } }, { at: 92, act: w => w.bond.toHim(w) },
+      ...(run ? [] : [{ at: 520, act: (w: World) => { w.mood = 'hope' as const; } }]),
+    ], done: w => { w.bond.held(w, w.yoke!); w.locked = false; w.mood = 'hope'; if (run) w.spoil(); else w.play(freshAir()); },
+  };
+}
 /** The foundry. Heat, and far in there somebody strikes iron: once, twice, three times. */
 export function foundryIntro(): Script {
   return {
@@ -206,6 +232,26 @@ export function foundryIntro(): Script {
       { at: 8, act: w => { w.lead = 122; } },
       ...[100, 150, 200].map((at, i) => ({ at, act: (w: World) => w.cue('vcount', w.cam + 760, [1, 1.18, 1.42][i]) })),
     ], done: w => { w.mood = 'cold'; w.set(w.hero, 'idle'); w.weary(120); },
+  };
+}
+/** Beside the last coal somebody sits and warms his hands, and it is his own fire. Then he feels that somebody is standing there who is still warm. */
+export function tooCold(): Script {
+  return {
+    len: 330, beats: [
+      { at: 4, act: w => { w.mood = 'cold'; w.lead = w.stoker!.x - 176; } }, { at: 90, act: w => w.cue('tshiver', w.stoker!.x) }, { at: 140, act: w => { w.lead = null; w.set(w.hero, 'idle'); w.stoker!.face = w.hero.x > w.stoker!.x ? 1 : -1; w.set(w.stoker!, 'getup'); } }, { at: 216, act: w => w.set(w.stoker!, 'roar') },
+    ], done: w => { w.up = true; w.lead = null; w.set(w.hero, 'idle'); w.set(w.stoker!, 'idle'); w.stoker!.wait = 34; },
+  };
+}
+/** The coals fall out of him, and he stuffs them back with his bare hands, all that he finds. */
+export function stuffsItBack(): Script {
+  return {
+    len: 262, beats: [{ at: 8, act: w => w.shove() }, { at: 40, act: w => w.set(w.stoker!, 'stuff') }, { at: 60, act: w => w.set(w.hero, 'idle') }, { at: 176, act: w => { w.mood = 'rage'; w.shove(); } }], done: w => { w.set(w.hero, 'idle'); w.mood = 'rage'; w.furnace.settle(w); },
+  };
+}
+/** The fire in him goes out. For a moment he stops shaking. */
+export function fireGoesOut(run: boolean): Script {
+  return {
+    len: run ? 300 : 560, beats: [{ at: 10, act: w => w.shove() }, { at: 84, act: w => { w.set(w.hero, 'idle'); w.mood = 'cold'; } }], done: w => { w.locked = false; w.mood = 'hope'; if (run) w.spoil(); else w.play(coldAnvil()); },
   };
 }
 /** The last of them has fallen. An anvil stands there, and nobody at it. */
@@ -395,9 +441,12 @@ export function itIsPapa(): Script {
 }
 
 /* ---------- the run (run.ts): the same places, and nobody tells anything any more ---------- */
-/** He walks in. */
-export function stepsIn(): Script {
-  return { len: 64, beats: [{ at: 0, act: w => { w.lead = w.hero.x + 78; } }], done: w => { w.lead = null; w.set(w.hero, 'idle'); } };
+/** He walks in. Whoever sits there gets up first, and that takes `rises` ticks. */
+export function stepsIn(rises = 0): Script {
+  return {
+    len: 64 + rises, beats: [{ at: 0, act: w => { w.lead = w.hero.x + 78; } }, { at: 60, act: w => { w.lead = null; if (w.yoke) w.set(w.yoke, 'lift'); if (w.stoker) w.set(w.stoker, 'getup'); } }],
+    done: w => { w.lead = null; w.set(w.hero, 'idle'); const k = w.yoke ?? w.stoker; if (k) w.set(k, 'idle'); },
+  };
 }
 /** Half of a keeper is gone. It throws him back, and from here on it is angry. */
 export function roused(): Script {

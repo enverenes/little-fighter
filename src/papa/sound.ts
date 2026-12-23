@@ -2,8 +2,8 @@
 const BASE = 'papa/sound/';
 interface List {
   takes: Record<string, number>; loops: Record<string, number>;
-  /** In a finished build all files are joined into all.mp3 (tools/pack-sound.mjs): where each one starts and how long it is. */
-  pack?: Record<string, [start: number, length: number]>;
+  /** In a finished build all files are joined into all0.mp3, all1.mp3 and so on (tools/pack-sound.mjs): where each one starts, how long it is and which of them it is in, and how large they are. */
+  pack?: Record<string, [start: number, length: number, part: number]>; sizes?: number[];
 }
 
 /** The last stage: straight up to .6, then bending toward .95, for input up to `span`. */
@@ -16,7 +16,7 @@ export const ROUND = {
 /** Sea, wind and music stay this far under the blows. */
 const BEDS = .7;
 /** Pieces of music. Once they have died away they start from their beginning again; the sea just goes on. */
-const MUSIC = new Set(['theme', 'street', 'fight', 'boss', 'mourn', 'shore', 'cage', 'march', 'ember', 'lament', 'blind', 'mirror', 'giant', 'hush']);
+const MUSIC = new Set(['theme', 'street', 'fight', 'boss', 'mourn', 'shore', 'cage', 'march', 'ember', 'lament', 'blind', 'mirror', 'giant', 'hush', 'brothers', 'stove']);
 
 export class Sound {
   private ctx: AudioContext | null = null;
@@ -35,10 +35,13 @@ export class Sound {
   /** Fetch everything up front, so no blow is ever silent the first time. */
   async load(progress: (part: number) => void) {
     this.list = await (await fetch(BASE + 'list.json')).json();
-    if (this.list.pack) {
-      const r = await fetch(BASE + 'all.mp3'), sizes = Object.values(this.list.pack), all = new Uint8Array(Math.max(...sizes.map(([a, n]) => a + n))), read = r.body!.getReader(); let got = 0;
-      for (;;) { const { done, value } = await read.read(); if (done) break; all.set(value.subarray(0, all.length - got), got); got += value.length; progress(Math.min(1, got / all.length)); }
-      for (const [n, [a, size]] of Object.entries(this.list.pack)) this.raw.set(n, all.buffer.slice(a, a + size)); return;
+    if (this.list.pack && this.list.sizes) {
+      const sizes = this.list.sizes, total = sizes.reduce((a, n) => a + n, 0); let got = 0;
+      const parts = await Promise.all(sizes.map(async (size, i) => {
+        const all = new Uint8Array(size), read = (await fetch(`${BASE}all${i}.mp3`)).body!.getReader(); let at = 0;
+        for (;;) { const { done, value } = await read.read(); if (done) return all; all.set(value.subarray(0, size - at), at); at += value.length; got += value.length; progress(Math.min(1, got / total)); }
+      }));
+      for (const [n, [at, size, i]] of Object.entries(this.list.pack)) this.raw.set(n, parts[i].buffer.slice(at, at + size)); return;
     }
     const files = Object.entries(this.list.takes).flatMap(([n, c]) => c ? Array.from({ length: c }, (_, i) => `${n}_${i + 1}`) : [n]).concat(Object.keys(this.list.loops).map(n => 'loop_' + n));
     let done = 0;

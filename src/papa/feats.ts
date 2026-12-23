@@ -12,7 +12,7 @@ const W = 640, H = 360, CLAW = 340, TOP = STREET.top;
 const SEA = 326;
 const WAVE = { ticks: [3, 3, 4, 5, 5, 6, 7, 9], w: 160, h: 173 } as const, WAVES = WAVE.ticks.reduce((a, b) => a + b, 0);
 /** Those two stand over everybody else. */
-const big = (a: Actor) => a.who === 'giant' || a.who === 'morrow' || a.who === 'sevrin';
+const big = (a: Actor) => a.who === 'giant' || a.who === 'morrow' || a.who === 'sevrin' || a.who === 'stoker';
 const part = (t: number, a: number, b: number) => Math.max(0, Math.min(1, (t - a) / (b - a)));
 const soft = (k: number) => 1 - (1 - k) ** 3;
 const DITHER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];

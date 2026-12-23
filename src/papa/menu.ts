@@ -38,7 +38,7 @@ const TRICKS: readonly { signs: readonly Sign[]; moves: readonly string[]; short
 ];
 const FIRST = 300, NEXT = 110; // ms until a held direction moves on again
 /** The parts in which he fights his way down a street: one dot for each fight. */
-const FIGHTS: Partial<Record<Point, number>> = { village: WAVES.length, wreck: HOLD.length + 1, cells: CELLS.length, out: OUT.length, foundry: FORGE.length, bridge: SPAN.length, sea: MIRROR.length };
+const FIGHTS: Partial<Record<Point, number>> = { village: WAVES.length, wreck: HOLD.length + 1, cells: CELLS.length, out: OUT.length + 1, foundry: FORGE.length + 1, bridge: SPAN.length, sea: MIRROR.length };
 /** Where each chapter begins in POINTS. */
 const CHAPTERS = [0, POINTS.indexOf('cells'), POINTS.indexOf('foundry'), POINTS.indexOf('bridge'), POINTS.indexOf('sea')], COUNT = ['one', 'two', 'three', 'four', 'five'];
 const LEVELS = ['calm', 'rough', 'wild'] as const;
@@ -134,7 +134,7 @@ export class Menu {
   private ways() {
     const r = this.host.save.run!, path = this.row('path'); for (let i = 0; i < LAYERS; i++) { const d = document.createElement('i'); d.className = i < r.layer ? 'lit' : i === r.layer ? 'now' : ''; if (i === LAYERS - 1) d.classList.add('end'); path.append(d); }
     const two = this.row('two'); for (const w of ways(r)) {
-      const b = document.createElement('button'), gift = LANDS[w.land].gift; b.className = `way ${w.grim ? 'grim' : ''}`; b.append(this.thumb(FACE[w.land])); const give = this.row('gives', b); give.innerHTML = `${w.grim ? `<span class="skull">${sign('skull')}</span>` : ''}<span>${sign(giveSign(w.gives))}${w.gives === 'scar' ? '' : sign('up')}</span>${gift ? `<span class="gift">${sign(gift)}</span>` : ''}`;
+      const b = document.createElement('button'), gift = LANDS[w.land].gift; b.className = `way ${w.grim ? 'grim' : ''}`; b.append(this.thumb(FACE[w.land], w.other)); const give = this.row('gives', b); give.innerHTML = `${w.grim ? `<span class="skull">${sign('skull')}</span>` : ''}<span>${sign(giveSign(w.gives))}${w.gives === 'scar' ? '' : sign('up')}</span>${gift ? `<span class="gift">${sign(gift)}</span>` : ''}`;
       this.add(two, b, `The way to the ${w.land}`, this.yes(() => this.host.take(w)));
     }
     this.button(this.row('tools'), 'house', 'Leave', this.yes(() => this.host.leave()));
@@ -182,8 +182,8 @@ export class Menu {
   }
 
   /** A small picture of each part of the chapter, put together from what the game itself paints. */
-  private thumb(p: Point) {
-    const done = this.thumbs[p]; if (done) return done;
+  private thumb(p: Point, other = false) {
+    const key = (p + (other ? '+' : '')) as Point, done = this.thumbs[key]; if (done) return done;
     const o = document.createElement('canvas'), c = o.getContext('2d')!, I = this.host.pictures; o.width = 640; o.height = 360;
     if (p === 'home') { c.drawImage(I.home, 180, 60, 960, 540, 0, 0, 640, 360); return this.thumbs[p] = o; }
     const place = p === 'flood' ? 'church' : p === 'out' ? 'cells' : p === 'risen' ? 'flooded' : p === 'plea' || p === 'gale' ? 'pier' : p === 'child' || p === 'song' ? 'deep' : p, line = { village: 224, wreck: 226, church: 240, cells: 240, wheel: 236, foundry: 240, crucible: 240, flooded: 240, bridge: 240, pier: 240, sea: 225, deep: 237 }[place]; c.imageSmoothingEnabled = false; c.setTransform(FINE, 0, 0, FINE, -130 * FINE, -148 * FINE);
@@ -193,10 +193,10 @@ export class Menu {
     if (p === 'church') { put('giant', 'b30', 350, 304); put('hero', MOVES.hero.idle.steps[0].pic, 215, 306, 1); }
     if (p === 'flood') { put('bearer', 'ba2', 385, 292); put('fisher', 'fish1', 340, 302); put('hound', 'hha1', 180, 298, 1); c.fillStyle = 'rgba(20,130,140,.28)'; c.fillRect(0, 0, 640, 400); put('hero', MOVES.hero.guard.steps[0].pic, 262, 306, 1); c.globalAlpha = .8; c.drawImage(I.knell, 215, 135, 147, 150); }
     if (p === 'cells') { put('jailer', 'ja7', 372, 292); put('wretch', 'ta3', 300, 306); put('hero', MOVES.hero.guard.steps[0].pic, 205, 304, 1); }
-    if (p === 'wheel') { put('morrow', 'oa7', 352, 304); put('hero', MOVES.hero.idle.steps[0].pic, 205, 308, 1); }
+    if (p === 'wheel') { if (other) put('yoke', 'qa9', 340, 304); else put('morrow', 'oa7', 352, 304); put('hero', MOVES.hero.idle.steps[0].pic, 205, 308, 1); }
     if (p === 'out') { put('jailer', 'jb4', 372, 296, -1); put('hero', 'h4', 222, 304, 1); }
     if (p === 'foundry') { put('husk', 'ua8', 340, 304); put('ladler', 'la7', 400, 290); put('hero', MOVES.hero.guard.steps[0].pic, 212, 306, 1); }
-    if (p === 'crucible') { put('sevrin', 'sa7', 352, 304); put('hero', 'q9', 205, 308, 1); }
+    if (p === 'crucible') { if (other) put('stoker', 'fb7', 352, 304); else put('sevrin', 'sa7', 352, 304); put('hero', 'q9', 205, 308, 1); }
     if (p === 'risen') { put('sevrin', 'sd5', 352, 304); put('hero', 'e8', 196, 308, 1); }
     if (p === 'bridge') { put('warden', 'za8', 372, 296); put('shrike', 'ka7', 300, 246); put('hero', MOVES.hero.guard.steps[0].pic, 208, 306, 1); }
     if (p === 'pier') { put('veyra', 'yc10', 350, 302); put('hero', MOVES.hero.idle.steps[0].pic, 205, 308, 1); }
@@ -205,7 +205,7 @@ export class Menu {
     if (p === 'sea') { put('lurer', 'ia1', 392, 306); put('hero', 'v0', 230, 304, 1); }
     if (p === 'child') { put('child', 'ga3', 345, 262); put('child', 'gh2', 292, 300); put('hero', MOVES.hero.guard.steps[0].pic, 205, 306, 1); }
     if (p === 'song') { put('child', 'gb6', 330, 262); put('hero', 'o3', 232, 306, 1); }
-    return this.thumbs[p] = o;
+    return this.thumbs[key] = o;
   }
 }
 
