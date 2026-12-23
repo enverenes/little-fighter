@@ -1,23 +1,19 @@
-// He made a deal with the being in the deep (tale.ts), and since then it speaks in his head. This decides when it does, and what it says.
-import type { Place, World } from './world';
+// He made a deal with the being in the deep (tale.ts). Since then, very rarely, it whispers from behind him. This decides when.
+import type { World } from './world';
 
-export const LINES = { use: 'demon_use', more: 'demon_more', die: 'demon_die', up: 'demon_up' } as const;
+export const LINES = { more: 'demon_more', up: 'demon_rise' } as const;
 type Line = typeof LINES[keyof typeof LINES];
-/** Ticks it stays silent after it has spoken, and after a scene. */
-const SILENCE = 14 * 60, AFTER_SCENE = 4 * 60;
+/** Ticks the street has been silent before it dares to whisper. */
+const SILENCE = 80;
 
 export class Pact {
-  private quiet = AFTER_SCENE; private used = false; private pleased = new Set<Place>(); private falls = 0;
-  /** One tick of the fight. Returns what it says now, if anything. */
+  private still = 0; private said = false; private falls = 0;
+  /** One tick of the fight. Once in the whole village, after the second fight, it asks for more. */
   listen(w: World): Line | null {
-    if (w.scene || w.great || w.hero.hp <= 0) { this.quiet = Math.max(this.quiet, AFTER_SCENE); return null; }
-    if (this.quiet > 0) { this.quiet--; return null; }
-    const g = w.giant, blood = g ? w.phase === 2 && g.hp < g.max * .3 : w.wave === 1 && !w.locked;
-    if (blood && !this.pleased.has(w.place)) { this.pleased.add(w.place); return this.say(LINES.more); }
-    if (w.rage >= 100 && !this.used) { this.used = true; return this.say(LINES.use); }
-    return null;
+    const over = w.place === 'village' && w.wave === 1 && !w.locked && !w.scene && !w.great && w.hero.hp > 0;
+    this.still = over ? this.still + 1 : 0; if (this.said || this.still < SILENCE) return null;
+    this.said = true; return LINES.more;
   }
-  private say(l: Line) { this.quiet = SILENCE; return l; }
-  /** He has fallen. It does not let him go: that is part of the deal. */
-  fallen(): Line { return this.falls++ % 2 ? LINES.up : LINES.die; }
+  /** He has fallen. The first time it tells him to rise, and after that every third time. Otherwise he hears his daughter. */
+  fallen(): Line | null { return this.falls++ % 3 ? null : LINES.up; }
 }

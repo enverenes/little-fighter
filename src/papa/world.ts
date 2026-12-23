@@ -442,7 +442,7 @@ function churchIntro(): Script {
     ], done: w => { w.giant!.wait = 30; },
   };
 }
-/** The bell cracks and her voice comes out of it, until he smothers it. The being asks what he has heard already. */
+/** The bell cracks and her voice comes out of it, until he smothers it. Behind him something whispers. */
 function herVoice(): Script {
   return {
     len: 980, beats: [
@@ -461,15 +461,14 @@ function herVoice(): Script {
     },
   };
 }
-/** The being counts. Then the same tune, from inside the fallen bell, and he walks to it. What he finds there is told in pictures (tale.ts). */
+/** Silence. Then the same tune, from inside the fallen bell, and he walks to it. What he finds there is told in pictures (tale.ts). */
 function bellFalls(): Script {
   return {
-    len: 1020, beats: [
+    len: 830, beats: [
       { at: 24, act: w => w.shove() },
       { at: 210, act: w => { w.set(w.hero, 'idle'); w.voice('boss_heard'); } },
-      { at: 420, act: w => { w.mood = 'cold'; w.voice('demon_one'); } },
-      { at: 640, act: w => { w.mood = 'hope'; w.voice('girl_song', true); } },
-      { at: 720, act: w => { const h = w.hero, g = w.giant!, side = h.x < g.x ? -1 : 1, near = side === g.face ? 116 : 66; if (Math.abs(h.x - g.x) > near) w.lead = g.x + side * near; } }, // up to the anchor, or right to the bell from behind
+      { at: 440, act: w => { w.mood = 'hope'; w.voice('girl_song', true); } },
+      { at: 530, act: w => { const h = w.hero, g = w.giant!, side = h.x < g.x ? -1 : 1, near = side === g.face ? 116 : 66; if (Math.abs(h.x - g.x) > near) w.lead = g.x + side * near; } }, // up to the anchor, or right to the bell from behind
     ], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
   };
 }

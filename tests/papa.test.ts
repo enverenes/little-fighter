@@ -95,20 +95,19 @@ test('he stays on his feet: after his blows, after the great cut, and after the 
   const w = duel(), g = w.giant!; w.hero.x = g.x - 190; w.hurt(g, { dmg: 999, from: 0, to: 0, depth: 0, push: 0, stop: 0 }, w.hero, 1);
   const seen = new Set<string>(), said: string[] = [];
   for (let i = 0; i < 1100 && !w.over; i++) { w.step(REST); seen.add(w.hero.move); for (const b of w.beats) if (b.k === 'voice') said.push(b.name); w.beats = w.beats.filter(b => b.k === 'end'); }
-  assert.deepEqual([...seen].sort(), ['hurt', 'idle', 'walk']); assert.deepEqual(said, ['boss_heard', 'demon_one', 'girl_song']); assert.ok(Math.abs(g.x - w.hero.x) < 120, 'he walked to her voice'); assert.ok(w.beats.some(b => b.k === 'end'));
+  assert.deepEqual([...seen].sort(), ['hurt', 'idle', 'walk']); assert.deepEqual(said, ['boss_heard', 'girl_song']); assert.ok(Math.abs(g.x - w.hero.x) < 120, 'he walked to her voice'); assert.ok(w.beats.some(b => b.k === 'end'));
 });
 test('the being makes its offer, and he takes it before the chains break', () => {
   const said = TALES.deal.notes.filter(n => n.voice).map(n => n.voice), free = TALES.deal.shots.find(s => s.pic === 'cell-free')!;
-  assert.deepEqual(said, ['demon_years', 'demon_break', 'papa_daughter', 'demon_lives', 'girl_hum', 'demon_back', 'papa_take', 'demon_good', 'demon_up']);
+  assert.deepEqual(said, ['demon_lives', 'girl_hum', 'demon_price', 'papa_take', 'demon_good']);
   assert.ok(TALES.deal.notes.every(n => !n.voice || n.at < free.at)); assert.ok(TALES.deal.notes.some(n => n.cue === 'pact'));
 });
-test('the being speaks now and then: never over a scene, never twice in a short time, and always when he falls', () => {
+test('the being whispers rarely: once in the village, never over a fight or a scene, and not at every fall', () => {
   for (const l of Object.values(LINES)) assert.ok(existsSync(`public/papa/sound/voice_${l}.mp3`), l);
-  const w = new World('village', { seed: 4 }), p = new Pact(), at: [number, string][] = []; w.rage = 100;
-  for (let i = 0; i < 60 * 60; i++) { if (i === 700) { w.wave = 1; w.locked = false; } const l = p.listen(w); if (l) at.push([i, l]); }
-  assert.deepEqual(at.map(a => a[1]), [LINES.use, LINES.more]); assert.ok(at[1][0] - at[0][0] >= 14 * 60);
-  w.play({ len: 9999, beats: [], done: () => {} }); w.place = 'church'; for (let i = 0; i < 3000; i++) assert.equal(p.listen(w), null);
-  assert.deepEqual([p.fallen(), p.fallen(), p.fallen()], [LINES.die, LINES.up, LINES.die]);
+  const w = new World('village', { seed: 4 }), p = new Pact(), heard = (ticks: number) => { let n = 0; for (let i = 0; i < ticks; i++) if (p.listen(w)) n++; return n; };
+  assert.equal(heard(3000), 0); w.wave = 1; w.locked = true; assert.equal(heard(3000), 0, 'not while he fights');
+  w.locked = false; w.play({ len: 9999, beats: [], done: () => {} }); assert.equal(heard(3000), 0, 'not over a scene'); w.scene = null; assert.equal(heard(6000), 1);
+  assert.deepEqual([1, 2, 3, 4, 5].map(() => p.fallen()), [LINES.up, null, null, LINES.up, null]);
 });
 
 /** Walks up, cuts, and answers a wind-up most of the time. */

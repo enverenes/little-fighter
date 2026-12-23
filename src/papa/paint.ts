@@ -64,4 +64,4 @@ export class Painter {
   }
 }
 /** The being's small warm light, in pixels of each picture. */
-const LURE: Record<string, readonly [x: number, y: number]> = { 'cell-deep': [631, 293], 'deal-under': [635, 268], 'deal-light': [596, 313], 'deal-hand': [668, 148], 'deal-grip': [680, 275] };
+const LURE: Record<string, readonly [x: number, y: number]> = { 'cell-deep': [631, 293], 'deal-light': [596, 313], 'deal-hand': [668, 148], 'deal-grip': [680, 275] };
