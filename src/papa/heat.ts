@@ -1,5 +1,6 @@
 // What burns in the foundry, and what comes out of its floor: molten iron on the ground and in the air, the sword on fire, the dark hands,
 // and the marks over Sevrin's head. The rules are in foundry.ts, smith.ts and world.ts.
+import { shed } from './glow';
 import { FINE, grain, TONES, type Slice } from './ink';
 import { DRAG } from './smith';
 import type { View } from './view';
@@ -29,10 +30,10 @@ export class Heat {
   under(w: World) {
     const v = this.v, cam = w.cam, c = v.g, t = v.time;
     if (w.slag.pools.length && !w.great) { // the light they throw on the plates around them
-      c.globalCompositeOperation = 'lighter'; c.imageSmoothingEnabled = true; for (const p of w.slag.pools) { const k = Math.min(1, p.t / 8, (p.life - p.t) / 60), r = p.r * 2.6; c.globalAlpha = .34 * k * (.86 + Math.sin(t / 5 + p.x) * .14); c.drawImage(v.fire, p.x - cam - r, TOP + p.z - r * .42, r * 2, r * .84); } c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.globalCompositeOperation = 'source-over';
+      for (const p of w.slag.pools) { const k = Math.min(1, p.t / 8, (p.life - p.t) / 60), r = p.r * 2.6; shed(c, 'fire', p.x - cam, TOP + p.z, r, r * .42, .34 * k * (.86 + Math.sin(t / 5 + p.x) * .14)); }
       for (const p of [...w.slag.pools].sort((a, b) => a.z - b.z)) this.pool(p.x - cam, TOP + p.z, p.r, p.t, p.life);
     }
-    for (const b of w.slag.blobs) if (b.t > 0 && !b.home) { const k = b.t / b.long, x = b.to[0] - cam, y = TOP + b.to[1]; v.ink.ring(x, y, 25 - k * 9, 8 - k * 3, v.ink.color(k > .7 || t % 8 < 4 ? '#ffb340' : '#a5441c')); if (k > .5) v.ink.ring(x, y, 13, 4, v.ink.color('#ffeaa4'), .3); }
+    for (const b of w.slag.blobs) if (b.t > 0 && !b.home) { const k = b.t / b.long, x = b.to[0] - cam, y = TOP + b.to[1]; shed(c, 'fire', x, y, 18 + Math.floor(k * 4) * 5, 7 + Math.floor(k * 4) * 2, .5 + k * .5); v.flares.put(c, 'ripple', k > .7 || t % 8 < 4 ? 3 : 4, x, y, 2, 'iron'); v.falls(x, y, 6 + k * 8); }
     const s = w.sevrin; if (s?.move === 'pour' && s.step < 2) { const y = TOP + w.smith.lane, from = s.x - cam + s.face * 66; for (let i = 0; i < 330; i += 1) if (grain(i * .21 - t * .5, 3) > .62 - (s.step ? .2 : s.t / 90)) v.ink.dot(from + s.face * i, y + Math.sin(i * .3) * .6, v.ink.color(i % 7 < 3 ? '#ffb340' : '#e2621e')); }
     v.ink.flush(c); if (w.smith.grasp) this.dark(w, true);
   }

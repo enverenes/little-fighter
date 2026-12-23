@@ -1,9 +1,10 @@
-// Paints the story pictures (tale.ts): a slow sideways drift, crossfades, and small living things on top. Never zooms.
+// Paints the story pictures (tale.ts): a slow drift up or down behind the two black bars, a pixel at a time, crossfades, and small living things on top. Never zooms.
 import { Films } from './film';
+import { shed, streak } from './glow';
 import { grain } from './ink';
 import { HANDS, TALES, tallyAt, type Living, type Panel, type Shot } from './tale';
 
-const W = 640, H = 360, ROOM = 1.1, PX = W * ROOM / 1280;
+const W = 640, H = 360, PX = W / 1280, LID = 24;
 interface Speck { x: number; y: number; vx: number; vy: number; age: number; life: number; size: number; color: string; fall: number }
 /** Where each group of strokes stands on the wall, in the order he scratched them: nearest his hand first. */
 const GROUPS: readonly (readonly [number, number, number, number])[] = [[604,440,92,72],[528,412,80,84],[576,500,68,72],[408,388,108,100],[644,528,84,64],[504,520,80,76],[624,204,64,68],[324,480,96,72],[644,140,84,64],[564,120,76,72],[648,664,64,56],[484,648,92,76],[240,448,96,80],[804,644,68,80],[252,224,84,84],[332,144,92,84],[460,92,88,64],[268,624,124,96],[504,40,84,56],[212,144,100,68],[676,12,52,60],[192,604,88,84],[1112,384,64,60],[828,32,56,68],[140,204,92,80],[348,16,104,116],[596,-4,68,44],[896,24,68,68],[228,56,100,72],[1140,200,56,64],[4,340,104,88],[68,588,112,92],[116,104,104,84],[116,16,112,72],[1220,112,48,60],[-4,40,92,100]];
@@ -19,7 +20,7 @@ export class Painter {
   grip = 1; lost = 0;
   /** The paintings that have a film. */
   readonly films = new Films(['raid-door', 'cell-fury', 'cell-free', 'ship-far']);
-  constructor(private c: CanvasRenderingContext2D, private img: Record<string, HTMLImageElement>, private glow: (cold: boolean) => HTMLCanvasElement) {}
+  constructor(private c: CanvasRenderingContext2D, private img: Record<string, HTMLImageElement>) {}
   fresh() { this.specks = []; }
   private now(name: Panel, t: number) { const s = TALES[name].shots; let i = s.length - 1; while (i > 0 && s[i].at > t) i--; return i; }
 
@@ -38,17 +39,16 @@ export class Painter {
   /** `quake` shakes the whole picture. */
   draw(name: Panel, t: number, quake: number) {
     const c = this.c, tale = TALES[name], i = this.now(name, t), s = tale.shots[i];
-    c.setTransform(2, 0, 0, 2, 0, 0); c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.imageSmoothingEnabled = true;
-    const sx = (Math.random() - .5) * quake, sy = (Math.random() - .5) * quake, seen = s.fade ? Math.min(1, (t - s.at) / s.fade) : 1;
-    if (seen < 1 && i) this.shot(tale.shots[i - 1], s.at, t, sx, sy);
-    c.globalAlpha = ease(seen); this.shot(s, tale.shots[i + 1]?.at ?? tale.len, t, sx, sy); c.globalAlpha = 1;
+    c.setTransform(2, 0, 0, 2, 0, 0); c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.imageSmoothingEnabled = false;
+    const sy = (Math.random() - .5) * quake * 1.4, seen = s.fade ? Math.min(1, (t - s.at) / s.fade) : 1;
+    if (seen < 1 && i) this.shot(tale.shots[i - 1], s.at, t, sy);
+    c.globalAlpha = ease(seen); this.shot(s, tale.shots[i + 1]?.at ?? tale.len, t, sy); c.globalAlpha = 1;
     if (this.loud > .02 && !s.living?.includes('lure')) { c.fillStyle = `rgba(2,4,10,${.4 * this.loud})`; c.fillRect(0, 0, W, H); }
     for (const b of this.specks) { c.globalAlpha = Math.min(1, (b.life - b.age) / 12) * seen; c.fillStyle = b.color; c.fillRect(half(b.x), half(b.y), b.size, b.size); } c.globalAlpha = 1;
-    c.imageSmoothingEnabled = false;
   }
-  private shot(s: Shot, end: number, t: number, sx: number, sy: number) {
-    const c = this.c, long = end - s.at, way = Math.min(44, long * 4), part = (t - s.at) / long, a = c.globalAlpha, w = W * ROOM, h = H * ROOM;
-    const x = half(-32 - (s.fall ? 0 : (s.drift ?? 1) * (part - .5) * way) + sx), y = half(-(s.up ?? 18) + (s.fall ?? 0) * part + sy), im = this.img[s.pic], has = (l: Living) => !!s.living?.includes(l), k = this.time;
+  private shot(s: Shot, end: number, t: number, sy: number) {
+    const c = this.c, long = end - s.at, way = Math.min(LID * 1.7, long * 3.4), part = (t - s.at) / long, a = c.globalAlpha, w = W, h = H;
+    const x = 0, y = half(Math.max(-LID, Math.min(LID, -(s.drift ?? 1) * (part - .5) * way + sy))), im = this.img[s.pic], has = (l: Living) => !!s.living?.includes(l), k = this.time;
     c.drawImage(this.films.at(s.pic, t - s.at) ?? im, x, y, w, h);
     if (s.gleam) { // the light on the water: short glints that come and go
       const [l, u, wd, ht, color] = s.gleam; c.globalCompositeOperation = 'lighter'; c.fillStyle = color;
@@ -64,10 +64,10 @@ export class Painter {
       const seen = Math.min(1, (t - tallyAt(i)) / .3); if (seen <= 0) return;
       const l = Math.max(0, g[0]), u = Math.max(0, g[1]), wd = (g[0] + g[2] - l) * seen, ht = g[1] + g[3] - u; if (wd > 1) c.drawImage(this.img['cell-years'], l, u, wd, ht, x + l * PX, y + u * PX, wd * PX, ht * PX);
     });
-    if (has('lure')) { const p = .5 + Math.sin(k / 17) * .3 + Math.sin(k / 41) * .2, [lx, ly] = LURE[s.pic], r = 70 + this.loud * 26; c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * Math.min(1, p * .55 + this.loud * .4); c.drawImage(this.glow(s.pic.startsWith('ship')), x + lx * PX - r, y + ly * PX - r, r * 2, r * 2); c.globalAlpha = a; c.globalCompositeOperation = 'source-over'; }
+    if (has('lure')) { const p = .5 + Math.sin(k / 17) * .3 + Math.sin(k / 41) * .2, [lx, ly] = LURE[s.pic], r = 70 + this.loud * 26; shed(c, s.pic.startsWith('ship') ? 'cold' : 'warm', x + lx * PX, y + ly * PX, r, r, p * .55 + this.loud * .4); }
     if (has('flicker')) { c.fillStyle = `rgba(255,120,40,${.05 + Math.sin(k / 5) * .02 + Math.sin(k / 13) * .02})`; c.fillRect(0, 0, W, H); }
     if (has('hearth')) { c.fillStyle = `rgba(255,150,60,${.035 + Math.sin(k / 9) * .012 + Math.sin(k / 23) * .015})`; c.fillRect(0, 0, W, H); }
-    if (has('rain')) { c.strokeStyle = 'rgba(190,215,240,.3)'; c.lineWidth = .5; c.beginPath(); for (let i = 0; i < 70; i++) { const v = 8 + i % 5, rx = ((i * 97.3 - k * 2.4) % 700 + 700) % 700 - 30, ry = (i * 53.7 + k * v) % 400 - 20; c.moveTo(rx, ry); c.lineTo(rx - 3, ry + 11); } c.stroke(); }
+    if (has('rain')) { for (let i = 0; i < 90; i++) { const v = 8 + i % 5, rx = ((i * 97.3 - k * 2.4) % 700 + 700) % 700 - 30, ry = (i * 53.7 + k * v) % 400 - 20; c.fillStyle = i % 3 ? '#4d6484' : '#93abc9'; streak(c, rx, ry, 3, i % 3 ? 7 : 12); } }
   }
 }
 /** His wall on a run: as many strokes as he has set out, five to a group. The last one is scratched while one looks on. */

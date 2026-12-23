@@ -1,5 +1,6 @@
 // What the drowned cellar looks like: light that falls through two gratings and then none for a long way, silt that drifts, chains and those who hang on them,
 // the last breath of a dead man, and something as long as the street that swims along its own path. The rules are in sunk.ts and eel.ts.
+import { open } from './glow';
 import { AIR, BARS, DEPTH, EEL, HALL, LIT, POCKETS, STUMPS, SUNK } from './breath';
 import type { Eel } from './eel';
 import { FINE, grain, type Slice } from './ink';
@@ -44,12 +45,12 @@ export class Silt {
   }
   /** What the sounds down here look like. */
   react(name: string, x: number, w: World) {
-    const h = w.hero, s = w.sunk!, y = LINE - h.y; if (name === 'seahurt') { this.blow(h.x, y, 16, 20, 3.4); for (let i = 0; i < 4; i++) this.v.mark('puff', h.x + (Math.random() - .5) * 14, y + (Math.random() - .5) * 10, 46 + i * 8, 8 + Math.random() * 5, 'blood', Math.random() * 40, (Math.random() - .5) * .8, -.16); }
+    const h = w.hero, s = w.sunk!, y = LINE - h.y; if (name === 'seahurt') { this.blow(h.x, y, 16, 20, 3.4); for (let i = 0; i < 4; i++) this.v.puff(h.x + (Math.random() - .5) * 14, y + (Math.random() - .5) * 10, 46 + i * 8, 8 + Math.random() * 5, 'blood', Math.random() * 40, (Math.random() - .5) * .8, -.16); }
     if (name === 'seachoke' || name === 'seaplunge') this.blow(h.x, y, name === 'seaplunge' ? 60 : 26, name === 'seaplunge' ? 40 : 24, 3.2); if (name === 'seadart') this.blow(h.x - h.face * 14, y, 7, 14, 1.8);
     if (name === 'seacut') { const l: Slice[] = [], n = 26; for (let i = 0; i <= n; i++) { const u = i / n, r = -1.9 + u * 2.75, c = Math.cos(r) * h.face, d = Math.sin(r); l.push({ tx: h.x + h.face * 4 + c * 50, ty: y + 4 + d * 40, rx: h.x + h.face * 4 + c * 34, ry: y + 4 + d * 27, age: (1 - u) * 6, cut: !i, s: u * 170 }); } this.v.arc(l); this.blow(h.x + h.face * 34, y, 5, 40, 1.6); }
-    if (name === 'seaair') { this.blow(x, y - 8, 12, 26, 1.6); this.v.mark('ring', x, y - 6, 20, 34, 'sea'); this.v.mark('star', x, y - 6, 14, 30, 'cold'); } if (name === 'seabreath') this.blow(x, y - 20, 10, 20, 2); if (name === 'seagate') this.blow(x, LINE - 80, 24, 60, 2.6);
-    if (name === 'eelbite' || name === 'eelcry') { const e = s.eel, ex = e.x > -500 ? e.x + e.dir * 40 : x; this.blow(ex, LINE - e.y, 14, 40, 3); if (name === 'eelcry' && e.x > -500) for (const [size, life] of [[150, 26], [100, 32]]) this.v.mark('ring', ex, LINE - e.y, life, size, 'sea'); }
-    if (name === 'eelhurt') { const e = s.eel, ex = h.x + h.face * 34; for (let i = 0; i < 3; i++) this.v.mark('puff', ex + (Math.random() - .5) * 18, LINE - (e.y + h.y) / 2, 40 + i * 8, 7 + Math.random() * 5, 'blood', Math.random() * 40, (Math.random() - .5), -.1); }
+    if (name === 'seaair') { this.blow(x, y - 8, 12, 26, 1.6); this.v.flares.add('crush', x, y - 6, 2, 'sea'); } if (name === 'seabreath') this.blow(x, y - 20, 10, 20, 2); if (name === 'seagate') this.blow(x, LINE - 80, 24, 60, 2.6);
+    if (name === 'eelbite' || name === 'eelcry') { const e = s.eel, ex = e.x > -500 ? e.x + e.dir * 40 : x; this.blow(ex, LINE - e.y, 14, 40, 3); if (name === 'eelcry' && e.x > -500) this.v.howl(ex, LINE - e.y, 3, 'sea', 16); }
+    if (name === 'eelhurt') { const e = s.eel, ex = h.x + h.face * 34; for (let i = 0; i < 3; i++) this.v.puff(ex + (Math.random() - .5) * 18, LINE - (e.y + h.y) / 2, 40 + i * 8, 7 + Math.random() * 5, 'blood', Math.random() * 40, (Math.random() - .5), -.1); }
   }
 
   /* ---------- behind him ---------- */
@@ -111,8 +112,8 @@ export class Silt {
   /** The last breaths of the dead, and all the small ones. */
   private airs(s: Sunk, cam: number) {
     const i = this.v.ink, c = this.v.g, time = this.v.time;
-    for (const b of s.breaths) { const x = b.x - cam + Math.sin(b.t / 17) * 2, y = LINE - b.y, r = Math.min(9, 3 + b.t * .3); if (b.spent) { i.ring(x, y, r + b.spent * 1.4, r + b.spent * 1.4, i.color('#bff6ff'), b.spent / 24); continue; }
-      this.v.cold(x, y, 40, .75); const sq = 1 + Math.sin(b.t / 8) * .07; i.ring(x, y, r * sq, r / sq, i.color('#dffcff')); i.ring(x, y, r * sq - 1, r / sq - 1, i.color('#5fb6c4'), .25); for (let q = 0; q < 5; q++) i.dot(x - r * .5 + q * .5, y - r * .45 - q * .4, i.color('#ffffff')); i.dot(x + r * .45, y + r * .5, i.color('#9fe8f5')); }
+    for (const b of s.breaths) { const x = b.x - cam + Math.sin(b.t / 17) * 2, y = LINE - b.y, r = Math.min(9, 3 + b.t * .3); if (b.spent) { if (b.spent < 7) i.ring(x, y, r + b.spent * 1.4, r + b.spent * 1.4, i.color('#bff6ff')); continue; }
+      this.v.cold(x, y, 40, .75); const sq = 1 + Math.sin(b.t / 8) * .07; i.ring(x, y, r * sq, r / sq, i.color('#dffcff')); i.ring(x, y, r * sq - 1, r / sq - 1, i.color('#5fb6c4')); for (let q = 0; q < 5; q++) i.dot(x - r * .5 + q * .5, y - r * .45 - q * .4, i.color('#ffffff')); i.dot(x + r * .45, y + r * .5, i.color('#9fe8f5')); }
     for (const b of this.bubbles) { const x = b.x - cam; if (x < -6 || x > W + 6) continue; if (b.r < 1.1) i.speck(x, b.y, i.color('#a9dfe0')); else { i.ring(x, b.y, b.r, b.r, i.color('#8fd0d2')); i.speck(x - b.r * .5, b.y - b.r * .5, i.color('#ffffff')); } }
     if (s.boat < 0) { const x = SUNK.boat - cam, y = 41 + Math.sin(time / 23) * 1.6; if (x > -40 && x < W + 40) { this.v.warmth(x, y - 4, 46, .3 + Math.sin(time / 31) * .06); c.save(); c.translate(px(x), px(y)); c.rotate(Math.sin(time / 29) * .1); this.stamp('sunk', 'toy'); c.restore(); } } i.flush(c);
   }
@@ -125,23 +126,18 @@ export class Silt {
     const time = this.v.time, i = this.v.ink, c = this.v.g; this.motes(w.cam, 1.3, 30, '#7fa8a0');
     for (const at of POCKETS) { const x = at - w.cam; if (x < -50 || x > W + 50) continue; for (let u = -40; u <= 40; u += .5) { const y = 21 + Math.sin(u * .21 + time * .06) * 1.3 + Math.sin(u * .47 - time * .09) * .8, on = grain(u * .3 + time * .02, 5); if (on > .34) i.speck(x + u, y, i.color(on > .62 ? '#f2ffff' : '#8fd8dc')); } } i.flush(c); this.gloom(w, s);
   }
-  private soft: HTMLCanvasElement | null = null;
-  /** A round hole in the dark without an edge. */
-  private hole() {
-    if (this.soft) return this.soft; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d')!, d = g.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [at, a] of [[0, 1], [.34, .94], [.6, .62], [.82, .24], [1, 0]]) d.addColorStop(at, `rgba(0,0,0,${a})`); g.fillStyle = d; g.fillRect(0, 0, 128, 128); return this.soft = c;
-  }
   /** Where no light falls he sees only what is near him, and breath that shines. */
   private gloom(w: World, s: Sunk) {
-    const k = (s.murk - .1) / .9; if (k < .01) return; const g = this.v.veil, cam = w.cam, h = w.hero, e = s.eel; g.setTransform(.5, 0, 0, .5, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.fillStyle = '#010a0d'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'destination-out';
-    const soft = this.hole(), hole = (x: number, y: number, r: number, m = 1) => { if (x < -r || x > W + r) return; g.globalAlpha = m; g.drawImage(soft, x - r, y - r, r * 2, r * 2); };
+    const k = (s.murk - .1) / .9; if (k < .01) return; const g = this.v.veil, cam = w.cam, h = w.hero, e = s.eel; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.fillStyle = '#010a0d'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'destination-out';
+    const hole = (x: number, y: number, r: number, m = 1) => open(g, x, y, r, m);
     hole(h.x - cam + h.face * 16, LINE - h.y, 170 + Math.sin(this.v.time / 33) * 2, 1); for (const b of s.breaths) if (!b.spent) hole(b.x - cam, LINE - b.y, 84, .95); for (const x of POCKETS) { hole(x - cam, 40, 200, .85); hole(x - cam, 170, 190, .7); }
     for (const q of s.souls) hole(q.x - cam, LINE - q.y - 34, q.state === 'free' ? 90 : 64, q.state === 'free' ? .85 : .5); if (s.gate < 90) hole(SUNK.weight - cam, LINE - 100, 70, .8); if (/^(rushes|hangs|tears)$/.test(e.state) && !e.far) hole(e.x + e.dir * 26 - cam, LINE - e.y, e.state === 'hangs' ? 150 : 110, .85); if (/^(peers|sucks|snaps|gasps)$/.test(e.state)) hole(SUNK.drain - cam, LINE - DEPTH.drain, 120, .9);
-    const c = this.v.g; g.globalAlpha = 1; c.imageSmoothingEnabled = true; c.globalAlpha = Math.min(1, k * .8); c.drawImage(g.canvas, 0, 0, W / 2, H / 2, 0, 0, W, H); c.globalAlpha = 1; c.imageSmoothingEnabled = false;
+    const c = this.v.g; g.globalAlpha = 1; c.globalAlpha = Math.min(1, k * .8); c.drawImage(g.canvas, 0, 0, W, H); c.globalAlpha = 1;
     for (const q of s.souls) if (q.state === 'stares' || q.state === 'holds') { const x = q.x - cam + (q.face > 0 ? 14 : -14), y = LINE - q.y - 55; this.v.cold(x, y, 17, .9 * Math.min(1, q.t / 14)); } // eyes in the dark
   }
   /** The less air he has, the smaller the world gets, and it beats. */
   faint(s: Sunk) {
-    const k = Math.max(0, 1 - s.air / 42); if (k <= 0) return; const c = this.v.g, beat = Math.max(0, Math.sin(this.v.time / (13 - k * 5))) ** 6; c.imageSmoothingEnabled = true; c.globalAlpha = Math.min(1, k * (.72 + beat * .4)); c.drawImage(this.v.rim, 0, 0, W, H); if (k > .6) c.drawImage(this.v.rim, -60, -34, W + 120, H + 68); c.globalAlpha = 1; c.imageSmoothingEnabled = false;
+    const k = Math.max(0, 1 - s.air / 42); if (k <= 0) return; const c = this.v.g, beat = Math.max(0, Math.sin(this.v.time / (13 - k * 5))) ** 6; c.globalAlpha = Math.round(Math.min(1, k * (.72 + beat * .4)) * 8) / 8; c.drawImage(this.v.rim, 0, 0, W, H); if (k > .6) c.drawImage(this.v.rim, 20, 11, W - 40, H - 22, 0, 0, W, H); c.globalAlpha = 1;
   }
   /** The signs over his head: his blade where there is something to cut, or to tear himself loose, and the shield for a dart when that thing comes for the first time. */
   signs(w: World, s: Sunk): [string[], string] | null {

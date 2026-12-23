@@ -1,5 +1,6 @@
 // How the three ideas for his full bar look (their rules are in ulti.ts). Each one takes the whole picture away and leaves a few flat tones,
 // so for two or three seconds the fight is a painting: the hand of the deep, one cut on pale paper, the shadow behind him.
+import { shed } from './glow';
 import { Colossus } from './colossus';
 import { FINE, grain, TONES } from './ink';
 import { isSmall } from './moves';
@@ -36,17 +37,17 @@ export class Feats {
       const T = TIMES.hand;
       if (f.t === T.up) { v.spray(x, SEA - 8, 70, ['#d8ecff', '#7fa9d8', '#eaf6ff'], 0, SEA); this.splash(x, 30); }
       if (f.t > T.up && f.t < T.shut && f.t % 3 === 0) v.spray(x + (Math.random() - .5) * 190, 60 + Math.random() * 120, 3, ['#9fc4ea', '#5d86b8'], 0, SEA);
-      if (f.t === T.shut || (T.squeeze as readonly number[]).includes(f.t)) { const n = f.t === T.shut ? 90 : 46; v.spray(x, 128, n, ['#c4202b', '#8f1019', '#f0304a'], 0, SEA); v.mark('spikes', x, 122, 20, n, 'blood', f.t); }
+      if (f.t === T.shut || (T.squeeze as readonly number[]).includes(f.t)) { const n = f.t === T.shut ? 90 : 46; v.spray(x, 128, n, ['#c4202b', '#8f1019', '#f0304a'], 0, SEA); for (const s of [1, -1] as const) v.flares.add('blood', x + s * 10, 128, n > 60 ? 4 : 3, 'blood', s); }
       if (f.t === T.sink) this.splash(x, 0); if (f.t === T.sink + 14) { this.splash(x, 46); v.spray(x, SEA - 8, 60, ['#d8ecff', '#7fa9d8', '#eaf6ff'], 0, SEA); }
     }
     if (f.kind === 'line' && f.t === TIMES.line.fall) for (const a of w.actors) if (a !== h && a.move !== 'dying') {
-      const y = TOP + a.z - (big(a) ? 62 : 27); v.spray(a.x, y, big(a) ? 120 : 60, ['#c4202b', '#8f1019', '#e02a3c'], h.face * .9, TOP + a.z); v.mark('gash', a.x, y, 26, big(a) ? 360 : 230, 'blood', this.slope(h.face));
+      const y = TOP + a.z - (big(a) ? 62 : 27); v.spray(a.x, y, big(a) ? 120 : 60, ['#c4202b', '#8f1019', '#e02a3c'], h.face * .9, TOP + a.z); v.flares.add('hit', a.x - h.face * 14, y, big(a) ? 4 : 3, 'blood', h.face); v.flares.add('blood', a.x, y, big(a) ? 4 : 3, 'blood', h.face, 2);
     }
     if (f.kind === 'shade') {
-      const [gx, gy, face] = this.place(w), [a, b, c] = TIMES.shade.blows; this.giant.tick(f.t, gx, gy, face); if (f.t % 4 === 0 && f.t < 160) for (const d of [-96, 88]) v.mark('puff', gx + d + (Math.random() - .5) * 50, gy - 2, 24 + Math.random() * 12, 9 + Math.random() * 6, 'night', Math.random() * 40, -face * .6, -.5);
+      const [gx, gy, face] = this.place(w), [a, b, c] = TIMES.shade.blows; this.giant.tick(f.t, gx, gy, face); if (f.t % 4 === 0 && f.t < 160) for (const d of [-96, 88]) v.puff(gx + d + (Math.random() - .5) * 50, gy - 2, 24 + Math.random() * 12, 9 + Math.random() * 6, 'night', Math.random() * 40, -face * .6, -.5);
       if (f.t < 34 && f.t % 2) v.spray(gx + (Math.random() - .5) * 190, gy - 4, 3, ['#d8ecff', '#7fa9d8', '#1a2a63'], 0, gy);
-      if (f.t === c) { for (let i = 0; i < 4; i++) this.waves.push({ x: x + h.face * (i * 78 - 60), y: TOP + 48, age: -i * 4, dir: h.face }); v.spray(x, TOP + 40, 70, ['#d8ecff', '#7fa9d8', '#5b6478'], 0, TOP + 44); v.mark('ring', x, TOP + 30, 22, 190, 'cold'); }
-      if (f.t === a || f.t === b) v.mark('ring', x, TOP - 4, 16, 90, 'cold');
+      if (f.t === c) { for (let i = 0; i < 4; i++) this.waves.push({ x: x + h.face * (i * 78 - 60), y: TOP + 48, age: -i * 4, dir: h.face }); v.spray(x, TOP + 40, 70, ['#d8ecff', '#7fa9d8', '#5b6478'], 0, TOP + 44); v.flares.add('crown', x, TOP + 44, 4, 'cold'); v.flares.add('land', x, TOP + 46, 4, 'night'); }
+      if (f.t === a || f.t === b) v.flares.add('crush', x, TOP - 4, 4, 'cold');
     }
   }
   private splash(x: number, wide: number) { for (const d of [-1, 1]) for (let i = 0; i < 2; i++) this.waves.push({ x: x + d * (34 + wide + i * 58), y: SEA + 4 + i * 5, age: -i * 5, dir: d }); }
@@ -96,10 +97,10 @@ export class Feats {
     for (let i = 0; i < 90; i++) { const y = line + 2 + (i * 37 % (H - line)), deep = (y - line) / (H - line), long = 4 + deep * 34 * grain(i * 3.1, 7), x = ((i * 113.7 + Math.sin(v.time / 50 + i) * 9 - w.cam * (.6 + deep * .4)) % 700 + 700) % 700 - 30; c.fillStyle = i % 5 ? '#0e1c33' : '#29486e'; c.fillRect(Math.round(x), y, Math.round(long), 1); }
     const go = soft(part(f.t, T.call, T.up - 4)), near = part(f.t, T.call + 14, T.up + 6);
     if (near > 0 && f.t < T.sink) { c.fillStyle = '#000'; for (let i = -16; i <= 16; i++) { const q = Math.round(118 * near * Math.sqrt(1 - i * i / 272)); c.fillRect(gx - q, 306 + i, q * 2, 1); } } // something large comes up under them
-    if (f.t > T.call && f.t < T.up + 4) { const x = Math.round(x0 + (gx - x0) * go), y = Math.round(y0 + 10 + (308 - y0 - 10) * go), R = 34 + Math.sin(v.time / 5) * 3; c.globalCompositeOperation = 'lighter'; c.drawImage(v.warm, x - R, y - R * .4, R * 2, R * .8); c.globalCompositeOperation = 'source-over'; c.fillStyle = '#ffd48a'; c.fillRect(x - 3, y, 7, 1); c.fillStyle = '#fff6dc'; c.fillRect(x - 1, y - 1, 3, 2); }
+    if (f.t > T.call && f.t < T.up + 4) { const x = Math.round(x0 + (gx - x0) * go), y = Math.round(y0 + 10 + (308 - y0 - 10) * go), R = 34 + Math.sin(v.time / 5) * 3; shed(c, 'warm', x, y, R, R * .4); c.fillStyle = '#ffd48a'; c.fillRect(x - 3, y, 7, 1); c.fillStyle = '#fff6dc'; c.fillRect(x - 1, y - 1, 3, 2); }
     c.restore();
     if (r < 700) { v.ink.surge(x0, y0, r, Math.max(.25, 1 - r / 640)); v.ink.flush(c); }
-    if (f.t > T.up && f.t < T.sink + 20) { const s = (f.t * 2.3) % 40; for (const q of [s, s + 40]) v.ink.ring(gx, SEA - 2, 66 + q, (66 + q) * .16, v.ink.color(TONES.cold[q < 40 ? 2 : 3]), q / 110); v.ink.flush(c); }
+    if (f.t > T.up && f.t < T.sink + 20) { const s = Math.floor(f.t / 7) % 3; v.flares.put(c, 'ripple', 2 + s, gx, SEA - 1, 4, 'cold'); }
     if (f.t >= T.up && f.t < T.shut - 3) { const up = soft(part(f.t, T.up, T.up + 15)); this.claw(0, gx + (f.t > T.up + 15 ? v.time >> 2 & 1 : 0), CLAW * (1 - up)); }
   }
   /** Pale paper, one dark sun, and nobody moves. */
@@ -171,7 +172,7 @@ export class Feats {
     }
     if (f.kind === 'line') {
       const T = TIMES.line, since = f.t - T.cut, a = this.slope(h.face), y = TOP + 8;
-      if (f.t > T.cut - 12 && f.t <= T.cut) v.ink.star(h.x - w.cam - h.face * 58, TOP + h.z - 42, 26, 1 - (T.cut - f.t) / 12, 'cold');
+      if (f.t > T.cut - 14 && f.t <= T.cut) v.flares.put(c, 'glint', Math.min(5, Math.floor((f.t - T.cut + 14) / 2.4)), h.x - w.cam - h.face * 58, TOP + h.z - 42, 3, 'cold');
       if (since > 0 && since < 3) { all('#04050a'); v.ink.needle(W / 2, y, a, 900, since === 1 ? 4 : 10, v.ink.color('#ffffff'), v.ink.color('#cfeaff')); }
       else if (since >= 3 && since < 5) all('#ffffff'); else if (since >= 5 && since < 29) { const s = v.ink.color(['#2a2e38', '#6b7683', '#9ba6b0'][(since - 5) / 8 | 0]); v.ink.needle(W / 2, y, a, 900, 1, s, s); }
     }

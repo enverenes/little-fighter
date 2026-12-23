@@ -56,6 +56,6 @@ const cold = l.prize.k === 'gift' || l.prize.k === 'arm', wide = on ? 30 : 22; t
     for (const [k, n] of Object.entries(run.more)) if (n > 0 && k !== 'heart') one([k === 'edge' ? 'attack' : k as Sign], Math.min(5, n), false, TONE.more); c.globalAlpha = a;
   }
   /** He has taken it: it bursts, and all of it goes into him. */
-  took(p: Prize, x: number, z: number) { const v = this.v, y = TOP + z; v.mark('ring', x, y - 78, 20, 60, 'iron'); v.mark('star', x, y - 78, 14, 44, 'iron'); v.spray(x, y - 74, 46, [TONE[p.k], BONE, '#ffffff'], 0, y); }
+  took(p: Prize, x: number, z: number) { const v = this.v, y = TOP + z; v.flares.add('crush', x, y - 78, 2, 'iron'); v.spray(x, y - 74, 46, [TONE[p.k], BONE, '#ffffff'], 0, y); }
   mended(x: number, z: number) { const v = this.v; v.spray(x, TOP + z - 26, 12, ['#ffb0a0', '#ff6a55', BONE], 0, TOP + z); v.warmth(x - v.cam, TOP + z - 30, 30, .5); }
 }

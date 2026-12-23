@@ -1,5 +1,6 @@
 // What the two look like who wait between the chapters: the iron ball and the dust it throws up, the coal along the wall, and the fire in the stoker's belly.
 // How they think is in bond.ts and furnace.ts, how they move in yoke.ts and stoker.ts.
+import { shed } from './glow';
 import { LOADS } from './furnace';
 import { FINE, grain, TONES, type Slice } from './ink';
 import type { View } from './view';
@@ -20,27 +21,27 @@ export class Lone {
     const v = this.v, ahead = (n: number) => a.x + a.face * n;
     const sweep = (r0: number, r1: number, far: number, high: number, flat: number, cy: number, n = 28) => { const l: Slice[] = []; for (let i = 0; i <= n; i++) { const u = i / n, q = r0 + (r1 - r0) * u, x = Math.cos(q) * a.face, d = Math.sin(q) * flat; l.push({ tx: a.x + x * far, ty: Math.min(y + 2, y - cy + d), rx: a.x + x * far * .56, ry: Math.min(y, y - cy + d * .56 - high), age: (1 - u) * 6, cut: !i, s: u * 280 }); } v.arc(l); };
     if (a.who === 'yoke') {
-      if (name === 'qslam') { const x = ahead(a.move === 'crash' ? 30 : 46); v.spray(x, y, 46, STONE, 0, y); v.dust(x, y, 14); v.kick(x, y, 1.6); v.kick(x, y, -1.6); v.mark('spikes', x, y - 6, 20, 60, 'smoke', 0); v.mark('ring', x, y, 20, 68, 'smoke'); v.hush = .45; }
+      if (name === 'qslam') { const x = ahead(a.move === 'crash' ? 30 : 46); v.spray(x, y, 46, STONE, 0, y); v.dust(x, y, 14); v.kick(x, y, 1.6); v.kick(x, y, -1.6); v.flares.add('land', x, y + 2, 4, v.dirt); v.flares.add('clash', x, y - 6, 2, 'iron'); v.hush = .45; }
       if (name === 'qswing') { sweep(2.5, -.12, 80, 2, 30, 46); v.kick(ahead(56), y, a.face); }
-      if (name === 'qwhip') { if (a.move === 'spin') { sweep(a.step % 4 === 1 ? 3.1 : 0, a.step % 4 === 1 ? -3.1 : -6.2, 64, 1, 12, 40, 34); v.kick(a.x, y, a.face); v.kick(a.x, y, -a.face); } else { sweep(2.2, -.05, 86, 1, 16, 52); v.mark('gash', ahead(70), y - 50, 8, 60, 'smoke', a.face > 0 ? 0 : Math.PI); } }
+      if (name === 'qwhip') { if (a.move === 'spin') { sweep(a.step % 4 === 1 ? 3.1 : 0, a.step % 4 === 1 ? -3.1 : -6.2, 64, 1, 12, 40, 34); v.kick(a.x, y, a.face); v.kick(a.x, y, -a.face); } else { sweep(2.2, -.05, 86, 1, 16, 52); v.flares.add('hit', ahead(56), y - 50, 2, 'smoke', a.face); } }
       if (name === 'qstep') v.dust(a.x, y, w.phase === 2 ? 4 : 7); if (name === 'qdrag' && (a.move === 'walk' || a.move === 'lurch')) v.spray(ahead(34), y - 2, a.move === 'lurch' ? 14 : 5, ['#ffc65c', '#8a93a3', '#5b6478'], -a.face, y);
-      if (name === 'qroar') for (const [size, life] of [[160, 26], [112, 32], [66, 38]]) v.mark('ring', ahead(18), y - a.y - 78, life, size, 'sea');
-      if (name === 'qshove') { v.mark('ring', ahead(48), y - 58, 14, 40, 'smoke'); v.kick(ahead(20), y, a.face * 1.4); }
+      if (name === 'qroar') v.howl(ahead(18), y - a.y - 78, 4, 'sea', 14);
+      if (name === 'qshove') { v.flares.add('crush', ahead(48), y - 58, 2, 'smoke'); v.kick(ahead(20), y, a.face * 1.4); }
       if (name === 'qrope') v.spray(ahead(8), y - 40, 8, ['#8a7a5a', '#5b4d38', '#7fe3e6'], 0, y); if (name === 'qhurt' && a.move !== 'lift') v.spray(ahead(6), y - 52, 14, ['#7fe3e6', '#2c8f9c', '#d6fbff'], -a.face, y);
     } else if (a.who === 'stoker') {
       const [dx, dy] = this.door(w, a);
       if (name === 'tstep') v.dust(a.x, y, 8); if (name === 'tswing' && a.move === 'sweep') { sweep(2.6, 0, 86, 1, 12, 8, 32); v.kick(ahead(64), y, a.face * 1.5); v.spray(ahead(60), y - 4, 22, ['#ffb340', '#8a93a3', '#5b6478'], a.face * 2, y); }
-      if (name === 'tflop') { v.spray(a.x, y, 60, STONE, 0, y); v.dust(a.x, y, 26); for (const s of [-2, -1, 1, 2]) v.kick(a.x + s * 12, y, s); v.mark('spikes', a.x, y - 6, 22, 80, 'iron', 0); v.mark('ring', a.x, y, 22, 96, 'smoke'); v.hush = .5; }
-      if (name === 'tfling') { v.spray(ahead(50), y - 78, 26, HOT, a.face * 2, y); v.mark('star', ahead(54), y - 84, 12, 30, 'iron'); } if (name === 'tscoop' && a.move !== 'getup') v.spray(ahead(a.move === 'fling' ? -14 : 50), y - (a.move === 'fling' ? 88 : 4), 10, a.move === 'fling' ? HOT : COAL, 0, y);
-      if (name === 'tfeed' || name === 'tdoor') { v.spray(ahead(dx + 6), y - dy, name === 'tfeed' ? 24 : 10, HOT, a.face, y); if (name === 'tfeed') v.mark('star', ahead(dx), y - dy, 12, 34, 'iron'); }
+      if (name === 'tflop') { v.spray(a.x, y, 60, STONE, 0, y); v.dust(a.x, y, 26); for (const s of [-2, -1, 1, 2]) v.kick(a.x + s * 12, y, s); v.flares.add('land', a.x, y + 2, 4, v.dirt); v.flares.add('melt', a.x, y + 1, 3, 'iron'); v.hush = .5; }
+      if (name === 'tfling') { v.spray(ahead(50), y - 78, 26, HOT, a.face * 2, y); v.flares.add('glint', ahead(54), y - 84, 2, 'iron'); } if (name === 'tscoop' && a.move !== 'getup') v.spray(ahead(a.move === 'fling' ? -14 : 50), y - (a.move === 'fling' ? 88 : 4), 10, a.move === 'fling' ? HOT : COAL, 0, y);
+      if (name === 'tfeed' || name === 'tdoor') { v.spray(ahead(dx + 6), y - dy, name === 'tfeed' ? 24 : 10, HOT, a.face, y); if (name === 'tfeed') v.flares.add('clash', ahead(dx), y - dy, 2, 'iron'); }
       if (name === 'tcoal' && a.move !== 'dying') v.spray(ahead(dx), y - dy, 40, [...COAL, '#ffb340', '#e2621e'], a.face * 1.5, y); if (name === 'tgrunt') v.spray(ahead(dx), y - dy, 18, HOT, a.face, y);
-      if (name === 'troar') { for (const [size, life] of [[170, 26], [120, 32], [70, 38]]) v.mark('ring', ahead(8), y - 80, life, size, 'iron'); v.spray(a.x, y - 100, 50, HOT, 0, y); } if (name === 'tblast') { v.mark('ring', ahead(dx + 10), y - dy, 18, 80, 'iron'); v.kick(ahead(-16), y, -a.face * 1.6); v.hush = .5; }
-      if (name === 'tcold') for (let i = 0; i < 5; i++) v.mark('puff', ahead(dx) + (i - 2) * 6, y - dy - i * 3, 40 + i * 5, 9, 'smoke', Math.random() * 40, (i - 2) * .2, -.6);
+      if (name === 'troar') { v.howl(ahead(8), y - 80, 4, 'iron', 14); v.spray(a.x, y - 100, 50, HOT, 0, y); } if (name === 'tblast') { v.flares.add('crush', ahead(dx + 10), y - dy, 3, 'iron'); v.kick(ahead(-16), y, -a.face * 1.6); v.hush = .5; }
+      if (name === 'tcold') for (let i = 0; i < 5; i++) v.puff(ahead(dx) + (i - 2) * 6, y - dy - i * 3, 40 + i * 5, 9, 'smoke', Math.random() * 40, (i - 2) * .2, -.6);
     }
   }
   /** Coal flies when a blade goes into a heap, and smoke when he chokes on his fire. */
   coal(x: number, y: number, dir: number, big: boolean) {
-    const v = this.v; v.spray(x, y, big ? 60 : 34, big ? [...COAL, ...HOT] : COAL, dir * 2, y + 12); if (big) for (let i = 0; i < 6; i++) v.mark('puff', x + (i - 2) * 7, y - i * 3, 36 + i * 5, 11, 'soot', Math.random() * 40, dir * .5 + (i - 2) * .2, -.7);
+    const v = this.v; v.spray(x, y, big ? 60 : 34, big ? [...COAL, ...HOT] : COAL, dir * 2, y + 12); if (big) for (let i = 0; i < 6; i++) v.puff(x + (i - 2) * 7, y - i * 3, 36 + i * 5, 11, 'soot', Math.random() * 40, dir * .5 + (i - 2) * .2, -.7);
   }
 
   /* ---------- one tick ---------- */
@@ -50,8 +51,8 @@ export class Lone {
       const far = 60 + Math.random() * 230, up = (Math.random() - .5) * far * .5, k = 14 + Math.random() * 12; v.bit(x + a.face * far, y + up + 10, -a.face * far / k * 1.15, -up / k, k, ['#dfe5f2', '#7a83a2', '#ffb340', '#e2621e'][i % 4], 0);
     }
     if (a.hp > 0 && heat > 0 && v.time % (heat > 2 ? 2 : 5) === 0) v.bit(x + (Math.random() - .5) * 12, y - 4, (Math.random() - .5) * .5, -.4 - Math.random() * .8, 20 + Math.random() * 20, HOT[Math.random() * 4 | 0], -.015);
-    if (a.hp > 0 && heat > 0 && !/^(bound|crash|hurt|sit)$/.test(a.move) && v.time % 16 === 0) v.mark('puff', a.x - a.face * 16, TOP + a.z - 98, 46, 6 + heat, 'soot', Math.random() * 40, -a.face * .25, -.55); // out of the pipe on his back
-    if (a.move === 'shiver' && v.time % 26 === 0) v.mark('puff', a.x + a.face * 24, TOP + a.z - 82, 22, 4, 'smoke', Math.random() * 40, a.face * .4, -.1); // his breath
+    if (a.hp > 0 && heat > 0 && !/^(bound|crash|hurt|sit)$/.test(a.move) && v.time % 16 === 0) v.puff(a.x - a.face * 16, TOP + a.z - 98, 46, 6 + heat, 'soot', Math.random() * 40, -a.face * .25, -.55); // out of the pipe on his back
+    if (a.move === 'shiver' && v.time % 26 === 0) v.puff(a.x + a.face * 24, TOP + a.z - 82, 22, 4, 'smoke', Math.random() * 40, a.face * .4, -.1); // his breath
   }
 
   /* ---------- under them, on them and over them ---------- */
@@ -59,7 +60,7 @@ export class Lone {
   under(w: World) {
     const v = this.v, c = v.g, a = w.stoker;
     for (const p of w.furnace.heaps) { if (p.n <= 0 || a?.move === 'feed' && a.step === 0 && w.furnace.at === p) continue; const f = v.coal, high = Math.round(f[3] * [0, .5, .76, 1][Math.min(LOADS, p.n)]), x = p.x - w.cam + (p.hit > 12 ? p.hit % 2 ? 1 : -1 : 0); c.save(); c.translate(Math.round(x * FINE) / FINE, Math.round((TOP + p.z) * FINE) / FINE); c.drawImage(v.img.stoker, f[0], f[1], f[2], high, -f[4] / FINE, -high / FINE, f[2] / FINE, high / FINE); c.restore(); }
-    if (!a) return; const fire = this.warmth(w, a); if (fire <= 0) return; const [dx, dy] = this.door(w, a), r = 74 + fire * 60; c.globalCompositeOperation = 'lighter'; c.imageSmoothingEnabled = true; c.globalAlpha = Math.min(.8, .2 + fire * .3) * (.88 + Math.sin(v.time / 5) * .08); c.drawImage(v.fire, a.x + a.face * (dx + 18) - w.cam - r, TOP + a.z - r * .3, r * 2, r * .6); c.globalAlpha *= .7; c.drawImage(v.fire, a.x + a.face * dx - w.cam - r * .7, TOP + a.z - a.y - dy - r * .7, r * 1.4, r * 1.4); c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.globalCompositeOperation = 'source-over';
+    if (!a) return; const fire = this.warmth(w, a); if (fire <= 0) return; const [dx, dy] = this.door(w, a), r = 74 + fire * 60; const k = Math.min(.8, .2 + fire * .3) * (.88 + Math.sin(v.time / 5) * .08); shed(c, 'fire', a.x + a.face * (dx + 18) - w.cam, TOP + a.z, r, r * .3, k); shed(c, 'fire', a.x + a.face * dx - w.cam, TOP + a.z - a.y - dy, r * .7, r * .7, k * .7);
   }
   /** How much of his fire one sees, 0 to about 1.6. */
   private warmth(w: World, a: Actor) { const pic = w.now(a).pic; return pic === 'fc10' || pic === 'fc11' ? 0 : a.hp <= 0 ? .3 : a.move === 'suck' ? 1 + Math.min(.6, a.t / 100) : a.move === 'blast' && a.step < 4 ? 1.6 : a.move === 'shiver' ? .12 : .25 + w.furnace.heat * .16; }
@@ -79,7 +80,7 @@ export class Lone {
   /** The whole belly at once: white at the door, torn at its end, and it rolls along the ground. */
   private flame(x: number, y: number, face: number, t: number, size: number) {
     const v = this.v, i = v.ink, c = v.g, tone = TONES.iron.map(s => i.color(s)), grow = Math.min(1, Math.max(.06, (t - 4) / 8)), gone = Math.max(0, (t - FLAME.burns) / 8), long = FLAME.long * size * grow, from = FLAME.from + gone * long * .8, high = 42; if (gone >= 1) return;
-    c.globalCompositeOperation = 'lighter'; c.imageSmoothingEnabled = true; c.globalAlpha = .7 * (1 - gone); c.drawImage(v.fire, x + face * (from + long * .5) - long * .8, y - high - 74, long * 1.6, 160); c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.globalCompositeOperation = 'source-over';
+    shed(c, 'fire', x + face * (from + long * .5), y - high + 6, long * .8, 80, .7 * (1 - gone));
     for (let p = from * FINE; p < (FLAME.from + long) * FINE; p++) {
       const u = (p / FINE - FLAME.from) / long, wide = (7 + Math.pow(u, .7) * 34 * size) * (1 - Math.pow(u, 6) * .5), mid = y - high + u * 13, n = Math.ceil(wide * FINE);
       for (let q = -n; q <= n; q++) {

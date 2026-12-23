@@ -17,6 +17,7 @@ export const TONES = {
   night: ['#4a6fae', '#22355c', '#141f38', '#0c1424', '#070c17'],
   smoke: ['#dfe5f2', '#aeb7ce', '#7a83a2', '#50587a', '#343a58'],
   soot: ['#77706e', '#575053', '#3d373c', '#2a252b', '#1b171d'],
+  tide: ['#cfe0f0', '#a9c4dc', '#5f82a6', '#38537a', '#1d2f4d'],
 } as const;
 export type Tone = keyof typeof TONES;
 const INK = Object.fromEntries(Object.entries(TONES).map(([k, v]) => [k, v.map(pack)])) as Record<Tone, number[]>;
@@ -65,28 +66,8 @@ export class Ink {
       for (let j = -m; j <= m; j++) this.pixel(steep ? px + j : px, steep ? py : py + j, Math.abs(j) >= edge ? rim : core);
     }
   }
-  /** A thin ring that breaks up as it opens. */
-  ring(x: number, y: number, r: number, ry: number, c: number, gaps = 0) {
-    const n = Math.ceil(r * 7 * FINE); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; if (gaps && grain(i / n * 26, r * .05) < gaps) continue; this.dot(x + Math.cos(a) * r, y + Math.sin(a) * ry, c); }
-  }
-  /** Splinters of light thrown out from a blow. */
-  spikes(x: number, y: number, size: number, k: number, turn: number, tone: Tone) {
-    const c = INK[tone], n = 11, out = 1 - Math.pow(1 - k, 2.2);
-    for (let i = 0; i < n; i++) {
-      const a = turn + (i + (grain(i * 3.7, turn * 9) - .5) * .9) / n * Math.PI * 2, long = size * (.35 + grain(i * 5.3, turn * 5) * .75) * (1 - k * .75), r = size * (.2 + out * .95) + long / 2;
-      this.needle(x + Math.cos(a) * r, y + Math.sin(a) * r * .86, a, long, k < .3 ? 4 : k < .65 ? 2.6 : 1, c[k < .22 ? 0 : k < .55 ? 1 : 2], c[k < .22 ? 1 : k < .55 ? 2 : 3], k > .7 ? (k - .7) * 2.4 : 0);
-    }
-  }
-  /** Four thin rays: steel catching the light. */
-  star(x: number, y: number, size: number, k: number, tone: Tone) {
-    const c = INK[tone], s = size * (1 - k * .8); this.needle(x, y, 0, s * 2.4, k < .4 ? 3 : 1, c[0], c[1]); this.needle(x, y, Math.PI / 2, s * 1.7, k < .4 ? 3 : 1, c[0], c[1]);
-    if (k < .5) for (const a of [.785, 2.356]) this.needle(x, y, a, s * .8, 1, c[1], c[1]);
-  }
-  /** The mark a cut leaves on whoever it hit. */
-  gash(x: number, y: number, a: number, long: number, age: number, life: number, tone: Tone) {
-    const c = INK[tone], k = age / life, l = long * (age < 1 ? .7 : 1 - Math.max(0, k - .45) * .7);
-    if (age < 2) this.needle(x, y, a, l, 5, c[0], c[1]); else if (age < 5) this.needle(x, y, a, l, 3, c[1], c[2]); else this.needle(x, y, a, l, 1, c[k < .7 ? 2 : 3], c[2], k > .6 ? (k - .6) * 2 : 0);
-  }
+  /** A thin ring, one unit wide. */
+  ring(x: number, y: number, r: number, ry: number, c: number) { const n = Math.ceil(r * 7 * FINE); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; this.dot(x + Math.cos(a) * r, y + Math.sin(a) * ry, c); } }
   /** A ball of dust with a lit top; holes eat it from the inside until only crumbs are left. */
   puff(x: number, y: number, r: number, k: number, seed: number, tone: Tone = 'smoke') {
     x *= FINE; y *= FINE; const c = INK[tone], R = r * FINE * (.55 + .6 * (1 - Math.pow(1 - k, 2))), n = Math.ceil(R * 1.5), low = Math.min(n, Math.floor(r * FINE * .42)), lobes = [[0, 0, .8], [-.62, .16, .55], [.6, .2, .52], [-.2, -.42, .5], [.32, -.3, .46]].map((l, i) => [l[0] * (.8 + grain(seed, i) * .5), l[1], l[2] * l[2]]);
@@ -97,29 +78,29 @@ export class Ink {
       this.pixel(x + dx, y + dy, c[Math.max(0, Math.min(3, Math.floor(1.35 + v * 1.5 + u * .4 + deep * .35 + k * 1.1)))]);
     }
   }
-  /** The light behind the blade as one stroke of a broad, dry brush: bright at the edge, torn on the inside. It hangs in the air and falls to pieces. */
+  /** The light behind the blade as one stroke of a broad, dry brush: bright at the edge, torn on the inside, pointed at both ends. It hangs in the air and falls to pieces, a few pictures in all. */
   stroke(t: Slice[], cam: number, tone: Tone) {
     const c = INK[tone];
     for (let i = 1; i < t.length; i++) {
       const a = t[i - 1], b = t[i]; if (b.cut) continue;
       const wide = Math.hypot(b.tx - b.rx, b.ty - b.ry) * FINE, n = Math.max(1, Math.ceil(Math.max(Math.hypot(a.tx - b.tx, a.ty - b.ty), Math.hypot(a.rx - b.rx, a.ry - b.ry)) * 1.15 * FINE)), m = Math.ceil(wide * 1.12);
       for (let p = 0; p < n; p++) {
-        const u = p / n, tx = a.tx + (b.tx - a.tx) * u - cam, ty = a.ty + (b.ty - a.ty) * u, dx = a.rx + (b.rx - a.rx) * u - cam - tx, dy = a.ry + (b.ry - a.ry) * u - ty, k = (a.age + (b.age - a.age) * u) / TRAIL, s = a.s + (b.s - a.s) * u, reach = .3 + .62 * Math.min(1, (i + u) / 9);
+        const u = p / n, held = Math.floor((a.age + (b.age - a.age) * u) / 3) * 3, tx = a.tx + (b.tx - a.tx) * u - cam, ty = a.ty + (b.ty - a.ty) * u, dx = a.rx + (b.rx - a.rx) * u - cam - tx, dy = a.ry + (b.ry - a.ry) * u - ty, k = held / TRAIL, s = a.s + (b.s - a.s) * u, reach = (.16 + .76 * Math.min(1, (i + u) / 9)) * Math.min(1, .35 + (t.length - i - u) * .3);
         for (let j = 0; j <= m; j++) {
           const v = j / m / reach; if (v > 1) break;
-          const w = grain(s * .04, j * .27) * .64 + grain(s * .13, j * .62 + 20) * .36; if (w < k * 1.12 - .16 + v * v * (.34 + k * .5)) continue;
+          const q = j >> 1, w = grain(s * .04, q * .54) * .7 + grain(Math.floor(s / 4) * .5, q * .9 + 20) * .3; if (w < k * 1.12 - .16 + v * v * (.34 + k * .5)) continue;
           this.pixel((tx + dx * j / m) * FINE, (ty + dy * j / m) * FINE, c[j < 3 && k < .5 ? 0 : Math.max(0, Math.min(4, Math.floor(.55 + v * 2.5 + k * 2.3 + (w - .5) * 2.1)))]);
         }
       }
     }
   }
-  /** The wall of water (or of sparks) a blow sends over the ground: a bright foot and a ragged crest. */
+  /** The wall of water (or of sparks) a blow sends over the ground: a bright foot and a crest in blocks of three pixels. A crest stands for a moment before it changes. */
   surge(x: number, y: number, r: number, fade: number, tone: Tone = 'sea') {
-    const c = INK[tone], n = Math.ceil(r * 5.4 * FINE);
-    for (let i = 0; i < n; i++) {
-      const a = i / n * Math.PI * 2, px = x + Math.cos(a) * r; if (px < -2 || px > W + 2) continue;
-      const py = y + Math.sin(a) * r * .3; if (py < 236) continue; const w = grain(i * .11 * 160 / n * 3 * FINE, r * .12) * .84 + grain(i * .31, r * .2) * .16, up = Math.floor(w * w * 17 * FINE * fade), X = px * FINE, Y = py * FINE;
-      for (let j = 0; j <= up; j++) this.pixel(X, Y - j, c[j > up - 2 ? 0 : j > up * .55 ? 1 : 2]); for (let j = 1; j < 3; j++) this.pixel(X, Y + j, c[3]); if (w > .4) for (let j = 3; j < 5; j++) this.pixel(X, Y + j, c[4]);
+    const c = INK[tone], B = 3, R = r * FINE, X = x * FINE, Y = y * FINE, held = Math.floor(r / 15), lump = 5.5 + r / 26;
+    for (const front of [false, true]) for (let u = -R; u < R; u += B) {
+      if (X + u < -4 || X + u > PW + 4) continue; const arch = (q: number) => Math.sqrt(Math.max(0, R * R - q * q)) * .3 * (front ? 1 : -1), ya = Y + arch(u), yb = Y + arch(Math.min(R, u + B)), low = Math.max(ya, yb), high = Math.min(ya, yb); if (low < 236 * FINE) continue;
+      const a = Math.asin(Math.max(-1, Math.min(1, u / R))) * (front ? 1 : -1) + (front ? 0 : Math.PI), w = grain(a * lump + 40, held * 1.7 + 3) * .7 + grain(a * lump * 3.1 + 90, held * 2.9) * .3, up = Math.floor(Math.max(0, w - .22) ** 1.5 * 23 * FINE * fade / 2) * 2;
+      for (let v = Math.round(high - up); v <= low + 4; v++) { const d = v - (high - up), t = v > low + 2 ? w > .45 ? 4 : -1 : v > low ? 3 : d < 2 ? 0 : v < high - up * .42 ? 1 : 2; if (t >= 0) for (let i = 0; i < B; i++) this.pixel(X + u + i, v, c[t]); }
     }
   }
 }

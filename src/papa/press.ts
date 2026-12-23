@@ -1,5 +1,6 @@
 // What the hall of the hammers looks like: the iron that hangs over the street and the plates it falls on, the belt and what comes along it, the ladles,
 // and at the end the gate, the great face and the one at the chain. The rules are in mill.ts, hammer.ts and ram.ts.
+import { shed } from './glow';
 import { DROP, MILL, RAM, type Hammer } from './hammer';
 import { FINE, grain } from './ink';
 import { BELT, CUPS, POUR } from './mill';
@@ -70,7 +71,7 @@ export class Press {
     c.fillStyle = '#040407'; c.fillRect(px(x - half), top, half * 2, DOOR.high); for (let i = 0; i < 26; i++) { c.fillStyle = `rgba(52,74,104,${.008 + i * .0012})`; c.fillRect(px(x - half + i), top + i * 3, half * 2 - i * 2, DOOR.high - i * 3); } // it is cold in there
     c.save(); c.beginPath(); c.rect(px(x - half - 3), top, half * 2 + 6, DOOR.high); c.clip(); this.put('gate', x, LINE - up); c.restore();
     for (const s of [-1, 1]) for (let y = LINE; y > top - 6; y -= v.mills.thin[3] / FINE) this.put('thin', x + s * (half + 12), y); c.save(); c.translate(px(x), px(top - 10)); c.rotate(Math.PI / 2); for (let y = half + 30; y > -half - 30; y -= v.mills.thin[3] / FINE) this.put2('thin', 0, y); c.restore();
-    c.globalCompositeOperation = 'lighter'; c.imageSmoothingEnabled = true; c.globalAlpha = .3; for (const s of [-1, 1]) c.drawImage(v.fire, x + s * (half + 46) - 50, LINE - 54, 100, 80); c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.globalCompositeOperation = 'source-over'; this.hauls(w, x);
+    for (const s of [-1, 1]) shed(c, 'fire', x + s * (half + 46), LINE - 14, 50, 40, .3); this.hauls(w, x);
   }
   private put2(name: string, x: number, y: number) { const f = this.v.mills[name]; this.v.g.drawImage(this.v.img.mill, f[0], f[1], f[2], f[3], px(x - f[4] / FINE), px(y - f[5] / FINE), f[2] / FINE, f[3] / FINE); }
   /** Which picture of him it is. */
@@ -97,7 +98,7 @@ export class Press {
     const cam = w.cam; for (; this.gone < this.trolleys.length && this.trolleys[this.gone].z + 4 < z; this.gone++) { const q = this.trolleys[this.gone]; this.dim(q.x - cam, TOP + q.z + 8, 40, 7); this.put(q.hot ? 'glow' : 'low', q.x - cam, TOP + q.z + 13); if (q.hot) this.shines(q.x - cam, TOP + q.z, 58, .5); }
     for (; this.drawn < this.order.length && this.front(this.order[this.drawn], w) < z; this.drawn++) this.head(w, this.order[this.drawn]);
   }
-  private shines(x: number, y: number, r: number, k: number) { const c = this.v.g; c.globalCompositeOperation = 'lighter'; c.imageSmoothingEnabled = true; c.globalAlpha = k * (.88 + .12 * Math.sin(this.v.time / 5 + x)); c.drawImage(this.v.fire, x - r, y - r * .7, r * 2, r * 1.4); c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.globalCompositeOperation = 'source-over'; }
+  private shines(x: number, y: number, r: number, k: number) { shed(this.v.g, 'fire', x, y, r, r * .7, k * (.88 + .12 * Math.sin(this.v.time / 5 + x))); }
   private head(w: World, p: Hammer) {
     const m = w.mill!, own = m.ram.sides.includes(p), long = own ? 999 : m.long, k = own ? m.ram.k(w) : m.k, name = p.big ? 'head' : 'small', f = this.v.mills[name], late = own ? m.ram.state === 'up' && p.c > -26 && p.c < 0 : p.c > long - 26 && p.h > 0, x = p.x - w.cam + (late ? this.v.time % 4 < 2 ? .5 : -.5 : 0), y = TOP + this.front(p) - p.h, high = f[5] / FINE;
     if (y - high > 0) this.pole(p.big ? 'rod' : 'thin', x, y - high + 5); this.put(name, x, y); const s = p.big ? 1 : .7, c = this.v.g, fresh = p.c >= 0 && p.c < 12, lit = fresh ? 3 : own ? p.c < 0 ? 2 + p.c / k : 0 : p.c / k; // three bolts that light up one after the other: on the third it falls
@@ -115,7 +116,7 @@ export class Press {
     const v = this.v, m = w.mill!, r = m.ram, land = (x: number, z: number, half: number, big: boolean) => { const y = TOP + z; for (const s of [-1, 1]) { v.spray(x + s * half, y, big ? 16 : 9, IRON, s * 1.6, y); v.kick(x + s * half, y, s * (big ? 1.7 : 1)); } v.dust(x, y, big ? 14 : 6); if (Math.abs(x - w.hero.x) < 190) v.hush = Math.max(v.hush, big ? .34 : .2); };
     if (!m.still && !r.a && m.clock >= 0) for (const p of m.hammers) if (p.c === 0 && Math.abs(p.x - w.cam - 320) < 420) land(p.x, this.front(p) - 4, p.half - 6, p.big); for (const p of r.sides) if (p.c === 0) land(p.x, this.front(p) - 4, p.half - 6, false);
     if (r.a && r.t === 0 && (r.state === 'lies' || r.state === 'again')) { const x = r.a.x, y = TOP + r.a.z + 6; land(x, r.a.z + 8, 42, true); v.spray(x, y, 46, HOT, 0, y); v.hush = .55; }
-    if (r.state === 'broken' && r.a && r.t < 50 && r.t % 3 === 0) v.spray(r.a.x + 20, TOP + r.a.z - 60 + Math.random() * 40, 8, HOT, .6, TOP + r.a.z); if (r.state === 'broken' && r.a && v.time % 9 === 0) v.mark('puff', r.a.x + 14 + Math.random() * 20, TOP + r.a.z - 60, 60, 8, 'soot', Math.random() * 40, .1, -.6);
+    if (r.state === 'broken' && r.a && r.t < 50 && r.t % 3 === 0) v.spray(r.a.x + 20, TOP + r.a.z - 60 + Math.random() * 40, 8, HOT, .6, TOP + r.a.z); if (r.state === 'broken' && r.a && v.time % 9 === 0) v.puff(r.a.x + 14 + Math.random() * 20, TOP + r.a.z - 60, 60, 8, 'soot', Math.random() * 40, .1, -.6);
     for (const q of m.moulds) if (q.hot && v.time % 6 === 0 && Math.abs(q.x - w.cam - 320) < 360) v.bit(q.x + (Math.random() - .5) * 50, TOP + q.z - 8, (Math.random() - .5) * .5, -.6 - Math.random(), 40, HOT[Math.random() * 4 | 0], -.006);
     for (const q of CUPS) { const at = (((m.clock - q.on * m.k) % m.long) + m.long) % m.long; if (m.clock >= 0 && at < POUR.runs + 6 && Math.abs(q.x - w.cam - 320) < 360) v.spray(q.x, TOP + q.z, 3, HOT, 0, TOP + q.z + 3); }
     if (m.still || m.clock < 0 || Math.abs(MILL.belt[0] - w.cam - 320) > 380) return; if (v.time % 5 === 0) v.bit(MILL.belt[0] - 8, TOP + Math.random() * 74, -.6 - Math.random(), -.8 - Math.random(), 22, HOT[Math.random() * 4 | 0], .06);

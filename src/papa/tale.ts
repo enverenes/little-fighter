@@ -11,12 +11,8 @@ export interface Shot {
   pic: string;
   /** Seconds it takes to fade in over the picture before it. Without it the picture simply cuts in. */
   fade?: number;
-  /** Which way the picture drifts: 1 to the left, -1 to the right. */
+  /** Which way the picture drifts: 1 up, -1 down. */
   drift?: 1 | -1;
-  /** How far the picture is shifted up, in pixels. 18 shows its middle. */
-  up?: number;
-  /** How far everything in it goes down while one looks, in the same pixels. Then nothing drifts sideways. */
-  fall?: number;
   /** Water that catches light: left, top, width and height in pixels of the picture, and the colour of the light. */
   gleam?: readonly [x: number, y: number, w: number, h: number, color: string];
   living?: Living[];
@@ -82,7 +78,7 @@ export const TALES: Record<Panel, Tale> = {
   cell: {
     len: 26.4,
     shots: [
-      { at: 0, pic: 'cell-fury', living: ['drip'], up: -14 },
+      { at: 0, pic: 'cell-fury', living: ['drip'] },
       { at: 4.8, pic: 'cell-wall', living: ['tally'], drift: -1, fade: .5 },
       { at: 15.4, pic: 'cell-dream', living: ['drip'], fade: 1.2, gleam: [860, 470, 340, 240, '#ffb45a'] },
       { at: 19.4, pic: 'cell-awake', living: ['drip'], fade: 1.6, gleam: [180, 470, 820, 240, '#7fa8ff'] },
@@ -179,7 +175,7 @@ export const TALES: Record<Panel, Tale> = {
   // They carry him up, all of them, and then let go of him.
   lifted: {
     len: 15.8,
-    shots: [{ at: 0, pic: 'gaol-lifted', living: ['drip'], up: 2, fall: 18, gleam: [0, 330, 1280, 34, '#c4f6ff'] }],
+    shots: [{ at: 0, pic: 'gaol-lifted', living: ['drip'], drift: -1, gleam: [0, 330, 1280, 34, '#c4f6ff'] }],
     notes: [
       { at: .05, space: .3, loop: 'sunk', level: .35, fade: .3 }, { at: .05, loop: 'heart', level: .9, fade: .2 }, { at: .1, cue: 'seagasp', level: 1.3, flash: .5, quake: 4 }, { at: .3, loop: 'lap', level: .6, fade: .8 }, { at: .3, loop: 'gaol', level: .4, fade: 1.5 }, { at: 2.7, cue: 'seachoke', level: .6 },
       { at: 4.6, cue: 'seachoir', level: 1, pan: -.2 }, { at: 5.2, loop: 'heart', level: 0, fade: 3 }, { at: 6.4, voice: 'papa_breathe' }, { at: 8.2, cue: 'seachoir', level: .8, pan: .3 }, { at: 9.4, cue: 'chains', level: .5, pan: .4 }, { at: 9.8, loop: 'sunk', level: 0, fade: 2 },
@@ -390,7 +386,7 @@ export const TALES: Record<Panel, Tale> = {
   // It keeps its word: whoever gives it back goes down. He has known that, and he doesn't let go of her.
   sink: {
     len: 23,
-    shots: [{ at: 0, pic: 'sea-sink', fade: 3.4, up: 58, fall: 80, gleam: [420, 0, 440, 420, '#bfe6ff'] }],
+    shots: [{ at: 0, pic: 'sea-sink', fade: 3.4, drift: -1, gleam: [420, 0, 440, 420, '#bfe6ff'] }],
     notes: [{ at: .05, space: .42, loop: 'stillsea', level: 0, fade: 2 }, { at: .2, cue: 'under', level: 1 }, { at: .4, loop: 'flood', level: .45, fade: 3 }, { at: 4.6, voice: 'girl_song', ghost: true }, { at: 15, loop: 'flood', level: 0, fade: 5 }, { at: 16.4, loop: 'hush', level: 0, fade: 6 }],
   },
 };

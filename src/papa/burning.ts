@@ -1,5 +1,6 @@
 // What the night they came looks like: roofs that burn, lanterns that search, beams that come down, and everybody who walks behind them.
 // The rules are in night.ts. The fire is worked out pixel by pixel and kept as pictures, one after the other, never bent.
+import { shed } from './glow';
 import { FINE, grain } from './ink';
 import type { Who } from './moves';
 import { across, COVERS, LIGHT, NIGHT, type Beam, type Night } from './night';
@@ -66,7 +67,7 @@ export class Burning {
   }
   /** An ellipse in whole rows. */
   private pool(x: number, y: number, rx: number, ry: number) { const c = this.v.g; for (let v = -Math.floor(ry); v <= ry; v++) { const yy = Math.round(y + v); if (yy < LINE + 6) continue; const e = Math.round(rx * Math.sqrt(1 - v * v / (ry * ry))); c.fillRect(Math.round(x) - e, yy, e * 2, 1); } }
-  private glow(x: number, y: number, r: number, k: number) { if (x < -r || x > W + r) return; const c = this.v.g; c.imageSmoothingEnabled = true; c.globalAlpha = k * (.86 + .14 * Math.sin(this.v.time / 5 + x)); c.drawImage(this.v.fire, x - r, y - r * .4, r * 2, r * .8); c.globalAlpha = 1; c.imageSmoothingEnabled = false; }
+  private glow(x: number, y: number, r: number, k: number) { shed(this.v.g, 'fire', x, y, r, r * .4, k * (.86 + .14 * Math.sin(this.v.time / 5 + x))); }
   /** A thing of the night with its foot at x, y. */
   private put(name: string, x: number, y: number, flip = false) { const f = this.v.nights[name], c = this.v.g; if (x < -170 || x > W + 170) return; c.save(); c.translate(half(x), half(y)); if (flip) c.scale(-1, 1); c.drawImage(this.v.img.night, f[0], f[1], f[2], f[3], -f[4] / FINE, -f[5] / FINE, f[2] / FINE, f[3] / FINE); c.restore(); }
 
@@ -89,7 +90,7 @@ export class Burning {
   private lamp(a: Actor, cam: number, front: boolean) {
     const x = a.x - cam + a.face * 21, y = STREET.top + a.z - 41, c = this.v.g; if (x < -60 || x > W + 60) return; const swing = [0, 1, 1.5, 1, 0, -1, -1.5, -1][Math.floor((this.v.time + a.z * 9 + (a.id ?? 0) * 31) / 9) % 8];
     if (!front) { const i = this.v.ink; i.line(x - a.face * 17, y + 13, x, y, i.color('#5b4630')); i.line(x - a.face * 17, y + 13.5, x, y + .5, i.color('#1c1410')); i.flush(c); return; }
-    this.put('lamp', x + swing, y); c.globalCompositeOperation = 'lighter'; c.imageSmoothingEnabled = true; c.globalAlpha = .62 + Math.sin(this.v.time / 7 + a.z) * .06; c.drawImage(this.v.glow, x + swing - 32, y + 10 - 32, 64, 64); c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.globalCompositeOperation = 'source-over';
+    this.put('lamp', x + swing, y); shed(c, 'cold', x + swing, y + 10, 32, 32, .62 + Math.sin(this.v.time / 7 + a.z) * .06);
   }
   private lying(b: Beam, cam: number, up = 0) {
     const x = b.x - cam, y = STREET.top + 37 - up, c = this.v.g; if (!up) this.put('ash', x - 40, STREET.top + 5); this.put('fall', x, y); c.globalCompositeOperation = 'lighter'; for (const [i, z] of [8, 30, 52, 70].entries()) this.fire(i % 2 ? 0 : 1, across(b, z) - cam, STREET.top + z - up + 3, b.x * 3 + i * 41, .85, i % 2 ? .8 : .5); c.globalCompositeOperation = 'source-over';
