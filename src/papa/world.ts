@@ -161,6 +161,8 @@ export const MIRROR: readonly Wave[] = [
 ];
 const NEUTRAL = new Set(['idle', 'walk', 'run', 'land', 'guard', 'hold']);
 const AIR = new Set(['rise', 'float', 'drop']);
+/** What he can break off with a roll, any time. What he paid for with rage he sees through. */
+const BLOWS = /^(cut\d|slam|dash|quick\d|stab|throw\d|haul\d|yank|graze|recall|crash)$/;
 /** Sounds of the sword on its way: while it burns there is fire in them. */
 const SWINGS = new Set(['slash', 'wide', 'thrust', 'whirl', 'heavy', 'dash', 'qcut', 'qstab']);
 
@@ -245,7 +247,7 @@ export class World {
     } else if (place === 'deep' && this.run) {
       this.twin = this.spawn('twin', 690, 36, -1, 1080); this.set(this.twin, 'rise');
     } else if (place === 'deep') {
-      const a = this.child = this.spawn('child', 700, 36, -1, 820); a.wait = 80;
+      const a = this.child = this.spawn('child', 700, 36, -1, 760); a.wait = 80;
       if (opts.half === 'song') { a.hp = a.max / 2; this.phase = 2; this.waif.known = true; this.waif.show('sing'); this.mood = 'hope'; if (opts.intro) this.play(finishIt()); } else if (opts.intro) this.play(childIntro());
     } else if (place === 'pier') {
       const a = this.veyra = this.spawn('veyra', opts.gale ? 600 : 620, opts.gale ? 30 : 36, -1, 1120); a.wait = 60;
@@ -458,6 +460,8 @@ export class World {
     }
     const calm = NEUTRAL.has(a.move); if (a.y <= 0) this.skims = 0; if (calm) this.flits = 0;
     if (this.gifts.has('storm') && (a.move === 'roll' || a.move === 'flit' && a.step > 2 && this.flits < FLIT.most) && this.want.jump <= BUFFER && this.rage >= (this.flits ? FLIT.again : FLIT.price)) { this.take('jump'); this.vanish(a, dx); return; }
+    // no blow of his is worth dying for: he rolls out of the middle of it
+    if (!calm && !s.free && BLOWS.test(a.move) && a.y <= 0 && this.want.guard <= BUFFER && (Math.abs(p.x) > .3 || Math.abs(p.z) > .3)) { this.tumble(a, p, dz); return; }
     if (!calm && !s.free) {
       // small pull down the street toward the body in front, so a good cut is not lost by a few pixels
       if (/^(cut|slam|dash|quick|stab|throw|haul|yank)/.test(a.move)) { const f = this.near(a, 95); if (f && Math.abs(f.z - a.z) < 34) a.z += Math.sign(f.z - a.z) * Math.min(1.3, Math.abs(f.z - a.z)); }
@@ -468,7 +472,7 @@ export class World {
     if (this.rage >= 100 && this.take('rage')) { face(); this.begin(); return; }
     if (this.lights.length && this.reach(a)) return;
     if (this.want.guard <= BUFFER && (Math.abs(p.x) > .3 || Math.abs(p.z) > .3)) {
-      this.take('guard'); face(); this.set(a, 'roll'); a.aim = Math.max(0, Math.min(STREET.depth, a.z + dz * 40)); a.vx = 0; return;
+      this.tumble(a, p, dz); return;
     }
     if (this.arm === 'quill' && /^throw/.test(a.move) && this.holdA > 15) { face(); this.set(a, this.quills.ready(this) ? 'recall' : 'slam'); return; }
     if ((a.move === 'cut1' || a.move === 'quick1') && this.holdA > 15) { face(); this.set(a, 'slam'); return; }
@@ -487,6 +491,7 @@ export class World {
     }
     if (a.move === 'walk' || a.move === 'run' || a.move === 'hold' || a.move === 'guard') this.set(a, 'idle');
   }
+  private tumble(a: Actor, p: Pad, dz: number) { this.take('guard'); if (Math.abs(p.x) > .2) a.face = p.x > 0 ? 1 : -1; this.set(a, 'roll'); a.aim = Math.max(0, Math.min(STREET.depth, a.z + dz * 40)); a.vx = 0; }
   /** His full bar, from the player's hand or from the story. */
   begin() { if (this.child) this.waif.drawn(this, this.child); const h = this.hero, f = this.near(h, 999, true); this.rage = 0; if (f) h.face = f.x > h.x ? 1 : -1; this.rings = []; h.vx = 0; h.y = 0; h.vy = 0; this.great = { kind: this.ulti, t: 0, x: h.x }; this.set(h, this.ulti); }
   /** Behind the next one, or straight on if there is nobody. While he is on the way nothing can touch him. */

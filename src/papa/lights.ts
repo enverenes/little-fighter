@@ -8,18 +8,10 @@ import { STREET, type Light, type World } from './world';
 const TOP = STREET.top, BONE = '#f3e6cf', half = (v: number) => Math.round(v * 2) / 2;
 /** The colour of each kind of thing. */
 const TONE: Record<Prize['k'], string> = { scar: '#ff6a55', more: '#ffd9a0', arm: '#c9d6e8', gift: '#7ff0ea', ulti: '#ff9a3c' };
-const PATHS = new Map<Sign, { line: Path2D; full: boolean }>();
-/** A sign of the menu as a path the canvas can draw. Every sign is made of paths, circles and boxes. */
-function path(n: Sign) {
-  const old = PATHS.get(n); if (old) return old; const line = new Path2D(), code = SIGNS[n];
-  for (const m of code.matchAll(/ d="([^"]+)"/g)) line.addPath(new Path2D(m[1]));
-  for (const m of code.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g)) { const [x, y, r] = [+m[1], +m[2], +m[3]]; line.moveTo(x + r, y); line.arc(x, y, r, 0, Math.PI * 2); }
-  const made = { line, full: code.includes('class="full"') }; PATHS.set(n, made); return made;
-}
-/** Draws a sign with its middle at x, y. */
-export function glyph(c: CanvasRenderingContext2D, n: Sign, x: number, y: number, size: number, color: string, wide = 1.9) {
-  const p = path(n), k = size / 24; c.save(); c.translate(x - size / 2, y - size / 2); c.scale(k, k); c.strokeStyle = c.fillStyle = color; c.lineWidth = wide; c.lineCap = c.lineJoin = 'round'; if (p.full) c.fill(p.line); c.stroke(p.line); c.restore();
-}
+/** Draws a sign of the interface with its middle at x, y, in units: in whole pixels, as it was drawn or twice as large. */
+export function glyph(v: View, n: Sign, x: number, y: number, times: 1 | 2 = 1) { const c = v.g, b = v.frames.ui[SIGNS[n]], w = b[2] * times / 2, h = b[3] * times / 2; c.imageSmoothingEnabled = false; c.drawImage(v.img.ui, b[0], b[1], b[2], b[3], half(x - w / 2), half(y - h / 2), w, h); }
+/** Something dark to put signs on, with cut corners and a rim one unit wide. */
+function plate(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, rim: string) { x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); c.fillStyle = rim; c.fillRect(x + 2, y, w - 4, h); c.fillRect(x + 1, y + 1, w - 2, h - 2); c.fillRect(x, y + 2, w, h - 4); c.fillStyle = '#0b0c14'; c.fillRect(x + 2, y + 1, w - 4, h - 2); c.fillRect(x + 1, y + 2, w - 2, h - 4); }
 
 export class Lights {
   constructor(private v: View) {}
@@ -36,22 +28,21 @@ const cold = l.prize.k === 'gift' || l.prize.k === 'arm', wide = on ? 30 : 22; t
   over(w: World) {
     const c = this.v.g, t = this.v.time;
     for (const l of w.lights) {
-      const [x, y, k, on] = this.at(w, l); if (k <= 0) continue; const tone = TONE[l.prize.k], s = signsOf(l.prize, w.run!), up = y - 78 - Math.sin(t / 19 + l.x) * 2 - (l.gone ? l.gone * .6 : (1 - k) * -30); c.globalAlpha = k; this.pill(c, s.signs, x, up, on ? 19 : 17, tone, on, s.n); c.globalAlpha = 1;
-      if (on && w.atLight === l) { const down = t % 16 < 7, q = this.v.ink, d = q.color('#0b1a24'), px = Math.round(x) - 5, py = Math.round(up) + 21 + (down ? 2 : 0); for (let v = -4; v < 13; v++) for (let u = -4; u < 13; u++) if (Math.abs(u - 4) + Math.abs(v - 4) < 13) q.dot(px + u, py + v, d); this.v.sign('blade', px, py, q.color(down ? '#ffffff' : '#ffb340')); q.flush(c); }
+      const [x, y, k, on] = this.at(w, l); if (k <= 0) continue; const tone = TONE[l.prize.k], s = signsOf(l.prize, w.run!), up = y - 78 - Math.sin(t / 19 + l.x) * 2 - (l.gone ? l.gone * .6 : (1 - k) * -30); c.globalAlpha = k; this.pill(c, s.signs, x, up, tone, on, s.n); c.globalAlpha = 1;
+      if (on && w.atLight === l) this.v.hud.want(c, { keys: ['attack'] }, x * 2, (up + 44) * 2);
     }
-    for (const a of w.actors) if (a.grim && a.hp > 0 && !w.now(a).safe) { const x = a.x - w.cam, y = TOP + a.z - a.y - (a.who === 'husk' || a.who === 'bearer' ? 78 : 72); glyph(c, 'skull', x, y - 6, 11, '#ff5a4a', 2.2); c.fillStyle = 'rgba(0,0,0,.7)'; c.fillRect(x - 15, y + 1.5, 30, 3); c.fillStyle = '#d2404a'; c.fillRect(x - 14.5, y + 2, 29 * Math.max(0, a.hp / a.max), 2); }
+    for (const a of w.actors) if (a.grim && a.hp > 0 && !w.now(a).safe) { const x = a.x - w.cam, y = TOP + a.z - a.y - (a.who === 'husk' || a.who === 'bearer' ? 78 : 72); glyph(this.v, 'skull', x, y - 7); c.fillStyle = 'rgba(0,0,0,.7)'; c.fillRect(x - 15, y + 1.5, 30, 3); c.fillStyle = '#d2404a'; c.fillRect(x - 14.5, y + 2, 29 * Math.max(0, a.hp / a.max), 2); }
   }
   /** Signs side by side on something dark, with a dot for every depth. */
-  private pill(c: CanvasRenderingContext2D, signs: readonly Sign[], x: number, y: number, size: number, tone: string, on: boolean, n: number) {
-    const part = (s: Sign) => s === 'then' || s === 'up' || s === 'swap' ? size * .6 : size, wide = signs.reduce((a, s) => a + part(s), 0) + 10, h = size + 8 + (n ? 4 : 0), r = Math.min(h / 2, 9);
-    c.beginPath(); c.roundRect(x - wide / 2, y - h / 2, wide, h, r); c.fillStyle = 'rgba(7,9,16,.86)'; c.fill(); c.strokeStyle = tone; c.globalAlpha *= on ? 1 : .55; c.lineWidth = on ? 1.5 : 1; c.stroke(); c.globalAlpha = Math.min(1, c.globalAlpha * (on ? 1 : 1.8));
-    let at = x - wide / 2 + 5; for (const s of signs) { const p = part(s); glyph(c, s, at + p / 2, y - (n ? 2 : 0), p, s === 'then' || s === 'up' || s === 'swap' ? tone : BONE); at += p; }
-    if (n) for (let i = 0; i < 3; i++) { c.fillStyle = i < n ? tone : 'rgba(243,230,207,.22)'; c.fillRect(x - 6 + i * 5 - .5, y + h / 2 - 5, 2.5, 2.5); }
+  private pill(c: CanvasRenderingContext2D, signs: readonly Sign[], x: number, y: number, tone: string, on: boolean, n: number) {
+    const small = (s: Sign) => s === 'then' || s === 'up' || s === 'swap', part = (s: Sign) => (small(s) ? 9 : 24), wide = signs.reduce((a, s) => a + part(s), 0) + 8, h = 28 + (n ? 5 : 0); plate(c, x - wide / 2, y - h / 2, wide, h, on ? tone : '#4a4744');
+    let at = x - wide / 2 + 4; for (const s of signs) { glyph(this.v, s, at + part(s) / 2, y - (n ? 3 : 0), small(s) ? 1 : 2); at += part(s); }
+    if (n) for (let i = 0; i < 3; i++) { c.fillStyle = i < n ? tone : '#3a3638'; c.fillRect(Math.round(x) - 7 + i * 5, Math.round(y + h / 2) - 6, 3, 3); }
   }
   /** What he carries: small, under his bars. Whatever has just done something is bright. */
   carried(w: World, run: Run, scars: Scars) {
-    const c = this.v.g, a = c.globalAlpha; let x = 17, y = 41; const lit = scars.lit;
-    const one = (signs: readonly Sign[], n: number, on: boolean, tone: string) => { if (x > 250) { x = 17; y += 18; } c.globalAlpha = a * (on ? 1 : .68); for (const [i, s] of signs.entries()) { glyph(c, s, x + 6, y, 12, on ? '#ffffff' : i ? tone : BONE, 2.2); x += 13; } c.fillStyle = tone; for (let i = 0; i < n; i++) c.fillRect(x - signs.length * 6.5 - n * 1.5 + i * 3 - .5, y + 8, 2, 1.5); x += 7; };
+    const c = this.v.g, a = c.globalAlpha; let x = 17, y = w.gifts.size || w.rage >= 100 ? 88 : 56; const lit = scars.lit;
+    const one = (signs: readonly Sign[], n: number, on: boolean, tone: string) => { if (x > 250) { x = 17; y += 18; } c.globalAlpha = a * (on ? 1 : .68); for (const s of signs) { glyph(this.v, s, x + 6, y); if (on) { c.globalCompositeOperation = 'lighter'; glyph(this.v, s, x + 6, y); c.globalCompositeOperation = 'source-over'; } x += 13; } c.fillStyle = tone; for (let i = 0; i < n; i++) c.fillRect(x - signs.length * 6.5 - n * 1.5 + i * 3 - .5, y + 8, 2, 1.5); x += 7; };
     for (const s of run.scars) one([signsOf({ k: 'scar', when: s.when, what: s.what }).signs[0], signsOf({ k: 'scar', when: s.when, what: s.what }).signs[2]], s.n, !!lit && lit.when === s.when && lit.what === s.what && w.tick - lit.at < 34, TONE.scar);
     for (const [k, n] of Object.entries(run.more)) if (n > 0 && k !== 'heart') one([k === 'edge' ? 'attack' : k as Sign], Math.min(5, n), false, TONE.more); c.globalAlpha = a;
   }

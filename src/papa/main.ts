@@ -8,6 +8,7 @@ import type { Night } from './night';
 import { Pact } from './pact';
 import { ended, FRESH, GIFTS, load, over, POINTS, reached, store, win, type Point } from './save';
 import { LANDS, onward as past, setOut, type Run } from './run';
+import { dress } from './signs';
 import { Sound } from './sound';
 import type { Sunk } from './sunk';
 import { TALES, type Note, type Panel } from './tale';
@@ -133,28 +134,34 @@ const host: Host = {
   save, pictures: view.img, pieces: () => view.mills, figure: (...a) => view.figure(...a), cue: n => sound.cue(n),
   taste(what) { const now = performance.now(); if (what === 'music' || now - sample < (what === 'voice' ? 1400 : 120)) return; sample = now; if (what === 'voice') sound.voice('girl_papa'); else sound.cue('chainbreak', 0, .6); },
   begin(at) { menu.close(); hands.calm(); if (at) begin(at); else begin(save.at, save.wave); },
-  resume() { menu.close(); hands.calm(); sound.hold(false); last = performance.now(); },
+  resume() { menu.close(); hands.calm(); sound.resume(); sound.hold(false); last = performance.now(); }, fighting: () => mode === 'play' && !!world && !world.scene, lay: () => { hands.lay(save.keys); }, catch: on => hands.catch(on), held: () => hands.held, cap: (ask, on, small) => view.hud.drawn(ask, on, hands.written(on), small),
   restart() { this.resume(); again(); },
-  leave() { const run = !!world?.run; menu.close(); hands.calm(); sound.hold(false); sound.hush(); if (run || mode === 'ways') toWall(); else title(); },
+  leave() { const run = !!world?.run; menu.close(); hands.calm(); sound.resume(); sound.hold(false); sound.hush(); if (run || mode === 'ways') toWall(); else title(); },
   wall() { menu.close(); toWall(); }, setOut() { menu.close(); hands.calm(); newRun(); }, goOn() { menu.close(); hands.calm(); if (save.run!.layer || save.run!.way) toWays(); else go('loose'); },
   take(w) { menu.close(); hands.calm(); save.run!.way = w; stage(); }, get opened() { return opened; }, running: () => !!world?.run, now: () => world?.run ?? null,
   changed() { store(save); settle(); if (!world) return; world.hard = save.hard; if (world.run) world.run.hard = Math.min(world.run.hard, save.hard) as Run['hard']; else { world.ulti = save.chosen; world.arm = save.arm; } },
   quit: desk?.quit, full: desk?.full,
 };
 const menu = new Menu(root, host);
-function settle() { sound.levels(save); view.calm = !save.shake; }
-function pause() { if (mode !== 'play' || !world || world.scene || menu.page) return; sound.cue('mback'); sound.hold(true); menu.open('pause'); }
+function settle() { sound.levels(save); view.calm = !save.shake; hands.lay(save.keys); }
+function pause() { if (menu.page || !(mode === 'play' && world || panel())) return; sound.cue('mback'); sound.hold(true); if (skippable()) window.setTimeout(() => { if (menu.page && skippable()) sound.sleep(); }, 260); menu.open('pause'); }
 /** The fight he fell in, from its beginning. */
 function again() { const w = world!; if (w.run) toWall(w.run); else if (w.ruin) enter('bridge', w.wave > 0 ? { fall: true, wave: 1 } : { fall: true }); else if (w.place === 'pier') enter('pier', w.gale ? { gale: true } : w.phase === 2 ? { half: 'dark' } : {}); else if (w.place === 'deep') enter('deep', w.waif.known ? { half: 'song' } : {}); else if (w.place !== 'church') enter(w.place, { out: w.out, ...(w.wave > 0 ? { wave: w.wave } : {}) }); else enter('church', w.flood ? { flood: true } : {}); }
 
 const skippable = () => !!panel() || mode === 'play' && !!world?.scene;
+/** How long the key that ends a scene has been held, 0 to 1, and for how long anybody is reminded that there is one. */
+let holding = 0, remind = 0;
+function holds() {
+  if (!skippable() || menu.page) { holding = 0; remind = 0; return; } const busy = mode === 'rise' || mode === 'slip', on = hands.skips && !(busy && hands.held === 'pad');
+  holding = on ? holding + 1 / 46 : Math.max(0, holding - .08); if (on) remind = 60; else if (remind > 0) remind--; if (holding >= 1) { holding = 0; skip(); }
+}
 function skip() {
   const p = panel();
   if (p) { if (t > .5) { sound.hush(); AFTER[p](); } } else if (mode === 'play' && world?.scene && world.scene.t > 20) { sound.hush(); world.skip(); }
 }
-hands.onPress = () => { void sound.wake(); if (mode === 'begin') title(); else if ((mode === 'title' || mode === 'hub') && !menu.page && t > .3) wait = 0; };
-hands.onEnter = () => { if (menu.page) menu.pick(); else if (skippable()) skip(); };
-hands.onPause = () => { if (menu.page) { if (/^(title|wall|ways)$/.test(menu.page)) menu.pick(); else menu.back(); } else if (skippable()) skip(); else pause(); };
+hands.onPress = () => { if (skippable()) remind = Math.max(remind, 110); void sound.wake(); if (mode === 'begin') title(); else if ((mode === 'title' || mode === 'hub') && !menu.page && t > .3) wait = 0; };
+hands.onEnter = () => { if (menu.page) menu.pick(); };
+hands.onPause = () => { if (menu.page) { if (/^(title|wall|ways)$/.test(menu.page)) menu.pick(); else menu.back(); } else pause(); };
 // While the later chapters are being built, and only in the browser: 9 in the menu opens everything that can be won, 0 begins from nothing again.
 if (!desk) hands.onKey = code => { if (menu.page !== 'title' || code !== 'Digit9' && code !== 'Digit0') return; if (code === 'Digit9') Object.assign(save, { reach: POINTS.length - 1, ultis: [...ULTIS], gifts: [...GIFTS], arms: [...ARMS], finished: POINTS.length }); else Object.assign(save, FRESH, { gifts: [], ultis: ['hand'], arms: ['sword'], wins: [0, 0, 0] }); sound.cue('mpick'); host.changed(); menu.open('title'); };
 root.querySelector('.skip')!.addEventListener('click', skip); root.querySelector('.halt')!.addEventListener('click', pause);
@@ -238,7 +245,7 @@ function tick(pad: Pad) {
   view.tick(mode === 'play' || mode === 'fall' ? world : null, panel(), t);
 }
 function draw() {
-  const p = panel();
+  const p = panel(); view.hud.asked = [];
   root.classList.toggle('skippable', skippable()); root.classList.toggle('fight', (mode === 'play' || mode === 'rise' || mode === 'slip') && !menu.page);
   if (mode === 'load' || mode === 'begin') { view.title(.8); view.begin((loaded[0] + loaded[1]) / 2, mode === 'begin'); }
   else if (mode === 'title') view.title(1 - dark); else if (mode === 'hub') view.wall(save.tries, save.wins[0] + save.wins[1] + save.wins[2], cut, 1 - dark); else if (mode === 'ways') view.still('sea-boat', (1 - dark) * .34);
@@ -246,21 +253,23 @@ function draw() {
   else if (p === 'slip') { view.panel(p, t, Math.min(1, t / .5) * Math.max(0, Math.min(1, (3.6 - gone) / 1.2))); if (!gone) view.press(0); }
   else if (p) view.panel(p, t, Math.min(1, t / (p === 'raid' ? .12 : 1.2), (TALES[p].len - t) / .9));
   else if (world) { view.draw(world); view.dark(menu.page ? .62 : dark); }
+  if (p && menu.page) view.dark(.62); if (skippable() && remind > 0 && !menu.page && hands.held !== 'glass') view.hud.want(view.g, { keys: ['skip'], how: 'hold', part: holding }, 1236, 702);
+  if (hands.held === 'glass') { const a = view.hud.asked.join(' '); if (root.dataset.ask !== a) root.dataset.ask = a; }
 }
 let still = false;
 function frame(now: number) {
   requestAnimationFrame(frame); if (still) return;
-  const pad = hands.read(), gap = Math.min(100, now - last); last = now;
+  const pad = hands.read(), gap = Math.min(100, now - last); last = now; view.hud.held = hands.held; view.hud.caps = hands.caps; view.hud.pad = pad;
   if (menu.page) { menu.read(pad, now); hands.spent(); }
   if (!menu.page || mode === 'title' || mode === 'hub' || mode === 'ways') { // a paused fight stands still
     bank += gap * (mode === 'play' && world && world.slow > 0 ? .38 : 1);
-    while (bank >= TICK) { bank -= TICK; tick(pad); if (!menu.page) hands.spent(); }
+    while (bank >= TICK) { bank -= TICK; holds(); tick(pad); if (!menu.page) hands.spent(); }
   }
   draw();
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); sound.sleep(); } else { sound.resume(); last = performance.now(); } });
 draw(); requestAnimationFrame(frame);
-view.dawn = over(save); void Promise.all([sound.load(p => { loaded[0] = p; }), view.load(p => { loaded[1] = p; })]).then(() => { if (mode !== 'load') return; mode = 'begin'; if (desk) hands.onPress(); }); // a browser wants a press before it lets anything be heard
+view.dawn = over(save); void Promise.all([sound.load(p => { loaded[0] = p; }), view.load(p => { loaded[1] = p; })]).then(() => { dress(root, view.img.ui, view.frames.ui); if (mode !== 'load') return; mode = 'begin'; if (desk) hands.onPress(); }); // a browser wants a press before it lets anything be heard
 
 // For automated play-throughs: stop the clock and turn it by hand.
 (window as unknown as { __papa: unknown }).__papa = {

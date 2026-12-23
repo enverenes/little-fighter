@@ -13,7 +13,7 @@ const LIGHT: Record<string, string> = { '26,98,168': '#ee6a14', '54,174,242': '#
 const NEXT = 3;
 /** The hands: where each one stands around him, how long after the first it comes, and which way it leans. */
 const HANDS: readonly (readonly [x: number, z: number, late: number, face: 1 | -1, big: number])[] = [[-26, -5, 0, -1, 1], [24, -6, 7, 1, 1], [-46, 1, 15, -1, 0], [44, 2, 20, 1, 0], [-15, 7, 11, -1, 0], [17, 8, 17, 1, 0], [-64, -2, 30, -1, 0], [62, -3, 34, 1, 0]];
-const KIND: Record<string, 'blade' | 'turn' | 'leap' | 'chain' | 'bell'> = { string: 'blade', roll: 'turn', air: 'leap', chain: 'chain', bell: 'bell' };
+const KIND: Record<string, string> = { string: 'i_blade', roll: 'i_roll', air: 'i_leap', chain: 'i_chain', bell: 'i_bell' };
 
 export class Heat {
   constructor(private v: View) {}
@@ -62,8 +62,7 @@ export class Heat {
     const m = w.smith, v = this.v, i = v.ink; if (!m.marks || m.age > (m.marks === 3 ? 54 : 900) || m.grasp || s.hp <= 0 || w.scene || w.great) return;
     const x = Math.round(s.x - w.cam), y = Math.round(TOP + s.z - 137), fresh = m.age < 12, done = m.marks === 3, black = i.color('#0a0608');
     for (let k = 0; k < 3; k++) { const lit = k < m.marks, sx = x - 14 + k * 11, new1 = k === m.marks - 1 && fresh, c = i.color(done ? m.age % 8 < 4 ? '#ffffff' : '#f0304a' : lit ? new1 ? '#ffffff' : '#ffb340' : '#3a2724'); for (let q = -1; q < 14; q += .5) for (let o = -2; o <= 3; o++) i.dot(sx + 3 - q * .22 + o * .5, y + q, o < -1 || o > 2 || q < 0 || q > 13 ? black : c); }
-    const sign = KIND[m.of]; if (sign) { for (let dy = -3; dy < 12; dy++) for (let dx = -3; dx < 12; dx++) if (Math.abs(dx - 4) + Math.abs(dy - 4) < 12) i.dot(x - 5 + dx, y - 19 + dy, black); v.sign(sign, x - 5, y - 19, i.color(done ? '#f0304a' : fresh ? '#ffffff' : '#ffb340')); }
-    i.flush(v.g);
+    i.flush(v.g); const sign = KIND[m.of]; if (sign && !(done && m.age % 8 < 4)) { const c = v.g; c.setTransform(1, 0, 0, 1, 0, 0); v.hud.put(c, fresh || done ? 'box1' : 'box', x * 2 - 22, y * 2 - 50); v.hud.icon(c, sign, x * 2, y * 2 - 29); c.setTransform(2, 0, 0, 2, 0, 0); }
   }
   /** Black water in the floor and the hands in it. */
   private dark(w: World, behind: boolean) {

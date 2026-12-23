@@ -1,6 +1,8 @@
 // Draws the story mode on 1280x720 pixels, the fight and the story pictures alike. The fight is measured in units, 640 across and 360 down:
 // two pixels each. The pictures of the figures are kept in pixels, so whoever draws one divides its size by FINE.
 import { AIR } from './breath';
+import { Hud, type Want } from './hud';
+import type { Ask } from './hands';
 import { Lights } from './lights';
 import { Lone } from './lone';
 import { Brine, onWater } from './brine';
@@ -61,18 +63,8 @@ interface Bit { x: number; y: number; vx: number; vy: number; life: number; age:
 /** A ball of smoke or steam that rises for a while. Everything quicker is drawn by hand: flare.ts. */
 interface Mark { x: number; y: number; age: number; life: number; size: number; tone: Tone; turn: number; vx: number; vy: number }
 /** Small signs, painted pixel by pixel: `#` is a pixel. They stand for keys, never for words. */
-const SIGNS = {
-  shield: ['.#######.', '#.......#', '#.......#', '#.......#', '#.......#', '.#.....#.', '..#...#..', '...#.#...', '....#....'],
-  blade: ['.......##', '......#.#', '.....#.#.', '....#.#..', '.#.#.#...', '..#.#....', '.#.#.....', '#...#....', '.........'],
-  down: ['.........', '....#....', '....#....', '..#####..', '....#....', '....#....', '....#....', '....#....', '...###...'],
-  bell: ['....#....', '...###...', '..#####..', '..#####..', '..#####..', '.#######.', '#########', '....#....', '.........'],
-  leap: ['....#....', '...###...', '..#.#.#..', '.#..#..#.', '....#....', '....#....', '....#....', '....#....', '.........'],
-  chain: ['.###.....', '#...#....', '#..###...', '.##.#.#..', '..#.#.#..', '..#.#.##.', '...###..#', '....#...#', '.....###.'],
-  flame: ['....#....', '....##...', '..#.###..', '..#####..', '.###.###.', '.##...##.', '.##...##.', '..##.##..', '...###...'],
-  bolt: ['.....###.', '....###..', '...###...', '..######.', '.######..', '...###...', '..###....', '.###.....', '.#.......'],
-  on: ['.........', '#...#....', '##..##...', '.##..##..', '..##..##.', '.##..##..', '##..##...', '#...#....', '.........'],
-  turn: ['..#####..', '.#.....#.', '#.......#', '#....#..#', '#...###.#', '#....#..#', '.#..#..#.', '..##..#..', '.........'],
-} as const;
+/** What the parts of the game call a thing he can do, and the key for it. */
+const KEY: Record<string, Ask> = { shield: 'guard', blade: 'attack', leap: 'jump', flame: 'rage', down: 'down', up: 'up', on: 'right', off: 'left' }, FOR: Record<string, string> = { shield: 'i_shield', blade: 'i_blade', leap: 'i_leap', flame: 'i_rage' };
 /** The bell he rings hangs over the street for this many ticks and falls apart into water. */
 const TOLL = { life: 58, stages: 10 };
 interface Ghost { who: Who; pic: string; x: number; y: number; face: number; age: number; tint: 'red' | 'blue' }
@@ -86,9 +78,9 @@ export class View {
   /** What is shown. The fight paints on it in units. */
   readonly ctx: CanvasRenderingContext2D; readonly g: CanvasRenderingContext2D; readonly ink = new Ink();
   readonly img: Record<string, HTMLImageElement> = {}; private blaze!: HTMLCanvasElement;
-  private frames!: Record<Who | 'hands' | 'blaze', Record<string, Frame>> & { shade: Record<string, Giant>; front: Record<string, Frame>; iron: Record<string, Frame>; ruin: Record<string, Frame>; night: Record<string, Frame>; mill: Record<string, Frame>; sunk: Record<string, Frame>; fx: Record<string, Frame> };
+  frames!: Record<Who | 'hands' | 'blaze', Record<string, Frame>> & { shade: Record<string, Giant>; front: Record<string, Frame>; iron: Record<string, Frame>; ruin: Record<string, Frame>; night: Record<string, Frame>; mill: Record<string, Frame>; sunk: Record<string, Frame>; fx: Record<string, Frame>; ui: Record<string, Frame> };
   readonly shine = new Shine(who => who === 'blaze' ? this.blaze : this.img[who], (who, pic) => this.frames[who as Who][pic]);
-  private bits: Bit[] = []; private marks: Mark[] = []; readonly flares = new Flares(() => this.img.fx, pic => this.frames.fx[pic]);
+  private bits: Bit[] = []; private marks: Mark[] = []; readonly hud: Hud = new Hud(this); readonly flares = new Flares(() => this.img.fx, pic => this.frames.fx[pic]);
   /** What a boot or a hammer throws up from the ground here. */
   dirt: Tone = 'smoke'; private ghosts: Ghost[] = []; private trail: Slice[] = []; private stroke = ''; private blade: [number, number, number, number] | null = null; private turn = 0;
   private quake = 0; private flash = 0; private flashRage = false; private bars = 0; private storm = 0; time = 0; private hpShown = 100; private bossShown = 1; private heat = 0; hush = 0; private way = 0; private far = 0; private words = 0;
@@ -102,14 +94,14 @@ export class View {
   private arcs: Slice[][] = []; private quick: Slice[][] = []; private night = 0; private wraps = new Map<string, HTMLCanvasElement>(); private shade2!: CanvasRenderingContext2D;
   private shore: Shore | null = null; private paint: Painter; private feats: Feats; private bells: HTMLCanvasElement[] = []; private ringing: { x: number; y: number; age: number; face: number }[] = [];
 
-  private iron = new Iron(this); private heat2 = new Heat(this); private dusk = new Dusk(this); private brine = new Brine(this); private lights = new Lights(this); private lone = new Lone(this); private crumble = new Crumble(this); private burning = new Burning(this); private stamps = new Press(this); private silt = new Silt(this); cam = 0;
+  private iron = new Iron(this); private heat2 = new Heat(this); private dusk = new Dusk(this); private brine = new Brine(this); readonly lights = new Lights(this); private lone = new Lone(this); private crumble = new Crumble(this); private burning = new Burning(this); private stamps = new Press(this); private silt = new Silt(this); cam = 0;
 
   constructor(public canvas: HTMLCanvasElement) {
     canvas.width = W * FINE; canvas.height = H * FINE; this.ctx = this.g = canvas.getContext('2d', { alpha: false })!;
     this.paint = new Painter(this.ctx, this.img); this.shade2 = this.sheet(W, H).getContext('2d')!; this.feats = new Feats(this);
   }
   async load(progress: (part: number) => void) {
-    const names = ['title-cloak', 'title-sea0', 'title-sea1', 'hero', 'giant', 'mender', 'fisher', 'hound', 'whaler', 'bearer', 'jailer', 'wretch', 'morrow', 'sevrin', 'ladler', 'husk', 'veyra', 'shrike', 'warden', 'hands', 'front', 'iron', 'knell', 'village-far', 'village-floor', 'wreck-far', 'wreck-floor', 'church-far', 'church-floor', 'cells-far', 'cells-floor', 'wheel-far', 'wheel-floor', 'foundry-far', 'foundry-floor', 'crucible-far', 'crucible-floor', 'flooded-far', 'flooded-floor', 'bridge-far', 'bridge-floor', 'pier-far', 'pier-floor', 'sea-far', 'sea-floor', 'deep-far', 'deep-floor', 'child', 'lurer', 'yoke', 'stoker', 'title-dawn', 'claw', 'shade', 'ruin', 'fall-far', 'night-far', 'night-floor', 'night', 'pair', 'mill-far', 'mill-floor', 'mill', 'ram', 'sunk-far', 'sunk-dark', 'sunk', 'diver', 'eel', 'fx', ...PICTURES]; let done = 0;
+    const names = ['logo', 'title-cloak', 'title-sea0', 'title-sea1', 'hero', 'giant', 'mender', 'fisher', 'hound', 'whaler', 'bearer', 'jailer', 'wretch', 'morrow', 'sevrin', 'ladler', 'husk', 'veyra', 'shrike', 'warden', 'hands', 'front', 'iron', 'knell', 'village-far', 'village-floor', 'wreck-far', 'wreck-floor', 'church-far', 'church-floor', 'cells-far', 'cells-floor', 'wheel-far', 'wheel-floor', 'foundry-far', 'foundry-floor', 'crucible-far', 'crucible-floor', 'flooded-far', 'flooded-floor', 'bridge-far', 'bridge-floor', 'pier-far', 'pier-floor', 'sea-far', 'sea-floor', 'deep-far', 'deep-floor', 'child', 'lurer', 'yoke', 'stoker', 'title-dawn', 'claw', 'shade', 'ruin', 'fall-far', 'night-far', 'night-floor', 'night', 'pair', 'mill-far', 'mill-floor', 'mill', 'ram', 'sunk-far', 'sunk-dark', 'sunk', 'diver', 'eel', 'fx', 'ui', ...PICTURES]; let done = 0;
     this.frames = await (await fetch(ART + 'frames.json')).json();
     const one = (n: string) => new Promise<void>((ok, no) => {
       const i = new Image(); i.onload = () => { this.img[n] = i; progress(++done / names.length); ok(); }; i.onerror = () => no(new Error('picture missing: ' + n)); i.src = `${ART}${n}.webp`;
@@ -304,7 +296,7 @@ export class View {
   tick(w: World | null, tale: Panel | null = null, t = 0) {
     this.time++; if (this.words > 0) this.words--; this.paint.loud += ((this.words > 0 ? 1 : 0) - this.paint.loud) * .05; this.feats.tick(w); if (tale) this.paint.tick(tale, t); this.quake *= .86; this.flash *= .87; this.storm *= .9;
     this.bits = this.bits.filter(b => { b.x += b.vx; b.y += b.vy; b.vy += b.fall; b.vx *= .97; if (b.y > b.floor) { b.y = b.floor; b.vx *= .5; b.vy = 0; } return ++b.age < b.life; });
-    this.marks = this.marks.filter(m => { m.x += m.vx; m.y += m.vy; m.vx *= .9; return ++m.age < m.life; }); this.flares.tick(); this.hush *= .84; this.ringing = this.ringing.filter(r => ++r.age < TOLL.life); this.ghosts = this.ghosts.filter(g => ++g.age < 13);
+    this.marks = this.marks.filter(m => { m.x += m.vx; m.y += m.vy; m.vx *= .9; return ++m.age < m.life; }); this.flares.tick(); if (w) this.hud.tick(w); this.hush *= .84; this.ringing = this.ringing.filter(r => ++r.age < TOLL.life); this.ghosts = this.ghosts.filter(g => ++g.age < 13);
     if (!w) return;
     if (w.slow) this.flash *= .8;
     if (w.great && w.great.t < 26) for (let i = 0; i < 3; i++) { // drops lift off the ground and are drawn into the raised blade
@@ -360,14 +352,14 @@ export class View {
     if (this.feats.drawWaves(cam)) this.actor(him, w, cam); if (great) this.feats.front(w, great); for (const l of this.quick) this.ink.stroke(l, cam, light); this.ink.stroke(this.side(false), cam, light); this.loose(cam); this.marked(cam, false); this.ink.flush(c); if (w.place === 'church') this.rain(cam); if (inStorm(w)) this.dusk.rain(w);
     this.mist(w.place, cam * 1.25, H - 36, smoky ? .4 : .85, .5); if (!w.ruin) this.near(w.place, cam, great ? 1 - dusk : 1); this.gloom(w, cam);
     c.restore();
-    this.light(w); if (w.run) this.lights.over(w); if (w.night) { const s = this.burning.signs(w, w.night); if (s) this.over(w, s[0] as (keyof typeof SIGNS)[], s[1]); } else this.gauges(w); if (!w.run && !w.night) this.teach(w);
+    this.light(w); if (w.run) this.lights.over(w); if (w.night) { const s = this.burning.signs(w, w.night); if (s) this.ask(w, s[0], !!s[1]); } else { this.hud.sees = a => this.night < .5 && !veiled(w, a) && !hidden(a); this.hud.warn(w); this.hud.gauges(w, this.hpShown, this.bossShown, 1 - this.bars); } if (!w.run && !w.night) this.teach(w);
     this.lids();
   }
   /** The same under water, where nobody stands on anything. */
   private below(w: World, s: Sunk) {
     if (this.calm) this.quake = 0; const c = this.g, q = this.quake; c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.fillStyle = '#020a0d'; c.fillRect(0, 0, W, H); c.save(); c.translate(half((Math.random() - .5) * q), half((Math.random() - .5) * q * .8 + this.silt.low));
     this.silt.back(w, s); this.marked(w.cam, true); this.ink.flush(c); this.silt.swim(w, s); for (const l of this.arcs) this.ink.stroke(l, w.cam, 'sea'); this.loose(w.cam); this.marked(w.cam, false); this.ink.flush(c); this.near(w.place, w.cam, 1); this.silt.front(w, s); c.restore();
-    this.silt.faint(s); this.light(w); this.gauges(w); const n = this.silt.signs(w, s); if (n) this.over(w, n[0] as (keyof typeof SIGNS)[], n[1]); this.lids();
+    this.silt.faint(s); this.light(w); this.hud.gauges(w, this.hpShown, this.bossShown, 1 - this.bars); const n = this.silt.signs(w, s); if (n) this.ask(w, n[0], !!n[1], undefined, w.hero.move === 'held' ? 'mash' : undefined); this.lids();
   }
   /** The two black bars while a scene runs, and a flash over everything. */
   private lids() {
@@ -466,8 +458,7 @@ export class View {
   }
   /** Something holds him: over his head the sign for what sets him free. */
   private tap(h: Actor, cam: number) {
-    const x = Math.round(h.x - cam), y = Math.round(STREET.top + h.z);
-    const down = this.time % 10 < 5, px = x - 5, py = y - 76 + (down ? 2 : 0), c = this.ink.color(down ? '#ffffff' : '#7fe3e6'), d = this.ink.color('#0b1a24'); for (let v = -3; v < 12; v++) for (let u = -3; u < 12; u++) if (Math.abs(u - 4) + Math.abs(v - 4) < 12) this.ink.dot(px + u, py + v, d); this.sign('blade', px, py, c);
+    this.ink.flush(this.g); this.hud.want(this.g, { keys: ['attack'], how: 'mash' }, (h.x - cam) * FINE, (STREET.top + h.z - 66) * FINE);
   }
   /** Those who sit along the wall. They don't fight and nobody can hurt them any more. On his way out the last ones are gone: only the two brothers are there. */
   private seated(w: World, cam: number, dusk: number) {
@@ -503,22 +494,20 @@ export class View {
     const c = this.g; c.globalAlpha = Math.min(1, k * .93); c.drawImage(g.canvas, 0, 0); c.globalAlpha = 1;
     for (const a of w.actors) if (hidden(a)) shed(c, 'cold', a.x - cam + a.face * 3, STREET.top + a.z - 20, 30, 30, .55 * k); this.dusk.heard(w, k);
   }
-  sign(name: keyof typeof SIGNS, x: number, y: number, c: number) { SIGNS[name].forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') this.ink.dot(x + i, y + j, c); }); }
-  /** Until he has used what he won for the first time, the two signs of the grip stand over his head: shield and blade for the bell, shield and leap for the chain, shield and fire for the burning sword. */
+  /** Until he has used what he won for the first time, the keys for it stand over his head: guard and blade for the bell, guard and leap for the chain, guard and scream for the burning sword. */
   private teach(w: World) {
-    if (w.ruin) { const q = w.ruin.holes.find(o => o.z0 <= 0 && o.z1 >= 74 && o.x0 > w.hero.x); if (!w.ruin.leapt && !w.scene && q && q.x0 - w.hero.x < 190) this.over(w, ['leap'], q.x0 - w.hero.x < 40 ? '#ffffff' : ''); return; }
-    const g = w.mother.plea; if (g && !w.scene) { const at = g.t % (PLEA.calm + PLEA.warn + PLEA.blow); if (at >= PLEA.calm - 8) this.over(w, ['shield'], g.braced ? '#ffffff' : ''); return; }
-    const s = w.waif; if (s.known) { if (w.scene) return; if (s.way) { if (s.shade > .12) this.over(w, ['shield'], s.way.braced ? '#ffffff' : ''); } else if (w.hero.move === 'lower') this.over(w, ['shield'], s.laid ? '#fff0c8' : ''); else if (s.healed > 2) this.over(w, ['down'], this.time % 90 < 45 ? '#ffc27a' : '#6a5a48'); return; }
-    if (w.gifts.has('storm') && !w.flown && !w.scene && w.hero.hp > 0 && w.rage >= FLIT.price && !/^(caught|gripped|dragged)$/.test(w.hero.move)) { this.over(w, ['turn', 'leap'], ''); this.sign('bolt', Math.round(w.hero.x - w.cam) - 5, Math.round(STREET.top + w.hero.z - w.hero.y - 91), this.ink.color('#c4a8ff')); this.ink.flush(this.g); return; }
-    const ember = w.gifts.has('ember') && !w.lit && w.hot <= 0, chain = !ember && w.gifts.has('chain') && !w.roped, bell = !ember && w.gifts.has('bell') && !w.rung && !chain; if (!ember && !chain && !bell || w.scene || /^(caught|gripped|dragged|seized|sink|gone)$/.test(w.hero.move) || w.hero.hp <= 0 || w.rage < (ember ? EMBER.price : chain ? CHAIN.price : PEAL.price)) return;
-    const x = Math.round(w.hero.x - w.cam), y = Math.round(STREET.top + w.hero.z - w.hero.y - 74 + Math.sin(this.time / 14) * 1.5), on = this.time % 60 < 30, c = this.ink.color(on ? '#ffffff' : '#7fe3e6'), d = this.ink.color('#0b1a24');
-    for (const [i, s] of (['shield', ember ? 'flame' : chain ? 'leap' : 'blade'] as const).entries()) { const px = x - 15 + i * 18; for (let v = -3; v < 12; v++) for (let u = -3; u < 12; u++) if (Math.abs(u - 4) + Math.abs(v - 4) < 12) this.ink.dot(px + u, y + v, d); this.sign(s, px, y, c); }
-    this.sign(ember ? 'blade' : chain ? 'chain' : 'bell', x - 5, y - 17, this.ink.color(ember ? '#ffb340' : '#3ad8d6')); this.ink.flush(this.g);
+    if (w.ruin) { const q = w.ruin.holes.find(o => o.z0 <= 0 && o.z1 >= 74 && o.x0 > w.hero.x); if (!w.ruin.leapt && !w.scene && q && q.x0 - w.hero.x < 190) this.ask(w, ['leap'], q.x0 - w.hero.x < 40); return; }
+    const g = w.mother.plea; if (g && !w.scene) { const at = g.t % (PLEA.calm + PLEA.warn + PLEA.blow); if (at >= PLEA.calm - 8) this.ask(w, ['shield'], !!g.braced); return; }
+    const s = w.waif; if (s.known) { if (w.scene) return; if (s.way) { if (s.shade > .12) this.ask(w, ['shield'], !!s.way.braced); } else if (w.hero.move === 'lower') this.ask(w, ['shield'], !!s.laid); else if (s.healed > 2) this.ask(w, ['down'], false); return; }
+    if (w.scene || w.hero.hp <= 0 || /^(caught|gripped|dragged|seized|sink|gone)$/.test(w.hero.move)) return;
+    if (w.gifts.has('storm') && !w.flown && w.rage >= FLIT.price) { this.ask(w, ['shield', 'on', 'leap'], false, 'i_bolt'); return; }
+    if (w.gifts.has('ember') && !w.lit && w.hot <= 0) { if (w.rage >= EMBER.price) this.ask(w, ['shield', 'flame'], false, 'i_flame'); }
+    else if (w.gifts.has('chain') && !w.roped) { if (w.rage >= CHAIN.price) this.ask(w, ['shield', 'leap'], false, 'i_chain'); }
+    else if (w.gifts.has('bell') && !w.rung && w.rage >= PEAL.price) this.ask(w, ['shield', 'blade'], false, 'i_bell');
   }
-  /** Signs in a row over his head, blinking like something to press. */
-  private over(w: World, signs: readonly (keyof typeof SIGNS)[], color: string) {
-    const x = Math.round(w.hero.x - w.cam), y = Math.max(44, Math.round(STREET.top + w.hero.z - w.hero.y - (w.sunk ? 52 : 74) + Math.sin(this.time / 14) * 1.5)), c = this.ink.color(color || (this.time % 30 < 15 ? '#ffffff' : '#c4a8ff')), d = this.ink.color('#0b1a24');
-    for (const [i, s] of signs.entries()) { const px = x - 4 - (signs.length - 1) * 9 + i * 18; for (let v = -3; v < 12; v++) for (let u = -3; u < 12; u++) if (Math.abs(u - 4) + Math.abs(v - 4) < 12) this.ink.dot(px + u, y + v, d); this.sign(s, px, y, c); } this.ink.flush(this.g);
+  /** The keys for something, over his head. `now`: this is the moment. */
+  private ask(w: World, what: readonly string[], now: boolean, sign?: string, how?: Want['how'], part?: number) {
+    const keys = what.map(s => KEY[s]); this.hud.over(w.hero, w, { keys, now, sign: sign ?? (keys.length === 1 ? FOR[what[0]] : undefined), how: how ?? (what[0] === 'shield' && what.length === 1 ? 'hold' : undefined), part }, w.sunk ? 46 : 66);
   }
   /** Something is about to come down here: its shadow, in whole rows. */
   falls(x: number, y: number, r: number) { const c = this.g, h = Math.round(r * .24); c.fillStyle = 'rgba(0,0,0,.5)'; for (let v = -h; v <= h; v++) { const e = Math.round(r * Math.sqrt(1 - v * v / (h * h + h))); c.fillRect(Math.round(x) - e, Math.round(y) + v, e * 2, 1); } }
@@ -554,27 +543,6 @@ export class View {
     const hurt = w.hero.hp > 0 && w.hero.hp < 28 ? .55 + Math.sin(this.time / 9.5) * .25 : 0, a = Math.max(hurt, this.heat * (.34 + Math.sin(this.time / 24) * .07) * (1 - this.bars), w.hero.move === 'howl' ? .68 : 0) * (1 - Feats.hold(w.great));
     if (a > .02) { c.globalAlpha = Math.round(Math.min(1, a) * 8) / 8; c.drawImage(this.redEdge, 0, 0, W, H); c.globalAlpha = 1; }
   }
-  /** `part` of it is full, `lag` was full a moment ago. */
-  private bar(x: number, y: number, wd: number, h: number, part: number, lag: number, col: string, top: string) {
-    const c = this.g; c.fillStyle = 'rgba(0,0,0,.72)'; c.fillRect(x - 1.5, y - 1.5, wd + 3, h + 3); c.fillStyle = '#e8d9b0'; c.fillRect(x, y, wd * Math.max(0, lag), h); c.fillStyle = col; c.fillRect(x, y, wd * Math.max(0, part), h); c.fillStyle = top; c.fillRect(x, y, wd * Math.max(0, part), 1);
-  }
-  private gauges(w: World) {
-    const c = this.g, a = 1 - this.bars; if (a < .05) return; c.globalAlpha = a;
-    this.bar(16, 15, 128 * Math.min(1.7, w.hero.max / 100), 6, w.hero.hp / w.hero.max, this.hpShown / w.hero.max, '#8f1720', '#d2404a'); if (w.run) this.lights.carried(w, w.run, w.scars!);
-    if (w.sunk) { const part = w.sunk.air / AIR.most, low = part < .26 && this.time % 20 < 10; this.bar(16, 25, 92, 4, part, part, low ? '#e8fdff' : '#2b8aa0', low ? '#ffffff' : '#a5eef8'); this.boss(w); c.globalAlpha = 1; return; } // down here nothing burns in him, he only has his air
-    const full = w.rage >= 100, p = .6 + Math.sin(this.time / 6) * .4; this.bar(16, 25, 92, 3, w.rage / 100, w.rage / 100, full ? `rgb(255,${120 + p * 110 | 0},70)` : '#b8622a', full ? '#fff3c4' : '#e39a4e');
-    if (full) { // a small flame: the scream is ready
-      c.fillStyle = '#ff8a3c'; const f = Math.sin(this.time / 4); c.beginPath(); c.moveTo(113, 30); c.quadraticCurveTo(109, 25, 114 + f, 17); c.quadraticCurveTo(122, 25, 118, 30); c.fill(); c.fillStyle = '#ffe9a8'; c.fillRect(114.5, 26, 2, 3);
-    }
-    if (w.hot > 0) this.bar(16, 32, 92, 2, w.hot / EMBER.burns, w.hot / EMBER.burns, '#ff8a2b', '#ffeaa4'); // how long the sword still burns
-    let at = 113 + (full ? 16 : 0); for (const [gift, price] of [['bell', PEAL.price], ['chain', CHAIN.price], ['ember', EMBER.price], ['storm', FLIT.price]] as const) if (w.gifts.has(gift)) { const burns = gift === 'ember'; this.sign(burns ? 'flame' : gift === 'storm' ? 'bolt' : gift, at, 21, this.ink.color(burns && w.hot > 0 ? '#ffffff' : w.rage < price ? '#33424c' : burns ? '#ffb340' : gift === 'storm' ? '#c4a8ff' : '#7ff0ea')); at += 13; } this.ink.flush(c);
-    this.boss(w); c.globalAlpha = 1;
-  }
-  private boss(w: World) {
-    const c = this.g, b = w.boss; if (b && b.hp > 0) { const wide = b.who === 'mender' || b.who === 'yoke' || b.who === 'stoker' ? 210 : 300, [low, top] = ({ giant: ['#6f6a4c', '#b9ad78'], mender: ['#3c7263', '#8fc9ac'], morrow: ['#7a4428', '#c98350'], sevrin: ['#6c5a4c', '#c4a888'], veyra: ['#55477c', '#b3a0e2'], child: ['#3d5a72', '#a9c4dc'], twin: ['#1f4f62', '#7fd0e0'], yoke: ['#5a5a3a', '#aaa878'], ram: ['#5c5450', '#b4a698'], eel: ['#4a5c3c', '#a3b87c'], stoker: ['#5f4a42', '#b09080'] } as Record<string, [string, string]>)[b.who], angry = b.who === 'morrow' || b.who === 'sevrin' || b.who === 'stoker' || b.who === 'ram' ? ['#b03a14', '#ffb04a'] : b.who === 'veyra' ? ['#6d3fc0', '#cfa8ff'] : b.who === 'child' ? ['#b8863c', '#ffe2a8'] : ['#1f8f92', '#8ff5ee']; this.bar((W - wide) / 2, H - 20, wide, 5, b.hp / b.max, this.bossShown, w.phase === 2 ? angry[0] : low, w.phase === 2 ? angry[1] : top); if (b.who === 'ram' || b.who === 'eel') { c.fillStyle = '#000'; for (const u of [1, 2]) c.fillRect((W - wide) / 2 + wide * u / 3 - 1, H - 21, 2, 7); } }
-    c.globalAlpha = 1;
-  }
-
   /* ---------- story pictures ---------- */
   /** The being speaks for so many seconds: its light burns brighter in the pictures. Nothing shows in the fight. */
   hear(seconds: number) { this.words = Math.round(seconds * 60); }
@@ -587,10 +555,10 @@ export class View {
     if (this.flash > .02) { c.globalAlpha = Math.min(1, this.flash); c.fillStyle = this.flashRage ? '#b30f1a' : '#eaf6ff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
     c.fillStyle = '#000'; c.fillRect(0, 0, W, 26); c.fillRect(0, H - 26, W, 26); this.dark(1 - seen);
   }
-  /** Under the sea: the sign of his blade beats where he has to press, and over the picture the light he swims to. */
+  /** Under the sea: a key beats where he has to press, and over the picture the light he swims to. */
   press(climb: number) {
     const c = this.ctx; c.setTransform(FINE, 0, 0, FINE, 0, 0); const r = 120 + climb * 330; c.save(); c.beginPath(); c.rect(0, 26, W, H - 52); c.clip(); shed(c, 'cold', 377, 14, r, r, climb * .8); c.restore();
-    const down = this.time % 14 < 6, x = 316, y = 296 + (down ? 2 : 0), on = this.ink.color(down ? '#ffffff' : '#ffb340'), d = this.ink.color('#0b1a24'); for (let v = -4; v < 13; v++) for (let u = -4; u < 13; u++) if (Math.abs(u - 4) + Math.abs(v - 4) < 13) this.ink.dot(x + u, y + v, d); this.sign('blade', x, y, on); this.ink.flush(c);
+    this.hud.want(c, { keys: ['attack'], how: 'mash' }, 640, 640);
   }
   /** The shore behind the menu, `seen` 0 to 1. As long as only the title is loaded it stands still. */
   title(seen: number) {
@@ -607,11 +575,11 @@ export class View {
   still(pic: string, seen: number) { const c = this.ctx; c.setTransform(FINE, 0, 0, FINE, 0, 0); c.drawImage(this.img[pic], 0, 0, W, H); this.dark(1 - seen); }
   hit(flash: number, quake: number, red = false) { this.flash = Math.max(this.flash, flash); this.quake = Math.max(this.quake, quake); if (flash) this.flashRage = red; }
   dark(a: number) { if (a <= 0) return; const c = this.ctx; c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = Math.min(1, a); c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
-  /** The only sign before the menu: a plain triangle. `part` fills while things load. */
+  /** The only sign before the menu: it beats, and any key will do. `part` fills while things load. */
   begin(part: number, ready: boolean) {
     const c = this.ctx, p = .75 + Math.sin(this.time / 26) * .25; c.setTransform(FINE, 0, 0, FINE, 0, 0);
     if (!ready) { c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(360, 290, 160, 2); c.fillStyle = '#e39a4e'; c.fillRect(360, 290, 160 * part, 2); return; }
-    c.globalAlpha = p; c.fillStyle = '#f3e6cf'; c.beginPath(); c.moveTo(428, 272); c.lineTo(456, 290); c.lineTo(428, 308); c.closePath(); c.fill(); c.globalAlpha = 1;
+    c.setTransform(1, 0, 0, 1, 0, 0); this.hud.icon(c, 'i_play', 884 + (p > .75 ? 3 : 0), 580, 3);
   }
-  fresh() { this.dusk.fresh(); this.brine.fresh(); this.crumble.fresh(); this.burning.fresh(); this.silt.fresh(); this.paint.films.rest(); this.arcs = []; this.quick = []; this.night = 0; this.ringing = []; this.bits = []; this.marks = []; this.flares.fresh(); this.ghosts = []; this.trail = []; this.hush = 0; this.quake = this.flash = this.bars = this.storm = 0; this.hpShown = 100; this.bossShown = 1; this.feats.fresh(); this.paint.fresh(); }
+  fresh() { this.dusk.fresh(); this.brine.fresh(); this.crumble.fresh(); this.burning.fresh(); this.silt.fresh(); this.paint.films.rest(); this.arcs = []; this.quick = []; this.night = 0; this.ringing = []; this.bits = []; this.marks = []; this.flares.fresh(); this.hud.fresh(); this.ghosts = []; this.trail = []; this.hush = 0; this.quake = this.flash = this.bars = this.storm = 0; this.hpShown = 100; this.bossShown = 1; this.feats.fresh(); this.paint.fresh(); }
 }

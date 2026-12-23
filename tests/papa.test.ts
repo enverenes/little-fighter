@@ -55,6 +55,11 @@ test('four quick presses run through four different cuts', () => {
   for (let i = 0; i < 190; i++) { w.step(press({ attack: i % 8 === 0 })); if (seen[seen.length - 1] !== w.hero.move) seen.push(w.hero.move); }
   assert.deepEqual(seen.slice(0, 4), ['cut1', 'cut2', 'cut3', 'slam']); assert.ok(w.giant!.hp < w.giant!.max - 50);
 });
+test('he rolls out of the middle of a cut, and stands in one place if no way is pressed', () => {
+  const w = duel(); w.step(press({ attack: true })); for (let i = 0; i < 6; i++) w.step(REST); assert.equal(w.hero.move, 'cut1'); const x = w.hero.x;
+  w.step(press({ guard: true })); for (let i = 0; i < 3; i++) w.step(press({ guard: true })); assert.equal(w.hero.move, 'cut1'); w.step(press({ guard: true, x: -1 })); while (w.hero.freeze > 0) w.step(press({ guard: true, x: -1 }));
+  assert.equal(w.hero.move, 'roll'); assert.equal(w.hero.face, -1); for (let i = 0; i < 18; i++) w.step(REST); assert.ok(w.hero.x < x - 50);
+});
 test('attacking out of a roll carries him through his enemy, attacking in the air turns him over once', () => {
   const w = duel(), from = w.hero.x, before = w.giant!.hp, seen = new Set<string>(); w.step(press({ guard: true, x: 1 }));
   for (let i = 0; i < 110; i++) { w.step(press({ attack: i === 8 })); seen.add(w.hero.move); }
@@ -229,7 +234,7 @@ test('a fair player gets through the village and the ship; the bell can be beate
   const seeds = [1, 2, 3, 4, 5, 6, 7, 8], v = seeds.map(s => fight('village', s)), n = seeds.map(s => fight('wreck', s)), c = seeds.map(s => fight('church', s)), f = seeds.map(s => fight('church', s, { flood: true }));
   assert.ok(v.filter(r => r.how === 'cleared').length >= 7 && v.every(r => r.how !== 'stuck'), JSON.stringify(v)); assert.ok(f.filter(r => r.how === 'end').length >= 6 && f.every(r => r.how !== 'stuck'), JSON.stringify(f)); assert.ok(c.every(r => r.how !== 'stuck'), JSON.stringify(c));
   assert.ok(n.filter(r => r.how === 'cleared').length >= 4 && n.every(r => r.how !== 'stuck'), JSON.stringify(n));
-  const won = c.filter(r => r.how === 'end').length; assert.ok(won >= 3 && won < c.length, JSON.stringify(c));
+  const won = c.filter(r => r.how === 'end').length, slow = seeds.map(s => fight('church', s, { skill: 0 })); assert.ok(won >= 5, JSON.stringify(c)); assert.ok(slow.some(r => r.how === 'lost'), 'whoever never steps aside: ' + JSON.stringify(slow));
 });
 test('a fair player gets through the prison, past Morrow, and out again', () => {
   const seeds = [1, 2, 3, 4, 5, 6, 7, 8], gifts = ['bell', 'chain'], n = seeds.map(s => fight('cells', s)), m = [...seeds, 9, 10, 11, 12].map(s => fight('wheel', s)), o = seeds.flatMap(s => [fight('cells', s, { out: true, gifts }), fight('cells', s, { out: false, gifts })]);
@@ -285,7 +290,7 @@ test('the short blade: four quick cuts, three more in the air, one up out of a r
 });
 test('a fair player gets through the foundry, past Sevrin with either blade, and past what is left of him', () => {
   const seeds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], gifts = ['bell', 'chain'], won = (place: 'foundry' | 'crucible' | 'flooded', opts = {}) => { const r = seeds.map(s => fight(place, s, { gifts, ...opts })); assert.ok(r.every(x => x.how !== 'stuck'), JSON.stringify(r)); return r.filter(x => x.how !== 'lost').length; };
-  const f = won('foundry'), c = won('crucible'), s = won('crucible', { arm: 'shard' }), r = won('flooded'), b = won('crucible', { stubborn: true }); assert.ok(f >= 8 && c >= 7 && s >= 6 && r >= 8, `${f} ${c} ${s} ${r}`); assert.ok(b < c, 'who always does the same is worse off');
+  const f = won('foundry'), c = won('crucible'), s = won('crucible', { arm: 'shard' }), r = won('flooded'), hurt = (stubborn: boolean) => seeds.reduce((n, s) => n + fight('crucible', s, { gifts, stubborn }).lost, 0); assert.ok(f >= 8 && c >= 7 && s >= 6 && r >= 8, `${f} ${c} ${s} ${r}`); assert.ok(hurt(true) > hurt(false), 'who always does the same is worse off');
 });
 
 /* ---------- the storm bridge ---------- */

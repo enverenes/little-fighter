@@ -3,11 +3,12 @@ import { FINE, grain } from './ink';
 import { MOVES, type Who } from './moves';
 import { known, LANDS, LAYERS, signsOf, giveSign, TROVE, ways, type Run, type Way } from './run';
 import { over, POINTS, type Point, type Save } from './save';
-import { SIGNS, sign, type Sign } from './signs';
+import { DEEDS, LAYS, written, type Ask, type Deed, type Held } from './hands';
+import { sign, type Sign } from './signs';
 import { ULTIS } from './ulti';
 import { ARMS, CELLS, FORGE, HOLD, MIRROR, OUT, SPAN, WAVES, type Pad } from './world';
 
-export type Page = 'title' | 'pause' | 'settings' | 'keys' | 'wall' | 'ways';
+export type Page = 'title' | 'map' | 'pause' | 'settings' | 'keys' | 'wall' | 'ways';
 /** What the menu needs from the game around it. */
 export interface Host {
   save: Save; pictures: Record<string, HTMLImageElement>;
@@ -27,16 +28,20 @@ export interface Host {
   running(): boolean; now(): Run | null;
   /** Something in the save changed: use it and keep it. */
   changed(): void;
+  /** He stands in a fight, and not in a scene. */
+  fighting(): boolean;
+  /** The keys: use them as they are in the save now, tell which one is pressed next, and draw the one for something. */
+  lay(): void; catch(on: ((code: string) => void) | null): void; held(): Held; cap(ask: Ask, on: Held, small?: boolean): HTMLCanvasElement;
   /** Only the desktop app has these two. */
   quit?: () => void; full?: () => void;
 }
 interface Item { el: HTMLElement; pick(): void; side?(way: 1 | -1): void }
-/** What he can do beyond a plain press: the signs to press, and the moves that follow, played by himself. */
-/** `short`: what the same signs do with the short blade in his hand, `quill`: with the feathers, `anchor`: with the anchor. */
-const TRICKS: readonly { signs: readonly Sign[]; moves: readonly string[]; short?: readonly string[]; quill?: readonly string[]; anchor?: readonly string[]; gift?: string; name: string }[] = [
-  { name: 'Four cuts', signs: ['attack', 'attack', 'attack', 'attack'], moves: ['cut1', 'cut2', 'cut3', 'slam'], short: ['quick1', 'quick2', 'quick3', 'quick4'], quill: ['throw1', 'throw2', 'throw3', 'recall'], anchor: ['haul1', 'haul2', 'haul3'] },
-  { name: 'Roll', signs: ['guard', 'right'], moves: ['roll'] }, { name: 'Dash', signs: ['guard', 'right', 'attack'], moves: ['roll', 'dash'], short: ['roll', 'stab'], quill: ['roll', 'graze'], anchor: ['roll', 'yank'] }, { name: 'Dive', signs: ['jump', 'attack'], moves: ['crouch', 'dive', 'crash'], short: ['crouch', 'skim', 'drop', 'land'], quill: ['crouch', 'hail', 'drop', 'land'], anchor: ['crouch', 'heave', 'quake'] },
-  { name: 'Throw a blow back', signs: ['guard'], moves: ['guard', 'block'] }, { name: 'Bell', signs: ['guard', 'attack'], moves: ['knell'], gift: 'bell' }, { name: 'Chain', signs: ['guard', 'jump'], moves: ['toss', 'reach', 'reel'], gift: 'chain' }, { name: 'Burning sword', signs: ['guard', 'rage'], moves: ['kindle', 'smoulder'], gift: 'ember' }, { name: 'Like lightning', signs: ['guard', 'right', 'jump'], moves: ['roll', 'flit'], gift: 'storm' }, { name: 'Full bar', signs: ['rage'], moves: ['howl'] },
+/** What he can do beyond a plain press: the keys to press, and the moves that follow, played by himself. */
+/** `short`: what the same keys do with the short blade in his hand, `quill`: with the feathers, `anchor`: with the anchor. */
+const TRICKS: readonly { keys: readonly Deed[]; moves: readonly string[]; short?: readonly string[]; quill?: readonly string[]; anchor?: readonly string[]; gift?: string; name: string }[] = [
+  { name: 'Four cuts', keys: ['attack', 'attack', 'attack', 'attack'], moves: ['cut1', 'cut2', 'cut3', 'slam'], short: ['quick1', 'quick2', 'quick3', 'quick4'], quill: ['throw1', 'throw2', 'throw3', 'recall'], anchor: ['haul1', 'haul2', 'haul3'] },
+  { name: 'Roll', keys: ['guard', 'right'], moves: ['roll'] }, { name: 'Dash', keys: ['guard', 'right', 'attack'], moves: ['roll', 'dash'], short: ['roll', 'stab'], quill: ['roll', 'graze'], anchor: ['roll', 'yank'] }, { name: 'Dive', keys: ['jump', 'attack'], moves: ['crouch', 'dive', 'crash'], short: ['crouch', 'skim', 'drop', 'land'], quill: ['crouch', 'hail', 'drop', 'land'], anchor: ['crouch', 'heave', 'quake'] },
+  { name: 'Throw a blow back', keys: ['guard'], moves: ['guard', 'block'] }, { name: 'Bell', keys: ['guard', 'attack'], moves: ['knell'], gift: 'bell' }, { name: 'Chain', keys: ['guard', 'jump'], moves: ['toss', 'reach', 'reel'], gift: 'chain' }, { name: 'Burning sword', keys: ['guard', 'rage'], moves: ['kindle', 'smoulder'], gift: 'ember' }, { name: 'Like lightning', keys: ['guard', 'right', 'jump'], moves: ['roll', 'flit'], gift: 'storm' }, { name: 'Full bar', keys: ['rage'], moves: ['howl'] },
 ];
 const FIRST = 300, NEXT = 110; // ms until a held direction moves on again
 /** The parts in which he fights his way down a street: one dot for each fight. */
@@ -55,11 +60,11 @@ export class Menu {
 
   constructor(root: HTMLElement, private host: Host) { this.box = document.createElement('div'); this.box.className = 'menu'; root.append(this.box); }
   open(page: Page, on = 0) {
-    if (page === 'title' || page === 'pause' || page === 'wall') { this.from = page; } if (!this.page) { this.since = performance.now(); this.was.go = this.was.no = true; }
+    if (page === 'title' || page === 'pause' || page === 'wall') this.from = page; this.host.catch(null); if (!this.page) { this.since = performance.now(); this.was.go = this.was.no = true; }
     this.page = page; this.items = []; this.alive = []; this.box.replaceChildren(); this.box.className = `menu open ${page} from-${this.from}`;
-    ({ title: () => this.main(), pause: () => this.pause(), settings: () => this.settings(), keys: () => this.keys(), wall: () => this.wall(), ways: () => this.ways() })[page](); this.focus(on, true);
+    ({ title: () => this.main(), map: () => this.map(), pause: () => this.pause(), settings: () => this.settings(), keys: () => this.keys(), wall: () => this.wall(), ways: () => this.ways() })[page](); this.focus(on, true);
   }
-  close() { this.page = null; this.box.className = 'menu'; this.items = []; this.alive = []; }
+  close() { this.host.catch(null); this.page = null; this.box.className = 'menu'; this.items = []; this.alive = []; }
 
   /* ---------- hands ---------- */
   /** Called for every picture on the screen while the menu is open. */
@@ -72,7 +77,7 @@ export class Menu {
   pick() { if (this.page && performance.now() - this.since > 200) this.items[this.at]?.pick(); }
   back() {
     if (!this.page || performance.now() - this.since < 200) return;
-    if (this.page === 'keys') { this.host.cue('mback'); this.open('settings', this.items.length); } else if (this.page === 'settings') { this.host.cue('mback'); this.open(this.from); } else if (this.page === 'pause') this.host.resume(); else if (this.page === 'wall' || this.page === 'ways') this.yes(() => this.host.leave())();
+    if (this.page === 'keys') { this.host.cue('mback'); this.open('settings', this.items.length); } else if (this.page === 'settings' || this.page === 'map') { this.host.cue('mback'); this.open(this.from, this.page === 'map' ? 1 : 0); } else if (this.page === 'pause') this.host.resume(); else if (this.page === 'wall' || this.page === 'ways') this.yes(() => this.host.leave())();
   }
   private move(x: number, z: number) {
     const here = this.items[this.at]; if (x && here?.side) { here.side(x as 1 | -1); return; }
@@ -90,43 +95,50 @@ export class Menu {
     const n = this.items.length; el.setAttribute('aria-label', name); el.tabIndex = -1; this.items.push({ el, pick, side }); to.append(el);
     el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') this.focus(n); }); if (!side) el.addEventListener('click', () => { this.focus(n, true); this.pick(); }); return el;
   }
-  private button(to: HTMLElement, s: Sign, name: string, act: () => void, cls = '') { const b = document.createElement('button'); b.className = 'round ' + cls; b.innerHTML = sign(s); return this.add(to, b, name, act); }
+  private button(to: HTMLElement, s: Sign, name: string, act: () => void, cls = '') { const b = document.createElement('button'); b.className = 'iron ' + cls; b.innerHTML = sign(s, cls.includes('big') ? 3 : 2); return this.add(to, b, name, act); }
   private row(cls = '', to: HTMLElement = this.box) { const r = document.createElement('div'); r.className = 'row ' + cls; to.append(r); return r; }
   private no(el: HTMLElement) { this.host.cue('mback'); el.classList.remove('no'); void el.offsetWidth; el.classList.add('no'); }
   private yes(act: () => void) { return () => { this.host.cue('mpick'); act(); }; }
 
   /* ---------- pages ---------- */
+  /** His name and what there is to do. Whoever is here for the first time sees one thing to press, and hardly anything else. */
   private main() {
-    const host = this.host, save = host.save, top = this.row('story');
-    this.button(top, 'play', 'Go on', this.yes(() => host.begin()), 'big');
-    const map = document.createElement('div'); map.className = 'map'; top.append(map); const rows = CHAPTERS.map(() => this.row('', map));
+    const host = this.host, save = host.save, logo = document.createElement('div'); logo.className = 'logo'; this.box.append(logo); const top = this.row('tools');
+    this.button(top, 'play', 'Go on', this.yes(() => host.begin()), 'big'); if (save.reach > 0) { this.button(top, 'map', 'The way so far', this.yes(() => this.open('map'))); if (over(save) || save.tries > 0) this.button(top, 'spiral', 'The way out, another one every time', this.yes(() => host.wall())); }
+    this.button(top, 'gear', 'Settings', this.yes(() => this.open('settings'))); if (host.quit) this.button(top, 'door', 'Quit', this.yes(host.quit));
+  }
+  /** Every part of the story he has seen, a row for each chapter, and what he carries. */
+  private map() {
+    const host = this.host, save = host.save, map = document.createElement('div'); map.className = 'map'; this.box.append(map); const rows = CHAPTERS.map(() => this.row('', map));
     POINTS.forEach((p, i) => {
-      const open = i <= save.reach, b = document.createElement('button'); b.className = `place ${open ? '' : 'shut'} ${p === save.at && save.reach > 0 ? 'here' : ''}`; b.append(this.thumb(p));
-      if (!open) b.insertAdjacentHTML('beforeend', sign('lock')); else if (p === save.at && FIGHTS[p]) { const d = this.row('dots', b); for (let k = 0; k < FIGHTS[p]!; k++) { const o = document.createElement('i'); if (k < save.wave) o.className = 'lit'; d.append(o); } }
-      const at = CHAPTERS.filter(c => i >= c).length - 1; this.add(rows[at], b, `Chapter ${COUNT[at]}, part ${i - CHAPTERS[at] + 1}`, () => open ? this.yes(() => host.begin(p))() : this.no(b));
+      const open = i <= save.reach, b = document.createElement('button'); b.className = `place ${open ? '' : 'shut'} ${p === save.at ? 'here' : ''}`; if (open) b.append(this.thumb(p)); else if (i === save.reach + 1) b.insertAdjacentHTML('beforeend', sign('lock'));
+      if (p === save.at && FIGHTS[p]) { const d = this.row('dots', b); for (let k = 0; k < FIGHTS[p]!; k++) { const o = document.createElement('i'); if (k < save.wave) o.className = 'lit'; d.append(o); } }
+      const at = CHAPTERS.filter(c => i >= c).length - 1; if (open) this.add(rows[at], b, `Chapter ${COUNT[at]}, part ${i - CHAPTERS[at] + 1}`, this.yes(() => host.begin(p))); else rows[at].append(b);
     });
-    const low = this.row('tools'); this.blades(low); this.powers(low); const free = over(save) || save.tries > 0, b = this.button(low, 'spiral', 'The way out, another one every time', () => free ? this.yes(() => host.wall())() : this.no(b), `spin ${free ? '' : 'shut'}`); if (!free) b.insertAdjacentHTML('beforeend', `<b>${sign('lock')}</b>`); this.button(low, 'gear', 'Settings', this.yes(() => this.open('settings')), 'far'); if (host.quit) this.button(low, 'door', 'Quit', this.yes(host.quit));
+    const low = this.row('tools'); this.button(low, 'back', 'Back', () => this.back()); this.carries(low);
   }
   private pause() {
-    const run = this.host.running(), top = this.row('rest'); this.button(top, 'play', 'Go on', () => this.host.resume(), 'big'); if (!run) this.button(top, 'again', 'Try this fight again', this.yes(() => this.host.restart()));
-    this.button(top, 'gear', 'Settings', this.yes(() => this.open('settings'))); this.button(top, 'house', 'Leave', this.yes(() => this.host.leave())); if (run) { this.carried(); return; } const low = this.row('tools'); this.blades(low); this.powers(low);
+    const host = this.host, run = host.running(), top = this.row('rest'); this.button(top, 'play', 'Go on', () => host.resume(), 'big'); if (!run && host.fighting()) this.button(top, 'again', 'Try this fight again', this.yes(() => host.restart()));
+    this.button(top, host.held() === 'pad' ? 'pad' : 'board', 'Controls', this.yes(() => this.open('keys'))); this.button(top, 'gear', 'Settings', this.yes(() => this.open('settings'))); this.button(top, 'house', 'Leave', this.yes(() => host.leave())); if (run) this.carried(); else this.carries(this.row('tools'));
   }
+  /** His blades and what his full bar lets loose, as far as there is a choice. */
+  private carries(to: HTMLElement) { this.blades(to); if (this.host.save.ultis.length > 1) this.powers(to); }
   /** Everything he has on him on this run, large enough to read. */
   private carried() {
-    const r = this.host.save.run!, w = this.host.now(), run = w ?? r, list = this.row('carried'); const put = (signs: readonly Sign[], n: number, cls: string) => { const d = document.createElement('div'); d.className = `mark ${cls}`; d.innerHTML = signs.map(sign).join('') + (n ? `<span class="row dots">${[1, 2, 3].map(i => `<i class="${i <= n ? 'lit' : ''}"></i>`).join('')}</span>` : ''); list.append(d); };
+    const r = this.host.save.run!, w = this.host.now(), run = w ?? r, list = this.row('carried'); const put = (signs: readonly Sign[], n: number, cls: string) => { const d = document.createElement('div'); d.className = `mark ${cls}`; d.innerHTML = signs.map(s => sign(s, 1)).join('') + (n ? `<span class="row dots">${[1, 2, 3].map(i => `<i class="${i <= n ? 'lit' : ''}"></i>`).join('')}</span>` : ''); list.append(d); };
     for (const g of run.gifts) put([g], 0, 'gift'); put([run.ulti], 0, 'ulti');
     for (const s of run.scars) put(signsOf({ k: 'scar', when: s.when, what: s.what }).signs, s.n, 'scar');
     for (const [k, n] of Object.entries(run.more)) if (n) put(k === 'edge' ? ['attack', 'up'] : [k as Sign], k === 'heart' ? 0 : Math.min(3, n), 'more');
   }
-  /** Three waves, and how high they go. */
+  /** One, two or three skulls. */
   private levels(to: HTMLElement) {
-    const s = this.host.save, names = ['Calm sea', 'Rough sea', 'Wild sea'], all = LEVELS.map((l, i) => this.button(to, l, names[i], () => { s.hard = i as Save['hard']; this.host.cue('mpick'); this.host.changed(); all.forEach((e, k) => e.classList.toggle('chosen', k === i)); }, `power ${s.hard === i ? 'chosen' : ''}`)); return all;
+    const s = this.host.save, names = ['Easy', 'Hard', 'Cruel'], all = LEVELS.map((l, i) => { const b = this.button(to, 'skull', names[i], () => { s.hard = i as Save['hard']; this.host.cue('mpick'); this.host.changed(); all.forEach((e, k) => e.classList.toggle('chosen', k === i)); }, `power level ${l} ${s.hard === i ? 'chosen' : ''}`); b.innerHTML = sign('skull', 1).repeat(i + 1); return b; }); return all;
   }
   /** His wall. Above, what can be found out there and what comes next. Below, the way out. */
   private wall() {
     const host = this.host, s = host.save, trove = this.row('trove'), open = known(s.marks); let next = true;
     for (const [i, t] of TROVE.entries()) {
-      const d = document.createElement('div'), own = open.includes(t.opens); d.className = `find ${own ? 'own' : 'shut'} ${host.opened.includes(t.opens) ? 'new' : ''}`; d.innerHTML = sign(t.sign); if (!own && next) { next = false; d.classList.add('next'); const from = i ? TROVE[i - 1].at : 0; d.style.setProperty('--part', String((s.marks - from) / (t.at - from))); } trove.append(d);
+      const d = document.createElement('div'), own = open.includes(t.opens); d.className = `find ${own ? 'own' : 'shut'} ${host.opened.includes(t.opens) ? 'new' : ''}`; d.innerHTML = sign(t.sign, 1); if (!own && next) { next = false; d.classList.add('next'); const from = i ? TROVE[i - 1].at : 0; d.style.setProperty('--part', String((s.marks - from) / (t.at - from))); } trove.append(d);
     }
     const low = this.row('tools'); this.button(low, 'play', s.run ? 'Go on' : 'Set out', this.yes(() => s.run ? host.goOn() : host.setOut()), 'big'); if (s.run) this.button(low, 'again', 'A new run', this.yes(() => host.setOut()));
     const arms = ARMS.filter(a => open.includes(a)); if (!s.run) { const names = { sword: 'The long sword', shard: 'The short blade', quill: 'The iron feathers', anchor: 'The anchor' }, all = arms.map(a => this.button(low, a, names[a], () => { s.start = a; host.cue('mpick'); host.changed(); all.forEach((e, i) => e.classList.toggle('chosen', arms[i] === a)); }, `power ${s.start === a ? 'chosen' : ''}`)); all[all.length - 1].classList.add('last'); }
@@ -136,7 +148,7 @@ export class Menu {
   private ways() {
     const r = this.host.save.run!, path = this.row('path'); for (let i = 0; i < LAYERS; i++) { const d = document.createElement('i'); d.className = i < r.layer ? 'lit' : i === r.layer ? 'now' : ''; if (i === LAYERS - 1) d.classList.add('end'); path.append(d); }
     const two = this.row('two'); for (const w of ways(r)) {
-      const b = document.createElement('button'), gift = LANDS[w.land].gift; b.className = `way ${w.grim ? 'grim' : ''}`; b.append(this.thumb(FACE[w.land], w.other)); const give = this.row('gives', b); give.innerHTML = `${w.grim ? `<span class="skull">${sign('skull')}</span>` : ''}<span>${sign(giveSign(w.gives))}${w.gives === 'scar' ? '' : sign('up')}</span>${gift ? `<span class="gift">${sign(gift)}</span>` : ''}`;
+      const b = document.createElement('button'), gift = LANDS[w.land].gift; b.className = `way ${w.grim ? 'grim' : ''}`; b.append(this.thumb(FACE[w.land], w.other)); const give = this.row('gives', b); give.innerHTML = `${w.grim ? `<span class="skull">${sign('skull')}</span>` : ''}<span>${sign(giveSign(w.gives))}${w.gives === 'scar' ? '' : sign('up', 1)}</span>${gift ? `<span class="gift">${sign(gift)}</span>` : ''}`;
       this.add(two, b, `The way to the ${w.land}`, this.yes(() => this.host.take(w)));
     }
     this.button(this.row('tools'), 'house', 'Leave', this.yes(() => this.host.leave()));
@@ -150,14 +162,13 @@ export class Menu {
   private powers(to: HTMLElement) {
     const s = this.host.save, all: HTMLElement[] = [], names = { hand: 'The hand', line: 'The single cut', shade: 'The shadow' };
     for (const u of ULTIS) {
-      const own = s.ultis.includes(u), b = this.button(to, u, names[u], () => { if (!own) { this.no(b); return; } s.chosen = u; this.host.cue('mpick'); this.host.changed(); all.forEach((e, i) => e.classList.toggle('chosen', ULTIS[i] === u)); }, `power ${own ? '' : 'shut'} ${s.chosen === u ? 'chosen' : ''}`);
-      if (!own) b.insertAdjacentHTML('beforeend', `<b>${sign('lock')}</b>`); all.push(b);
+      const own = s.ultis.includes(u); if (!own) continue; const b = this.button(to, u, names[u], () => { if (!own) { this.no(b); return; } s.chosen = u; this.host.cue('mpick'); this.host.changed(); all.forEach((e, i) => e.classList.toggle('chosen', ULTIS[i] === u)); }, `power ${own ? '' : 'shut'} ${s.chosen === u ? 'chosen' : ''}`); all.push(b);
     }
   }
   private settings() {
     const s = this.host.save, names = { music: 'Music', voice: 'Voices', fx: 'Effects' };
     for (const k of VOLUMES) {
-      const r = document.createElement('div'); r.className = 'slide'; r.setAttribute('role', 'slider'); r.setAttribute('aria-valuemin', '0'); r.setAttribute('aria-valuemax', '10'); r.innerHTML = sign(k); const bar = this.row('pips', r), pips = Array.from({ length: 10 }, () => bar.appendChild(document.createElement('i')));
+      const r = document.createElement('div'); r.className = 'slide'; r.setAttribute('role', 'slider'); r.setAttribute('aria-valuemin', '0'); r.setAttribute('aria-valuemax', '10'); r.innerHTML = sign(k, 1.5); const bar = this.row('pips', r), pips = Array.from({ length: 10 }, () => bar.appendChild(document.createElement('i')));
       const show = () => { const v = Math.round(s[k] * 10); r.setAttribute('aria-valuenow', String(v)); pips.forEach((p, i) => { p.className = i < v ? 'lit' : ''; }); }, set = (v: number) => { v = Math.max(0, Math.min(10, v)) / 10; if (v === s[k]) return; s[k] = v; show(); this.host.changed(); this.host.taste(k); };
       const n = this.items.length; this.add(this.box, r, names[k], () => set(s[k] >= 1 ? 0 : Math.round(s[k] * 10) + 1), way => set(Math.round(s[k] * 10) + way)); show();
       const at = (e: PointerEvent) => { const q = bar.getBoundingClientRect(); set(Math.round((e.clientX - q.left) / q.width * 10 + .3)); }; r.addEventListener('pointerdown', e => { this.focus(n, true); r.setPointerCapture(e.pointerId); at(e); }); r.addEventListener('pointermove', e => { if (r.hasPointerCapture(e.pointerId)) at(e); });
@@ -168,17 +179,27 @@ export class Menu {
     const shake = this.button(low, 'shake', 'Shaking', () => { s.shake = !s.shake; this.host.cue('mpick'); shake.classList.toggle('chosen', s.shake); this.host.changed(); }, `far ${s.shake ? 'chosen' : ''}`);
     const full = this.host.full;
     if (full) this.button(low, 'full', 'Full screen', this.yes(full)); else if (document.fullscreenEnabled) this.button(low, 'full', 'Full screen', () => { this.host.cue('mpick'); void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); });
-    this.button(low, 'pad', 'Controls', this.yes(() => this.open('keys')));
+    this.button(low, this.host.held() === 'pad' ? 'pad' : 'board', 'Controls', this.yes(() => this.open('keys')));
   }
-  /** Which key does what: the keyboard and the controller, drawn, and below them what comes out when signs are pressed together. */
+  /** Which key does what. Every plate holds one thing he can do, the key for it and the button on a controller; pressed, it waits for another key. Below: what comes out when keys belong together. */
   private keys() {
-    const pics = this.row('boards'); pics.innerHTML = board() + controller();
-    const tricks = this.row('tricks');
+    const host = this.host, s = host.save, grid = this.row('deeds'), draw: (() => void)[] = []; let asked: HTMLElement | null = null;
+    const does: Record<Deed, Sign> = { attack: 'attack', jump: 'jump', guard: 'guard', rage: 'rage', left: 'left', right: 'right', up: 'up', down: 'down' }, all = () => { for (const d of draw) d(); };
+    for (const d of DEEDS) {
+      const b = document.createElement('button'); b.className = 'iron deed'; if (d === 'left') b.classList.add('gap');
+      const show = () => { b.innerHTML = d === 'left' || d === 'right' || d === 'up' || d === 'down' ? '' : sign(does[d], 1); b.append(host.cap(d, 'keys')); if (!b.children[1]) { /* an arrow needs no second sign */ } else b.append(host.cap(d, 'pad', true)); }; draw.push(show); show();
+      this.add(grid, b, `Another key for: ${d}`, () => {
+        host.cue('mpick'); asked?.classList.remove('waits'); asked = b; b.classList.add('waits');
+        host.catch(code => { asked = null; b.classList.remove('waits'); host.catch(null); this.since = performance.now(); if (code === 'Escape' || !written(code) || code === 'Enter') { this.no(b); return; } const other = DEEDS.find(o => s.keys[o] === code), keys = { ...s.keys }; if (other) keys[other] = s.keys[d]; keys[d] = code; s.keys = keys; host.cue('mpick'); host.lay(); host.changed(); all(); tell(); });
+      });
+    }
+    this.button(grid, 'swap', 'The other hand', () => { s.keys = { ...LAYS[LAYS[0].left === s.keys.left ? 1 : 0] }; host.cue('mpick'); host.lay(); host.changed(); all(); tell(); }, 'gap');
+    const tricks = this.row('tricks'), told: (() => void)[] = [], tell = () => { for (const t of told) t(); };
     for (const t of TRICKS) {
-      const shut = !!t.gift && !this.host.save.gifts.includes(t.gift), d = document.createElement('div'); d.className = `trick ${shut ? 'shut' : ''}`; d.setAttribute('aria-label', t.name); const c = document.createElement('canvas'); c.width = 132 * FINE; c.height = 84 * FINE; d.append(c);
-      const s = this.row('', d); s.innerHTML = shut ? sign('lock') : t.signs.map(sign).join(''); tricks.append(d); if (shut) continue;
-      const steps = (this.host.save.arm === 'shard' && t.short || this.host.save.arm === 'quill' && t.quill || this.host.save.arm === 'anchor' && t.anchor || t.moves).flatMap(m => MOVES.hero[m].steps), rings = steps.findIndex(q => q.cue?.includes('knell')), long = steps.reduce((a, q) => a + Math.min(q.ticks, 14), 0) + 50, g = c.getContext('2d')!; g.scale(FINE, FINE); g.imageSmoothingEnabled = false;
-      this.alive.push(now => { let k = Math.floor(now / 1000 * 50) % long, i = 0; while (i < steps.length && k >= Math.min(steps[i].ticks, 14)) k -= Math.min(steps[i++].ticks, 14); g.clearRect(0, 0, 132, 84); this.host.figure(g, 'hero', i < steps.length ? steps[i].pic : MOVES.hero.idle.steps[0].pic, 58, 76); if (t.gift === 'bell' && i > rings) g.drawImage(this.host.pictures.knell, 74, 20, 55, 56); });
+      if (t.gift && !s.gifts.includes(t.gift)) continue; const d = document.createElement('div'); d.className = 'trick'; d.setAttribute('aria-label', t.name); const c = document.createElement('canvas'); c.width = 132 * FINE; c.height = 84 * FINE; d.append(c);
+      const r = this.row('', d), put = () => { r.replaceChildren(...t.keys.map(k => host.cap(k, host.held() === 'pad' ? 'pad' : 'keys', true))); }; told.push(put); put(); tricks.append(d);
+      const steps = (s.arm === 'shard' && t.short || s.arm === 'quill' && t.quill || s.arm === 'anchor' && t.anchor || t.moves).flatMap(m => MOVES.hero[m].steps), rings = steps.findIndex(q => q.cue?.includes('knell')), long = steps.reduce((a, q) => a + Math.min(q.ticks, 14), 0) + 50, g = c.getContext('2d')!; g.scale(FINE, FINE); g.imageSmoothingEnabled = false;
+      this.alive.push(now => { let k = Math.floor(now / 1000 * 50) % long, i = 0; while (i < steps.length && k >= Math.min(steps[i].ticks, 14)) k -= Math.min(steps[i++].ticks, 14); g.clearRect(0, 0, 132, 84); host.figure(g, 'hero', i < steps.length ? steps[i].pic : MOVES.hero.idle.steps[0].pic, 58, 76); if (t.gift === 'bell' && i > rings) g.drawImage(host.pictures.knell, 74, 20, 55, 56); });
     }
     this.button(this.row('tools'), 'back', 'Back', () => this.back());
   }
@@ -218,15 +239,4 @@ export class Menu {
     c.save(); c.beginPath(); for (let y = 240; y < 360; y += 2) { const row = y >> 3, off = (n: number) => (grain(row * 3.7 + n, n) - .5) * 26 + (grain(y * 1.9, n + 7) - .5) * 3; c.rect(0, y, 254 + off(3), 2); c.rect(346 + off(11), y, 300, 2); } c.clip(); c.drawImage(I['bridge-floor'], 0, 240, 1080, 120); c.restore();
     this.host.figure(c, 'hero', MOVES.hero.float.steps[0].pic, 300, 262, 1);
   }
-}
-
-/** One sign inside a drawing, `size` wide, its middle at x, y. */
-const inside = (s: Sign, x: number, y: number, size: number) => `<g transform="translate(${x - size / 2} ${y - size / 2}) scale(${size / 24})">${SIGNS[s]}</g>`;
-function board() {
-  const key = (x: number, y: number, w = 26, s?: Sign) => `<g class="${s ? 'key' : 'dull'}"><rect x="${x}" y="${y}" width="${w}" height="26" rx="4"/>${s ? inside(s, x + w / 2, y + 13, 18) : ''}</g>`, line = (x: number, y: number, n: number, signs: readonly (Sign | undefined)[] = []) => Array.from({ length: n }, (_, i) => key(x + i * 30, y, 26, signs[i])).join('');
-  return `<svg class="board" viewBox="0 0 520 176">${key(4, 4, 26, 'pause')}${line(46, 4, 11)}${key(4, 40, 36)}${line(44, 40, 11)}${key(4, 70, 44)}${line(52, 70, 9, ['attack', 'jump', 'guard', 'rage'])}${key(322, 70, 50, 'skip')}${key(4, 100, 58)}${line(66, 100, 9)}${key(336, 100, 36)}${key(4, 130, 40)}${key(100, 130, 150)}${key(332, 130, 40)}<path class="key" d="M154 92h10"/>${key(432, 100, 26, 'jump')}${key(402, 130, 26, 'left')}${key(432, 130, 26, 'down')}${key(462, 130, 26, 'right')}</svg>`;
-}
-function controller() {
-  const dot = (x: number, y: number, s: Sign) => `<g class="key"><circle cx="${x}" cy="${y}" r="13"/>${inside(s, x, y, 17)}</g>`;
-  return `<svg class="board" viewBox="0 0 300 176"><path class="dull" d="M84 34h132c42 0 66 44 72 96 4 34-30 44-48 18l-22-30H82l-22 30c-18 26-52 16-48-18 6-52 30-96 72-96z"/><path class="dull" d="M60 28c8-10 40-12 52-4M188 24c12-8 44-6 52 4"/><g class="key"><circle cx="86" cy="76" r="20"/><circle cx="86" cy="76" r="9"/><path d="M86 50v-7M86 102v7M60 76h-7M112 76h7"/></g>${dot(214, 48, 'rage')}${dot(186, 74, 'attack')}${dot(242, 74, 'guard')}${dot(214, 100, 'jump')}<g class="key"><rect x="160" y="44" width="16" height="11" rx="5"/><path d="M165.5 47v5M170.5 47v5"/></g></svg>`;
 }

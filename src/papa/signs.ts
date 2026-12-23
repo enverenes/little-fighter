@@ -1,55 +1,20 @@
-// Every sign the story mode shows in place of a word. Thin lines on a field of 24 by 24.
+// Every sign the story mode shows in place of a word, by the name it has in the sheet of the interface (art/ui.webp).
 export const SIGNS = {
-  attack: '<path d="M5 19 17.5 6.5 20 4l-1 4L7 21zM4 15l5 5"/>',
-  jump: '<path d="M12 20V6M6 12l6-7 6 7"/>',
-  guard: '<path d="M12 3l7 3v6c0 5-3.4 8-7 9-3.6-1-7-4-7-9V6z"/>',
-  rage: '<path d="M12 3c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-3 2-4 2-7 1.6 1 2.4 2 3 4 .9-2 .7-5 0-8z"/>',
-  bell: '<path d="M12 3v2M5 18h14l-2-3v-4a5 5 0 0 0-10 0v4zM10.5 21h3"/>',
-  chain: '<path d="M10 14l4-4M8.5 11 5.8 13.7a3.2 3.2 0 0 0 4.5 4.5L13 15.5M11 8.5l2.7-2.7a3.2 3.2 0 0 1 4.5 4.5L15.5 13"/>',
-  ember: '<path d="M12 21.5v-4M8.5 17.5h7M10 17.5V8l2-3 2 3v9.5"/><path d="M6.4 14.6C4 12.4 4.6 9.4 6.6 7.2c.3 1.2.8 1.8 1.4 2.3M17.6 14.6c2.4-2.2 1.8-6-.9-9.8-.1 2-.5 3.2-1.2 4.2"/>',
-  sword: '<path d="M5 19 17.5 6.5 20 4l-1 4L7 21zM4 15l5 5"/>',
-  shard: '<path d="M9.5 14.5 17 6c1.5-1.5 3-2 4-2 0 4-1.5 7-3.5 9L13 17.5zM7.5 12.5l4 4M8.5 15.5l-2.5 2.5"/><circle cx="4.4" cy="19.6" r="1.7"/>',
-  storm: '<path d="M13.5 2.5 6 13h5l-2.5 8.5L18 10h-5.5z"/><path d="M3 6.5h3.5M2 10.5h2.5M17.5 17.5H21M19 14h3"/>',
-  quill: '<path d="M20.5 3.5C12 4 7 9 6.5 16.5c7 0 12.5-4.5 14-13zM4 20.5 14.5 9.5M9.2 9.8l1 3M13 6.4l.7 3.4M11.8 15.3l-.9-1.2M16.3 11.6l-1-1.2"/>',
-  anchor: '<circle cx="12" cy="4.8" r="1.9"/><path d="M12 6.7V20.5M8 9.5h8M4 13.5c.4 4.2 3.6 7 8 7s7.6-2.8 8-7M2.6 15.4 4 13.2l2.3 1.4M21.4 15.4 20 13.2l-2.3 1.4"/>',
-  play: '<path class="full" d="M8 4.5 19 12 8 19.5z"/>',
-  again: '<path d="M19 12a7 7 0 1 1-2.2-5.1M19 3.5V8h-4.5"/>',
-  house: '<path d="M3.5 11.5 12 4l8.5 7.5M6 9.8V20h12V9.8M10 20v-5.5h4V20"/>',
-  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="6"/>',
-  back: '<path d="M20 12H5M11 5.5 4.5 12l6.5 6.5"/>',
-  door: '<path d="M13 4H5v16h8M10 12h10M16.5 8l4 4-4 4"/>',
-  lock: '<path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3M12 14.5v2"/>',
-  music: '<path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
-  voice: '<path d="M11 21v-3.5H8.5a2 2 0 0 1-2-2V13L4.5 12.3 6.5 9a5.5 5.5 0 0 1 5.5-5.5M15 9.5a4 4 0 0 1 0 5M17.5 7a7.5 7.5 0 0 1 0 10"/>',
-  fx: '<path d="M12 2.5l1.6 6 5.6-2.9-2.9 5.6 5.7 1.6-5.7 1.5 2.9 5.6-5.6-2.9-1.6 5.5-1.6-5.5-5.6 2.9 2.9-5.6L2 12.8l5.7-1.6L4.8 5.6l5.6 2.9z"/>',
-  shake: '<path d="M8 5h8v14H8zM4.5 8v8M1.8 10v4M19.5 8v8M22.2 10v4"/>',
-  full: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
-  pad: '<path d="M7.5 7h9c3 0 5 4 5 8 0 2.5-2.7 3-4 1l-1.5-2h-8L6.5 16c-1.3 2-4 1.5-4-1 0-4 2-8 5-8zM7 11h3M8.5 9.5v3"/><path d="M15.5 10v.01M17.5 12v.01"/>',
-  hand: '<path d="M6.5 13V7.5a1.3 1.3 0 0 1 2.6 0V11M9.1 11V4.8a1.3 1.3 0 0 1 2.7 0V11M11.8 11V5.3a1.3 1.3 0 0 1 2.7 0V11.5M14.5 11.5V7.5a1.3 1.3 0 0 1 2.6 0V15c0 3.5-2 6-5.3 6-3 0-4.3-1.5-5.5-4L4 13.2c-.5-1.3 1-2.2 2-1.1z"/>',
-  line: '<path d="M3 17.5 21 6.5M6 7.5h4M14.5 17h4M8 4.5h1.5M15 20h1.5"/>',
-  shade: '<path d="M12 9.5a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4zM5 20.5c0-6.5 2.5-9.5 7-9.5s7 3 7 9.5M12 16.5a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4zM9.8 20.5c0-2 .8-3 2.2-3s2.2 1 2.2 3"/>',
-  pause: '<path d="M8.5 5v14M15.5 5v14"/>',
-  skip: '<path d="M5 5l8 7-8 7zM13 5l8 7-8 7z"/>',
-  left: '<path d="M19 12H5M11 6l-6 6 6 6"/>', right: '<path d="M5 12h14M13 6l6 6-6 6"/>', down: '<path d="M12 4v14M6 12l6 7 6-7"/>',
+  attack: 'i_sword', jump: 'i_leap', guard: 'i_shield', rage: 'i_rage', bell: 'i_bell', chain: 'i_chain', ember: 'i_flame', storm: 'i_bolt', sword: 'i_blade', shard: 'i_shard', quill: 'i_quill', anchor: 'i_anchor', hand: 'i_shake', line: 'i_line', shade: 'i_shade',
+  play: 'i_play', again: 'i_again', house: 'i_house', gear: 'i_gear', back: 'i_back', door: 'i_door', lock: 'i_lock', map: 'i_map', music: 'i_music', voice: 'i_voice', fx: 'i_sound', shake: 'i_flash', full: 'i_full', board: 'i_board', pad: 'i_gamepad', pause: 'i_pause', skip: 'i_play', yes: 'i_yes', no: 'i_no',
+  left: 'i_left', right: 'i_right', down: 'i_down', up: 'i_up', then: 'i_then', swap: 'i_swap', spiral: 'i_spiral', key: 'i_key', boat: 'i_boat', lamp: 'i_toylamp',
   // the run (run.ts): why something happens, and what
-  skull: '<path d="M7.5 16.5c-2-1.2-3-3.2-3-5.6A7.4 7.4 0 0 1 12 3.5a7.4 7.4 0 0 1 7.5 7.4c0 2.4-1 4.4-3 5.6V20h-9zM10.5 20v-2M13.5 20v-2"/><circle cx="9" cy="11.5" r="1.7"/><circle cx="15" cy="11.5" r="1.7"/>',
-  four: '<path d="M5.5 5v14M10 5v14M14.5 5v14M19 5v14M2.5 16.5 21.5 7.5"/>',
-  drop: '<path d="M12 3c3 4.6 5.5 7.4 5.5 11a5.5 5.5 0 0 1-11 0c0-3.6 2.5-6.4 5.5-11z"/><path d="M9.6 14.4c0 1.4.9 2.4 2.2 2.6"/>',
-  turned: '<path d="M9 3.5 15 6v5.5c0 4.6-2.6 7.2-6 8.5-3.4-1.3-6-3.9-6-8.5V6z"/><path d="M21.5 8.5h-6l2.4-2.4M15.5 8.5l2.4 2.4M21.5 14.5h-5"/>',
-  roll: '<path d="M4 17.5c-1-7 3-12 8.5-12 4 0 6.5 2.7 6.5 5.9 0 2.8-2 4.7-4.3 4.7-2 0-3.3-1.3-3.3-2.9M4 17.5l-2-3.5M4 17.5l3.5-2"/>',
-  heart: '<path d="M12 20C6 15.5 3.5 12.5 3.5 9a4.3 4.3 0 0 1 8.5-1.4A4.3 4.3 0 0 1 20.5 9c0 3.5-2.5 6.5-8.5 11z"/>',
-  feathers: '<path d="M4 20 11 6M4 20l9.5-9M4 20l12-4"/><path d="M11 6c-2.6 1.2-4.3 4-4.4 7.3M11 6c.5 2.3-.4 4.6-2.3 6.6M13.5 11c2.5-.9 5.2-2.7 6.8-5.5M13.5 11c1.9.3 5-.3 6.8-5.5M16 16c2 .8 3.8.7 5.5-.3M16 16c1.2-1.3 3.3-1.6 5.5-.3"/>',
-  hide: '<path d="M12 3l7 3v6c0 5-3.4 8-7 9-3.6-1-7-4-7-9V6z"/><path d="M12 7l3.5 1.5V12c0 2.7-1.6 4.3-3.5 5-1.9-.7-3.5-2.3-3.5-5V8.5z"/>',
-  wing: '<path d="M4 6l6 6-6 6M10 6l6 6-6 6M16 6l5 6-5 6"/>',
-  breath: '<path d="M12 21c-5-3.8-7.5-6.5-7.5-9.7a3.9 3.9 0 0 1 7.5-1.5 3.9 3.9 0 0 1 7.5 1.5c0 3.2-2.5 5.9-7.5 9.7z"/><path d="M12 6V1.8M7.5 5 5.8 2.5M16.5 5l1.7-2.5"/>',
-  third: '<circle cx="5" cy="14" r="2.3"/><circle cx="12" cy="10" r="2.3"/><circle cx="19" cy="14" r="2.3"/><path d="M5 9V6M12 5V2M19 9V6"/>',
-  ship: '<path d="M3 15h18l-3 5.5H6zM12 15V3M12 4.5l6 7.5h-6M10 7 6 12h4"/>',
-  scar: '<path d="M5 4.5c3.5 4 9 10.5 14 15M7.5 10.5l3-3M10.8 14l3-3M14 17.3l3-3"/>',
-  then: '<path d="M7 6l7 6-7 6"/>', up: '<path d="M12 20V6M6.5 11.5 12 5.5l5.5 6"/>', swap: '<path d="M4 9h14l-4-4M20 15H6l4 4"/>',
-  spiral: '<path d="M12.3 12.2a1.7 1.7 0 0 1 3-1.2c1.4 2.1-.3 5-3.3 5.1-3.7.1-6-3.3-5-6.7 1.2-3.9 5.7-5.7 9.4-4 4.2 1.9 5.8 7 3.6 11.2"/><path d="M20 16.6l-3-.8M20 16.6l1.7-2.7"/>',
-  calm: '<path d="M2.5 13.5c2.4-3.5 4.7-3.5 6.5-1.5s4 2 6 0 4.3-2 6.5 1.5"/>',
-  rough: '<path d="M2.5 10c2.4-3.5 4.7-3.5 6.5-1.5s4 2 6 0 4.3-2 6.5 1.5M2.5 17c2.4-3.5 4.7-3.5 6.5-1.5s4 2 6 0 4.3-2 6.5 1.5"/>',
-  wild: '<path d="M2.5 7.5C4.9 4 7.2 4 9 6s4 2 6 0 4.3-2 6.5 1.5M2.5 13.5C4.9 10 7.2 10 9 12s4 2 6 0 4.3-2 6.5 1.5M2.5 19.5C4.9 16 7.2 16 9 18s4 2 6 0 4.3-2 6.5 1.5"/>',
+  skull: 'i_skull', four: 'i_four', drop: 'i_drop', turned: 'i_turned', roll: 'i_roll', heart: 'i_heart', feathers: 'i_quill', hide: 'i_hide', wing: 'i_wing', breath: 'i_breath', third: 'i_third', ship: 'i_boat', scar: 'i_scar',
 } as const;
 export type Sign = keyof typeof SIGNS;
-export const sign = (n: Sign) => `<svg viewBox="0 0 24 24">${SIGNS[n]}</svg>`;
+/** A sign for the page around the picture, `times` as large as it was drawn. */
+export const sign = (n: Sign, times = 2) => `<i class="px ${SIGNS[n]}" style="--t:${times}"></i>`;
+
+/** Pieces of iron the page is built of: each becomes a picture of its own that can be stretched between its corners. */
+const IRON = ['plate', 'plate1', 'slot', 'slot1', 'box', 'box1', 'round', 'pad'] as const;
+/** Tells the page where everything lies in the sheet. Until then it shows nothing. */
+export function dress(root: HTMLElement, sheet: HTMLImageElement, boxes: Record<string, readonly number[]>) {
+  const s = document.createElement('style'), W = sheet.naturalWidth, H = sheet.naturalHeight, to = (n: number) => `calc(${n}*var(--t)*var(--u))`;
+  s.append(`.px{background-image:url("${sheet.src}");background-size:${to(W)} ${to(H)}}` + Object.entries(boxes).filter(([n]) => n.startsWith('i_')).map(([n, b]) => `.px.${n}{width:${to(b[2])};height:${to(b[3])};background-position:${to(-b[0])} ${to(-b[1])}}`).join(''));
+  document.head.append(s); for (const n of IRON) { const b = boxes[n], c = document.createElement('canvas'); c.width = b[2]; c.height = b[3]; c.getContext('2d')!.drawImage(sheet, b[0], b[1], b[2], b[3], 0, 0, b[2], b[3]); root.style.setProperty('--' + n, `url("${c.toDataURL()}")`); }
+}
