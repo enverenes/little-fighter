@@ -8,6 +8,7 @@ import { Lone } from './lone';
 import { Brine, onWater } from './brine';
 import { Burning } from './burning';
 import type { Shown } from './lesson';
+import { FINDS } from './ends';
 import { Props } from './props';
 import { Press } from './press';
 import { Silt } from './silt';
@@ -66,6 +67,8 @@ interface Bit { x: number; y: number; vx: number; vy: number; life: number; age:
 interface Mark { x: number; y: number; age: number; life: number; size: number; tone: Tone; turn: number; vx: number; vy: number }
 /** Small signs, painted pixel by pixel: `#` is a pixel. They stand for keys, never for words. */
 /** What the parts of the game call a thing he can do, and the key for it. */
+/** What nobody has to do. */
+const ASIDE: readonly string[] = [...FINDS, 'cell'];
 const KEY: Record<string, Ask> = { shield: 'guard', blade: 'attack', leap: 'jump', flame: 'rage', down: 'down', up: 'up', on: 'right', off: 'left' }, FOR: Record<string, string> = { shield: 'i_shield', blade: 'i_blade', leap: 'i_leap', flame: 'i_rage' };
 /** The bell he rings hangs over the street for this many ticks and falls apart into water. */
 const TOLL = { life: 58, stages: 10 };
@@ -538,10 +541,10 @@ export class View {
   private mist(place: Place, cam: number, y: number, a: number, v: number) {
     drift(this.g, SMOKY.has(place) ? this.smoke : this.fog, cam * .7 - this.time * v * .4, y + 2, a);
   }
-  /** Her light: a small glow that waits further down the street whenever the way is clear. */
+  /** Her light: a small glow that waits further down the street whenever the way is clear, or over what he still has to do there. */
   private lantern(w: World, cam: number) {
-    if (w.night || w.lights.length || w.run?.lair || w.place === 'church' || w.place === 'wheel' || w.place === 'flooded' || w.place === 'pier' || w.sevrin || w.child || w.locked || w.scene || w.foes().length) return;
-    const c = this.g, x = half(w.hero.x + 170 + Math.sin(this.time / 40) * 9 - cam), y = half(STREET.top - 14 + Math.sin(this.time / 26) * 5); shed(c, 'cold', x, y, this.time % 28 < 14 ? 34 : 30, this.time % 28 < 14 ? 34 : 30, .85);
+    if (w.night || w.lights.length || w.run?.lair || !w.quiet && (w.place === 'church' || w.place === 'wheel' || w.place === 'flooded' || w.place === 'pier' || w.sevrin || w.child) || w.locked || w.scene || w.foes().length) return;
+    const to = w.quiet && w.yard?.next(w, ASIDE), far = to ? Math.max(-170, Math.min(170, to.x - w.hero.x)) : 170; if (Math.abs(far) < 44) return; const c = this.g, x = half(w.hero.x + far + Math.sin(this.time / 40) * 9 - cam), y = half(STREET.top - 14 + Math.sin(this.time / 26) * 5); shed(c, 'cold', x, y, this.time % 28 < 14 ? 34 : 30, this.time % 28 < 14 ? 34 : 30, .85);
     c.fillStyle = '#7fe3e6'; c.fillRect(x - 1.5, y - .5, 3, 1); c.fillRect(x - .5, y - 1.5, 1, 3); c.fillStyle = '#ffffff'; c.fillRect(x - .5, y - .5, 1, 1);
   }
   private light(w: World) {
