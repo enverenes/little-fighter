@@ -4,6 +4,7 @@ import { PLEA } from '../src/papa/nest';
 import { sunken } from '../src/papa/mirror';
 import { DROP, RAM, type Hammer } from '../src/papa/hammer';
 import { BELT } from '../src/papa/mill';
+import { BARS, DEPTH, POCKETS, STUMPS, SUNK } from '../src/papa/breath';
 import { across, COVERS, LIGHT } from '../src/papa/night';
 import { LANDS, LAYERS, onward, setOut, ways, type Prize, type Run } from '../src/papa/run';
 import type { Hard } from '../src/papa/hard';
@@ -19,9 +20,9 @@ const PATIENT: Record<string, number> = { fish7: 2, ua6: 15, ua8: 18, sa7: 10, s
 /** What he presses on every tick. He only looks at what a player can see. */
 export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean; skill?: number } = {}) {
   const skill = opts.skill ?? .7; let i = -1, s = seed * 77 + 5, cool = 0, dodge = 0, plan = '', since = 0, thought = -1, sees = true; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-  const flee = runner(rnd, skill), lurk = lurker(rnd, skill), count = counter(rnd);
+  const flee = runner(rnd, skill), lurk = lurker(rnd, skill), count = counter(rnd), swim = swimmer(rnd, skill);
   return (w: World): Pad => {
-    if (w.ruin) return flee(w); if (w.night) return lurk(w); if (w.mill && !w.scene) { const q = count(w); if (q) return q; } i++; const h = w.hero, p: Pad = { ...REST }, child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 46 && !w.now(q).gone && !(w.mother.dark && !heard(w, q))).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70), hook = w.gaol.hook?.state === 'out' && Math.abs(w.gaol.hook.x - h.x) < 80,
+    if (w.ruin) return flee(w); if (w.night) return lurk(w); if (w.sunk) return swim(w); if (w.mill && !w.scene) { const q = count(w); if (q) return q; } i++; const h = w.hero, p: Pad = { ...REST }, child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 46 && !w.now(q).gone && !(w.mother.dark && !heard(w, q))).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70), hook = w.gaol.hook?.state === 'out' && Math.abs(w.gaol.hook.x - h.x) < 80,
       race = w.gaol.runners.some(r => r.wait <= 0 && (h.x - r.x) * r.dir > 0 && Math.abs(r.x - h.x) < 130 && Math.abs(r.z - h.z) < 14), aside = () => { p.guard = true; p.z = h.z > 36 ? -1 : 1; },
       ring = !!(w.sevrin || w.child || w.twin || w.stoker || w.mill) && w.rings.some(r => !r.spent && Math.abs(Math.hypot(h.x - r.x, (h.z - r.z) * (w.child ? 3.3 : 2)) - r.r) < 34), iron = w.slag.blobs.find(b => b.t > b.long - 26 && !b.home && Math.abs(b.to[0] - h.x) < 26 && Math.abs(b.to[1] - h.z) < 14),
       line = w.sevrin?.move === 'pour' && w.sevrin.step === 1 || w.slag.fuses.some(q => (h.x - q.x) * q.dir > 0 && Math.abs(q.z - h.z) < 12), hot = w.slag.pools.some(q => Math.abs(q.x - h.x) < q.r + 6 && Math.abs(q.z - h.z) < q.r * .34 + 5);
@@ -147,3 +148,32 @@ export function goThrough(seed: number, opts: { hard?: Hard; marks?: number; arm
     lost.push(Math.round(gone)); if (how === 'stuck') how = `stuck ${w.place} ${w.wave} ${w.locked} ${w.scene?.len} ${w.actors.filter(a => a !== h).map(a => `${a.who}:${a.move}:${Math.round(a.hp)}:${Math.round(a.x)},${Math.round(a.z)},${Math.round(a.y)}`).join(' ')} hero ${h.move} ${Math.round(h.x)},${Math.round(h.z)} lights ${w.lights.length}`; if (how === 'lost' || how.startsWith('stuck')) return { won: false, run, sec, lost, by, how }; if (onward(run, h.hp, w.rage) || run.layer >= (opts.till ?? LAYERS)) return { won: true, run, sec, lost, by, how };
   }
 }
+/** Under water: he goes from breath to breath, waits behind a pillar while the sea pushes, and when that thing comes he puts a gate between himself and it, or gets out of its way. */
+export function swimmer(rnd: () => number, skill = .7) {
+  let i = 0, press = 0, slow = 0, side = 1, was = '', hungry = false, high = 1, idle = 0;
+  return (w: World): Pad => {
+    const p: Pad = { ...REST }, s = w.sunk!, h = w.hero, e = s.eel; i++; if (press > 0) press--; if (w.scene) return p;
+    const to = (x: number, y: number) => { const dx = x - h.x, dy = y - h.y; p.x = Math.abs(dx) < 5 ? 0 : Math.max(-1, Math.min(1, dx / 14)); p.z = Math.abs(dy) < 5 ? 0 : -Math.max(-1, Math.min(1, dy / 14)); }, tap = (k: 'attack' | 'guard', every = 12) => { if (!press) { p[k] = true; press = every; } };
+    if (h.move === 'held') { tap('attack', 9); return p; } if (e.state !== was) { was = e.state; slow = Math.round((1 - skill) * 40 * rnd()); side = h.y > e.y ? 1 : -1; high = rnd() < .5 ? 1 : -1; } if (slow > 0) slow--; if (idle > 0) { idle--; return p; } if (rnd() < (1 - skill) * .012) idle = 14 + rnd() * 34;
+    const coming = e.state === 'aims' && !e.far, rush = e.state === 'rushes' && !e.far, ahead = (h.x - e.x) * e.dir;
+    if (rush && ahead > -120 && !slow) { // out of its lane, up or down, where there is more room
+      const g = BARS.at.find((x, n) => w.up && s.eel.shut[n] > .6 && (x - h.x) * e.dir < -70 && (x - e.x) * e.dir > 0); if (!g || e.y < BARS.clear) { const up = Math.abs(h.y - e.y) < 8 ? h.y < 116 : h.y > e.y, room = up ? DEPTH.top - e.y > 40 : e.y - DEPTH.low > 40; p.z = (up === room) ? -1 : 1; if (Math.abs(h.y - e.y) < 42 && ahead < 210 && ahead > -40) { p.x = 0; if (rnd() < skill) tap('guard', 26); } return p; }
+    }
+    if (s.air < 44) hungry = true; if (s.air > 92) hungry = false;
+    if (w.up) {
+      const g = BARS.at.find((_, n) => e.shut[n] > .6); if (s.air < 30 && !/^(sucks|peers)$/.test(e.state) && !(rush && ahead > -60)) { const at = [...POCKETS.filter(x => x > SUNK.lair[0] && x < SUNK.lair[1]).map(x => [x, 268]), ...s.breaths.filter(q => !q.spent).map(q => [q.x, q.y])].sort((a, c) => Math.hypot(a[0] - h.x, a[1] - h.y) - Math.hypot(c[0] - h.x, c[1] - h.y))[0], wall = BARS.at.find((x, n) => e.shut[n] > .6 && (x - h.x) * (x - at[0]) < 0); if (wall && h.y > BARS.clear - 8 && Math.abs(wall - h.x) < 40) to(at[0], 40); else if (wall) to(at[0], 44); else to(at[0], at[1]); return p; }
+      if (e.state === 'hangs' && !slow) { const at = e.x + e.dir * 26, f = h.x < at ? 1 : -1; const y = e.y + (h.y > e.y ? 33 : -33) * (e.y > 190 ? -Math.sign(h.y - e.y) || 1 : e.y < 50 ? Math.sign(h.y - e.y) || 1 : 1); to(at - f * 26, y); if (Math.abs(h.x + f * 24 - at) < 40 && Math.abs(h.y - e.y) < 41) { p.x = f; tap('attack', 14); } return p; }
+      if (e.state === 'sucks' || e.state === 'peers') { p.x = h.x < SUNK.drain ? -1 : 1; if (e.state === 'sucks' && Math.abs(h.x - SUNK.drain) < 170) tap('guard', 38); return p; }
+      if ((e.state === 'snaps' || e.state === 'gasps') && !slow && s.air > 14) { const f = h.x < e.x ? 1 : -1; to(e.x - f * 34, e.y + 12); if (Math.abs(h.x - e.x) < 62 && Math.abs(h.y - e.y) < 40) { p.x = f; tap('attack', 14); } return p; }
+      if ((coming || rush) && g && !slow) { const x = g + e.dir * 104; if ((h.x - g) * e.dir < 14) to(x, 40); else to(x, 116 + high * 24); return p; }
+    }
+    const b = s.breaths.filter(q => !q.spent && Math.abs(q.x - h.x) < 300).sort((a, c) => Math.abs(a.x - h.x) - Math.abs(c.x - h.x))[0], pocket = POCKETS.filter(x => !s.weighs || x < SUNK.gate).sort((a, c) => Math.abs(a - h.x) - Math.abs(c - h.x))[0], soul = s.souls.filter(q => q.state !== 'free' && q.x > h.x - 70 && q.x < h.x + 270).sort((a, c) => a.x - c.x)[0];
+    if (s.breathes && s.air < 96 && !(coming && s.air > 60)) { to(pocket, 268); return p; } if (b && s.air < 90) { to(b.x, b.y - 4); return p; } if (hungry && Math.abs(pocket - h.x) < 420) { to(pocket, 268); return p; }
+    if (!w.up && s.swell > .3 && !slow) { const post = STUMPS.filter(x => x > h.x - 6 && x < h.x + (s.flow > .3 ? 60 : 190) || x - h.x < 0 && x > h.x - 90).sort((a, c) => Math.abs(a - 26 - h.x) - Math.abs(c - 26 - h.x))[0]; if (post) { to(post - 26, 56); return p; } }
+    if (soul && s.air < (w.up ? 60 : 88)) { const f = h.x < soul.x ? 1 : -1; to(soul.x - f * 34, soul.high + 26); if (Math.abs(soul.x - h.x) < 48 && Math.abs(h.y - soul.high - 20) < 42) { p.x = f; tap('attack', 20); } return p; }
+    if (s.weighs && h.x > SUNK.weight - 260) { to(SUNK.weight - 24, 170); if (Math.abs(SUNK.weight - h.x) < 46 && h.y > 110) { p.x = 1; tap('attack', 20); } return p; }
+    if (s.boat < 0 && Math.abs(h.x - SUNK.boat) < 200) { to(SUNK.boat, 268); return p; } if (w.up) { to(g0(e.shut) + (h.x > SUNK.drain ? 90 : -90), 120); return p; }
+    const near = s.souls.find(q => q.wakes && q.state !== 'free' && q.state !== 'dazed' && Math.abs(q.x - h.x) < 90); to(h.x + 200, near ? near.high + 96 : 120); return p;
+  };
+}
+const g0 = (shut: number[]) => BARS.at[shut[1] > .5 ? 1 : 0];

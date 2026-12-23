@@ -373,7 +373,27 @@
 "crelief": 1,
 "cband": 2,
 "cgate": 1,
-"cpour": 2
+"cpour": 2,
+"seastroke": 3,
+"seadart": 2,
+"seacut": 2,
+"seahurt": 2,
+"seagasp": 2,
+"seachain": 2,
+"seabreath": 2,
+"seaair": 2,
+"seachoke": 2,
+"seagrab": 2,
+"seagate": 2,
+"seachoir": 2,
+"seaeyes": 2,
+"seaplunge": 1,
+"seasurge": 2,
+"eelrush": 2,
+"eelbite": 2,
+"eelcry": 3,
+"eelhurt": 2,
+"eelthrash": 2
 },
 "loops": {
 "sea": 18.5,
@@ -411,6 +431,7 @@
 "chase": 30.3917,
 "blaze": 11.5,
 "many": 10.0,
-"mill": 10.4
+"mill": 10.4,
+"sunk": 11.4
 }
 }

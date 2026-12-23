@@ -6,7 +6,7 @@ import { ULTIS, type Ulti } from './ulti';
 import { ARMS, type Arm } from './world';
 
 /** Where one can begin again, in the order of the story. */
-export const POINTS = ['home', 'village', 'wreck', 'church', 'flood', 'cells', 'wheel', 'out', 'foundry', 'mill', 'crucible', 'night', 'risen', 'bridge', 'pier', 'plea', 'gale', 'ruin', 'sea', 'child', 'song'] as const;
+export const POINTS = ['home', 'village', 'wreck', 'church', 'flood', 'cells', 'sunk', 'wheel', 'out', 'foundry', 'mill', 'crucible', 'night', 'risen', 'bridge', 'pier', 'plea', 'gale', 'ruin', 'sea', 'child', 'song'] as const;
 export type Point = typeof POINTS[number];
 export interface Save {
   /** Where "go on" goes on, and in which fight of that street. */
@@ -35,12 +35,12 @@ export interface Save {
   tries: number; wins: [number, number, number];
   /** What all his runs were worth together (run.ts, TROVE), and what he sets out with. */
   marks: number; start: Arm;
-  /** Which list of POINTS `reach` counts in: the ship came later, then the falling bridge, the night, and the hall of the hammers last of all. */
+  /** Which list of POINTS `reach` counts in: the ship came later, then the falling bridge, the night, the hall of the hammers, and the cellar under the cells last of all. */
   v: number;
 }
-const NOW = 6;
+const NOW = 7;
 /** What was put in later, as the number it had then, and the version that has it. Everything after it has moved on by one. */
-const LATER = [[2, 2], [4, 15], [5, 10], [6, POINTS.indexOf('mill')]] as const;
+const LATER = [[2, 2], [4, 15], [5, 10], [6, 9], [7, POINTS.indexOf('sunk')]] as const;
 /** What he takes from the ones he has beaten, in that order. */
 export const GIFTS = ['bell', 'chain', 'ember', 'storm'] as const;
 const KEY = 'kessai-story';

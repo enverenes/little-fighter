@@ -1,4 +1,5 @@
 // The scenes that run on the street itself, between two fights or in the middle of one. No words on screen, only what is heard and seen.
+import { BARS, DEPTH, SUNK } from './breath';
 import { MILL, RAM } from './hammer';
 import type { Scene, World } from './world';
 
@@ -562,5 +563,42 @@ export function heHolds(): Script {
       { at: 0, act: w => { w.lead = RAM.gate - 6; } }, { at: 96, act: w => { w.lead = null; w.hero.x = RAM.gate - 6; w.mill!.ram.through = 0; w.set(w.hero, 'walk'); } }, { at: 176, act: w => { w.set(w.hero, 'under'); } },
       { at: 214, act: w => { w.mill!.ram.shut = 0; w.cue('cgate', RAM.gate); } }, { at: 236, act: w => { w.cue('cslam', RAM.gate, 1.3); w.shake(5); } }, { at: 262, act: w => w.cue('crelief', RAM.gate) },
     ], done: w => { w.over = true; w.say({ k: 'cleared' }); },
+  };
+}
+/** He has let the last of the air of the yard go with him. Down here somebody hums. */
+export function goesDown(): Script {
+  return {
+    len: 300, beats: [
+      { at: 0, act: w => { w.hero.y = 262; w.hero.vy = -1.6; w.set(w.hero, 'idle'); w.sunk!.to = { x: 168, y: 128, v: .7 }; w.cue('seaplunge', w.hero.x); w.shake(4); } }, { at: 90, act: w => w.voice('girl_hum', true) }, { at: 150, act: w => { w.sunk!.to = { x: 206, y: 112, v: .5 }; } },
+    ], done: w => { w.mood = 'cold'; w.sunk!.to = null; w.hero.y = Math.min(w.hero.y, 200); w.set(w.hero, 'idle'); },
+  };
+}
+/** Under one of the gratings floats a small boat of wood. He knows who carved the notches into it, because he held the knife with her. */
+export function herBoat(): Script {
+  return {
+    len: 440, beats: [
+      { at: 0, act: w => { w.sunk!.to = { x: SUNK.boat - 24, y: DEPTH.air, v: .5 }; w.hero.face = 1; w.set(w.hero, 'drink'); w.say({ k: 'quiet' }); } }, { at: 46, act: w => w.voice('girl_hum', true) }, { at: 236, act: w => { w.sunk!.boat = 0; w.cue('seaair', SUNK.boat, .8); w.flash(.16); } }, { at: 300, act: w => w.voice('girl_papa', true) },
+    ], done: w => { w.sunk!.boat = Math.max(0, w.sunk!.boat); w.sunk!.to = null; w.mood = 'hope'; w.set(w.hero, 'drink'); },
+  };
+}
+/** The great drain. Something behind it has stopped moving, because he has. */
+export function itHears(): Script {
+  return {
+    len: 420, beats: [
+      { at: 0, act: w => { const s = w.sunk!; w.locked = true; s.to = { x: BARS.at[0] - 70, y: 96, v: .6 }; w.hero.hp = w.hero.max; s.air = 100; w.say({ k: 'mend', x: w.hero.x, z: 0 }); w.mood = 'cold'; } }, { at: 70, act: w => { w.sunk!.eel.pass(w, 1, true); } },
+      { at: 190, act: w => { const e = w.sunk!.eel; e.x = SUNK.drain; e.y = DEPTH.drain; e.dir = 1; e.far = false; e.state = 'peers'; e.t = 0; w.set(e.a, 'idle'); w.set(e.a, 'peer'); w.shake(5); } }, { at: 214, act: w => { w.hero.face = 1; w.sunk!.to = { x: BARS.at[0] - 86, y: 104, v: .7 }; } },
+      { at: 270, act: w => { const e = w.sunk!.eel; e.state = 'sucks'; e.t = 0; w.set(e.a, 'swallow'); w.cue('eelcry', SUNK.drain); w.shake(11); w.flash(.25); } }, { at: 350, act: w => { const e = w.sunk!.eel; e.state = 'gone'; e.x = -999; w.set(e.a, 'idle'); w.sunk!.eel.shut[0] = 1; w.cue('seagate', BARS.at[0]); w.shake(8); } },
+    ], done: w => { const s = w.sunk!; w.locked = w.up = true; w.wave = 4; s.to = null; s.boat = Math.max(0, s.boat); s.eel.state = 'gone'; s.eel.x = -999; s.eel.begin(); w.set(w.hero, 'idle'); },
+  };
+}
+/** He has no air left, and it comes back. But those he has cut loose have not gone far. They hold on to it, and then to him. */
+export function theyHold(): Script {
+  const row = [0, 1, 2, 3, 4];
+  return {
+    len: 820, beats: [
+      { at: 0, act: w => { const s = w.sunk!; s.air = 0; s.to = { x: SUNK.drain - 60, y: 128, v: .5 }; w.mood = 'cold'; w.cue('seachoke', w.hero.x); w.set(w.hero, 'choke'); } }, { at: 96, act: w => { w.cue('gurgle', w.hero.x); w.hero.face = 1; } }, { at: 150, act: w => { w.sunk!.to = null; w.set(w.hero, 'drift'); } }, { at: 176, act: w => w.sunk!.eel.comes(w) },
+      { at: 262, act: w => { w.sunk!.grip(w); w.cue('seachoir', w.cam + 420, .9); } }, ...row.map(i => ({ at: 270 + i * 13, act: (w: World) => w.cue('seagrab', w.cam + 400 + i * 40, .9 + i * .05) })), { at: 344, act: w => { w.set(w.sunk!.eel.a, 'hung'); w.shake(12); w.cue('eelcry', w.cam + 460, 1.1); w.sunk!.eel.shut = [0, 0]; } },
+      { at: 420, act: w => { w.set(w.sunk!.eel.a, 'dying'); w.sunk!.back = 0; w.cue('eelthrash', w.cam + 520); w.shake(7); } }, { at: 520, act: w => { w.sunk!.lift = 0; w.cue('seachoir', w.hero.x); } }, { at: 606, act: w => w.voice('girl_papa', true) }, { at: 640, act: w => w.cue('seachoir', w.hero.x, 1.12) },
+    ], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
   };
 }

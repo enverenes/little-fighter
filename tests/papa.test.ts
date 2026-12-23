@@ -25,7 +25,7 @@ test('every sound a move asks for exists, in every take', () => {
   for (const { move } of all) if (move.hum) assert.ok(list.loops[move.hum] > 0 && existsSync(`public/papa/sound/loop_${move.hum}.mp3`));
 });
 test('every spoken line and picture exists', () => {
-  const code = ['world', 'main', 'scenes', 'gaoler', 'snare', 'mill', 'ram', 'hammer', 'smith', 'nest', 'waif', 'twin', 'scars', 'run'].map(f => readFileSync(`src/papa/${f}.ts`, 'utf8')).join('');
+  const code = ['world', 'main', 'scenes', 'gaoler', 'snare', 'mill', 'ram', 'hammer', 'sunk', 'eel', 'breath', 'smith', 'nest', 'waif', 'twin', 'scars', 'run'].map(f => readFileSync(`src/papa/${f}.ts`, 'utf8')).join('');
   for (const m of code.matchAll(/voice\('(\w+)'/g)) assert.ok(existsSync(`public/papa/sound/voice_${m[1]}.mp3`), m[1]);
   for (const m of code.matchAll(/\bcue\('(\w+)'/g)) assert.ok(list.takes[m[1]] !== undefined, `nobody recorded ${m[1]}`);
   for (const { who, name, move } of all) for (const s of move.steps) assert.ok(frames[who === 'echo' || who === 'twin' ? 'hero' : who][s.pic], `${who} ${name} ${s.pic}`);
@@ -386,7 +386,7 @@ test('what was saved comes back, and nothing broken or invented gets in', () => 
   assert.equal(mend({ at: 'church', reach: 2 }).reach, 3, 'saved before there was a ship'); assert.equal(mend({ at: 'home', reach: 3 }).reach, 4); assert.equal(mend({ at: 'home', reach: 1 }).reach, 1);
   assert.equal(mend({ chosen: 'shade' }).chosen, 'hand', 'only what he has won'); assert.equal(mend({ chosen: 'shade', ultis: ['shade'] }).chosen, 'shade');
   win(s, 'chain', 'line'); win(s, 'chain', 'line'); s.spared = false; s.roped = true; const again = mend(JSON.parse(JSON.stringify(s))); assert.deepEqual([again.gifts, again.ultis, again.spared, again.roped], [['bell', 'chain'], ['hand', 'line'], false, true]); assert.equal(mend({ spared: 'yes' }).spared, null);
-  assert.deepEqual([mend({ v: 2, at: 'home', reach: POINTS.indexOf('out') }).reach, mend({ v: 2, at: 'out', reach: POINTS.indexOf('out') }).reach], [POINTS.indexOf('foundry'), POINTS.indexOf('out')], 'who had finished goes on from the foundry');
+  assert.deepEqual([mend({ v: 2, at: 'home', reach: 7 }).reach, mend({ v: 2, at: 'out', reach: 7 }).reach], [POINTS.indexOf('foundry'), POINTS.indexOf('out')], 'who had finished goes on from the foundry');
   assert.equal(mend({ arm: 'shard' }).arm, 'sword', 'only a blade he has'); const c = mend(null); reached(c, 'crucible'); assert.deepEqual([c.arms, c.arm, c.gifts], [['sword', 'shard'], 'shard', ['bell']]); reached(c, 'risen'); assert.ok(c.gifts.includes('ember')); reached(c, 'pier'); assert.deepEqual([c.arms, c.arm, c.gifts.includes('storm')], [['sword', 'shard', 'quill'], 'quill', false]); reached(c, 'gale'); assert.ok(c.gifts.includes('storm'));
 });
 

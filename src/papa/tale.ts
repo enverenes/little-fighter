@@ -1,7 +1,7 @@
 // The story told in painted pictures: what is seen and heard, second by second. No words on screen, ever.
 // main.ts turns the clock and plays the beats, view.ts paints the shots.
 
-export type Panel = 'home' | 'raid' | 'cell' | 'deal' | 'ship' | 'bell' | 'gaol' | 'wall' | 'spared' | 'slain' | 'tower' | 'forge' | 'anvil' | 'plate' | 'sinks' | 'slip' | 'deep' | 'rise' | 'mercy' | 'storm' | 'quill' | 'nest' | 'found' | 'hollow' | 'laid' | 'calm' | 'boat' | 'her' | 'waited' | 'hold' | 'sink' | 'loose';
+export type Panel = 'home' | 'raid' | 'cell' | 'deal' | 'ship' | 'bell' | 'gaol' | 'stairs' | 'lifted' | 'wall' | 'spared' | 'slain' | 'tower' | 'forge' | 'anvil' | 'plate' | 'sinks' | 'slip' | 'deep' | 'rise' | 'mercy' | 'storm' | 'quill' | 'nest' | 'found' | 'hollow' | 'laid' | 'calm' | 'boat' | 'her' | 'waited' | 'hold' | 'sink' | 'loose';
 
 /** What moves inside a picture, besides its slow drift. */
 export type Living = 'hands' | 'grip' | 'tally' | 'embers' | 'hearth' | 'drip' | 'rain' | 'bubbles' | 'lure' | 'flicker' | 'ash';
@@ -164,6 +164,26 @@ export const TALES: Record<Panel, Tale> = {
       { at: .05, space: .12, loop: 'sea', level: 1.1, fade: 1 }, { at: .05, loop: 'wind', level: 1.2, fade: 1 }, { at: .9, cue: 'thunder', level: .8, pan: -.4 }, { at: 2.8, cue: 'gchain', level: .7, pan: .4 }, { at: 4.2, cue: 'thunder', level: .5, pan: .5 },
       { at: 5.8, space: .3 }, { at: 5.8, loop: 'sea', level: .14, fade: 1.2 }, { at: 5.8, loop: 'wind', level: .1, fade: 1.2 }, { at: 5.9, loop: 'gaol', level: .9, fade: 1.5 }, { at: 6, loop: 'lap', level: .4, fade: 1 }, { at: 6.3, cue: 'jdoor', level: .6 },
       { at: 8, voice: 'papa_breathe' }, { at: 10.3, cue: 'jkeys', level: .4, pan: .6 },
+    ],
+  },
+  // Behind the last cell stairs go down, and they end in black water. Somebody hums underneath it. Nobody makes him go.
+  stairs: {
+    len: 15.2,
+    shots: [{ at: 0, pic: 'gaol-stairs', living: ['drip'], drift: 1, gleam: [470, 180, 380, 330, '#7fe6e0'] }],
+    notes: [
+      { at: .05, space: .3, loop: 'gaol', level: .45, fade: 1 }, { at: .05, loop: 'lap', level: .7, fade: 1 }, { at: .2, loop: 'hearth', level: .3, fade: 1 }, { at: .8, cue: 'step', level: .8, pan: -.2 }, { at: 1.7, cue: 'step', level: .7, pan: -.15 }, { at: 2.6, cue: 'wade', level: .7, pan: -.1 },
+      { at: 3.9, cue: 'under', level: 1 }, { at: 4.2, voice: 'girl_hum', ghost: true }, { at: 7.4, cue: 'gurgle', level: .7, pan: .3 }, { at: 8.6, cue: 'wade', level: .8 }, { at: 10.2, voice: 'papa_breathe' },
+      { at: 12.6, cue: 'seaplunge', level: 1.2, quake: 5 }, { at: 12.7, loop: 'lap', level: 0, fade: .3 }, { at: 12.7, loop: 'gaol', level: 0, fade: .3 }, { at: 12.7, loop: 'hearth', level: 0, fade: .3 }, { at: 12.8, loop: 'sunk', level: 1, fade: .6 }, { at: 13.2, loop: 'heart', level: .5, fade: .6 },
+    ],
+  },
+  // They carry him up, all of them, and then let go of him.
+  lifted: {
+    len: 15.8,
+    shots: [{ at: 0, pic: 'gaol-lifted', living: ['drip'], up: 2, fall: 18, gleam: [0, 330, 1280, 34, '#c4f6ff'] }],
+    notes: [
+      { at: .05, space: .3, loop: 'sunk', level: .35, fade: .3 }, { at: .05, loop: 'heart', level: .9, fade: .2 }, { at: .1, cue: 'seagasp', level: 1.3, flash: .5, quake: 4 }, { at: .3, loop: 'lap', level: .6, fade: .8 }, { at: .3, loop: 'gaol', level: .4, fade: 1.5 }, { at: 2.7, cue: 'seachoke', level: .6 },
+      { at: 4.6, cue: 'seachoir', level: 1, pan: -.2 }, { at: 5.2, loop: 'heart', level: 0, fade: 3 }, { at: 6.4, voice: 'papa_breathe' }, { at: 8.2, cue: 'seachoir', level: .8, pan: .3 }, { at: 9.4, cue: 'chains', level: .5, pan: .4 }, { at: 9.8, loop: 'sunk', level: 0, fade: 2 },
+      { at: 10.6, cue: 'under', level: .9 }, { at: 11, voice: 'girl_hum', ghost: true }, { at: 14.2, cue: 'wade', level: .9 },
     ],
   },
   // On the other side of his wall. For three years he thought he had dreamed her voice.

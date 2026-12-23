@@ -2,6 +2,7 @@
 // when the blade can hit, and which sound plays on that exact picture.
 // Rule from the owner: no move without its own sound (tests/papa.test.ts checks it).
 
+import { diver, eel } from './breath';
 import { child, father } from './child';
 import { bearer, fisher, hound, run, whaler } from './drowned';
 import { husk, ladler } from './forge';
@@ -20,10 +21,10 @@ import { veyra } from './veyra';
 import { deep, ember, shard } from './won';
 import { yoke } from './yoke';
 
-export type Who = 'hero' | 'pair' | 'giant' | 'mender' | 'morrow' | 'sevrin' | 'veyra' | 'child' | 'twin' | 'yoke' | 'stoker' | 'ram' | Small;
+export type Who = 'hero' | 'pair' | 'giant' | 'mender' | 'morrow' | 'sevrin' | 'veyra' | 'child' | 'twin' | 'yoke' | 'stoker' | 'ram' | 'diver' | 'eel' | Small;
 /** The drowned that come in numbers. */
 export type Small = 'fisher' | 'hound' | 'whaler' | 'bearer' | 'jailer' | 'wretch' | 'ladler' | 'husk' | 'shrike' | 'warden' | 'echo' | 'lurer';
-const TALL = new Set<Who>(['hero', 'pair', 'giant', 'mender', 'morrow', 'sevrin', 'veyra', 'child', 'twin', 'yoke', 'stoker', 'ram']);
+const TALL = new Set<Who>(['hero', 'pair', 'giant', 'mender', 'morrow', 'sevrin', 'veyra', 'child', 'twin', 'yoke', 'stoker', 'ram', 'diver', 'eel']);
 export const isSmall = (who: Who): who is Small => !TALL.has(who);
 
 export interface Hit {
@@ -296,7 +297,7 @@ const giant: Record<string, Move> = {
   },
 };
 
-export const MOVES: Record<Who, Record<string, Move>> = { hero, pair, giant, mender, morrow, sevrin, veyra, child, twin, yoke, stoker, ram, fisher, hound, whaler, bearer, jailer, wretch, ladler, husk, shrike, warden, echo, lurer };
+export const MOVES: Record<Who, Record<string, Move>> = { hero, pair, giant, mender, morrow, sevrin, veyra, child, twin, yoke, stoker, ram, diver, eel, fisher, hound, whaler, bearer, jailer, wretch, ladler, husk, shrike, warden, echo, lurer };
 
 /** Sounds of a moment rather than of a move (a landed blow, a parry that breaks). */
-export const MOMENT_CUES = ['cslam', 'clift', 'chaul', 'cpant', 'crelief', 'cband', 'cgate', 'cpour', 'flesh', 'bellhit', 'body', 'chainbreak', 'rip', 'wstone', 'daze', 'mtug', 'mcatch', 'mrip', 'wood', 'gcatch', 'grattle', 'grace', 'hcatch', 'sob', 'gwheel', 'burnt', 'lsplash', 'uclank', 'ecut', 'ehit', 'eend', 'eglow', 'vcount', 'vcatch', 'vcrack', 'gdrag', 'swim', 'anvil', 'quench', 'obell', 'ochain', 'oiron', 'ostorm', 'ocry', 'osob'];
+export const MOMENT_CUES = ['seachain', 'seabreath', 'seaair', 'seachoke', 'seagrab', 'seagate', 'seachoir', 'seaeyes', 'seaplunge', 'eelbite', 'cslam', 'clift', 'chaul', 'cpant', 'crelief', 'cband', 'cgate', 'cpour', 'flesh', 'bellhit', 'body', 'chainbreak', 'rip', 'wstone', 'daze', 'mtug', 'mcatch', 'mrip', 'wood', 'gcatch', 'grattle', 'grace', 'hcatch', 'sob', 'gwheel', 'burnt', 'lsplash', 'uclank', 'ecut', 'ehit', 'eend', 'eglow', 'vcount', 'vcatch', 'vcrack', 'gdrag', 'swim', 'anvil', 'quench', 'obell', 'ochain', 'oiron', 'ostorm', 'ocry', 'osob'];

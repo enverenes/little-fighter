@@ -14,12 +14,14 @@ import { Mill } from './mill';
 import { sunken } from './mirror';
 import { Nest, PLEA } from './nest';
 import { Night, NIGHT } from './night';
+import { SUNK } from './breath';
+import { Sunk } from './sunk';
 import { isSmall, MOVES, type Hit, type Move, type Small, type Step, type Who } from './moves';
 import { FLIT, Quills } from './quill';
 import { Ruin, RUIN } from './ruin';
 import { FIRM, FORCE, offers, SOFT, spoils, street, take, TAME, type Prize, type Run } from './run';
 import { MORE, Scars } from './scars';
-import { theyCame, behindTheWall, bellFalls, bridgeFalls, bridgeIntro, cellsIntro, childIntro, churchIntro,  crumbles, finishIt, floodComes, foundryIntro,  galeComes, herVoice, hisChain, leavesIt, lightsOut, millIntro, morrowIntro, nobodyHolds, notHer, onlyANet, openDoors, openWater, pastHerWatch, roused, seaGoesBack, seaIntro, sevrinIntro, stepsIn, tooCold, veyraIntro, villageIntro, whereIsShe, wreckIntro } from './scenes';
+import { theyCame, behindTheWall, bellFalls, bridgeFalls, bridgeIntro, cellsIntro, childIntro, churchIntro,  crumbles, finishIt, floodComes, foundryIntro,  galeComes, goesDown, herVoice, hisChain, leavesIt, lightsOut, millIntro, morrowIntro, nobodyHolds, notHer, onlyANet, openDoors, openWater, pastHerWatch, roused, seaGoesBack, seaIntro, sevrinIntro, stepsIn, tooCold, veyraIntro, villageIntro, whereIsShe, wreckIntro } from './scenes';
 import { Smith } from './smith';
 import { hangs, hidden, Snare } from './snare';
 import { aloft, Storm } from './storm';
@@ -31,7 +33,7 @@ import { BEGINS, DEED } from './won';
 export interface Pad { x: number; z: number; attack: boolean; jump: boolean; guard: boolean; rage: boolean }
 export const REST: Pad = { x: 0, z: 0, attack: false, jump: false, guard: false, rage: false };
 
-export type Place = 'village' | 'wreck' | 'church' | 'cells' | 'wheel' | 'foundry' | 'mill' | 'crucible' | 'night' | 'flooded' | 'bridge' | 'pier' | 'sea' | 'deep';
+export type Place = 'village' | 'wreck' | 'church' | 'cells' | 'sunk' | 'wheel' | 'foundry' | 'mill' | 'crucible' | 'night' | 'flooded' | 'bridge' | 'pier' | 'sea' | 'deep';
 /** What he fights with: the long sword, the short blade in his left hand, iron feathers that he throws, or the anchor of his boat. */
 export const ARMS = ['sword', 'shard', 'quill', 'anchor'] as const;
 export type Arm = typeof ARMS[number];
@@ -80,9 +82,9 @@ export interface Peal { x: number; z: number; r: number; struck: number[]; reach
 export interface Ring { x: number; z: number; r: number; spent: boolean }
 
 export const STREET = { top: 262, depth: 74 } as const;
-export const WIDTH: Record<Place, number> = { village: 2900, wreck: 1780, church: 1000, cells: 2620, wheel: 1000, foundry: 2620, mill: MILL.wide, crucible: 1000, night: NIGHT.wide, flooded: 1000, bridge: 2620, pier: 1000, sea: 2620, deep: 1400 };
+export const WIDTH: Record<Place, number> = { village: 2900, wreck: 1780, church: 1000, cells: 2620, sunk: SUNK.wide, wheel: 1000, foundry: 2620, mill: MILL.wide, crucible: 1000, night: NIGHT.wide, flooded: 1000, bridge: 2620, pier: 1000, sea: 2620, deep: 1400 };
 const VIEW = 640, RUN = 2.55, WALK = 1.02, GRAVITY = .33, LEAP = 6.2, BUFFER = 10;
-const BODY: Record<Who, { half: number; tall: number }> = { hero: { half: 9, tall: 48 }, pair: { half: 12, tall: 48 }, twin: { half: 11, tall: 48 }, giant: { half: 34, tall: 100 }, mender: { half: 15, tall: 84 }, fisher: { half: 11, tall: 46 }, hound: { half: 14, tall: 28 }, whaler: { half: 11, tall: 58 }, bearer: { half: 16, tall: 58 }, jailer: { half: 12, tall: 54 }, wretch: { half: 15, tall: 24 }, morrow: { half: 31, tall: 100 }, sevrin: { half: 26, tall: 104 }, ladler: { half: 12, tall: 48 }, husk: { half: 17, tall: 66 }, veyra: { half: 15, tall: 78 }, shrike: { half: 14, tall: 28 }, warden: { half: 12, tall: 52 }, child: { half: 20, tall: 66 }, echo: { half: 9, tall: 48 }, lurer: { half: 18, tall: 34 }, yoke: { half: 20, tall: 92 }, stoker: { half: 30, tall: 88 }, ram: { half: 42, tall: 150 } };
+const BODY: Record<Who, { half: number; tall: number }> = { hero: { half: 9, tall: 48 }, pair: { half: 12, tall: 48 }, twin: { half: 11, tall: 48 }, giant: { half: 34, tall: 100 }, mender: { half: 15, tall: 84 }, fisher: { half: 11, tall: 46 }, hound: { half: 14, tall: 28 }, whaler: { half: 11, tall: 58 }, bearer: { half: 16, tall: 58 }, jailer: { half: 12, tall: 54 }, wretch: { half: 15, tall: 24 }, morrow: { half: 31, tall: 100 }, sevrin: { half: 26, tall: 104 }, ladler: { half: 12, tall: 48 }, husk: { half: 17, tall: 66 }, veyra: { half: 15, tall: 78 }, shrike: { half: 14, tall: 28 }, warden: { half: 12, tall: 52 }, child: { half: 20, tall: 66 }, echo: { half: 9, tall: 48 }, lurer: { half: 18, tall: 34 }, yoke: { half: 20, tall: 92 }, stoker: { half: 30, tall: 88 }, ram: { half: 42, tall: 150 }, diver: { half: 11, tall: 30 }, eel: { half: 40, tall: 44 } };
 const LIFE: Record<Small, number> = { fisher: 38, hound: 18, whaler: 34, bearer: 66, jailer: 50, wretch: 20, ladler: 40, husk: 70, shrike: 22, warden: 44, echo: 46, lurer: 40 };
 /** What one stroke of his bell costs, and how far it carries. */
 export const PEAL = { price: 30, reach: 250, daze: 95 } as const;
@@ -189,6 +191,8 @@ export class World {
   readonly gale: boolean; readonly ruin: Ruin | null;
   /** The night they came. He has no blade in it, and nobody falls: it has rules of its own. */
   readonly night: Night | null = null;
+  /** The cellar under the cells. He swims in it, and it has rules of its own as well. */
+  readonly sunk: Sunk | null = null;
   /** The hall of the hammers. */
   readonly mill: Mill | null = null;
   /** The last one: her hand on the street, and everything else she is. */
@@ -219,11 +223,12 @@ export class World {
     this.hard = opts.hard ?? 1; this.wide = WIDTH[place]; if (opts.run) { this.run = opts.run; this.scars = new Scars(opts.run); opts = { ...opts, gifts: opts.run.gifts, arm: opts.run.arm, rage: opts.run.rage, rung: true, roped: true, lit: true, flown: true, intro: false, ...(opts.run.lair && place === 'wreck' ? { wave: HOLD.length } : {}) }; this.ulti = opts.run!.ulti; }
     this.seed = opts.seed ?? 7; this.flood = !!opts.flood; this.out = opts.out ?? null; this.rung = !!opts.rung; this.roped = !!opts.roped; this.lit = !!opts.lit; this.arm = opts.arm ?? 'sword'; this.flown = !!opts.flown; this.gale = !!opts.gale; this.ruin = opts.fall ? new Ruin(!!opts.wave) : null; if (this.ruin) this.wide = RUIN.wide;
     this.waves = this.ruin ? [] : place === 'village' ? WAVES : place === 'wreck' ? HOLD : place === 'cells' ? this.out === null ? CELLS : this.out ? OUT : OUT.map(v => ({ ...v, foes: [...v.foes, ...FOUL] })) : place === 'foundry' ? FORGE : place === 'bridge' ? SPAN : place === 'sea' ? MIRROR : opts.gale ? GALE : opts.flood ? FLOOD : []; if (this.run && !this.run.lair) { this.waves = street(this.run); this.wide = Math.min(this.wide, this.waves[this.waves.length - 1].at + 560); } this.waves = crowds(this.waves, this.hard);
-    const start = place === 'mill' ? opts.wave ? MILL.from[opts.wave] : opts.intro ? 30 : MILL.from[0] : place === 'night' ? opts.intro ? 40 : NIGHT.from[opts.wave ?? 0] : this.ruin ? opts.wave ? RUIN.half : opts.intro ? 60 : RUIN.from : this.run && !this.run.lair ? 60 : place === 'deep' ? opts.run ? 480 : opts.intro ? 380 : 560 : opts.half ? opts.half === 'plea' ? PLEA.from : 420 : opts.gale ? 420 : place === 'flooded' ? 330 : place === 'wheel' || place === 'crucible' || place === 'pier' ? opts.intro ? 60 : 200 : place === 'church' ? opts.flood ? 420 : 190 : opts.wave ? this.waves[opts.wave] ? this.waves[opts.wave].at - 90 : place === 'wreck' ? NEST.again : LONE[place as 'cells' | 'foundry'].again : opts.intro ? 20 : 170; opts.gifts?.forEach(g => this.gifts.add(g));
-    this.hero = this.spawn(place === 'night' ? 'pair' : 'hero', start, 40, 1, this.run?.most ?? 100); if (this.run) this.hero.hp = Math.min(this.run.hp, this.hero.max);
+    const start = place === 'sunk' ? opts.intro ? 72 : SUNK.from[opts.wave ?? 0] : place === 'mill' ? opts.wave ? MILL.from[opts.wave] : opts.intro ? 30 : MILL.from[0] : place === 'night' ? opts.intro ? 40 : NIGHT.from[opts.wave ?? 0] : this.ruin ? opts.wave ? RUIN.half : opts.intro ? 60 : RUIN.from : this.run && !this.run.lair ? 60 : place === 'deep' ? opts.run ? 480 : opts.intro ? 380 : 560 : opts.half ? opts.half === 'plea' ? PLEA.from : 420 : opts.gale ? 420 : place === 'flooded' ? 330 : place === 'wheel' || place === 'crucible' || place === 'pier' ? opts.intro ? 60 : 200 : place === 'church' ? opts.flood ? 420 : 190 : opts.wave ? this.waves[opts.wave] ? this.waves[opts.wave].at - 90 : place === 'wreck' ? NEST.again : LONE[place as 'cells' | 'foundry'].again : opts.intro ? 20 : 170; opts.gifts?.forEach(g => this.gifts.add(g));
+    this.hero = this.spawn(place === 'night' ? 'pair' : place === 'sunk' ? 'diver' : 'hero', start, 40, 1, this.run?.most ?? 100); if (this.run) this.hero.hp = Math.min(this.run.hp, this.hero.max);
     if (opts.wave) this.wave = opts.wave - 1; if (place === 'foundry' && !this.run) this.furnace.pile(COAL);
-    this.rage = opts.rage ?? (this.out === null && !/^(foundry|mill|crucible|flooded|bridge|pier|sea|deep)$/.test(place) ? 0 : 60);
+    this.rage = opts.rage ?? (this.out === null && !/^(foundry|mill|crucible|flooded|sunk|bridge|pier|sea|deep)$/.test(place) ? 0 : 60);
     if (place === 'mill') { this.wave = opts.wave ?? 0; this.up = this.wave > 3; this.mill = new Mill(this, this.wave, !!opts.intro); if (opts.intro) this.play(millIntro()); }
+    else if (place === 'sunk') { this.wave = opts.wave ?? 0; this.mood = 'cold'; this.sunk = new Sunk(this, this.wave); if (opts.intro) this.play(goesDown()); }
     else if (place === 'night') { this.wave = opts.wave ?? 0; this.mood = 'hope'; this.night = new Night(this, this.wave); if (opts.intro) this.play(theyCame()); }
     else if (opts.flood) { // the bell lies where it fell
       const g = this.giant = this.spawn('giant', 600, 30, -1, 600); g.hp = 0; g.move = 'dying'; g.step = MOVES.giant.dying.steps.length - 1; this.gifts.add('bell'); this.rage = Math.max(this.rage, 60); this.beats = []; this.play(floodComes());
@@ -253,7 +258,7 @@ export class World {
       else if (this.ruin) this.ruin.loose = !opts.intro; else if (opts.wave && !this.waves[opts.wave]) { this.waits(); this.up = this.locked = true; this.mood = 'cold'; this.wave = this.waves.length; this.set(this.boss!, 'roar'); }
     }
     if (this.run) { this.mother.mercy = 0; const k = this.boss; if (k && this.run.lair) { k.max = k.hp = Math.round(k.max * FORCE[this.run.layer] * (this.run.way!.other ? FIRM : SOFT[this.run.way!.land] ?? 1)); } this.play(stepsIn(this.yoke ? 110 : this.stoker ? 68 : 0)); }
-    else if (!opts.intro && !opts.fallen && opts.half !== 'plea' && !this.night) this.set(this.hero, 'wake');
+    else if (!opts.intro && !opts.fallen && opts.half !== 'plea' && !this.night && !this.sunk) this.set(this.hero, 'wake');
     this.cam = this.camGoal();
   }
 
@@ -308,7 +313,7 @@ export class World {
   }
   foes() { return this.actors.filter(a => a !== this.hero && a.move !== 'dying' && a.hp > 0); }
   /** Whoever has a bar of its own at the bottom of the screen. */
-  get boss() { return this.giant ?? (this.gaol.plea ? null : this.morrow) ?? (this.smith.grasp && this.smith.grasp.t > 100 ? null : this.sevrin) ?? (this.met ? this.mender : null) ?? (this.waif.way ? null : this.child) ?? (this.up ? this.yoke ?? this.stoker : null) ?? this.twin ?? (this.up ? this.mill?.ram.a : null) ?? (this.mother.plea || this.gale ? null : this.veyra); }
+  get boss() { return this.giant ?? (this.gaol.plea ? null : this.morrow) ?? (this.smith.grasp && this.smith.grasp.t > 100 ? null : this.sevrin) ?? (this.met ? this.mender : null) ?? (this.waif.way ? null : this.child) ?? (this.up ? this.yoke ?? this.stoker : null) ?? this.twin ?? (this.up ? this.mill?.ram.a ?? this.sunk?.eel.a : null) ?? (this.mother.plea || this.gale ? null : this.veyra); }
   private nest() { this.mender = this.spawn('mender', NEST.x, 34, -1, 540); this.set(this.mender, 'huddle'); }
 
   private chained(x: number) { this.yoke = this.spawn('yoke', x, 24, -1, 540); this.set(this.yoke, 'tend'); }
@@ -325,7 +330,7 @@ export class World {
       while (s.next < s.beats.length && s.beats[s.next].at <= s.t) s.beats[s.next++].act(this);
       if (++s.t >= s.len) this.end(s);
     }
-    this.read(s ? REST : pad); if (this.night) { this.dark(this.night, this.scene ? this.led() : pad); return; }
+    this.read(s ? REST : pad); if (this.night) { this.dark(this.night, this.scene ? this.led() : pad); return; } if (this.sunk) { this.swims(this.sunk, pad); return; }
     const g = this.great, still = !!g && g.t < TIMES[g.kind].free;
     if (g) { strike(this, g); if (++g.t >= TIMES[g.kind].over || this.hero.move !== g.kind) { this.great = null; if (this.morrow) this.gaol.stagger(this, this.morrow); if (this.sevrin) this.smith.stagger(this, this.sevrin); if (this.veyra) this.mother.stagger(this, this.veyra); if (this.child) this.waif.stagger(this, this.child); if (this.twin) this.himself.stagger(this, this.twin); if (this.yoke) this.bond.stagger(this, this.yoke); if (this.stoker) this.furnace.stagger(this, this.stoker); this.mill?.ram.stagger(this); } }
     if (this.hot > 0 && !still && !this.scene && --this.hot === 0) this.cue('eend', this.hero.x); this.smith.age++;
@@ -351,6 +356,11 @@ export class World {
     }
     n.fly(this); this.actors = this.actors.filter(a => !a.gone); this.cam += (this.camGoal() - this.cam) * .08;
   }
+  /** One tick under water. */
+  private swims(n: Sunk, p: Pad) {
+    for (const a of this.actors) { if (a.flash > 0) a.flash--; if (a.freeze > 0) { a.freeze--; continue; } if (a === this.hero) n.lead(this, a, p); this.advance(a); }
+    n.fly(this); this.cam += (this.camGoal() - this.cam) * (this.locked ? .05 : .07);
+  }
   private led(): Pad {
     const way = this.lead === null ? 0 : this.lead - this.hero.x; if (Math.abs(way) < 2) { this.lead = null; return REST; }
     return { ...REST, x: Math.sign(way) * .5 };
@@ -371,7 +381,7 @@ export class World {
     this.finish(a);
   }
   private finish(a: Actor) {
-    if (this.night) { this.night.after(this, a); return; }
+    if (this.night) { this.night.after(this, a); return; } if (this.sunk) { this.sunk.after(this, a); return; }
     if (a.move === 'dying') {
       a.step = this.def(a).steps.length - 1; a.t = 0;
       if (isSmall(a.who)) a.gone = true;
@@ -704,7 +714,7 @@ export class World {
     if (this.run!.lair && had && !this.lights.length && !this.over) { this.over = true; this.say({ k: 'cleared' }); }
   }
   private camGoal() {
-    if (this.night) return this.night.eye(this); if (this.mill) return this.mill.eye(this);
+    if (this.night) return this.night.eye(this); if (this.sunk) return this.sunk.eye(this); if (this.mill) return this.mill.eye(this);
     if (this.ruin) return Math.max(0, Math.min(this.wide - VIEW, this.hero.x - 236)); // what comes after him has to be seen as well as what he runs into
     const free = this.hero.x - VIEW / 2 + this.hero.face * 26, w = this.wide - VIEW;
     if (this.locked) return this.place === 'church' ? 170 : this.gale ? 180 : Math.min(w, Math.max(0, (this.waves[this.wave]?.at ?? this.wide) - VIEW / 2 + 40));
