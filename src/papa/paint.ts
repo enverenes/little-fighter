@@ -46,7 +46,7 @@ export class Painter {
   }
   private shot(s: Shot, end: number, t: number, sx: number, sy: number) {
     const c = this.c, long = end - s.at, way = Math.min(44, long * 4), part = (t - s.at) / long, a = c.globalAlpha, w = W * ROOM, h = H * ROOM;
-    const x = half(-32 - (s.drift ?? 1) * (part - .5) * way + sx), y = half(-(s.up ?? 18) + sy), im = this.img[s.pic], has = (l: Living) => !!s.living?.includes(l), k = this.time;
+    const x = half(-32 - (s.fall ? 0 : (s.drift ?? 1) * (part - .5) * way) + sx), y = half(-(s.up ?? 18) + (s.fall ?? 0) * part + sy), im = this.img[s.pic], has = (l: Living) => !!s.living?.includes(l), k = this.time;
     c.drawImage(this.films.at(s.pic, t - s.at) ?? im, x, y, w, h);
     if (s.gleam) { // the light on the water: short glints that come and go
       const [l, u, wd, ht, color] = s.gleam; c.globalCompositeOperation = 'lighter'; c.fillStyle = color;

@@ -54,7 +54,7 @@ export class Storm {
   /** Ticks for which the last lightning still lights everything. */
   lit = 0;
   /** Where he stands in `after` ticks. */
-  call(w: World, after: number, by: Actor, wait = 44) { this.falls.push({ x: w.hero.x, z: w.hero.z, t: -after, wait, r: 26, dmg: 16, by, all: false }); }
+  call(w: World, after: number, by: Actor, wait = 44, dmg = 16) { this.falls.push({ x: w.hero.x, z: w.hero.z, t: -after, wait, r: 26, dmg, by, all: false }); }
   at(x: number, z: number, by: Actor, wait: number, dmg = 16) { this.falls.push({ x, z, t: 0, wait, r: 26, dmg, by, all: false }); }
   plant(a: Actor) { this.rods.push({ x: a.x + a.face * 21, z: a.z + 1, y: 0, vx: 0, t: 0, state: 'stand', foe: null, by: a }); }
   still() { this.falls = this.falls.filter(f => f.t >= f.wait); this.rods = []; }

@@ -1,44 +1,51 @@
 // Somebody who plays the story mode fairly: walks up, cuts, answers a wind-up most of the time, and gets it wrong now and then.
 // The tests ask whether he gets through; tools/papa-odds.ts asks how often.
 import { PLEA } from '../src/papa/nest';
+import { sunken } from '../src/papa/mirror';
 import { REST, World, type Actor, type Arm, type Pad, type Place } from '../src/papa/world';
 
-export interface Fight { flood?: boolean; out?: boolean; gifts?: string[]; arm?: Arm; stubborn?: boolean; half?: 'plea' | 'dark'; gale?: boolean }
+export interface Fight { flood?: boolean; out?: boolean; gifts?: string[]; arm?: Arm; stubborn?: boolean; half?: 'plea' | 'dark' | 'song'; gale?: boolean }
 export interface Result { how: string; sec: number; hp: number; lost: number; by: Record<string, number> }
 /** The pictures of a blow that is on its way, and those of them he jumps over instead of rolling away. */
-const WARNING = new Set(['b14', 'b15', 'b37', 'fish7', 'hha7', 'ba7', 'ba10', 'wb3', 'na6', 'na10', 'ja7', 'ob1', 'ob7', 'la11', 'ua6', 'ua8', 'sa7', 'sb0', 'ka7', 'za9', 'yb6', 'yb3']), OVER = new Set(['b37', 'ob1']);
+const WARNING = new Set(['b14', 'b15', 'b37', 'fish7', 'hha7', 'ba7', 'ba10', 'wb3', 'na6', 'na10', 'ja7', 'ob1', 'ob7', 'la11', 'ua6', 'ua8', 'sa7', 'sb0', 'ka7', 'za9', 'yb6', 'yb3', 'c11', 's28', 'd25', 'ia1', 'gh2', 'gh9']), OVER = new Set(['b37', 'ob1']);
 /** Slow blows: he waits this many ticks before he moves out of the way. */
-const PATIENT: Record<string, number> = { fish7: 2, ua6: 15, ua8: 18, sa7: 10, sb0: 12, la11: 8, ka7: 5, za9: 14, yb6: 13 };
+const PATIENT: Record<string, number> = { fish7: 2, ua6: 15, ua8: 18, sa7: 10, sb0: 12, la11: 8, ka7: 5, za9: 14, yb6: 13, c11: 10, s28: 9, d25: 9, ia1: 14, gh2: 9, gh9: 12 };
 
 /** What he presses on every tick. He only looks at what a player can see. */
 export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean; skill?: number } = {}) {
   const skill = opts.skill ?? .7; let i = -1, s = seed * 77 + 5, cool = 0, dodge = 0, plan = '', since = 0, thought = -1, sees = true; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
   return (w: World): Pad => {
-    i++; const h = w.hero, p: Pad = { ...REST }, child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 46 && !(w.mother.dark && !heard(w, q))).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70), hook = w.gaol.hook?.state === 'out' && Math.abs(w.gaol.hook.x - h.x) < 80,
+    i++; const h = w.hero, p: Pad = { ...REST }, child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 46 && !w.now(q).gone && !(w.mother.dark && !heard(w, q))).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70), hook = w.gaol.hook?.state === 'out' && Math.abs(w.gaol.hook.x - h.x) < 80,
       race = w.gaol.runners.some(r => r.wait <= 0 && (h.x - r.x) * r.dir > 0 && Math.abs(r.x - h.x) < 130 && Math.abs(r.z - h.z) < 14), aside = () => { p.guard = true; p.z = h.z > 36 ? -1 : 1; },
-      ring = !!w.sevrin && w.rings.some(r => !r.spent && Math.abs(Math.hypot(h.x - r.x, (h.z - r.z) * 2) - r.r) < 34), iron = w.slag.blobs.find(b => b.t > b.long - 26 && !b.home && Math.abs(b.to[0] - h.x) < 26 && Math.abs(b.to[1] - h.z) < 14),
+      ring = !!(w.sevrin || w.child) && w.rings.some(r => !r.spent && Math.abs(Math.hypot(h.x - r.x, (h.z - r.z) * (w.child ? 3.3 : 2)) - r.r) < 34), iron = w.slag.blobs.find(b => b.t > b.long - 26 && !b.home && Math.abs(b.to[0] - h.x) < 26 && Math.abs(b.to[1] - h.z) < 14),
       line = w.sevrin?.move === 'pour' && w.sevrin.step === 1 || w.slag.fuses.some(q => (h.x - q.x) * q.dir > 0 && Math.abs(q.z - h.z) < 12), hot = w.slag.pools.some(q => Math.abs(q.x - h.x) < q.r + 6 && Math.abs(q.z - h.z) < q.r * .34 + 5);
     const sky = f ? undefined : w.foes().filter(q => q.who === 'shrike' && q.y < 90).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], fall = w.storm.falls.some(q => q.t > q.wait - 24 && q.t < q.wait && Math.abs(q.x - h.x) < q.r + 6 && Math.abs(q.z - h.z) < 15), rod = w.storm.rods.find(q => q.state !== 'fly' && q.t > 56 && Math.abs(q.x - h.x) < 48 && Math.abs(q.z - h.z) < 21), dart = w.quills.all.some(q => !q.his && q.state === 'fly' && Math.abs(q.x - h.x) < 74 && (h.x - q.x) * q.vx > 0),
       v = w.veyra, comes = v?.move === 'glide' && v.step === 0 && v.t > 13 || v?.move === 'glide' && v.step === 1 && v.t < 5;
+    if (!w.scene && w.waif.way) { p.x = w.waif.way.dir; p.guard = w.waif.shade > .6; return p; }
+    if (!w.scene && w.waif.healed > 5 && w.waif.shade < .7) { p.guard = h.move === 'lower'; return p; } // he has seen what his sword does to her
+    const claw = w.child, under = !!claw && w.waif.body === 'look' && w.waif.shade > .74 && Math.abs(claw.x - h.x) < 56 && Math.abs(claw.z - h.z) < 26, sweep = claw?.move === 'rake' && (h.x - claw.x) * claw.face > 0 && Math.abs(h.x - claw.x) < 150;
     if (!w.scene && w.mother.plea) { const at = w.mother.plea.t % (PLEA.calm + PLEA.warn + PLEA.blow); p.x = 1; p.guard = at > PLEA.calm + 20; return p; }
     if (!w.scene && !w.smith.grasp) {
       if (/^(caught|gripped|dragged)$/.test(h.move)) p.attack = i % 7 === 0; else if (w.gaol.plea) { const m = w.morrow!; if (opts.cruel) { p.x = Math.abs(m.x - h.x) > 60 ? Math.sign(m.x - h.x) : 0; p.attack = !p.x && i % 14 === 0; } /* or he lets the blade sink */ }
       else if (hook || race) { if (dodge-- <= 0) { dodge = 30; if (rnd() < skill) { if (race) p.jump = true; else aside(); } } }
       else if (over || net) { if (dodge-- <= 0 && (net || over!.move === 'fall' || over!.move === 'aim')) { dodge = 34; if (rnd() < .75) { p.guard = true; p.x = h.x > w.cam + 320 ? -1 : 1; } } }
       else if ((ring || iron || line) && dodge <= 0 && !plan) { dodge = 30; if (rnd() < skill) { if (ring) p.jump = true; else aside(); } }
-      else if ((fall || dart || comes) && dodge-- <= 0 && !plan) { dodge = 30; if (rnd() < skill) aside(); }
+      else if (sweep && dodge <= 0 && !plan) { dodge = 40; if (rnd() < skill) p.jump = true; }
+      else if ((fall || dart || comes || under) && dodge-- <= 0 && !plan) { dodge = 30; if (rnd() < skill) aside(); }
       else if (rod && !plan) { if (rnd() < .1 && (rod.x - h.x) * h.face > 0) p.attack = true; else { p.x = Math.sign(h.x - rod.x) || 1; if (h.x < w.cam + 40 || h.x > w.cam + 600) p.z = h.z > 36 ? -1 : 1; } }
       else if (plan) { since++; if (plan === 'flit') { p.jump = since === 6; if (since > 20) plan = ''; } else if (plan === 'roll') p.attack = since === 9; else p.attack = since === 15; if (since > 24) plan = ''; }
       else if (sky) { const dx = sky.x - h.x, dz = sky.z - h.z; dodge--; if (w.arm === 'quill') { p.x = h.face !== Math.sign(dx) ? Math.sign(dx) : 0; p.z = Math.abs(dz) > 9 ? Math.sign(dz) : 0; if (--cool <= 0) { p.attack = true; cool = 9 + rnd() * 8; } } else if (Math.abs(dx) < 56 && Math.abs(dz) < 13 && --cool <= 0) { plan = 'air'; since = 0; p.jump = true; p.x = Math.sign(dx); cool = 26 + rnd() * 20; } else { p.x = Math.abs(dx) > 44 ? Math.sign(dx) * .5 : 0; p.z = Math.abs(dz) > 9 ? Math.sign(dz) : 0; } }
-      else if (!f) p.x = w.met || w.veyra ? 0 : 1; else {
-        const dx = f.x - h.x, dz = f.z - h.z, reach = f.who === 'giant' || f.who === 'morrow' || f.who === 'sevrin' ? 68 : 52, near = w.arm === 'shard' ? reach - 12 : w.arm === 'quill' ? 190 : reach, bolt = w.bolts.some(b => b.state === 'out' && Math.abs(b.z - h.z) < 12 && (h.x - b.x) * b.dir > 0 && Math.abs(h.x - b.x) < 90); dodge--;
-        const late = (q: Actor) => q.t > (q.who === 'hound' ? 12 : PATIENT[w.now(q).pic] ?? 2), d = w.foes().find(q => WARNING.has(w.now(q).pic) && Math.abs(q.x - h.x) < 130 && late(q)) ?? (bolt ? f : undefined);
+      else if (!f) { dodge--; p.x = claw ? h.x < w.cam + 170 ? 1 : h.x > w.cam + 470 ? -1 : h.face : w.met || w.veyra ? 0 : 1; } else {
+        const dx = f.x - h.x, dz = f.z - h.z, reach = f.who === 'giant' || f.who === 'morrow' || f.who === 'sevrin' ? 68 : 52, near = w.arm === 'shard' ? reach - 12 : w.arm === 'anchor' ? 66 : w.arm === 'quill' ? 190 : reach, bolt = w.bolts.some(b => b.state === 'out' && Math.abs(b.z - h.z) < 12 && (h.x - b.x) * b.dir > 0 && Math.abs(h.x - b.x) < 90); dodge--;
+        const late = (q: Actor) => q.t > (q.who === 'hound' ? 12 : (PATIENT[w.now(q).pic] ?? 2) + (q.move === 'press' ? 7 : 0)), d = w.foes().find(q => WARNING.has(w.now(q).pic) && Math.abs(q.x - h.x) < 130 && late(q)) ?? (bolt ? f : undefined);
         // two marks over the smith's head: a third of the same is a mistake, and he usually sees it
         const n = w.sevrin && w.smith.marks === 2 && w.deed.kind === w.smith.of ? w.deed.n : -1; if (n >= 0 && n !== thought) { thought = n; sees = !opts.stubborn && rnd() < .8; }
         const other = n >= 0 && sees;
-        if (d && dodge <= 0) { dodge = 30; if (rnd() < skill) { if (OVER.has(w.now(d).pic)) p.jump = true; else aside(); } }
+        if (d && dodge <= 0) { dodge = d === claw ? 15 : 30; if (rnd() < skill) { if (OVER.has(w.now(d).pic)) p.jump = true; else aside(); } }
         else if (w.gifts.has('bell') && w.place === 'church' && w.rage >= 30 && w.rage < 90 && Math.abs(dx) < 120 && !h.y && i % 200 < 14) { p.guard = true; p.attack = i % 200 === 8; }
         else if (w.rage >= 100 && i % 20 === 0) p.rage = true;
+        else if (f === claw && (/^(slap|press)$/.test(claw.move) && claw.step < 4 || claw.move === 'knock' && claw.step < 2)) p.x = Math.abs(dx) > 90 ? Math.sign(dx) : 0; // nobody strikes at a hand that is about to come down
+        else if ((sunken(f) || f.move === 'ward') && w.arm !== 'anchor' && Math.abs(dx) < 76 && Math.abs(dz) < 13) { if (--cool <= 0) { plan = 'air'; since = 0; p.jump = true; cool = 22 + rnd() * 26; } }
         else if (w.gifts.has('storm') && w.rage > 40 && Math.abs(dx) > 70 && Math.abs(dx) < 240 && !h.y && rnd() < .02) { plan = 'flit'; since = 0; p.guard = true; p.x = Math.sign(dx); }
         else if (hot && f.who !== 'sevrin' && Math.abs(dx) <= near) p.z = h.z > 36 ? -1 : 1;
         else if (Math.abs(dx) > near || Math.abs(dz) > 10) { if (Math.abs(dx) > near - 6) p.x = Math.sign(dx); if (Math.abs(dz) > 6) p.z = Math.sign(dz); }

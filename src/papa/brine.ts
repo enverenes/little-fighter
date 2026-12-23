@@ -1,0 +1,119 @@
+// What the open sea looks like: the mirror one walks on, what lies under it, and the last one, who stands behind the street up to her waist in it.
+// The rules are in mirror.ts and waif.ts, the pictures of the others in tide.ts.
+import { FINE, grain, TONES } from './ink';
+import { sunken } from './mirror';
+import type { View } from './view';
+import { LAY, WAY, type Body } from './waif';
+import { STREET, type Actor, type Place, type World } from './world';
+
+const TOP = STREET.top, W = 640, H = 360, [WHITE, PALE, TEAL, DEEP, LAST] = TONES.sea;
+export const onWater = (p: Place) => p === 'sea' || p === 'deep';
+/** Which pictures show what she does: where there is more than one, one fades into the next, over and over. `stay` and `fade` in ticks. */
+const POSE: Record<Body, { pics: readonly string[]; stay: number; fade: number }> = {
+  calm: { pics: ['ga0', 'ga1', 'ga0', 'ga1', 'ga0', 'ga2'], stay: 96, fade: 46 }, look: { pics: ['ga3'], stay: 99, fade: 20 }, lift: { pics: ['ga4', 'ga1'], stay: 50, fade: 16 }, scream: { pics: ['ga5', 'ga4'], stay: 70, fade: 9 }, reach: { pics: ['ga6'], stay: 99, fade: 14 }, deep: { pics: ['ga7'], stay: 99, fade: 18 },
+  pain: { pics: ['gb0'], stay: 99, fade: 5 }, fallen: { pics: ['gb1'], stay: 99, fade: 22 }, rise: { pics: ['gb2'], stay: 99, fade: 34 }, press: { pics: ['gb3'], stay: 99, fade: 16 }, sing: { pics: ['gb4', 'gb5'], stay: 118, fade: 52 }, cry: { pics: ['gb6'], stay: 99, fade: 20 }, open: { pics: ['gb7'], stay: 99, fade: 80 },
+};
+/** Bent down she is somewhere else than standing up. On the way there one sees this picture. */
+const LOW = new Set(['ga7', 'gb1']), HALF = 'gb2', QUICK = 7;
+/** Her pictures are so high, in units, how far their point lies below them, and how far behind the street she stands. */
+const TALL = 262, FOOT = 11.5, BEHIND = 5;
+/** What the light of the morning leaves on the water, near and far. */
+const SHEEN: Record<'sea' | 'deep', readonly string[]> = { sea: ['#40628f', '#2b456c', '#7d9cc2', '#c9a86a'], deep: ['#3b4470', '#2a2f54', '#7a7aa8', '#d58f78'] };
+/** What still drifts there: how far along the street, how far down, how long, and which way it lies. */
+const PLANKS: Record<'sea' | 'deep', readonly (readonly [x: number, z: number, long: number])[]> = { sea: [[214, 62, 24], [520, 6, 15], [742, 70, 31], [905, 30, 12], [1188, 8, 22], [1330, 66, 16], [1690, 14, 27], [1860, 58, 13], [2060, 72, 30], [2330, 10, 18], [2510, 50, 21]], deep: [[120, 66, 20], [1010, 70, 17], [1290, 12, 25]] };
+interface Ripple { x: number; y: number; age: number; r: number; life: number }
+
+export class Brine {
+  private ripples: Ripple[] = []; private last = new Map<number, number>(); private pic = 'ga0'; private from = 'ga0'; private fade = 1; private speed = 1; private side: 1 | -1 = -1; private was: 1 | -1 = -1;
+  constructor(private v: View) {}
+  fresh() { this.ripples = []; this.last.clear(); this.pic = this.from = 'ga0'; this.fade = 1; this.side = this.was = -1; }
+  ripple(x: number, y: number, r: number, life = 46) { this.ripples.push({ x, y, age: 0, r, life }); }
+
+  tick(w: World) {
+    const t = this.v.time; this.ripples = this.ripples.filter(r => ++r.age < r.life); if (!onWater(w.place)) return;
+    for (const a of w.actors) { // everybody leaves rings where he walks, and small ones where he stands
+      if (a.y > 4 || w.now(a).gone) continue; const was = this.last.get(a.id) ?? -99; if (Math.abs(a.x - was) > 19) { this.last.set(a.id, a.x); this.ripple(a.x, TOP + a.z, sunken(a) ? 20 : a.who === 'child' ? 46 : 25); } else if ((t + a.id * 23) % 84 === 0) this.ripple(a.x, TOP + a.z, a.who === 'child' ? 50 : 17, 64);
+    }
+    const s = w.waif; if (!w.child) return; if (t % 58 === 0) this.ripple(s.x, TOP - BEHIND, 150, 120); if (s.rising > 0 && s.up < 1 && t % 9 === 0) this.ripple(s.x, TOP - BEHIND, 190, 70);
+    const p = POSE[s.body], at = p.pics[Math.floor(s.since / p.stay) % p.pics.length]; if (this.fade < 1) this.fade = Math.min(1, this.fade + this.speed); else if (at !== this.pic || s.face !== this.side) { const via = (LOW.has(at) !== LOW.has(this.pic) || s.face !== this.side) && this.pic !== HALF && s.up >= 1; this.from = this.pic; this.was = this.side; this.pic = via ? HALF : at; if (!via) this.side = s.face; this.fade = 0; this.speed = 1 / (via || this.from === HALF && p.fade < 30 ? QUICK : p.fade); }
+    if (s.up < 1 && t % 2 === 0) this.v.bit(s.x + (Math.random() - .5) * 150, TOP - BEHIND - Math.random() * TALL * s.up, 0, .6, 40, ['#7fa9b8', '#4d6f80', '#d6fbff'][t % 3], .16); // the sea runs down from her
+    if ((s.body === 'open' || s.body === 'sing') && t % 7 === 0) this.v.bit(s.x + (Math.random() - .5) * 70, TOP - 90 - Math.random() * 110, (Math.random() - .5) * .3, -.25 - Math.random() * .3, 130, ['#ffe2a8', '#ffc27a', '#fff6d8'][t % 3], -.001);
+  }
+
+  /** The water runs past under him, although the painting of it hardly moves: the sun on it belongs to the horizon, not to him. */
+  water(w: World, line: number) {
+    const c = this.v.g, place = w.place as 'sea' | 'deep', t = this.v.time, cam = w.cam, tones = SHEEN[place], was = c.globalAlpha;
+    for (let i = 0; i < 150; i++) {
+      const v = grain(i * 5.31, 3.7), y = line + 5 + Math.pow(grain(i * 2.17, i * .73), 1.5) * (H - line - 4), near = Math.min(1, .3 + (y - line) / (TOP - line + 6) * .7), wide = (4 + v * 26) * near, x = ((i * 91.7 - cam * near) % 740 + 740) % 740 - 50, k = grain(t * .017 + i * 3.1, i * 7.7); if (k < .32) continue;
+      c.globalAlpha = Math.min(.85, (k - .3) * 1.7); c.fillStyle = tones[Math.abs(x - 320 - (540 - 320) + cam * .2) < 60 && i % 3 === 0 ? 3 : i % 7 === 0 ? 2 : i % 2]; const px = Math.round(x * FINE) / FINE, py = Math.round(y * FINE) / FINE; c.fillRect(px, py, Math.round(wide * FINE) / FINE, 1 / FINE); if (i % 3 === 0) c.fillRect(px + Math.round(wide * .3), py + 1 / FINE, Math.round(wide * .4 * FINE) / FINE, 1 / FINE);
+    }
+    c.globalAlpha = was; for (const [x, z, long] of PLANKS[place]) this.plank(x - cam, TOP + z, long, x);
+  }
+  private plank(x: number, y: number, long: number, seed: number) {
+    if (x < -long - 4 || x > W + 4) return; const i = this.v.ink; for (let k = 0; k < long; k += .5) { const up = Math.round(grain(seed, k * .3) * 1.4) / 2; i.speck(x + k, y - 1 - up, i.color(k % 6 < .5 ? '#8a7a5e' : '#5d4d3c')); for (let j = 0; j < 4; j++) i.speck(x + k, y - .5 - up + j / 2, i.color(j < 2 ? '#3d3127' : '#1b171a')); if (grain(k * .5, seed + this.v.time * .03) > .42) i.speck(x + k, y + 2.5, i.color('#0b1322')); }
+  }
+
+  /* ---------- under the figures ---------- */
+  under(w: World) {
+    const v = this.v, i = v.ink, cam = w.cam;
+    this.rings(cam, false); if (w.child) this.lurks(w, cam);
+    for (const a of w.actors) if (sunken(a) || a.who === 'lurer' && a.move === 'lunge' && a.step === 0) { const y = TOP + a.z + 5, x = a.x - cam, big = a.move === 'lunge' ? 1 : .75; this.pool(x, y, 34 * big, 9 * big, a.move === 'lunge' ? .75 : .42); v.warmth(x + a.face * 19, y - 20, 40, .55); v.warmth(x + a.face * 19, y + 8, 26, .35); }
+  }
+  /** Those around her lie behind her, all others in front of her. */
+  private rings(cam: number, hers: boolean) {
+    const i = this.v.ink; for (const r of this.ripples) { if (r.y < TOP !== hers) continue; const k = r.age / r.life, q = 4 + r.r * (1 - (1 - k) * (1 - k)); i.ring(r.x - cam, r.y, q, q * .27, i.color(k < .3 ? '#a9c4dc' : k < .65 ? '#5f82a6' : '#38537a'), k * .75); } i.flush(this.v.g);
+  }
+  /** A dark place under the mirror, in three flat steps. */
+  private pool(x: number, y: number, r: number, ry: number, a: number) {
+    const c = this.v.g; for (const [part, k] of [[1, .4], [.78, .5], [.5, .7]] as const) { c.fillStyle = `rgba(2,5,14,${a * k})`; const q = r * part, h = ry * part; for (let v = -Math.round(h * FINE); v <= h * FINE; v++) { const e = Math.round(q * FINE * Math.sqrt(Math.max(0, 1 - v * v / (h * h * FINE * FINE + 1)))) / FINE; c.fillRect(Math.round(x * FINE) / FINE - e, Math.round(y * FINE) / FINE + v / FINE, e * 2, 1 / FINE); } }
+  }
+  /** Her hand, on its way up: five fingers and the palm, always a little larger, and a ring that closes around the place. */
+  private lurks(w: World, cam: number) {
+    const s = w.waif, a = w.child!, k = s.shade, v = this.v, i = v.ink, t = v.time; if (k <= .02 || w.scene) return; const x = a.x - cam, y = TOP + a.z, wild = Math.sin(t / 3) * k * .8;
+    if (x < 4 || x > W - 4) { // it comes along the whole street, from out there
+      const side = x < 4 ? 1 : -1, edge = side > 0 ? 0 : W; for (let n = 0; n < 60 * k; n++) { const z = grain(n * 3.3, Math.floor(t / 2) * .7) * STREET.depth, far = grain(n * 7.1, t * .21) * 44 * k; i.line(edge + side * far, TOP + z, edge + side * (far + 5 + 12 * k), TOP + z, i.color(n % 3 ? TEAL : WHITE)); } i.flush(v.g); this.pool(edge, TOP + 37, 60 * k, 40, .7 * k); return;
+    }
+    const big = .45 + k * .75; this.pool(x, y, 25 * big, 8 * big, .5 + k * .4); for (let f = 0; f < 5; f++) { const q = -2.75 + f * .56 + wild * .05, far = 27 * big; this.pool(x + Math.cos(q) * far, y + Math.sin(q) * far * .34, 9.5 * big, 3.2 * big, .45 + k * .4); }
+    const r = 58 - k * 26; i.ring(x, y, r, r * .3, i.color(k > .72 ? t % 4 < 2 ? WHITE : PALE : TEAL), k > .72 ? 0 : .4); i.ring(x, y, r + 5, (r + 5) * .3, i.color(DEEP), .5); i.flush(v.g);
+  }
+  /** She herself. */
+  behind(w: World) {
+    const s = w.waif, v = this.v, c = v.g; if (!w.child) return; this.rings(w.cam, true); if (s.up <= 0) return; const x = s.x - w.cam, y = TOP - BEHIND, low = (1 - s.up) * TALL; if (x < -140 || x > W + 140) return;
+    const one = (pic: string, face: 1 | -1, a: number) => { if (a > .01) v.grand(pic, x, y + low + FOOT, face, a); }, k = this.fade; this.pool(x, y + 1, 92, 7, .7);
+    if (low < 200) v.shine.mirror(c, 'deep', 'child', this.pic, x, y, low * .34, this.side > 0, v.time, 34);
+    c.save(); c.beginPath(); c.rect(-20, -40, W + 40, y + 40); c.clip(); if (k < 1) one(this.from, this.was, Math.min(1, 2 - k * 2)); one(this.pic, this.side, k < 1 ? Math.min(1, k * 2) : 1); c.restore();
+    const i = v.ink, t = v.time; for (let q = -78; q <= 78; q += .5) { const e = Math.sqrt(1 - (q / 80) ** 2), h = grain(q * .21 + t * .05, t * .03) * 4.4 * e; if (h > 1.5) { i.speck(x + q, y + 1.5 - h * .5, i.color(h > 2.8 ? '#dcecf6' : '#7f9fbe')); if (h > 2.4) i.speck(x + q, y + 2, i.color('#46638a')); } } i.flush(c);
+    if (s.body === 'open' || s.body === 'sing') v.warmth(x, y - 118, s.body === 'open' ? 120 : 62, (s.body === 'open' ? .62 : .34) * (.88 + Math.sin(t / 17) * .12));
+  }
+
+  /* ---------- in front of them ---------- */
+  /** How deep somebody stands in the water, in units. */
+  sunk(a: Actor, w: World) {
+    if (a.who === 'echo') { if (a.move === 'rise' && a.step === 0) return (1 - a.t / 40) * 52; if (a.move === 'dying' && a.step > 1) return a.step > 2 ? 60 : a.t / 44 * 52; }
+    return a.who === 'hero' ? w.waif.sunk * WAY.deep : 0;
+  }
+  over(w: World) {
+    const v = this.v, i = v.ink, t = v.time;
+    for (const a of w.actors) { const low = this.sunk(a, w); if (low < 1.5 || low > 50) continue; const x = a.x - w.cam, y = TOP + a.z, r = 7 + Math.min(8, low * .28); for (const o of [0, 5]) i.ring(x, y, r + o + Math.sin(t / 9 + o) * .8, (r + o) * .27, i.color(o ? '#5f82a6' : '#dcecf6'), o ? .45 : .25); }
+    const h = w.hero; if (h.move === 'lower' && w.waif.laid > 0 && !w.scene) { const x = h.x - w.cam, y = TOP + h.z - 65, n = 22, on = w.waif.laid / LAY.open; for (let k = 0; k < n; k++) { const q = -Math.PI / 2 + k / n * Math.PI * 2, c = i.color(k / n < on ? '#fff0c8' : '#2b3a55'); i.dot(x + Math.cos(q) * 16, y + Math.sin(q) * 16, c); } }
+    i.flush(v.g);
+  }
+
+  /* ---------- what it sounds like, as far as one can see it ---------- */
+  splash(name: string, x: number, w: World) {
+    const v = this.v, sea = [WHITE, PALE, TEAL, DEEP], dark = ['#0b1720', '#1c3a48', LAST, '#6a6a5c'], her = w.waif;
+    if (name === 'obell') { for (const [size, life] of [[190, 40], [130, 48], [80, 56]]) v.mark('ring', her.x, TOP - 176, life, size, 'sea'); return; }
+    if (name === 'oiron') { for (let k = 0; k < 4; k++) this.ripple(her.x, TOP - BEHIND, 90 + k * 40, 50 + k * 10); v.spray(her.x, TOP - 20, 60, sea, 0, TOP); return; }
+    if (name === 'ostorm') { for (const [size, life] of [[150, 30], [90, 40]]) v.mark('ring', her.x, TOP - 210, life, size, 'storm'); return; }
+    if (name === 'ocry' && w.child) { for (const [size, life] of [[230, 34], [160, 42], [100, 50]]) v.mark('ring', her.x, TOP - 170, life, size, her.known ? 'iron' : 'sea'); return; }
+    const a = w.actors.find(q => Math.abs(q.x - x) < .01 && w.now(q).cue?.includes(name)); if (!a) return; const y = TOP + a.z, ahead = (n: number) => a.x + a.face * n;
+    if (name === 'orise') { v.spray(a.x, y, 60, sea, 0, y); v.mark('ring', a.x, y, 22, 60, 'sea'); this.ripple(a.x, y, 90, 50); }
+    if (name === 'oslam') { const p = a.move === 'knock' ? a.x : ahead(24); v.spray(p, y, 80, sea, 0, y); v.mark('spikes', p, y - 6, 20, 66, 'sea', 0); v.mark('ring', p, y, 20, 84, 'sea'); for (const r of [80, 130, 180]) this.ripple(p, y, r, 40 + r * .2); }
+    if (name === 'osweep') v.spray(ahead(20), y - 8, 40, sea, a.face * 5, y); if (name === 'osink') { v.spray(a.x, y, 24, sea, 0, y); this.ripple(a.x, y, 70, 60); } if (name === 'ohurt') v.spray(a.x, y - 50, 26, dark, -a.face, y);
+    if (name === 'nburst') { v.spray(a.x, y, 54, sea, a.face * 2, y); this.ripple(a.x, y, 80, 44); v.mark('spikes', a.x, y - 6, 15, 44, 'sea', 0); } if (name === 'nbite') v.mark('star', ahead(26), y - 26, 11, 34, 'cold'); if (name === 'nslap' || name === 'nback') { v.spray(a.x, y, 26, sea, 0, y); this.ripple(a.x, y, 60, 46); }
+    if (name === 'irise' || name === 'idie') { v.spray(a.x, y, 30, sea, 0, y); this.ripple(a.x, y, 56, 60); } if (name === 'ihurt') v.spray(a.x, y - 30, 16, dark, -a.face, y); if (name === 'wade') { v.spray(ahead(6), y, 9, sea, a.face, y); this.ripple(a.x, y, 34, 50); }
+    if (name === 'aswing' && a.move !== 'haul3') { const l = []; for (let k = 0, n = 34; k <= n; k++) { const u = k / n, q = 2.9 - u * 2.95, px = Math.cos(q) * a.face, d = Math.sin(q) * 15; l.push({ tx: a.x + px * (a.move === 'yank' ? 104 : 62), ty: y - 34 + d, rx: a.x + px * 30, ry: y - 38 + d * .5, age: (1 - u) * 6, cut: !k, s: u * 260 }); } v.arc(l); }
+    if (name === 'aspin') { const l = []; for (let k = 0, n = 60; k <= n; k++) { const u = k / n, q = 3 - u * 6.6, px = Math.cos(q) * a.face, d = Math.sin(q) * 14; l.push({ tx: a.x + px * 64, ty: y - 30 + d, rx: a.x + px * 30, ry: y - 34 + d * .5, age: (1 - u) * 8, cut: !k, s: u * 460, behind: d < 0 }); } v.arc(l); }
+    if (name === 'asmash') { const p = ahead(56); v.spray(p, y - 2, 70, onWater(w.place) ? sea : ['#fff4cf', '#ffc65c', '#8a93a3', '#5b6478'], 0, y); v.mark('spikes', p, y - 5, 19, 70, onWater(w.place) ? 'sea' : 'iron', 0); v.mark('ring', p, y, 20, 90, 'sea'); this.ripple(p, y, 110, 50); }
+  }
+}

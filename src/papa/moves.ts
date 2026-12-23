@@ -2,6 +2,7 @@
 // when the blade can hit, and which sound plays on that exact picture.
 // Rule from the owner: no move without its own sound (tests/papa.test.ts checks it).
 
+import { child, father } from './child';
 import { bearer, fisher, hound, run, whaler } from './drowned';
 import { husk, ladler } from './forge';
 import { shrike, warden } from './gale';
@@ -10,13 +11,14 @@ import { mender } from './mender';
 import { morrow } from './morrow';
 import { flit, quills, windward } from './quill';
 import { sevrin } from './sevrin';
+import { anchor, echo, lurer } from './tide';
 import { veyra } from './veyra';
 import { deep, ember, shard } from './won';
 
-export type Who = 'hero' | 'giant' | 'mender' | 'morrow' | 'sevrin' | 'veyra' | Small;
+export type Who = 'hero' | 'giant' | 'mender' | 'morrow' | 'sevrin' | 'veyra' | 'child' | Small;
 /** The drowned that come in numbers. */
-export type Small = 'fisher' | 'hound' | 'whaler' | 'bearer' | 'jailer' | 'wretch' | 'ladler' | 'husk' | 'shrike' | 'warden';
-const TALL = new Set<Who>(['hero', 'giant', 'mender', 'morrow', 'sevrin', 'veyra']);
+export type Small = 'fisher' | 'hound' | 'whaler' | 'bearer' | 'jailer' | 'wretch' | 'ladler' | 'husk' | 'shrike' | 'warden' | 'echo' | 'lurer';
+const TALL = new Set<Who>(['hero', 'giant', 'mender', 'morrow', 'sevrin', 'veyra', 'child']);
 export const isSmall = (who: Who): who is Small => !TALL.has(who);
 
 export interface Hit {
@@ -240,7 +242,7 @@ const hero: Record<string, Move> = {
     ],
   },
   wake: { steps: run('jump', 8, 11, 13, { 8: { cue: ['getup'] }, 10: { cue: ['effort'] }, 11: { cue: ['step'] } }) },
-  ...shard, ...ember, ...deep, ...quills, ...flit, ...windward,
+  ...shard, ...ember, ...deep, ...quills, ...flit, ...windward, ...anchor, ...father,
 };
 
 const SLAM: Hit = { dmg: 20, from: 42, to: 118, depth: 21, push: 5, lift: 3.6, stop: 10, shake: 9, breaks: true };
@@ -289,7 +291,7 @@ const giant: Record<string, Move> = {
   },
 };
 
-export const MOVES: Record<Who, Record<string, Move>> = { hero, giant, mender, morrow, sevrin, veyra, fisher, hound, whaler, bearer, jailer, wretch, ladler, husk, shrike, warden };
+export const MOVES: Record<Who, Record<string, Move>> = { hero, giant, mender, morrow, sevrin, veyra, child, fisher, hound, whaler, bearer, jailer, wretch, ladler, husk, shrike, warden, echo, lurer };
 
 /** Sounds of a moment rather than of a move (a landed blow, a parry that breaks). */
-export const MOMENT_CUES = ['flesh', 'bellhit', 'body', 'chainbreak', 'rip', 'wstone', 'daze', 'mtug', 'mcatch', 'mrip', 'wood', 'gcatch', 'grattle', 'grace', 'hcatch', 'sob', 'gwheel', 'burnt', 'lsplash', 'uclank', 'ecut', 'ehit', 'eend', 'eglow', 'vcount', 'vcatch', 'vcrack', 'gdrag', 'swim', 'anvil', 'quench'];
+export const MOMENT_CUES = ['flesh', 'bellhit', 'body', 'chainbreak', 'rip', 'wstone', 'daze', 'mtug', 'mcatch', 'mrip', 'wood', 'gcatch', 'grattle', 'grace', 'hcatch', 'sob', 'gwheel', 'burnt', 'lsplash', 'uclank', 'ecut', 'ehit', 'eend', 'eglow', 'vcount', 'vcatch', 'vcrack', 'gdrag', 'swim', 'anvil', 'quench', 'obell', 'ochain', 'oiron', 'ostorm', 'ocry', 'osob'];

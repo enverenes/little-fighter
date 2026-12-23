@@ -4,7 +4,7 @@ import { ULTIS, type Ulti } from './ulti';
 import { ARMS, type Arm } from './world';
 
 /** Where one can begin again, in the order of the story. */
-export const POINTS = ['home', 'village', 'wreck', 'church', 'flood', 'cells', 'wheel', 'out', 'foundry', 'crucible', 'risen', 'bridge', 'pier', 'plea', 'gale'] as const;
+export const POINTS = ['home', 'village', 'wreck', 'church', 'flood', 'cells', 'wheel', 'out', 'foundry', 'crucible', 'risen', 'bridge', 'pier', 'plea', 'gale', 'sea', 'child', 'song'] as const;
 export type Point = typeof POINTS[number];
 export interface Save {
   /** Where "go on" goes on, and in which fight of that street. */
@@ -52,7 +52,10 @@ export function mend(raw: unknown): Save {
 export function load(): Save { try { return mend(JSON.parse((desk ? desk.read() : localStorage.getItem(KEY)) ?? 'null')); } catch { return mend(null); } }
 export function store(s: Save) { try { if (desk) desk.write(JSON.stringify(s)); else localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* see above */ } }
 
+/** He has laid it down. From then on nobody stands on the shore any more. */
+export const over = (s: Save) => s.finished > POINTS.indexOf('song');
+
 /** He stands at this point now. */
-export function reached(s: Save, at: Point, wave = 0) { s.at = at; s.wave = wave; s.reach = Math.max(s.reach, POINTS.indexOf(at)); if (s.reach >= POINTS.indexOf('flood')) win(s, 'bell'); if (s.reach >= POINTS.indexOf('risen')) win(s, 'ember'); if (s.reach >= POINTS.indexOf('crucible') && !s.arms.includes('shard')) { s.arms.push('shard'); s.arm = 'shard'; } if (s.reach >= POINTS.indexOf('pier') && !s.arms.includes('quill')) { s.arms.push('quill'); s.arm = 'quill'; } if (s.reach >= POINTS.indexOf('gale')) win(s, 'storm'); store(s); }
+export function reached(s: Save, at: Point, wave = 0) { s.at = at; s.wave = wave; s.reach = Math.max(s.reach, POINTS.indexOf(at)); if (s.reach >= POINTS.indexOf('flood')) win(s, 'bell'); if (s.reach >= POINTS.indexOf('risen')) win(s, 'ember'); if (s.reach >= POINTS.indexOf('crucible') && !s.arms.includes('shard')) { s.arms.push('shard'); s.arm = 'shard'; } if (s.reach >= POINTS.indexOf('pier') && !s.arms.includes('quill')) { s.arms.push('quill'); s.arm = 'quill'; } if (s.reach >= POINTS.indexOf('gale')) win(s, 'storm'); if (s.reach >= POINTS.indexOf('sea') && !s.arms.includes('anchor')) { s.arms.push('anchor'); s.arm = 'anchor'; } store(s); }
 /** Something of theirs is his now. */
 export function win(s: Save, gift: typeof GIFTS[number], ulti?: Ulti) { if (!s.gifts.includes(gift)) s.gifts.push(gift); if (ulti && !s.ultis.includes(ulti)) s.ultis = ULTIS.filter(u => u === ulti || s.ultis.includes(u)); }

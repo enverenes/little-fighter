@@ -3,9 +3,10 @@
 import { fight, type Fight } from '../tests/papa-player';
 import type { Place } from '../src/papa/world';
 
-const both = ['bell', 'chain'], three = [...both, 'ember'], PARTS: Record<string, [Place, Fight?]> = {
+const both = ['bell', 'chain'], three = [...both, 'ember'], all = [...three, 'storm'], PARTS: Record<string, [Place, Fight?]> = {
   village: ['village'], wreck: ['wreck'], church: ['church'], flood: ['church', { flood: true }], cells: ['cells'], wheel: ['wheel'], out: ['cells', { out: true, gifts: both }], back: ['cells', { out: false, gifts: both }],
   foundry: ['foundry', { gifts: both }], crucible: ['crucible', { gifts: both }], shard: ['crucible', { gifts: both, arm: 'shard' }], stubborn: ['crucible', { gifts: both, stubborn: true }], flooded: ['flooded', { gifts: [...both, 'ember'] }], cold: ['flooded', { gifts: [...both, 'ember'], arm: 'shard' }],
+  sea: ['sea', { gifts: all }], drowned: ['sea', { gifts: all, arm: 'anchor' }], child: ['deep', { gifts: all }], anchor: ['deep', { gifts: all, arm: 'anchor' }], song: ['deep', { gifts: all, half: 'song' }],
   bridge: ['bridge', { gifts: three }], span: ['bridge', { gifts: three, arm: 'shard' }], pier: ['pier', { gifts: three }], quill: ['pier', { gifts: three, arm: 'quill' }], plea: ['pier', { gifts: three, half: 'plea' }], dark: ['pier', { gifts: three, half: 'dark', arm: 'quill' }], gale: ['pier', { gifts: [...three, 'storm'], gale: true }], feathers: ['pier', { gifts: [...three, 'storm'], gale: true, arm: 'quill' }],
 };
 const n = +process.argv[2] || 24, only = process.argv.slice(3);

@@ -17,9 +17,10 @@ const LAMPS: Record<Place, readonly Lamp[]> = {
   flooded: [{ x: 60, color: '#b4d8ff', reach: 520, power: .85 }, { x: 1024, color: '#b4d8ff', reach: 520, power: .85 }],
   bridge: [{ x: 724, color: '#cdb4ff', reach: 2000, power: .85 }],
   pier: [{ x: 534, color: '#c8acff', reach: 1200, power: .92 }],
+  sea: [{ x: 540, color: '#ffd08a', reach: 1100, power: .8 }], deep: [{ x: 540, color: '#ff9f7a', reach: 1300, power: .92 }],
 };
 /** The colour of the air in a place, and how much of it lies on everybody in it. */
-export const AIR: Record<Place, readonly [color: string, thick: number]> = { village: ['#5c1a2a', .2], wreck: ['#15263c', .1], church: ['#0f3340', .14], cells: ['#142436', .12], wheel: ['#2a1614', .14], foundry: ['#34140c', .16], crucible: ['#30160c', .15], flooded: ['#10222e', .16], bridge: ['#1a1434', .15], pier: ['#1c1238', .14] };
+export const AIR: Record<Place, readonly [color: string, thick: number]> = { village: ['#5c1a2a', .2], wreck: ['#15263c', .1], church: ['#0f3340', .14], cells: ['#142436', .12], wheel: ['#2a1614', .14], foundry: ['#34140c', .16], crucible: ['#30160c', .15], flooded: ['#10222e', .16], bridge: ['#1a1434', .15], pier: ['#1c1238', .14], sea: ['#14284c', .2], deep: ['#241a3c', .17] };
 /** Where water and wet stone catch the light: x, y, width and height in the painting, in units, and how many glints come and go there. */
 interface Glint { on: 'far' | 'floor'; at: readonly [x: number, y: number, w: number, h: number]; n: number; color: string }
 const GLINTS: Record<Place, readonly Glint[]> = {
@@ -33,9 +34,11 @@ const GLINTS: Record<Place, readonly Glint[]> = {
   flooded: [{ on: 'far', at: [14, 116, 92, 118], n: 40, color: '#dcecff' }, { on: 'far', at: [978, 116, 92, 118], n: 40, color: '#dcecff' }, { on: 'floor', at: [0, 240, 260, 116], n: 34, color: '#cfe4f6' }, { on: 'floor', at: [820, 240, 260, 116], n: 34, color: '#cfe4f6' }, { on: 'floor', at: [260, 240, 560, 116], n: 34, color: '#7fa4bc' }],
   bridge: [{ on: 'far', at: [120, 156, 900, 54], n: 46, color: '#c4b4f0' }, { on: 'floor', at: [640, 240, 130, 116], n: 34, color: '#e0ccff' }, { on: 'floor', at: [0, 244, 1080, 110], n: 30, color: '#9a8cc8' }],
   pier: [{ on: 'far', at: [490, 158, 86, 66], n: 26, color: '#e6d8ff' }, { on: 'far', at: [0, 176, 1080, 50], n: 34, color: '#a898d8' }, { on: 'floor', at: [478, 240, 120, 116], n: 44, color: '#d8c0ff' }, { on: 'floor', at: [0, 244, 1080, 110], n: 26, color: '#8f80c0' }],
+  sea: [{ on: 'floor', at: [440, 228, 210, 100], n: 46, color: '#ffd690' }, { on: 'floor', at: [0, 230, 1080, 120], n: 40, color: '#8fb0d8' }],
+  deep: [{ on: 'floor', at: [476, 239, 130, 118], n: 60, color: '#ffc0a0' }, { on: 'floor', at: [0, 242, 1080, 112], n: 36, color: '#8a90c8' }],
 };
 /** How much of a figure the wet ground gives back. */
-const WET: Record<Place, number> = { village: .2, wreck: .15, church: .34, cells: .25, wheel: .28, foundry: .16, crucible: .2, flooded: .42, bridge: .36, pier: .38 };
+const WET: Record<Place, number> = { village: .2, wreck: .15, church: .34, cells: .25, wheel: .28, foundry: .16, crucible: .2, flooded: .42, bridge: .36, pier: .38, sea: .52, deep: .5 };
 /** The lit edge in layers: how many pixels wide and how strong. */
 const EDGE: readonly (readonly [number, number])[] = [[5, .2], [3, .36], [1, .9]];
 const STRIP = 3, KEEP = 420;
@@ -60,8 +63,9 @@ export class Shine {
   dressed(who: string, pic: string, place: Place, lit: readonly Lit[]): HTMLCanvasElement | null {
     const key = who + pic + place + lit.map(l => l.color + l.side + l.a).join(), old = this.seen(key); if (old) return old; const f = this.frame(who, pic); if (!f) return null;
     const [w, h] = [f[2] + 2, f[3] + 2], line = sheet(w, h), out = sheet(w, h), [air, thick] = AIR[place]; for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]]) this.put(line, who, f, x, y);
-    line.globalCompositeOperation = 'source-in'; line.fillStyle = '#05060b'; line.fillRect(0, 0, w, h); out.globalAlpha = .8; out.drawImage(line.canvas, 0, 0); out.globalAlpha = 1; this.put(out, who, f, 1, 1);
-    out.globalCompositeOperation = 'source-atop'; out.globalAlpha = thick * (who === 'hero' || who === 'blaze' ? .5 : 1); out.fillStyle = air; out.fillRect(0, 0, w, h); out.globalCompositeOperation = 'source-over';
+    const water = who === 'echo'; line.globalCompositeOperation = 'source-in'; line.fillStyle = water ? '#2f7f96' : '#05060b'; line.fillRect(0, 0, w, h); out.globalAlpha = .8; out.drawImage(line.canvas, 0, 0); out.globalAlpha = 1; this.put(out, who, f, 1, 1);
+    out.globalCompositeOperation = 'source-atop'; out.globalAlpha = water ? .84 : thick * (who === 'hero' || who === 'blaze' ? .5 : 1); out.fillStyle = water ? '#06141f' : air; // he is made of what he stands on
+    out.fillRect(0, 0, w, h); out.globalCompositeOperation = 'source-over';
     for (const l of lit) for (const [wide, a] of EDGE) { // bright on the very edge, weaker further in
       const g = sheet(w, h); this.put(g, who, f, 1, 1); g.globalCompositeOperation = 'destination-out'; this.put(g, who, f, 1 - l.side * wide, 1 + Math.ceil(wide * .6)); g.globalCompositeOperation = 'source-in'; g.fillStyle = l.color; g.fillRect(0, 0, w, h); out.globalAlpha = l.a * a; out.drawImage(g.canvas, 0, 0);
     }
@@ -86,11 +90,11 @@ export class Shine {
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = was;
   }
   /** The figure in the wet ground under its feet: strips that waver a little more the further down they lie, and fade. */
-  mirror(c: CanvasRenderingContext2D, place: Place, who: string, pic: string, x: number, ground: number, up: number, flip: boolean, time: number) {
-    const f = this.frame(who, pic); if (!f) return; const im = this.sheet(who), n = Math.min(15, Math.ceil(f[5] / FINE / STRIP)), h = STRIP * FINE, was = c.globalAlpha, wet = WET[place] * Math.max(0, 1 - up / 70);
+  mirror(c: CanvasRenderingContext2D, place: Place, who: string, pic: string, x: number, ground: number, up: number, flip: boolean, time: number, most = 15) {
+    const f = this.frame(who, pic); if (!f) return; const im = this.sheet(who), high = Math.min(f[3], f[5]), n = Math.min(most, Math.ceil(high / FINE / STRIP)), h = STRIP * FINE, was = c.globalAlpha, wet = WET[place] * Math.max(0, 1 - up / 70);
     if (wet <= .01) return; c.save(); c.translate(x, ground + up + 1); if (flip) c.scale(-1, 1);
     for (let i = 0; i < n; i++) {
-      const sy = f[1] + f[5] - (i + 1) * h, cut = Math.max(0, f[1] - sy); if (cut >= h) break;
+      const sy = f[1] + (who === 'child' ? high : f[5]) - (i + 1) * h, cut = Math.max(0, f[1] - sy); if (cut >= h) break;
       c.globalAlpha = was * wet * (1 - i / n); c.save(); c.translate(Math.round(Math.sin(time / 13 + i * 1.7) * (.3 + i * .09) * FINE) / FINE, i * STRIP); c.scale(1, -1); c.drawImage(im, f[0], sy + cut, f[2], h - cut, -f[4] / FINE, -STRIP, f[2] / FINE, STRIP - cut / FINE); c.restore();
     }
     c.restore(); c.globalAlpha = was;

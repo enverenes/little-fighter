@@ -16,7 +16,7 @@ export const ROUND = {
 /** Sea, wind and music stay this far under the blows. */
 const BEDS = .7;
 /** Pieces of music. Once they have died away they start from their beginning again; the sea just goes on. */
-const MUSIC = new Set(['theme', 'street', 'fight', 'boss', 'mourn', 'shore', 'cage', 'march', 'ember', 'lament', 'blind']);
+const MUSIC = new Set(['theme', 'street', 'fight', 'boss', 'mourn', 'shore', 'cage', 'march', 'ember', 'lament', 'blind', 'mirror', 'giant', 'hush']);
 
 export class Sound {
   private ctx: AudioContext | null = null;

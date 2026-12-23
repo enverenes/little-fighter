@@ -1,7 +1,7 @@
 // The story told in painted pictures: what is seen and heard, second by second. No words on screen, ever.
 // main.ts turns the clock and plays the beats, view.ts paints the shots.
 
-export type Panel = 'home' | 'raid' | 'cell' | 'deal' | 'ship' | 'bell' | 'gaol' | 'wall' | 'spared' | 'slain' | 'tower' | 'forge' | 'anvil' | 'plate' | 'deep' | 'rise' | 'mercy' | 'storm' | 'quill' | 'nest' | 'found' | 'hollow' | 'laid' | 'calm';
+export type Panel = 'home' | 'raid' | 'cell' | 'deal' | 'ship' | 'bell' | 'gaol' | 'wall' | 'spared' | 'slain' | 'tower' | 'forge' | 'anvil' | 'plate' | 'deep' | 'rise' | 'mercy' | 'storm' | 'quill' | 'nest' | 'found' | 'hollow' | 'laid' | 'calm' | 'boat' | 'her' | 'waited' | 'hold' | 'sink';
 
 /** What moves inside a picture, besides its slow drift. */
 export type Living = 'hands' | 'tally' | 'embers' | 'hearth' | 'drip' | 'rain' | 'bubbles' | 'lure' | 'flicker' | 'ash';
@@ -15,6 +15,8 @@ export interface Shot {
   drift?: 1 | -1;
   /** How far the picture is shifted up, in pixels. 18 shows its middle. */
   up?: number;
+  /** How far everything in it goes down while one looks, in the same pixels. Then nothing drifts sideways. */
+  fall?: number;
   /** Water that catches light: left, top, width and height in pixels of the picture, and the colour of the light. */
   gleam?: readonly [x: number, y: number, w: number, h: number, color: string];
   living?: Living[];
@@ -314,6 +316,43 @@ export const TALES: Record<Panel, Tale> = {
     notes: [
       { at: .05, space: .3, loop: 'gale', level: 0, fade: 1.5 }, { at: .05, loop: 'sea', level: .35, fade: 2 }, { at: .6, loop: 'shore', level: .7, fade: 3 }, { at: 3.4, voice: 'girl_song', ghost: true }, { at: 3.9, cue: 'under', level: .7 }, { at: 13, cue: 'deep', level: 1, quake: 3 }, { at: 13.6, loop: 'shore', level: 0, fade: 2 },
     ],
+  },
+  // His own boat has waited for him out there all this time. He takes the anchor with him.
+  boat: {
+    len: 12.4,
+    shots: [{ at: 0, pic: 'sea-boat', fade: 2, drift: -1, gleam: [120, 420, 1000, 260, '#ffd08a'] }],
+    notes: [
+      { at: .05, space: .16, loop: 'stillsea', level: .8, fade: 1.5 }, { at: .05, loop: 'shore', level: 0, fade: 1 }, { at: .05, loop: 'sea', level: .15, fade: 2 }, { at: 1.6, cue: 'creak', level: .8, pan: .3 }, { at: 3.2, voice: 'papa_breathe' }, { at: 5.6, cue: 'adrag', level: .9, pan: .2 }, { at: 6.4, cue: 'creak', level: .6, pan: .2 }, { at: 8.2, cue: 'adrag', level: 1 }, { at: 8.4, cue: 'effort', level: .8 }, { at: 10.2, voice: 'girl_hum', ghost: true },
+    ],
+  },
+  // Behind all that hair somebody very small is asleep.
+  her: {
+    len: 10.4,
+    shots: [{ at: 0, pic: 'sea-her', fade: 2.2, drift: 1, gleam: [430, 160, 420, 400, '#ffe2a8'] }],
+    notes: [
+      { at: .05, space: .3, loop: 'stillsea', level: .5, fade: 1.5 }, { at: 5.2, voice: 'girl_papa' }, { at: 6.6, cue: 'odrip', level: .5, pan: .4 }, { at: 7.4, voice: 'papa_breathe' },
+    ],
+  },
+  // She has counted the days too. Then it came to her as well, and it said the same word it said to him.
+  waited: {
+    len: 21.4,
+    shots: [{ at: 0, pic: 'sea-wait', fade: 2.4, drift: 1, gleam: [90, 60, 240, 300, '#cfe0ff'] }, { at: 10.6, pic: 'sea-took', fade: 1.6, drift: -1 }],
+    notes: [
+      { at: .05, space: .22, loop: 'stillsea', level: 0, fade: 1.5 }, { at: .1, loop: 'sea', level: .4, fade: 2 }, { at: 1.6, cue: 'scratch', level: .8, pan: .2 }, { at: 2.5, cue: 'scratch', level: .8, pan: .22 }, { at: 3.3, cue: 'scratch', level: .8, pan: .24 }, { at: 4.4, cue: 'scratch', level: .7, pan: .2 }, { at: 5.4, voice: 'girl_waited' }, { at: 7.6, cue: 'scratch', level: .5, pan: .2 }, { at: 9.4, cue: 'deep', level: .8 },
+      { at: 10.4, loop: 'void', level: .8, fade: 1.2 }, { at: 11.4, cue: 'emerge', level: .7 }, { at: 13.2, voice: 'girl_papa', ghost: true }, { at: 15.6, voice: 'demon_good' }, { at: 18.6, cue: 'pact', level: 1, flash: .7, quake: 6 }, { at: 18.7, loop: 'void', level: 0, fade: .8 }, { at: 18.8, loop: 'sea', level: 0, fade: 1.2 }, { at: 19.4, cue: 'under', level: 1 },
+    ],
+  },
+  // The hand that couldn't strike him closes around the two of them.
+  hold: {
+    len: 13.6,
+    shots: [{ at: 0, pic: 'sea-hold', fade: 2.6, drift: 1, gleam: [200, 330, 880, 260, '#ffb98a'] }],
+    notes: [{ at: .05, space: .26, loop: 'stillsea', level: .5, fade: 2 }, { at: 3.6, voice: 'girl_came' }, { at: 6.4, cue: 'osob', level: .35 }, { at: 9.2, voice: 'papa_breathe' }],
+  },
+  // It keeps its word: whoever gives it back goes down. He has known that, and he doesn't let go of her.
+  sink: {
+    len: 23,
+    shots: [{ at: 0, pic: 'sea-sink', fade: 3.4, up: 58, fall: 80, gleam: [420, 0, 440, 420, '#bfe6ff'] }],
+    notes: [{ at: .05, space: .42, loop: 'stillsea', level: 0, fade: 2 }, { at: .2, cue: 'under', level: 1 }, { at: .4, loop: 'flood', level: .45, fade: 3 }, { at: 4.6, voice: 'girl_song', ghost: true }, { at: 15, loop: 'flood', level: 0, fade: 5 }, { at: 16.4, loop: 'hush', level: 0, fade: 6 }],
   },
 };
 for (const t of Object.values(TALES)) t.notes.sort((a, b) => a.at - b.at);
