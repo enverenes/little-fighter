@@ -54,7 +54,7 @@ export class Fathom {
   react(name: string, x: number, w: World) {
     const h = w.hero, r = w.rise!, e = r.high(h), y = LINE - h.y; if (name === 'seahurt') { this.blow(h.x, e, 14, 22, 3); this.v.gore.cloud('blood', h.x, y, 60); } if (name === 'seadart') this.blow(h.x - h.face * 14, e, 7, 14, 1.8);
     if (name === 'seacut') { this.v.arc(sweep(h, y)); this.blow(h.x + h.face * 34, e, 4, 40, 1.6); } if (name === 'thread') { const l = r.lights.find(q => q.s === 'loose' && q.t < 3); if (l) { this.cuts.push({ x: l.x, high: l.high, t: 0 }); this.v.flares.add('crush', l.x, this.y(l.high), 2, 'amber'); } }
-    if (name === 'clawshut') { this.blow(x, r.claw.high + 20, 14, 150, 3.4); if (r.shut < 0) this.v.flares.add('shock', x, this.y(r.claw.high), 3, 'sea'); } if (name === 'clawcry') { if (r.out >= 0) this.v.flares.add('crush', h.x, this.y(e), 4, 'amber'); else this.v.howl(x, this.y(r.claw.high + 20), 3, 'sea', 14); this.blow(x, r.claw.high, 16, 160, 3); }
+    if (name === 'clawshut') { this.blow(x, r.claw.high + 20, 14, 150, 3.4); } if (name === 'clawcry') { if (r.out >= 0) this.v.flares.add('crush', h.x, this.y(e), 4, 'amber'); else this.v.howl(x, this.y(r.claw.high + 20), 3, 'sea', 14); this.blow(x, r.claw.high, 16, 160, 3); }
     if (name === 'burnt') this.blow(x, e, 10, 26, 2);
   }
 
@@ -77,7 +77,7 @@ export class Fathom {
   }
   /** Its hand. Open, half shut and shut, the wrist always at the same place. */
   private claw(r: Rise) {
-    const q = r.claw, pose = q.s === 'holds' ? 1 : q.s === 'shut' ? q.t < 5 && r.shut < 0 ? 1 : 2 : 0, c = this.v.g; this.palm(r); c.drawImage(this.v.img.claw, pose * HAND * FINE, 0, HAND * FINE, HAND * FINE, 0, 0, HAND, HAND); c.restore();
+    const q = r.claw, pose = q.s === 'holds' ? 1 : q.s === 'shut' ? q.t < 5 && r.shut < 0 ? 1 : 2 : 0, c = this.v.g; this.palm(r); c.drawImage(this.v.img['claw-sea'], pose * HAND * FINE, 0, HAND * FINE, HAND * FINE, 0, 0, HAND, HAND); c.restore();
   }
   /** From here on the picture is counted from the corner of its sheet, whichever way it has come. */
   private palm(r: Rise) {
@@ -85,7 +85,7 @@ export class Fathom {
   }
   /** The fingers over somebody who lies in it. */
   private fingers(r: Rise) {
-    const c = this.v.g; this.palm(r); c.beginPath(); for (const f of FINGERS) { f.forEach(([u, v], i) => i ? c.lineTo(u, v) : c.moveTo(u, v)); c.closePath(); } c.clip(); c.drawImage(this.v.img.claw, HAND * FINE, 0, HAND * FINE, HAND * FINE, 0, 0, HAND, HAND); c.restore();
+    const c = this.v.g; this.palm(r); c.beginPath(); for (const f of FINGERS) { f.forEach(([u, v], i) => i ? c.lineTo(u, v) : c.moveTo(u, v)); c.closePath(); } c.clip(); c.drawImage(this.v.img['claw-sea'], HAND * FINE, 0, HAND * FINE, HAND * FINE, 0, 0, HAND, HAND); c.restore();
   }
   private motes(near: number, n: number, color: string) { const c = this.v.g, t = this.v.time; c.fillStyle = color; for (let k = 0; k < n; k++) { const x = (grain(k * 7.3, 3.1 + near) * 9973 + k * 61 + Math.sin(t / 90 + k) * 9) % W, y = ((grain(k * 3.7, 9 + near) * 7919 + k * 37 + this.up * near - t * .12) % H + H) % H; c.fillRect(px(x), px(y), k % 3 ? .5 : 1, .5); } }
 

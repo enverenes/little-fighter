@@ -76,5 +76,5 @@ test('from the ground and from both later points the test player gets through on
   const play = () => { const { w, h } = water({ seed: 9 }), bot = player(9); for (let i = 0; i < 2400 && !w.over; i++) w.step(bot(w)); return [h.x, h.y, h.hp, w.rise!.up].map(v => v.toFixed(4)).join(); }; assert.equal(play(), play());
 });
 test('everything that happens there is heard, and its pictures are there', () => {
-  const src = readFileSync('src/papa/rise.ts', 'utf8'), names = [...src.matchAll(/w\.cue\('([a-z]+)'/g)].map(m => m[1]); assert.ok(names.length > 15); for (const n of new Set(names)) assert.ok(n in list.takes, n); assert.ok('voice_demon_letgo' in list.takes); for (const f of ['rise-far', 'claw', 'diver', 'hands']) assert.ok(existsSync(`public/papa/art/${f}.webp`), f); assert.doesNotMatch(readFileSync('src/papa/rise.ts', 'utf8'), /Math\.random/);
+  const src = readFileSync('src/papa/rise.ts', 'utf8'), names = [...src.matchAll(/w\.cue\('([a-z]+)'/g)].map(m => m[1]); assert.ok(names.length > 15); for (const n of new Set(names)) assert.ok(n in list.takes, n); assert.ok('voice_demon_letgo' in list.takes); for (const f of ['rise-far', 'claw-sea', 'diver', 'hands']) assert.ok(existsSync(`public/papa/art/${f}.webp`), f); assert.doesNotMatch(readFileSync('src/papa/rise.ts', 'utf8'), /Math\.random/);
 });
