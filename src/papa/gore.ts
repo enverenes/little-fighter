@@ -105,6 +105,8 @@ export class Gore {
     const far = grow * 260 * big; for (const [u, v, t, d] of all) if (d < far) ink.dot(Math.round(x) + u * face, Math.round(y) + v, ink.color(INSIDE.blood[t]));
   }
 
+  /** The ground leans: what is still wet runs a little way to the lower side, dot by dot. */
+  leans(dir: number) { for (const s of [...this.ground.values()]) if (s.age < s.dries * 5 && Math.random() < .1) this.stain(s.x + dir, s.y, Math.min(4, s.tone + (Math.random() < .5 ? 1 : 0)), s.of, s.gone); }
   /** What lies on the ground. It is dark after a while. */
   lying(ink: Ink, cam: number) { for (const s of this.ground.values()) { const x = s.x - cam; if (x > -3 && x < 643) ink.dot(x, s.y, ink.color(INSIDE[s.of][Math.min(4, s.tone + (s.age > s.dries * 5 ? 2 : s.age > s.dries ? 1 : 0))])); } }
   /** What is in the air, behind them or in front of them. */
