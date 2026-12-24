@@ -107,7 +107,7 @@ export class Once {
   /** Which picture shows him, down there. He does with a stick what he does up here with everything he has. */
   him(w: World, time: number): string {
     const h = w.hero, m = h.move, laid = w.waif.laid; if (this.down >= 0) return this.down < LAYS ? 'db9' : this.runs ? 'db11' : 'db10'; if (m === 'lower') return laid > 24 ? 'db9' : 'da0';
-    if (h.y > 0) return 'db7'; if (/^(crouch|land|roll|floor|hurt|struck)/.test(m)) return 'db6'; if (/^(guard|hold|block|endure)$/.test(m)) return 'db8'; if (/^(walk|run|wade)$/.test(m)) return 'db' + ((Math.floor(h.x * h.face / 9) % 6 + 6) % 6);
+    if (h.y > 0) return 'db7'; if (/^(crouch|land|roll|floor|hurt|struck)/.test(m)) return 'db6'; if (/^(guard|hold|block|endure)$/.test(m)) return 'db8'; if (/^(walk|run|wade)$/.test(m)) return 'ds' + ((Math.floor(h.x * h.face / 4.25) % 12 + 12) % 12);
     if (CUT.test(m)) { const s = MOVES.hero[m].steps, first = s.findIndex(q => q.hit), last = s.length - 1 - [...s].reverse().findIndex(q => q.hit); return first < 0 ? 'da9' : h.step < first ? 'da8' : h.step <= last ? 'da9' : h.step <= last + 3 ? 'da10' : 'da11'; }
     return time % 128 < 70 ? 'da0' : 'da1';
   }

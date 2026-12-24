@@ -11,7 +11,7 @@ import { stands } from './yard';
 /** She does it too, so many ticks later. Whoever fights her at the end knows this (waif.ts). */
 export const LATE = 21;
 /** How they walk, and how she pulls him along once she can't wait any longer. How he walks with the stick, and with her in his arms. */
-const STEP = { walk: 1.35, run: 2.3, eager: 105, dad: 1.5, bring: 1.52, girl: 2.5 } as const;
+const STEP = { walk: 1.15, run: 2.3, eager: 105, dad: 1.5, bring: 1.52, girl: 2.5 } as const;
 /** How often she has to have done a thing after him until she wants the next one, and after how many tries it is enough. How long a key has to stay down until he lays it down. */
 const CUTS = 3, BLOCKS = 2, TRIES = 5, LAYS = 56;
 const APART = 46, AIM = 34;

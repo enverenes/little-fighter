@@ -3,10 +3,11 @@
 import type { Move, Step } from './moves';
 
 const pace = (pics: string[], ticks: number, cue: string, on: number[]): Step[] => pics.map((pic, i) => ({ pic, ticks, ...(on.includes(i) ? { cue: [cue] } : {}) }));
+const row = (sheet: string, n: number): string[] => Array.from({ length: n }, (_, i) => sheet + i);
 /** He, without a beard and without a scar, and with a stick for a sword. */
 export const dad: Record<string, Move> = {
   idle: { loop: true, steps: [{ pic: 'da0', ticks: 70, cue: ['cloth'] }, { pic: 'da1', ticks: 58 }] },
-  walk: { loop: true, steps: pace(['db0', 'db1', 'db2', 'db3', 'db4', 'db5'], 8, 'tread', [0, 3]) },
+  walk: { loop: true, stride: 51, steps: pace(row('ds', 12), 3, 'tread', [0, 6]) },
   cut: { steps: [{ pic: 'da8', ticks: 5, cue: ['cloth'] }, { pic: 'da9', ticks: 5, cue: ['stick'] }, { pic: 'da10', ticks: 6 }, { pic: 'da11', ticks: 10, free: true }] },
   crouch: { steps: [{ pic: 'db6', ticks: 5, cue: ['cloth'] }] },
   rise: { loop: true, steps: [{ pic: 'db7', ticks: 99, cue: ['jump'] }] },
@@ -24,7 +25,7 @@ export const dad: Record<string, Move> = {
   mark: { steps: [{ pic: 'dc1', ticks: 12, cue: ['cloth'] }, { pic: 'dc2', ticks: 26, cue: ['scratch'] }] },
   /** Evenings on which he had nothing in his hands. */
   bare: { loop: true, steps: [{ pic: 'dd0', ticks: 84, cue: ['cloth'] }, { pic: 'dd1', ticks: 66 }] },
-  stroll: { loop: true, steps: pace(['dd2', 'dd3', 'dd4', 'dd5', 'dd6', 'dd7'], 7, 'tread', [0, 3]) },
+  stroll: { loop: true, stride: 51, steps: pace(row('dw', 12), 3, 'tread', [0, 6]) },
   /** Into the reeds with one hand, and to the side with them. */
   parts: { steps: [{ pic: 'dd8', ticks: 6, cue: ['cloth'] }, { pic: 'dd9', ticks: 24, cue: ['reedrush'] }, { pic: 'dd11', ticks: 8 }] },
   /** A flat stone has to be found, and then it has to be thrown low. */
@@ -35,7 +36,7 @@ export const dad: Record<string, Move> = {
 /** She is six. */
 export const girl: Record<string, Move> = {
   idle: { loop: true, steps: [{ pic: 'ga0', ticks: 34, cue: ['cloth'] }, { pic: 'ga1', ticks: 30 }] },
-  run: { loop: true, steps: pace(['ga2', 'ga3', 'ga4', 'ga5'], 5, 'patter', [0, 2]) },
+  run: { loop: true, stride: 40, steps: pace(row('gs', 8), 2, 'patter', [0, 4]) },
   cut: { steps: [{ pic: 'ga6', ticks: 5, cue: ['cloth'] }, { pic: 'ga7', ticks: 6, cue: ['twig'] }, { pic: 'ga8', ticks: 12 }] },
   back: { steps: [{ pic: 'gb6', ticks: 5, cue: ['cloth'] }, { pic: 'gb7', ticks: 14, cue: ['twig'] }] },
   crouch: { steps: [{ pic: 'ga1', ticks: 4, cue: ['cloth'] }] },
@@ -58,9 +59,9 @@ export const girl: Record<string, Move> = {
   /** Both arms out to him, and she can't come any nearer. */
   reach: { loop: true, steps: [{ pic: 'gb11', ticks: 46, cue: ['cloth'] }, { pic: 'gb10', ticks: 34 }] },
   /** To the swords, and into his arms. */
-  fly: { loop: true, steps: pace(['gb2', 'gb3', 'gb4', 'gb5'], 5, 'patter', [0, 2]) },
+  fly: { loop: true, stride: 40, steps: pace(row('gf', 8), 2, 'patter', [0, 4]) },
   /** On tiptoe, and with both hands out so that she doesn't fall over for laughing. In the reeds nobody sees her at all. */
-  sneak: { loop: true, steps: pace(['gb2', 'gb3', 'gb4', 'gb5'], 10, 'cloth', [0]) },
+  sneak: { loop: true, stride: 26, steps: pace(row('gt', 8), 3, 'cloth', [0]) },
   hid: { loop: true, steps: [{ pic: 'gb0', ticks: 200, gone: true, cue: ['cloth'] }] },
   /** Her own stone, with all her strength. */
   lobs: { steps: [{ pic: 'gb1', ticks: 16, cue: ['cloth'] }, { pic: 'gb0', ticks: 22, cue: ['twig'] }] },
@@ -82,8 +83,8 @@ export const wife: Record<string, Move> = {
 /** He lives behind the second wall. Nobody has ever asked him how old he is. Eight, perhaps (lad.ts). */
 export const boy: Record<string, Move> = {
   idle: { loop: true, steps: [{ pic: 'ba0', ticks: 66, cue: ['cloth'] }, { pic: 'ba1', ticks: 54 }] },
-  walk: { loop: true, steps: pace(['bb0', 'bb1', 'bb2', 'bb3', 'bb4', 'bb5'], 7, 'bare', [0, 3]) },
-  run: { loop: true, steps: pace(['ba4', 'ba5', 'ba6', 'ba7', 'ba8', 'ba9'], 4, 'bare', [0, 3]) },
+  walk: { loop: true, stride: 28, steps: pace(row('bb', 6), 4, 'bare', [0, 3]) },
+  run: { loop: true, stride: 46, steps: pace(['ba4', 'ba5', 'ba6', 'ba7', 'ba8', 'ba9'], 3, 'bare', [0, 3]) },
   start: { steps: [{ pic: 'bb14', ticks: 46, cue: ['boygasp'] }] },
   /** Small, close to the ground, but he looks. And when it comes too near he doesn't look any more. */
   hide: { loop: true, steps: [{ pic: 'ba10', ticks: 200, cue: ['cloth'] }] },

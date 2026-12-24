@@ -8,19 +8,20 @@ import { noBoat, sheIsLight } from './scenes';
 import type { Actor, Pad, World } from './world';
 
 /* ---------- the two of them ---------- */
-const pace = (pics: string[], ticks: number, cue: string, on: number[]): Step[] => pics.map((pic, i) => ({ pic, ticks, ...(on.includes(i) ? { cue: [cue] } : {}) }));
+/** One round on two legs: the left one comes down at its beginning, the right one halfway. */
+const pace = (sheet: string, n: number, ticks: number, cue: string): Step[] => Array.from({ length: n }, (_, i) => ({ pic: sheet + i, ticks, ...(i % (n / 2) ? {} : { cue: [cue] }) }));
 export const pair: Record<string, Move> = {
-  idle: { loop: true, steps: [{ pic: 'pa12', ticks: 130, cue: ['cloth'] }, { pic: 'pa13', ticks: 74 }] },
-  walk: { loop: true, steps: pace(['pb0', 'pa4', 'pb1', 'pa5', 'pb2', 'pa4', 'pb3', 'pa5'], 8, 'pstep', [0, 2, 4, 6]) },
+  idle: { loop: true, steps: Array.from({ length: 6 }, (_, i) => ({ pic: 'pi' + i, ticks: 13, ...(i ? {} : { cue: ['cloth'] }) })) },
+  walk: { loop: true, stride: 48.6, steps: pace('pw', 12, 3, 'pstep') },
   /** Hand in hand, as fast as her legs can go. */
-  run: { loop: true, steps: pace(['pa6', 'pa7', 'pa8', 'pa9', 'pa10', 'pa11'], 5, 'prun', [0, 3]) },
+  run: { loop: true, stride: 69, steps: pace('pr', 10, 3, 'prun') },
   /** Down on his knees around her. */
   hide: { loop: true, steps: [{ pic: 'pa14', ticks: 400, cue: ['phuddle'] }] },
   /** She has begun to sing. A finger on his lips. */
   hush: { steps: [{ pic: 'pa15', ticks: 58, cue: ['cloth'] }] },
-  shove: { steps: [{ pic: 'pa13', ticks: 4 }, { pic: 'pb12', ticks: 19, cue: ['pshove'], move: 7 }, { pic: 'pa13', ticks: 9 }] },
+  shove: { steps: [{ pic: 'pi0', ticks: 4 }, { pic: 'pb12', ticks: 19, cue: ['pshove'], move: 7 }, { pic: 'pi0', ticks: 9 }] },
   /** Her legs give way, and he pulls her up again. */
-  trip: { steps: [{ pic: 'pb13', ticks: 46, cue: ['ptrip', 'pgasp'] }, { pic: 'pa13', ticks: 8, cue: ['cloth'] }] },
+  trip: { steps: [{ pic: 'pb13', ticks: 46, cue: ['ptrip', 'pgasp'] }, { pic: 'pi0', ticks: 8, cue: ['cloth'] }] },
   seized: { loop: true, steps: [{ pic: 'pa14', ticks: 26, cue: ['pfear'] }, { pic: 'pa14', ticks: 20, cue: ['cloth'] }] },
   /** He picks her up, to jump or to run. */
   lift: { steps: [{ pic: 'pb11', ticks: 6, cue: ['plift'] }] },
@@ -28,13 +29,13 @@ export const pair: Record<string, Move> = {
   land: { steps: [{ pic: 'pb11', ticks: 5, cue: ['land'] }] },
   held: { loop: true, steps: [{ pic: 'pb11', ticks: 110, cue: ['cloth'] }] },
   hugs: { steps: [{ pic: 'pb10', ticks: 30, cue: ['cloth'] }, { pic: 'pb11', ticks: 12, cue: ['plift'] }] },
-  carry: { loop: true, steps: pace(['pb4', 'pb5', 'pb6', 'pb7', 'pb8', 'pb9'], 5, 'prun', [0, 3]) },
+  carry: { loop: true, stride: 73.5, steps: pace('pk', 10, 3, 'prun') },
   /** The same on an evening when nobody is after them (eve.ts). */
-  bring: { loop: true, steps: pace(['pb4', 'pb5', 'pb6', 'pb7', 'pb8', 'pb9'], 8, 'pstep', [0, 3]) },
+  bring: { loop: true, stride: 51, steps: pace('pm', 12, 3, 'pstep') },
   /** Home, when she has fallen asleep (carry.ts). And the same when there is nobody in his arms, until he notices, or no longer does. */
-  bears: { loop: true, steps: pace(['pc0', 'pc1', 'pc2', 'pc3', 'pc4', 'pc5'], 10, 'pstep', [0, 3]) },
+  bears: { loop: true, stride: 51, steps: pace('pm', 12, 5, 'pstep') },
   rests: { loop: true, steps: [{ pic: 'pc16', ticks: 150, cue: ['cloth'] }] },
-  lacks: { loop: true, steps: pace(['pc6', 'pc7', 'pc8', 'pc9', 'pc10', 'pc11'], 10, 'pstep', [0, 3]) },
+  lacks: { loop: true, stride: 51, steps: pace('pn', 12, 5, 'pstep') },
   misses: { loop: true, steps: [{ pic: 'pc12', ticks: 150, cue: ['cloth'] }] },
   loses: { steps: [{ pic: 'pc14', ticks: 15, cue: ['ashen'] }, { pic: 'pc15', ticks: 15 }, { pic: 'pc13', ticks: 30 }] },
   hollow: { loop: true, steps: [{ pic: 'pc13', ticks: 200, cue: ['cloth'] }] },
@@ -43,7 +44,7 @@ export const pair: Record<string, Move> = {
   sets: { steps: [{ pic: 'pb11', ticks: 6, cue: ['cloth'] }, { pic: 'pb10', ticks: 10 }, { pic: 'pa15', ticks: 14, cue: ['patter'] }] },
   /** With her in his arms he goes down on one knee and gets up again. */
   stumble: { steps: [{ pic: 'pb10', ticks: 7, cue: ['ptrip'], move: 10 }, { pic: 'pb13', ticks: 27, cue: ['pgasp'] }, { pic: 'pb11', ticks: 8, cue: ['plift'] }] },
-  down: { loop: true, steps: [{ pic: 'pa13', ticks: 90, cue: ['cloth'] }] },
+  down: { loop: true, steps: [{ pic: 'pi0', ticks: 90, cue: ['cloth'] }] },
   shield: { loop: true, steps: [{ pic: 'pb12', ticks: 90, cue: ['pshove'] }] },
   /** Only their fingertips. */
   reach: { loop: true, steps: [{ pic: 'pb14', ticks: 200, cue: ['pgasp'] }] },

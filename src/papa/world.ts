@@ -113,6 +113,8 @@ export interface Actor {
   daze: number;
   /** Ticks for which the burning sword still burns in it. */
   burn: number;
+  /** Where it was a tick ago. */
+  px?: number; pz?: number;
   /** Larger than life: it takes more, hits harder, and light cuts don't stop it. */
   grim?: boolean;
 }
@@ -479,13 +481,24 @@ export class World {
   take(k: 'attack' | 'jump' | 'guard' | 'rage' | 'swap') { if (this.want[k] > BUFFER) return false; this.want[k] = 99; return true; }
 
   private advance(a: Actor) {
-    const m = this.def(a), s = m.steps[a.step];
+    const m = this.def(a), s = m.steps[a.step], way = this.came(a);
+    if (m.stride) { this.strides(a, m, way); return; }
     if (s.move) a.x += a.face * s.move / s.ticks;
     if (++a.t < s.ticks) return;
     a.t = 0;
     if (a.step + 1 < m.steps.length) { a.step++; this.enter(a); return; }
     if (m.loop) { a.step = 0; this.enter(a); return; }
     this.finish(a);
+  }
+  /** How far it has come since the last tick, and less than nothing if it went backwards. Whoever was put somewhere else has not walked there. */
+  private came(a: Actor) {
+    const dx = (a.x - (a.px ?? a.x)) * a.face, dz = Math.abs(a.z - (a.pz ?? a.z)), way = Math.hypot(dx, dz); a.px = a.x; a.pz = a.z; return way > 9 ? 0 : dx < -dz ? -way : way;
+  }
+  /** One foot after the other, as fast as the ground goes by. Against a wall they go on, but slowly. */
+  private strides(a: Actor, m: Move, way: number) {
+    const all = m.steps.reduce((n, s) => n + s.ticks, 0), n = m.steps.length; a.t += Math.abs(way) < .02 ? .5 : way / m.stride! * all;
+    while (a.t >= m.steps[a.step].ticks) { a.t -= m.steps[a.step].ticks; a.step = (a.step + 1) % n; this.enter(a); }
+    while (a.t < 0) { a.step = (a.step + n - 1) % n; a.t += m.steps[a.step].ticks; this.enter(a); }
   }
   private finish(a: Actor) {
     if (this.past) { this.past.after(this, a); return; }

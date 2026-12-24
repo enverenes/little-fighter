@@ -81,6 +81,8 @@ export interface Move {
   loop?: boolean;
   /** Sound that keeps running while the move lasts. */
   hum?: string;
+  /** So far somebody comes with one round of it. Then the loop goes on as they go on: a foot that stands stays where it stands, and backwards everything goes back. */
+  stride?: number;
 }
 
 /** Pictures that come from one filmed attack: `list` names them, everything else is given per picture. */

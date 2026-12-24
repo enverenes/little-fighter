@@ -10,7 +10,7 @@ import type { Actor, Pad, World } from './world';
 /** When he says each of the numbers, and when he may look. How often she catches him looking too early until he lets it be, and how long it takes to close one's eyes. */
 const COUNT = [12, 60, 108, 156, 204] as const, LOOKS = 256, CAUGHT = 2, LID = { down: 15, up: 11 } as const;
 /** How fast they are, she on her toes too. How far he reaches into the reeds, and for how long they stay open. */
-const FAST = { dad: 1.8, girl: 2.6, toes: 1.5, turns: 3.4 } as const, REACH = { from: -14, to: 64, deep: 27 } as const, OPEN = 48;
+const FAST = { dad: 1.6, girl: 2.6, toes: 1.5, turns: 3.4 } as const, REACH = { from: -14, to: 64, deep: 27 } as const, OPEN = 48;
 /** Every so many ticks the tips above her move, and every second time one hears why. */
 const SIGNS = 92;
 /** So near he has to come before she creeps out. How close she stays behind him, and what is too much for her: so many turns, or so many reeds with nobody in them, or simply so long. */
