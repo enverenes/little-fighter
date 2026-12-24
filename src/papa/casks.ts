@@ -64,10 +64,10 @@ export class Casks {
     for (const q of h.casks) { const x = Math.round(q.x - cam), y = Math.round(TOP + q.z), r = CASK.r + 3; c.fillStyle = 'rgba(0,0,0,.46)'; for (let k = -4; k <= 4; k++) { const e = Math.round(r * Math.sqrt(1 - k * k / 20)); c.fillRect(x - e, y + k - 1, e * 2, 1); } }
     for (const s of this.staves) if (s.vy === 0) this.stave(s, cam);
   }
-  /** Where it is going to roll: the grit between the planks starts to jump, in the whole width of it, more and more of it, and always in the direction it will come. */
+  /** Where it is going to roll: the grit in the two seams beside it starts to run, crumb by crumb and in bunches, always in the direction it will come, and between them it starts to jump. */
   private lane(q: Cask, cam: number, t: number, k: number) {
     const i = this.v.ink, near = q.tied < 26 && t % 8 < 4, cols = [i.color(near ? WHITE : '#c9d6ea'), i.color(near ? '#ffe2b0' : '#8ea3c4')];
-    for (const [side, z] of [q.z - CASK.deep, q.z + CASK.deep].entries()) for (let x = -20 - (t * 3 * -q.dir % 20 + 20) % 20; x < W + 20; x += 20) { const far = (q.dir > 0 ? x : W - x) / W; if (far > .16 + k * 1.2) continue; for (let n = 0; n < 9; n++) i.dot(x + n + (side ? 10 : 0), half(TOP + z), cols[n < 6 ? 0 : 1]); }
+    for (const [side, z] of [q.z - CASK.deep, q.z + CASK.deep].entries()) for (let n = 0; n < 164; n++) { const bunch = grain(Math.floor(n / 5) * 2.7, 3.3 + side + q.id * .7), own = grain(n * 1.9, 7.7 + side); if (own > .34 + bunch * .6) continue; const x = ((n * 4 + t * 2.5 * q.dir) % (W + 16) + W + 16) % (W + 16) - 8, far = (q.dir > 0 ? x : W - x) / W; if (far > .16 + k * 1.2) continue; const up = (t + n * 7) % 16 < 4 ? 1 : 0; for (let m = 0; m < 1 + own * 7; m++) i.dot(half(x) + m, half(TOP + z) - up, cols[(m + n) % 3 ? 0 : 1]); }
     for (let n = 0; n < 26 * k; n++) { const x = grain(n * 3.7, q.id * 1.9 + Math.floor(t / 7) * .37) * W, z = q.z + (grain(n * 1.3, 5.1 + Math.floor(t / 7)) - .5) * CASK.deep * 1.7, up = t % 7; i.dot(half(x), half(TOP + z - (up < 4 ? up : 7 - up) * .8), cols[1]); }
   }
   /** The water comes from the upper side: a white seam that is never straight, foam behind it, and behind that a thin film in strips, until it has run off. */

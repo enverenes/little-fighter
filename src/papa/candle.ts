@@ -1,9 +1,9 @@
 // Her cell and his, side by side, with the wall between them (wait.ts). What there is to see of it is what the light falls on: a candle that gets shorter, and a patch of moon that goes over the wall from night to night until it has left.
 // The same room is there three times, in the dark, by the candle and by the moon (hers-cold, hers-warm, hers-moon), and once as he finds it in the end (hers-after). Which of them one sees is decided dot by dot; nothing is blurred.
-import { shed } from './glow';
+import { open, shed } from './glow';
 import type { View } from './view';
 import { DRAWN } from './wait';
-import type { World } from './world';
+import { STREET, type World } from './world';
 
 const W = 640, H = 360, ROOM = 280;
 /** Which dot of four by four gives way first. */
@@ -59,9 +59,15 @@ export class Candle {
     const top = y - 2 - h; c.fillStyle = '#e2701c'; c.fillRect(x - 2, top - 4 - f, 3, 5 + f); c.fillStyle = '#ffc24a'; c.fillRect(x - 2, top - 2 - f, 3, 3 + f); c.fillStyle = '#fff6d2'; c.fillRect(x - 1, top - 2, 1, 3); shed(c, 'fire', x, top - 2, 26 + f * 4, 22 + f * 4, .75);
   }
 
+  /** The dark, and a little less of it where she is: one has to see whom one plays. */
+  private thinner(w: World) {
+    const m = this.thin ??= board(W, H), g = m.getContext('2d')!, h = w.hero; g.globalAlpha = 1; g.globalCompositeOperation = 'copy'; g.drawImage(this.now!.dark, 0, 0); g.globalCompositeOperation = 'destination-out'; open(g, h.x - w.cam, STREET.top + h.z - h.y - 16, 34, .85, 40); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; return m;
+  }
+  private thin: HTMLCanvasElement | null = null;
+
   /** The wall stands in front of everybody, and whoever isn't in a light is hardly there. */
   over(w: World) {
-    const s = w.wait!, c = this.v.g, im = this.v.img, cell = s.part === 'cell' || s.part === 'over'; if (!cell) { if (this.now) c.drawImage(this.now.dark, 0, 0); if (s.comes > .02) { const k = Math.round(s.comes * 8) / 8; shed(c, 'cold', PANE.x, PANE.y, 96, 78, k); shed(c, 'cold', PANE.x, 250, 110, 34, k * .8); } }
+    const s = w.wait!, c = this.v.g, im = this.v.img, cell = s.part === 'cell' || s.part === 'over'; if (!cell) { if (this.now) c.drawImage(this.thinner(w), 0, 0); if (s.comes > .02) { const k = Math.round(s.comes * 8) / 8; shed(c, 'cold', PANE.x, PANE.y, 96, 78, k); shed(c, 'cold', PANE.x, 250, 110, 34, k * .8); } }
     for (const x of CUT.at) c.drawImage(im['den-wall'], 0, 0, CUT.wide, CUT.high, x, 0, CUT.wide / 2, H);
     if (s.veil > 0) { const k = Math.round(s.veil * 8) / 8; c.fillStyle = k >= 1 ? '#020306' : `rgba(2,3,6,${k})`; c.fillRect(-12, -12, W + 24, H + 24); }
   }

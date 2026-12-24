@@ -41,7 +41,7 @@ export const TIDE = { far: 250, near: [170, 110, 100], fast: 3.9, runs: 2.8, clo
 /** Whoever begins again on the run hasn't gone empty handed: so many of them are back in the water, on each level. */
 export const AGAIN = [3, 1, 1] as const;
 /** How long he has to hold the boy's hand until he is on his feet. */
-export const HAND = { near: 42, need: 34 } as const;
+export const HAND = { near: 42, need: 34, lets: 14 } as const;
 /** At the boat: how long until the sea is there, how long it is over them, how long it takes to be still, and how high they sit in it. */
 export const BOAT = { waits: 112, over: 150, still: 120, deck: 13 } as const;
 const CALM = /^(idle|walk|run|land|guard|hold|pick)$/;
@@ -61,7 +61,7 @@ export class Ebb implements Stretch {
   readonly seen: number[] = KEPT.map(() => 0);
   masts: Fall[] = []; private next = 0; private jumped = new Set<number>(); trips = 0;
   /** The boy: he has fallen, how far he is pulled up, and he has him by the hand. */
-  fallen = -1; pull = 0; led = false;
+  fallen = -1; pull = 0; led = false; private lets = 0;
   /** What the boy is doing, since when, and the one after it. */
   spot = 0; since = -1;
   /** He holds on to the boat. */
@@ -147,7 +147,8 @@ export class Ebb implements Stretch {
     if (this.part === 'calm') { const q = this.lies(h); for (const o of this.left) if (o !== q || !p.attack) { if (o.held) { o.held = false; if (h.move === 'drag') w.set(h, 'idle'); } } if (q && (p.attack && (CALM.test(h.move) || h.move === 'drag'))) { w.take('attack'); this.hauls(w, h, q); return none; } return p; }
     if (this.part === 'boat' || this.part === 'under') { w.take('attack'); w.take('jump'); w.take('guard'); this.grip = p.guard ? Math.min(30, this.grip + 1) : Math.max(0, this.grip - 2); if (h.move === 'thrown' || h.move === 'floor') return none; h.face = 1; w.set(h, p.guard ? 'catch' : 'idle'); return none; }
     if (this.part === 'run' && this.fallen >= 0 && !this.led) { // he doesn't go on without him
-      const l = w.lad!.a, near = h.y <= 0 && Math.abs(h.x - l.x) < HAND.near && Math.abs(h.z - l.z) < 26; if (near && p.attack && (CALM.test(h.move) || h.move === 'catch')) { w.take('attack'); h.vx = 0; h.face = l.x >= h.x ? 1 : -1; if (h.move !== 'catch') w.cue('cloth', h.x); w.set(h, 'catch'); h.x += (l.x - h.face * 25 - h.x) * .2; h.z += (l.z + 1 - h.z) * .2; this.pull++; if (this.pull % 12 === 0) { w.cue('effort', h.x, 1.05); } if (this.pull >= HAND.need) { this.led = true; w.set(h, 'idle'); w.wave = Math.max(w.wave, 2); w.cue('pgasp', l.x); w.lad!.free(); this.spent = Math.max(this.spent, 50); w.say({ k: 'own', what: 'hand', x: l.x, z: l.z, y: 20, n: 1 }); } return none; }
+      const l = w.lad!.a, near = h.y <= 0 && Math.abs(h.x - l.x) < HAND.near && Math.abs(h.z - l.z) < 26; if (near && p.attack && (CALM.test(h.move) || h.move === 'catch')) { w.take('attack'); this.lets = 0; h.vx = 0; h.face = l.x >= h.x ? 1 : -1; if (h.move !== 'catch') w.cue('cloth', h.x); w.set(h, 'catch'); h.x += (l.x - h.face * 25 - h.x) * .2; h.z += (l.z + 1 - h.z) * .2; this.pull++; if (this.pull % 12 === 0) { w.cue('effort', h.x, 1.05); } if (this.pull >= HAND.need) { this.led = true; w.set(h, 'idle'); w.wave = Math.max(w.wave, 2); w.cue('pgasp', l.x); w.lad!.free(); this.spent = Math.max(this.spent, 50); w.say({ k: 'own', what: 'hand', x: l.x, z: l.z, y: 20, n: 1 }); } return none; }
+      if (near && h.move === 'catch' && ++this.lets < HAND.lets && !p.jump) return none; // whoever taps instead of holding doesn't let go of him
       if (h.move === 'catch') w.set(h, 'idle'); this.pull = Math.max(0, this.pull - 1); w.take('attack'); w.take('rage'); return { ...p, attack: false, rage: false }; // and he doesn't raise a blade next to him
     }
     if (this.part === 'run' && this.led) { w.take('attack'); w.take('rage'); return { ...p, attack: false, rage: false }; } // one hand has the sword, the other one has him
