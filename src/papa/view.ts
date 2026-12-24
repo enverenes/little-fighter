@@ -377,7 +377,7 @@ export class View {
     else if (inStorm(w)) { if (w.mood !== 'hope' && (this.time % 540 === 200 || this.time % 910 === 640)) this.storm = .8; }
     else if (onWater(w.place)) { if (this.time % 13 === 0) this.bits.push({ x: w.cam + Math.random() * (W + 80), y: 130 + Math.random() * 190, vx: -.12 - Math.random() * .15, vy: -.03, life: 240, age: 0, size: 1, color: w.place === 'sea' ? '#7f8fb0' : '#a88a9c', fall: 0, floor: 999 }); }
     else if (w.place === 'wheel') { if (this.time % 4 === 0) this.bits.push({ x: w.cam + 540 + this.pan + (Math.random() - .5) * 90, y: 232 - Math.random() * 34, vx: (Math.random() - .5) * .8, vy: -.5 - Math.random() * .9, life: 90 + Math.random() * 90, age: 0, size: 1, color: ['#ffb04a', '#e2621e', '#8c3a1c'][this.time % 3], fall: -.003, floor: 999 }); }
-    else if (this.time % 610 === 300) this.storm = 1;
+    else if (this.time % 610 === 300 && w.place !== 'frost') this.storm = 1;
   }
 
   private look(w: World) { return w.stretch ? this.looks[w.place as Name] : undefined; }
@@ -647,13 +647,13 @@ export class View {
   }
   /** Her light: a small glow that waits further down the street whenever the way is clear, or over what he still has to do there. */
   private lantern(w: World, cam: number) {
-    if (!w.run && w.gifts.has('storm') || w.surf && !w.surf.taken || w.ruin?.hang || w.raft && w.raft.part !== 'free' || w.lift && !w.yard?.next(w)) return; // whoever doesn't know her any more doesn't see it
+    if (!w.run && w.gifts.has('storm') || w.place === 'frost' || w.surf && !w.surf.taken || w.ruin?.hang || w.raft && w.raft.part !== 'free' || w.lift && !w.yard?.next(w)) return; // whoever doesn't know her any more doesn't see it
     if (w.night || w.past || w.lights.length || w.run?.lair || !w.quiet && (w.place === 'church' || w.place === 'wheel' || w.place === 'flooded' || w.place === 'pier' || w.sevrin || w.child) || w.locked || w.scene || w.foes().length) return;
     const to = w.reeds?.part === 'post' ? { x: REED.post } : w.quiet && w.yard?.next(w, ASIDE); if (w.den && !to) return; const far = to ? Math.max(-170, Math.min(170, to.x - w.hero.x)) : w.empty ? -170 : 170; if (Math.abs(far) < 44) return; const c = this.g, x = half(w.hero.x + far + Math.sin(this.time / 40) * 9 - cam), y = half(STREET.top - 14 + Math.sin(this.time / 26) * 5); shed(c, 'cold', x, y, this.time % 28 < 14 ? 34 : 30, this.time % 28 < 14 ? 34 : 30, .85);
     c.fillStyle = '#7fe3e6'; c.fillRect(x - 1.5, y - .5, 3, 1); c.fillRect(x - .5, y - 1.5, 1, 3); c.fillStyle = '#ffffff'; c.fillRect(x - .5, y - .5, 1, 1);
   }
   private light(w: World) {
-    const c = this.g; if (this.flash < .3) { c.globalAlpha = w.past && !w.carry?.lost ? .4 : w.great?.kind === 'line' ? 1 - Feats.hold(w.great) : 1; c.drawImage(this.edge, 0, 0, W, H); c.globalAlpha = 1; }
+    const c = this.g; if (this.flash < .3 && w.place !== 'frost') { c.globalAlpha = w.past && !w.carry?.lost ? .4 : w.great?.kind === 'line' ? 1 - Feats.hold(w.great) : 1; c.drawImage(this.edge, 0, 0, W, H); c.globalAlpha = 1; }
     if (w.mood === 'cold' && !w.sunk && !w.rise) { c.fillStyle = 'rgba(34,52,92,.2)'; c.fillRect(0, 0, W, H); }
     const hurt = w.hero.hp > 0 && w.hero.hp < 28 ? .55 + Math.sin(this.time / 9.5) * .25 : 0, a = Math.max(hurt, w.hero.move === 'howl' ? .68 : 0) * (1 - Feats.hold(w.great));
     if (a > .02) { c.globalAlpha = Math.round(Math.min(1, a) * 8) / 8; c.drawImage(this.redEdge, 0, 0, W, H); c.globalAlpha = 1; }
