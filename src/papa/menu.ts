@@ -17,7 +17,7 @@ export type Page = 'title' | 'map' | 'pause' | 'settings' | 'keys' | 'wall' | 'w
 export interface Host {
   save: Save; pictures: Record<string, HTMLImageElement>;
   /** Where things stand on a picture that holds many. */
-  pieces(on: 'mill' | 'raft' | 'lift' | 'sedge'): Record<string, readonly number[]>;
+  pieces(on: 'mill' | 'raft' | 'lift' | 'sedge' | 'causeway'): Record<string, readonly number[]>;
   figure(c: CanvasRenderingContext2D, who: Who, pic: string, x: number, y: number, face?: 1 | -1): void;
   cue(name: string): void; taste(what: 'music' | 'voice' | 'fx'): void;
   /** Begin at a point of the story, or go on where he stood. */
@@ -228,6 +228,7 @@ export class Menu {
     if (p === 'sunk') { c.fillStyle = 'rgba(2,14,18,.34)'; c.fillRect(0, 0, 640, 400); for (let i = 30; i >= 1; i--) put('eel', i < 8 ? `ea${i - 1}` : i < 15 ? `eb${i - 8}` : `ec${(i - 15) % 7}`, 338 + i * 8, 236 + Math.sin(i / 5) * 9); put('eel', 'eh2', 338, 238); put('diver', 'dv9', 226, 240, 1); }
     if (p === 'den') { put('boy', 'bb6', 300, 300, -1); put('hero', 'o0', 236, 306, 1); }
     if (p === 'raft') { const m = this.host.pieces('raft'), piece = (n: string, x: number, y: number) => { const q = m[n]; c.drawImage(I.raft, q[0], q[1], q[2], q[3], x - q[4] / FINE, y - q[5] / FINE, q[2] / FINE, q[3] / FINE); }; for (const n of ['left', 'mid', 'right']) piece(n, -10, 254); piece('mast', 226, 270); piece('lamp', 258, 197); put('angler', 'xd2', 452, 304); put('hero', MOVES.hero.guard.steps[0].pic, 322, 306, 1); put('boy', 'ba10', 246, 272, 1); }
+    if (p === 'causeway') { const m = this.host.pieces('causeway'), piece = (n: string, x: number, y: number) => { const q = m[n]; if (q) c.drawImage(I.causeway, q[0], q[1], q[2], q[3], x - q[4] / FINE, y - q[5] / FINE, q[2] / FINE, q[3] / FINE); }; piece('lit', 236, 284); piece('fire0', 236, 284); put('hero', MOVES.hero.walk.steps[0].pic, 326, 306, 1); piece('hand0', 339, 276); }
     if (p === 'wheel') { if (other) put('yoke', 'qa9', 340, 304); else put('morrow', 'oa7', 352, 304); put('hero', MOVES.hero.idle.steps[0].pic, 205, 308, 1); }
     if (p === 'out') { put('jailer', 'jb4', 372, 296, -1); put('hero', 'h4', 222, 304, 1); }
     if (p === 'foundry') { put('husk', 'ua8', 340, 304); put('ladler', 'la7', 400, 290); put('hero', MOVES.hero.guard.steps[0].pic, 212, 306, 1); }
