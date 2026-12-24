@@ -33,6 +33,8 @@ const LAMPS: Record<Sky, readonly Lamp[]> = {
 };
 /** The colour of the air in a place, and how much of it lies on everybody in it. */
 export const AIR: Record<Sky, readonly [color: string, thick: number]> = { late: ['#12283a', .14], reeds: ['#26382e', .13], home: ['#7a3a1e', .1], dusk: ['#1a2146', .3], lost: ['#33393b', .56], hide: ['#7a4a1e', .08], cove: ['#7a3420', .12], village: ['#5c1a2a', .2], wreck: ['#15263c', .1], church: ['#0f3340', .14], cells: ['#142436', .12], sunk: ['#0b2a2e', .26], den: ['#142436', .12], raft: ['#101c34', .14], shells: ['#2a1c2c', .13], lift: ['#241410', .15], wheel: ['#2a1614', .14], foundry: ['#34140c', .16], mill: ['#32120c', .16], crucible: ['#30160c', .15], night: ['#3a120c', .14], flooded: ['#10222e', .16], bridge: ['#1a1434', .15], pier: ['#1c1238', .14], sea: ['#14284c', .2], deep: ['#241a3c', .17] };
+/** What comes from behind everybody who fights in a place: a thin line around him, and a little of it in his darkest parts. Its colour and how strong it is, on him; on everybody else there is less of it. Where fires burn it only lies on top of him, because his sides belong to the fires, and where the ground glows it comes from below as well. */
+const BACK: Partial<Record<Sky, readonly [color: string, a: number, from?: 'top' | 'ground']>> = { late: ['#b9dcd6', .4], reeds: ['#b4d6c4', .5], village: ['#ffa27c', .5], wreck: ['#a9c8ff', .6], church: ['#a4efe0', .5], cells: ['#94b8e6', .7], den: ['#94b8e6', .6], raft: ['#a9c0f4', .7], shells: ['#ffe2d2', .5], lift: ['#d2b49c', .6], wheel: ['#ffb27c', .5, 'top'], foundry: ['#ffb27c', .7, 'top'], mill: ['#ffa468', .7, 'top'], crucible: ['#ffb45c', .85, 'ground'], flooded: ['#b4d8ff', .5], bridge: ['#cbbcff', .75], pier: ['#d2c2ff', .7], sea: ['#ffdca8', .5], deep: ['#ffc0a4', .5] }, LIFT = .11;
 /** Where water and wet stone catch the light: x, y, width and height in the painting, in units, and how many glints come and go there. */
 interface Glint { on: 'far' | 'floor'; at: readonly [x: number, y: number, w: number, h: number]; n: number; color: string }
 const GLINTS: Record<Sky, readonly Glint[]> = {
@@ -90,12 +92,16 @@ export class Shine {
     const g = sheet(f[2], f[3]); this.put(g, who, f, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, f[2], f[3]); return this.keep(key, g.canvas);
   }
   /** A picture the way it looks in a place: a dark line around it, the colour of the air on it and the lights on its edges. It is one pixel larger on every side. */
-  dressed(as: string, pic: string, place: Sky, lit: readonly Lit[]): HTMLCanvasElement | null {
-    const grim = as.endsWith('!'), who = grim ? as.slice(0, -1) : as, key = as + pic + place + lit.map(l => l.color + l.side + l.a).join(), old = this.seen(key); if (old) return old; const f = this.frame(who, pic); if (!f) return null;
+  dressed(as: string, pic: string, place: Sky, lit: readonly Lit[], back = 0): HTMLCanvasElement | null {
+    const grim = as.endsWith('!'), who = grim ? as.slice(0, -1) : as, key = as + pic + place + lit.map(l => l.color + l.side + l.a).join() + back, old = this.seen(key); if (old) return old; const f = this.frame(who, pic); if (!f) return null;
     const [w, h] = [f[2] + 2, f[3] + 2], line = sheet(w, h), out = sheet(w, h), [air, thick] = AIR[place]; for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]]) this.put(line, who, f, x, y);
     const water = who === 'echo' || who === 'twin'; line.globalCompositeOperation = 'source-in'; line.fillStyle = grim ? '#e23a2c' : water ? '#2f7f96' : '#05060b'; line.fillRect(0, 0, w, h); out.globalAlpha = grim ? 1 : .8; out.drawImage(line.canvas, 0, 0); out.globalAlpha = 1; this.put(out, who, f, 1, 1);
     out.globalCompositeOperation = 'source-atop'; out.globalAlpha = water ? .84 : grim ? .34 : thick * (who === 'hero' || who === 'blaze' || who === 'diver' ? .5 : place === 'lost' && who === 'pair' ? 0 : 1); out.fillStyle = water ? '#06141f' : grim ? '#3a0408' : air; // he is made of what he stands on
-    out.fillRect(0, 0, w, h); out.globalCompositeOperation = 'source-over';
+    out.fillRect(0, 0, w, h); out.globalCompositeOperation = 'source-over'; const [glow, k, from] = BACK[place] ?? ['', 0], behind = grim || water ? 0 : k * back;
+    if (behind > 0) {
+      const all = sheet(w, h); this.put(all, who, f, 1, 1); all.globalCompositeOperation = 'source-in'; all.fillStyle = glow; all.fillRect(0, 0, w, h); out.globalCompositeOperation = 'lighter'; out.globalAlpha = LIFT * behind; out.drawImage(all.canvas, 0, 0); out.globalCompositeOperation = 'source-over'; out.globalAlpha = behind;
+      for (const [x, y] of from ? from === 'top' ? [[1, 2]] : [[1, 2], [1, 0]] : [[0, 1], [2, 1], [1, 2]]) { const g = sheet(w, h); g.drawImage(all.canvas, 0, 0); g.globalCompositeOperation = 'destination-out'; this.put(g, who, f, x, y); out.drawImage(g.canvas, 0, 0); } // whatever has nothing beside it or above it
+    }
     for (const l of lit) for (const [wide, a] of EDGE) { // bright on the very edge, weaker further in
       const g = sheet(w, h); this.put(g, who, f, 1, 1); g.globalCompositeOperation = 'destination-out'; this.put(g, who, f, 1 - l.side * wide, 1 + Math.ceil(wide * .6)); g.globalCompositeOperation = 'source-in'; g.fillStyle = l.color; g.fillRect(0, 0, w, h); out.globalAlpha = l.a * a; out.drawImage(g.canvas, 0, 0);
     }
@@ -122,6 +128,11 @@ export class Shine {
       if (x < -8 || x > 648) continue; const wide = (3 + (i * 5 + turn) % 7) / FINE; c.globalAlpha = was * Math.sin(k * Math.PI) * .8; c.fillRect(Math.round((x - wide / 2) * FINE) / FINE, Math.round((l.at[1] + l.at[3] * v) * FINE) / FINE, wide, 1 / FINE);
     } }
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = was;
+  }
+  /** Only the line around somebody, nothing of himself. */
+  ring(who: string, pic: string, color: string): HTMLCanvasElement | null {
+    const key = who + pic + color + 'o', old = this.seen(key); if (old) return old; const f = this.frame(who, pic), over = this.over(who, pic, color); if (!f || !over) return null; const g = sheet(f[2] + 2, f[3] + 2);
+    for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]]) g.drawImage(over, x, y); g.globalCompositeOperation = 'destination-out'; this.put(g, who, f, 1, 1); return this.keep(key, g.canvas);
   }
   /** A picture with a bright line around it: something that has a light of its own. */
   private lined(who: string, pic: string, color: string): HTMLCanvasElement | null {

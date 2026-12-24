@@ -22,6 +22,9 @@ const EDGE = 9;
 /** Colours of splintered wood. */
 const WOOD = ['#9a7a52', '#5e4630', '#c9a877', '#39291c'];
 
+/** What still stands out of the sea on the way, the roofs and masts of those who lived there: where on that way, which it is, how near it passes, and whether it is seen from the other side. After `WAY` units it begins again. */
+const LOST_ROOFS = [[90, 'd_mast', .29, 1], [330, 'd_roof', .33, 1], [560, 'd_posts', .27, 1], [700, 'd_mast2', .36, 1], [1010, 'd_cock', .3, 1], [1240, 'd_mast', .34, -1], [1480, 'd_posts', .37, -1], [1640, 'd_roof', .27, -1]] as const, WAY = 1760;
+
 export class Boards {
   /** How far the water has run past under them. */
   private flow = 0; private cam = 0;
@@ -54,7 +57,17 @@ export class Boards {
       const moon = Math.abs(x - MOON - pan) < 14 + far * 46 && i % 2 === 0, fire = Math.abs(x - TOWER - pan) < 12 + far * 50 && i % 2 === 0;
       c.globalAlpha = Math.min(.9, (k - .32) * (moon || fire ? 2.4 : 1.3)); c.fillStyle = moon ? '#dbe8ff' : fire ? '#ff9a4e' : i % 7 === 0 ? '#7fa3c4' : i % 2 ? '#2d4a68' : '#1d3450'; c.fillRect(half(x), half(y), half(wide), 1 / FINE); if (i % 3 === 0) c.fillRect(half(x + wide * .3), half(y) + 1 / FINE, half(wide * .4), 1 / FINE);
     }
-    c.globalAlpha = was;
+    c.globalAlpha = was; this.roofs(w, line);
+  }
+  /** Drowned roofs and masts go by, each with its own broken picture under it and foam where it comes out of the water. */
+  private roofs(w: World, line: number) {
+    const v = this.v, c = v.g, i = v.ink, t = v.time, was = c.globalAlpha; for (const [at, name, near, face] of LOST_ROOFS) {
+      const f = v.frames.raft[name], go = (this.flow + w.cam * .8) * near, x = half(((at - go) % WAY + WAY) % WAY - 160), y = Math.round(line + 2 + (near - .22) / .78 * (H - line - 3)), wide = f[2] / FINE, high = f[3] / FINE; if (x < -wide || x > W + wide) continue;
+      const put = (dx: number, sy: number, rows: number, to: number) => { c.save(); c.translate(x + dx, 0); if (face < 0) c.scale(-1, 1); c.drawImage(v.img.raft, f[0], f[1] + sy, f[2], rows, half(-wide / 2), to, wide, rows / FINE); c.restore(); };
+      put(0, 0, f[3], y - high); for (let k = 0; k < 13; k++) { c.globalAlpha = was * (.5 - k * .034); put(half(Math.sin(t / 19 + k * 1.3) * (.5 + k * .16)), Math.max(0, f[3] - (k + 1) * 4), 3, y + k * 2); } c.globalAlpha = was; // it lies upside down in the water, in strips
+      for (let q = -wide / 2 - 3; q < wide / 2 + 3; q += .5) { const n = grain(q * .23 + at + t * .021, t * .017 + near * 40); if (n > .5) { i.speck(x + q, y - (n > .7 ? .5 : 0), i.color(n > .72 ? '#a9c0e4' : '#5b7298')); if (n > .8) i.speck(x + q, y + .5, i.color('#39496c')); } }
+    }
+    i.flush(c);
   }
   /** The way it swims, seen from above: a light down there, and the water that lifts over it. */
   private swims(w: World, front: boolean) {
@@ -118,7 +131,7 @@ export class Boards {
   }
   /** It itself. Beyond the wood it stands in the sea up to its teeth, and what of it lies on the planks lies on them. */
   private beast(w: World, a: Actor, dusk: number) {
-    const v = this.v, c = v.g, s = w.now(a), r = w.raft!; if (s.gone) return; let x = a.x - this.cam; const y = TOP + a.z - a.y, foot = TOP + a.z; if (a.freeze > 1 && a.flash > 0) x += a.freeze % 2 ? 1 : -1;
+    const v = this.v, c = v.g, s = w.now(a), r = w.raft!; if (s.gone) return; let x = a.x - this.cam; const y = TOP + a.z - a.y, foot = TOP + a.z; if (a.freeze > 1 && a.flash > 0) x += a.freeze % 2 ? 1 : -1; x += v.jolts.x(a);
     const one = () => { v.standing(a, s.pic, x, y, 'raft', 1 - Math.min(1, dusk)); if (dusk > 0) { c.globalAlpha = Math.min(1, dusk * .62); v.sprite(a.who, s.pic, x, y, a.face, '#0a1424'); c.globalAlpha = 1; } if (a.flash > 3 && a.hp > 0) { c.globalAlpha = .6; v.sprite(a.who, s.pic, x, y, a.face, '#ffffff'); c.globalAlpha = 1; } };
     const cut = (l: number, t: number, wide: number, high: number) => { c.save(); c.beginPath(); c.rect(l, t, wide, high); c.clip(); one(); c.restore(); };
     if (a.move === 'over' && a.step || /^(crash|recoil|felled)$/.test(a.move)) one(); else if (this.behind(a)) cut(-20, -60, W + 40, foot + 62);

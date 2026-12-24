@@ -45,12 +45,19 @@ export class Press {
     for (const q of CUPS) if (Math.abs(q.x - cam - 320) < 380) this.pours(q.x - cam, q.z, m.clock < 0 ? -1 : (((m.clock - q.on * m.k) % m.long) + m.long) % m.long, m.long);
   }
   private dim(x: number, y: number, rx: number, ry: number, k = .45) { const c = this.v.g; c.fillStyle = `rgba(0,0,0,${k})`; for (let v = -ry; v <= ry; v++) { const e = Math.round(rx * Math.sqrt(1 - v * v / (ry * ry + ry))); c.fillRect(px(x) - e, Math.round(y) + v, e * 2, 1); } }
-  /** Where it falls, one can always see: a plate, beaten bright. Before it falls its shadow closes over it. */
+  /** Where it falls, one can always see: a worn plate with a bolt in every corner. Before it falls its shadow gathers there, dot by dot, and four corners of heat run towards each other. */
   private plate(p: Hammer, cam: number, near: number, bare = false) {
     const c = this.v.g, x = p.x - cam, y0 = TOP + Math.max(-7, p.z - p.deep), y1 = TOP + Math.min(84, p.z + p.deep), wide = p.half, k = Math.max(0, Math.min(1, near)), corner = (y: number) => Math.max(0, 5 - Math.min(y - y0, y1 - 1 - y));
-    if (!bare) for (let y = Math.round(y0); y < y1; y++) { const e = wide - corner(y), n = grain(y * .7, p.x * .13); c.fillStyle = `rgba(6,5,8,${.34 + n * .1})`; c.fillRect(px(x - e), y, e * 2, 1); c.fillStyle = y === Math.round(y0) ? 'rgba(150,140,144,.5)' : 'rgba(120,104,104,.32)'; c.fillRect(px(x - e), y, y === Math.round(y0) ? e * 2 : 1, 1); c.fillRect(px(x + e - 1), y, 1, 1); if (n > .62) c.fillRect(px(x - e + grain(y, p.x) * e * 1.8), y, 5 + n * 9, .5); }
-    if (k > 0) { const s = .55 + k * .45, my = (y0 + y1) / 2; c.fillStyle = `rgba(0,0,0,${.16 + k * .4})`; for (let y = Math.round(my + (y0 - my) * s); y < my + (y1 - my) * s; y++) { const e = (wide - corner(y)) * s; c.fillRect(px(x - e), y, px(e * 2), 1); } }
-    if (k > .02) { c.fillStyle = k > .78 && this.v.time % 6 < 3 ? '#fff0b4' : `rgba(255,${120 + k * 60 | 0},50,${.2 + k * .75})`; for (let y = Math.round(y0); y < y1; y++) { const e = wide - corner(y), end = y < y0 + 1 || y >= y1 - 1; if (end) c.fillRect(px(x - e), y, e * 2, 1); else { c.fillRect(px(x - e), y, 1.5, 1); c.fillRect(px(x + e - 1.5), y, 1.5, 1); } } }
+    if (!bare) { for (let y = Math.round(y0); y < y1; y++) { const e = wide - corner(y) - grain(y * .9, p.x) * 5, n = grain(y * .7, p.x * .13); c.fillStyle = `rgba(6,5,8,${.16 + n * .1})`; c.fillRect(px(x - e), y, px(e * 2), 1); if (n > .6) { c.fillStyle = 'rgba(150,140,144,.3)'; c.fillRect(px(x - e + grain(y, p.x) * e * 1.8), y, 5 + n * 9, .5); } } for (const s of [-1, 1]) for (const y of [y0 + 5, y1 - 6]) { c.fillStyle = '#0c090b'; c.fillRect(px(x + s * (wide - 9)) - 1, Math.round(y), 2.5, 2.5); c.fillStyle = '#8d7f82'; c.fillRect(px(x + s * (wide - 9)) - .5, Math.round(y), 1.5, 1); } }
+    if (k > 0) { const s = .55 + k * .45, my = (y0 + y1) / 2, im = this.dusk(Math.round(wide), Math.round((y1 - y0) / 2)); c.globalAlpha = Math.round((.3 + k * .5) * 8) / 8; c.drawImage(im, px(x - wide * s), px(my + (y0 - my) * s), px(wide * 2 * s), px((y1 - y0) * s)); c.globalAlpha = 1; }
+    if (k > .02) { const hot = k > .78 && this.v.time % 6 < 3, long = px(6 + k * wide * .62), high = px(4 + k * (y1 - y0) * .34); for (const [d, tone] of [[1, '#160a06'], [0, hot ? '#fff0b4' : k > .5 ? '#ffb340' : k > .22 ? '#e2621e' : '#8c3a1c']] as const) { c.fillStyle = tone; for (const s of [-1, 1]) for (const u of [-1, 1]) { const cx = px(x + s * wide), cy = Math.round(u < 0 ? y0 : y1) + d; c.fillRect(s < 0 ? cx : cx - long, cy - (u < 0 ? 0 : 1.5), long, 1.5); c.fillRect(s < 0 ? cx : cx - 2, u < 0 ? cy : cy - high, 2, high); } } }
+  }
+  private readonly shades = new Map<string, HTMLCanvasElement>();
+  /** A shadow that frays towards its edge, in the dots of everybody else. */
+  private dusk(half: number, deep: number) {
+    const key = half + ',' + deep, old = this.shades.get(key); if (old) return old; const w = half * 2 * FINE, h = deep * 2 * FINE, m = document.createElement('canvas'), g = (m.width = w, m.height = h, m.getContext('2d')!); g.fillStyle = '#040306';
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const in_ = Math.min(Math.min(x, w - 1 - x) / 34, Math.min(y, h - 1 - y) / 16), n = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5][(y & 3) * 4 + (x & 3)] / 16; if (Math.min(1, in_) * .92 + grain(x * .06, y * .11) * .3 > n + .08) g.fillRect(x, y, 1, 1); }
+    this.shades.set(key, m); return m;
   }
   private belt(gone: number, cam: number) {
     const c = this.v.g, [a, b] = MILL.belt, x0 = Math.max(-2, a - cam), x1 = Math.min(W + 2, b - cam), im = this.made(), run = gone % SLAT; c.save(); c.beginPath(); c.rect(px(x0), LINE + 1, px(x1 - x0), TALL + 14); c.clip();

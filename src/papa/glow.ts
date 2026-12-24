@@ -40,18 +40,18 @@ export function rim(rgb: readonly [number, number, number], most: number) {
   g.putImageData(d, 0, 0); return c;
 }
 
-/** Haze over the ground: torn wisps in three steps, seamless along the street. */
+/** Haze over the ground: long torn wisps in three steps, in the dots of those who fight, seamless along the street. */
 const HAZE = 512;
 export function haze(rgb: readonly [number, number, number], high: number, seed: number) {
-  const c = board(HAZE, high), g = c.getContext('2d')!, d = g.createImageData(HAZE, high);
-  for (let y = 0; y < high; y++) for (let x = 0; x < HAZE; x++) {
-    const v = (y + .5) / high, body = Math.sin(Math.PI * Math.pow(v, 1.25)), w = grain(x / 16, seed + y * .05) * .5 + grain(x / 8, seed + 9 + y * .11) * .3 + grain(x / 4, seed + 21 + y * .2) * .2, a = step(Math.max(0, body * 1.25 + w * 1.7 - 1.42) * 3.4, x, y);
-    if (a <= 0) continue; const i = (y * HAZE + x) * 4, lit = a > 2 ? 26 : 0; d.data[i] = Math.min(255, rgb[0] + lit); d.data[i + 1] = Math.min(255, rgb[1] + lit); d.data[i + 2] = Math.min(255, rgb[2] + lit); d.data[i + 3] = Math.min(3, a) * 38;
+  const wide = HAZE * FINE, tall = high * FINE, c = board(wide, tall), g = c.getContext('2d')!, d = g.createImageData(wide, tall), at = (x: number, y: number, long: number, thin: number, n: number) => { const k = x / wide, u = grain(x / long, n + y / thin); return k < .86 ? u : u + (grain((x - wide) / long, n + y / thin) - u) * (k - .86) / .14; }; // the end runs into the beginning
+  for (let y = 0; y < tall; y++) for (let x = 0; x < wide; x++) {
+    const v = (y + .5) / tall, body = Math.sin(Math.PI * Math.pow(v, 1.25)), w = at(x, y, 92, 11, seed) * .5 + at(x, y, 37, 5, seed + 9) * .32 + at(x, y, 13, 2.6, seed + 21) * .18, a = step(Math.max(0, body * 1.1 + w * 2.1 - 1.56) * 3.4, x, y);
+    if (a <= 0) continue; const i = (y * wide + x) * 4, lit = a > 2 ? 26 : 0; d.data[i] = Math.min(255, rgb[0] + lit); d.data[i + 1] = Math.min(255, rgb[1] + lit); d.data[i + 2] = Math.min(255, rgb[2] + lit); d.data[i + 3] = Math.min(3, a) * 38;
   }
   g.putImageData(d, 0, 0); return c;
 }
 /** Lets it drift: `at` is how far it has got. */
-export function drift(c: CanvasRenderingContext2D, im: HTMLCanvasElement, at: number, y: number, a: number) { c.imageSmoothingEnabled = false; c.globalAlpha = a; const x = ((px(at) % HAZE) + HAZE) % HAZE; for (let i = -1; i * HAZE - x < W; i++) if (i * HAZE + HAZE - x > 0) c.drawImage(im, i * HAZE - x, px(y), HAZE, im.height); c.globalAlpha = 1; }
+export function drift(c: CanvasRenderingContext2D, im: HTMLCanvasElement, at: number, y: number, a: number) { c.imageSmoothingEnabled = false; c.globalAlpha = a; const x = ((px(at) % HAZE) + HAZE) % HAZE; for (let i = -1; i * HAZE - x < W; i++) if (i * HAZE + HAZE - x > 0) c.drawImage(im, i * HAZE - x, px(y), HAZE, im.height / FINE); c.globalAlpha = 1; }
 
 /** One streak of rain, a stair of whole pixels that leans to the left on its way down. */
 export function streak(c: CanvasRenderingContext2D, x: number, y: number, lean: number, long: number, wide = 1) {

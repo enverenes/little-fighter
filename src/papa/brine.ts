@@ -1,6 +1,7 @@
 // What the open sea looks like: the mirror one walks on, what lies under it, and the last one, who stands behind the street up to her waist in it.
 // The rules are in mirror.ts and waif.ts, the pictures of the others in tide.ts.
 import { FINE, grain, TONES } from './ink';
+import { way } from './flow';
 import { sunken } from './mirror';
 import type { View } from './view';
 import { LAY, WAY, type Body } from './waif';
@@ -8,13 +9,15 @@ import { STREET, type Actor, type Place, type World } from './world';
 
 const TOP = STREET.top, W = 640, H = 360, half = (v: number) => Math.round(v * FINE) / FINE, [WHITE, PALE, TEAL, DEEP, LAST] = TONES.sea;
 export const onWater = (p: Place) => p === 'sea' || p === 'deep';
-/** Which pictures show what she does: where there is more than one, one fades into the next, over and over. `stay` and `fade` in ticks. */
+/** Which pictures show what she does: where there is more than one, one goes over into the next, again and again. `stay` and `fade` in ticks. */
 const POSE: Record<Body, { pics: readonly string[]; stay: number; fade: number }> = {
   calm: { pics: ['ga0', 'ga1', 'ga0', 'ga1', 'ga0', 'ga2'], stay: 96, fade: 46 }, look: { pics: ['ga3'], stay: 99, fade: 20 }, lift: { pics: ['ga4', 'ga1'], stay: 50, fade: 16 }, scream: { pics: ['ga5', 'ga4'], stay: 70, fade: 9 }, reach: { pics: ['ga6'], stay: 99, fade: 14 }, deep: { pics: ['ga7'], stay: 99, fade: 18 },
   pain: { pics: ['gb0'], stay: 99, fade: 5 }, fallen: { pics: ['gb1'], stay: 99, fade: 22 }, rise: { pics: ['gb2'], stay: 99, fade: 34 }, press: { pics: ['gb3'], stay: 99, fade: 16 }, sing: { pics: ['gb4'], stay: 99, fade: 26 }, cry: { pics: ['gb6'], stay: 99, fade: 20 }, open: { pics: ['gb7'], stay: 99, fade: 80 },
 };
 /** Bent down she is somewhere else than standing up. On the way there one sees this picture. */
 const LOW = new Set(['ga7', 'gb1']), HALF = 'gb2', QUICK = 7;
+/** Where her chest opens, in units above her point: its middle, half its height, half its width. Up to `wide` of the time it grows in `steps` drawings over the picture before, then the open one stands there alone. */
+const CHEST = { pic: 'gb7', up: 104, long: 67, half: 31, wide: .86, steps: 15 } as const;
 /** Her pictures are so high, in units, how far their point lies below them, and how far behind the street she stands. */
 const TALL = 262, FOOT = 11.5, BEHIND = 5;
 /** What the light of the morning leaves on the water, near and far. */
@@ -104,15 +107,28 @@ export class Brine {
     const big = .45 + k * .75; this.pool(x, y, 25 * big, 8 * big, .5 + k * .4); for (let f = 0; f < 5; f++) { const q = -2.75 + f * .56 + wild * .05, far = 27 * big; this.pool(x + Math.cos(q) * far, y + Math.sin(q) * far * .34, 9.5 * big, 3.2 * big, .45 + k * .4); }
     v.flares.put(v.g, 'ripple', k > .72 ? 3 : 4, x, y, 2, k > .72 && t % 4 < 2 ? 'smoke' : 'sea');
   }
+  /** The drawing she is at: on her way from one pose into the next, never two of her at once. */
+  private get shown(): readonly [pic: string, side: 1 | -1] {
+    const k = this.fade; if (k >= 1) return [this.pic, this.side]; if (this.pic === CHEST.pic) return k < CHEST.wide ? [this.from, this.was] : [this.pic, this.side]; if (this.was !== this.side) return k < .5 ? [this.from, this.was] : [this.pic, this.side]; const on = way(this.v.frames.child, this.from, this.pic); return [on.length ? on[Math.min(on.length - 1, Math.floor(k * on.length))] : k < .5 ? this.from : this.pic, this.side];
+  }
+  /** Her chest opens. A crack with light in it runs up and down, then what she wears is torn aside, drawing after drawing, and threads still hold across it for a while. */
+  private tear(x: number, y: number) {
+    const k = this.fade; if (this.pic !== CHEST.pic || k >= CHEST.wide || this.from === this.pic) return; const v = this.v, c = v.g, i = v.ink, s = this.side, n = Math.floor(k / CHEST.wide * CHEST.steps), q = (n + 1) / CHEST.steps, cx = x - 2 * s, wide = Math.pow(Math.max(0, (q - .24) / .76), 1.5), long = Math.min(1, .3 + q * 1.9) * CHEST.long, rows: [number, number, number][] = [];
+    for (let e = -long; e <= long; e += .5) { const u = (e + long) / (2 * long), mid = (grain(e * .11, 4.7) - .5) * 9 * (1 - wide), full = Math.pow(Math.sin(Math.PI * u), .8), hw = full * (.6 + wide * CHEST.half) + (grain(e * .42, n * 3.7) - .35) * 5.2 * full * Math.min(1, wide * 4) * (1 - wide * .7), l = half(cx + mid - hw), r = half(cx + mid + hw + grain(e * .37, n * 5.1) * full * wide * 3); if (r - l >= .5) rows.push([half(y - CHEST.up + e), l, r]); }
+    c.save(); c.beginPath(); for (const [ry, l, r] of rows) c.rect(l, ry, r - l, .5); c.clip(); v.grand(CHEST.pic, x, y, s, 1); c.restore();
+    for (const [j, [ry, l, r]] of rows.entries()) { const hot = i.color(wide < .12 ? '#fff0c4' : j % 5 ? '#e79a3c' : '#ffd98a'); i.speck(l, ry, hot); i.speck(r - .5, ry, hot); i.speck(l - .5, ry, i.color('#150e10')); i.speck(r, ry, i.color('#150e10')); if (wide < .12) for (let f = l; f < r; f += .5) i.speck(f, ry, hot); }
+    for (let m = 0; m < 11; m++) { const row = rows[Math.floor((.12 + grain(m * 7.3, 1.9) * .74) * rows.length)], snap = .42 + grain(m * 3.1, 8.3) * .5; if (!row || wide < .06) continue; const [ry, l, r] = row, d = (r - l) * .16, tone = i.color(m % 3 ? '#241c1c' : '#4a4032'), sag = (f: number) => ry + half(Math.sin(f * Math.PI) * d + grain(m, f * 6) * .8); if (q < snap) for (let f = 0; f <= 1; f += .5 / Math.max(1, r - l)) i.speck(l + f * (r - l), sag(f), tone); else if (q < snap + .22) for (let f = 0; f < 5 * (1 - (q - snap) / .3); f += .5) { i.speck(l + f * .3, ry + f, tone); i.speck(r - .5 - f * .3, ry + f, tone); } }
+    i.flush(c);
+  }
   /** She herself. */
   behind(w: World) {
     const s = w.waif, v = this.v, c = v.g; if (!w.child) return; this.rings(w.cam, true); if (s.up <= 0) return; const x = s.x - w.cam, y = TOP - BEHIND, low = (1 - s.up) * TALL; if (x < -140 || x > W + 140) return;
-    const one = (pic: string, face: 1 | -1, a: number) => { if (a > .01) v.grand(pic, x, y + low + FOOT, face, a); }, k = this.fade; this.pool(x, y + 1, 92, 7, .7);
-    if (low < 200) { c.globalAlpha = 1 - (s.once?.warm ?? 0) * .85; v.shine.mirror(c, 'deep', 'child', this.pic, x, y, low * .34, this.side > 0, v.time, 34); c.globalAlpha = 1; }
-    c.save(); c.beginPath(); c.rect(-20, -40, W + 40, y + 40); c.clip(); if (k < 1) one(this.from, this.was, Math.min(1, 2 - k * 2)); one(this.pic, this.side, k < 1 ? Math.min(1, k * 2) : 1); c.restore();
+    const [pic, side] = this.shown, jolt = v.jolts.x(w.child); this.pool(x, y + 1, 92, 7, .7);
+    if (low < 200) { c.globalAlpha = 1 - (s.once?.warm ?? 0) * .85; v.shine.mirror(c, 'deep', 'child', pic, x, y, low * .34, side > 0, v.time, 34); c.globalAlpha = 1; }
+    c.save(); c.beginPath(); c.rect(-20, -40, W + 40, y + 40); c.clip(); v.grand(pic, x + jolt * .6, y + low + FOOT, side, 1); this.tear(x + jolt * .6, y + low + FOOT); c.restore();
     const i = v.ink, t = v.time; for (let q = -78; q <= 78; q += .5) { const e = Math.sqrt(1 - (q / 80) ** 2), h = grain(q * .21 + t * .05, t * .03) * (s.sinks ? 11 : 4.4) * e; if (h > 1.5) { i.speck(x + q, y + 1.5 - h * .5, i.color(h > 2.8 ? '#dcecf6' : '#7f9fbe')); if (h > 4.4) for (let up = 1; up < h * .5; up += .5) i.speck(x + q, y + 1.5 - h * .5 + up, i.color(up < 2 ? '#a9c4dc' : '#5f82a6')); if (h > 2.4) i.speck(x + q, y + 2, i.color('#46638a')); } } i.flush(c);
-    if (s.body !== 'open' && s.body !== 'sing') return; const open = s.body === 'open', up = 118 - low, on = Math.max(0, Math.min(1, (up + 20) / 80)), glow = (open ? .62 : .34) * (.88 + Math.sin(t / 17) * .12); // the light in her chest goes down with her
-    if (on > 0) v.warmth(x, y - Math.max(up, 0), (open ? 120 : 62) * (.4 + on * .6), glow * on); if (low > 60) v.warmth(x, y + 12 + low * .06, 84 - low * .22, glow * .8 * Math.min(1, (low - 60) / 60));
+    if (s.body !== 'open' && s.body !== 'sing') return; const open = s.body === 'open', up = 118 - low, on = Math.max(0, Math.min(1, (up + 20) / 80)), glow = (open ? .34 + .28 * this.fade : .34) * (.88 + Math.sin(t / 17) * .12); // the light in her chest goes down with her
+    if (on > 0) v.warmth(x, y - Math.max(up, 0), (open ? 62 + 58 * this.fade : 62) * (.4 + on * .6), glow * on); if (low > 60) v.warmth(x, y + 12 + low * .06, 84 - low * .22, glow * .8 * Math.min(1, (low - 60) / 60));
   }
 
   /* ---------- in front of them ---------- */

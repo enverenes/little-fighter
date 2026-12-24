@@ -55,14 +55,14 @@ export class Heat {
       const x = b.x - cam, y = TOP + b.z - b.y, u = b.t / b.long, vx = (b.to[0] - b.from[0]) / b.long, vy = b.cold ? -b.from[2] * 2 * u / b.long : -b.from[2] / b.long + 4 * b.high * (1 - 2 * u) / b.long, tone = TONES.iron;
       for (let k = 16; k >= 0; k--) { const r = 4.6 * (1 - k / 20) * (k ? .8 + grain(k, b.t * .7) * .4 : 1), px = x - vx * k * .55, py = y + vy * k * .55, c = i.color(b.cold && k > 5 ? tone[4] : tone[k < 4 ? 1 : k < 9 ? 2 : 3]); if (k > 7 && grain(k * .7, b.t) < .4) continue; for (let dy = -r; dy <= r; dy += .5) for (let dx = -r; dx <= r; dx += .5) if (dx * dx + dy * dy <= r * r) i.speck(px + dx, py + dy, c); }
     }
-    i.flush(v.g); if (w.smith.grasp) this.dark(w, false); if (w.sevrin) this.marks(w, w.sevrin);
+    i.flush(v.g); if (w.smith.grasp) this.dark(w, false);
   }
-  /** So many times has it been the same: three strokes over his head, and over them the sign of the blow he means. */
-  private marks(w: World, s: Actor) {
+  /** So many times has it been the same: three strokes beside his life, and the sign of the blow he means. When the third is there it burns over his head. */
+  marks(w: World, s: Actor) {
     const m = w.smith, v = this.v, i = v.ink; if (!m.marks || m.age > (m.marks === 3 ? 54 : 900) || m.grasp || s.hp <= 0 || w.scene || w.great) return;
-    const x = Math.round(s.x - w.cam), y = Math.round(TOP + s.z - 137), fresh = m.age < 12, done = m.marks === 3, black = i.color('#0a0608');
-    for (let k = 0; k < 3; k++) { const lit = k < m.marks, sx = x - 14 + k * 11, new1 = k === m.marks - 1 && fresh, c = i.color(done ? m.age % 8 < 4 ? '#ffffff' : '#f0304a' : lit ? new1 ? '#ffffff' : '#ffb340' : '#3a2724'); for (let q = -1; q < 14; q += .5) for (let o = -2; o <= 3; o++) i.dot(sx + 3 - q * .22 + o * .5, y + q, o < -1 || o > 2 || q < 0 || q > 13 ? black : c); }
-    i.flush(v.g); const sign = KIND[m.of]; if (sign && !(done && m.age % 8 < 4)) { const c = v.g; c.setTransform(1, 0, 0, 1, 0, 0); v.hud.put(c, fresh || done ? 'box1' : 'box', x * 2 - 22, y * 2 - 50); v.hud.icon(c, sign, x * 2, y * 2 - 29); c.setTransform(2, 0, 0, 2, 0, 0); }
+    const done = m.marks === 3, x = done ? Math.round(s.x - w.cam) : 168, y = done ? Math.round(TOP + s.z - 137) : 332, fresh = m.age < 12, black = i.color('#0a0608'), sx0 = done ? x - 14 : x - 50;
+    for (let k = 0; k < 3; k++) { const lit = k < m.marks, sx = sx0 + k * 11, new1 = k === m.marks - 1 && fresh, c = i.color(done ? m.age % 8 < 4 ? '#ffffff' : '#f0304a' : lit ? new1 ? '#ffffff' : '#ffb340' : '#3a2724'); for (let q = -1; q < 14; q += .5) for (let o = -2; o <= 3; o++) i.dot(sx + 3 - q * .22 + o * .5, y + q, o < -1 || o > 2 || q < 0 || q > 13 ? black : c); }
+    i.flush(v.g); const sign = KIND[m.of]; if (sign && !(done && m.age % 8 < 4)) { const c = v.g; c.setTransform(1, 0, 0, 1, 0, 0); const by = done ? y * 2 - 50 : y * 2 - 8; v.hud.put(c, fresh || done ? 'box1' : 'box', x * 2 - 22, by); v.hud.icon(c, sign, x * 2, by + 21); c.setTransform(2, 0, 0, 2, 0, 0); }
   }
   /** Black water in the floor and the hands in it. */
   private dark(w: World, behind: boolean) {

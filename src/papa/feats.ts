@@ -8,9 +8,10 @@ import { TIMES, type Feat } from './ulti';
 import type { View } from './view';
 import { STREET, type Actor, type World } from './world';
 
-const W = 640, H = 360, CLAW = 340, TOP = STREET.top;
+const W = 640, H = 360, CLAW = 340, TOP = STREET.top, half = (v: number) => Math.round(v * FINE) / FINE;
 /** Where the hand comes through the water. */
-const SEA = 326;
+/** Where the sea begins around the arm, and how far it bends down in front of it. */
+const SEA = 322, DIP = 8;
 const WAVE = { ticks: [3, 3, 4, 5, 5, 6, 7, 9], w: 160, h: 173 } as const, WAVES = WAVE.ticks.reduce((a, b) => a + b, 0);
 /** Those two stand over everybody else. */
 const big = (a: Actor) => a.who === 'giant' || a.who === 'morrow' || a.who === 'sevrin' || a.who === 'stoker';
@@ -66,8 +67,21 @@ export class Feats {
     }
     c.save(); c.globalAlpha *= see; c.drawImage(q, -12, -12, W + 24, H + 24); c.restore();
   }
-  private claw(pose: number, x: number, sunk: number, sheet: CanvasImageSource = this.v.img.claw) {
-    const c = this.v.g, high = Math.round(CLAW - sunk); if (high <= 0) return; c.drawImage(sheet, pose * CLAW * FINE, 0, CLAW * FINE, high * FINE, Math.round(x - CLAW / 2), SEA - high, CLAW, high);
+  /** The arm stands in the water: what one sees of it ends in the curve that the sea draws around something round. */
+  private claw(pose: number, x: number, sunk: number, sheet: CanvasImageSource = this.v.img.claw, wide = 68) {
+    const c = this.v.g, high = Math.round(CLAW - sunk); if (high <= 0) return; c.save(); c.beginPath(); c.rect(x - CLAW, SEA - CLAW * 2, CLAW * 2, CLAW * 2); for (let e = 0; e < DIP; e += .5) { const r = half(wide * Math.sqrt(1 - (e / DIP) ** 2)); c.rect(x - r, SEA + e, r * 2, .5); } c.clip();
+    c.drawImage(sheet, pose * CLAW * FINE, 0, CLAW * FINE, high * FINE, Math.round(x - CLAW / 2), SEA + DIP - high, CLAW, high); c.restore();
+  }
+  /** And there it whitens: a torn bright line close to the arm, small crests that climb it, rings that run out and fall apart. */
+  private foam(x: number, wide: number, see: number) {
+    const i = this.v.ink, t = this.v.time; for (let n = 3; n >= 0; n--) {
+      const k = n ? (t * .009 + n / 3) % 1 : 0, r = wide * (1.02 + k * .8), ry = DIP * (1.02 + k * 1.6), gap = n ? .4 + k * .45 : .16, near = i.color(k < .35 ? '#a8c4e8' : k < .7 ? '#5f82b4' : '#2c4470');
+      for (let a = -.42, last = -1e4; a <= Math.PI + .42; a += .3 / r) { const px = half(x + Math.cos(a) * r); if (px === last) continue; last = px; const g = grain(a * (n ? 6 : 11) + n * 7.1, t * (n ? .01 : .05)); if (g < gap || !n && see < .4) continue; const py = half(SEA + Math.sin(a) * ry + (n ? 0 : (grain(a * 23, t * .07) - .5) * 2)); i.speck(px, py, n ? near : i.color(g > .45 ? '#f2faff' : '#a8c4e8')); if (!n) { i.speck(px, py + .5, i.color(g > .55 ? '#a8c4e8' : '#4f6ea4')); if (g > .62) i.speck(px, py - .5, i.color('#dcebfa')); } }
+    }
+    for (let m = 0; m < 23; m++) { const a = -.12 + (m + grain(m * 5.3, 2.1) * .8) / 23 * (Math.PI + .24), s = (t * .021 + grain(m * 1.9, 7.7) * 3) % 1, h = Math.sin(s * Math.PI) * (3 + grain(m * 3.7, 5.5) * 13) * see, bx = x + Math.cos(a) * wide * 1.02, by = SEA + Math.sin(a) * DIP + 1.5, lean = Math.cos(a) * .55 + (grain(m * 8.1, 3.3) - .5) * .5; if (h < 1.5) continue;
+      for (let up = 0; up <= h; up += .5) { const u = up / h, hw = (1 - u) ** 1.4 * (1.2 + h * .2), mx = bx + lean * up * (.5 + u * .8); for (let q = -hw; q <= hw; q += .5) { const rim = Math.abs(q) > hw - .75 || u > .8; if (rim || grain(q * 1.9 + m, up * 1.1 - t * .05) > .62) i.speck(half(mx + q), half(by - up), i.color(rim ? u > .45 ? '#f2faff' : '#a8c4e8' : '#5f82b4')); else i.speck(half(mx + q), half(by - up), i.color('#101d36')); } }
+      if (s > .45 && s < .9) i.speck(half(bx + lean * h * 1.6), half(by - h - 2 - (s - .45) * 9), i.color('#dcebfa')); }
+    i.flush(this.v.g);
   }
   /** Returns whether there were any, because he stands in front of them. */
   drawWaves(cam: number) {
@@ -101,7 +115,7 @@ export class Feats {
     c.restore();
     if (r < 700) { v.ink.surge(x0, y0, r, Math.max(.25, 1 - r / 640)); v.ink.flush(c); }
     if (f.t > T.up && f.t < T.sink + 20) { const s = Math.floor(f.t / 7) % 3; v.flares.put(c, 'ripple', 2 + s, gx, SEA - 1, 4, 'cold'); }
-    if (f.t >= T.up && f.t < T.shut - 3) { const up = soft(part(f.t, T.up, T.up + 15)); this.claw(0, gx + (f.t > T.up + 15 ? v.time >> 2 & 1 : 0), CLAW * (1 - up)); }
+    if (f.t >= T.up && f.t < T.shut - 3) { const up = soft(part(f.t, T.up, T.up + 15)); this.claw(0, gx + (f.t > T.up + 15 ? v.time >> 2 & 1 : 0), CLAW * (1 - up), this.v.img.claw, 34 + 34 * up); this.foam(gx, 34 + 34 * up, .5 + up * .5); }
   }
   /** Pale paper, one dark sun, and nobody moves. */
   private paper(w: World, f: Feat, line: number, k: number) {
@@ -164,10 +178,10 @@ export class Feats {
     const v = this.v, c = v.g, h = w.hero, him = () => v.sprite('hero', w.now(h).pic, h.x - w.cam, TOP + h.z - h.y, h.face, '#0a0c12'), all = (s: string) => { c.fillStyle = s; c.fillRect(-14, -14, W + 28, H + 28); };
     if (f.kind === 'hand') {
       const T = TIMES.hand, x = f.x - w.cam, now = f.t - T.shut;
-      if (now >= -3 && now < 0) this.claw(1, x, 0);
+      if (now >= -3 && now < 0) { this.claw(1, x, 0); this.foam(x, 68, 1); }
       if (now >= 0 && f.t < T.sink + 18) {
         const red = (T.squeeze as readonly number[]).some(q => f.t >= q && f.t < q + 2), sunk = CLAW * part(f.t, T.sink, T.sink + 17) ** 2;
-        if (now < 6 || red) { all(now < 3 ? '#e4edf5' : '#9c1226'); this.claw(2, x, 0, this.clawBlack); him(); } else this.claw(2, x + (f.t < T.sink ? v.time >> 1 & 1 : 0), sunk);
+        if (now < 6 || red) { all(now < 3 ? '#e4edf5' : '#9c1226'); this.claw(2, x, 0, this.clawBlack, W); c.drawImage(this.clawBlack, 2 * CLAW * FINE, CLAW * FINE - 2, CLAW * FINE, 1, Math.round(x - CLAW / 2), SEA + DIP - 1, CLAW, H - SEA + 14); him(); } else { this.claw(2, x + (f.t < T.sink ? v.time >> 1 & 1 : 0), sunk, v.img.claw, 82 - 46 * Math.min(1, sunk / 150)); this.foam(x, 82 - 46 * Math.min(1, sunk / 150), 1); }
       }
     }
     if (f.kind === 'line') {

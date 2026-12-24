@@ -25,6 +25,8 @@ const BUTTONS: Record<string, string> = { A: '#8fd06a', B: '#e2606a', X: '#6aa8e
 /** What stands for a thing he does, when a finger on glass does it. */
 const DOES: Record<Ask, string> = { attack: 'i_blade', jump: 'i_leap', guard: 'i_shield', rage: 'i_rage', swap: 'i_swap', left: 'i_left', right: 'i_right', up: 'i_up', down: 'i_down', skip: 'i_play' };
 const HELP: Record<Help, readonly [sign: string, light: string, deep: string]> = { guard: ['i_shield', '#f4ead2', '#8d9bab'], roll: ['i_roll', '#ff5a4a', '#7a1420'], jump: ['i_leap', '#7fd0ff', '#1d4a78'] };
+/** The sign over whoever is about to strike, dot by dot: large enough to be seen out of the corner of an eye. */
+const ALARM = ['.#####.', '#######', '#######', '#######', '#######', '.#####.', '.#####.', '..###..', '..###..', '.......', '..###..', '.#####.', '..###..'];
 /** Three rows of colour for a bar: where the light falls on it, its body and its foot. */
 type Fill = readonly [string, string, string];
 const HP: Fill = ['#ff7a70', '#c4222e', '#74101d'], PALE: Fill = ['#fff3d6', '#e8d9b0', '#b39a6a'], EMBERS: Fill = ['#ffc873', '#d9702a', '#7f3416'], FULL: Fill = ['#fff6cc', '#ffb340', '#d9601e'], BREATH: Fill = ['#d6fbff', '#3f9fbb', '#1b5668'], OWED: Fill = ['#ffbe78', '#c8742c', '#6e3a18'];
@@ -106,11 +108,11 @@ export class Hud {
     }
     c.setTransform(FINE, 0, 0, FINE, 0, 0);
   }
-  /** One of these signs, over somebody whose blow comes in so many ticks. */
+  /** One of these signs, over somebody whose blow comes in so many ticks. It drops onto his head, and grows and turns white when it is time. */
   mark(a: Actor, w: World, help: Help, wait: number) {
-    const c = this.v.g, [, light, deep] = HELP[help], x = Math.round((a.x - w.cam) * FINE), y = Math.round((STREET.top + a.z - a.y - TALL(a)) * FINE) - (wait > 28 ? (34 - wait) * -2 + 12 : 0), big = wait < 9 ? 4 : 3; c.setTransform(1, 0, 0, 1, 0, 0);
-    for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) this.letter(c, '!', x - 2.5 * big + dx, y - 7 * big + dy, big, '#0b0f18'); this.letter(c, '!', x - 2.5 * big, y - 7 * big, big, wait < 9 ? '#ffffff' : light); if (wait >= 9) { c.fillStyle = deep; c.fillRect(x - 2.5 * big + big, y - big * 4, big, big); }
-    c.setTransform(FINE, 0, 0, FINE, 0, 0);
+    const c = this.v.g, [, light, deep] = HELP[help], now = wait < 10, n = now ? 4 : 3, x = Math.round((a.x - w.cam) * FINE), box = this.v.box(a.who, w.now(a).pic), y = Math.round((STREET.top + a.z - a.y - Math.min(TALL(a), box ? box[5] / FINE + 5 : 999)) * FINE) - Math.max(0, wait - 28) * 5 - (now && wait % 4 < 2 ? 3 : 0), l = x - Math.round(3.5 * n), t = Math.max(96, y - ALARM.length * n); c.setTransform(1, 0, 0, 1, 0, 0);
+    const dots = (dx: number, dy: number, tone: (i: number, j: number) => string) => ALARM.forEach((row, j) => { for (let i = 0; i < 7; i++) if (row[i] === '#') { c.fillStyle = tone(i, j); c.fillRect(l + i * n + dx, t + j * n + dy, n, n); } });
+    for (const [dx, dy] of [[-n, 0], [n, 0], [0, -n], [0, n]]) dots(dx, dy, () => '#0b0f18'); dots(0, 0, (i, j) => now ? '#ffffff' : i > 3 && j < 9 || j > 10 && i > 3 ? deep : light); c.setTransform(FINE, 0, 0, FINE, 0, 0);
   }
   /** Something is missing here: what, and that it doesn't open without it. In pixels, `y` is its foot. */
   lack(c: CanvasRenderingContext2D, sign: string, x: number, y: number) {
@@ -136,24 +138,26 @@ export class Hud {
   }
   /** The frame, but not over what fills it. */
   private frameHoles(c: CanvasRenderingContext2D, name: string, x: number, y: number, wide: number, left: number, right: number, [hx, hy, hw, hh]: Box) { const b = this.box(name); c.save(); c.beginPath(); c.rect(x, y, wide, hy); c.rect(x, y + hy + hh, wide, b[3] - hy - hh); c.rect(x, y + hy, hx, hh); c.rect(x + hx + hw, y + hy, wide - hx - hw, hh); c.clip(); this.frame(c, name, x, y, wide, left, right); c.restore(); }
-  /** A very small key under a box. */
-  private little(c: CanvasRenderingContext2D, k: Ask, x: number, y: number) { const s = this.caps[k], r = LONGER(s) ? 14 : 8; c.fillStyle = '#15100c'; c.fillRect(x - r - 1, y, r * 2 + 2, 19); c.fillStyle = '#d8c8a8'; c.fillRect(x - r, y + 1, r * 2, 15); c.fillStyle = '#8a7658'; c.fillRect(x - r, y + 16, r * 2, 2); this.word(c, s, x, y + 2, 2, '#2c1f16'); }
+  /** The small keys under a box, close together, with their middle at x and their upper edge at y: the same worn keys as over his head. */
+  private under(c: CanvasRenderingContext2D, keys: readonly Ask[], x: number, y: number, lit: boolean) { const wide = this.wide(keys); let at = x - wide / 2; for (const k of keys) { const n = this.small(k); this.cap(c, k, at + n / 2, y + 28, true, false, 0, lit); at += n + 1; } }
+  private small(k: Ask) { return this.box(this.held === 'pad' && !/^(left|right|up|down)$/.test(k) ? 'padS' : 'keyS')[2]; }
+  private wide(keys: readonly Ask[]) { return keys.reduce((n, k) => n + this.small(k) + 1, -1); }
   /** The blade on his back. Bright when it can follow a blow of the other one; until then a line fills under it. */
   private spare(c: CanvasRenderingContext2D, w: World, arm: Arm, x: number, y: number) {
     const t = w.two, on = !t.rest; this.put(c, on ? 'box1' : 'box', x, y); if (!on) c.globalAlpha = .5; this.icon(c, ARMED[arm], x + 22, y + 21); c.globalAlpha = 1; if (!on) { c.fillStyle = '#0e0f13'; c.fillRect(x + 6, y + 34, 32, 4); c.fillStyle = '#d8b070'; c.fillRect(x + 7, y + 35, Math.round(30 * (1 - t.rest / TURN.again)), 2); }
-    if (this.held !== 'glass') this.little(c, 'swap', x + 22, y + 46);
+    if (this.held !== 'glass') this.under(c, ['swap'], x + 22, y + 45, on);
   }
   /** He has just taken the other one in his hand: for a moment it hangs over him. */
   takes(a: Actor, w: World) {
-    const n = w.two.since; if (n > 34 || n > 26 && n % 4 < 2) return; const c = this.v.g, b = this.box('slot'), x = Math.round((a.x - w.cam) * FINE), y = Math.round((STREET.top + a.z - a.y - 70) * FINE) - Math.min(14, n * 3); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; this.put(c, n < 5 ? 'slot1' : 'slot', x - b[2] / 2, y - b[3]); this.icon(c, ARMED[w.arm], x, y - b[3] / 2); c.setTransform(FINE, 0, 0, FINE, 0, 0);
+    const n = w.two.since; if (n > 22 || n > 16 && n % 4 < 2 || this.v.lesson) return; const c = this.v.g, b = this.box('slot'), x = Math.round((a.x - w.cam) * FINE), y = Math.round((STREET.top + a.z - a.y - 70) * FINE) - Math.min(14, n * 3); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; this.put(c, n < 5 ? 'slot1' : 'slot', x - b[2] / 2, y - b[3]); this.icon(c, ARMED[w.arm], x, y - b[3] / 2); c.setTransform(FINE, 0, 0, FINE, 0, 0);
   }
-  /** What he can let loose, one box each. When it is ready the box is bright, and the keys for it hang under it. */
+  /** What he can let loose, one box each, with room between them, and the keys for it under it. What is not ready yet is dark, and a line under it shows how far it is. */
   private powers(c: CanvasRenderingContext2D, w: World, x: number, y: number, full: boolean) {
-    const list: [sign: string, ready: boolean, keys: readonly Ask[]][] = [['i_rage', full, ['rage']]]; for (const [gift, price, sign, keys] of [['bell', PEAL.price, 'i_bell', ['guard', 'attack']], ['chain', CHAIN.price, 'i_chain', ['guard', 'jump']], ['ember', EMBER.price, 'i_flame', ['guard', 'rage']], ['storm', FLIT.price, 'i_bolt', ['guard', 'right', 'jump']]] as const) if (w.gifts.has(gift)) list.push([sign, w.rage >= price && !(gift === 'ember' && w.hot > 0), keys]);
-    for (const [sign, ready, keys] of list) {
-      this.put(c, ready ? 'box1' : 'box', x, y); if (!ready) c.globalAlpha = .38; this.icon(c, sign, x + 22, y + 21); c.globalAlpha = 1;
-      if (ready && this.held !== 'glass') { const n = keys.length, step = n > 2 ? 19 : 22; for (const [i, k] of keys.entries()) this.little(c, k, x + 22 + (i - (n - 1) / 2) * step, y + 46); }
-      x += keys.length > 2 ? 62 : 52;
+    const list: [sign: string, ready: boolean, keys: readonly Ask[], part: number][] = [['i_rage', full, ['rage'], w.rage / 100]]; for (const [gift, price, sign, keys] of [['bell', PEAL.price, 'i_bell', ['guard', 'attack']], ['chain', CHAIN.price, 'i_chain', ['guard', 'jump']], ['ember', EMBER.price, 'i_flame', ['guard', 'rage']], ['storm', FLIT.price, 'i_bolt', ['guard', 'right', 'jump']]] as const) if (w.gifts.has(gift)) list.push([sign, w.rage >= price && !(gift === 'ember' && w.hot > 0), keys, w.rage / price]);
+    for (const [sign, ready, keys, part] of list) {
+      const wide = this.held === 'glass' ? 44 : Math.max(44, this.wide(keys)), l = x + Math.round((wide - 44) / 2); this.put(c, ready ? 'box1' : 'box', l, y); if (!ready) c.globalAlpha = .42; this.icon(c, sign, l + 22, y + 20); c.globalAlpha = 1;
+      if (!ready && part < 1) { c.fillStyle = '#0e0f13'; c.fillRect(l + 6, y + 34, 32, 4); c.fillStyle = '#d9702a'; c.fillRect(l + 7, y + 35, Math.round(30 * Math.max(0, part)), 2); }
+      if (this.held !== 'glass') this.under(c, keys, x + wide / 2, y + 45, ready); x += wide + 15;
     }
   }
   /** Whoever keeps the place: thorns, and an eye that lights up when it gets serious. */

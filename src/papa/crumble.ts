@@ -56,7 +56,7 @@ export class Crumble {
   }
   /** The road, as much of it as is left: first its broken underside, then the stones themselves. */
   street(w: World) {
-    const c = this.v.g, g = this.road, d = this.dark, cam = w.cam, r = w.ruin!, e = this.edge(w), floor = this.v.img['bridge-floor'], shown = r.holes.filter(q => q.x1 > cam - 20 && q.x0 < cam + W + 20);
+    const c = this.v.g, g = this.road, d = this.dark, cam = w.cam, r = w.ruin!, e = this.edge(w), floor = this.v.ground('bridge'), shown = r.holes.filter(q => q.x1 > cam - 20 && q.x0 < cam + W + 20);
     this.wall(w); g.setTransform(FINE, 0, 0, FINE, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H);
     for (let i = Math.floor(cam / TILE); i * TILE < cam + W; i++) { g.save(); g.translate(px(i * TILE - cam), 0); if (i % 2) { g.translate(TILE, 0); g.scale(-1, 1); } g.drawImage(floor, 0, 0, TILE, H - LINE); g.restore(); }
     g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; for (const q of shown) if (q.t >= q.wait) this.rows(q, (y, a, b) => g.fillRect(px(a - cam), y - LINE, px(b - a), 2));
