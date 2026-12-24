@@ -49,7 +49,7 @@ const STILL: readonly Omit<Still, 't'>[] = [
 
 export const FROST: Plan = {
   wide: 3360, starts: [60, 1296, 1440, 2170], mood: 'hope', rage: 30, boy: true, art: ['frost-way'], line: 226, air: ['#cfe0ec', .1], back: ['#eaf6ff', .5, 'top'], wet: .12, echo: .07, beds: { wind: .7 },
-  waves: [{ at: 900, foes: [[-234, 20, 74, 'fisher'], [236, 56, 96, 'fisher'], [264, 14, 230, 'whaler']] }, { at: 1660, foes: [[172, 34, 80, 'bearer'], [-280, 58, 170, 'fisher'], [216, 62, 260, 'fisher']] }, { at: 1790, foes: [[-270, 12, 76, 'bearer'], [220, 48, 210, 'bearer'], [246, 18, 330, 'whaler']] }],
+  waves: [{ at: 900, foes: [[-234, 20, 74, 'fisher'], [236, 56, 96, 'fisher'], [264, 14, 230, 'whaler']] }, { at: 1660, foes: [[172, 34, 80, 'bearer'], [-280, 58, 170, 'fisher'], [216, 62, 260, 'fisher'], [-296, 20, 460, 'fisher'], [300, 14, 620, 'whaler']] }, { at: 1790, foes: [[-270, 12, 76, 'bearer'], [220, 48, 210, 'bearer'], [246, 18, 330, 'whaler'], [-300, 60, 470, 'fisher'], [304, 66, 640, 'fisher']] }],
   far: [['creak', .7], ['wail', .4], ['glass', .2], ['thunder', .16]], lamps: [], thumb: { pan: -250, put: [['dad', 'dw8', 250, 18, 1], ['boy', 'ba0', 352, 40, 1], ['hero', 'r0', 392, 46, 1]] }, parts: 4, begins: (w, part) => new Frost(w, part),
 };
 
@@ -176,9 +176,9 @@ export class Frost implements Stretch {
   }
   /** He was standing here all the time. */
   enters(w: World, a: Actor) {
-    if (this.late) { const s = this.still.find(q => q.wakes === 3)!; this.out(w, a, s); a.face = w.hero.x > a.x ? 1 : -1; a.move = ''; w.set(a, 'charge'); return; } let best: Still | null = null; for (const s of this.still) if (!s.gone && s.wakes === w.wave && s.who === a.who && (!best || Math.abs(s.x - a.x) < Math.abs(best.x - a.x))) best = s; if (best) { best.gone = true; this.out(w, a, best); }
+    if (this.late) { const s = this.still.find(q => q.wakes === 3)!; this.out(w, a, s); a.face = w.hero.x > a.x ? 1 : -1; a.freeze = 0; a.move = ''; w.set(a, 'charge'); return; } let best: Still | null = null; for (const s of this.still) if (!s.gone && s.wakes === w.wave && s.who === a.who && (!best || Math.abs(s.x - a.x) < Math.abs(best.x - a.x))) best = s; if (best) { best.gone = true; this.out(w, a, best); }
   }
-  private out(w: World, a: Actor, s: Still) { a.x = s.x; a.z = s.z; a.y = 0; a.face = s.face; a.wait = 30; a.move = ''; w.set(a, 'stand'); this.was.set(a.id, [a.x, a.z]); w.cue('glass', s.x, .8); w.cue('shellbreak', s.x, 1.2); w.shake(4); w.say({ k: 'own', what: 'out', x: s.x, z: s.z, y: 30, n: HEAVY.has(a.who) ? 3 : 2 }); }
+  private out(w: World, a: Actor, s: Still) { a.x = s.x; a.z = s.z; a.y = 0; a.face = s.face; a.wait = 24; a.move = ''; w.set(a, 'walk'); a.freeze = 24; this.was.set(a.id, [a.x, a.z]); w.cue('glass', s.x, .8); w.cue('shellbreak', s.x, 1.2); w.shake(4); w.say({ k: 'own', what: 'out', x: s.x, z: s.z, y: 30, n: HEAVY.has(a.who) ? 3 : 2 }); }
 
   /* ---------- the boy ---------- */
   boy(w: World, l: Lad): boolean {
