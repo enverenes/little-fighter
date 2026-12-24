@@ -82,7 +82,7 @@ interface Mark { x: number; y: number; age: number; life: number; size: number; 
 /** What the parts of the game call a thing he can do, and the key for it. */
 /** What nobody has to do. */
 const ASIDE: readonly string[] = [...FINDS, 'cell'];
-const KEY: Record<string, Ask> = { shield: 'guard', blade: 'attack', leap: 'jump', flame: 'rage', down: 'down', up: 'up', on: 'right', off: 'left' }, FOR: Record<string, string> = { shield: 'i_shield', blade: 'i_blade', leap: 'i_leap', flame: 'i_rage' };
+const KEY: Record<string, Ask> = { shield: 'guard', blade: 'attack', leap: 'jump', flame: 'rage', turn: 'swap', down: 'down', up: 'up', on: 'right', off: 'left' }, FOR: Record<string, string> = { shield: 'i_shield', blade: 'i_blade', leap: 'i_leap', flame: 'i_rage', turn: 'i_swap' };
 /** The bell he rings hangs over the street for this many ticks and falls apart into water. */
 const TOLL = { life: 58, stages: 10 };
 interface Ghost { who: Who; pic: string; x: number; y: number; face: number; age: number; tint: 'red' | 'blue' }
@@ -140,6 +140,7 @@ export class View {
   react(b: Beat, w: World) {
     if (b.k === 'taken') this.props.taken(b.pic, b.x, STREET.top + b.z - b.y); if (b.k === 'won') { const h = w.hero, y = STREET.top + h.z - 30; this.flares.add('crush', h.x, y, 2, b.arm ? 'iron' : 'cold'); this.spray(h.x, y, 40, ['#fff3d6', '#9fe3f0', '#ffb04a'], 0, STREET.top + h.z); this.hit(.35, 4); }
     if (b.k === 'knock') this.rooms.knock(b.x, STREET.top + b.z - b.y); if (b.k === 'breach') this.rooms.breach(b.x); if (w.den && b.k === 'spark' && b.kind === 'stone') this.rooms.struck(b.x);
+    if (b.k === 'back') this.lights.back(b.x, b.z, b.n); if (b.k === 'turn') { const h = w.hero, y = STREET.top + b.z - b.y; this.flares.add('glint', b.x + h.face * 10, y - 34, b.strikes ? 3 : 2, 'iron'); if (b.strikes) { this.flares.add('clash', b.x + h.face * 16, y - 32, 2, 'iron', h.face); this.spray(b.x + h.face * 12, y - 32, 18, ['#fff3d6', '#cfeaff', '#ffd27a'], h.face * 1.6, y); } }
     if (b.k === 'took') this.lights.took(b.prize, b.x, b.z); if (b.k === 'mend') this.lights.mended(b.x, b.z);
     if (b.k === 'shake') this.quake = Math.max(this.quake, b.v);
     if (b.k === 'flash') { this.flash = Math.max(this.flash, b.v); this.flashRage = !!b.rage; }
@@ -318,7 +319,7 @@ export class View {
   tick(w: World | null, tale: Panel | null = null, t = 0) {
     this.time++; if (this.words > 0) this.words--; this.paint.loud += ((this.words > 0 ? 1 : 0) - this.paint.loud) * .05; this.feats.tick(w); if (tale) this.paint.tick(tale, t); this.quake *= .86; this.flash *= .87; this.storm *= .9;
     this.bits = this.bits.filter(b => { b.x += b.vx; b.y += b.vy; b.vy += b.fall; b.vx *= .97; if (b.y > b.floor) { b.y = b.floor; b.vx *= .5; b.vy = 0; } return ++b.age < b.life; });
-    this.marks = this.marks.filter(m => { m.x += m.vx; m.y += m.vy; m.vx *= .9; return ++m.age < m.life; }); this.flares.tick(); if (w) this.hud.tick(w); this.hush *= .84; this.ringing = this.ringing.filter(r => ++r.age < TOLL.life); this.ghosts = this.ghosts.filter(g => ++g.age < 13);
+    this.marks = this.marks.filter(m => { m.x += m.vx; m.y += m.vy; m.vx *= .9; return ++m.age < m.life; }); this.flares.tick(); if (w) { this.hud.tick(w); this.lights.tick(w); } this.hush *= .84; this.ringing = this.ringing.filter(r => ++r.age < TOLL.life); this.ghosts = this.ghosts.filter(g => ++g.age < 13);
     if (!w) return;
     if (w.slow) this.flash *= .8; const won = this.won(w); if (won) { if (won[0] !== this.telling) { this.telling = won[0]; this.told = 0; } this.told++; }
     if (w.great && w.great.t < 26) for (let i = 0; i < 3; i++) { // drops lift off the ground and are drawn into the raised blade
@@ -375,7 +376,7 @@ export class View {
     if (this.feats.drawWaves(cam)) this.actor(him, w, cam); if (great) this.feats.front(w, great); for (const l of this.quick) this.ink.stroke(l, cam, light); this.ink.stroke(this.side(false), cam, light); this.loose(cam); this.marked(cam, false); this.ink.flush(c); if (w.place === 'church') this.rain(cam); if (inStorm(w)) this.dusk.rain(w);
     if (!w.lift) this.mist(w.place, cam * 1.25, H - 36, smoky ? .4 : w.eve ? .15 : w.raft ? .3 : .85, .5); if (!w.ruin) this.near(w.place, cam, great ? 1 - dusk : 1); if (w.den) this.rooms.over(w, great ? 1 - dusk : 1); if (w.raft) this.boards.over(w, great ? 1 - dusk : 1); if (w.lift) this.cradle.over(w, great ? 1 - dusk : 1); this.gloom(w, cam);
     c.restore();
-    this.light(w); if (w.den) this.rooms.shut(w); if (w.run) this.lights.over(w); if (w.eve) this.evening(w, w.eve); else if (w.night) { const s = this.burning.signs(w, w.night); if (s) this.ask(w, s[0], !!s[1]); } else { this.hud.sees = a => (this.night < .5 || !!w.raft) && !veiled(w, a) && !hidden(a); this.hud.warn(w); this.unarmed += ((w.waif.beyond ? 1 : 0) - this.unarmed) * .06; this.hud.gauges(w, this.hpShown, this.bossShown, (1 - this.bars) * (1 - this.unarmed)); } if (!w.run && !w.night && !w.eve) { this.props.signs(w); if (!w.yard?.at(w)) this.teach(w); }
+    this.light(w); if (w.den) this.rooms.shut(w); if (w.run) this.lights.over(w); this.lights.drawn(w); if (w.eve) this.evening(w, w.eve); else if (w.night) { const s = this.burning.signs(w, w.night); if (s) this.ask(w, s[0], !!s[1]); } else { this.hud.sees = a => (this.night < .5 || !!w.raft) && !veiled(w, a) && !hidden(a); this.hud.warn(w); this.hud.takes(w.hero, w); this.unarmed += ((w.waif.beyond ? 1 : 0) - this.unarmed) * .06; this.hud.gauges(w, this.hpShown, this.bossShown, (1 - this.bars) * (1 - this.unarmed)); } if (!w.run && !w.night && !w.eve) { this.props.signs(w); if (!w.yard?.at(w)) this.teach(w); }
     this.lids();
   }
   /** 1: his sword is gone for good. Nobody counts wounds any more. */ private unarmed = 0;
@@ -529,7 +530,7 @@ export class View {
   /** Something he does for the first time (lesson.ts). */
   lesson: Shown | null = null;
   private teach(w: World) {
-    if (this.lesson) { this.ask(w, this.lesson.keys, this.lesson.now, undefined, this.lesson.how); return; }
+    if (this.lesson) { this.ask(w, this.lesson.keys, this.lesson.now, this.lesson.thing ? '' : undefined, this.lesson.how, undefined, this.lesson.thing); return; }
     if (w.ruin && !w.gale) {
       const r = w.ruin, g = r.hang, h = w.hero; if (w.scene) return; if (g) { if (g.held > 20 && g.took < 0) { if (g.says < 0) this.ask(w, ['blade'], false, undefined, 'mash'); else if (g.says > HANG.says) this.ask(w, ['blade'], false, 'i_bolt'); } return; }
       const q = r.holes.find(o => o.z0 <= 0 && o.z1 >= 74 && (h.y > 0 ? o.x1 : o.x0) > h.x), far = q ? q.x0 - h.x : 999; if (q && q.x1 - q.x0 > 70) { if (!w.flown && far < 230) this.ask(w, h.y > 0 ? ['leap'] : ['leap', 'leap'], h.y > 0 || far < 40, 'i_bolt'); } else if (!r.leapt && far < 190) this.ask(w, ['leap'], far < 40); return;
@@ -546,8 +547,8 @@ export class View {
   /** Which sign that is and how long it has been there: it goes after five seconds and comes back only now and then. */
   private telling = ''; private told = 0;
   /** The keys for something, over his head. `now`: this is the moment. */
-  private ask(w: World, what: readonly string[], now: boolean, sign?: string, how?: Want['how'], part?: number) {
-    const keys = what.map(s => KEY[s]); this.hud.over(w.hero, w, { keys, now, sign: sign ?? (keys.length === 1 ? FOR[what[0]] : undefined), how: how ?? (what[0] === 'shield' && what.length === 1 ? 'hold' : undefined), part, either: what[0] === 'up' }, w.sunk ? 46 : 66);
+  private ask(w: World, what: readonly string[], now: boolean, sign?: string, how?: Want['how'], part?: number, thing?: string) {
+    const keys = what.map(s => KEY[s]); this.hud.over(w.hero, w, { keys, now, sign: sign ?? (keys.length === 1 ? FOR[what[0]] : undefined), how: how ?? (what[0] === 'shield' && what.length === 1 ? 'hold' : undefined), part, thing, either: what[0] === 'up' }, w.sunk ? 46 : 66);
   }
   /** Something is about to come down here: its shadow, in whole rows. */
   /** Something is about to come down there: its shadow grows, and a broken ring closes around the place. `k`: how near it is, 0 to 1. */
@@ -627,5 +628,5 @@ export class View {
     if (!ready) { c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(360, 290, 160, 2); c.fillStyle = '#e39a4e'; c.fillRect(360, 290, 160 * part, 2); return; }
     c.setTransform(1, 0, 0, 1, 0, 0); this.hud.icon(c, 'i_play', 884 + (p > .75 ? 3 : 0), 580, 3);
   }
-  fresh() { this.dusk.fresh(); this.boards.fresh(); this.cradle.fresh(); this.pearls.fresh(); this.sedge.fresh(); this.brine.fresh(); this.crumble.fresh(); this.burning.fresh(); this.silt.fresh(); this.paint.films.rest(); this.arcs = []; this.quick = []; this.night = 0; this.ringing = []; this.bits = []; this.marks = []; this.flares.fresh(); this.hud.fresh(); this.props.fresh(); this.ghosts = []; this.trail = []; this.hush = 0; this.quake = this.flash = this.bars = this.storm = 0; this.hpShown = 100; this.bossShown = 1; this.feats.fresh(); this.paint.fresh(); }
+  fresh() { this.dusk.fresh(); this.boards.fresh(); this.cradle.fresh(); this.pearls.fresh(); this.sedge.fresh(); this.brine.fresh(); this.crumble.fresh(); this.burning.fresh(); this.silt.fresh(); this.paint.films.rest(); this.arcs = []; this.quick = []; this.night = 0; this.ringing = []; this.bits = []; this.marks = []; this.flares.fresh(); this.hud.fresh(); this.lights.fresh(); this.props.fresh(); this.ghosts = []; this.trail = []; this.hush = 0; this.quake = this.flash = this.bars = this.storm = 0; this.hpShown = 100; this.bossShown = 1; this.feats.fresh(); this.paint.fresh(); }
 }

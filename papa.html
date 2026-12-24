@@ -25,8 +25,9 @@
       .signs .rage { right: 8px; bottom: 126px; width: 54px; height: 54px; opacity: .3; } .full .signs .rage { opacity: 1; background-image: var(--plate1); }
       .signs .bell { right: 162px; bottom: 38px; width: 54px; height: 54px; display: none; opacity: .3; } .bell .signs .bell { display: grid; } .loud .signs .bell { opacity: 1; background-image: var(--slot1); }
       .signs .chain { right: 164px; bottom: 98px; width: 54px; height: 54px; display: none; opacity: .3; } .chain .signs .chain { display: grid; } .long .signs .chain { opacity: 1; background-image: var(--slot1); }
+      .signs .swap { right: 146px; bottom: 158px; width: 54px; height: 54px; display: none; opacity: .3; } .two .signs .swap { display: grid; } .other .signs .swap { opacity: 1; background-image: var(--slot1); }
       .signs .ember { right: 78px; bottom: 146px; width: 54px; height: 54px; display: none; opacity: .3; } .ember .signs .ember { display: grid; } .hot .signs .ember { opacity: 1; background-image: var(--slot1); }
-      [data-ask~="attack"] .signs .attack, [data-ask~="jump"] .signs .jump, [data-ask~="guard"] .signs .guard, [data-ask~="rage"] .signs .rage { background-image: var(--plate1); animation: ask .5s steps(2) infinite; } @keyframes ask { 50% { transform: translateY(-5px); } }
+      [data-ask~="attack"] .signs .attack, [data-ask~="jump"] .signs .jump, [data-ask~="guard"] .signs .guard, [data-ask~="rage"] .signs .rage, [data-ask~="swap"] .signs .swap { background-image: var(--plate1); animation: ask .5s steps(2) infinite; } @keyframes ask { 50% { transform: translateY(-5px); } }
       /* the menu lies exactly over the picture; 1u is one pixel of a 1280 wide one. It is built of the same iron as the bars in the fight. */
       .menu { --ember: #ffb340; position: absolute; width: calc(1280 * var(--u)); height: calc(720 * var(--u)); display: none; flex-direction: column; box-sizing: border-box; } .menu.open { display: flex; }
       .menu.title { justify-content: flex-end; align-items: flex-end; padding: 0 calc(50 * var(--u)) calc(48 * var(--u)) 0; gap: calc(34 * var(--u)); }
@@ -37,7 +38,7 @@
       .iron > .px { margin: calc(-14 * var(--u)); } .iron.big { width: calc(128 * var(--u)); height: calc(100 * var(--u)); }
       .iron.on, .slide.on { border-image-source: var(--plate1); filter: none; transform: translateY(calc(-3 * var(--u))); } .iron.on:active { transform: translateY(calc(2 * var(--u))); }
       .fingers .title .iron, .fingers .pause .iron { width: calc(118 * var(--u)); height: calc(112 * var(--u)); } .fingers .title .iron.big, .fingers .pause .iron.big { width: calc(170 * var(--u)); }
-      .iron.power { border-image-source: var(--slot); filter: brightness(.6); } .iron.power.chosen { border-image-source: var(--slot1); filter: none; } .iron.power.on { border-image-source: var(--plate1); filter: none; } .iron.power.on:not(.chosen) > .px { opacity: .75; } .power.last { margin-right: calc(24 * var(--u)); }
+      .iron.power { border-image-source: var(--slot); filter: brightness(.6); } .iron.power.chosen { border-image-source: var(--slot1); filter: none; } .iron.power.back { filter: brightness(.9); } #papa .iron.power canvas.cap { position: absolute; left: 50%; top: calc(100% + 18 * var(--u)); transform: translateX(-50%); } .iron.power.on { border-image-source: var(--plate1); filter: none; } .iron.power.on:not(.chosen) > .px { opacity: .75; } .power.last { margin-right: calc(24 * var(--u)); }
       .iron.level { width: calc(96 * var(--u)); display: flex; justify-content: center; gap: calc(2 * var(--u)); } .iron.level > .px { margin: 0; }
       .iron.won::after { content: ''; position: absolute; left: 50%; bottom: calc(-26 * var(--u)); margin-left: calc(-5 * var(--u)); width: calc(10 * var(--u)); height: calc(10 * var(--u)); background: var(--ember); box-shadow: 0 0 0 calc(2 * var(--u)) #1a0f08; }
       .map .map { display: grid; gap: calc(14 * var(--u)); } .far { margin-left: auto; }

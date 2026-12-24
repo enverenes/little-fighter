@@ -48,5 +48,15 @@ const cold = l.prize.k === 'gift' || l.prize.k === 'arm', wide = on ? 30 : 22; t
   }
   /** He has taken it: it bursts, and all of it goes into him. */
   took(p: Prize, x: number, z: number) { const v = this.v, y = TOP + z; v.flares.add('crush', x, y - 78, 2, 'iron'); v.spray(x, y - 74, 46, [TONE[p.k], BONE, '#ffffff'], 0, y); }
+  /** What he had lost comes back to him out of the one he has struck: first it bursts out, then it finds him. */
+  private drops: { x: number; y: number; vx: number; vy: number; age: number }[] = [];
+  back(x: number, z: number, n: number) { for (let i = 0; i < n; i++) this.drops.push({ x: x + (Math.random() - .5) * 18, y: TOP + z - 22 - Math.random() * 26, vx: (Math.random() - .5) * 3.4, vy: -1.2 - Math.random() * 1.6, age: -i }); }
+  fresh() { this.drops = []; }
+  tick(w: World) {
+    const h = w.hero, tx = h.x, ty = TOP + h.z - h.y - 32; this.drops = this.drops.filter(d => {
+      if (++d.age < 8) { if (d.age > 0) { d.x += d.vx; d.y += d.vy; d.vy += .16; } return true; } const dx = tx - d.x, dy = ty - d.y, far = Math.hypot(dx, dy), v = 1 + (d.age - 8) * .5; if (far < v + 4 || d.age > 70) { this.v.warmth(h.x - w.cam, ty, 20, .5); return false; } d.x += d.vx = dx / far * v; d.y += d.vy = dy / far * v; return true;
+    });
+  }
+  drawn(w: World) { const c = this.v.g; for (const d of this.drops) { if (d.age < 0) continue; const x = half(d.x - w.cam), y = half(d.y); c.fillStyle = '#8c2a1c'; c.fillRect(half(x - d.vx * .9), half(y - d.vy * .9), 1.5, 1.5); c.fillStyle = '#ff7a4a'; c.fillRect(half(x - d.vx * .45), half(y - d.vy * .45), 2, 2); c.fillStyle = '#ffe2b8'; c.fillRect(x, y, 2, 2); } }
   mended(x: number, z: number) { const v = this.v; v.spray(x, TOP + z - 26, 12, ['#ffb0a0', '#ff6a55', BONE], 0, TOP + z); v.warmth(x - v.cam, TOP + z - 30, 30, .5); }
 }

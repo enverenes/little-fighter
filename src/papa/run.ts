@@ -26,7 +26,7 @@ export interface Run {
   seed: number;
   /** How many lands lie behind him, and whether he stands before the keeper of this one. */
   layer: number; lair: boolean; way: Way | null; been: Land[];
-  hp: number; most: number; rage: number; arm: Arm; gifts: Gift[]; ulti: Ulti; scars: Scar[]; more: Record<More, number>;
+  hp: number; most: number; rage: number; arm: Arm; /** What he carries on his back. */ spare?: Arm | null; gifts: Gift[]; ulti: Ulti; scars: Scar[]; more: Record<More, number>;
   /** Fights he has won, and keepers. */
   fights: number; keepers: number;
   /** What could be found when he set out, and the easiest level he has fought on since. */
@@ -121,7 +121,7 @@ export function offers(r: Run, i: number): Prize[] {
   const g = r.way!.gives; if (g === 'scar') return scars(r, d, 3);
   if (g === 'heart') return [{ k: 'more', of: 'heart' }];
   if (g === 'ulti') return d.mix((['hand', 'line', 'shade'] as const).filter(u => u !== r.ulti)).map(ulti => ({ k: 'ulti', ulti }));
-  return d.mix((['sword', 'shard', 'quill', 'anchor'] as const).filter(a => a !== r.arm && r.known.includes(a))).slice(0, 2).map(arm => ({ k: 'arm', arm }));
+  const arms = (['sword', 'shard', 'quill', 'anchor'] as const).filter(a => a !== r.arm && r.known.includes(a)), others = arms.filter(a => a !== r.spare); return d.mix(others.length ? others : arms).slice(0, 2).map(arm => ({ k: 'arm', arm }));
 }
 /** What the keeper of a land leaves behind: its power, or something for the way. */
 export function spoils(r: Run): Prize[] {
@@ -132,7 +132,7 @@ export function spoils(r: Run): Prize[] {
 export function take(r: Run, p: Prize) {
   if (p.k === 'scar') { const s = r.scars.find(q => q.when === p.when && q.what === p.what); if (s) s.n = Math.min(3, s.n + 1); else r.scars.push({ when: p.when, what: p.what, n: 1 }); }
   else if (p.k === 'more') { r.more[p.of]++; if (p.of === 'heart') r.most += 20; }
-  else if (p.k === 'arm') { r.arm = p.arm; r.more.edge++; } // it is freshly ground
+  else if (p.k === 'arm') { r.spare = r.arm; r.arm = p.arm; r.more.edge++; } // it is freshly ground, and what he had goes on his back
   else if (p.k === 'gift') { r.gifts = [...r.gifts.filter(g => g !== p.lose), p.gift].slice(-WORN); }
   else r.ulti = p.ulti;
 }
@@ -160,7 +160,7 @@ export const giveSign = (g: Give): Sign => ({ scar: 'scar', arm: 'attack', heart
 export function mendRun(raw: unknown): Run | null {
   const o = raw as Run; if (!o || typeof o !== 'object') return null;
   const n = (v: unknown, lo: number, hi: number) => typeof v === 'number' && v >= lo && v <= hi, one = (v: unknown, l: readonly string[]) => typeof v === 'string' && l.includes(v), list = (v: unknown, l: readonly string[]) => Array.isArray(v) && v.every(x => one(x, l)), lands = Object.keys(LANDS), arms = ['sword', 'shard', 'quill', 'anchor'];
-  const ok = n(o.seed, 0, 4294967295) && n(o.layer, 0, LAYERS - 1) && Number.isInteger(o.layer) && typeof o.lair === 'boolean' && list(o.been, lands) && n(o.hp, 1, 999) && n(o.most, 100, 999) && n(o.rage, 0, 100) && one(o.arm, arms) && list(o.gifts, ['bell', 'chain', 'ember', 'storm']) && one(o.ulti, ['hand', 'line', 'shade'])
+  const ok = n(o.seed, 0, 4294967295) && n(o.layer, 0, LAYERS - 1) && Number.isInteger(o.layer) && typeof o.lair === 'boolean' && list(o.been, lands) && n(o.hp, 1, 999) && n(o.most, 100, 999) && n(o.rage, 0, 100) && one(o.arm, arms) && (o.spare === undefined || o.spare === null || one(o.spare, arms) && o.spare !== o.arm) && list(o.gifts, ['bell', 'chain', 'ember', 'storm']) && one(o.ulti, ['hand', 'line', 'shade'])
     && Array.isArray(o.scars) && o.scars.every(s => s && one(s.when, WHENS) && one(s.what, WHATS) && n(s.n, 1, 3)) && !!o.more && MORES.every(m => n(o.more[m], 0, 99)) && n(o.fights, 0, 99) && n(o.keepers, 0, 9) && Array.isArray(o.known) && o.known.every(k => typeof k === 'string') && n(o.hard, 0, 2) && Number.isInteger(o.hard)
     && (o.way === null ? !o.lair : !!o.way && one(o.way.land, lands) && one(o.way.gives, ['scar', 'arm', 'heart', 'ulti']) && typeof o.way.grim === 'boolean' && (o.way.other === undefined || o.way.other === true && !!LANDS[o.way.land].other));
   return ok ? o : null;

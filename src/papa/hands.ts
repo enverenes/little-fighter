@@ -2,28 +2,28 @@
 import { PAD, padDirection } from '../gamepad';
 import { desk } from './desk';
 import { sign } from './signs';
-import { REST, type Pad } from './world';
+import { REST, type Arm, type Pad } from './world';
 
 /** Everything a hand can ask for, and what the hands are on. */
-export type Deed = 'attack' | 'jump' | 'guard' | 'rage' | 'left' | 'right' | 'up' | 'down';
+export type Deed = 'attack' | 'jump' | 'guard' | 'rage' | 'swap' | 'left' | 'right' | 'up' | 'down';
 export type Ask = Deed | 'skip';
 export type Held = 'keys' | 'pad' | 'glass';
-export const DEEDS: readonly Deed[] = ['attack', 'jump', 'guard', 'rage', 'left', 'right', 'up', 'down'];
+export const DEEDS: readonly Deed[] = ['attack', 'jump', 'guard', 'rage', 'swap', 'left', 'right', 'up', 'down'];
 export type Keys = Record<Deed, string>;
 /** Two ways to lay the hands: the right one on the arrows, or the left one on W, A, S and D. */
 export const LAYS: readonly Keys[] = [
-  { attack: 'KeyA', jump: 'KeyS', guard: 'KeyD', rage: 'KeyF', left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown' },
-  { attack: 'KeyJ', jump: 'KeyK', guard: 'KeyL', rage: 'KeyI', left: 'KeyA', right: 'KeyD', up: 'KeyW', down: 'KeyS' },
+  { attack: 'KeyA', jump: 'KeyS', guard: 'KeyD', rage: 'KeyF', swap: 'KeyE', left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown' },
+  { attack: 'KeyJ', jump: 'KeyK', guard: 'KeyL', rage: 'KeyI', swap: 'KeyU', left: 'KeyA', right: 'KeyD', up: 'KeyW', down: 'KeyS' },
 ];
 /** These work as well, as long as nothing else lies on them. */
-const SPARE: Record<string, Deed> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyZ: 'attack', KeyX: 'jump', KeyC: 'guard', KeyV: 'rage', Space: 'jump' };
+const SPARE: Record<string, Deed> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyZ: 'attack', KeyX: 'jump', KeyC: 'guard', KeyV: 'rage', KeyB: 'swap', Space: 'jump' };
 const SIGN: Record<string, string> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Space: 'space', Enter: 'enter', Comma: ',', Period: '.', Minus: '-', Semicolon: ';' };
 /** What is written on a key: a letter, a number or an arrow. Null for keys nobody could draw. */
 export function written(code: string, layout?: ReadonlyMap<string, string> | null) { if (SIGN[code]) return SIGN[code]; const own = layout?.get(code)?.toUpperCase(); return own && /^[A-Z0-9]$/.test(own) ? own : /^(Key|Digit)(.)$/.exec(code)?.[2] ?? null; }
 /** Where the same lies on a controller. */
-const ON_PAD: Record<Ask, string> = { attack: 'X', jump: 'A', guard: 'B', rage: 'Y', left: 'left', right: 'right', up: 'up', down: 'down', skip: 'A' };
+const ON_PAD: Record<Ask, string> = { attack: 'X', jump: 'A', guard: 'B', rage: 'Y', swap: 'LB', left: 'left', right: 'right', up: 'up', down: 'down', skip: 'A' };
 /** Everything a thumb can press. The bell is his guard and his blade at once, the chain his guard and his leap and the burning sword his guard and his rage, for a hand that has no two fingers free. */
-const THUMBS = ['attack', 'jump', 'guard', 'rage', 'bell', 'chain', 'ember'] as const;
+const THUMBS = ['attack', 'jump', 'guard', 'rage', 'swap', 'bell', 'chain', 'ember'] as const;
 
 export class Hands {
   private down = new Set<string>(); private stick = { x: 0, z: 0 }; private touch: Partial<Record<typeof THUMBS[number], boolean>> = {}; private padStart = false; private quiet = false;
@@ -79,12 +79,15 @@ export class Hands {
       b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); this.touch[k] = true; this.tapped.add(k); }); const up = () => { this.touch[k] = false; };
       b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); box.append(b);
     });
-    this.root.append(box); document.body.classList.add('fingers'); this.held = 'glass'; addEventListener('pointerdown', e => { if (e.pointerType === 'touch') this.held = 'glass'; });
+    this.swap = box.querySelector('.swap'); this.root.append(box); document.body.classList.add('fingers'); this.held = 'glass'; addEventListener('pointerdown', e => { if (e.pointerType === 'touch') this.held = 'glass'; });
     addEventListener('contextmenu', e => e.preventDefault());
   }
+  /** The button for his other blade shows which one that is. */
+  other(arm: Arm | null) { if (this.swap && arm && this.swap.dataset.arm !== arm) { this.swap.dataset.arm = arm; this.swap.innerHTML = sign(arm, 1.5); } }
+  private swap: HTMLElement | null = null;
   spent() { this.tapped.clear(); }
   /** Which of his signs he can use right now. */
-  ready(on: Partial<Record<'full' | 'bell' | 'loud' | 'chain' | 'long' | 'ember' | 'hot', boolean>>) { for (const [k, v] of Object.entries(on)) this.root.classList.toggle(k, v); }
+  ready(on: Partial<Record<'full' | 'two' | 'other' | 'bell' | 'loud' | 'chain' | 'long' | 'ember' | 'hot', boolean>>) { for (const [k, v] of Object.entries(on)) this.root.classList.toggle(k, v); }
   /** Whatever is held down now belongs to the menu that just closed: it counts again once it has been let go. */
   calm() { this.quiet = true; this.tapped.clear(); }
   /** The controller shakes in his hands, 0 to 1. */
@@ -92,16 +95,16 @@ export class Hands {
 
   read(): Pad {
     const has = (n: string) => this.tapped.has(n) || [...this.down].some(c => this.codes[c] === n);
-    const p: Pad = { ...REST, x: (has('right') ? 1 : 0) - (has('left') ? 1 : 0), z: (has('down') ? 1 : 0) - (has('up') ? 1 : 0), attack: has('attack') || !!this.touch.attack, jump: has('jump') || !!this.touch.jump, guard: has('guard') || !!this.touch.guard, rage: has('rage') || !!this.touch.rage };
+    const p: Pad = { ...REST, x: (has('right') ? 1 : 0) - (has('left') ? 1 : 0), z: (has('down') ? 1 : 0) - (has('up') ? 1 : 0), attack: has('attack') || !!this.touch.attack, jump: has('jump') || !!this.touch.jump, guard: has('guard') || !!this.touch.guard, rage: has('rage') || !!this.touch.rage, swap: has('swap') || !!this.touch.swap };
     const bell = this.tapped.has('bell') || !!this.touch.bell, chain = this.tapped.has('chain') || !!this.touch.chain, ember = this.tapped.has('ember') || !!this.touch.ember; if (bell || chain || ember) { p.guard = true; if (bell) p.attack = true; else if (chain) p.jump = true; else p.rage = true; p.x = p.z = 0; } else if (this.stick.x || this.stick.z) { p.x = this.stick.x; p.z = this.stick.z; }
     const g = navigator.getGamepads?.().find(q => q?.connected && q.buttons.length > 9); this.padA = false;
     if (g) {
       const b = g.buttons.map(q => q.pressed), d = padDirection({ buttons: b, axes: [...g.axes] }, true);
       if (d.x || d.z) { const push = Math.min(1, Math.hypot(g.axes[0] ?? 0, g.axes[1] ?? 0)); const k = d.dpad ? 1 : push < .62 ? .5 : 1; p.x = d.x * k; p.z = d.z * k; }
-      p.attack ||= b[PAD.X]; p.jump ||= b[PAD.A]; p.guard ||= b[PAD.B] || b[PAD.RT] || b[PAD.LT]; p.rage ||= b[PAD.Y] || b[PAD.RB];
+      p.attack ||= b[PAD.X]; p.jump ||= b[PAD.A]; p.guard ||= b[PAD.B] || b[PAD.RT] || b[PAD.LT]; p.rage ||= b[PAD.Y] || b[PAD.RB]; p.swap ||= b[PAD.LB];
       const start = b[PAD.START]; if (b.some(Boolean)) { this.onPress(); this.held = 'pad'; } else if (d.x || d.z) this.held = 'pad'; this.padA = b[PAD.A]; if (start && !this.padStart) this.onPause(); this.padStart = start;
     }
-    if (this.quiet) { if (p.attack || p.jump || p.guard || p.rage) { p.attack = p.jump = p.guard = p.rage = false; } else this.quiet = false; }
+    if (this.quiet) { if (p.attack || p.jump || p.guard || p.rage || p.swap) { p.attack = p.jump = p.guard = p.rage = p.swap = false; } else this.quiet = false; }
     return p;
   }
 }

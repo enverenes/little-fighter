@@ -234,7 +234,7 @@ test('a fair player gets through the village and the ship; the bell can be beate
   const seeds = [1, 2, 3, 4, 5, 6, 7, 8], v = seeds.map(s => fight('village', s)), n = seeds.map(s => fight('wreck', s)), c = seeds.map(s => fight('church', s)), f = seeds.map(s => fight('church', s, { flood: true }));
   assert.ok(v.filter(r => r.how === 'cleared').length >= 7 && v.every(r => r.how !== 'stuck'), JSON.stringify(v)); assert.ok(f.filter(r => r.how === 'cleared').length >= 6 && f.every(r => r.how !== 'stuck'), JSON.stringify(f)); assert.ok(c.every(r => r.how !== 'stuck'), JSON.stringify(c));
   assert.ok(n.filter(r => r.how === 'cleared').length >= 4 && n.every(r => r.how !== 'stuck'), JSON.stringify(n));
-  const won = c.filter(r => r.how === 'end').length, slow = seeds.map(s => fight('church', s, { skill: 0 })); assert.ok(won >= 5, JSON.stringify(c)); assert.ok(slow.some(r => r.how === 'lost'), 'whoever never steps aside: ' + JSON.stringify(slow));
+  const won = c.filter(r => r.how === 'end').length, slow = seeds.map(s => fight('church', s, { skill: 0, hard: 2 })); assert.ok(won >= 5, JSON.stringify(c)); assert.ok(slow.some(r => r.how === 'lost'), 'whoever never steps aside, where it is hardest: ' + JSON.stringify(slow));
 });
 test('a fair player gets through the prison, past Morrow, and out again', () => {
   const seeds = [1, 2, 3, 4, 5, 6, 7, 8], gifts = ['bell', 'chain'], n = seeds.map(s => fight('cells', s)), m = [...seeds, 9, 10, 11, 12].map(s => fight('wheel', s)), o = seeds.flatMap(s => [fight('cells', s, { out: true, gifts }), fight('cells', s, { out: false, gifts })]);

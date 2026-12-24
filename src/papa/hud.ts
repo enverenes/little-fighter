@@ -7,7 +7,8 @@ import { isSmall } from './moves';
 import { FLIT } from './quill';
 import type { View } from './view';
 import { threat, type Help } from './warn';
-import { EMBER, PEAL, STREET, type Actor, type Pad, type World } from './world';
+import { ARMED, TURN } from './two';
+import { EMBER, PEAL, STREET, type Actor, type Arm, type Pad, type World } from './world';
 
 const PW = 1280, PH = 720;
 /** A small alphabet, five dots across and seven down: every number is one row. It is only ever seen on a key. */
@@ -22,11 +23,11 @@ const LETTERS: Record<string, readonly number[]> = {
 /** The buttons of a controller are told apart by colour as well. */
 const BUTTONS: Record<string, string> = { A: '#8fd06a', B: '#e2606a', X: '#6aa8e8', Y: '#f0c65a' };
 /** What stands for a thing he does, when a finger on glass does it. */
-const DOES: Record<Ask, string> = { attack: 'i_blade', jump: 'i_leap', guard: 'i_shield', rage: 'i_rage', left: 'i_left', right: 'i_right', up: 'i_up', down: 'i_down', skip: 'i_play' };
+const DOES: Record<Ask, string> = { attack: 'i_blade', jump: 'i_leap', guard: 'i_shield', rage: 'i_rage', swap: 'i_swap', left: 'i_left', right: 'i_right', up: 'i_up', down: 'i_down', skip: 'i_play' };
 const HELP: Record<Help, readonly [sign: string, light: string, deep: string]> = { guard: ['i_shield', '#f4ead2', '#8d9bab'], roll: ['i_roll', '#ff5a4a', '#7a1420'], jump: ['i_leap', '#7fd0ff', '#1d4a78'] };
 /** Three rows of colour for a bar: where the light falls on it, its body and its foot. */
 type Fill = readonly [string, string, string];
-const HP: Fill = ['#ff7a70', '#c4222e', '#74101d'], PALE: Fill = ['#fff3d6', '#e8d9b0', '#b39a6a'], EMBERS: Fill = ['#ffc873', '#d9702a', '#7f3416'], FULL: Fill = ['#fff6cc', '#ffb340', '#d9601e'], BREATH: Fill = ['#d6fbff', '#3f9fbb', '#1b5668'];
+const HP: Fill = ['#ff7a70', '#c4222e', '#74101d'], PALE: Fill = ['#fff3d6', '#e8d9b0', '#b39a6a'], EMBERS: Fill = ['#ffc873', '#d9702a', '#7f3416'], FULL: Fill = ['#fff6cc', '#ffb340', '#d9601e'], BREATH: Fill = ['#d6fbff', '#3f9fbb', '#1b5668'], OWED: Fill = ['#ffbe78', '#c8742c', '#6e3a18'];
 const LORDS: Record<string, readonly [Fill, Fill]> = {
   angler: [['#ffdf9a', '#c98532', '#5c3512'], ['#a8f5ee', '#2fa3a4', '#125257']], collector: [['#f0d6c6', '#a87866', '#583a36'], ['#ffe6b8', '#cf9250', '#6e4224']],
   giant: [['#cfc28a', '#8a8258', '#4c4732'], ['#a8f5ee', '#2fa3a4', '#125257']], mender: [['#a4dcc0', '#4f8a78', '#274a42'], ['#a8f5ee', '#2fa3a4', '#125257']], morrow: [['#e0a06a', '#96542f', '#4f2817'], ['#ffc070', '#d04a1c', '#6a1d0c']], sevrin: [['#dcc2a2', '#8a7362', '#463a32'], ['#ffc070', '#d04a1c', '#6a1d0c']],
@@ -40,7 +41,7 @@ export interface Want { keys: readonly Ask[]; how?: 'press' | 'hold' | 'mash'; /
 
 export class Hud {
   /** What his hands are on, what is written on the keys, and what is pressed at this moment. */
-  held: Held = 'keys'; caps: Record<Ask, string> = { attack: 'A', jump: 'S', guard: 'D', rage: 'F', left: 'left', right: 'right', up: 'up', down: 'down', skip: 'enter' }; pad: Pad | null = null;
+  held: Held = 'keys'; caps: Record<Ask, string> = { attack: 'A', jump: 'S', guard: 'D', rage: 'F', swap: 'E', left: 'left', right: 'right', up: 'up', down: 'down', skip: 'enter' }; pad: Pad | null = null;
   /** What he was asked for since the last picture: a hand on glass sees its own buttons light up. */
   asked: readonly Ask[] = [];
   /** For how long somebody small still shows how much is left of him. */
@@ -64,13 +65,15 @@ export class Hud {
   private fill(c: CanvasRenderingContext2D, x: number, y: number, wide: number, high: number, part: number, f: Fill) { const w = Math.round(wide * Math.max(0, Math.min(1, part))); if (w <= 0) return; const t = high > 9 ? 3 : 2, d = high > 9 ? 4 : 2; c.fillStyle = f[1]; c.fillRect(x, y, w, high); c.fillStyle = f[0]; c.fillRect(x, y, w, t); c.fillStyle = f[2]; c.fillRect(x, y + high - d, w, d); }
   /** One letter, or an arrow. */
   letter(c: CanvasRenderingContext2D, s: string, x: number, y: number, times: number, color: string) { const g = LETTERS[s] ?? LETTERS['-']; c.fillStyle = color; for (let j = 0; j < 7; j++) for (let i = 0; i < 5; i++) if (g[j] >> 4 - i & 1) c.fillRect(Math.round(x) + i * times, Math.round(y) + j * times, times, times); }
+  /** What is written on a key, with its middle at x: one letter, one sign, or the two of a button at the shoulder of a controller. */
+  private word(c: CanvasRenderingContext2D, s: string, x: number, y: number, times: number, color: string) { if (LONGER(s)) { this.letter(c, s[0], x - 5.5 * times, y, times, color); this.letter(c, s[1], x + .5 * times, y, times, color); } else this.letter(c, s, x - 2.5 * times, y, times, color); }
   /** A key with its middle at x and its foot at y. */
   cap(c: CanvasRenderingContext2D, ask: Ask, x: number, y: number, small = false, down = false, part = 0, lit = true) {
     const glass = this.held === 'glass', pad = this.held === 'pad' && ask !== 'left' && ask !== 'right' && ask !== 'up' && ask !== 'down', name = (glass ? small ? 'box' : 'slot' : pad ? 'pad' : 'key') + (small && !glass ? 'S' : ''), b = this.box(name), im = this.v.img.ui, l = Math.round(x - b[2] / 2), t = Math.round(y - b[3]); if (!lit) c.globalAlpha *= .45;
     if (glass) { this.put(c, down ? name + '1' : name, l, t); this.icon(c, DOES[ask], x, t + b[3] / 2, small ? 1 : 1); if (!lit) c.globalAlpha /= .45; return; }
     const sink = down ? small ? 4 : 7 : 0, foot = small ? 6 : 9; if (part > 0) this.rim(c, l, t + sink, b[2], b[3] - sink, part);
     c.drawImage(im, b[0], b[1], b[2], b[3] - foot - sink, l, t + sink, b[2], b[3] - foot - sink); c.drawImage(im, b[0], b[1] + b[3] - foot, b[2], foot, l, t + b[3] - foot, b[2], foot);
-    const s = this.caps[ask], n = small ? 2 : 3, face = pad ? small ? 9 : 15 : small ? 10 : 16; this.letter(c, s, l + Math.round((b[2] - 5 * n) / 2), t + sink + Math.round(face - 3.5 * n), n, pad ? BUTTONS[s] ?? '#f0ead8' : '#3a2a1e'); if (!lit) c.globalAlpha /= .45;
+    const s = this.caps[ask], n = small || LONGER(s) ? 2 : 3, face = pad ? small ? 9 : 15 : small ? 10 : 16; this.word(c, s, l + b[2] / 2, t + sink + Math.round(face - 3.5 * n), n, pad ? BUTTONS[s] ?? '#f0ead8' : '#3a2a1e'); if (!lit) c.globalAlpha /= .45;
   }
   /** A key as a picture of its own, for the page around. `--u` is one pixel of the screen the game is drawn for. */
   drawn(ask: Ask, on: Held, caps: Record<Ask, string>, small = false) {
@@ -86,7 +89,7 @@ export class Hud {
     this.asked = q.keys; c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; const t = this.bob, keys = q.keys, glass = this.held === 'glass', gap = 22, wide = keys.reduce((n, k) => n + this.box(glass ? 'slot' : this.held === 'pad' && !/^(left|right|up|down)$/.test(k) ? 'pad' : 'key')[2], 0) + gap * (keys.length - 1);
     x = Math.round(Math.max(wide / 2 + 12, Math.min(PW - wide / 2 - 12, x))); y = Math.round(Math.max(118, y)); let at = x - wide / 2;
     for (const [i, k] of keys.entries()) {
-      const w = this.box(glass ? 'slot' : this.held === 'pad' && !/^(left|right|up|down)$/.test(k) ? 'pad' : 'key')[2], last = i === keys.length - 1, beat = q.how === 'mash' ? t % 12 < 6 : q.how === 'hold' ? t % 90 > 12 : last ? t % 44 < 12 : t % 44 < 30 && t % 44 >= 0, real = this.pad && (k === 'attack' ? this.pad.attack : k === 'jump' ? this.pad.jump : k === 'guard' ? this.pad.guard : k === 'rage' ? this.pad.rage : k === 'left' ? this.pad.x < -.3 : k === 'right' ? this.pad.x > .3 : k === 'up' ? this.pad.z < -.3 : k === 'down' ? this.pad.z > .3 : false);
+      const w = this.box(glass ? 'slot' : this.held === 'pad' && !/^(left|right|up|down)$/.test(k) ? 'pad' : 'key')[2], last = i === keys.length - 1, beat = q.how === 'mash' ? t % 12 < 6 : q.how === 'hold' ? t % 90 > 12 : last ? t % 44 < 12 : t % 44 < 30 && t % 44 >= 0, real = this.pad && (k === 'attack' ? this.pad.attack : k === 'jump' ? this.pad.jump : k === 'guard' ? this.pad.guard : k === 'rage' ? this.pad.rage : k === 'swap' ? this.pad.swap : k === 'left' ? this.pad.x < -.3 : k === 'right' ? this.pad.x > .3 : k === 'up' ? this.pad.z < -.3 : k === 'down' ? this.pad.z > .3 : false);
       this.cap(c, k, at + w / 2, y, false, !!real || !q.now && beat, last ? q.now && !q.part ? 1 : q.part ?? 0 : 0); at += w; if (!last) { if (!q.either) { this.letter(c, '+', at + gap / 2 - 5, y - 32, 2, '#0b0f18'); this.letter(c, '+', at + gap / 2 - 6, y - 33, 2, '#f4ead2'); } at += gap; }
     }
     if (q.sign && !glass) this.icon(c, q.sign, x, y - 66 - (q.now ? 3 : 0)); if (q.thing) { const b = this.box('slot'), t2 = y - 50 - b[3]; this.put(c, 'slot', x - b[2] / 2, t2); this.icon(c, q.thing, x, t2 + b[3] / 2); } c.setTransform(FINE, 0, 0, FINE, 0, 0);
@@ -122,23 +125,35 @@ export class Hud {
   gauges(w: World, hp: number, boss: number, see: number) {
     if (see < .05) return; const c = this.v.g, h = w.hero; c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; this.foes(c, w); const up = Math.round((1 - see) * -170);
     // his blade, his life, and what burns in him
-    const life = Math.round(262 * Math.min(1.7, h.max / 100)), X = 70, Y = 16 + up; c.fillStyle = '#0e0f13'; c.fillRect(X + 34, Y + 17, life + 4, 13); this.fill(c, X + 36, Y + 18, life, 12, hp / h.max, PALE); this.fill(c, X + 36, Y + 18, life, 12, h.hp / h.max, h.hp < 28 && this.bob % 20 < 8 ? ['#ffd0c8', '#f0485a', '#a5132f'] : HP);
+    const life = Math.round(262 * Math.min(1.7, h.max / 100)), X = 70, Y = 16 + up; c.fillStyle = '#0e0f13'; c.fillRect(X + 34, Y + 17, life + 4, 13); this.fill(c, X + 36, Y + 18, life, 12, hp / h.max, PALE); if (w.owed.left > .3 && (w.owed.wait > 24 || this.bob % 8 > 2)) this.fill(c, X + 36, Y + 18, life, 12, (h.hp + w.owed.left) / h.max, OWED); this.fill(c, X + 36, Y + 18, life, 12, h.hp / h.max, h.hp < 28 && this.bob % 20 < 8 ? ['#ffd0c8', '#f0485a', '#a5132f'] : HP);
+    if (w.owed.shine) { const a = Math.round(life * (h.hp - w.owed.gave) / h.max), b = Math.round(life * h.hp / h.max); c.save(); c.beginPath(); c.rect(X + 36 + a, Y + 18, b - a, 12); c.clip(); this.fill(c, X + 36, Y + 18, life, 12, 1, w.owed.shine > 8 ? PALE : FULL); c.restore(); }
     c.fillStyle = 'rgba(8,6,10,.55)'; for (let i = 25; i < h.max; i += 25) c.fillRect(X + 36 + Math.round(life * i / h.max), Y + 18, 2, 12); this.frameHoles(c, 'bar', X, Y, life + 67, 60, 60, [36, 18, life, 12]);
     const Z = Y + 35, deep = w.sunk ? w.sunk.air / AIR.most : w.rage / 100, full = !w.sunk && w.rage >= 100; c.fillStyle = '#0e0f13'; c.fillRect(X + 30, Z + 15, 160, 10); this.fill(c, X + 32, Z + 16, 158, 8, deep, w.sunk ? deep < .26 && this.bob % 20 < 10 ? ['#ffffff', '#e8fdff', '#8fd0d2'] : BREATH : full ? this.bob % 16 < 8 ? FULL : ['#ffffff', '#ffd27a', '#f08a2c'] : EMBERS);
     if (w.hot > 0) { c.fillStyle = '#ffeaa4'; c.fillRect(X + 32, Z + 21, Math.round(158 * w.hot / EMBER.burns), 3); } this.frameHoles(c, 'thin', X, Z, 217, 50, 50, [32, 16, 158, 8]);
-    this.put(c, 'slot', 14, Y + 10); this.icon(c, w.sunk ? 'i_air' : w.arm === 'sword' ? 'i_blade' : 'i_' + w.arm, 42, Y + 38, w.sunk ? 1 : 1);
-    if (!w.sunk) this.powers(c, w, X + 12, Z + 38, full); if (w.run) { c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = see; this.v.lights.carried(w, w.run, w.scars!); c.globalAlpha = 1; c.setTransform(1, 0, 0, 1, 0, 0); }
+    this.put(c, 'slot', 14, Y + 10); this.icon(c, w.sunk ? 'i_air' : ARMED[w.arm], 42, Y + 38, w.sunk ? 1 : 1);
+    if (!w.sunk && w.two.spare) this.spare(c, w, w.two.spare, 20, Z + 38); if (!w.sunk) this.powers(c, w, X + 12, Z + 38, full); if (w.run) { c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = see; this.v.lights.carried(w, w.run, w.scars!); c.globalAlpha = 1; c.setTransform(1, 0, 0, 1, 0, 0); }
     this.lord(c, w, boss, Math.round((1 - see) * 100)); c.setTransform(FINE, 0, 0, FINE, 0, 0);
   }
   /** The frame, but not over what fills it. */
   private frameHoles(c: CanvasRenderingContext2D, name: string, x: number, y: number, wide: number, left: number, right: number, [hx, hy, hw, hh]: Box) { const b = this.box(name); c.save(); c.beginPath(); c.rect(x, y, wide, hy); c.rect(x, y + hy + hh, wide, b[3] - hy - hh); c.rect(x, y + hy, hx, hh); c.rect(x + hx + hw, y + hy, wide - hx - hw, hh); c.clip(); this.frame(c, name, x, y, wide, left, right); c.restore(); }
+  /** A very small key under a box. */
+  private little(c: CanvasRenderingContext2D, k: Ask, x: number, y: number) { const s = this.caps[k], r = LONGER(s) ? 14 : 8; c.fillStyle = '#15100c'; c.fillRect(x - r - 1, y, r * 2 + 2, 19); c.fillStyle = '#d8c8a8'; c.fillRect(x - r, y + 1, r * 2, 15); c.fillStyle = '#8a7658'; c.fillRect(x - r, y + 16, r * 2, 2); this.word(c, s, x, y + 2, 2, '#2c1f16'); }
+  /** The blade on his back. Bright when it can follow a blow of the other one; until then a line fills under it. */
+  private spare(c: CanvasRenderingContext2D, w: World, arm: Arm, x: number, y: number) {
+    const t = w.two, on = !t.rest; this.put(c, on ? 'box1' : 'box', x, y); if (!on) c.globalAlpha = .5; this.icon(c, ARMED[arm], x + 22, y + 21); c.globalAlpha = 1; if (!on) { c.fillStyle = '#0e0f13'; c.fillRect(x + 6, y + 34, 32, 4); c.fillStyle = '#d8b070'; c.fillRect(x + 7, y + 35, Math.round(30 * (1 - t.rest / TURN.again)), 2); }
+    if (this.held !== 'glass') this.little(c, 'swap', x + 22, y + 46);
+  }
+  /** He has just taken the other one in his hand: for a moment it hangs over him. */
+  takes(a: Actor, w: World) {
+    const n = w.two.since; if (n > 34 || n > 26 && n % 4 < 2) return; const c = this.v.g, b = this.box('slot'), x = Math.round((a.x - w.cam) * FINE), y = Math.round((STREET.top + a.z - a.y - 70) * FINE) - Math.min(14, n * 3); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; this.put(c, n < 5 ? 'slot1' : 'slot', x - b[2] / 2, y - b[3]); this.icon(c, ARMED[w.arm], x, y - b[3] / 2); c.setTransform(FINE, 0, 0, FINE, 0, 0);
+  }
   /** What he can let loose, one box each. When it is ready the box is bright, and the keys for it hang under it. */
   private powers(c: CanvasRenderingContext2D, w: World, x: number, y: number, full: boolean) {
     const list: [sign: string, ready: boolean, keys: readonly Ask[]][] = [['i_rage', full, ['rage']]]; for (const [gift, price, sign, keys] of [['bell', PEAL.price, 'i_bell', ['guard', 'attack']], ['chain', CHAIN.price, 'i_chain', ['guard', 'jump']], ['ember', EMBER.price, 'i_flame', ['guard', 'rage']], ['storm', FLIT.price, 'i_bolt', ['guard', 'right', 'jump']]] as const) if (w.gifts.has(gift)) list.push([sign, w.rage >= price && !(gift === 'ember' && w.hot > 0), keys]);
     if (list.length === 1 && !full) return; // as long as there is nothing to choose, nothing is shown
     for (const [sign, ready, keys] of list) {
       this.put(c, ready ? 'box1' : 'box', x, y); if (!ready) c.globalAlpha = .38; this.icon(c, sign, x + 22, y + 21); c.globalAlpha = 1;
-      if (ready && this.held !== 'glass') { const n = keys.length, step = n > 2 ? 19 : 22; for (const [i, k] of keys.entries()) { const px = x + 22 + (i - (n - 1) / 2) * step; c.fillStyle = '#15100c'; c.fillRect(px - 9, y + 46, 18, 19); c.fillStyle = '#d8c8a8'; c.fillRect(px - 8, y + 47, 16, 15); c.fillStyle = '#8a7658'; c.fillRect(px - 8, y + 62, 16, 2); this.letter(c, this.caps[k], px - 5 + (n > 2 ? 0 : 0), y + 48, 2, '#2c1f16'); } }
+      if (ready && this.held !== 'glass') { const n = keys.length, step = n > 2 ? 19 : 22; for (const [i, k] of keys.entries()) this.little(c, k, x + 22 + (i - (n - 1) / 2) * step, y + 46); }
       x += keys.length > 2 ? 62 : 52;
     }
   }
@@ -151,6 +166,8 @@ export class Hud {
     if (!serious || this.bob % 40 < 32) { const cx = x + Math.round(wide / 2) - 1, cy = y + 20; c.fillStyle = f[2]; c.fillRect(cx - 5, cy - 4, 11, 9); c.fillRect(cx - 4, cy - 5, 9, 11); c.fillStyle = f[1]; c.fillRect(cx - 3, cy - 3, 7, 7); c.fillStyle = f[0]; c.fillRect(cx - 1, cy - 2, 3, 3); }
   }
 }
+/** LB, RB: the only things written on a key that are longer than one sign. */
+const LONGER = (s: string) => s.length === 2 && !LETTERS[s];
 /** How high above his feet a sign for somebody hangs, in units. */
 const HIGH: Partial<Record<Actor['who'], number>> = { giant: 122, morrow: 118, sevrin: 118, stoker: 106, yoke: 106, ram: 150, mender: 98, veyra: 96, child: 84, husk: 82, bearer: 76, whaler: 74, jailer: 72, warden: 74, hound: 46, wretch: 42, lurer: 52, shrike: 44, eel: 60, angler: 202, listener: 74, mower: 66, collector: 150 };
 const TALL = (a: Actor) => a.who === 'angler' && a.move === 'heave' ? 58 : HIGH[a.who] ?? 66;

@@ -74,20 +74,20 @@ function anvil(w: World) {
   y.put({ name: 'anvil', pic: 'anvil', x, z: 6, stays: true, near: 30, waits: free, done: q => {
     q.cue('chains', x); q.cue('lscoop', x); const iron = y.put({ name: 'iron', pic: 'shackles', then: 'shard', x: x - 8, z: 7, y: 36, stays: true, how: 'strike', need: 4, near: 26, waits: r => r.quiet && y.get('iron')!.age < 24,
       each: (r, me) => { r.cue('anvil', x); r.flash(.25); r.shake(5); r.say({ k: 'spark', x: me.x, z: 7, y: 36, dir: r.hero.face, kind: 'iron', big: true }); r.say({ k: 'spark', x: me.x, z: 7, y: 36, dir: 0, kind: 'fire', big: false }); },
-      done: r => { r.cue('quench', x); r.flash(.4); iron.gone = 40; y.things = y.things.filter(q2 => q2 !== iron); y.put({ name: 'blade', pic: 'shard', x: x - 8, z: 7, y: 36, near: 34, waits: () => (y.get('blade')?.age ?? 0) < 20, done: s => { y.bag.add('shard'); s.arm = 'shard'; s.cue('qcut', x); s.cue('qstab', x); s.say({ k: 'won', arm: 'shard' }); } }); } });
+      done: r => { r.cue('quench', x); r.flash(.4); iron.gone = 40; y.things = y.things.filter(q2 => q2 !== iron); y.put({ name: 'blade', pic: 'shard', x: x - 8, z: 7, y: 36, near: 34, waits: () => (y.get('blade')?.age ?? 0) < 20, done: s => { y.bag.add('shard'); s.two.takes(s, 'shard'); s.cue('qcut', x); s.cue('qstab', x); s.say({ k: 'won', arm: 'shard' }); } }); } });
   } });
 }
 /* ---------- the feathers ---------- */
 /** Two of them stand in the stones, and one in his own shoulder. */
 function quills(w: World, first: boolean) {
   if (!first) return; const y = w.yard!, x = 2440;
-  y.put({ name: 'quills', pic: 'quills', x, z: 10, how: 'mash', need: 3, near: 32, waits: fought, each: (q, _t, n) => { q.cue(n < 3 ? 'xcatch' : 'kclaw', x); q.shake(n < 3 ? 2 : 4); if (n === 3) { q.cue('hurt', q.hero.x); q.say({ k: 'spark', x: q.hero.x, z: q.hero.z, y: 38, dir: -q.hero.face, kind: 'blood', big: false }); } }, done: q => { q.arm = 'quill'; q.say({ k: 'won', arm: 'quill' }); q.yard!.later(30, r => r.cue('ycry', r.cam + 700)); } });
+  y.put({ name: 'quills', pic: 'quills', x, z: 10, how: 'mash', need: 3, near: 32, waits: fought, each: (q, _t, n) => { q.cue(n < 3 ? 'xcatch' : 'kclaw', x); q.shake(n < 3 ? 2 : 4); if (n === 3) { q.cue('hurt', q.hero.x); q.say({ k: 'spark', x: q.hero.x, z: q.hero.z, y: 38, dir: -q.hero.face, kind: 'blood', big: false }); } }, done: q => { q.two.takes(q, 'quill'); q.say({ k: 'won', arm: 'quill' }); q.yard!.later(30, r => r.cue('ycry', r.cam + 700)); } });
 }
 /* ---------- the boat ---------- */
 /** His own boat has waited for him out there all this time. */
 function boat(w: World, first: boolean) {
   const y = w.yard!, x = 118;
-  y.put({ name: 'boat', pic: 'boat', then: 'boat1', x, z: 0, back: true, stays: true, how: 'hold', need: 100, near: 44, waits: () => !first, each: (q, me, n) => { if (n % 5 === 0) q.cue('adrag', me.x); if (n % 4 === 2) q.cue('effort', q.hero.x); if (n % 6 === 3) q.cue('creak', me.x); q.shake(1); }, done: q => { q.cue('ground', x); q.shake(8); q.wet(x, 8, 4); q.arm = 'anchor'; q.say({ k: 'won', arm: 'anchor' }); } }).pic = first ? 'boat' : 'boat1';
+  y.put({ name: 'boat', pic: 'boat', then: 'boat1', x, z: 0, back: true, stays: true, how: 'hold', need: 100, near: 44, waits: () => !first, each: (q, me, n) => { if (n % 5 === 0) q.cue('adrag', me.x); if (n % 4 === 2) q.cue('effort', q.hero.x); if (n % 6 === 3) q.cue('creak', me.x); q.shake(1); }, done: q => { q.cue('ground', x); q.shake(8); q.wet(x, 8, 4); q.two.takes(q, 'anchor'); q.say({ k: 'won', arm: 'anchor' }); } }).pic = first ? 'boat' : 'boat1';
 }
 
 /* ---------- when somebody large has fallen ---------- */

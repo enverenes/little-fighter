@@ -2,7 +2,7 @@
 export const SIGNS = {
   attack: 'i_sword', jump: 'i_leap', guard: 'i_shield', rage: 'i_rage', bell: 'i_bell', chain: 'i_chain', ember: 'i_flame', storm: 'i_bolt', sword: 'i_blade', shard: 'i_shard', quill: 'i_quill', anchor: 'i_anchor', hand: 'i_shake', line: 'i_line', shade: 'i_shade',
   play: 'i_play', again: 'i_again', house: 'i_house', gear: 'i_gear', back: 'i_back', door: 'i_door', lock: 'i_lock', map: 'i_map', music: 'i_music', voice: 'i_voice', fx: 'i_sound', shake: 'i_flash', full: 'i_full', board: 'i_board', pad: 'i_gamepad', pause: 'i_pause', skip: 'i_play', yes: 'i_yes', no: 'i_no',
-  left: 'i_left', right: 'i_right', down: 'i_down', up: 'i_up', then: 'i_then', swap: 'i_swap', spiral: 'i_spiral', key: 'i_key', boat: 'i_boat', lamp: 'i_toylamp',
+  left: 'i_left', right: 'i_right', down: 'i_down', up: 'i_up', then: 'i_then', swap: 'i_swap', palm: 'i_hand', spiral: 'i_spiral', key: 'i_key', boat: 'i_boat', lamp: 'i_toylamp',
   // the run (run.ts): why something happens, and what
   skull: 'i_skull', four: 'i_four', drop: 'i_drop', turned: 'i_turned', roll: 'i_roll', heart: 'i_heart', feathers: 'i_quill', hide: 'i_hide', wing: 'i_wing', breath: 'i_breath', third: 'i_third', ship: 'i_boat', scar: 'i_scar',
 } as const;

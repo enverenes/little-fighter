@@ -1,18 +1,21 @@
 // The first time he needs something, the key for it hangs over his head, and time waits for him a little.
 // Whoever has done it once is never shown it again. Nobody explains anything.
+import { ARMED } from './two';
 import { threat } from './warn';
 import type { World } from './world';
 
-export const LESSONS = ['walk', 'depth', 'cut', 'roll', 'guard', 'heavy', 'rage', 'leap', 'firm'] as const;
+export const LESSONS = ['walk', 'depth', 'cut', 'roll', 'guard', 'heavy', 'rage', 'leap', 'firm', 'back', 'turn'] as const;
 export type Lesson = typeof LESSONS[number];
 /** For how many ticks altogether somebody is reminded who doesn't do it. After that he is left in peace. */
 const PATIENCE = 900;
+/** Everything he does with a blade, whichever it is. The heavy one only counts when he has held the key for it, not at the end of a row of blows. */
+const CUT = /^(cut\d|slam|quick\d|throw\d|haul\d|dash|stab|graze|yank|skim|hail|heave|dive)$/, HELD = /^(cut1|quick1|throw\d)$/;
 /** So many cuts, and so many times the door has rung, until it is clear. */
 const CUTS = 3, CLANGS = 2;
 /** How close a blow has to be before time slows down for it, in ticks. */
 const CLOSE = 22;
 
-export interface Shown { of: Lesson; keys: readonly string[]; how?: 'press' | 'hold' | 'mash'; /** This is the moment. */ now: boolean }
+export interface Shown { of: Lesson; keys: readonly string[]; how?: 'press' | 'hold' | 'mash'; /** What it is for or what he does it with, on a plate of its own, if the key alone doesn't say it. */ thing?: string; /** This is the moment. */ now: boolean }
 
 export class Lessons {
   /** What he is shown right now. */
@@ -27,14 +30,16 @@ export class Lessons {
     this.shown = null; if (w.run || w.eve || w.night || w.sunk || w.ruin || w.mill || w.waif.once || w.waif.beyond || w.scene || w.over || (w.den || w.raft || w.lift || w.market) && w.quiet || h.hp <= 0) { this.x = h.x; this.z = h.z; return false; }
     // what he does, whether he was asked for it or not
     if (Math.abs(h.x - this.x) > 90) learn('walk'); this.deep += Math.abs(h.z - this.z); this.z = h.z; if (this.deep > 30) learn('depth');
-    if (h.move !== this.was) { this.was = h.move; if (/^(slash|wide|thrust|whirl|dash|qcut|qstab)$/.test(h.move) && ++this.cuts >= CUTS) learn('cut'); if (h.move === 'roll') learn('roll'); if (h.move === 'block') learn('guard'); if (h.move === 'heavy') learn('heavy'); }
+    if (h.move !== this.was) { if (CUT.test(h.move) && ++this.cuts >= CUTS) learn('cut'); if (h.move === 'roll') learn('roll'); if (h.move === 'block') learn('guard'); if (h.move === 'slam' && HELD.test(this.was)) learn('heavy'); this.was = h.move; }
+    if (w.owed.times > 1) learn('back'); if (w.two.times) learn('turn');
     if (w.great) learn('rage'); if (w.market?.hoard.held) learn('firm'); if (h.y > 12 && w.rings.some(r => Math.abs(Math.abs(h.x - r.x) - r.r) < 40)) learn('leap'); this.clangs += w.beats.filter(b => b.k === 'cue' && b.name === 'dclang').length;
     // what he needs next
     const foes = w.foes(), near = foes.filter(f => Math.abs(f.x - h.x) < 120 && Math.abs(f.z - h.z) < 30), blow = near.map(f => ({ f, n: threat(f, w) })).filter(q => q.n).sort((a, b) => a.n!.wait - b.n!.wait)[0], ring = w.rings.find(r => !r.spent && Math.abs(h.x - r.x) - r.r > 0 && Math.abs(h.x - r.x) - r.r < 70);
-    const ask = (of: Lesson, keys: readonly string[], now = false, how?: Shown['how']) => { if (this.shown || this.knows(of)) return; this.shown = { of, keys, now, how }; if (now) w.slow = Math.max(w.slow, 2); if ((this.seen[of] = (this.seen[of] ?? 0) + (now ? 3 : 1)) > PATIENCE) learn(of); };
+    const ask = (of: Lesson, keys: readonly string[], now = false, how?: Shown['how'], thing?: string) => { if (this.shown || this.knows(of)) return; this.shown = { of, keys, now, how, thing }; if (now) w.slow = Math.max(w.slow, 2); if ((this.seen[of] = (this.seen[of] ?? 0) + (now ? 3 : 1)) > PATIENCE) learn(of); };
     if (w.market?.hoard.calls) ask('firm', ['shield'], false, 'hold'); if (ring) ask('leap', ['leap'], true); if (w.rage >= 100 && foes.length) ask('rage', ['flame'], false);
     if (blow && blow.n!.wait <= CLOSE && blow.n!.help !== 'jump') { if (!this.knows('roll') || blow.n!.help === 'roll') ask('roll', ['shield', blow.f.x > h.x ? 'on' : 'off'], true); else if ((blow.f.x - h.x) * h.face > 0) ask('guard', ['shield'], true, 'hold'); }
     if (this.clangs >= CLANGS && near.some(f => f.who === 'bearer')) ask('heavy', ['blade'], false, 'hold');
+    if (near.length && w.owed.left > 2) ask('back', ['blade'], false, 'mash', 'i_heart'); if (w.two.spare && !w.two.rest && near.length && w.locked && this.knows('cut')) ask('turn', ['turn'], w.two.hit < 16, undefined, ARMED[w.two.spare]);
     if (near.length && w.locked) ask('cut', ['blade'], false, 'mash'); if (!foes.length || !near.length) { ask('walk', ['on']); if (this.knows('walk')) ask('depth', ['up', 'down']); }
     return this.learned.length > before;
   }

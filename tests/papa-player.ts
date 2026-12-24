@@ -88,7 +88,7 @@ export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean
     }
     return p;
   };
-  return w => cuts(w, plays(w), i);
+  return w => { const p = cuts(w, plays(w), i); if (w.two.spare && !w.two.rest && w.two.hit < 10 && !w.scene && !w.quiet && rnd() < .14) p.swap = true; return p; };
 }
 /** The thing under the raft: he waits in the middle, where it can't reach him from either end, and is there as soon as its teeth are stuck in the wood. */
 function fisher(rnd: () => number, skill: number) {

@@ -3,11 +3,12 @@ import { FINE, grain } from './ink';
 import { LIFT } from './kin';
 import { MOVES, type Who } from './moves';
 import { known, LANDS, LAYERS, signsOf, giveSign, TROVE, ways, type Run, type Way } from './run';
-import { over, POINTS, type Point, type Save } from './save';
+import { over, POINTS, wields, type Point, type Save } from './save';
 import { DEEDS, LAYS, written, type Ask, type Deed, type Held } from './hands';
 import { sign, type Sign } from './signs';
+import { FOLLOWS } from './two';
 import { ULTIS } from './ulti';
-import { ARMS, BOARD, CELLS, DECK, FORGE, HEARD, HOLD, MIRROR, OUT, SEDGE, SPAN, STALLS, WAVES, type Pad } from './world';
+import { ARMS, BOARD, CELLS, DECK, FORGE, HEARD, HOLD, MIRROR, OUT, SEDGE, SPAN, STALLS, WAVES, type Arm, type Pad } from './world';
 
 export type Page = 'title' | 'map' | 'pause' | 'settings' | 'keys' | 'wall' | 'ways';
 /** What the menu needs from the game around it. */
@@ -39,12 +40,15 @@ export interface Host {
 interface Item { el: HTMLElement; pick(): void; side?(way: 1 | -1): void }
 /** What he can do beyond a plain press: the keys to press, and the moves that follow, played by himself. */
 /** `short`: what the same keys do with the short blade in his hand, `quill`: with the feathers, `anchor`: with the anchor. */
-const TRICKS: readonly { keys: readonly Deed[]; moves: readonly string[]; short?: readonly string[]; quill?: readonly string[]; anchor?: readonly string[]; gift?: string; name: string }[] = [
+const TRICKS: readonly { keys: readonly Deed[]; moves: readonly string[]; short?: readonly string[]; quill?: readonly string[]; anchor?: readonly string[]; gift?: string; two?: true; name: string }[] = [
+  { name: 'The other blade', keys: ['attack', 'swap'], moves: [], two: true },
   { name: 'Four cuts', keys: ['attack', 'attack', 'attack', 'attack'], moves: ['cut1', 'cut2', 'cut3', 'slam'], short: ['quick1', 'quick2', 'quick3', 'quick4'], quill: ['throw1', 'throw2', 'throw3', 'recall'], anchor: ['haul1', 'haul2', 'haul3'] },
   { name: 'Roll', keys: ['guard', 'right'], moves: ['roll'] }, { name: 'Dash', keys: ['guard', 'right', 'attack'], moves: ['roll', 'dash'], short: ['roll', 'stab'], quill: ['roll', 'graze'], anchor: ['roll', 'yank'] }, { name: 'Dive', keys: ['jump', 'attack'], moves: ['crouch', 'dive', 'crash'], short: ['crouch', 'skim', 'drop', 'land'], quill: ['crouch', 'hail', 'drop', 'land'], anchor: ['crouch', 'heave', 'quake'] },
   { name: 'Throw a blow back', keys: ['guard'], moves: ['guard', 'block'] }, { name: 'Bell', keys: ['guard', 'attack'], moves: ['knell'], gift: 'bell' }, { name: 'Chain', keys: ['guard', 'jump'], moves: ['toss', 'reach', 'reel'], gift: 'chain' }, { name: 'Burning sword', keys: ['guard', 'rage'], moves: ['kindle', 'smoulder'], gift: 'ember' }, { name: 'Like lightning', keys: ['guard', 'right', 'jump'], moves: ['roll', 'flit'], gift: 'storm' }, { name: 'Full bar', keys: ['rage'], moves: ['howl'] },
 ];
 const FIRST = 300, NEXT = 110; // ms until a held direction moves on again
+/** With what a row of blows begins, whichever blade he holds. */
+const FIRSTS: Record<Arm, string> = { sword: 'cut1', shard: 'quick1', quill: 'throw1', anchor: 'haul1' };
 /** The parts in which he fights his way down a street: one dot for each fight. */
 const FIGHTS: Partial<Record<Point, number>> = { village: WAVES.length, reeds: SEDGE.length, wreck: HOLD.length + 1, cells: CELLS.length, sunk: 5, den: HEARD.length, raft: BOARD.length + 1, out: OUT.length + 1, foundry: FORGE.length + 1, mill: 5, lift: DECK.length, night: 5, shells: STALLS.length + 1, bridge: SPAN.length, ruin: 2, sea: MIRROR.length };
 /** Where each chapter begins in POINTS. */
@@ -154,10 +158,10 @@ export class Menu {
     }
     this.button(this.row('tools'), 'house', 'Leave', this.yes(() => this.host.leave()));
   }
-  /** What he fights with. Until he has beaten himself a second blade there is nothing to choose. */
+  /** What he fights with: the one in his hand has the key for a blow under it, the one on his back the key that changes them. Until he has beaten himself a second blade there is nothing to choose. */
   private blades(to: HTMLElement) {
     const s = this.host.save, names = { sword: 'The long sword', shard: 'The short blade', quill: 'The iron feathers', anchor: 'The anchor' }; if (s.arms.length < 2) return;
-    const own = ARMS.filter(a => s.arms.includes(a)), all = own.map(a => this.button(to, a, names[a], () => { s.arm = a; this.host.cue('mpick'); this.host.changed(); all.forEach((e, i) => e.classList.toggle('chosen', own[i] === a)); }, `power ${s.arm === a ? 'chosen' : ''}`)); all[all.length - 1].classList.add('last');
+    const own = ARMS.filter(a => s.arms.includes(a)), all = own.map(a => this.button(to, a, names[a], () => { wields(s, a); this.host.cue('mpick'); this.host.changed(); show(); }, 'power')), show = () => all.forEach((e, i) => { const a = own[i], k = s.arm === a ? 'attack' : s.spare === a ? 'swap' : null; e.classList.toggle('chosen', k === 'attack'); e.classList.toggle('back', k === 'swap'); e.querySelector('.cap')?.remove(); if (k && this.host.held() !== 'glass') e.append(this.host.cap(k, this.host.held() === 'pad' ? 'pad' : 'keys', true)); }); show(); all[all.length - 1].classList.add('last');
   }
   /** What his full bar lets loose: one of those he has won. */
   private powers(to: HTMLElement) {
@@ -185,7 +189,7 @@ export class Menu {
   /** Which key does what. Every plate holds one thing he can do, the key for it and the button on a controller; pressed, it waits for another key. Below: what comes out when keys belong together. */
   private keys() {
     const host = this.host, s = host.save, grid = this.row('deeds'), draw: (() => void)[] = []; let asked: HTMLElement | null = null;
-    const does: Record<Deed, Sign> = { attack: 'attack', jump: 'jump', guard: 'guard', rage: 'rage', left: 'left', right: 'right', up: 'up', down: 'down' }, all = () => { for (const d of draw) d(); };
+    const does: Record<Deed, Sign> = { attack: 'attack', jump: 'jump', guard: 'guard', rage: 'rage', swap: 'swap', left: 'left', right: 'right', up: 'up', down: 'down' }, all = () => { for (const d of draw) d(); };
     for (const d of DEEDS) {
       const b = document.createElement('button'); b.className = 'iron deed'; if (d === 'left') b.classList.add('gap');
       const show = () => { b.innerHTML = d === 'left' || d === 'right' || d === 'up' || d === 'down' ? '' : sign(does[d], 1); b.append(host.cap(d, 'keys')); if (!b.children[1]) { /* an arrow needs no second sign */ } else b.append(host.cap(d, 'pad', true)); }; draw.push(show); show();
@@ -194,12 +198,12 @@ export class Menu {
         host.catch(code => { asked = null; b.classList.remove('waits'); host.catch(null); this.since = performance.now(); if (code === 'Escape' || !written(code) || code === 'Enter') { this.no(b); return; } const other = DEEDS.find(o => s.keys[o] === code), keys = { ...s.keys }; if (other) keys[other] = s.keys[d]; keys[d] = code; s.keys = keys; host.cue('mpick'); host.lay(); host.changed(); all(); tell(); });
       });
     }
-    this.button(grid, 'swap', 'The other hand', () => { s.keys = { ...LAYS[LAYS[0].left === s.keys.left ? 1 : 0] }; host.cue('mpick'); host.lay(); host.changed(); all(); tell(); }, 'gap');
+    this.button(grid, 'palm', 'The other hand', () => { s.keys = { ...LAYS[LAYS[0].left === s.keys.left ? 1 : 0] }; host.cue('mpick'); host.lay(); host.changed(); all(); tell(); }, 'gap');
     const tricks = this.row('tricks'), told: (() => void)[] = [], tell = () => { for (const t of told) t(); };
     for (const t of TRICKS) {
-      if (t.gift && !s.gifts.includes(t.gift)) continue; const d = document.createElement('div'); d.className = 'trick'; d.setAttribute('aria-label', t.name); const c = document.createElement('canvas'); c.width = 132 * FINE; c.height = 84 * FINE; d.append(c);
+      if (t.gift && !s.gifts.includes(t.gift) || t.two && !s.spare) continue; const d = document.createElement('div'); d.className = 'trick'; d.setAttribute('aria-label', t.name); const c = document.createElement('canvas'); c.width = 132 * FINE; c.height = 84 * FINE; d.append(c);
       const r = this.row('', d), put = () => { r.replaceChildren(...t.keys.map(k => host.cap(k, host.held() === 'pad' ? 'pad' : 'keys', true))); }; told.push(put); put(); tricks.append(d);
-      const steps = (s.arm === 'shard' && t.short || s.arm === 'quill' && t.quill || s.arm === 'anchor' && t.anchor || t.moves).flatMap(m => MOVES.hero[m].steps), rings = steps.findIndex(q => q.cue?.includes('knell')), long = steps.reduce((a, q) => a + Math.min(q.ticks, 14), 0) + 50, g = c.getContext('2d')!; g.scale(FINE, FINE); g.imageSmoothingEnabled = false;
+      const steps = (t.two ? [FIRSTS[s.arm], FOLLOWS[s.spare!]] : s.arm === 'shard' && t.short || s.arm === 'quill' && t.quill || s.arm === 'anchor' && t.anchor || t.moves).flatMap(m => MOVES.hero[m].steps), rings = steps.findIndex(q => q.cue?.includes('knell')), long = steps.reduce((a, q) => a + Math.min(q.ticks, 14), 0) + 50, g = c.getContext('2d')!; g.scale(FINE, FINE); g.imageSmoothingEnabled = false;
       this.alive.push(now => { let k = Math.floor(now / 1000 * 50) % long, i = 0; while (i < steps.length && k >= Math.min(steps[i].ticks, 14)) k -= Math.min(steps[i++].ticks, 14); g.clearRect(0, 0, 132, 84); host.figure(g, 'hero', i < steps.length ? steps[i].pic : MOVES.hero.idle.steps[0].pic, 58, 76); if (t.gift === 'bell' && i > rings) g.drawImage(host.pictures.knell, 74, 20, 55, 56); });
     }
     this.button(this.row('tools'), 'back', 'Back', () => this.back());
