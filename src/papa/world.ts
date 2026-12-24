@@ -36,6 +36,7 @@ import { Market } from './market';
 import { Reeds } from './reeds';
 import type { Surf } from './surf';
 import type { Stand } from './stand';
+import { Heel } from './heel';
 import { Raft } from './raft';
 import { Ruin, RUIN } from './ruin';
 import { FIRM, FORCE, offers, SOFT, spoils, street, take, TAME, type Prize, type Run } from './run';
@@ -282,6 +283,8 @@ export class World {
   readonly sunk: Sunk | null = null; readonly rise: Rise | null = null;
   /** One of those that look after themselves (stretch.ts). */
   readonly stretch: Stretch | null = null;
+  /** The stranded ship leans every now and then (heel.ts). */
+  readonly heel: Heel | null = null;
   /** Three cells in a row, and the boy from the last one (lad.ts). */
   readonly den: Den | null = null; readonly raft: Raft | null = null; readonly market: Market | null = null; readonly reeds: Reeds | null = null; stand: Stand | null = null; readonly lift: Lift | null = null; surf: Surf | null = null; readonly ears = new Ears(); lad: Lad | null = null;
   /** The hall of the hammers. */
@@ -360,7 +363,7 @@ export class World {
     }
     if (this.run) { this.mother.mercy = 0; const k = this.boss; if (k && this.run.lair) { k.max = k.hp = Math.round(k.max * FORCE[this.run.layer] * (this.run.way!.other ? FIRM : SOFT[this.run.way!.land] ?? 1)); } this.play(stepsIn(this.yoke ? 110 : this.stoker ? 68 : 0)); }
     else if (!opts.intro && !opts.empty && opts.half !== 'plea' && !this.night && !this.sunk && !this.rise && !/^(home|hide|cove)$/.test(place)) this.set(this.hero, 'wake');
-    if (!this.run) { this.finds = opts.finds ?? []; this.yard = new Yard(); if (place === 'home') { if (opts.past === 'lost' || opts.past === 'carry') this.past = this.carry = new Carry(this, opts.past === 'lost'); else this.past = this.eve = new Eve(this); } else if (place === 'hide') this.past = this.stand = this.hide = new Hide(this, opts.from ?? { x: 2640, z: 20, cam: HIDE.cam }); else if (place === 'cove') this.past = this.cove = new Cove(this); else if (place === 'den') this.den = new Den(this, opts.wave ?? 0, !!opts.intro); else if (place === 'raft') this.raft = new Raft(this, opts.wave ?? 0); else if (place === 'shells') this.market = new Market(this, opts.wave ?? 0); else if (place === 'reeds') { this.stand = this.reeds = new Reeds(this, opts.wave ?? 0); if (opts.intro) this.play(intoReeds()); } else if (place === 'lift') this.lift = new Lift(this, this.waves, opts.wave ?? 0); else if (plan) this.stretch = plan.begins(this, opts.wave ?? 0, !!opts.intro); else furnish(this, opts); if (begins) meanwhile(this, begins); if (opts.flood && opts.intro) strikesIt(this, () => floodComes(true)); if (along(this)) this.lad = new Lad(this, this.hero.x + (place === 'sea' ? 130 : place === 'deep' ? -190 : -44), 10); }
+    if (!this.run) { this.finds = opts.finds ?? []; this.yard = new Yard(); if (place === 'wreck') this.heel = new Heel(this); if (place === 'home') { if (opts.past === 'lost' || opts.past === 'carry') this.past = this.carry = new Carry(this, opts.past === 'lost'); else this.past = this.eve = new Eve(this); } else if (place === 'hide') this.past = this.stand = this.hide = new Hide(this, opts.from ?? { x: 2640, z: 20, cam: HIDE.cam }); else if (place === 'cove') this.past = this.cove = new Cove(this); else if (place === 'den') this.den = new Den(this, opts.wave ?? 0, !!opts.intro); else if (place === 'raft') this.raft = new Raft(this, opts.wave ?? 0); else if (place === 'shells') this.market = new Market(this, opts.wave ?? 0); else if (place === 'reeds') { this.stand = this.reeds = new Reeds(this, opts.wave ?? 0); if (opts.intro) this.play(intoReeds()); } else if (place === 'lift') this.lift = new Lift(this, this.waves, opts.wave ?? 0); else if (plan) this.stretch = plan.begins(this, opts.wave ?? 0, !!opts.intro); else furnish(this, opts); if (begins) meanwhile(this, begins); if (opts.flood && opts.intro) strikesIt(this, () => floodComes(true)); if (along(this)) this.lad = new Lad(this, this.hero.x + (place === 'sea' ? 130 : place === 'deep' ? -190 : -44), 10); }
     if (this.ruin?.arch) { this.gather(); this.lad!.a.x = this.hero.x + 30; }
     this.cam = this.camGoal();
   }
@@ -457,7 +460,7 @@ export class World {
       if (a.who === 'hero') { if (this.ruin?.down) { this.ruin.carry(this, a); continue; } if (this.mount.on) { this.mount.carry(this, a); this.advance(a); continue; } if (this.yard?.through) { this.yard.going(this, a); this.advance(a); continue; } this.steer(a, this.scene ? this.led() : this.market ? this.market.hoard.legs(this, pad) : this.stretch?.keys ? this.stretch.keys(this, pad) : pad); } else if (!this.scene && !this.quiet) { if (a.who === 'giant') this.think(a); else if (a.who === 'mender') { if (this.met && a === this.mender) this.snare.think(this, a); } else if (a.who === 'morrow') this.gaol.think(this, a); else if (a.who === 'sevrin') this.smith.think(this, a); else if (a.who === 'child') this.waif.think(this, a); else if (a.who === 'angler') this.raft!.maw.think(this, a); else if (a.who === 'collector') { if (this.up && a.hp > 0) this.market!.hoard.think(this, a); } else if (a.who === 'twin') this.himself.think(this, a); else if (a.who === 'yoke') { if (this.up && a === this.yoke && a.hp > 0) this.bond.think(this, a); } else if (a.who === 'stoker') { if (this.up && a.hp > 0) this.furnace.think(this, a); } else if (a.who === 'veyra') { if (a.hp > 0) this.mother.think(this, a); } else if (isSmall(a.who)) { if (a.wait > 0) a.wait--; if (!this.stretch?.mind?.(this, a)) MINDS[a.who](this, a); } }
       this.advance(a); this.travel(a); if (a.burn > 0) this.sear(a);
     }
-    if (!still) { this.owed.tick(this); this.two.tick(); this.mount.tick(); this.lad?.tick(this); this.den?.fly(this); this.raft?.fly(this); this.lift?.fly(this); this.market?.fly(this); this.stand?.fly(this); this.stretch?.fly(this); this.ears.tick(this); }
+    if (!still) { this.owed.tick(this); this.two.tick(); this.mount.tick(); this.lad?.tick(this); this.den?.fly(this); this.raft?.fly(this); this.lift?.fly(this); this.market?.fly(this); this.stand?.fly(this); this.stretch?.fly(this); this.heel?.fly(this); this.ears.tick(this); }
     if (!still) { for (const a of this.actors) if (a.freeze === 0 && a.daze === 0) this.strike(a); this.ripple(); fly(this); this.snare.fly(this); this.gaol.fly(this); this.chain.fly(this); this.slag.fly(this); this.storm.fly(this); this.quills.fly(this); this.mother.fly(this); this.waif.fly(this); this.bond.fly(this); this.furnace.fly(this); this.ruin?.fly(this); this.mill?.fly(this); this.smith.drag(this, this.want.attack === 0 || this.want.jump === 0 || this.want.guard === 0); this.crowd(); this.stage(); this.scars?.watch(this); }
     this.actors = this.actors.filter(a => !a.gone);
     if (!this.great) this.cam += (this.camGoal() - this.cam) * (this.locked ? .05 : .09);
@@ -703,7 +706,7 @@ export class World {
 
   /* ---------- blows ---------- */
   private strike(a: Actor) {
-    const hit = this.now(a).hit; if (!hit) return; if (a.who === 'hero') { this.yard?.struck(this, a, hit); this.stand?.struck(this, a, hit); }
+    const hit = this.now(a).hit; if (!hit) return; if (a.who === 'hero') { this.yard?.struck(this, a, hit); this.stand?.struck(this, a, hit); this.heel?.struck(this, a, hit); }
     for (const b of this.actors) {
       if ((a.who === 'hero') === (b.who === 'hero') || a.struck.includes(b.id) || b.hp <= 0) continue;
       const ahead = (b.x - a.x) * a.face, half = BODY[b.who].half;

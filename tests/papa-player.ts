@@ -73,13 +73,14 @@ export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean
     const gift = w.lights.filter(l => !l.gone); if (!w.scene && gift.length && !w.foes().length) { const l = gift.find(q => q.prize.k === 'more' && q.prize.of === 'heart' && h.hp < h.max * .6) ?? gift.reduce((b, q) => worth(q.prize, w.run!) > worth(b.prize, w.run!) ? q : b), dx = l.x - h.x, dz = l.z - h.z; p.x = Math.abs(dx) > 14 ? Math.sign(dx) : 0; p.z = Math.abs(dz) > 9 ? Math.sign(dz) : 0; p.attack = !p.x && !p.z && i % 9 === 0; return p; }
     if (!w.scene && w.waif.way) { p.x = w.waif.way.dir; return p; }
     if (!w.scene && w.waif.once) { if (w.waif.bare >= 0) p.attack = w.waif.bare > 90 && i % 9 === 0; else if (w.waif.sees && w.waif.once.known) p.guard = h.move === 'lower'; else p.attack = i % 26 === 0; return p; } // until he has seen what his sword does to her
-    const claw = w.child, under = !!claw && w.waif.body === 'look' && w.waif.shade > .74 && Math.abs(claw.x - h.x) < 56 && Math.abs(claw.z - h.z) < 26, sweep = claw?.move === 'rake' && (h.x - claw.x) * claw.face > 0 && Math.abs(h.x - claw.x) < 150;
+    const cask = w.heel?.comes(w) && Math.abs(w.heel.comes(w)!.x - h.x) < 64; const claw = w.child, under = !!claw && w.waif.body === 'look' && w.waif.shade > .74 && Math.abs(claw.x - h.x) < 56 && Math.abs(claw.z - h.z) < 26, sweep = claw?.move === 'rake' && (h.x - claw.x) * claw.face > 0 && Math.abs(h.x - claw.x) < 150;
     if (!w.scene && w.mother.plea) { const at = w.mother.plea.t % (PLEA.calm + PLEA.warn + PLEA.blow); p.x = 1; p.guard = at > PLEA.calm + 20; return p; }
     if (!w.scene && !w.smith.grasp) {
       if (/^(caught|gripped|dragged)$/.test(h.move)) p.attack = i % 7 === 0; else if (w.gaol.plea) { const m = w.morrow!; if (opts.cruel) { p.x = Math.abs(m.x - h.x) > 60 ? Math.sign(m.x - h.x) : 0; p.attack = !p.x && i % 14 === 0; } /* or he lets the blade sink */ }
       else if (hook || race) { if (dodge-- <= 0) { dodge = 30; if (rnd() < skill) { if (race) p.jump = true; else aside(); } } }
       else if (over || net) { if (dodge-- <= 0 && (net || over!.move === 'fall' || over!.move === 'aim')) { dodge = 34; if (rnd() < .75) { p.guard = true; p.x = h.x > w.cam + 320 ? -1 : 1; } } }
       else if ((ring || iron || line) && dodge <= 0 && !plan) { dodge = 30; if (rnd() < skill) { if (ring) p.jump = true; else aside(); } }
+      else if (cask && !plan && dodge <= 0) { dodge = 34; if (rnd() < skill) p.jump = true; } else if (w.heel?.calls && !w.locked && !w.foes().length) p.guard = true;
       else if (sweep && dodge <= 0 && !plan) { dodge = 40; if (rnd() < skill) p.jump = true; }
       else if ((fall || dart || comes || under) && dodge-- <= 0 && !plan) { dodge = 30; if (rnd() < skill) aside(); }
       else if (down && dodge-- <= 0 && !plan) { dodge = 40; if (rnd() < skill) aside(); }
