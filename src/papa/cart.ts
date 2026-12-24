@@ -104,7 +104,7 @@ export class Rails implements Look {
   private wagon(r: Ride) {
     const v = this.v, c = v.g, y = half(this.drop(r)); if (y > 130) return; const run = Math.floor(r.at / STEP) % 6; c.fillStyle = 'rgba(3,4,7,.62)'; if (!this.dy && !r.fell) c.fillRect(WAGON.from - 4, 352, WAGON.to - WAGON.from + 8, 8);
     this.cut('deck', WAGON.from, TOP - .5 + y); this.cut('side', WAGON.from, FOOT + y); for (const x of WHEELS) this.cut(`wheel${run}`, x, AXLE + y); this.post(r, y);
-    if (y && r.leg === 'leaps') for (const q of r.lost) if (!q.under) v.standing({ who: q.who, face: q.face, id: 0 } as Actor, q.pic, q.x, TOP + q.z + y, 'rails', 1);
+    if (r.leg === 'leaps') for (const q of r.lost) if (!q.under) v.standing({ who: q.who, face: q.face, id: 0 } as Actor, q.pic, q.x, TOP + q.z + y, 'rails', 1);
     // whatever lies loose on it shows which way it leans
     for (let i = 0; i < 7; i++) { const s = turn(i * 97 + 31, 380), x = Math.max(8, Math.min(406, s + this.tilt * (120 + i * 26))), z = 5 + (i * 23) % 64; this.cut(`ore${i % 3}`, WAGON.from + x, TOP + z + y); }
     if (Math.abs(r.lean) > .15) { const i = v.ink, dir = Math.sign(r.lean); for (let k = 0; k < 26; k++) { const x = WAGON.from + 6 + turn(k * 59 + r.t * 3.4 * dir, 404), z = 4 + (k * 31) % 68, long = 5 + k % 5; for (let d = 0; d < long; d += 1) if ((d & 1) === 0) i.dot(half(x + d), half(TOP + z), i.color(k % 3 ? '#8c684a' : '#c99a5c')); } i.flush(c); }

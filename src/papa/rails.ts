@@ -16,7 +16,7 @@ const RIDERS: readonly Wave[] = [
   { at: 1e9, foes: [[-130, 0, 0], [150, 0, 70], [40, 0, 420, 'jailer']] },
   { at: 1e9, foes: [[150, 0, 0, 'ladler'], [-150, 0, 40], [40, 40, 300, 'husk'], [-60, 0, 500, 'jailer'], [160, 0, 760]] },
   { at: 1e9, foes: [[-150, 0, 0], [165, 0, 30, 'ladler'], [20, 40, 200, 'jailer'], [-150, 0, 430, 'ladler'], [120, 0, 470], [-40, 20, 700, 'husk']] },
-  { at: 1e9, foes: [[110, 0, 0, 'bearer', true], [-150, 0, 200], [170, 0, 520, 'ladler'], [-90, 0, 800], [20, 40, 1050, 'jailer']] },
+  { at: 1e9, foes: [[110, 0, 0, 'bearer', true], [-150, 0, 50], [170, 0, 360, 'ladler'], [-90, 0, 560], [20, 40, 740, 'jailer'], [-150, 0, 900]] },
 ];
 
 /** Iron that hangs from the roof: so many ticks before it is there he hears it, so far in front of it and behind it it still strikes, and what it does to him and to the others. */
@@ -30,7 +30,7 @@ export const LEAN = { slides: 1.5, his: .84, holds: 34, dmg: 11, eases: 30 } as 
 /** From the other track onto the planks: so many ticks before somebody jumps his cart is to be seen, how much higher he stands there, and how hard he jumps. From how high the others come. */
 export const CART = { comes: 130, ledge: 48, hop: 2.2, above: 330 } as const;
 /** The end: how long the shaft may take, how long he is in the air over it, how high, and what it costs him if he doesn't jump. So many ticks later the wagon is down there. */
-export const END = { fight: 1700, waits: 54, flies: 62, high: 74, dmg: 16, falls: 132 } as const;
+export const END = { fight: 1700, waits: 54, flies: 62, high: 74, dmg: 16, falls: 116 } as const;
 
 /** What happens in a fight, again and again, and how fast they go there. `iron`: in these lanes. `lean`: to which side, and for how long. */
 type Deed = readonly [at: number, what: 'iron' | 'gap' | 'lean', how: readonly number[]];
@@ -38,7 +38,7 @@ const PARTS: readonly { v: number; every: number; deeds: readonly Deed[] }[] = [
   { v: 6.4, every: 470, deeds: [[60, 'iron', [0, 1, 2]], [290, 'iron', [0, 1]]] },
   { v: 8.4, every: 660, deeds: [[70, 'iron', [1, 2]], [230, 'gap', []], [470, 'iron', [0, 1, 2]]] },
   { v: 10.4, every: 800, deeds: [[60, 'lean', [1, 200]], [330, 'iron', [0, 1, 2]], [470, 'lean', [-1, 180]], [690, 'iron', [0, 2]]] },
-  { v: 11.6, every: 720, deeds: [[130, 'iron', [0, 1, 2]], [300, 'gap', []], [500, 'lean', [1, 170]]] },
+  { v: 11.6, every: 700, deeds: [[80, 'iron', [0, 1, 2]], [220, 'gap', []], [400, 'iron', [1, 2]], [490, 'lean', [1, 150]], [600, 'iron', [0, 1]]] },
 ];
 
 export type Leg = 'stands' | 'rolls' | 'again' | 'fight' | 'lull' | 'ends' | 'leaps' | 'there';
@@ -211,7 +211,7 @@ export class Rails implements Stretch {
   }
   /** He stands on rock again, and far below it is still on its way. */
   private there(w: World) {
-    const t = this.t; this.v *= .86; if (this.v < .05) this.v = 0; this.brink -= this.v; this.end -= this.v; if (t < 26) w.hero.vx = 0; if (t === 40) this.lost = []; if (t === END.falls) { w.cue('uslam', 60, .5); w.cue('under', 60, .7); w.shake(3); this.own(w, 'below', this.brink); } if (t === END.falls + 44) w.yard!.edge = true; // nobody gets out before he has heard it
+    const t = this.t; this.v *= .86; if (this.v < .05) this.v = 0; this.brink -= this.v; this.end -= this.v; if (t < 26) w.hero.vx = 0; if (t === 40) this.lost = []; if (t === END.falls) { w.cue('uslam', 60, .5); w.cue('under', 60, .7); w.shake(3); this.own(w, 'below', this.brink); } if (t === END.falls + 22) w.yard!.edge = true; // nobody gets out before he has heard it
   }
   tune(w: World): readonly [string, number, number] { const loud = this.rides && w.hero.hp > 0 && (this.leg === 'fight' || this.leg === 'again' || this.leg === 'ends' || this.leg === 'lull' && this.next !== 2 || this.carts.length > 0); return [loud && !this.fell ? 'chase' : '', this.leg === 'lull' ? .6 : .9, loud ? .8 : this.fell ? .12 : 1.6]; }
   /** The wheels on the rails, the wind, and the fires they pass. In the air only the wind is left. */
