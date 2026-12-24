@@ -66,6 +66,8 @@ export interface Look {
   upto?(w: World, z: number): void;
   /** In front of everybody. */
   over?(w: World): void;
+  /** What throws light on everybody just now, besides the lamps that always hang there. */
+  hung?(w: World): { x: number; color: string; reach: number; power: number; fire?: boolean }[];
   /** Over the whole picture, under his bars: how dark it is there. */
   light?(w: World): void;
   /** The keys over his head. */
