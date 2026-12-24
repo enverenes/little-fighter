@@ -30,6 +30,10 @@ export const dad: Record<string, Move> = {
   parts: { steps: [{ pic: 'dd8', ticks: 6, cue: ['cloth'] }, { pic: 'dd9', ticks: 24, cue: ['reedrush'] }, { pic: 'dd11', ticks: 8 }] },
   /** A flat stone has to be found, and then it has to be thrown low. */
   picks: { steps: [{ pic: 'dd12', ticks: 24, cue: ['cloth', 'pebble'] }] },
+  /** In his cell, seen from the other side (wait.ts): how he sits, how he lifts his head, and how he pulls at what holds him. */
+  crouches: { loop: true, steps: [{ pic: 'dd12', ticks: 200, cue: ['cloth'] }] },
+  hears: { loop: true, steps: [{ pic: 'de0', ticks: 200, cue: ['cloth'] }] },
+  strains: { loop: true, steps: [{ pic: 'db11', ticks: 200, cue: ['cloth'] }] },
   aims: { loop: true, steps: [{ pic: 'dd8', ticks: 200, cue: ['cloth'] }] },
   throws: { steps: [{ pic: 'dd10', ticks: 6, cue: ['twig'] }, { pic: 'dd9', ticks: 14 }, { pic: 'dd11', ticks: 16 }] },
 };
@@ -63,6 +67,14 @@ export const girl: Record<string, Move> = {
   /** On tiptoe, and with both hands out so that she doesn't fall over for laughing. In the reeds nobody sees her at all. */
   sneak: { loop: true, stride: 26, steps: pace(row('gt', 8), 3, 'cloth', [0]) },
   hid: { loop: true, steps: [{ pic: 'gb0', ticks: 200, gone: true, cue: ['cloth'] }] },
+  /** Years later, in her cell (wait.ts). Knuckles against the wall, and the ear. A figure out of chalk. And how she sits there: with her head up, with her head down, and as small as she can make herself. */
+  knocks: { steps: [{ pic: 'gb1', ticks: 7, cue: ['cloth'] }, { pic: 'gb0', ticks: 9 }] },
+  listens: { loop: true, steps: [{ pic: 'gb10', ticks: 200, cue: ['cloth'] }] },
+  draws: { steps: [{ pic: 'gb1', ticks: 9, cue: ['cloth'] }, { pic: 'gb0', ticks: 6 }, { pic: 'gb1', ticks: 11 }] },
+  sits: { loop: true, steps: [{ pic: 'gw0', ticks: 200, cue: ['cloth'] }] },
+  bows: { loop: true, steps: [{ pic: 'gw1', ticks: 200, cue: ['cloth'] }] },
+  small: { loop: true, steps: [{ pic: 'gw2', ticks: 200, cue: ['cloth'] }] },
+  hop: { steps: [{ pic: 'gb11', ticks: 13, cue: ['patter'] }, { pic: 'gb10', ticks: 15 }] },
   /** Her own stone, with all her strength. */
   lobs: { steps: [{ pic: 'gb1', ticks: 16, cue: ['cloth'] }, { pic: 'gb0', ticks: 22, cue: ['twig'] }] },
 };

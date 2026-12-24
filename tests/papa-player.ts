@@ -51,7 +51,7 @@ export function evening(w: World, i: number): Pad {
 export function dreamer() {
   let to = { x: 2790, z: 10 };
   return (w: World, i: number): Pad => {
-    const p: Pad = { ...REST }, h = w.hero, m = w.hide, q = w.cove; if (q) { const s = q.stone; p.attack = s?.whose === 'his' ? s.hit === null && s.t >= s.long - 2 : !!q.shows(w) && i % 12 === 0; return p; }
+    const p: Pad = { ...REST }, h = w.hero, m = w.hide, q = w.cove; if (w.wait) { const k = w.wait.shows(w)?.keys[0]; p.x = k === 'on' ? 1 : k === 'off' ? -1 : 0; p.z = k === 'down' ? 1 : 0; p.attack = k === 'blade' && i % 14 === 0; return p; } if (q) { const s = q.stone; p.attack = s?.whose === 'his' ? s.hit === null && s.t >= s.long - 2 : !!q.shows(w) && i % 12 === 0; return p; }
     const home = w.carry; if (home) { if (home.shows(w)?.keys[0] === 'up') p.z = -1; else if (/^(way|on)$/.test(home.part)) p.x = 1; return p; } if (!m) return p; const g = m.girl, c = m.clumps.filter(q => q.stirs > 14 && Math.abs(q.x - h.x) > 30).sort((a, b) => b.stirs - a.stirs)[0];
     if (m.part === 'asks' || m.part === 'counts') { p.guard = !!m.shows(w); return p; } if (g.move !== 'hid') to = { x: g.x, z: g.z }; else if (c) to = { x: c.x, z: c.z };
     if (m.part === 'behind') { p.x = i % 180 < 70 ? 1 : i % 180 > 110 ? -1 : 0; p.attack = i % 180 === 90; return p; } if (m.part !== 'seeks') return p;

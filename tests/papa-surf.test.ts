@@ -7,7 +7,6 @@ import { MOVES } from '../src/papa/moves';
 import { bellFalls, heLied, letsFind, theSame } from '../src/papa/scenes';
 import { SURF } from '../src/papa/surf';
 import { CLAIM, CLASP, FALLS, LETS, TALES } from '../src/papa/tale';
-import { note, NOTES } from '../src/papa/tune';
 import { WAY } from '../src/papa/waif';
 import { REST, World, type Beat, type Pad } from '../src/papa/world';
 import { player } from './papa-player';
@@ -39,10 +38,7 @@ test('from the church to the last sea something calls from out there, and every 
   const src = readFileSync('src/papa/market.ts', 'utf8'); assert.match(src, /farCry\(w/); assert.ok(list.takes.farcry >= 2);
   for (const s of [bellFalls(), theSame(), heLied(), letsFind()]) { const w = new World('foundry', { seed: 1 }), heard: number[] = []; for (const b of s.beats) { try { b.act(w); } catch { /* the place isn't there */ } if (w.beats.some(q => q.k === 'cue' && q.name === 'farcry')) heard.push(b.at); w.beats = []; } assert.equal(heard.length, 1); assert.ok(heard[0] < s.len - 100, 'and there is time after it'); }
 });
-test('she took the bargain because nobody was there any more: he had torn himself loose, she knocked, and he did not hear it', () => {
-  const t = TALES.waited, taps = t.notes.filter(n => n.cue === 'tap' || n.cue === 'tapwall'), pics = t.shots.map(s => s.pic); assert.deepEqual(pics.slice(0, 1), ['gaol-wall']); assert.ok(pics.indexOf('gaol-gone') > 0 && pics.indexOf('gaol-late') > pics.indexOf('gaol-gone'), 'then her light goes out');
-  assert.ok(taps.length >= NOTES); assert.equal(t.stops!.length, 3, 'the player knocks for her'); assert.deepEqual(t.stops!.map(s => s.pitch), [0, 1, 2].map(note)); const him = t.notes.find(n => n.voice === 'demon_him')!, pact = t.notes.find(n => n.cue === 'pact')!; assert.ok(him.at > t.stops![2].at && pact.at > him.at);
-});
+// She took the bargain because nobody was there any more. That is played now: papa-wait.test.ts.
 test('what took her comes for her once more, and this time the hand doesn\'t open', () => {
   assert.ok(CLAIM.there < CLAIM.at && CLAIM.at < CLAIM.shut); assert.ok(LETS.from < LETS.open && LETS.open < LETS.gone); assert.ok(CLASP.at > CLASP.from); assert.ok(TALES.hold.shots.some(s => s.living?.includes('claims'))); assert.ok(TALES.sink.shots.some(s => s.living?.includes('lets'))); assert.equal(TALES.sink.stops!.length, 1); assert.equal(TALES.sink.stops![0].at, CLASP.at);
 });
