@@ -55,10 +55,10 @@ export class Eve implements Past {
     if (this.part === 'called') { if (this.t === 24) { w.set(this.wife, 'call'); w.voice('wife_in'); } if (this.t === 108) w.voice('girl_again'); }
     if (this.part === 'down') this.lays(w, h);
     if (this.part === 'door' || this.part === 'post' || this.part === 'look') this.measures(w, h);
-    if (this.part === 'arms') { if (this.t === 1) w.voice('papa_laugh'); if (this.t === 46) w.voice('girl_laugh'); if (h.x > HOME.wife - 130 && this.wife.move === 'idle' && !this.asked) { this.asked = 1; w.set(this.wife, 'laugh'); } }
+    if (this.part === 'arms' && h.x > HOME.wife - 130 && this.wife.move === 'idle' && !this.asked) { this.asked = 1; w.set(this.wife, 'laugh'); }
   }
   private letsGo(w: World, h: Actor) {
-    this.to('off'); h.who = 'dad'; h.move = ''; h.face = 1; w.set(h, 'stand'); const g = this.girl = w.spawn('girl', h.x + 18, h.z, 1, 100); g.move = ''; w.set(g, 'fly'); w.voice('girl_laugh');
+    this.to('off'); h.who = 'dad'; h.move = ''; h.face = 1; w.set(h, 'stand'); const g = this.girl = w.spawn('girl', h.x + 18, h.z, 1, 100); g.move = ''; w.set(g, 'fly');
   }
   /** His lies on the ground. She looks at it, and lays hers down as well, as she does everything. Then he opens his arms. */
   private lays(w: World, h: Actor) {
@@ -77,7 +77,7 @@ export class Eve implements Past {
     if (this.part === 'post') { if (t === 8) w.voice('girl_grow'); if (t === 26) w.set(h, 'level'); if (h.move === 'mark' && h.step === 1) { if (h.t % 3 === 0 && this.mark < 1) w.say({ k: 'knock', x: at + this.mark * 6 - 2, z: 0, y: POST.step + POST.marks[3] }); this.mark = Math.min(1, this.mark + 1 / 12); } return; }
     for (let i = 0; i < 4; i++) if (t === LIGHTS.from + i * LIGHTS.each) w.say({ k: 'cue', name: 'chime', x: at, level: .35, pitch: .8 + i * .1 });
     if (!g) return; if (t === 6) w.set(g, 'fly'); if (g.move === 'fly' && t < SEES.goes) runs(at + 25, () => { g.face = -1; w.set(g, 'stand'); });
-    if (t === SEES.much) w.voice('papa_much'); if (t === SEES.hop) { w.set(g, 'reach'); w.voice('girl_laugh'); w.set(this.wife, 'laugh'); }
+    if (t === SEES.much) w.voice('papa_much'); if (t === SEES.hop) { w.set(g, 'reach'); w.set(this.wife, 'laugh'); }
     if (t === SEES.goes) { w.set(g, 'fly'); w.set(h, 'stand'); } if (t > SEES.goes && g.move === 'fly') runs(h.x + 8, () => { g.gone = true; this.girl = null; h.who = 'pair'; h.move = ''; h.face = -1; w.set(h, 'walk'); w.yard!.through = { t: 0, at: w.yard!.get('in')! }; });
   }
 
@@ -85,7 +85,7 @@ export class Eve implements Past {
   lead(w: World, a: Actor, p: Pad) {
     const len = Math.hypot(p.x, p.z), dx = len > 1 ? p.x / len : p.x, dz = len > 1 ? p.z / len : p.z, go = len > .2, face = () => { if (Math.abs(p.x) > .2) a.face = p.x > 0 ? 1 : -1; };
     if (this.part === 'hand') {
-      if (!go) { this.gait = Math.max(0, this.gait - 3); w.set(a, 'idle'); return; } face(); const fast = ++this.gait > STEP.eager; if (this.gait === STEP.eager) w.voice('girl_laugh');
+      if (!go) { this.gait = Math.max(0, this.gait - 3); w.set(a, 'idle'); return; } face(); const fast = ++this.gait > STEP.eager;
       this.walked += Math.abs(dx); w.set(a, fast ? 'run' : 'walk'); const v = fast ? STEP.run : STEP.walk; a.x = Math.max(40, a.x + dx * v); a.z += dz * v * .6; return;
     }
     if (this.part === 'arms') { if (this.t < 40 || a.move === 'lift') return; if (w.yard!.handle(w, a, p, true)) { w.set(a, 'bring'); return; } if (!go) { w.set(a, 'held'); return; } face(); this.walked += Math.abs(dx); w.set(a, 'bring'); a.x = Math.max(880, a.x + dx * STEP.bring); a.z += dz * STEP.bring * .62; return; }
@@ -138,9 +138,9 @@ export class Eve implements Past {
     }
     if (a.move === 'crouch') { w.set(a, 'rise'); a.vy = 4.7; a.y = .1; return; } if (a.move === 'take') { this.lift(w, 'twig'); w.set(a, 'cheer'); return; }
     if (a.move === 'aim') { w.set(a, 'strike'); this.lands(w, a); return; }
-    if (a.move === 'strike') { this.rest = 54; w.set(a, this.met ? 'pushed' : 'laugh'); if (this.met) a.vx = -a.face * 2.6; else w.voice('girl_laugh'); return; }
+    if (a.move === 'strike') { this.rest = 54; w.set(a, this.met ? 'pushed' : 'laugh'); if (this.met) a.vx = -a.face * 2.6; return; }
     if (a.move === 'pushed' || a.move === 'laugh') { w.set(a, 'idle'); if (this.part === 'guard') this.next(w); return; }
-    if (a.move === 'lay') { w.set(a, 'empty'); return; } if (a.move === 'empty') { w.set(a, 'fly'); w.voice('girl_papa'); return; }
+    if (a.move === 'lay') { w.set(a, 'empty'); return; } if (a.move === 'empty') { w.set(a, 'fly'); return; }
     const cut = a.move === 'cut' || a.move === 'back', h = w.hero; w.set(a, 'idle'); if (!cut) return;
     if (h.move === 'cut' && Math.abs(h.x - a.x) < APART + 16) this.meet(w, h, a); if (this.part === 'cut') { this.done++; this.next(w); }
   }

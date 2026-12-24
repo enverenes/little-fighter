@@ -81,7 +81,7 @@ test('on the calm level everybody gets through, on the wild one nearly everybody
 });
 test('where the boat lay there is only water, they come out of it, and he reaches for her', () => {
   const { w, n } = bare(NIGHT.shore - 100), seen = new Set<string>(), l: Beat[] = []; for (let i = 0; i < 700 && !w.over; i++) { w.step({ ...REST, x: 1 }); seen.add(w.hero.move); l.push(...w.beats); w.beats = []; }
-  assert.ok(n.done && l.some(b => b.k === 'end')); assert.ok(['down', 'shield', 'reach'].every(m => seen.has(m)), [...seen].join()); assert.equal(said(l, 'girl_scream'), 1); assert.equal(n.guards.filter(g => g.state === 'hold').length, 4); assert.ok(w.hero.x < NIGHT.shore);
+  assert.ok(n.done && l.some(b => b.k === 'end')); assert.ok(['down', 'shield', 'reach'].every(m => seen.has(m)), [...seen].join()); assert.equal(said(l, 'girl_papa'), 1); assert.equal(said(l, 'girl_scream'), 0, 'she only screams when it slips'); assert.equal(n.guards.filter(g => g.state === 'hold').length, 4); assert.ok(w.hero.x < NIGHT.shore);
 });
 test('every picture of theirs has something to be heard with it', () => { for (const [name, m] of Object.entries(MOVES.pair)) assert.ok(m.steps.some(s => s.cue?.length), name); });
 test('the place he has reached is remembered, and who had been further than this before still is', () => {

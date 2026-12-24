@@ -2,6 +2,7 @@
 // Whatever can be done in the street is done in the street: tale.ts only has what a street can't show.
 import { heLied, nobodyHolds, overHer, stayHere, type Script } from './scenes';
 import { Stand } from './stand';
+import { hers } from './tune';
 import type { Thing } from './yard';
 import type { World } from './world';
 
@@ -10,11 +11,12 @@ export const FINDS = ['shoe', 'slate', 'shackles', 'toy', 'doll', 'ribbon'] as c
 export type Find = typeof FINDS[number];
 /** What one of them is worth: so much more he can take. */
 export const WORTH = 5;
-/** He has picked up something that was hers. */
-export function found(w: World, name: Find) { const h = w.hero; h.max += WORTH; h.hp = Math.min(h.max, h.hp + 30); w.say({ k: 'found', name }); w.say({ k: 'mend', x: h.x, z: h.z }); w.cue('under', h.x); }
-/** What each of them brings back to him for a moment. It is only in his head, and it is only once. */
-const BRINGS: Partial<Record<Find, string>> = { shoe: 'girl_laugh', doll: 'girl_papa' };
-const lies = (w: World, name: Find, x: number, z: number, more: Partial<Thing> = {}) => { if (!w.finds.includes(name)) w.yard!.put({ name, pic: name, x, z, near: 20, done: q => { found(q, name); const v = BRINGS[name]; if (v) q.yard!.later(26, r => r.voice(v, v.startsWith('girl'))); }, ...more }); };
+/** He has picked up something that was hers. The end of the song is what he gave away first (tale.ts, deal). Every one of these things gives him one more note of it back, and each time he hears it as far as he has it. */
+export function found(w: World, name: Find) {
+  const h = w.hero; h.max += WORTH; h.hp = Math.min(h.max, h.hp + 30); w.finds = [...new Set([...w.finds, name])]; w.say({ k: 'found', name }); w.say({ k: 'mend', x: h.x, z: h.z }); w.cue('under', h.x, .7);
+  for (const n of hers(w.finds.length)) w.yard!.later(16 + n.after, q => q.say({ k: 'cue', name: 'harp', x: q.hero.x, level: .8, pitch: n.pitch }));
+}
+const lies = (w: World, name: Find, x: number, z: number, more: Partial<Thing> = {}) => { if (!w.finds.includes(name)) w.yard!.put({ name, pic: name, x, z, near: 20, done: q => found(q, name), ...more }); };
 /** It only stands there. */
 const stands = (w: World, pic: string, x: number, z: number) => w.yard!.put({ name: pic, pic, x, z, still: true, stays: true });
 

@@ -15,8 +15,12 @@ export const ROUND = {
 
 /** Sea, wind and music stay this far under the blows. */
 const BEDS = .7;
+/** Up to which pitch he hears, in Hertz: always, and while his ears are shut. */
+const EAR = { open: 20000, shut: 330 } as const;
 /** Pieces of music. Once they have died away they start from their beginning again; the sea just goes on. */
-const MUSIC = new Set(['theme', 'street', 'fight', 'boss', 'mourn', 'shore', 'cage', 'march', 'ember', 'lament', 'blind', 'mirror', 'giant', 'hush', 'brothers', 'stove', 'chase', 'evening', 'maw', 'market', 'lift', 'hope', 'cove', 'homeward']);
+const MUSIC = new Set(['theme', 'fight', 'boss', 'mourn', 'shore', 'cage', 'march', 'ember', 'lament', 'blind', 'mirror', 'giant', 'hush', 'brothers', 'stove', 'chase', 'evening', 'maw', 'market', 'lift', 'hope', 'cove', 'homeward']);
+/** Except what he walks to. A fight comes in between, and then it goes on where it had stopped, or he would hear the same few notes all evening. */
+const WALKS = new Set(['theme', 'hope']);
 
 export class Sound {
   private ctx: AudioContext | null = null;
@@ -26,9 +30,9 @@ export class Sound {
   private out!: GainNode; private beds!: GainNode; private still!: GainNode; private echo!: ConvolverNode; private room!: GainNode;
   /** The player's own three volumes. */
   private tunes!: GainNode; private talk!: GainNode; private far!: GainNode; private fx!: GainNode; private air!: GainNode; private set = { music: .8, voice: .8, fx: .8 };
-  private running = new Map<string, { gain?: GainNode; from?: AudioBufferSourceNode; level: number }>(); // no gain yet: asked for before it could be heard
+  private running = new Map<string, { gain?: GainNode; from?: AudioBufferSourceNode; level: number; since?: number }>(); /** Where a piece had stopped, in seconds. */ private left = new Map<string, number>(); // no gain yet: asked for before it could be heard
   private last = new Map<string, { take: number; at: number }>();
-  private lines = new Map<AudioBufferSourceNode, GainNode>(); private held = false;
+  private lines = new Map<AudioBufferSourceNode, GainNode>(); private held = false; private ear!: BiquadFilterNode; private deaf = false;
   /** The very last thing before the speakers, for measuring. */
   end: AudioNode | null = null;
 
@@ -59,7 +63,7 @@ export class Sound {
     // loud moments past full scale: "trim" takes it back out, and the last stage bends whatever is still too loud instead of cutting it flat.
     const even = c.createDynamicsCompressor(); even.threshold.value = -10; even.knee.value = 10; even.ratio.value = 3; even.attack.value = .003; even.release.value = .2;
     const trim = c.createGain(), round = c.createWaveShaper(); trim.gain.value = .88 / ROUND.span; round.curve = ROUND.curve(); round.oversample = '4x';
-    this.out = c.createGain(); this.out.gain.value = .9; this.out.connect(even).connect(trim).connect(round).connect(c.destination); this.end = round;
+    this.out = c.createGain(); this.out.gain.value = .9; this.ear = c.createBiquadFilter(); this.ear.type = 'lowpass'; this.ear.frequency.value = EAR.open; this.ear.Q.value = .4; this.out.connect(this.ear).connect(even).connect(trim).connect(round).connect(c.destination); this.end = round;
     this.beds = c.createGain(); this.still = c.createGain(); this.still.gain.value = BEDS; this.beds.connect(this.still).connect(this.out);
     this.echo = c.createConvolver(); this.echo.buffer = this.hall(c, 2.6);
     this.room = c.createGain(); this.room.gain.value = .1; this.room.connect(this.echo).connect(this.out);
@@ -114,8 +118,10 @@ export class Sound {
   hush() {
     const c = this.ctx; if (!c) return; const now = c.currentTime;
     this.lines.forEach((g, s) => { g.gain.setTargetAtTime(0, now, .05); try { s.stop(now + .35); } catch { /* already over */ } }); this.lines.clear();
-    this.beds.gain.cancelScheduledValues(now); this.beds.gain.setTargetAtTime(1, now, .2);
+    this.beds.gain.cancelScheduledValues(now); this.beds.gain.setTargetAtTime(1, now, .2); this.deafen(false);
   }
+  /** As if his head were under water: he hears his own blood, and everything else only from very far away. */
+  deafen(v: boolean) { if (!this.ctx || v === this.deaf) return; this.deaf = v; this.ear.frequency.setTargetAtTime(v ? EAR.shut : EAR.open, this.ctx.currentTime, v ? .05 : .4); }
   /** The world holds its breath: only blows and voices are left. */
   hold(v: boolean) { if (!this.ctx || v === this.held) return; this.held = v; this.still.gain.setTargetAtTime(v ? .04 : BEDS, this.ctx.currentTime, v ? .12 : .5); }
 
@@ -124,12 +130,14 @@ export class Sound {
     if (!c || !b) { if (level > 0) this.running.set(name, { level }); else this.running.delete(name); return; } // open() starts it once it can be heard
     if (r) {
       if (r.level !== level) { r.level = level; r.gain?.gain.setTargetAtTime(level, c.currentTime, fade / 2); }
-      if (level <= 0 && MUSIC.has(name)) { r.from?.stop(c.currentTime + fade * 4); this.running.delete(name); }
+      if (level <= 0 && MUSIC.has(name)) { r.from?.stop(c.currentTime + fade * 4); this.running.delete(name); if (WALKS.has(name)) this.left.set(name, (c.currentTime - (r.since ?? c.currentTime)) % this.list.loops[name]); }
       return;
     }
     if (level <= 0) return;
     const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = .2; s.loopEnd = .2 + this.list.loops[name];
-    g.gain.value = 0; g.gain.setTargetAtTime(level, c.currentTime, fade / 2); s.connect(g).connect(MUSIC.has(name) ? this.tunes : this.air); s.start(); this.running.set(name, { gain: g, from: s, level });
+    g.gain.value = 0; g.gain.setTargetAtTime(level, c.currentTime, fade / 2); s.connect(g).connect(MUSIC.has(name) ? this.tunes : this.air); const from = this.left.get(name) ?? 0; s.start(0, from); this.running.set(name, { gain: g, from: s, level, since: c.currentTime - from });
   }
+  /** Whatever he walked to begins from its beginning again. */
+  anew() { this.left.clear(); }
   playing() { return [...this.running].filter(([, r]) => r.level > 0).map(([n]) => n); }
 }

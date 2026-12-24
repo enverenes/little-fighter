@@ -2,11 +2,11 @@
 // A picture is held for a few ticks and stands on whole pixels. It is never turned, stretched or faded: when it is over it has fallen to pieces.
 import { FINE, TONES, type Tone } from './ink';
 
-/** A sword in flesh, blood, steel on steel, a heavy blow. On the ground: dust, water, lightning, iron, a step. Then fire, a cry, a spark that jumps, a ring on the water, steel that catches the light, and lightning from the sky. */
-export type Flare = 'hit' | 'blood' | 'clash' | 'crush' | 'land' | 'crown' | 'shock' | 'melt' | 'dust' | 'flame' | 'howl' | 'spark' | 'ripple' | 'glint' | 'bolt';
+/** A sword in flesh, steel on steel, a heavy blow. On the ground: dust, water, lightning, iron, a step. Then fire, a cry, a spark that jumps, a ring on the water, steel that catches the light, and lightning from the sky. */
+export type Flare = 'hit' | 'clash' | 'crush' | 'land' | 'crown' | 'shock' | 'melt' | 'dust' | 'flame' | 'howl' | 'spark' | 'ripple' | 'glint' | 'bolt';
 /** For how many ticks each picture is seen. */
 const HOLD: Record<Flare, readonly number[]> = {
-  hit: [2, 2, 3, 3, 3, 3], blood: [2, 2, 3, 4, 4, 5], clash: [2, 2, 3, 3, 3, 3], crush: [2, 3, 3, 3, 4, 4], land: [2, 3, 3, 4, 4, 5], crown: [2, 3, 3, 4, 4, 5], shock: [2, 2, 3, 3, 3, 4], melt: [2, 3, 3, 4, 4, 5],
+  hit: [2, 2, 3, 3, 3, 3], clash: [2, 2, 3, 3, 3, 3], crush: [2, 3, 3, 3, 4, 4], land: [2, 3, 3, 4, 4, 5], crown: [2, 3, 3, 4, 4, 5], shock: [2, 2, 3, 3, 3, 4], melt: [2, 3, 3, 4, 4, 5],
   dust: [3, 3, 4, 4, 5, 5], flame: [5, 5, 5, 5, 5, 5], howl: [2, 3, 3, 4, 4, 4], spark: [2, 2, 2, 2, 3, 3], ripple: [4, 4, 6, 7, 7, 6], glint: [2, 2, 4, 2, 2, 3], bolt: [2, 2, 3, 4],
 };
 /** How large it is seen: a small one and its finer drawing, both in the pixels of those who fight, and the same with its pixels doubled, for whatever is larger than a man. The largest is three of these beside each other. */

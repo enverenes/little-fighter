@@ -45,7 +45,7 @@ function music(w: World) {
   else if (w.lift) { const p = w.lift.part; want = w.hero.hp > 0 && /^(down|stop|ride)$/.test(p) ? 'lift' : ''; level = p === 'down' ? .7 : .92; fade = want ? 1.4 : .2; } // when the chain breaks nobody plays any more
   else if (w.quiet) fade = 2; // the place is his: nothing but the wind
   else if (w.run?.lair) { const k = w.boss; want = !k || k.hp <= 0 || sc ? '' : w.twin ? 'mirror' : w.mother.dark ? 'blind' : KEEPS[k.who] ?? 'boss'; if (sc && (sc.len === 128 || w.phase === 2 && w.up && w.boss && lonely(w))) want = KEEPS[w.boss!.who] ?? 'boss'; level = want === 'mourn' ? 1 : .92; fade = want ? .8 : 3; }
-  else if (w.place === 'village') { want = w.locked ? 'fight' : 'street'; fade = w.locked ? .8 : 4; }
+  else if (w.place === 'village') { want = w.locked ? 'fight' : 'theme'; level = w.locked ? .8 : 1; fade = w.locked ? .8 : 3; } // the one cello of the first picture. It has nobody to answer it
   else if (w.place === 'wreck') { want = w.met ? w.mender!.hp > 0 ? 'mourn' : '' : w.locked && !sc ? 'fight' : ''; level = want === 'mourn' ? 1 : .8; fade = 1.2; }
   else if (w.yoke ?? w.stoker) { const k = (w.yoke ?? w.stoker)!; want = w.up && k.hp > 0 && (!sc || lonely(w)) ? KEEPS[k.who]! : ''; level = .95; fade = want ? .6 : 2.4; }
   else if (w.place === 'cells') { want = w.locked ? 'fight' : ''; fade = .8; }
@@ -64,7 +64,7 @@ function music(w: World) {
   else if (w.place === 'deep') { const s = w.waif; want = sc || s.bare >= 0 ? '' : s.small ? 'hush' : s.known ? 'shore' : 'giant'; level = want === 'shore' ? .5 : .95; fade = want === 'giant' ? .6 : 3; } // while he hums nobody else plays, and least of all while she does
   else if (w.flood) { want = sc ? sc.len > 300 && sc.t > 60 ? 'shore' : '' : 'fight'; level = want === 'shore' ? .7 : .85; fade = want === 'fight' ? .3 : 3; }
   else if (g!.hp > 0) { want = !sc || w.phase === 2 && sc.t > 700 ? 'boss' : ''; fade = 1.4; } else { want = sc && sc.t > 440 ? 'shore' : ''; level = .7; fade = 3; }
-  for (const n of ['street', 'fight', 'boss', 'mourn', 'shore', 'cage', 'march', 'ember', 'lament', 'blind', 'mirror', 'giant', 'hush', 'brothers', 'stove', 'chase', 'evening', 'maw', 'market', 'lift', 'hope', 'cove', 'homeward']) sound.loop(n, n === want ? level : 0, n === want ? fade : w.raft?.part === 'dark' ? .1 : w.gaol.plea || w.smith.grasp || w.veyra || w.child ? .5 : 2.4);
+  for (const n of ['theme', 'fight', 'boss', 'mourn', 'shore', 'cage', 'march', 'ember', 'lament', 'blind', 'mirror', 'giant', 'hush', 'brothers', 'stove', 'chase', 'evening', 'maw', 'market', 'lift', 'hope', 'cove', 'homeward']) sound.loop(n, n === want ? level : 0, n === want ? fade : w.raft?.part === 'dark' ? .1 : w.gaol.plea || w.smith.grasp || w.veyra || w.child ? .5 : 2.4);
   if (w.lift) { const l = w.lift; sound.loop('plunge', l.part === 'falls' ? 1 : l.part === 'brakes' ? .55 : 0, l.part === 'falls' ? .12 : .8); sound.loop('forge', .12 + .5 * Math.min(1, l.at / LIFT.deep), 1); }
   if (w.smith.grasp) { sound.loop('void', w.smith.grasp.t > 40 ? .9 : 0, 1); sound.loop('forge', Math.max(0, .5 - w.smith.grasp.depth * .5), 1); }
 }
@@ -84,6 +84,7 @@ function say(name: string, ghost = false) {
 function play(n: Note) {
   if (n.hush) sound.hush();
   if (n.space !== undefined) sound.space(n.space);
+  if (n.deaf !== undefined) sound.deafen(n.deaf);
   if (n.loop) sound.loop(n.loop, n.level ?? 1, n.fade);
   if (n.cue) sound.cue(n.cue, n.pan, n.level, n.pitch);
   if (n.voice) say(n.voice, n.ghost);
@@ -166,7 +167,7 @@ function further() { const w = world!, r = w.run!; if (past(r, w.hero.hp, w.rage
 function onward() { const w = world!; if (w.run) further(); else if (w.eve) { if (!save.learned.includes('walk')) save.learned.push('walk'); store(save); beds({}, 1.2); go('home'); } else if (w.empty) { beds({ sea: .55, wind: .8 }, 1); go('gaol'); } else if (w.place === 'village') begin('reeds'); else if (w.reeds) begin('wreck'); else if (w.place === 'wreck') begin('church'); else if (w.place === 'church') begin('cells'); else if (w.place === 'foundry') begin('mill'); else if (w.mill) begin('lift'); else if (w.lift) begin('crucible'); else if (w.place === 'bridge') begin('pier'); else if (w.place === 'flooded') { win(save, 'ember', 'shade'); store(save); begin('shells'); } else if (w.market) begin('bridge'); else if (w.place === 'wheel') { save.spared = w.gaol.mercy; win(save, 'chain', 'line'); store(save); if (save.spared) begin('out'); else { beds({ gaol: .2, lap: .5 }, 1); go('slain'); } } else if (w.place === 'sea') begin('child'); else if (w.den) begin('wheel'); else if (w.raft) begin('foundry'); else if (w.out === null) begin('sunk'); else { beds({}, 1); go('tower'); } }
 /** The shore. The menu comes up after `wait` seconds, or at the first press. */
 let wait = 0;
-function title(after = .5) { world = null; view.dawn = over(save); wait = after; dark = 1; view.fresh(); sound.space(.1); beds(view.dawn ? { sea: .35, hush: .5 } : { sea: .4, wind: .3, theme: 1.4 }, 3); go('title'); }
+function title(after = .5) { world = null; sound.anew(); view.dawn = over(save); wait = after; dark = 1; view.fresh(); sound.space(.1); beds(view.dawn ? { sea: .35, hush: .5 } : { sea: .4, wind: .3, theme: 1.4 }, 3); go('title'); }
 
 /* ---------- the menu ---------- */
 let sample = 0;
@@ -263,7 +264,7 @@ function diving(w: World, s: Sunk) {
 }
 /** Her hand is in his, and nothing he does is enough. */
 function cling(on: boolean) {
-  if (gone) { gone += 1 / 60; view.held(0, gone); if (line < 90 && gone > .8) { line = 90; sound.voice('papa_no'); } if (gone > 3.6) { sound.hush(); AFTER.slip(); } return; }
+  if (gone) { gone += 1 / 60; view.held(0, gone); if (gone > 3.2) { sound.hush(); AFTER.slip(); } return; }
   grip = Math.max(t < GRIP.least ? .14 : 0, grip - GRIP.loss - GRIP.more * t); if (on && !pressed) { grip = Math.min(1, grip + GRIP.pull * Math.max(0, 1 - t / GRIP.end)); sound.cue('cloth', 0, 1.2); view.hit(0, 3); } pressed = on;
   view.held(grip, 0); if (grip <= 0) { gone = 1 / 60; line = 80; sound.hush(); sound.voice('girl_scream'); sound.cue('pgasp', .2); view.hit(.5, 8); }
 }

@@ -9,6 +9,12 @@ const SLOW = 1.25;
 export const NOTES = HIS.length;
 /** How much faster a recording of the first note has to run to be another one. */
 export const up = (step: number) => 2 ** (step / 12);
+/** When the harp of the evening plays the same seven, counted from its first one, in seconds. */
+export const HARP = [0, 1, 2, 3, 4, 5, 6].map(i => i * .74);
+/** The end of the song, as the harp plays it: only she knows it. */
+const HERS = [-1, -4, -7, -4, -2, -7];
+/** The first so many notes of it: how many ticks after the first one, and which. */
+export const hers = (many: number) => HERS.slice(0, many).map((step, i) => ({ after: i * 24, pitch: up(step) }));
 /** One of his notes, as a pitch. */
 export const note = (i: number) => up(HIS[i][1]);
 /** How long it takes from the first knock to the one with this number, in seconds. */

@@ -38,11 +38,11 @@ export class Feats {
       const T = TIMES.hand;
       if (f.t === T.up) { v.spray(x, SEA - 8, 70, ['#d8ecff', '#7fa9d8', '#eaf6ff'], 0, SEA); this.splash(x, 30); }
       if (f.t > T.up && f.t < T.shut && f.t % 3 === 0) v.spray(x + (Math.random() - .5) * 190, 60 + Math.random() * 120, 3, ['#9fc4ea', '#5d86b8'], 0, SEA);
-      if (f.t === T.shut || (T.squeeze as readonly number[]).includes(f.t)) { const n = f.t === T.shut ? 90 : 46; v.spray(x, 128, n, ['#c4202b', '#8f1019', '#f0304a'], 0, SEA); for (const s of [1, -1] as const) v.flares.add('blood', x + s * 10, 128, n > 60 ? 4 : 3, 'blood', s); }
+      if (f.t === T.shut || (T.squeeze as readonly number[]).includes(f.t)) { for (const s of [1, -1] as const) for (const [o, y] of [[14, 134], [40, 122]]) v.gore.burst('blood', x + s * o, y, SEA, s, f.t === T.shut ? 4 : 3, false); }
       if (f.t === T.sink) this.splash(x, 0); if (f.t === T.sink + 14) { this.splash(x, 46); v.spray(x, SEA - 8, 60, ['#d8ecff', '#7fa9d8', '#eaf6ff'], 0, SEA); }
     }
     if (f.kind === 'line' && f.t === TIMES.line.fall) for (const a of w.actors) if (a !== h && a.move !== 'dying') {
-      const y = TOP + a.z - (big(a) ? 62 : 27); v.spray(a.x, y, big(a) ? 120 : 60, ['#c4202b', '#8f1019', '#e02a3c'], h.face * .9, TOP + a.z); v.flares.add('hit', a.x - h.face * 14, y, big(a) ? 4 : 3, 'blood', h.face); v.flares.add('blood', a.x, y, big(a) ? 4 : 3, 'blood', h.face, 2);
+      const y = TOP + a.z - (big(a) ? 62 : 27); v.gore.burst('blood', a.x + h.face * 8, y, TOP + a.z, h.face, big(a) ? 4 : 3);
     }
     if (f.kind === 'shade') {
       const [gx, gy, face] = this.place(w), [a, b, c] = TIMES.shade.blows; this.giant.tick(f.t, gx, gy, face); if (f.t % 4 === 0 && f.t < 160) for (const d of [-96, 88]) v.puff(gx + d + (Math.random() - .5) * 50, gy - 2, 24 + Math.random() * 12, 9 + Math.random() * 6, 'night', Math.random() * 40, -face * .6, -.5);
@@ -124,16 +124,10 @@ export class Feats {
     const sx = Math.round(W / 2 + (f.x - w.cam - W / 2) * .35), sy = line - 84; c.fillStyle = '#f7f8f6'; for (let i = -68; i <= 68; i++) { const q = Math.round(Math.sqrt(68 * 68 - i * i)); c.fillRect(sx - q, sy + i, q * 2, 1); } // a moon as pale as the paper
     c.fillStyle = '#9aa5af'; for (const a of w.actors) if (!w.now(a).gone) { const wide = big(a) ? 62 : 30, y = Math.round(TOP + a.z); for (let i = -2; i <= 2; i++) c.fillRect(Math.round(a.x - w.cam) - wide + i * i * 4, y + i, (wide - i * i * 4) * 2, 1); }
     if (f.t >= T.fall) for (const a of w.actors) if (a !== h && a.move !== 'dying') { // the paper takes the colour
-      this.stain(a.x - w.cam, TOP + a.z - (big(a) ? 62 : 27), h.face, big(a) ? 1.7 : 1, soft(part(f.t, T.fall, T.fall + 8)), a.id);
+      v.gore.paper(v.ink, a.x - w.cam, TOP + a.z - (big(a) ? 62 : 27), h.face, big(a) ? 1.7 : 1, soft(part(f.t, T.fall, T.fall + 8)), a.id);
     }
     v.ink.flush(c); c.fillStyle = '#20242c'; for (let i = 0; i < 26; i++) { const slow = f.t > T.cut && f.t < T.fall ? T.cut + (f.t - T.cut) * .12 : f.t, x = ((i * 97.3 - slow * (.5 + i % 3 * .3)) % 680 + 680) % 680 - 20, y = (i * 53.7 + slow * (.6 + i % 4 * .22)) % 380 - 10; c.fillRect(Math.round(x), Math.round(y), i % 3 ? 1 : 2, 1); } // ash
     c.restore();
-  }
-  /** Blood thrown over the paper with the sweep of the blade: a few heavy strokes in one narrow fan, and drops ahead of them. */
-  private stain(x: number, y: number, face: number, big: number, grow: number, seed: number) {
-    const v = this.v, red = ['#a5132f', '#861024', '#c01a34'].map(s => v.ink.color(s)); v.ink.puff(x + face * 8 * big, y, 24 * big * grow, .12, seed * 3 + 1, 'blood');
-    for (let i = 0; i < 8; i++) { const an = -.42 + (i / 7 - .5) * 1.15 + (grain(i * 7.1, seed) - .5) * .3, long = (58 + grain(i * 3.3, seed * 5.7) * 120) * big * grow, wide = (5 + grain(i * 5.9, seed * 2.3) * 12) * big, col = red[i % 3]; v.ink.needle(x + Math.cos(an) * long * .46 * face, y + Math.sin(an) * long * .46, face > 0 ? an : Math.PI - an, long, wide, col, col, .08); }
-    for (let i = 0; i < 46; i++) { const an = -.42 + (grain(i * 2.7, seed + 3) - .5) * 2.1, far = (40 + grain(i * 4.1, seed + 8) * 210) * big * grow, R = Math.round((1 - far / (290 * big)) * 3.4 * grain(i * 1.9, seed)), px = x + Math.cos(an) * far * face, py = y + Math.sin(an) * far + far * far * .0009; for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) if (a * a + b * b <= R * R + 1) v.ink.dot(px + a, py + b, red[i % 3]); }
   }
   /** The moon that stands behind it, broken into the sky pixel by pixel, so the black body always has something bright at its back. */
   private moon(x: number, y: number, see: number) {

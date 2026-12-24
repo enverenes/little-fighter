@@ -24,6 +24,10 @@ test('every sound a move asks for exists, in every take', () => {
   for (const c of cues) { if (list.takes[c] === 0) { assert.ok(existsSync(`public/papa/sound/${c}.mp3`), c); continue; } assert.ok(list.takes[c] > 0, `no takes of ${c}`); for (let i = 1; i <= list.takes[c]; i++) assert.ok(existsSync(`public/papa/sound/${c}_${i}.mp3`), `${c}_${i}`); }
   for (const { move } of all) if (move.hum) assert.ok(list.loops[move.hum] > 0 && existsSync(`public/papa/sound/loop_${move.hum}.mp3`));
 });
+test('whatever has been recorded is loaded, and nothing else lies around', () => {
+  const want = [...Object.entries(list.takes).flatMap(([n, c]) => c ? Array.from({ length: c }, (_, i) => `${n}_${i + 1}`) : [n]), ...Object.keys(list.loops).map(n => `loop_${n}`)].sort(), have = readdirSync('public/papa/sound').filter(f => f.endsWith('.mp3')).map(f => f.slice(0, -4)).sort();
+  assert.deepEqual(have.filter(f => !want.includes(f)), [], 'nobody would ever hear these'); assert.deepEqual(want.filter(f => !have.includes(f)), []);
+});
 test('every spoken line and picture exists', () => {
   const code = ['world', 'main', 'scenes', 'gaoler', 'snare', 'mill', 'ram', 'hammer', 'sunk', 'eel', 'breath', 'smith', 'nest', 'waif', 'twin', 'scars', 'run'].map(f => readFileSync(`src/papa/${f}.ts`, 'utf8')).join('');
   for (const m of code.matchAll(/voice\('(\w+)'/g)) assert.ok(existsSync(`public/papa/sound/voice_${m[1]}.mp3`), m[1]);
@@ -109,7 +113,7 @@ test('he stays on his feet: after his blows, after what his full bar does, and a
 });
 test('the being makes its offer and says what it wants, and he takes it before the chains break', () => {
   const said = TALES.deal.notes.filter(n => n.voice).map(n => n.voice), free = TALES.deal.shots.find(s => s.pic === 'cell-free')!;
-  assert.deepEqual(said, ['demon_lives', 'demon_price', 'demon_memory', 'papa_take', 'girl_lost', 'demon_mine']);
+  assert.deepEqual(said, ['demon_lives', 'demon_memory', 'papa_take', 'girl_lost'], 'and nobody says a word when it has taken what it wanted');
   assert.ok(TALES.deal.notes.every(n => !n.voice || n.at < free.at)); assert.ok(TALES.deal.notes.some(n => n.cue === 'pact'));
 });
 test('the being whispers rarely: once in the village, never over a fight or a scene, and not at every fall', () => {
@@ -366,7 +370,7 @@ test('half beaten she falls silent and he hears who she is; from then on every c
   const n = deep('song'), was = n.a.hp; assert.ok(n.s.known); n.w.set(n.a, 'press'); n.w.stepTo(n.a, 5); for (let i = 0; i < 4; i++) { n.a.struck = []; n.w.hurt(n.a, CUT, n.h, 1); } assert.ok(n.a.hp > was, `${was} ${n.a.hp}`); for (let i = 0; i < 200; i++) { n.w.set(n.a, 'press'); n.w.stepTo(n.a, 5); n.w.hurt(n.a, CUT, n.h, 1); } assert.equal(n.a.hp, n.a.max, 'nobody wins like this');
 });
 test('it says to her what it said to him, and what he has kept for her he says only here', () => {
-  const said = (v: string) => Object.entries(TALES).filter(([, t]) => t.notes.some(n => n.voice === v)).map(([k]) => k); assert.deepEqual(said('demon_price'), ['deal']); assert.deepEqual(said('demon_him'), ['waited'], 'to her it promises him'); assert.equal(TALES.waited.notes.find(n => n.voice === 'demon_him')!.at < TALES.waited.notes.find(n => n.cue === 'pact')!.at, true); assert.deepEqual(said('papa_here'), ['hold']);
+  const said = (v: string) => Object.entries(TALES).filter(([, t]) => t.notes.some(n => n.voice === v)).map(([k]) => k); assert.deepEqual(said('demon_lives'), ['deal']); assert.deepEqual(said('demon_him'), ['waited'], 'to her it promises him'); assert.equal(TALES.waited.notes.find(n => n.voice === 'demon_him')!.at < TALES.waited.notes.find(n => n.cue === 'pact')!.at, true); assert.deepEqual(said('papa_here'), ['hold']);
   const s = mend(null); reached(s, 'gale'); assert.ok(!s.arms.includes('anchor')); reached(s, 'sea'); assert.ok(s.arms.includes('anchor')); assert.equal(over(s), false); s.finished = POINTS.length; assert.equal(over(s), true); assert.equal(over(mend(JSON.parse(JSON.stringify(s)))), true);
 });
 test('a fair player gets over the still sea and to her', () => {

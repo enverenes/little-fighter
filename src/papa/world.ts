@@ -40,7 +40,7 @@ import { MORE, Scars } from './scars';
 import type { Script } from './scenes';
 import { furnish, GRAVE, meanwhile, rest, strikesIt } from './ends';
 import { Yard } from './yard';
-import { theyCame, bellFalls, bridgeFalls, bridgeIntro, cellsIntro, childIntro, churchIntro, finishIt, floodComes, foundryIntro, galeComes, goesDown, heHums, heRang, hisChain, intoReeds, leavesIt, lightsOut, letsFind, millIntro, morrowIntro, notHer, onlyANet, onlyDown, openDoors, openWater, pastHerWatch, roused, seaGoesBack, seaIntro, sevrinIntro, stepsIn, tooCold, veyraIntro, villageIntro, whatIsLeft, whereIsShe, whoLiesThere, wreckIntro } from './scenes';
+import { theyCame, bellFalls, bridgeFalls, bridgeIntro, cellsIntro, childIntro, churchIntro, finishIt, floodComes, foundryIntro, galeComes, goesDown, heHums, heRang, hisChain, intoReeds, leavesIt, lightsOut, letsFind, millIntro, morrowIntro, notHer, onlyANet, onlyDown, openDoors, openWater, pastHerWatch, roused, seaGoesBack, seaIntro, sevrinIntro, stepsIn, tooCold, veyraIntro, villageIntro, whatIsLeft, hisHouse, whoLiesThere, wreckIntro } from './scenes';
 import { Smith } from './smith';
 import { hangs, hidden, Snare } from './snare';
 import { aloft, Storm } from './storm';
@@ -818,7 +818,7 @@ export class World {
     this.queue = this.queue.filter(q => q.in > 0);
     if (this.locked && !this.queue.length && !this.foes().length) {
       this.locked = false; if (this.lad && !this.lad.away) this.lad.bring(rests(this)); else this.hero.hp = Math.min(this.hero.max, this.hero.hp + (this.run ? 7 : 28) * LEVELS[this.hard].heal); if (this.run) { this.run.fights++; this.lay(offers(this.run, this.wave), this.wave === this.waves.length - 1 && this.run.way!.grim ? 2 : 1); return; }
-      if (this.wave === this.waves.length - 1) { if (this.den) this.den.won(this); else if (this.raft) this.raft.won(this); else if (this.reeds) this.reeds.won(this); else if (this.lift) this.quiet = true; else if (this.market) this.mood = 'cold'; else if (this.place === 'wreck') this.nest(); else if (this.place === 'cells' && this.out !== null || this.place === 'foundry') this.waits(); else if (this.gale) { this.lad!.stay(-1); this.play(letsFind()); } else { rest(this); meanwhile(this, this.place === 'village' ? whereIsShe() : this.place === 'cells' ? onlyDown() : this.place === 'bridge' ? pastHerWatch() : this.place === 'sea' ? openWater() : seaGoesBack()); } }
+      if (this.wave === this.waves.length - 1) { if (this.den) this.den.won(this); else if (this.raft) this.raft.won(this); else if (this.reeds) this.reeds.won(this); else if (this.lift) this.quiet = true; else if (this.market) this.mood = 'cold'; else if (this.place === 'wreck') this.nest(); else if (this.place === 'cells' && this.out !== null || this.place === 'foundry') this.waits(); else if (this.gale) { this.lad!.stay(-1); this.play(letsFind()); } else { rest(this); meanwhile(this, this.place === 'village' ? hisHouse() : this.place === 'cells' ? onlyDown() : this.place === 'bridge' ? pastHerWatch() : this.place === 'sea' ? openWater() : seaGoesBack()); } }
     }
     if (this.waves === FLOOD || this.gale) this.rage = Math.min(100, this.rage + .09); // the bell lies right there and lends him its voice, and so does the storm
     const next = this.waves[this.wave + 1];

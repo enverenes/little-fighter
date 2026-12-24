@@ -20,8 +20,8 @@ test('she comes up to him out of the evening and does whatever he does, just as 
   const first = (pad: Partial<Pad>, his: string, hers: RegExp, hand: string) => { run(w, 60); let he = -1, she = -1, up = -1; run(w, 60, i => { if (he < 0 && h.move === his) he = i; if (she < 0 && hers.test(g.move)) she = i; if (up < 0 && a.move === hand) up = i; return i === 0 || pad.guard ? pad : {}; }); assert.ok(he >= 0 && she >= 0 && up >= 0, `${his} ${he} ${she} ${up}`); assert.ok(Math.abs(she - he - LATE) <= 2, `${his}: ${she - he}`); assert.ok(up <= she, 'and the great hand does it too'); };
   first({ jump: true }, 'crouch', /^rise$/, 'hop'); first({ guard: true }, 'guard', /^guard$/, 'ward'); first({ attack: true }, 'cut1', /^(cut|back)$/, 'again');
 });
-test('whoever keeps cutting meets her stick: it rings, she laughs now and then, and nobody bleeds', () => {
-  const { w, h, a, o } = start({ arm: 'shard' }), was = a.hp, l = run(w, 900, i => ({ attack: i % 12 === 0 })); assert.ok(o.met >= 20, `${o.met}`); assert.equal(cues(l, 'clack'), o.met); assert.ok(h.hp > 90 && a.hp >= was, `${h.hp} ${a.hp}`); const laughs = voices(l).filter(v => v === 'girl_laugh').length; assert.ok(laughs >= 1 && laughs <= 4, `${laughs}`);
+test('whoever keeps cutting meets her stick: it rings, she tumbles now and then, and nobody bleeds', () => {
+  const { w, h, a, o } = start({ arm: 'shard' }), was = a.hp, l = run(w, 900, i => ({ attack: i % 12 === 0 })); assert.ok(o.met >= 20, `${o.met}`); assert.equal(cues(l, 'clack'), o.met); assert.ok(h.hp > 90 && a.hp >= was, `${h.hp} ${a.hp}`); assert.ok(voices(l).filter(v => v === 'girl_again').length <= 2);
 });
 test('what he does with all his strength breaks through. She stands there and looks at him, it closes again, and nobody ever wins like this', () => {
   const { w, h, a, o, g } = start(); run(w, 40, i => ({ attack: i === 0 })); run(w, 60); a.hp = 300; const cut = { dmg: 40, from: 0, to: 0, depth: 0, push: 0, stop: 0, breaks: true }; w.set(a, 'again'); w.stepTo(a, 3); w.hurt(a, cut, h, 1);

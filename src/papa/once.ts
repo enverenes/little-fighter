@@ -31,13 +31,13 @@ export class Once {
   readonly girl: Actor; up = 0;
   /** How often stick has met stick. For how many ticks his has been lying there, -1 before that, and since when they hold each other. */
   met = 0; down = -1; held = -1; private deeds = 0; private stood = 0; private fun = -FUN;
-  private echo: { at: number; does: Does; rises: boolean }[] = []; private was = ''; private age = 0; private cuts = 0; private last = -99; private hop = -1; private runs = false; private sad = 0; private asked = 0; private asks = -9999; private laughs = 0;
+  private echo: { at: number; does: Does; rises: boolean }[] = []; private was = ''; private age = 0; private cuts = 0; private last = -99; private hop = -1; private runs = false; private sad = 0; private asked = 0; private asks = -9999; private calls = 0; private tumbles = 0;
 
   constructor(w: World) { this.girl = w.person('girl', w.hero.x + 330, w.hero.z, -1, 100); }
 
   get known() { return this.deeds >= KNOWS.deeds || this.stood > KNOWS.ticks; }
   /** Who hears it every few seconds doesn't hear it any more. */
-  private again(w: World) { if (w.tick - this.asks < 840) return; this.asks = w.tick; w.voice('girl_again', true); }
+  private again(w: World) { if (this.calls > 2 || w.tick - this.asks < 840) return; this.asks = w.tick; this.calls++; w.voice('girl_again', true); }
   /** One tick, whether they fight or not. */
   tick(w: World) {
     const h = w.hero, g = this.girl; if (this.begun && this.warm < 1) this.warm = Math.min(1, this.warm + .007); if (!this.begun) return; const room = w.scene || w.waif.bare >= 0 ? ROOM.scene : ROOM.fight; if (h.z > room) h.z -= Math.min(h.z - room, .9); g.z = h.z;
@@ -82,7 +82,7 @@ export class Once {
     const h = w.hero, a = w.child!, facing = (a.x - h.x) * h.face >= -6; if (a.move !== 'again' || this.sad > 0) return false; if (b === a && (hit.breaks || a.step < 2 || a.step > 4)) return false; if (w.tick - this.last < ONCE) return true; // what he does with all his strength breaks through, and it hurts her
     if (b !== a) { const guard = /^(guard|hold|block)$/.test(h.move); if (!facing || !guard && !this.swings(h)) return false; }
     this.last = w.tick; this.met++; const x = (h.x + a.x) / 2; by.freeze = Math.max(by.freeze, 4); b.freeze = Math.max(b.freeze, 4); w.cue('clack', x); w.shake(1.5); w.say({ k: 'spark', x, z: h.z, y: 28, dir: h.face, kind: 'wood', big: true });
-    if (w.tick - this.fun > FUN) { this.fun = w.tick; if (this.hop < 0 && this.laughs++ % 2 === 0) { this.turns(h); w.set(this.girl, 'pushed'); } else w.voice('girl_laugh', true); } if (b === a) w.stepTo(a, 2); return true; // thrown up again, and it comes down again
+    if (w.tick - this.fun > FUN) { this.fun = w.tick; if (this.hop < 0 && this.tumbles++ % 2 === 0) { this.turns(h); w.set(this.girl, 'pushed'); } } if (b === a) w.stepTo(a, 2); return true; // thrown up again, and it comes down again
   }
   /** Is his blade still out? */
   private swings(h: Actor) { if (!CUT.test(h.move)) return false; const s = MOVES.hero[h.move].steps; let t = h.t, last = 0, at = 0; s.forEach((q, i) => { if (i < h.step) t += q.ticks; at += q.ticks; if (q.hit) last = at; }); return t <= last + MEETS; }

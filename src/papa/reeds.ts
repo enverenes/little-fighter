@@ -99,7 +99,7 @@ export class Reeds extends Stand {
   /** Its light falls on the post, and among all the things of the others hangs one that he has carved himself. */
   private shines(w: World) {
     const y = w.yard!; y.put({ name: 'twig', pic: 'twig0', x: REED.post + 4, z: 3, y: 21, near: 34, pose: 'grasp', done: q => {
-      const h = q.hero; this.part = 'free'; y.bag.add('twig'); h.hp = h.max; q.say({ k: 'mend', x: h.x, z: h.z }); q.cue('twig', h.x); this.seeker.sees(); y.later(26, r => r.say({ k: 'past', of: 'hide' })); y.later(120, r => r.voice('girl_again', true)); y.later(236, r => { r.mood = 'hope'; r.voice('papa_breathe'); });
+      const h = q.hero; this.part = 'free'; y.bag.add('twig'); h.hp = h.max; q.say({ k: 'mend', x: h.x, z: h.z }); q.cue('twig', h.x); this.seeker.sees(); y.later(26, r => r.say({ k: 'past', of: 'hide' })); y.later(120, r => { r.mood = 'hope'; });
     } });
   }
   /** Its light doesn't go out. */

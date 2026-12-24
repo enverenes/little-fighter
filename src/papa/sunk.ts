@@ -3,6 +3,7 @@
 // The numbers are in breath.ts, the thing that lives behind the drain is in eel.ts, what all of it looks like is in silt.ts.
 import { AIR, BARS, DEPTH, PASSES, POCKETS, SHADOW, SOULS, STROKE, STUMPS, SUNK, TIDE, TIDES } from './breath';
 import { Eel } from './eel';
+import { found } from './ends';
 import { LEVELS } from './hard';
 import { within } from './pace';
 import { herBoat, itHears } from './scenes';
@@ -51,7 +52,7 @@ export class Sunk {
 
   /* ---------- one tick ---------- */
   fly(w: World) {
-    const h = w.hero; if (w.over) return; if (this.gate >= 0) this.gate++; if (this.boat >= 0) this.boat++; if (this.lift >= 0) this.lift++; if (this.back >= 0) this.back++; if (this.soft > 0) this.soft--; if (this.rest > 0) this.rest--;
+    const h = w.hero; if (w.over) return; if (this.gate >= 0) this.gate++; if (this.boat >= 0 && this.boat++ === 0 && !w.finds.includes('toy')) found(w, 'toy'); if (this.lift >= 0) this.lift++; if (this.back >= 0) this.back++; if (this.soft > 0) this.soft--; if (this.rest > 0) this.rest--;
     this.murk += ((this.eel.bands === 1 && w.up ? .8 : this.gloom(h.x)) - this.murk) * .02;
     const n = SUNK.from.findIndex(x => x > h.x), here = Math.min(3, (n < 0 ? SUNK.from.length : n) - 1); if (here > w.wave) w.wave = here;
     this.drowned(w, h); this.rising(w, h); this.eel.fly(w, h); this.last(w); if (w.scene || h.move === 'dying') { this.flow *= .95; this.swell *= .95; return; }

@@ -23,11 +23,11 @@ test('he does not leave the village before he has buried her shawl, and then he 
   const { w, h, y } = empty('village', 2690), grave = y.things.find(t => t.name === 'grave')!, right = (n: number) => on(w, n, i => press({ x: 1, attack: i % 24 === 3 })); h.z = 34; on(w, 60, () => press({ x: 1 })); assert.ok(h.x < 2730, 'nobody runs through them'); assert.equal(y.at(w)!.how, 'strike');
   let sign = ''; for (let i = 0; i < 20; i++) { assert.ok(!has(right(24), 'cleared'), 'he can cut them'); sign ||= y.at(w)?.needs?.(w) ?? ''; } assert.ok(w.stand!.felled > 3); assert.ok(h.x > 2850, `${h.x}`); assert.equal(sign, 'i_shawl', 'but not without having looked after her'); assert.ok(grave.waits!(w), 'first he has to find it');
   const said: string[] = [], pics = new Set<string>(); let dug = 0, done = false; h.x = 2440; h.z = 30; for (let i = 0; i < 2400 && !done; i++) { w.step(hands(w, i) ?? REST); if (h.move === 'dig') dug++; pics.add(grave.pic); for (const b of w.beats) if (b.k === 'voice') said.push(b.name); done = has(w.beats, 'cleared'); w.beats = []; }
-  assert.ok(done); assert.ok(dug > 180, 'with his own hands'); assert.deepEqual([...pics], ['stones', 'mound', 'mound1', 'mound2']); assert.deepEqual(said, ['wife_in', 'papa_hum', 'girl_papa'], 'whose shawl it is he hears when he has it in his hands');
+  assert.ok(done); assert.ok(dug > 180, 'with his own hands'); assert.deepEqual([...pics], ['stones', 'mound', 'mound1', 'mound2']); assert.deepEqual(said, ['wife_in', 'papa_hum'], 'whose shawl it is he hears when he has it in his hands');
 });
 test('on his way back the village is empty, and he passes the grave and does not know whose it is', () => {
   const w = new World('village', { seed: 3, empty: true }), h = w.hero; assert.equal(h.face, -1); assert.equal(w.waves.length, 0); let scenes = 0, looked = false, had = false; const b: Beat[] = []; for (let i = 0; i < 1500 && !w.over; i++) { w.step(w.scene ? REST : press({ x: -1, attack: i % 90 === 0 })); if (w.scene && !had) scenes++; had = !!w.scene; if (w.scene && h.move === 'idle' && Math.abs(h.x - 2640) < 30) looked = true; b.push(...w.beats); w.beats = []; }
-  assert.ok(has(b, 'cleared')); assert.equal(scenes, 1); assert.ok(looked, 'he stops before it'); assert.ok(b.every(q => q.k !== 'voice' || q.name === 'papa_breathe'), 'he does not say a word'); assert.equal(w.actors.length, 1);
+  assert.ok(has(b, 'cleared')); assert.equal(scenes, 1); assert.ok(looked, 'he stops before it'); assert.ok(b.every(q => q.k !== 'voice'), 'he does not say a word'); assert.equal(w.actors.length, 1);
 });
 test('while somebody still fights there, nothing opens', () => {
   const w = new World('wreck', { seed: 3 }), h = w.hero; h.x = w.yard!.things.find(t => t.how === 'go')!.x; h.z = 0; w.step(REST); assert.equal(w.yard!.at(w), null); assert.ok(!has(on(w, 60, () => press({ z: -1 })), 'cleared'));
@@ -58,6 +58,6 @@ test('what was hers makes him stronger, once, and is remembered', () => {
 test('a run has no yard, and nothing in it waits to be taken', () => { const r = setOut(5, 200, 'sword'), way = ways(r)[0]; assert.equal(new World(LANDS[way.land].street, { seed: 3, run: { ...r, way } }).yard, null); });
 test('a picture waits for his hands in the right order, and what he does there is heard', () => {
   for (const [name, t] of Object.entries(TALES)) for (const [i, s] of (t.stops ?? []).entries()) { assert.ok(s.at > .2 && s.at < t.len && (!i || s.at > t.stops![i - 1].at), `${name} ${s.at}`); assert.ok(s.cue, name); }
-  const d = TALES.deal, take = d.stops![0].at, said = d.notes.find(n => n.voice === 'papa_take')!.at, price = d.notes.find(n => n.voice === 'demon_price')!.at; assert.ok(price < take && take < said, 'he hears the price, then he takes the hand, then he says so');
+  const d = TALES.deal, take = d.stops![0].at, said = d.notes.find(n => n.voice === 'papa_take')!.at, price = d.notes.find(n => n.voice === 'demon_memory')!.at; assert.ok(price < take && take < said, 'he hears the price, then he takes the hand, then he says so');
   for (let i = 1; i < TALLY.groups; i++) assert.ok(tallyAt(i) > tallyAt(i - 1)); assert.ok(tallyAt(TALLY.groups - 1) < TALES.cell.shots[2].at);
 });

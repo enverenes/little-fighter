@@ -45,12 +45,12 @@ export class Silt {
   }
   /** What the sounds down here look like. */
   react(name: string, x: number, w: World) {
-    const h = w.hero, s = w.sunk!, y = LINE - h.y; if (name === 'seahurt') { this.blow(h.x, y, 16, 20, 3.4); for (let i = 0; i < 4; i++) this.v.puff(h.x + (Math.random() - .5) * 14, y + (Math.random() - .5) * 10, 46 + i * 8, 8 + Math.random() * 5, 'blood', Math.random() * 40, (Math.random() - .5) * .8, -.16); }
+    const h = w.hero, s = w.sunk!, y = LINE - h.y; if (name === 'seahurt') { this.blow(h.x, y, 16, 20, 3.4); this.v.gore.cloud('blood', h.x, y, 60); }
     if (name === 'seachoke' || name === 'seaplunge') this.blow(h.x, y, name === 'seaplunge' ? 60 : 26, name === 'seaplunge' ? 40 : 24, 3.2); if (name === 'seadart') this.blow(h.x - h.face * 14, y, 7, 14, 1.8);
     if (name === 'seacut') { const l: Slice[] = [], n = 26; for (let i = 0; i <= n; i++) { const u = i / n, r = -1.9 + u * 2.75, c = Math.cos(r) * h.face, d = Math.sin(r); l.push({ tx: h.x + h.face * 4 + c * 50, ty: y + 4 + d * 40, rx: h.x + h.face * 4 + c * 34, ry: y + 4 + d * 27, age: (1 - u) * 6, cut: !i, s: u * 170 }); } this.v.arc(l); this.blow(h.x + h.face * 34, y, 5, 40, 1.6); }
     if (name === 'seaair') { this.blow(x, y - 8, 12, 26, 1.6); this.v.flares.add('crush', x, y - 6, 2, 'sea'); } if (name === 'seabreath') this.blow(x, y - 20, 10, 20, 2); if (name === 'seagate') this.blow(x, LINE - 80, 24, 60, 2.6);
     if (name === 'eelbite' || name === 'eelcry') { const e = s.eel, ex = e.x > -500 ? e.x + e.dir * 40 : x; this.blow(ex, LINE - e.y, 14, 40, 3); if (name === 'eelcry' && e.x > -500) this.v.howl(ex, LINE - e.y, 3, 'sea', 16); }
-    if (name === 'eelhurt') { const e = s.eel, ex = h.x + h.face * 34; for (let i = 0; i < 3; i++) this.v.puff(ex + (Math.random() - .5) * 18, LINE - (e.y + h.y) / 2, 40 + i * 8, 7 + Math.random() * 5, 'blood', Math.random() * 40, (Math.random() - .5), -.1); }
+    if (name === 'eelhurt') this.v.gore.cloud('blood', h.x + h.face * 34, LINE - (s.eel.y + h.y) / 2, 70);
   }
 
   /* ---------- behind him ---------- */

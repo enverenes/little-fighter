@@ -63,7 +63,7 @@ export class Cove implements Past {
   fly(w: World) {
     this.n++; const h = w.hero, g = this.girl; for (const r of this.rings) r.t++; this.rings = this.rings.filter(r => r.t < 150); if (h.move === 'throws' && h.step === 1 && h.t === 0) this.throws(w, h); if (this.stone) this.flies(w, this.stone); const n = this.n;
     if (this.part === 'asks' || this.part === 'skips') { if (g.move === 'cheer') return; const x = h.x - h.face * 27, z = Math.max(2, h.z - 1); if (this.part === 'asks' && Math.abs(g.x - x) > 20 && !this.runs(w, x, z, FAST.girl, 'fly')) return; g.face = COVE.sun > g.x ? 1 : -1; w.set(g, 'stand'); return; }
-    if (this.part === 'far') { if (n === 40) w.set(g, 'reach'); if (n === 74) w.voice('papa_laugh'); if (n > 156) this.to('calls'); return; }
+    if (this.part === 'far') { if (n === 40) w.set(g, 'reach'); if (n > 156) this.to('calls'); return; }
     if (this.part === 'calls') { if (!this.runs(w, COVE.wife - 46, 13, FAST.girl, 'fly')) return; g.face = 1; w.set(g, 'reach'); w.voice('girl_look'); this.to('waits'); return; }
     if (this.part === 'waits') { if (n === 84) { w.set(g, 'tall'); if (h.move === 'bare') h.face = 1; } if (n > 84 + WAITS) this.to('comes'); return; } // nobody says anything
     if (this.part === 'comes') { if (!this.runs(w, COVE.he + 26, EDGE, FAST.slow, 'sneak')) return; g.face = 1; w.set(g, 'lobs'); this.to('hers'); return; }

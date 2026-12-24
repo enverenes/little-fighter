@@ -62,7 +62,7 @@ export class Hide extends Stand implements Past {
     if (this.part === 'seeks' && c === this.at && this.girl.move === 'hid') { this.finds(w, c); return; } this.tried++;
     if (!this.said) { this.said = true; w.voice('papa_nothere'); } if (this.part === 'seeks' && this.round === 2 && this.at !== c) { this.wife.face = this.at.x > this.wife.x ? 1 : -1; w.set(this.wife, 'call'); this.stirs(w, this.at, 1); this.laughs(w, this.at.x, 1); } else if (this.tried % 2 === 0 || birds) { w.set(this.wife, 'laugh'); if (birds) w.voice('wife_laugh'); }
   }
-  private finds(w: World, c: Clump) { const g = this.girl, h = w.hero; this.to('found'); g.x = c.x; g.z = Math.min(72, c.z + 1); this.looks(h.x); w.set(g, 'reach'); w.voice('girl_laugh'); w.set(this.wife, 'laugh'); }
+  private finds(w: World, c: Clump) { const g = this.girl, h = w.hero; this.to('found'); g.x = c.x; g.z = Math.min(72, c.z + 1); this.looks(h.x); w.set(g, 'reach'); this.laughs(w, c.x, 1); w.set(this.wife, 'laugh'); }
 
   /* ---------- she, and everything else ---------- */
   mind() { /* what she does depends on what he does: fly */ }
@@ -72,9 +72,9 @@ export class Hide extends Stand implements Past {
     if (this.part === 'counts') { this.counts(w, h, g, n); return; }
     if (this.part === 'peeked') { if (n < 96) return; if (n === 96) w.set(g, 'fly'); if (g.move === 'fly' && this.runs(w, h.x + 30, h.z + 2)) { g.face = -1; w.set(g, 'stand'); this.to('asks'); } return; }
     if (this.part === 'seeks') { this.hides(w, h, g, n); return; }
-    if (this.part === 'found') { if (n === 34 && this.round > 1) w.voice('papa_laugh'); if (n < 62) return; this.round++; this.at = this.round === 2 ? this.near(2474, 35) : this.near(2784, 66); this.goal = this.round === 2 ? this.near(2398, 8) : this.at; w.set(g, 'fly'); this.said = false; this.to('seeks'); return; }
+    if (this.part === 'found') { if (n < 62) return; this.round++; this.at = this.round === 2 ? this.near(2474, 35) : this.near(2784, 66); this.goal = this.round === 2 ? this.near(2398, 8) : this.at; w.set(g, 'fly'); this.said = false; this.to('seeks'); return; }
     if (this.part === 'behind') { this.creeps(w, h, g, n); return; }
-    if (this.part === 'bursts') this.bursts(w, h, g, n); else if (this.part === 'arms') { if (n === 10) w.voice('girl_laugh'); if (n === 40) w.set(this.wife, 'laugh'); if (n === 170) { this.to('over'); w.say({ k: 'woke' }); } }
+    if (this.part === 'bursts') this.bursts(w, h, g, n); else if (this.part === 'arms') { if (n === 40) w.set(this.wife, 'laugh'); if (n === 170) { this.to('over'); w.say({ k: 'woke' }); } }
   }
   /** He counts, and hears her run. */
   private counts(w: World, h: Actor, g: Actor, n: number) {
@@ -98,7 +98,7 @@ export class Hide extends Stand implements Past {
   }
   /** The whole time! She gets away from him once more, out where nothing stands in the way, and then she has had enough of it. */
   private bursts(w: World, h: Actor, g: Actor, n: number) {
-    if (n === 34) { h.face = g.x > h.x ? 1 : -1; this.wife.face = h.x > this.wife.x ? 1 : -1; w.set(this.wife, 'laugh'); } if (n === 70) w.voice('papa_laugh'); if (n < 92) return; if (n === 92) w.set(g, 'fly');
+    if (n === 34) { h.face = g.x > h.x ? 1 : -1; this.wife.face = h.x > this.wife.x ? 1 : -1; w.set(this.wife, 'laugh'); } if (n < 92) return; if (n === 92) w.set(g, 'fly');
     if (h.move !== 'kneel') {
       if (g.move === 'fly' && this.runs(w, OUT.x - 46, OUT.z)) { this.looks(h.x); w.set(g, 'reach'); this.laughs(w, g.x); } if (n < 112) return; const dx = OUT.x - h.x, dz = OUT.z - h.z, l = Math.hypot(dx, dz);
       if (l > FAST.dad) { if (Math.abs(dx) > 2) h.face = dx > 0 ? 1 : -1; w.set(h, 'stroll'); h.x += dx / l * FAST.dad; h.z += dz / l * FAST.dad; } else { h.x = OUT.x; h.z = OUT.z; h.face = -1; w.set(h, 'bare'); if (g.move === 'fly') return; w.set(h, 'kneel'); this.n = 200; } return;
