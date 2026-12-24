@@ -132,13 +132,10 @@ const hero: Record<string, Move> = {
       5: { ticks: 2 }, 6: { ticks: 3, free: true }, 7: { ticks: 5, free: true }, 8: { ticks: 3, free: true, cue: ['cloth'] }, 9: { ticks: 3, free: true }, 10: { ticks: 3, free: true },
     }),
   },
+  /** Low down with the sword behind him, and then all of him goes into the point of it. */
   cut2: {
-    steps: film('c', [22, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 58, 59, 60, 61], 2, {
-      25: { cue: ['wide'] }, 26: { ticks: 1 }, 27: { ticks: 1 }, 28: { ticks: 1, move: 4 }, 29: { ticks: 1, move: 9 },
-      30: { move: 10, cue: ['thrust'], hit: { dmg: 10, from: 0, to: 84, depth: 18, push: 2.6, stop: 6, shake: 3 } },
-      31: { move: 4, hit: { dmg: 10, from: 0, to: 84, depth: 18, push: 2.6, stop: 6, shake: 3 } },
-      34: { free: true, ticks: 3 }, 35: { free: true, ticks: 5 }, 58: { free: true, ticks: 3 }, 59: { free: true, ticks: 3 }, 60: { free: true, ticks: 3, cue: ['cloth'] }, 61: { free: true },
-    }),
+    steps: ([[8, 2], [7, 4, { cue: ['wide'] }], [6, 2], [3, 1, { move: 4 }], [3, 1, { move: 9 }], [3, 2, { move: 10, cue: ['thrust'], hit: { dmg: 10, from: 0, to: 84, depth: 18, push: 2.6, stop: 6, shake: 3 } }],
+      [3, 2, { move: 4, hit: { dmg: 10, from: 0, to: 84, depth: 18, push: 2.6, stop: 6, shake: 3 } }], [3, 4], [4, 3, { free: true }], [5, 5, { free: true }], [6, 3, { free: true }], [8, 3, { free: true }], [9, 3, { free: true, cue: ['cloth'] }], [10, 2, { free: true }]] as [number, number, Partial<Step>?][]).map(([i, ticks, more]) => ({ pic: 'fc' + i, ticks, ...more })),
   },
   cut3: {
     steps: [
@@ -162,11 +159,11 @@ const hero: Record<string, Move> = {
       Object.fromEntries([...span(26, 45).map(i => [i, { move: 6.4 }] as const), [46, { move: 5, free: true }], [47, { move: 4, free: true }], [48, { move: 3, free: true }], [58, { move: 2, free: true }], [61, { free: true }], [64, { free: true }]])),
       { 25: { cue: ['dash'] }, 29: { cue: ['effort'] }, 36: { cue: ['runstep'] }, 46: { cue: ['step'] }, 58: { cue: ['cloth'] } })),
   },
-  crouch: { steps: [{ pic: 'jump0', ticks: 4, cue: ['effort', 'jump'] }] },
-  rise: { loop: true, steps: [{ pic: 'jump1', ticks: 9, cue: ['cloth'] }, { pic: 'jump2', ticks: 99 }] },
-  float: { loop: true, steps: [{ pic: 'jump3', ticks: 99, cue: ['cloth'] }] },
-  drop: { loop: true, steps: [{ pic: 'jump4', ticks: 99, cue: ['cloth'] }] },
-  land: { steps: [{ pic: 'jump0', ticks: 6, cue: ['land'], free: true }] },
+  crouch: { steps: [{ pic: 'fc7', ticks: 4, cue: ['effort', 'jump'] }] },
+  rise: { loop: true, steps: [{ pic: 'fr6', ticks: 9, cue: ['cloth'] }, { pic: 'fr7', ticks: 99 }] },
+  float: { loop: true, steps: [{ pic: 'fr8', ticks: 99, cue: ['cloth'] }] },
+  drop: { loop: true, steps: [{ pic: 'fr18', ticks: 99, cue: ['cloth'] }] },
+  land: { steps: [{ pic: 'fc7', ticks: 6, cue: ['land'], free: true }] },
   /** A full somersault first, then the blade goes up and he drops with it. */
   dive: { steps: OVER },
   plunge: { loop: true, steps: [{ pic: 'air2', ticks: 99, cue: ['wide'], move: 0, hit: { dmg: 10, from: -8, to: 54, depth: 20, up: 70, push: 3.4, stop: 8, shake: 4, breaks: true } }] },

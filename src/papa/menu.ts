@@ -103,7 +103,7 @@ export class Menu {
     const n = this.items.length; el.setAttribute('aria-label', name); el.tabIndex = -1; this.items.push({ el, pick, side }); to.append(el);
     el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') this.focus(n); }); if (!side) el.addEventListener('click', () => { this.focus(n, true); this.pick(); }); return el;
   }
-  private button(to: HTMLElement, s: Sign, name: string, act: () => void, cls = '') { const b = document.createElement('button'); b.className = 'iron ' + cls; b.innerHTML = sign(s, cls.includes('big') ? 3 : 2); return this.add(to, b, name, act); }
+  private button(to: HTMLElement, s: Sign, name: string, act: () => void, cls = '') { const b = document.createElement('button'); b.className = 'iron ' + cls; b.innerHTML = sign(s, cls.includes('big') ? 2 : 1.5); return this.add(to, b, name, act); }
   private row(cls = '', to: HTMLElement = this.box) { const r = document.createElement('div'); r.className = 'row ' + cls; to.append(r); return r; }
   private no(el: HTMLElement) { this.host.cue('mback'); el.classList.remove('no'); void el.offsetWidth; el.classList.add('no'); }
   private yes(act: () => void) { return () => { this.host.cue('mpick'); act(); }; }
@@ -176,7 +176,7 @@ export class Menu {
   private settings() {
     const s = this.host.save, names = { music: 'Music', voice: 'Voices', fx: 'Effects' };
     for (const k of VOLUMES) {
-      const r = document.createElement('div'); r.className = 'slide'; r.setAttribute('role', 'slider'); r.setAttribute('aria-valuemin', '0'); r.setAttribute('aria-valuemax', '10'); r.innerHTML = sign(k, 1.5); const bar = this.row('pips', r), pips = Array.from({ length: 10 }, () => bar.appendChild(document.createElement('i')));
+      const r = document.createElement('div'); r.className = 'slide'; r.setAttribute('role', 'slider'); r.setAttribute('aria-valuemin', '0'); r.setAttribute('aria-valuemax', '10'); r.innerHTML = sign(k, 1); const bar = this.row('pips', r), pips = Array.from({ length: 10 }, () => bar.appendChild(document.createElement('i')));
       const show = () => { const v = Math.round(s[k] * 10); r.setAttribute('aria-valuenow', String(v)); pips.forEach((p, i) => { p.className = i < v ? 'lit' : ''; }); }, set = (v: number) => { v = Math.max(0, Math.min(10, v)) / 10; if (v === s[k]) return; s[k] = v; show(); this.host.changed(); this.host.taste(k); };
       const n = this.items.length; this.add(this.box, r, names[k], () => set(s[k] >= 1 ? 0 : Math.round(s[k] * 10) + 1), way => set(Math.round(s[k] * 10) + way)); show();
       const at = (e: PointerEvent) => { const q = bar.getBoundingClientRect(); set(Math.round((e.clientX - q.left) / q.width * 10 + .3)); }; r.addEventListener('pointerdown', e => { this.focus(n, true); r.setPointerCapture(e.pointerId); at(e); }); r.addEventListener('pointermove', e => { if (r.hasPointerCapture(e.pointerId)) at(e); });

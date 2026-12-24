@@ -259,6 +259,7 @@ export class View {
     if (name === 'umould') { this.spray(a.x, y - 30, 34, [...hot, '#5a4436', '#3c2c26'], 0, y); this.dust(a.x, y, 12); } if (name === 'lrise') this.dust(a.x, y, 9);
     if (name === 'uslam') { const x = ahead(34); this.spray(x, y - 3, 40, hot, 0, y); this.dust(x, y, 10); this.kick(x, y, 1.2); this.kick(x, y, -1.2); this.flares.add('melt', x, y + 1, 2, 'iron'); this.hush = .35; } if (name === 'ustep') this.dust(a.x, y, 4);
     if (name === 'qcut' || name === 'qstab') this.quick.push(this.heat2.arc(a, y));
+    if (name === 'thrust' && a.move === 'cut2') { const l: Slice[] = [], n = 26; for (let i = 0; i <= n; i++) { const u = i / n, wide = 4.6 * Math.sin(Math.PI * u ** 1.6), x = a.x + a.face * (24 + u * 74); l.push({ tx: x, ty: y - 26 + wide, rx: x, ry: y - 26 - wide * .7, age: (1 - u) * 4, cut: !i, s: u * 220 }); } this.quick.push(l); }
     if (name === 'eglow') { this.flares.add('crush', ahead(42), y - 41, 3, 'iron'); this.spray(ahead(40), y - 40, 40, hot, a.face, y); }
     if (name === 'eburst') { this.spray(a.x, y - 6, 120, ['#d6fbff', '#7fa9b8', '#ffb340', '#8a93a3', '#5b6478'], 0, y); this.dust(a.x, y, 30); this.flares.add('crown', a.x, y + 2, 4, 'sea'); this.flares.add('melt', a.x, y + 1, 3, 'iron'); this.kick(a.x, y, 2); this.kick(a.x, y, -2); this.storm = 1; }
     if (name === 'ghands' || name === 'ggrab') this.spray(a.x, y, 26, ['#0b1720', '#1c3a48', '#2c5a6c'], 0, y);
@@ -698,7 +699,7 @@ export class View {
   begin(part: number, ready: boolean) {
     const c = this.ctx, p = .75 + Math.sin(this.time / 26) * .25; c.setTransform(FINE, 0, 0, FINE, 0, 0);
     if (!ready) { c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(360, 290, 160, 2); c.fillStyle = '#e39a4e'; c.fillRect(360, 290, 160 * part, 2); return; }
-    c.setTransform(1, 0, 0, 1, 0, 0); this.hud.icon(c, 'i_play', 884 + (p > .75 ? 3 : 0), 580, 3);
+    c.setTransform(1, 0, 0, 1, 0, 0); this.hud.icon(c, 'i_play', 884 + (p > .75 ? 3 : 0), 580, 2);
   }
   fresh() { this.dusk.fresh(); this.boards.fresh(); this.casks.fresh(); this.cradle.fresh(); this.pearls.fresh(); this.sedge.fresh(); this.through.fresh(); this.jolts.fresh(); this.stones.fresh(); this.brine.fresh(); this.crumble.fresh(); this.burning.fresh(); this.silt.fresh(); this.fathom.fresh(); for (const l of Object.values(this.looks)) l.fresh?.(); this.paint.films.rest(); this.arcs = []; this.quick = []; this.night = 0; this.ringing = []; this.bits = []; this.marks = []; this.gore.fresh(); this.flares.fresh(); this.hud.fresh(); this.lights.fresh(); this.props.fresh(); this.ghosts = []; this.trail = []; this.hush = 0; this.quake = this.flash = this.bars = this.storm = 0; this.hpShown = 100; this.bossShown = 1; this.feats.fresh(); this.paint.fresh(); }
 }

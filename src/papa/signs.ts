@@ -8,7 +8,7 @@ export const SIGNS = {
 } as const;
 export type Sign = keyof typeof SIGNS;
 /** A sign for the page around the picture, `times` as large as it was drawn. */
-export const sign = (n: Sign, times = 2) => `<i class="px ${SIGNS[n]}" style="--t:${times}"></i>`;
+export const sign = (n: Sign, times = 1.5) => `<i class="px ${SIGNS[n]}" style="--t:${times}"></i>`;
 
 /** Pieces of iron the page is built of: each becomes a picture of its own that can be stretched between its corners. */
 const IRON = ['plate', 'plate1', 'slot', 'slot1', 'box', 'box1', 'round', 'pad'] as const;
