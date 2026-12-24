@@ -54,7 +54,7 @@ const FIRSTS: Record<Arm, string> = { sword: 'cut1', shard: 'quick1', quill: 'th
 /** The parts in which he fights his way down a street: one dot for each fight. */
 const FIGHTS: Partial<Record<Point, number>> = { village: WAVES.length, reeds: SEDGE.length, wreck: HOLD.length + 1, cells: CELLS.length, sunk: 5, den: HEARD.length, raft: BOARD.length + 1, out: OUT.length + 1, foundry: FORGE.length + 1, mill: 5, lift: DECK.length, night: 5, rise: RISE.from.length, shells: STALLS.length + 1, bridge: SPAN.length, ruin: 2, sea: MIRROR.length, ...each(p => p.parts) };
 /** Where each chapter begins in POINTS. */
-const CHAPTERS = [0, POINTS.indexOf('causeway'), POINTS.indexOf('gate'), POINTS.indexOf('crucible') + 1, POINTS.indexOf('bridge'), POINTS.indexOf('sea')], COUNT = ['one', 'two', 'three', 'four', 'five', 'six'];
+export const CHAPTERS = [0, POINTS.indexOf('causeway'), POINTS.indexOf('gate'), POINTS.indexOf('crucible') + 1, POINTS.indexOf('bridge'), POINTS.indexOf('sea')], COUNT = ['one', 'two', 'three', 'four', 'five', 'six'];
 const LEVELS = ['calm', 'rough', 'wild'] as const;
 /** What each land looks like from far away: its keeper. */
 const FACE: Record<Way['land'], Point> = { shore: 'church', ship: 'wreck', gaol: 'wheel', forge: 'crucible', span: 'pier', sea: 'sea' };
