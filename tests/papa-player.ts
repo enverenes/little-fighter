@@ -21,7 +21,7 @@ const PATIENT: Record<string, number> = { fish7: 2, ua6: 15, ua8: 18, sa7: 10, s
 /** Nobody is left to fight here: he takes what there is to take, opens what is shut, and goes where it leads. What lies on the way he takes along. */
 export function hands(w: World, i: number): Pad | null {
   const y = w.yard, h = w.hero, p: Pad = { ...REST }; if (!y || w.scene || w.locked || w.over || y.through) return null; const aside = [...FINDS, 'cell'] as string[], calm = w.quiet || !w.foes().length, boat = y.things.some(q => q.name === 'boat' && !q.gone && !q.waits?.(w));
-  const t = (calm ? y.things.find(q => !q.gone && aside.includes(q.name) && Math.abs(q.x - h.x) < 240 && !q.waits?.(w)) : undefined) ?? (w.quiet || boat ? y.next(w, aside) : null); if (!t) { if (w.quiet && y.edge) p.x = 1; return w.quiet ? p : null; }
+  const t = (calm ? y.things.find(q => !q.gone && aside.includes(q.name) && Math.abs(q.x - h.x) < 240 && !q.waits?.(w)) : undefined) ?? (w.quiet || boat ? y.next(w, aside) : null); if (!t) { if (w.quiet && (y.edge || w.market && !/^(taken|burst)$/.test(w.market.part))) p.x = 1; return w.quiet ? p : null; }
   const dx = t.x - h.x, dz = t.back ? Math.min(0, 12 - h.z) : t.z - h.z, reach = t.how === 'strike' ? 34 : t.near * .5; p.x = Math.abs(dx) > reach ? Math.sign(dx) : 0; p.z = Math.abs(dz) > (t.back ? 0 : 10) ? Math.sign(dz) : 0; if (p.x || p.z) return p;
   if (t.how === 'go') p.z = -1; else if (t.how === 'guard') p.guard = true; else if (t.how === 'hold') p.attack = true; else if (t.how === 'strike' && h.face !== Math.sign(dx)) p.x = Math.sign(dx); else p.attack = i % 14 === 0; return p;
 }
@@ -37,9 +37,9 @@ export function evening(w: World, i: number): Pad {
 /** What he presses on every tick. He only looks at what a player can see. */
 export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean; skill?: number } = {}) {
   const skill = opts.skill ?? .7; let i = -1, s = seed * 77 + 5, cool = 0, dodge = 0, plan = '', since = 0, thought = -1, sees = true; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-  const flee = runner(rnd, skill), lurk = lurker(rnd, skill), count = counter(rnd), swim = swimmer(rnd, skill), fish = fisher(rnd, skill);
+  const flee = runner(rnd, skill), lurk = lurker(rnd, skill), count = counter(rnd), swim = swimmer(rnd, skill), fish = fisher(rnd, skill), buys = buyer(rnd, skill);
   return (w: World): Pad => {
-    if (w.eve) return evening(w, ++i); if (w.ruin && !w.gale) return flee(w); if (w.night) return lurk(w); if (w.sunk) return swim(w); if (w.mill && !w.scene) { const q = count(w); if (q) return q; } i++; const beast = fish(w); if (beast) return beast; const by = !w.scene && hands(w, i); if (by) return by; const h = w.hero, p: Pad = { ...REST }, child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 46 && !w.now(q).gone && !(w.mother.dark && !heard(w, q))).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70), hook = w.gaol.hook?.state === 'out' && Math.abs(w.gaol.hook.x - h.x) < 80,
+    if (w.eve) return evening(w, ++i); if (w.ruin && !w.gale) return flee(w); if (w.night) return lurk(w); if (w.sunk) return swim(w); if (w.mill && !w.scene) { const q = count(w); if (q) return q; } i++; const beast = fish(w) ?? buys(w); if (beast) return beast; const by = !w.scene && hands(w, i); if (by) return by; const h = w.hero, p: Pad = { ...REST }, child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 46 && !w.now(q).gone && !(w.mother.dark && !heard(w, q))).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70), hook = w.gaol.hook?.state === 'out' && Math.abs(w.gaol.hook.x - h.x) < 80,
       race = w.gaol.runners.some(r => r.wait <= 0 && (h.x - r.x) * r.dir > 0 && Math.abs(r.x - h.x) < 130 && Math.abs(r.z - h.z) < 14), aside = () => { p.guard = true; p.z = h.z > 36 ? -1 : 1; },
       ring = !!(w.sevrin || w.child || w.twin || w.stoker || w.mill) && w.rings.some(r => !r.spent && Math.abs(Math.hypot(h.x - r.x, (h.z - r.z) * (w.child ? 3.3 : 2)) - r.r) < 34), iron = w.slag.blobs.find(b => b.t > b.long - 26 && !b.home && Math.abs(b.to[0] - h.x) < 26 && Math.abs(b.to[1] - h.z) < 14),
       line = w.sevrin?.move === 'pour' && w.sevrin.step === 1 || w.slag.fuses.some(q => (h.x - q.x) * q.dir > 0 && Math.abs(q.z - h.z) < 12), hot = w.slag.pools.some(q => Math.abs(q.x - h.x) < q.r + 6 && Math.abs(q.z - h.z) < q.r * .34 + 5);
@@ -101,7 +101,21 @@ function fisher(rnd: () => number, skill: number) {
     if (misses && m === 'rise') return p; go(/^(rise|bite)$/.test(m) ? a.x + a.face * 190 : mid, 26); return p;
   };
 }
-/** The bridge falls behind him: he runs, takes the lane that stays whole the longest, and leaps where none does. Now and then he leaps too early or too late. */
+/** The Collector: he stays in front of him, steps out of the line of his voices, lets the house roll past, and stands fast when something small calls. */
+function buyer(rnd: () => number, skill: number) {
+  let cool = 0, dodge = 0, leapt = 0, was = '', misses = false;
+  return (w: World): Pad | null => {
+    const s = w.market?.hoard, a = s?.a; if (!s || !a || w.market!.part !== 'hoard' || w.scene) return null; const h = w.hero, p: Pad = { ...REST }, m = a.move, dx = a.x - h.x, gap = Math.abs(dx); if (a.hp <= 0) return p; dodge--; leapt--; if (m !== was) { was = m; misses = rnd() > skill; }
+    const hit = () => { if (dx && h.face !== Math.sign(dx)) p.x = Math.sign(dx); else if (--cool <= 0) { p.attack = true; cool = 9 + rnd() * 8; } }, near = () => { if (gap > 84) p.x = Math.sign(dx); if (Math.abs(a.z - h.z) > 9) p.z = Math.sign(a.z - h.z); if (!p.x && !p.z) hit(); }, away = (x: number, z = 0) => { if (dodge > 0) return; dodge = 34; p.guard = true; p.x = x; p.z = z; }, aside = a.z > 36 ? -1 : 1;
+    if (m === 'lure') { p.guard = !misses && a.step > 0; return p; } if (w.rage >= 100 && /^(stuck|gasp|crash|shiver)$/.test(m)) { p.rage = true; return p; }
+    if (w.rings.some(q => !q.spent && Math.abs(Math.hypot(h.x - q.x, (h.z - q.z) * 2) - q.r) < 34)) { if (leapt <= 0) { leapt = 30; if (rnd() < skill) p.jump = true; } return p; }
+    const mark = s.shells.find(q => q.t > q.long - 34 && Math.abs(q.x - h.x) < 30 && Math.abs(q.z - h.z) < 15); if (mark) { if (!misses) { p.x = h.x > mark.x ? 1 : -1; p.z = h.z > 60 || h.z > mark.z && h.z > 14 ? -1 : 1; } return p; }
+    if (/^(stuck|gasp|crash|shiver|hurt)$/.test(m)) { near(); return p; } if (misses) { if (/^(idle|walk|split)$/.test(m)) near(); return p; }
+    if (m === 'curl' || m === 'roll' || (m === 'voice' || m === 'both') && a.step < 3) { if (Math.abs(a.z - h.z) < 34) p.z = aside; return p; }
+    if (m === 'sweep') { if (!a.step && a.t > 15) away(-Math.sign(dx)); return p; } if (m === 'slam') { if (!a.step && a.t > 20) away(-Math.sign(dx)); return p; }
+    if (m === 'smash') { if (gap < 190) p.x = -Math.sign(dx); return p; } if (m === 'throw' && gap > 120 && s.shells.length) return p; near(); return p;
+  };
+}
 /** The hall of the hammers: he steps under one only while it is on its way up, gets out from below it in time, and jumps whatever comes along the belt. Says nothing as long as there is nothing to heed. */
 function counter(rnd: () => number) {
   let nerve = 12, last = -1, deaf = false;
@@ -144,6 +158,7 @@ function lurker(rnd: () => number, skill: number) {
     if (!here && up.some(g => g.a.face > 0 && g.a.x > h.x && g.a.x < h.x + 58)) return p; to(h.x + 100); return p;
   };
 }
+/** The bridge falls behind him: he runs, takes the lane that stays whole the longest, and leaps where none does. Now and then he leaps too early or too late. */
 function runner(rnd: () => number, skill: number) {
   let hole = -1, at = 0, tow = -1, sees = true, beat = 0;
   return (w: World): Pad => {

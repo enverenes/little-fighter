@@ -1,7 +1,7 @@
 // The scenes that run on the street itself, between two fights or in the middle of one. No words on screen, only what is heard and seen.
 import { BARS, DEPTH, SUNK } from './breath';
 import { MILL, RAM } from './hammer';
-import { DEN, RAFT } from './kin';
+import { DEN, MART, RAFT } from './kin';
 import { GRAVE, meanwhile, morrowEnds, rest, sevrinEnds, underTheBell, veyraEnds } from './ends';
 import type { Scene, World } from './world';
 
@@ -642,5 +642,28 @@ export function theyHold(): Script {
       { at: 262, act: w => { w.sunk!.grip(w); w.cue('seachoir', w.cam + 420, .9); } }, ...row.map(i => ({ at: 270 + i * 13, act: (w: World) => w.cue('seagrab', w.cam + 400 + i * 40, .9 + i * .05) })), { at: 344, act: w => { w.set(w.sunk!.eel.a, 'hung'); w.shake(12); w.cue('eelcry', w.cam + 460, 1.1); w.sunk!.eel.shut = [0, 0]; } },
       { at: 420, act: w => { w.set(w.sunk!.eel.a, 'dying'); w.sunk!.back = 0; w.cue('eelthrash', w.cam + 520); w.shake(7); } }, { at: 520, act: w => { w.sunk!.lift = 0; w.cue('seachoir', w.hero.x); } }, { at: 640, act: w => w.cue('seachoir', w.hero.x, 1.12) },
     ], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
+  };
+}
+/** He has waited for him where it is warm. At first he sees only something big and dark that comes out of the water. */
+export function foundHim(): Script {
+  return {
+    len: 268, beats: [
+      { at: 0, act: w => { w.hero.vx = 0; w.hero.face = 1; } }, { at: 26, act: w => w.lad!.does(w, 'start', -1) }, { at: 76, act: w => w.lad!.does(w, 'smile', -1) },
+      { at: 98, act: w => w.lad!.go(w.hero.x + 30, Math.max(5, w.hero.z - 4), 'smile', 2.95) }, { at: 150, act: w => w.set(w.hero, 'stay') }, { at: 236, act: w => w.lad!.go(MART.ears[0] + 40, 10, 'listen', 1.5) },
+    ], done: w => { w.set(w.hero, 'idle'); if (w.lad!.a.move !== 'listen') w.lad!.go(MART.ears[0] + 40, 10, 'listen', 1.5); w.yard!.later(420, q => { if (q.lad!.a.move === 'listen' && q.market?.part === 'stalls' && !q.market.woken) q.lad!.free(); }); },
+  };
+}
+/** He lays her back and goes on. Only the boy stays a moment longer. And then somebody comes who would never put anything back. */
+export function notHis(): Script {
+  const it = (w: World) => w.market!.hoard;
+  return {
+    len: 780, beats: [
+      { at: 0, act: w => { w.say({ k: 'quiet' }); w.set(w.hero, 'idle'); w.hero.face = 1; } }, { at: 34, act: w => { w.lead = MART.again; } }, { at: 40, act: w => w.lad!.go(MART.hers + 32, 9, 'listen', 1.5) },
+      { at: 150, act: w => w.lad!.does(w, 'smile', -1) }, { at: 196, act: w => { w.cue('chime', MART.heap, .7); w.shake(1); } }, { at: 214, act: w => { it(w).a.move = ''; w.set(it(w).a, 'peek'); w.cue('creak', MART.heap); } },
+      { at: 236, act: w => w.lad!.does(w, 'start', -1) }, { at: 272, act: w => w.lad!.go(MART.again + 34, 8, 'hide', 2.95) }, { at: 290, act: w => { it(w).goes = MART.hers - 60; } },
+      { at: 372, act: w => { it(w).goes = null; it(w).a.x = MART.hers - 60; w.set(it(w).a, 'takes'); } }, { at: 398, act: w => { const t = w.yard!.get('hers') ?? w.yard!.things.find(q => q.name === 'hers'); if (t) { t.pic = 'conch1'; t.still = true; } w.cue('mpick', MART.hers); } },
+      { at: 446, act: w => { w.set(it(w).a, 'hears'); w.voice('wife_laugh', true); } }, { at: 586, act: w => w.cue('hoardlaugh', it(w).a.x) }, { at: 612, act: w => { w.hero.face = -1; w.set(w.hero, 'idle'); } },
+      { at: 650, act: w => w.set(it(w).a, 'stows') }, { at: 688, act: w => { w.set(it(w).a, 'wakes'); w.flash(.3); w.shove(); } },
+    ], done: w => { const h = w.hero, t = w.yard!.things.find(q => q.name === 'hers'); if (t) { t.pic = 'conch1'; t.still = true; } it(w).goes = null; it(w).a.x = MART.hers - 60; h.x = Math.max(h.x, MART.again - 30); h.face = -1; h.hp = h.max; w.say({ k: 'mend', x: h.x, z: h.z }); w.market!.hunts(w); },
   };
 }

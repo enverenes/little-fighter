@@ -3,7 +3,7 @@ import { isSmall } from './moves';
 import type { Actor, World } from './world';
 
 /** Moves that can hurt him: only a few of the drowned may be in one at the same time, the rest wait their turn. */
-const BUSY = new Set(['hook', 'spring', 'leap', 'stab', 'cast', 'charge', 'chop', 'lash', 'scoop', 'jab', 'swing', 'smash', 'hang', 'swoop', 'fling', 'plant', 'cut', 'lunge']);
+const BUSY = new Set(['hook', 'spring', 'leap', 'stab', 'cast', 'charge', 'chop', 'lash', 'scoop', 'jab', 'swing', 'smash', 'hang', 'swoop', 'fling', 'plant', 'cut', 'lunge', 'scream', 'claw']);
 export const busy = (w: World) => w.actors.filter(a => isSmall(a.who) && BUSY.has(a.move)).length;
 export const turnTo = (a: Actor, h: Actor) => { a.face = h.x > a.x ? 1 : -1; };
 /** `v`, but never more than `most` in either direction. */
@@ -13,4 +13,4 @@ export function toward(a: Actor, x: number, z: number, v: number) {
   const dx = x - a.x, dz = Math.max(4, Math.min(70, z)) - a.z; if (Math.abs(dx) > 3) a.x += Math.sign(dx) * v; if (Math.abs(dz) > 2) a.z += Math.sign(dz) * v * .7;
   return Math.abs(dx) > 3 || Math.abs(dz) > 2;
 }
-export const lane = (a: Actor, h: Actor) => h.z + (a.id % 2 ? 26 : -26);
+export const lane = (a: Actor, h: { z: number }) => h.z + (a.id % 2 ? 26 : -26);

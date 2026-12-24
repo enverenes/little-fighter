@@ -1,5 +1,6 @@
 // How the drowned think, and the harpoon that flies between them and him. Their pictures and timing are in drowned.ts.
 import { jailer, wretch } from './cells';
+import { listener } from './ears';
 import { husk, ladler } from './foundry';
 import { echo, lurer } from './mirror';
 import type { Hit, Small } from './moves';
@@ -50,7 +51,7 @@ export const MINDS: Record<Small, (w: World, a: Actor) => void> = {
     }
     toward(a, h.x - a.face * (a.wait > 0 ? 78 : 42), h.z, a.wait > 0 ? .5 : .72);
   },
-  jailer, wretch, ladler, husk, shrike, warden, echo, lurer,
+  jailer, wretch, ladler, husk, shrike, warden, echo, lurer, listener,
 };
 /** What each of them does when a move has run its course. */
 export function after(w: World, a: Actor) {
@@ -59,7 +60,7 @@ export function after(w: World, a: Actor) {
   if (a.move === 'cast') { w.set(a, 'haul'); return; } if (a.move === 'hang') { a.aim = 0; w.set(a, 'swoop'); return; }
   if (a.who === 'lurer' && /^(lunge|hurt|open|floor)$/.test(a.move)) { w.set(a, 'drag'); return; } // it has to get back into the water first
   if (a.move === 'skid' || a.move === 'swoop') a.side = a.x > w.hero.x ? 1 : -1;
-  a.wait = ({ hook: 40 + r * 60, skid: 55 + r * 80, stab: 40 + r * 30, haul: 70 + r * 60, charge: 70 + r * 50, chop: 46 + r * 40, open: 14, lash: 26 + r * 44, call: 90 + r * 60, lunge: 40 + r * 40, scoop: 78 + r * 60, jab: 34 + r * 30, swing: 62 + r * 46, smash: 74 + r * 50, swoop: 56 + r * 60, fling: 80 + r * 70, plant: 170 + r * 80, cut: 44 + r * 46, ward: 6, drag: 84 + r * 70, block: Math.max(a.wait, 6), hurt: 10 + r * 22 } as Record<string, number>)[a.move] ?? 8 + r * 26;
+  a.wait = ({ hook: 40 + r * 60, skid: 55 + r * 80, stab: 40 + r * 30, haul: 70 + r * 60, charge: 70 + r * 50, chop: 46 + r * 40, open: 14, lash: 26 + r * 44, call: 90 + r * 60, lunge: 40 + r * 40, scoop: 78 + r * 60, jab: 34 + r * 30, swing: 62 + r * 46, smash: 74 + r * 50, swoop: 56 + r * 60, fling: 80 + r * 70, plant: 170 + r * 80, cut: 44 + r * 46, ward: 6, drag: 84 + r * 70, scream: 92 + r * 70, claw: 48 + r * 44, block: Math.max(a.wait, 6), hurt: 10 + r * 22 } as Record<string, number>)[a.move] ?? 8 + r * 26;
   w.set(a, 'walk');
 }
 
