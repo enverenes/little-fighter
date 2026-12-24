@@ -1,6 +1,7 @@
 // What stands in each place, and what is left to do there when the fight is over (yard.ts has the rules).
 // Whatever can be done in the street is done in the street: tale.ts only has what a street can't show.
-import { overHer, type Script } from './scenes';
+import { Lad } from './lad';
+import { overHer, stayHere, type Script } from './scenes';
 import type { Thing } from './yard';
 import type { World } from './world';
 
@@ -24,7 +25,7 @@ const way = (w: World, t: Partial<Thing>) => w.yard!.put({ name: 'way', how: 'go
 /** A gate that has to be pushed open first. */
 const gate = (w: World, far: number, shut: string, open: string, cues: readonly [push: string, gives: string], t: Partial<Thing> = {}) => w.yard!.put({
   name: 'gate', pic: shut, then: open, far, back: true, how: 'hold', need: 74, near: 34, stays: true, waits: fought, each: (q, me, n) => { if (n % 3 === 0) q.cue(cues[0], me.x, .9); if (n % 4 === 1) q.cue('effort', q.hero.x); q.shake(1); },
-  done: (q, me) => { q.cue(cues[1], me.x); q.shake(6); way(q, { far, x: me.x, waits: undefined, near: 26 }); }, ...t,
+  done: (q, me) => { q.cue(cues[1], me.x); q.shake(6); way(q, { far, x: me.x, waits: undefined, near: 26 }); if (q.lad && q.place === 'foundry') q.play(stayHere()); }, ...t,
 });
 /** Everything a scene does, but he can walk while it happens. */
 export function meanwhile(w: World, s: Script) { for (const b of s.beats) w.yard!.later(Math.max(1, b.at), b.act); s.done(w); }
@@ -99,14 +100,16 @@ export function morrowEnds(w: World, spared: boolean) {
   rest(w); const m = w.morrow!, y = w.yard!, h = w.hero, keep = (x: number) => Math.max(70, Math.min(w.wide - 90, x)), side = m.x > w.wide / 2 ? -1 : 1;
   w.cue('gwheel', m.x);
   y.put({ name: 'key', pic: 'key', x: keep(m.x + side * 78), z: 22, y: 30, hangs: true, near: 24, waits: () => (y.get('key')?.age ?? 0) < LET, done: q => { y.bag.add('key'); q.cue('gkey', h.x); q.cue('mpick', h.x); q.yard!.later(50, r => r.voice(spared ? 'papa_breathe' : 'demon_good')); if (spared) q.mood = 'hope'; } });
-  y.put({ name: 'hook', pic: 'hook', x: keep(m.x - side * 92), z: 40, near: 30, done: q => { q.gifts.add('chain'); q.cue('hchain', h.x); q.cue('hcatch', h.x); q.rage = Math.max(q.rage, 60); q.say({ k: 'won', gift: 'chain', ulti: 'line' }); y.later(70, r => r.say({ k: 'mine', n: 2 })); } });
-  y.put({ name: 'bars', far: 917, x: 0, back: true, how: 'hold', need: 96, near: 40, stays: true, needs: q => !y.bag.has('key') ? 'i_key' : !q.gifts.has('chain') ? 'i_hook' : '', each: (q, me, n) => { if (n === 0) q.cue('jkeys', me.x); if (n % 4 === 1) q.cue('chaul', me.x); q.shake(1); }, done: q => { q.cue('cgate', q.hero.x); q.shake(5); way(q, { far: 917, near: 30, waits: undefined }); } });
+  y.put({ name: 'hook', pic: 'hook', x: keep(m.x - side * 92), z: 40, near: 30, done: q => { q.gifts.add('chain'); q.cue('hchain', h.x); q.cue('hcatch', h.x); q.rage = Math.max(q.rage, 60); q.say({ k: 'won', gift: 'chain', ulti: 'line' }); y.later(70, r => r.say({ k: 'mine', n: 2 })); y.later(128, theSmith); } });
+  y.put({ name: 'bars', far: 917, x: 0, back: true, how: 'hold', need: 96, near: 40, stays: true, needs: q => !y.bag.has('key') ? 'i_key' : !q.gifts.has('chain') ? 'i_hook' : '', each: (q, me, n) => { if (n === 0) q.cue('jkeys', me.x); if (n % 4 === 1) q.cue('chaul', me.x); if (n % 5 === 0) q.lad?.lift(q, me.x); q.shake(1); }, done: q => { q.cue('cgate', q.hero.x); q.shake(5); q.lad?.free(); way(q, { far: 917, near: 30, waits: undefined });  } });
 }
 const LET = 58;
+/** He stands there and doesn't know any more what he has come for. The boy knows where they have to go. */
+function theSmith(w: World) { const l = w.lad, h = w.hero; if (!l) return; l.go(h.x + (l.a.x < h.x ? -46 : 46), Math.max(4, h.z - 6), 'call', 2.95); w.yard!.later(40, q => { l.does(q, 'call', h.x > l.a.x ? 1 : -1); q.voice('boy_smith'); }); w.yard!.later(240, () => l.free()); }
 /** On his knees he holds out a plate of iron with the hand of a child in it. Then the iron is stronger than he was. */
 export function sevrinEnds(w: World) {
   rest(w); w.hot = 0; const s = w.sevrin!, y = w.yard!, h = w.hero, side = s.face;
-  y.put({ name: 'plate', pic: 'plate', x: s.x + side * 34, z: s.z + 1, y: 22, near: 34, done: q => { y.bag.add('plate'); q.cue('vcrack', h.x); q.cue('hchain', h.x); q.voice('sevrin_mercy'); } });
+  y.put({ name: 'plate', pic: 'plate', x: s.x + side * 34, z: s.z + 1, y: 22, near: 34, done: q => { y.bag.add('plate'); q.cue('vcrack', h.x); q.cue('hchain', h.x); q.voice('sevrin_mercy'); q.yard!.later(330, r => r.cue('whistle', r.cam + 20)); q.yard!.later(390, r => { r.lad = new Lad(r, Math.max(20, r.cam - 24), 26); r.mood = 'hope'; }); } }); // he has waited long enough
   way(w, { far: 1036, near: 34, needs: () => y.bag.has('plate') ? '' : 'i_hand' });
   const falls = (q: World) => { if (y.bag.has('plate') && Math.abs(q.hero.x - s.x) > 90 && s.move !== 'crumble') q.set(s, 'crumble'); else y.later(12, falls); }; y.later(120, falls);
 }

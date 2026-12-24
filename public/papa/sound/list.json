@@ -444,7 +444,8 @@
 "patter": 4,
 "stick": 3,
 "tread": 4,
-"twig": 3
+"twig": 3,
+"bare": 4
 },
 "loops": {
 "sea": 18.5,

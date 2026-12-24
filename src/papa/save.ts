@@ -9,7 +9,7 @@ import { ULTIS, type Ulti } from './ulti';
 import { ARMS, type Arm } from './world';
 
 /** Where one can begin again, in the order of the story. */
-export const POINTS = ['home', 'village', 'wreck', 'church', 'flood', 'cells', 'sunk', 'wheel', 'out', 'foundry', 'mill', 'crucible', 'night', 'risen', 'bridge', 'pier', 'plea', 'gale', 'ruin', 'sea', 'child', 'song'] as const;
+export const POINTS = ['home', 'village', 'wreck', 'church', 'flood', 'cells', 'sunk', 'den', 'wheel', 'out', 'foundry', 'mill', 'crucible', 'night', 'risen', 'bridge', 'pier', 'plea', 'gale', 'ruin', 'sea', 'child', 'song'] as const;
 export type Point = typeof POINTS[number];
 export interface Save {
   /** Where "go on" goes on, and in which fight of that street. */
@@ -44,12 +44,14 @@ export interface Save {
   tries: number; wins: [number, number, number];
   /** What all his runs were worth together (run.ts, TROVE), and what he sets out with. */
   marks: number; start: Arm;
-  /** Which list of POINTS `reach` counts in: the ship came later, then the falling bridge, the night, the hall of the hammers, and the cellar under the cells last of all. */
+  /** Which version wrote this. Since the eighth the furthest point is also stored by its name, so that new ones can come in between. */
   v: number;
 }
-const NOW = 7;
-/** What was put in later, as the number it had then, and the version that has it. Everything after it has moved on by one. */
-const LATER = [[2, 2], [4, 15], [5, 10], [6, 9], [7, POINTS.indexOf('sunk')]] as const;
+const NOW = 8;
+/** The story as it was while `reach` was only a number: the ship had come later, then the falling bridge, the night, the hall of the hammers, and the cellar under the cells last of all. */
+const THEN = ['home', 'village', 'wreck', 'church', 'flood', 'cells', 'sunk', 'wheel', 'out', 'foundry', 'mill', 'crucible', 'night', 'risen', 'bridge', 'pier', 'plea', 'gale', 'ruin', 'sea', 'child', 'song'] as const;
+/** What of it had been put in later, as the number it had then, and the version that has it. Everything after it had moved on by one. */
+const LATER = [[2, 2], [4, 15], [5, 10], [6, 9], [7, 6]] as const;
 /** What he takes from the ones he has beaten, in that order. */
 export const GIFTS = ['bell', 'chain', 'ember', 'storm'] as const;
 const KEY = 'kessai-story';
@@ -61,10 +63,11 @@ function mendKeys(raw: unknown): Keys { const o = (raw && typeof raw === 'object
 /** Takes whatever was stored, by this version or an older one, and keeps only what makes sense. */
 export function mend(raw: unknown): Save {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>, part = (v: unknown, d: number) => typeof v === 'number' && v >= 0 && v <= 1 ? v : d, moved = (v: unknown, end = 0) => typeof v !== 'number' ? v : LATER.reduce((n, [since, at]) => (typeof o.v === 'number' ? o.v : 1) < since && n >= at + end ? n + 1 : n, v), count = (v: unknown, top: number) => typeof v === 'number' && Number.isInteger(v) ? Math.max(0, Math.min(top, v)) : 0;
+  const old = typeof o.v !== 'number' || o.v < 8, done = old ? count(moved(o.finished, 1), THEN.length) : count(o.finished, 99), here = (n: number): number => POINTS.indexOf(THEN[n]);
   const s: Save = {
-    at: POINTS.includes(o.at as Point) ? o.at as Point : FRESH.at, wave: count(o.wave, 4), reach: count(moved(o.reach), POINTS.length - 1),
+    at: POINTS.includes(o.at as Point) ? o.at as Point : FRESH.at, wave: count(o.wave, 4), reach: old ? here(count(moved(o.reach), THEN.length - 1)) : POINTS.includes(o.far as Point) ? POINTS.indexOf(o.far as Point) : count(o.reach, POINTS.length - 1),
     gifts: Array.isArray(o.gifts) ? GIFTS.filter(g => (o.gifts as unknown[]).includes(g)) : [], ultis: ULTIS.filter(u => u === 'hand' || Array.isArray(o.ultis) && o.ultis.includes(u)), chosen: 'hand',
-    arms: ARMS.filter(a => a === 'sword' || Array.isArray(o.arms) && o.arms.includes(a)), arm: 'sword', finished: count(moved(o.finished, 1), POINTS.length),
+    arms: ARMS.filter(a => a === 'sword' || Array.isArray(o.arms) && o.arms.includes(a)), arm: 'sword', finished: !done ? 0 : old && done < THEN.length ? here(done) : POINTS.length,
     rung: o.rung === true, roped: o.roped === true, lit: o.lit === true, flown: o.flown === true, spared: typeof o.spared === 'boolean' ? o.spared : null, finds: Array.isArray(o.finds) ? FINDS.filter(f => (o.finds as unknown[]).includes(f)) : [], learned: Array.isArray(o.learned) ? LESSONS.filter(l => (o.learned as unknown[]).includes(l)) : [], music: part(o.music, FRESH.music), voice: part(o.voice, FRESH.voice), fx: part(o.fx, FRESH.fx), shake: o.shake !== false, keys: mendKeys(o.keys),
     hard: o.hard === 0 || o.hard === 2 ? o.hard : 1, run: mendRun(o.run), tries: count(o.tries, 99999), wins: [0, 1, 2].map(i => Array.isArray(o.wins) ? count(o.wins[i], 99999) : 0) as Save['wins'], marks: count(o.marks, 999999), start: 'sword', v: NOW,
   };
@@ -75,7 +78,7 @@ export function mend(raw: unknown): Save {
 }
 /** Some places (a private window, a framed page) don't allow storing: then it lasts as long as the page does. */
 export function load(): Save { try { return mend(JSON.parse((desk ? desk.read() : localStorage.getItem(KEY)) ?? 'null')); } catch { return mend(null); } }
-export function store(s: Save) { try { if (desk) desk.write(JSON.stringify(s)); else localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* see above */ } }
+export function store(s: Save) { const all = JSON.stringify({ ...s, far: POINTS[s.reach] }); try { if (desk) desk.write(all); else localStorage.setItem(KEY, all); } catch { /* see above */ } }
 
 /** He has laid it down. From then on nobody stands on the shore any more. */
 export const over = (s: Save) => s.finished > POINTS.indexOf('song');

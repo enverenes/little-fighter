@@ -8,7 +8,7 @@ import { bearer, fisher, hound, run, whaler } from './drowned';
 import { husk, ladler } from './forge';
 import { shrike, warden } from './gale';
 import { jailer, wretch } from './gaol';
-import { dad, girl, wife } from './kin';
+import { boy, dad, girl, wife } from './kin';
 import { mender } from './mender';
 import { morrow } from './morrow';
 import { pair } from './night';
@@ -22,10 +22,10 @@ import { veyra } from './veyra';
 import { deep, ember, shard } from './won';
 import { yoke } from './yoke';
 
-export type Who = 'hero' | 'pair' | 'dad' | 'girl' | 'wife' | 'giant' | 'mender' | 'morrow' | 'sevrin' | 'veyra' | 'child' | 'twin' | 'yoke' | 'stoker' | 'ram' | 'diver' | 'eel' | Small;
+export type Who = 'hero' | 'pair' | 'dad' | 'girl' | 'wife' | 'boy' | 'giant' | 'mender' | 'morrow' | 'sevrin' | 'veyra' | 'child' | 'twin' | 'yoke' | 'stoker' | 'ram' | 'diver' | 'eel' | Small;
 /** The drowned that come in numbers. */
 export type Small = 'fisher' | 'hound' | 'whaler' | 'bearer' | 'jailer' | 'wretch' | 'ladler' | 'husk' | 'shrike' | 'warden' | 'echo' | 'lurer';
-const TALL = new Set<Who>(['hero', 'pair', 'dad', 'girl', 'wife', 'giant', 'mender', 'morrow', 'sevrin', 'veyra', 'child', 'twin', 'yoke', 'stoker', 'ram', 'diver', 'eel']);
+const TALL = new Set<Who>(['hero', 'pair', 'dad', 'girl', 'wife', 'boy', 'giant', 'mender', 'morrow', 'sevrin', 'veyra', 'child', 'twin', 'yoke', 'stoker', 'ram', 'diver', 'eel']);
 export const isSmall = (who: Who): who is Small => !TALL.has(who);
 
 export interface Hit {
@@ -195,6 +195,11 @@ const hero: Record<string, Move> = {
   /** Down to something that lies there, out to something that hangs, and pulling with his whole weight. */
   pick: { steps: [{ pic: 'h10', ticks: 11, cue: ['cloth'] }, { pic: 'h11', ticks: 10, free: true }] },
   grasp: { steps: [{ pic: 'h3', ticks: 6, cue: ['cloth'] }, { pic: 'h4', ticks: 12 }, { pic: 'h7', ticks: 10, free: true }] },
+  /** With his knuckles on a wall: one press, one note (den.ts). And out of the water, over the edge of a hole in the floor. */
+  rap: { steps: [{ pic: 'h3', ticks: 5, cue: ['cloth'], free: true }, { pic: 'h4', ticks: 16, free: true }] },
+  /** An arm between somebody and what lies ahead. */
+  stay: { steps: [{ pic: 'h7', ticks: 10, cue: ['cloth'] }, { pic: 'h4', ticks: 62 }, { pic: 'h7', ticks: 12 }] },
+  climb: { steps: [{ pic: 'h10', ticks: 58, cue: ['wade', 'effort'] }, { pic: 'h11', ticks: 18, cue: ['step', 'cloth'] }] },
   dig: { loop: true, hum: 'breath', steps: [{ pic: 'h10', ticks: 26, cue: ['cloth'] }, { pic: 'h11', ticks: 12 }] },
   drag: { loop: true, hum: 'breath', steps: [{ pic: 'h5', ticks: 14, cue: ['cloth'] }, { pic: 'h6', ticks: 20 }, { pic: 'h5', ticks: 8 }] },
   touch: { steps: [{ pic: 'h10', ticks: 7, cue: ['land'], safe: true }, { pic: 'h11', ticks: 9, free: true, cue: ['cloth'] }] },
@@ -303,7 +308,7 @@ const giant: Record<string, Move> = {
   },
 };
 
-export const MOVES: Record<Who, Record<string, Move>> = { hero, pair, dad, girl, wife, giant, mender, morrow, sevrin, veyra, child, twin, yoke, stoker, ram, diver, eel, fisher, hound, whaler, bearer, jailer, wretch, ladler, husk, shrike, warden, echo, lurer };
+export const MOVES: Record<Who, Record<string, Move>> = { hero, pair, dad, girl, wife, boy, giant, mender, morrow, sevrin, veyra, child, twin, yoke, stoker, ram, diver, eel, fisher, hound, whaler, bearer, jailer, wretch, ladler, husk, shrike, warden, echo, lurer };
 
 /** Sounds of a moment rather than of a move (a landed blow, a parry that breaks). */
 export const MOMENT_CUES = ['seachain', 'seabreath', 'seaair', 'seachoke', 'seagrab', 'seagate', 'seachoir', 'seaeyes', 'seaplunge', 'eelbite', 'cslam', 'clift', 'chaul', 'cpant', 'crelief', 'cband', 'cgate', 'cpour', 'flesh', 'bellhit', 'body', 'chainbreak', 'rip', 'wstone', 'daze', 'mtug', 'mcatch', 'mrip', 'wood', 'gcatch', 'grattle', 'grace', 'hcatch', 'sob', 'gwheel', 'burnt', 'lsplash', 'uclank', 'ecut', 'ehit', 'eend', 'eglow', 'vcount', 'vcatch', 'vcrack', 'gdrag', 'swim', 'anvil', 'quench', 'obell', 'ochain', 'oiron', 'ostorm', 'ocry', 'osob'];

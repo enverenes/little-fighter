@@ -20,8 +20,8 @@ const lair = (bands = 3, hard: 0 | 1 | 2 = 1): { w: World; s: Sunk; e: Eel; h: A
 /** Lets it come from one side, at the height he is at. */
 const send = (w: World, e: Eel, dir: 1 | -1) => { e.pass(w, dir); run(w, 200, () => ({}), () => e.state === 'rushes'); };
 
-test('the cellar lies under his cell, before the wheel', () => {
-  const i = POINTS.indexOf('sunk'); assert.equal(POINTS[i - 1], 'cells'); assert.equal(POINTS[i + 1], 'wheel');
+test('the cellar lies under his cell, and that is where he comes out', () => {
+  const i = POINTS.indexOf('sunk'); assert.equal(POINTS[i - 1], 'cells'); assert.equal(POINTS[i + 1], 'den');
 });
 test('the arrows carry him in every direction, and let go he floats and sinks a little', () => {
   const go = (p: Partial<Pad>) => { const { w, h } = at(560, 128); run(w, 60, () => p); return [Math.round(h.x - 560), Math.round(h.y - 128)]; };
@@ -101,7 +101,7 @@ test('every place he remembers begins where it should, with what he had done bef
   const { w, h } = at(SUNK.from[2] - 5, 128); w.sunk!.gate = 200; run(w, 30, () => ({ x: 1 })); assert.equal(w.wave, 2); assert.ok(h.x > SUNK.from[2]);
 });
 test('who had been further than the cellar before there was one still is', () => {
-  for (const p of ['wheel', 'out', 'mill', 'night', 'song'] as const) assert.equal(mend({ v: 6, at: p, reach: POINTS.indexOf(p) - 1 }).reach, POINTS.indexOf(p), p); assert.equal(mend({ v: 6, at: 'cells', reach: 5 }).reach, 5); assert.equal(mend({ v: 6, at: 'home', reach: 20, finished: 21 }).finished, POINTS.length);
+  for (const [p, was] of [['wheel', 6], ['out', 7], ['mill', 9], ['night', 11], ['song', 20]] as const) assert.equal(mend({ v: 6, at: p, reach: was }).reach, POINTS.indexOf(p), p); assert.equal(mend({ v: 6, at: 'cells', reach: 5 }).reach, 5); assert.equal(mend({ v: 6, at: 'home', reach: 20, finished: 21 }).finished, POINTS.length);
   const s = mend(null); reached(s, 'sunk', 3); assert.deepEqual([s.at, s.wave], ['sunk', 3]); assert.deepEqual(mend(JSON.parse(JSON.stringify(s))), s);
 });
 test('everything one hears and sees down there exists', () => {

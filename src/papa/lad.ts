@@ -1,0 +1,87 @@
+// The boy from the last cell. He goes where the father goes. When there is fighting he makes himself small, and from down there he sees what comes from behind, and calls.
+// Nobody looks at him: those who drowned have never learned to. How he looks is in kin.ts.
+import { LEVELS } from './hard';
+import { within } from './pace';
+import { threat } from './warn';
+import type { Actor, World } from './world';
+
+/** How far behind he falls until he runs after him, and how near he comes. How fast he is. */
+const FAR = 74, NEAR = 40, PACE = { walk: 1.12, run: 2.95 } as const;
+/** From how near a blow makes him hide his face. Ticks between two warnings, and between two of them in words. How far he sees. */
+const FEAR = 58, CALLS = 330, WORDS = 3200, EYES = 200;
+/** After so many ticks without a step he sits down. */
+const TIRED = 420;
+
+/** Where he is with him from the first step on: from Morrow's hall to the end of the bridge. Into the fire under the tower he doesn't come along, and on the last shore he has something else to do. */
+export const along = (w: World) => !w.run && !w.gale && !w.ruin && (w.place === 'wheel' || w.place === 'cells' && w.out !== null || w.place === 'foundry' || w.place === 'bridge' || w.place === 'pier');
+
+export class Lad {
+  readonly a: Actor;
+  /** He goes along, he brings something, or a scene tells him what to do. `away`: he isn't here just now. */
+  told = false; away = false;
+  /** He has seen what this man can do, and stays a little further away from him. */
+  shy = false;
+  private aim: { x: number; z: number; v: number; then: string } | null = null;
+  private calls = 60; private words = 0; private gift = 0; private late = 0; private still = 0; private side = 0; private goes = false;
+  /** How often he has warned him, and how often he has brought him something. */
+  warned = 0; gave = 0;
+
+  constructor(w: World, x: number, z = 8, face: 1 | -1 = 1) { this.a = w.person('boy', x, z, face, 30); }
+
+  /* ---------- what scenes ask of him ---------- */
+  /** He walks there, and then does this. */
+  go(x: number, z: number, then = 'idle', v: number = PACE.walk) { this.told = true; this.aim = { x, z, v, then }; }
+  /** He does this where he stands. */
+  does(w: World, move: string, face?: 1 | -1) { this.told = true; this.aim = null; if (face) this.a.face = face; this.a.move = ''; w.set(this.a, move); }
+  /** There is something heavy to be lifted, and he takes hold of it next to him, with all he has. */
+  lift(w: World, x: number) { if (Math.abs(x - this.a.x) > 40) { if (this.aim?.then !== 'pull') this.go(x + (this.a.x < x ? -30 : 30), 3, 'pull', PACE.run); } else if (!this.aim && this.a.move !== 'pull') this.does(w, 'pull', x > this.a.x ? 1 : -1); }
+  /** He does what he likes again. */
+  free() { this.told = false; this.aim = null; this.still = 0; }
+  /** Where he hides when it begins: over there, on this side of the street. */
+  stay(side: 1 | -1) { this.side = side; }
+  /** After a fight he comes with a piece of bread. It is worth as much as the rest he would have had without him. */
+  bring(hp: number) { this.gift = hp; this.late = 0; }
+
+  /* ---------- one tick ---------- */
+  tick(w: World) {
+    if (this.away) return; const a = this.a; if (this.calls > 0) this.calls--; if (this.words > 0) this.words--;
+    if (this.told) this.led(w); else if (w.hero.hp <= 0) { if (a.move === 'sad' || this.step(w, w.hero.x - Math.sign(w.hero.x - a.x || 1) * 26, w.hero.z, PACE.run)) { a.face = w.hero.x > a.x ? 1 : -1; w.set(a, 'sad'); } } else if (w.scene && !(w.boss && w.boss.hp > 0)) { if (/^(run|walk)$/.test(a.move)) w.set(a, 'idle'); } else if (w.locked || w.foes().length) { this.pays(w); this.hides(w); } else if (this.gift) this.brings(w); else this.follows(w);
+    w.moves(a);
+  }
+  /** What comes after a move that has run its course. */
+  after(w: World) { w.set(this.a, 'idle'); }
+  /** One step toward a point of the street. Says whether he is there. */
+  private step(w: World, x: number, z: number, v: number) {
+    const a = this.a, dx = x - a.x, dz = z - a.z, far = Math.abs(dx) > 4 || Math.abs(dz) > 3; if (!far) return true; if (Math.abs(dx) > 5) a.face = dx > 0 ? 1 : -1;
+    w.set(a, v > 1.8 ? 'run' : 'walk'); const len = Math.hypot(dx, dz), k = Math.min(1, v / len); a.x += dx * k; a.z += within(dz * k, v * .7); return false;
+  }
+  private led(w: World) { const g = this.aim; if (!g || !this.step(w, g.x, g.z, g.v)) return; this.aim = null; this.a.move = ''; w.set(this.a, g.then); }
+  private follows(w: World) {
+    const a = this.a, h = w.hero; if (/^(give|whistle|call|knock|pull|start)$/.test(a.move)) return; const dx = h.x - a.x, gap = Math.abs(dx), z = Math.max(4, h.z - 12);
+    if (w.yard?.through) { this.step(w, w.yard.through.at.x + (dx > 0 ? -16 : 16), 2, PACE.walk); return; }
+    const wide = this.shy ? 1.9 : 1; if (gap > FAR * wide) this.goes = true; else if (gap < NEAR * wide) this.goes = false;
+    this.side = 0; if (this.goes) { this.still = 0; this.step(w, h.x - Math.sign(dx) * (NEAR * wide - 8), z, gap > 120 * wide || h.move === 'run' ? PACE.run : PACE.walk); return; }
+    if (++this.still === TIRED) w.set(a, 'sit'); if (/^(walk|run|hide|duck)$/.test(a.move)) w.set(a, 'idle'); if (a.move === 'idle' && this.still % 60 === 0) a.face = dx > 0 ? 1 : -1;
+  }
+  /** Along the wall, as far from it all as he gets. */
+  private hides(w: World) {
+    const a = this.a, h = w.hero; this.still = 0; if (/^(whistle|call)$/.test(a.move)) return; const lo = Math.max(30, w.cam + 30), hi = Math.min(w.wide - 40, w.cam + 610), boss = !!w.boss, near = Math.min(...[...w.foes(), h].map(f => Math.hypot(f.x - a.x, (f.z - a.z) * 1.6)));
+    if (!this.side || !boss && near < FEAR * .6 && a.move === 'duck' && a.t > 40) this.side = this.side ? -this.side : a.x - lo < hi - a.x ? -1 : 1;
+    if (this.warns(w)) return; const x = boss && !w.locked ? this.side < 0 ? 32 : w.wide - 34 : this.side < 0 ? lo : hi; if (!this.step(w, x, 0, PACE.run)) return; a.face = this.side < 0 ? 1 : -1; if (near < FEAR ? a.move !== 'duck' : a.move !== 'hide') w.set(a, near < FEAR ? 'duck' : 'hide');
+  }
+  /** Somebody is about to strike him from behind. */
+  private warns(w: World) {
+    if (this.calls > 0 || w.great) return false; const a = this.a, h = w.hero, f = w.foes().find(q => (q.x - h.x) * h.face < -12 && Math.abs(q.x - h.x) < EYES && threat(q, w)); if (!f) return false;
+    this.calls = CALLS; this.warned++; a.face = f.x > a.x ? 1 : -1; if (this.words <= 0) { this.words = WORDS; w.set(a, 'call'); w.voice('boy_behind'); } else w.set(a, 'whistle'); return true;
+  }
+  /** Runs up to him and holds it out. */
+  private brings(w: World) {
+    const a = this.a, h = w.hero; if (a.move === 'give') return; if (++this.late > 420) { this.pays(w); return; }
+    if (!this.step(w, h.x - Math.sign(h.x - a.x || 1) * 26, Math.max(2, h.z - 4), PACE.run) && Math.hypot(h.x - a.x, h.z - a.z) > 34) return; a.face = h.x > a.x ? 1 : -1; w.set(a, 'give'); this.gave++; w.say({ k: 'taken', pic: 'bread', x: a.x + a.face * 14, z: a.z, y: 24 }); const hp = this.gift; this.gift = 0; w.yard!.later(22, q => this.heals(q, hp));
+  }
+  /** There was no time for it: it does him good all the same. */
+  private pays(w: World) { if (this.gift) { this.heals(w, this.gift); this.gift = 0; } }
+  private heals(w: World, hp: number) { const h = w.hero; if (h.hp <= 0) return; h.hp = Math.min(h.max, h.hp + hp); w.say({ k: 'mend', x: h.x, z: h.z }); }
+}
+/** What a rest is worth after a fight. */
+export const rests = (w: World) => 28 * LEVELS[w.hard].heal;

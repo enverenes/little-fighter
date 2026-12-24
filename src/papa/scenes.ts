@@ -1,6 +1,7 @@
 // The scenes that run on the street itself, between two fights or in the middle of one. No words on screen, only what is heard and seen.
 import { BARS, DEPTH, SUNK } from './breath';
 import { MILL, RAM } from './hammer';
+import { DEN } from './kin';
 import { GRAVE, meanwhile, morrowEnds, rest, sevrinEnds, underTheBell, veyraEnds } from './ends';
 import type { Scene, World } from './world';
 
@@ -137,6 +138,34 @@ export function onlyDown(): Script {
     len: 260, beats: [{ at: 50, act: w => w.cue('jdoor', w.cam + 700, .8) }, { at: 110, act: w => w.voice('papa_breathe') }], done: w => { w.mood = 'hope'; },
   };
 }
+/** Black water, a hole in a floor, a hand on its edge. He has been here before. */
+export function climbsOut(): Script {
+  return {
+    len: 120, beats: [{ at: 0, act: w => { w.set(w.hero, 'climb'); w.cue('gurgle', w.hero.x); w.wet(w.hero.x, 0, 4); } }, { at: 30, act: w => w.wet(w.hero.x + 8, 0, 10) }], done: w => { w.set(w.hero, 'idle'); w.weary(150); },
+  };
+}
+/** It isn't her. It is a boy, and he is just as frightened. He tells him who knocked, and what she taught him, and where it stopped. */
+export function whoKnocked(): Script {
+  const lad = (w: World) => w.lad!;
+  return {
+    len: 1150, beats: [
+      { at: 0, act: w => { w.lead = DEN.walls[1] + 82; } }, { at: 44, act: w => lad(w).go(DEN.bunk, 0, 'hide', 2.95) }, { at: 156, act: w => { w.lead = null; w.hero.vx = 0; w.hero.face = 1; w.set(w.hero, 'idle'); } }, { at: 196, act: w => w.set(w.hero, 'lower') },
+      { at: 236, act: w => lad(w).go(DEN.walls[1] + 150, 12) }, { at: 316, act: w => w.voice('boy_knock') }, { at: 330, act: w => lad(w).does(w, 'knock', -1) },
+      { at: 556, act: w => lad(w).does(w, 'listen', -1) }, { at: 580, act: w => w.voice('boy_hum') }, { at: 858, act: w => lad(w).does(w, 'idle', -1) }, { at: 866, act: w => w.voice('boy_end') }, { at: 1010, act: w => lad(w).does(w, 'sad', -1) },
+    ], done: w => { w.lead = null; w.hero.face = 1; w.set(w.hero, 'idle'); lad(w).a.x = DEN.walls[1] + 150; lad(w).a.z = 12; lad(w).does(w, 'idle', -1); w.mood = 'hope'; w.den!.sings(w); },
+  };
+}
+/** He hums it, and he stops at the same note. The boy looks at him. Then he says when it was. */
+export function theSame(): Script {
+  const lad = (w: World) => w.lad!;
+  return {
+    len: 880, beats: [
+      { at: 0, act: w => { w.hero.face = lad(w).a.x > w.hero.x ? 1 : -1; w.set(w.hero, 'lower'); } }, { at: 20, act: w => w.voice('papa_hum0') }, { at: 346, act: w => { const h = w.hero, a = lad(w).a; lad(w).go(h.x + (a.x > h.x ? 38 : -38), Math.max(4, h.z - 4)); } }, { at: 384, act: w => w.voice('boy_stop') },
+      { at: 520, act: w => lad(w).does(w, 'point', -1) }, { at: 540, act: w => w.voice('boy_night') }, { at: 590, act: w => { w.mood = 'cold'; w.hero.face = -1; } }, { at: 700, act: w => w.cue('wail', w.cam + 60) },
+      { at: 770, act: w => w.cue('jkeys', DEN.door) }, { at: 800, act: w => w.cue('jstep', DEN.door) }, { at: 812, act: w => { lad(w).does(w, 'start', 1); w.hero.face = 1; w.set(w.hero, 'idle'); } }, { at: 836, act: w => w.cue('jstep', DEN.door) },
+    ], done: w => { w.hero.face = 1; w.set(w.hero, 'idle'); lad(w).free(); w.den!.comes(w); },
+  };
+}
 /** He knows him. For three years there was nobody else. */
 export function morrowIntro(): Script {
   return {
@@ -169,7 +198,16 @@ export function theKey(): Script {
 /** Nobody asks him to stop any more. */
 export function enough(): Script {
   return {
-    len: 150, beats: [{ at: 60, act: w => w.set(w.hero, 'idle') }, { at: 120, act: w => w.cue('sob', w.cam + 40) }], done: w => { w.mood = 'cold'; morrowEnds(w, false); },
+    len: 150, beats: [{ at: 60, act: w => w.set(w.hero, 'idle') }, { at: 120, act: w => w.cue('sob', w.cam + 40) }], done: w => { w.mood = 'cold'; if (w.lad) w.lad.shy = true; morrowEnds(w, false); },
+  };
+}
+/** What lies behind this gate is nothing for him. He is to wait here, where it is warm. */
+export function stayHere(): Script {
+  return {
+    len: 236, beats: [
+      { at: 4, act: w => { const h = w.hero; h.face = w.lad!.a.x > h.x ? 1 : -1; w.set(h, 'idle'); w.lad!.go(h.x + h.face * 54, Math.max(4, h.z), 'idle', 2.95); } }, { at: 56, act: w => w.set(w.hero, 'stay') },
+      { at: 104, act: w => w.lad!.does(w, 'sad') }, { at: 168, act: w => w.lad!.go(w.lad!.a.x + w.hero.face * 34, 3, 'sit') },
+    ], done: w => w.set(w.hero, 'idle'),
   };
 }
 /** All over the prison doors swing open. */

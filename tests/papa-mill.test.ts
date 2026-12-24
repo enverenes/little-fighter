@@ -83,7 +83,7 @@ test('he remembers five places, and each one gives him a little of his strength 
   for (const wave of [1, 2, 3]) { const w = hall({ wave }); assert.equal(w.hero.x, MILL.from[wave]); } const w = hall({ wave: 1 }), h = w.hero; run(w, 60); h.hp = 40; h.x = MILL.from[2] + 3; run(w, 2); assert.equal(w.wave, 2); assert.ok(h.hp > 60); assert.ok(hall({ wave: 4 }).mill!.ram.a);
 });
 test('who had been further than the hall before there was one still is', () => {
-  for (const p of ['crucible', 'night', 'bridge', 'sea', 'song'] as const) assert.equal(mend({ v: 5, at: p, reach: POINTS.indexOf(p) - 2 }).reach, POINTS.indexOf(p), p); assert.equal(mend({ v: 5, at: 'foundry', reach: POINTS.indexOf('foundry') - 1 }).reach, POINTS.indexOf('foundry')); assert.equal(mend({ v: 5, at: 'home', reach: 19, finished: 20 }).finished, POINTS.length);
+  for (const [p, was] of [['crucible', 9], ['night', 10], ['bridge', 12], ['sea', 17], ['song', 19]] as const) assert.equal(mend({ v: 5, at: p, reach: was }).reach, POINTS.indexOf(p), p); assert.equal(mend({ v: 5, at: 'foundry', reach: 8 }).reach, POINTS.indexOf('foundry')); assert.equal(mend({ v: 5, at: 'home', reach: 19, finished: 20 }).finished, POINTS.length);
   const s = mend(null); reached(s, 'mill', 3); assert.deepEqual([s.at, s.wave, s.arm], ['mill', 3, 'shard']); assert.deepEqual(mend(JSON.parse(JSON.stringify(s))), s);
 });
 test('everything one hears and sees in there exists', () => {

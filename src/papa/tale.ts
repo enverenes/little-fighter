@@ -181,21 +181,22 @@ export const TALES: Record<Panel, Tale> = {
       { at: 5.6, loop: 'sea', level: .14, fade: .8 }, { at: 5.6, loop: 'wind', level: .1, fade: .8 },
     ],
   },
-  // The other side of his wall, on the day he made it stop. She has knocked their song for him, and what comes back through the stone is his own voice.
+  // The other side of his wall, on the day he made it stop. She has knocked their song for him, and what comes back through the stone is his own voice. After that nobody answered her any more, until somebody did.
   wall: {
-    len: 19,
+    len: 23,
     shots: [
-      { at: 0, pic: 'gaol-draw', living: ['flicker'], drift: -1 },
-      { at: 5, pic: 'gaol-wall', living: ['drip'], fade: 1.2, gleam: [20, 470, 520, 230, '#7fa8ff'] },
+      { at: 0, pic: 'gaol-draw', living: ['drip'], drift: -1 },
+      { at: 4.4, pic: 'gaol-wall', living: ['drip'], fade: 1.2, gleam: [20, 470, 520, 230, '#7fa8ff'] },
+      { at: 17.4, pic: 'gaol-wall', living: ['drip', 'drains'], fade: .2, drift: 0, gleam: [20, 470, 520, 230, '#7fa8ff'] },
     ],
     notes: [
-      { at: .05, space: .24, loop: 'gaol', level: .35, fade: 1 }, { at: .05, loop: 'hearth', level: .45, fade: 1 }, { at: .1, loop: 'lap', level: .2, fade: 1 }, { at: .8, cue: 'under', level: 1 }, { at: 2.6, voice: 'papa_her' },
-      { at: 5, loop: 'gaol', level: 0, fade: 1.2 }, { at: 5.2, loop: 'lap', level: .4, fade: 1 }, { at: 5.2, loop: 'hearth', level: .6, fade: 1 }, ...knocks(6.6, { cue: 'tap', to: 5, level: 1, pan: .2 }), { at: 10.1, voice: 'papa_quiet2', quake: 3 }, { at: 10.2, loop: 'hearth', level: .25, fade: .4 },
-      { at: 13.4, cue: 'gstep', level: .6, pan: .7 }, { at: 14.3, cue: 'gstep', level: .8, pan: .55 }, { at: 15.1, cue: 'jkeys', level: .9, pan: .5 }, { at: 16.2, loop: 'hearth', level: 0, fade: .2 },
-      { at: 16.3, cue: 'gchain', level: 1.2, flash: .3, quake: 5, pan: .4 }, { at: 16.4, loop: 'lap', level: 0, fade: .6 }, { at: 17, cue: 'gwheel', level: .8, pan: .5 },
+      { at: .05, space: .24, loop: 'gaol', level: .3, fade: .8 }, { at: .05, loop: 'sea', level: .4, fade: .8 }, { at: .1, loop: 'lap', level: .2, fade: 1 }, { at: .4, cue: 'under', level: .8 }, { at: 2.6, voice: 'papa_breathe' },
+      { at: 4.4, loop: 'gaol', level: 0, fade: 1.2 }, { at: 4.4, loop: 'sea', level: .1, fade: 1.2 }, { at: 4.6, loop: 'lap', level: .4, fade: 1 }, ...knocks(6.2, { cue: 'tap', to: 5, level: 1, pan: .2 }), { at: 9.2, voice: 'papa_quiet2', quake: 3 },
+      { at: 9.3, loop: 'lap', level: .12, fade: .5 }, { at: 9.3, loop: 'sea', level: 0, fade: .6 }, { at: 11.4, cue: 'mdrip', level: 1, pan: -.3 }, { at: 14.4, voice: 'girl_papa' },
+      { at: 17.4, cue: 'deep', level: .7 }, { at: 17.5, loop: 'void', level: .8, fade: 1.6 }, { at: 18.9, cue: 'gurgle', level: .8, pan: .25 }, { at: 20.2, cue: 'lure', level: .5 }, { at: 21.6, loop: 'void', level: 0, fade: 1.2 }, { at: 21.6, loop: 'lap', level: 0, fade: 1 },
     ],
     // He lays his hand on the small one she has drawn.
-    stops: [{ at: 1.9, cue: 'cloth' }],
+    stops: [{ at: 1.8, cue: 'cloth' }],
   },
   // He did not. In the black water somebody stands behind him.
   slain: {

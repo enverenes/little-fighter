@@ -29,7 +29,7 @@ export class Painter {
   readonly films = new Films(['raid-door', 'cell-fury', 'cell-free', 'ship-far']);
   constructor(private c: CanvasRenderingContext2D, private img: Record<string, HTMLImageElement>) {}
   fresh() { this.specks = []; }
-  private squares: HTMLCanvasElement | null = null; private sheet: HTMLCanvasElement | null = null; private patches: Float32Array | null = null; private inward: Float32Array | null = null;
+  private squares: HTMLCanvasElement | null = null; private sheet: HTMLCanvasElement | null = null; private patches: Float32Array | null = null; private inward: Record<string, Float32Array> = {};
   /** The squares that have gone when `k` of the picture has, in black. */
   private gone(by: Float32Array, k: number): HTMLCanvasElement {
     const m = this.squares ??= Object.assign(document.createElement('canvas'), { width: COLS, height: ROWS }), g = m.getContext('2d')!, d = g.createImageData(COLS, ROWS); for (let i = 0; i < by.length; i++) if (by[i] < k) d.data[i * 4 + 3] = 255; g.putImageData(d, 0, 0); return m;
@@ -86,7 +86,7 @@ export class Painter {
     if (has('lure')) { const p = .5 + Math.sin(k / 17) * .3 + Math.sin(k / 41) * .2, [lx, ly] = LURE[s.pic], r = 70 + this.loud * 26; shed(c, s.pic.startsWith('ship') ? 'cold' : 'warm', x + lx * PX, y + ly * PX, r, r, p * .55 + this.loud * .4); }
     if (has('flicker')) { c.fillStyle = `rgba(255,120,40,${.05 + Math.sin(k / 5) * .02 + Math.sin(k / 13) * .02})`; c.fillRect(0, 0, W, H); }
     if (has('hearth')) { c.fillStyle = `rgba(255,150,60,${.035 + Math.sin(k / 9) * .012 + Math.sin(k / 23) * .015})`; c.fillRect(0, 0, W, H); }
-    if (has('drains')) c.drawImage(this.gone(this.inward ??= order(HERS), (t - s.at - .7) / (long - 2.4)), x, y, w, h);
+    if (has('drains')) c.drawImage(this.gone(this.inward[s.pic] ??= order(HERS[s.pic]), (t - s.at - .7) / (long - 2.4)), x, y, w, h);
     if (has('rain')) { for (let i = 0; i < 90; i++) { const v = 8 + i % 5, rx = ((i * 97.3 - k * 2.4) % 700 + 700) % 700 - 30, ry = (i * 53.7 + k * v) % 400 - 20; c.fillStyle = i % 3 ? '#4d6484' : '#93abc9'; streak(c, rx, ry, 3, i % 3 ? 7 : 12); } }
   }
 }
@@ -98,7 +98,7 @@ export function scratched(c: CanvasRenderingContext2D, img: Record<string, HTMLI
     for (let j = 0; j < 5 && i * 5 + j < n; j++) { const part = i * 5 + j === n - 1 ? k : 1, x = l + wide * j / 5, tall = high * part; if (tall > 1) c.drawImage(img['cell-years'], x, u, wide / 5, tall, x / 2, u / 2, wide / 10, tall / 2); }
   });
 }
-/** Where she lies in the picture of their home, as a square of it: what goes last. */
-const HERS = [108, 47] as const;
+/** Where she is in the pictures the dark eats up, as a square of them: what goes last. */
+const HERS: Record<string, readonly [x: number, y: number]> = { home: [108, 47], 'gaol-wall': [97, 39] };
 /** The being's small warm light, or the lantern in the ship, in pixels of each picture. */
 const LURE: Record<string, readonly [x: number, y: number]> = { 'cell-deep': [631, 293], 'deal-light': [596, 313], 'deal-hand': [668, 148], 'deal-grip': [680, 275], 'ship-far': [753, 399], 'ship-light': [767, 474] };

@@ -1,5 +1,5 @@
-// He, she and her mother, as they were before, and the house they lived in. Only pictures and numbers: moves.ts and world.ts need them first.
-// What happens there is in eve.ts.
+// He, she and her mother, as they were before, and the house they lived in. The boy, and the three cells in a row. Only pictures and numbers: moves.ts and world.ts need them first.
+// What happens there is in eve.ts, den.ts and lad.ts.
 import type { Move, Step } from './moves';
 
 const pace = (pics: string[], ticks: number, cue: string, on: number[]): Step[] => pics.map((pic, i) => ({ pic, ticks, ...(on.includes(i) ? { cue: [cue] } : {}) }));
@@ -50,5 +50,30 @@ export const wife: Record<string, Move> = {
   call: { steps: [{ pic: 'wa4', ticks: 16, cue: ['cloth'] }, { pic: 'wa5', ticks: 16 }, { pic: 'wa4', ticks: 16 }, { pic: 'wa5', ticks: 16 }, { pic: 'wa4', ticks: 24 }] },
 };
 
+/** He lives behind the second wall. Nobody has ever asked him how old he is. Eight, perhaps (lad.ts). */
+export const boy: Record<string, Move> = {
+  idle: { loop: true, steps: [{ pic: 'ba0', ticks: 66, cue: ['cloth'] }, { pic: 'ba1', ticks: 54 }] },
+  walk: { loop: true, steps: pace(['bb0', 'bb1', 'bb2', 'bb3', 'bb4', 'bb5'], 7, 'bare', [0, 3]) },
+  run: { loop: true, steps: pace(['ba4', 'ba5', 'ba6', 'ba7', 'ba8', 'ba9'], 4, 'bare', [0, 3]) },
+  start: { steps: [{ pic: 'bb14', ticks: 46, cue: ['boygasp'] }] },
+  /** Small, close to the ground, but he looks. And when it comes too near he doesn't look any more. */
+  hide: { loop: true, steps: [{ pic: 'ba10', ticks: 200, cue: ['cloth'] }] },
+  duck: { loop: true, steps: [{ pic: 'ba11', ticks: 200, cue: ['boygasp'] }] },
+  sit: { loop: true, steps: [{ pic: 'ba12', ticks: 200, cue: ['cloth'] }] },
+  whistle: { steps: [{ pic: 'ba2', ticks: 30, cue: ['whistle'] }] },
+  call: { steps: [{ pic: 'ba3', ticks: 54, cue: ['cloth'] }] },
+  point: { loop: true, steps: [{ pic: 'ba3', ticks: 200, cue: ['cloth'] }] },
+  /** With his ear at a wall, and with his knuckles. */
+  listen: { loop: true, steps: [{ pic: 'bb6', ticks: 200, cue: ['cloth'] }] },
+  knock: { steps: [{ pic: 'bb7', ticks: 9, cue: ['tap'] }, { pic: 'ba1', ticks: 9 }, { pic: 'bb7', ticks: 9, cue: ['tap'] }, { pic: 'ba1', ticks: 16 }] },
+  give: { steps: [{ pic: 'bb7', ticks: 26, cue: ['cloth'] }] },
+  sad: { loop: true, steps: [{ pic: 'bb8', ticks: 200, cue: ['cloth'] }] },
+  smile: { loop: true, steps: [{ pic: 'ba15', ticks: 200, cue: ['cloth'] }] },
+  /** On something that is far too heavy for him: up, and then with all his weight. */
+  pull: { steps: [{ pic: 'ba13', ticks: 16, cue: ['cloth'] }, { pic: 'ba14', ticks: 44, cue: ['creak'] }] },
+};
+
 /** How long it is, where they come from, where the evening bell reaches them, where she lets go of his hand, and where the two sticks lie. `door`: where it is in the picture behind the street. */
 export const HOME = { wide: 1500, from: 96, bell: 470, lets: 985, stick: 1012, twig: 1128, wife: 1284, door: 908, cam: 860 } as const;
+/** Three cells: the hole in the floor he comes out of, the two walls between them and half of their thickness, what she has drawn, the bunk the boy hides behind, and the door. `again`: where he stands when he tries the fight there once more. */
+export const DEN = { wide: 1080, hole: 98, walls: [356, 722], thick: 47, draws: 487, boy: 902, bunk: 936, door: 1026, again: 800 } as const;
