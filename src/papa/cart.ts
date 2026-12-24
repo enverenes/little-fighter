@@ -19,6 +19,8 @@ const FIRES = [[215, 84], [395, 74], [780, 92], [110, 40], [510, 48], [863, 40]]
 /** Where the lamps hang on the wall. */
 const LAMPS = [135, 405, 675, 945], HOT = ['#fff6d2', '#ffd07a', '#ff9a3c', '#d8602a'];
 /** On the other track: where the wheels of a cart stand, and where the feet of whoever rides in it are. */
+/** Where one plank ends and the next begins, in dots from the upper edge of the drawing: the light ends on each of them somewhere else. */
+const PLANKS = [0, 34, 44, 54, 67, 81, 97, 115, 135, 158, 184];
 /** So far apart are the joints of the iron the tubs hang from. */
 const JOINT = 58;
 const TRACK = 258, STANDS = TOP - CART.ledge;
@@ -128,7 +130,7 @@ export class Rails implements Look {
   private sheen(r: Ride, y: number) {
     const c = this.v.g, f = this.v.frames.rails.hot, im = this.v.img.rails, t = this.v.time, s = this.along(r), shut = this.shut(r), dim = 1 - r.dark, all: [number, number, number][] = [[WAGON.from + 26 + this.swing, 92, .5]], closed = (x: number) => shut.some(([a, b]) => x > a && x < b);
     if (dim > .1) { for (const [x, reach] of FIRES) { const q = turn(x - r.at * SLOW.hall + 120, LONG) - 120; if (q > -reach && q < W + reach && !closed(q)) all.push([q, reach, .9 * dim]); } for (let k = Math.floor(s / LONG); k * LONG < s + W + 80; k++) for (const l of LAMPS) { const x = k * LONG + l - s; if (closed(x)) all.push([x, 78, .8 * dim]); } }
-    for (const [n, [x, reach, a]] of all.entries()) { const k = Math.round(a * (.8 + grain(Math.floor(t / 4), n * 5.3) * .28) * 8) / 8; for (let b = 0; b < 4; b++) { const wide = reach * (1 - b * .24), x0 = Math.max(72, half(x - wide)), x1 = Math.min(568, half(x + wide)); if (x1 <= x0) continue; c.globalAlpha = Math.min(1, k * .5); c.drawImage(im, f[0] + (x0 - 72) * FINE, f[1], (x1 - x0) * FINE, f[3], x0, half(TOP + y - 17), x1 - x0, f[3] / FINE); } } c.globalAlpha = 1;
+    for (const [n, [x, reach, a]] of all.entries()) { const k = Math.round(a * (.8 + grain(Math.floor(t / 4), n * 5.3) * .28) * 8) / 8; c.globalAlpha = Math.min(1, k * .5); for (let b = 0; b < 4; b++) for (let j = 0; j < 10; j++) { const wide = reach * (1 - b * .24), p = PLANKS[j], h = PLANKS[j + 1] - p, x0 = Math.max(72, half(x - wide + (turn(j * 37 + b * 23, 61) / 61 - .5) * reach * .8)), x1 = Math.min(568, half(x + wide + (turn(j * 29 + b * 41 + 17, 53) / 53 - .5) * reach * .8)); if (x1 > x0) c.drawImage(im, f[0] + (x0 - 72) * FINE, f[1] + p, (x1 - x0) * FINE, h, x0, half(TOP + y - 17) + p / FINE, x1 - x0, h / FINE); } } c.globalAlpha = 1;
   }
   /** The brake, and beside it the lamp that swings. */
   private post(r: Ride, y: number) {
