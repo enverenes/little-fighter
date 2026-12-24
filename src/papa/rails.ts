@@ -102,10 +102,10 @@ export class Rails implements Stretch {
   /* ---------- what comes along the way ---------- */
   /** Bells hang in front of whatever hangs lower than a man. */
   iron(w: World, lanes: readonly number[], bare = false) {
-    this.called = { lanes, in: IRON.warns }; w.cue('toll', WAGON.to + 40, 1.3); const x = WAGON.to + IRON.half + this.v * IRON.warns; for (const l of lanes) this.irons.push({ x: x + (1 - l) * 26, lane: l, pic: (l + this.t) % 3, bare, met: [] });
+    this.called = { lanes, in: IRON.warns }; w.cue('toll', WAGON.to + 40, 1.3, .85); const x = WAGON.to + IRON.half + this.v * IRON.warns; for (const l of lanes) this.irons.push({ x: x + (1 - l) * 26, lane: l, pic: (l + this.t) % 3, bare, met: [] });
   }
   private hangs(w: World) {
-    if (this.called) { this.called.in--; if (IRON.rings.includes(this.called.in as 56)) w.cue('toll', WAGON.to + 20, 1.3 + (84 - this.called.in) * .004); if (this.called.in < -20) this.called = null; }
+    if (this.called) { this.called.in--; if (IRON.rings.includes(this.called.in as 56)) w.cue('toll', WAGON.to + 20, 1.3 + (84 - this.called.in) * .004, .75); if (this.called.in < -20) this.called = null; }
     for (const i of this.irons) {
       const was = i.x; i.x -= this.v; if (was > WAGON.to && i.x <= WAGON.to) w.cue('gchain', WAGON.to, 1.3);
       for (const a of w.actors) {
@@ -193,7 +193,7 @@ export class Rails implements Stretch {
   /* ---------- the end of the rails ---------- */
   /** All the bells that are left. The rails end, and this time there is nothing on the other side that a wagon could land on. */
   private ends(w: World) {
-    const t = this.t, h = w.hero; this.dark = 0; if (t < 190 && t % 24 === 4) w.cue('toll', WAGON.to + 30, 1.5);
+    const t = this.t, h = w.hero; this.dark = 0; if (t < 190 && t % 24 === 4) w.cue('toll', WAGON.to + 30, 1.5, .6);
     if (this.end > 9e3) { if (t < 70 || this.gap || this.irons.some(i => i.x > WAGON.from)) return; // first what is still on its way
       this.tips = 0; this.leans = 0; this.end = WAGON.first + this.v * 120; w.cue('palarm', WAGON.to, .7); return;
     }
