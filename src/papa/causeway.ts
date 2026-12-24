@@ -35,7 +35,7 @@ const NONE: Pad = { x: 0, z: 0, attack: false, jump: false, guard: false, rage: 
 
 export const CAUSEWAY: Plan = {
   wide: CAUSE.wide, starts: [70, ...CAUSE.posts.slice(1, 5).map(x => x - 30)], waves: [], mood: 'cold', line: 240, air: ['#10222c', .2], echo: .12, beds: { sea: .8, wind: .5 }, far: [['toll', .16], ['creak', .3], ['grattle', .3]],
-  art: ['causeway-wave', 'causeway-back'], pieces: true, back: ['#a9bcd6', .6], glints: [{ on: 'far', at: [430, 118, 96, 96], n: 40, color: '#c9d8e8' }, { on: 'far', at: [0, 150, 1080, 88], n: 46, color: '#8fa3bc' }, { on: 'floor', at: [0, 250, 1080, 84], n: 30, color: '#93a8c0' }], wet: .8,
+  art: ['causeway-wave', 'causeway-back'], pieces: true, back: ['#b4cbe8', .85, 'top'], glints: [{ on: 'far', at: [430, 118, 96, 96], n: 40, color: '#c9d8e8' }, { on: 'far', at: [0, 150, 1080, 88], n: 46, color: '#8fa3bc' }, { on: 'floor', at: [0, 250, 1080, 84], n: 30, color: '#93a8c0' }], wet: .8,
   thumb: { pan: -20, put: [] }, parts: 5, begins: (w, part, intro) => new Causeway(w, part, intro),
 };
 
