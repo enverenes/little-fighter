@@ -47,7 +47,7 @@ test('everything of his has its picture in the water, and so has everything of h
 });
 test('what she carried goes under, and she is left. The way to her is his own, and it gets deeper with every step', () => {
   const w = new World('deep', { half: 'last', intro: true, seed: 2, gifts: ALL }), h = w.hero; const l = run(w, 520); assert.deepEqual(voices(l), ['girl_looked']); assert.equal(w.waif.up, 0); assert.ok(w.waif.small && w.waif.way); const from = h.x; run(w, 240); assert.equal(h.x, from, 'nobody walks for him');
-  let deep = 0, back = 0; const way = run(w, 1500, () => { if (w.waif.sunk < deep - 1e-9) back++; deep = w.waif.sunk; return { x: 1 }; }, () => w.over); assert.equal(back, 0); assert.ok(deep > .9, `${deep}`); assert.deepEqual(voices(way), ['papa_coming', 'girl_waited', 'girl_papa']); assert.ok(Math.abs(w.waif.small!.x - h.x) <= WAY.near + 2); assert.equal(way.filter(b => b.k === 'end').length, 1);
+  let deep = 0, back = 0; const way = run(w, 1500, () => { if (w.waif.sunk < deep - 1e-9) back++; deep = w.waif.sunk; return { x: 1 }; }, () => w.over); assert.equal(back, 0); assert.ok(deep > .9, `${deep}`); assert.deepEqual(voices(way), ['papa_coming', 'girl_papa']); assert.ok(Math.abs(w.waif.small!.x - h.x) <= WAY.near + 2); assert.equal(way.filter(b => b.k === 'end').length, 1);
 });
 test('what he paid with comes back in the order in which it went, the hand holds this time, and the song has an end', () => {
   assert.deepEqual(TALES.back.shots.map(s => s.pic), ['yard3', 'yard2', 'yard1', 'yard']); assert.equal(TALES.sink.stops!.length, 1); assert.equal(TALES.dawn.stops![0].voice, 'boy_last'); assert.ok(TALES.dawn.notes.some(n => n.voice === 'boy_most'));

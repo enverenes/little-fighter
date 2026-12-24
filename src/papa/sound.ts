@@ -95,8 +95,10 @@ export class Sound {
     const b = this.ready.get(takes ? `${name}_${take}` : name); if (!b) return;
     const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner();
     s.buffer = b; s.playbackRate.value = pitch * (takes ? .96 + Math.random() * .08 : 1); g.gain.value = level * (.92 + Math.random() * .16); p.pan.value = Math.max(-.8, Math.min(.8, pan));
-    this.track(s).connect(g).connect(p).connect(this.fx); s.start();
+    this.track(s).connect(g).connect(p).connect(this.fx); s.start(); if (name === 'farcry') this.makesRoom(.22, b.duration * .7);
   }
+  /** The music and the wind step back for somebody who has to be heard. */
+  private makesRoom(level: number, sec: number) { const now = this.ctx!.currentTime; this.beds.gain.cancelScheduledValues(now); this.beds.gain.setTargetAtTime(level, now, .12); this.beds.gain.setTargetAtTime(1, now + sec, .5); }
   /** Spoken lines. A ghost line comes from far away: thin, and mostly echo. The being speaks inside his head: the room barely answers. */
   voice(name: string, ghost = false) {
     const c = this.ctx, b = this.ready.get('voice_' + name); if (!c || !b) return 0;
@@ -104,8 +106,7 @@ export class Sound {
     g.gain.value = ghost ? .7 : 1; wet.gain.value = ghost ? 1.3 : name.startsWith('boss') ? .6 : name.startsWith('demon') ? .08 : .16;
     if (ghost) { const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 320; from.connect(f); f.connect(g); f.connect(wet); } else { from.connect(g); from.connect(wet); }
     g.connect(this.talk); wet.connect(this.far); s.start();
-    const now = c.currentTime; this.beds.gain.cancelScheduledValues(now); this.beds.gain.setTargetAtTime(.4, now, .12); this.beds.gain.setTargetAtTime(1, now + b.duration, .5);
-    return b.duration;
+    this.makesRoom(.4, b.duration); return b.duration;
   }
   /** Remembers a sound while it plays, behind a volume of its own, so it can be faded out early. */
   private track(s: AudioBufferSourceNode) { const g = this.ctx!.createGain(); s.connect(g); this.lines.set(s, g); s.onended = () => this.lines.delete(s); return g; }

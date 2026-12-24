@@ -229,7 +229,6 @@
 "voice_sevrin_dead": 0,
 "voice_sevrin_sleep": 0,
 "voice_sevrin_counted": 0,
-"voice_sevrin_mercy": 0,
 "voice_papa_liar": 0,
 "voice_demon_notyet": 0,
 "ystep": 3,
@@ -493,7 +492,10 @@
 "splint": 2,
 "skewer": 3,
 "deeper": 3,
-"wrench": 3
+"wrench": 3,
+"voice_sevrin_lied": 0,
+"voice_demon_him": 0,
+"farcry": 2
 },
 "loops": {
 "sea": 18.5,

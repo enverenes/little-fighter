@@ -2,7 +2,7 @@
 import { Films } from './film';
 import { shed, streak } from './glow';
 import { grain } from './ink';
-import { CLASP, HANDS, TALES, tallyAt, type Living, type Panel, type Shot } from './tale';
+import { CLAIM, CLASP, HANDS, LETS, TALES, tallyAt, type Living, type Panel, type Shot } from './tale';
 
 const W = 640, H = 360, PX = W / 1280, LID = 24;
 interface Speck { x: number; y: number; vx: number; vy: number; age: number; life: number; size: number; color: string; fall: number }
@@ -53,6 +53,8 @@ export class Painter {
     if (has('ash') && k % 4 === 0) put(Math.random() * 720, 10, -.25 - Math.random() * .3, .35 + Math.random() * .4, 420, pick(['#8d8a86', '#5d5a58', '#c56a3a']));
     if (has('bubbles') && k % 5 === 0) put(150 + Math.random() * 340, 330, (Math.random() - .5) * .2, -.5 - Math.random() * .9, 260, pick(['#9fd6e6', '#5d8fa6']), Math.random() < .25 ? 2 : 1);
     if (has('hands') && t > HANDS.slip && t < HANDS.slip + .7) for (let i = 0; i < 4; i++) put(330 + Math.random() * 60, 196 + Math.random() * 16, (Math.random() - .3) * 2.4, -Math.random() * 2, 36, pick(['#d6fbff', '#8fb7d8']), Math.random() < .4 ? 2 : 1, .12);
+    if (has('claims') && t - s.at > CLAIM.at && t - s.at < CLAIM.at + .5) for (let i = 0; i < 6; i++) put(270 + Math.random() * 100, 130 + Math.random() * 60, (Math.random() - .5) * 2.2, -.6 - Math.random() * 2, 120, pick(['#9fd6e6', '#5d8fa6', '#d6fbff']), Math.random() < .4 ? 2 : 1, -.004);
+    if (has('lets') && t - s.at > LETS.from && t - s.at < LETS.open && k % 2) put(280 + Math.random() * 90, 230 + Math.random() * 50, (Math.random() - .5) * .8, -.5 - Math.random(), 200, pick(['#9fd6e6', '#5d8fa6']), 1);
     this.specks = this.specks.filter(b => { b.x += b.vx; b.y += b.vy; b.vy += b.fall; return ++b.age < b.life && b.y < 340; });
   }
   /** `quake` shakes the whole picture. */
@@ -65,6 +67,9 @@ export class Painter {
     if (this.loud > .02 && !s.living?.includes('lure')) { c.fillStyle = `rgba(2,4,10,${.4 * this.loud})`; c.fillRect(0, 0, W, H); }
     for (const b of this.specks) { c.globalAlpha = Math.min(1, (b.life - b.age) / 12) * seen; c.fillStyle = b.color; c.fillRect(half(b.x), half(b.y), b.size, b.size); } c.globalAlpha = 1;
   }
+  /** The great hand under the sea, one of its three drawings: open, closing, shut. `top` in pixels of the picture. */
+  private claw(i: number, top: number, x: number, y: number) { this.c.drawImage(this.img['sea-claw'], i * 680, 0, 680, 680, x + 150, half(y + top * PX), 340, 340); }
+  private pair(top: number, x: number, y: number) { this.c.drawImage(this.img['sea-pair'], x + 260, half(y + top * PX), 120, 130); }
   private shot(s: Shot, end: number, t: number, sy: number, come = 1) {
     const c = this.c, long = end - s.at, way = Math.min(LID * 1.7, long * 3.4), part = (t - s.at) / long, a = c.globalAlpha, w = W, h = H;
     const x = 0, y = half(Math.max(-LID, Math.min(LID, -(s.drift ?? 1) * (part - .5) * way + sy))), im = this.img[s.pic], has = (l: Living) => !!s.living?.includes(l), k = this.time;
@@ -82,6 +87,13 @@ export class Painter {
     if (has('clasp')) { // down there, in the dark. They are pulled apart again; and then his hand closes, and it stays closed
       const e = CLASP, apart = Math.min(1, Math.max(0, (t - s.at - e.from) / (e.at - s.at - e.from))), k2 = t > e.at ? Math.min(1, (t - e.at) / e.closes) : 0, ease2 = k2 * k2 * (3 - 2 * k2), wide = 26 + apart * 46 + Math.sin(k / 34) * 2.4, gx = wide * (1 - ease2) - 85 * ease2, mx = -wide * .28 * (1 - ease2) + 12 * ease2, sway = Math.sin(k / 47) * 1.6;
       c.drawImage(this.img['sea-hand-girl'], half(x + gx), half(y + 5 * (1 - ease2) - 8 * ease2 + sway), w, h); c.drawImage(this.img['sea-hand-man'], half(x + mx), half(y - 3 * (1 - ease2) + sway * .8), w, h);
+    }
+    if (has('claims')) { // the two of them up in the light, and under them, out of the dark, what she has sold herself to
+      const e = t - s.at, up = ease(e / CLAIM.there), shut = ease((e - CLAIM.at) / (CLAIM.shut - CLAIM.at)), down = Math.max(0, e - CLAIM.shut), pulls = 34 * shut + 46 * down * down, py = 104 + Math.min(26, e * 9) + Math.sin(k / 47) * 2 + pulls;
+      if (e < CLAIM.at) { this.claw(0, 720 - 392 * up, x, y); this.pair(py, x, y); } else { this.pair(py, x, y); this.claw(e < CLAIM.shut ? 1 : 2, e < CLAIM.shut ? 268 : 216 + pulls, x, y); }
+    }
+    if (has('lets')) { // and it opens again
+      const e = t - s.at, sinks = Math.max(0, e - LETS.open) / (LETS.gone - LETS.open); if (sinks < 1) this.claw(e < LETS.from ? 2 : e < LETS.open ? 1 : 0, e < LETS.from ? 372 : e < LETS.open ? 420 + (e - LETS.from) * 40 : 500 + sinks * sinks * 90 + sinks * 130, x, y);
     }
     if (has('tally')) GROUPS.forEach((g, i) => {
       const seen = Math.min(1, (t - tallyAt(i)) / .3); if (seen <= 0) return;

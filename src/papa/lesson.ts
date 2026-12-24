@@ -41,7 +41,7 @@ export class Lessons {
     if (blow && blow.n!.wait <= CLOSE && blow.n!.help !== 'jump') { if (!this.knows('roll') || blow.n!.help === 'roll') ask('roll', ['shield', blow.f.x > h.x ? 'on' : 'off'], true); else if ((blow.f.x - h.x) * h.face > 0) ask('guard', ['shield'], true, 'hold'); }
     if (this.clangs >= CLANGS && near.some(f => f.who === 'bearer')) ask('heavy', ['blade'], false, 'hold');
     if (near.length && w.owed.left > 2) ask('back', ['blade'], false, 'mash', 'i_heart'); if (w.two.spare && !w.two.rest && near.length && w.locked && this.knows('cut')) ask('turn', ['turn'], w.two.hit < 16, undefined, ARMED[w.two.spare]);
-    if (near.length && w.locked) ask('cut', ['blade'], false, 'mash'); if (!foes.length || !near.length) { ask('walk', ['on']); if (this.knows('walk')) ask('depth', ['up', 'down']); }
+    if (near.length && w.locked) ask('cut', ['blade'], false, 'mash'); if (!foes.length || !near.length) { ask('walk', ['on']); if (this.knows('walk') && !(w.surf && w.quiet)) ask('depth', ['up', 'down']); }
     return this.learned.length > before;
   }
 }

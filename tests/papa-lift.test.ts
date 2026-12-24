@@ -59,7 +59,7 @@ test('and if he is too slow, the bottom isn\'t', () => {
   const { w, l } = alone(); run(w, 1500, () => REST, () => l.part === 'bottom'); assert.equal(l.part, 'bottom'); assert.equal(w.hero.move, 'thrown'); assert.equal(w.hero.hp, w.hero.max - 34); assert.equal(l.at, l.end); const b = alone(); b.w.hero.hp = 9; run(b.w, 1500, () => REST, () => b.l.part === 'bottom'); assert.equal(b.w.hero.hp, 1, 'he has had worse'); assert.ok(!b.w.over);
 });
 test('at the bottom stands what was cast there last, and he doesn\'t pass it by', () => {
-  const w = lift({ wave: 2 }), l = w.lift!, play = player(3); run(w, 9000, q => { q.hero.hp = q.hero.max; return play(q); }, () => l.part === 'bottom'); assert.equal(l.part, 'bottom'); run(w, 90); const y = w.yard!; assert.ok(w.quiet); assert.ok(y.get('mould')); assert.equal(y.get('gate'), undefined, 'first the mould'); const h = run(w, 2400, q => play(q), () => w.over); assert.ok(l.seen && l.open); assert.deepEqual(says(h), ['papa_breathe'], 'he has no word for it');
+  const w = lift({ wave: 2 }), l = w.lift!, play = player(3); run(w, 9000, q => { q.hero.hp = q.hero.max; return play(q); }, () => l.part === 'bottom'); assert.equal(l.part, 'bottom'); run(w, 90); const y = w.yard!; assert.ok(w.quiet); assert.ok(y.get('mould')); assert.equal(y.get('gate'), undefined, 'first the mould'); const h = run(w, 2400, q => play(q), () => w.over); assert.ok(l.seen && l.open); assert.deepEqual(says(h), [], 'he has no word for it');
   assert.ok(cues(h).indexOf('under') > 0, 'something turns over far below'); assert.ok(h.some(b => b.k === 'cleared'));
 });
 test('he tries again from where he was', () => {

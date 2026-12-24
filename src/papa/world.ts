@@ -27,6 +27,7 @@ import { FLIT, Quills } from './quill';
 import { Lift } from './lift';
 import { Market } from './market';
 import { Reeds } from './reeds';
+import type { Surf } from './surf';
 import type { Stand } from './stand';
 import { Raft } from './raft';
 import { Ruin, RUIN } from './ruin';
@@ -263,7 +264,7 @@ export class World {
   /** The cellar under the cells. He swims in it, and it has rules of its own as well. */
   readonly sunk: Sunk | null = null;
   /** Three cells in a row, and the boy from the last one (lad.ts). */
-  readonly den: Den | null = null; readonly raft: Raft | null = null; readonly market: Market | null = null; readonly reeds: Reeds | null = null; stand: Stand | null = null; readonly lift: Lift | null = null; readonly ears = new Ears(); lad: Lad | null = null;
+  readonly den: Den | null = null; readonly raft: Raft | null = null; readonly market: Market | null = null; readonly reeds: Reeds | null = null; stand: Stand | null = null; readonly lift: Lift | null = null; surf: Surf | null = null; readonly ears = new Ears(); lad: Lad | null = null;
   /** The hall of the hammers. */
   readonly mill: Mill | null = null;
   /** The last one: her hand on the street, and everything else she is. */
@@ -531,7 +532,7 @@ export class World {
 
   /* ---------- the father ---------- */
   private steer(a: Actor, p: Pad) {
-    if (this.mother.plea && !this.scene) { this.mother.lead(this, a, p); return; }
+    if (this.surf && !this.surf.taken) { this.surf.lead(this, a, p); return; } if (this.mother.plea && !this.scene) { this.mother.lead(this, a, p); return; }
     if (this.waif.way && !this.scene) { this.waif.lead(this, a, p); return; } if (this.waif.beyond) { if (this.waif.bare > 60 && !this.scene && (this.take('attack') || this.take('jump') || this.take('guard'))) this.play(heHums()); return; } if (this.ruin?.hang && this.ruin.hang.held >= 0 && !this.scene) { this.ruin.holds(this, a); return; }
     if (a.move === 'lower' && this.waif.known && (this.waif.lowered(this, a, p) || p.guard)) return;
     this.guardAge = a.move === 'guard' || a.move === 'hold' ? this.guardAge + 1 : 0;

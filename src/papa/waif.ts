@@ -137,7 +137,7 @@ export class Waif {
   /** To her. Nothing stands in his way any more, and nothing carries him. */
   lead(w: World, h: Actor, p: Pad) {
     const g = this.way!, d = g.dir, k = Math.max(0, Math.min(1, (h.x - g.from) * d / (WAY.far - WAY.near))); g.t++; h.hp = Math.max(h.hp, 1); this.sunk += (Math.max(this.sunk, .12 + k * .88) - this.sunk) * .03; h.z += within(40 - h.z, .5); h.face = d; h.y = 0; h.vx = 0;
-    if (g.said === 0 && k > .13) { g.said = 1; w.voice('papa_coming'); } if (g.said === 1 && k > .47) { g.said = 2; w.voice('girl_waited'); w.set(this.small!, 'reach'); } if (g.said === 2 && k > .78) { g.said = 3; w.voice('girl_papa'); }
+    if (g.said === 0 && k > .13) { g.said = 1; w.voice('papa_coming'); } if (g.said === 1 && k > .47) { g.said = 2; w.set(this.small!, 'reach'); } if (g.said === 2 && k > .78) { g.said = 3; w.voice('girl_papa'); }
     if (p.x * d > .2) { w.set(h, 'wade'); h.x += d * WAY.step * (1 - this.sunk * .42); } else w.set(h, 'bare');
     if (k >= 1) { this.way = null; this.sunk = 1; w.play(theyMeet()); }
   }

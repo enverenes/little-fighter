@@ -39,7 +39,7 @@ export class Mill {
   readonly hammers = HAMMERS.map(p => ({ ...p })); moulds: Mould[] = []; readonly ram = new Ram();
   /** Everything stands still: he has seen something. */
   still = false; seen: boolean;
-  /** How often somebody still counts aloud, and whether he is in the middle of it. */
+  /** How often somebody still counts aloud, and whether he is in the middle of it. In the beginning, and again where it matters most; in between the hammers do it. */
   private tell = 1; private aloud = false; private made = 0;
   private brawls: readonly Wave[]; private fought: number; private queue: { foe: Wave['foes'][number]; in: number }[] = [];
 
@@ -56,7 +56,7 @@ export class Mill {
   fly(w: World) {
     const h = w.hero; if (w.over) return; this.ram.fly(w); if (this.ram.a) return;
     if (!this.still) { this.clock++; this.hang(); if (this.clock >= 0 && this.clock % this.k === 0) this.count(w, h); for (const p of this.hammers) if (this.clock >= 0) { if (p.c === 0) { crush(w, p); this.split(w, p); } else if (p.h < DROP.clear && p.c < this.long - DROP.fall) bar(w, p); } this.belt(w, h); }
-    const here = MILL.from.reduce((n, x, i) => i < 4 && h.x > x ? i : n, 0); if (here > w.wave) { w.wave = here; this.tell = 1; this.mend(w, h); }
+    const here = MILL.from.reduce((n, x, i) => i < 4 && h.x > x ? i : n, 0); if (here > w.wave) { w.wave = here; this.tell = here > 2 ? 1 : 0; this.mend(w, h); }
     this.brawl(w, h); if (w.scene || h.hp <= 0) return;
     if (!this.seen && h.x > MILL.sees && h.y <= 0) { this.seen = true; w.play(oneIsSmall()); } else if (this.seen && h.x > MILL.wakes) w.play(ramWakes());
   }

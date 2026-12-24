@@ -1,11 +1,11 @@
 // The story told in painted pictures: what is seen and heard, second by second. No words on screen, ever.
 // main.ts turns the clock and plays the beats, view.ts paints the shots.
-import { knocks } from './tune';
+import { knocks, note } from './tune';
 
 export type Panel = 'yard' | 'home' | 'raid' | 'cell' | 'deal' | 'bell' | 'mine1' | 'mine2' | 'mine3' | 'gaol' | 'wall' | 'slain' | 'tower' | 'plate' | 'sinks' | 'slip' | 'deep' | 'rise' | 'found' | 'hollow' | 'calm' | 'her' | 'waited' | 'back' | 'hold' | 'sink' | 'dawn' | 'loose';
 
 /** What moves inside a picture, besides its slow drift. `drains`: the dark eats it from its edges, until nothing is left. */
-export type Living = 'hands' | 'grip' | 'tally' | 'embers' | 'hearth' | 'drip' | 'rain' | 'bubbles' | 'lure' | 'flicker' | 'ash' | 'drains' | 'clasp';
+export type Living = 'hands' | 'grip' | 'tally' | 'embers' | 'hearth' | 'drip' | 'rain' | 'bubbles' | 'lure' | 'flicker' | 'ash' | 'drains' | 'clasp' | 'claims' | 'lets';
 export interface Shot {
   /** When it starts, in seconds. It stays until the next one. */
   at: number;
@@ -46,7 +46,11 @@ export interface Tale { len: number; shots: Shot[]; notes: Note[]; stops?: Stop[
 export const TALLY = { from: 4.2, by: 6, every: .34, to: 11.2, groups: 36 };
 export const tallyAt = (i: number) => { const own = TALLY.from + TALLY.by * TALLY.every; return i < TALLY.by ? TALLY.from + i * TALLY.every : own + (TALLY.to - own) * Math.pow((i - TALLY.by + 1) / (TALLY.groups - TALLY.by), .62); };
 /** The hands under the sea: from when on they drift apart, when he gets hold of hers, and how long that takes, in seconds. */
-export const CLASP = { from: 1.2, at: 5.4, closes: .45 } as const;
+export const CLASP = { from: .6, at: 4.2, closes: .45 } as const;
+/** What comes up under the two of them, in seconds of its picture: when it is there, when it closes, and when it has closed. */
+export const CLAIM = { there: 2.5, at: 2.9, shut: 3.1 } as const;
+/** And when it has to open again, because he doesn't let go, and when the dark has it back. */
+export const LETS = { from: 2.2, open: 3.1, gone: 6 } as const;
 /** Two hearts in the same water, hers quicker and lighter than his. They get slower, and in the end they beat as one, until there is nothing left to hear. */
 function hearts(from: number): Note[] {
   const out: Note[] = []; let his = from, gap = 1.02; for (let i = 0; i < 11; i++) { const far = i / 10; out.push({ at: his, cue: 'beat', level: 1.05 - far * .75, pitch: 1 - far * .08 }); if (i < 10) out.push({ at: his + gap * (.5 - .46 * Math.min(1, far * 1.25)), cue: 'beat', level: .5 - far * .3, pitch: 1.34 - far * .3, pan: .3 }); his += gap; gap += .07 + far * .16; } return out;
@@ -183,7 +187,7 @@ export const TALES: Record<Panel, Tale> = {
     len: 6.6,
     shots: [{ at: 0, pic: 'gaol-far', living: ['rain'], drift: -1, gleam: [520, 430, 300, 260, '#ffb45a'] }],
     notes: [
-      { at: .05, space: .12, loop: 'sea', level: 1.1, fade: .6 }, { at: .05, loop: 'wind', level: 1.2, fade: .6 }, { at: .6, cue: 'thunder', level: .8, pan: -.4 }, { at: 2.4, cue: 'gchain', level: .7, pan: .4 }, { at: 3.4, voice: 'papa_breathe' }, { at: 4.4, cue: 'thunder', level: .5, pan: .5 },
+      { at: .05, space: .12, loop: 'sea', level: 1.1, fade: .6 }, { at: .05, loop: 'wind', level: 1.2, fade: .6 }, { at: .6, cue: 'thunder', level: .8, pan: -.4 }, { at: 2.4, cue: 'gchain', level: .7, pan: .4 }, { at: 4.4, cue: 'thunder', level: .5, pan: .5 },
       { at: 5.6, loop: 'sea', level: .14, fade: .8 }, { at: 5.6, loop: 'wind', level: .1, fade: .8 },
     ],
   },
@@ -196,7 +200,7 @@ export const TALES: Record<Panel, Tale> = {
       { at: 17.4, pic: 'gaol-wall', living: ['drip', 'drains'], fade: .2, drift: 0, gleam: [20, 470, 520, 230, '#7fa8ff'] },
     ],
     notes: [
-      { at: .05, space: .24, loop: 'gaol', level: .3, fade: .8 }, { at: .05, loop: 'sea', level: .4, fade: .8 }, { at: .1, loop: 'lap', level: .2, fade: 1 }, { at: .4, cue: 'under', level: .8 }, { at: 2.6, voice: 'papa_breathe' },
+      { at: .05, space: .24, loop: 'gaol', level: .3, fade: .8 }, { at: .05, loop: 'sea', level: .4, fade: .8 }, { at: .1, loop: 'lap', level: .2, fade: 1 }, { at: .4, cue: 'under', level: .8 },
       { at: 4.4, loop: 'gaol', level: 0, fade: 1.2 }, { at: 4.4, loop: 'sea', level: .1, fade: 1.2 }, { at: 4.6, loop: 'lap', level: .4, fade: 1 }, ...knocks(6.2, { cue: 'tap', to: 5, level: 1, pan: .2 }), { at: 9.2, voice: 'papa_quiet2', quake: 3 },
       { at: 9.3, loop: 'lap', level: .12, fade: .5 }, { at: 9.3, loop: 'sea', level: 0, fade: .6 }, { at: 11.4, cue: 'mdrip', level: 1, pan: -.3 }, { at: 14.4, voice: 'girl_papa' },
       { at: 17.4, cue: 'deep', level: .7 }, { at: 17.5, loop: 'void', level: .8, fade: 1.6 }, { at: 18.9, cue: 'gurgle', level: .8, pan: .25 }, { at: 20.2, cue: 'lure', level: .5 }, { at: 21.6, loop: 'void', level: 0, fade: 1.2 }, { at: 21.6, loop: 'lap', level: 0, fade: 1 },
@@ -296,14 +300,25 @@ export const TALES: Record<Panel, Tale> = {
       { at: .05, space: .3, loop: 'stillsea', level: .5, fade: 1.5 }, { at: 1.9, cue: 'boygasp', level: .8, pan: -.7 }, { at: 3, cue: 'odrip', level: .5, pan: .4 }, { at: 3.9, voice: 'papa_breathe' },
     ],
   },
-  // When nobody knocked any more, somebody else came to her. It used the same words. Everybody it owns has been asked like this.
+  // How she came to be this. He tears himself loose and goes down through the floor; she sits behind the wall and doesn't know that there is nobody left to hear her. She knocks. The candle burns down, and she knocks again.
+  // Then somebody comes after all. He was told that his girl is alive. She is told that she will be taken to him. Everybody it owns has been asked like this: with the one name for which they would give everything.
   waited: {
-    len: 13.4,
-    shots: [{ at: 0, pic: 'sea-took', fade: 1.6, drift: -1 }],
-    notes: [
-      { at: .05, space: .22, loop: 'stillsea', level: 0, fade: 1.5 }, { at: .05, loop: 'sea', level: .35, fade: 2 }, { at: .1, loop: 'void', level: .8, fade: 1.2 }, { at: 1, cue: 'emerge', level: .7 }, { at: 1.8, voice: 'demon_price' },
-      { at: 9.5, voice: 'girl_papa', ghost: true }, { at: 10.9, cue: 'pact', level: 1, flash: .8, quake: 8 }, { at: 11, loop: 'void', level: 0, fade: .6 }, { at: 11.1, loop: 'sea', level: 0, fade: 1 }, { at: 11.7, cue: 'under', level: 1.2 },
+    len: 25.4,
+    shots: [
+      { at: 0, pic: 'gaol-wall', living: ['drip'], fade: 1, drift: 0, gleam: [20, 470, 520, 230, '#7fa8ff'] },
+      { at: 2.1, pic: 'gaol-gone', living: ['drip'], drift: 0, gleam: [20, 470, 560, 230, '#7fa8ff'] },
+      { at: 9.8, pic: 'gaol-late', living: ['drip'], fade: 1.6, drift: 0, gleam: [20, 470, 560, 230, '#7fa8ff'] },
+      { at: 14.6, pic: 'sea-took', fade: 1.4, drift: -1 },
     ],
+    notes: [
+      { at: .05, space: .24, loop: 'stillsea', level: 0, fade: 1 }, { at: .1, loop: 'lap', level: .4, fade: .8 }, { at: 1.3, cue: 'chains', level: .9, pan: -.5, quake: 5 },
+      { at: 2.1, cue: 'snap', level: 1, pan: -.5, flash: .55, quake: 11 }, { at: 2.3, voice: 'papa_roar', ghost: true }, { at: 2.5, cue: 'chainbreak', level: .8, pan: -.5 }, { at: 3.5, cue: 'seaplunge', level: .8, pan: -.6, quake: 4 }, { at: 3.6, loop: 'lap', level: .14, fade: 1.4 },
+      ...knocks(5, { cue: 'tap', slow: 1.1, level: 1, pan: .2 }), { at: 10.3, cue: 'mdrip', level: 1, pan: -.4 }, { at: 13.6, cue: 'mdrip', level: .8, pan: -.4 },
+      { at: 14.4, loop: 'sea', level: .3, fade: 1.6 }, { at: 14.5, loop: 'void', level: .8, fade: 1.2 }, { at: 14.8, cue: 'emerge', level: .7 }, { at: 15.7, voice: 'demon_him' },
+      { at: 21.9, voice: 'girl_papa' }, { at: 23, cue: 'pact', level: 1, flash: .8, quake: 8 }, { at: 23.1, loop: 'void', level: 0, fade: .5 }, { at: 23.1, loop: 'lap', level: 0, fade: .5 }, { at: 24, cue: 'burst', level: 1, flash: .5, quake: 15 }, { at: 24.1, loop: 'sea', level: 0, fade: 1 }, { at: 24.3, cue: 'ocry', level: .9, quake: 9 },
+    ],
+    // The second time it is the player who knocks for her.
+    stops: [0, 1, 2].map(i => ({ at: 11.4 + i * .85, cue: 'tap', pitch: note(i), level: .95 - i * .15, pan: .2 })),
   },
   // It has to give back what he paid with, and it all comes home in the order in which it went.
   back: {
@@ -318,30 +333,33 @@ export const TALES: Record<Panel, Tale> = {
       { at: 15.2, hush: true }, { at: 15.2, loop: 'evening', level: 0, fade: .25 }, { at: 15.2, loop: 'sea', level: 0, fade: .25 },
     ],
   },
-  // He holds her, and the sea holds neither of them.
+  // He holds her. And then it comes for what belongs to it: not him, he has paid and paid again. Her.
   hold: {
-    len: 12.6,
-    shots: [{ at: 0, pic: 'sea-hold', fade: 1.4, drift: 1, gleam: [200, 330, 880, 260, '#ffb98a'] }],
-    notes: [{ at: .05, space: .26, loop: 'stillsea', level: .5, fade: 2 }, { at: 1.4, voice: 'papa_here' }, { at: 5.6, voice: 'girl_came' }, { at: 7.6, cue: 'osob', level: .3 }, { at: 9.4, cue: 'deep', level: .9, quake: 4 }, { at: 10.6, cue: 'osink', level: .8 }, { at: 11.4, loop: 'hush', level: .25, fade: 1.2 }],
+    len: 14.8,
+    shots: [{ at: 0, pic: 'sea-hold', fade: 1.4, drift: 1, gleam: [200, 330, 880, 260, '#ffb98a'] }, { at: 9.4, pic: 'sea-grip', drift: 0, living: ['claims', 'bubbles'] }],
+    notes: [
+      { at: .05, space: .26, loop: 'stillsea', level: .5, fade: 2 }, { at: 1.4, voice: 'papa_here' }, { at: 5.7, cue: 'sob', level: .35, pan: -.1 }, { at: 7.6, cue: 'deep', level: .9, quake: 4 }, { at: 8.6, loop: 'stillsea', level: 0, fade: .7 }, { at: 9.2, loop: 'void', level: .8, fade: .6 },
+      { at: 9.4, space: .42, cue: 'seaplunge', level: .9, quake: 7 }, { at: 9.5, loop: 'abyss', level: .8, fade: .5 }, { at: 9.9, voice: 'demon_mine' }, { at: 9.4 + CLAIM.at, cue: 'seagrab', level: 1, quake: 13, flash: .3 }, { at: 9.5 + CLAIM.at, cue: 'oclaw', level: .8 }, { at: 9.9 + CLAIM.at, voice: 'girl_papa' },
+    ],
   },
-  // It keeps its word: whoever gives it back goes down. And as on that night, somebody pulls at her. As on that night her hand is in his, and as on that night he presses it. Then they are alone, two hearts, and after a while it is one.
+  // As on that night somebody pulls at her. As on that night her hand is in his, and as on that night he presses it. This time it doesn't slip. So it has to let go, and gets neither of them; and nobody has anything left that would carry them up. Two hearts, and after a while it is one.
   sink: {
     len: 25,
-    shots: [{ at: 0, pic: 'sea-grip', fade: .8, drift: 0, living: ['clasp', 'bubbles'] }, { at: 9.4, pic: 'sea-sink', fade: 2.4, drift: -1, gleam: [420, 0, 440, 420, '#bfe6ff'] }],
+    shots: [{ at: 0, pic: 'sea-grip', fade: .5, drift: 0, living: ['clasp', 'bubbles'] }, { at: 7.4, pic: 'sea-sink', fade: 1.6, drift: -1, living: ['lets'], gleam: [420, 0, 440, 420, '#bfe6ff'] }],
     notes: [
-      { at: .05, space: .42, loop: 'stillsea', level: 0, fade: 1 }, { at: .05, loop: 'abyss', level: .8, fade: .8 }, { at: .1, cue: 'seaplunge', level: .9, quake: 6 }, { at: .3, loop: 'hush', level: 0, fade: 1.5 }, { at: 1.6, loop: 'void', level: .7, fade: 1 }, { at: 2.1, voice: 'demon_mine' },
-      { at: 5.5, loop: 'void', level: 0, fade: 1.2 }, { at: 7.2, cue: 'deep', level: .4 }, { at: 8.6, loop: 'abyss', level: .5, fade: 2 }, ...hearts(6.6), { at: 17, loop: 'abyss', level: .16, fade: 4 }, { at: 22.4, loop: 'abyss', level: 0, fade: 2 },
+      { at: .05, space: .42, loop: 'abyss', level: .8, fade: .4 }, { at: .05, loop: 'void', level: .7, fade: .4 }, { at: .6, cue: 'gurgle', level: .7 }, { at: 2.4, cue: 'seagrab', level: .6, quake: 4 },
+      { at: 4.3, loop: 'void', level: .3, fade: .5 }, { at: 7.4 + LETS.from, cue: 'under', level: .9, quake: 4 }, { at: 7.4 + LETS.open, loop: 'void', level: 0, fade: 1.6 }, { at: 8.6, loop: 'abyss', level: .5, fade: 2 }, ...hearts(6.6), { at: 17, loop: 'abyss', level: .16, fade: 4 }, { at: 22.4, loop: 'abyss', level: 0, fade: 2 },
     ],
     stops: [{ at: CLASP.at, cue: 'phuddle', quake: 5, flash: .25, while: { every: 1.1, notes: [{ at: .05, cue: 'beat', level: .9 }, { at: .6, cue: 'cloth', level: .5, quake: 2 }] } }],
   },
   // The last to be left is the one whom nobody has ever asked for his name. He hums it as he has learned it, first from her and then from both of them. Nobody is there any more to end it. What is left of a wooden sword sticks in his belt.
   dawn: {
-    len: 19,
+    len: 24.6,
     shots: [{ at: 0, pic: 'dawn', fade: 2.6, drift: 0, gleam: [880, 330, 260, 330, '#ffe2a8'] }],
-    notes: [{ at: .05, space: .05, loop: 'sea', level: .32, fade: 2.5 }, { at: 2.6, cue: 'creak', level: .5, pan: -.4 }, { at: 4.2, voice: 'boy_most' }, { at: 15.6, loop: 'sea', level: 0, fade: 2.6 }],
+    notes: [{ at: .05, space: .05, loop: 'sea', level: .32, fade: 2.5 }, { at: 2.6, cue: 'creak', level: .5, pan: -.4 }, { at: 4.2, voice: 'boy_most' }, { at: 20.4, loop: 'sea', level: 0, fade: 4 }],
     stops: [{ at: 14.6, voice: 'boy_last', cue: 'wade' }],
   },
 };
 for (const t of Object.values(TALES)) t.notes.sort((a, b) => a.at - b.at);
 /** Every picture any tale needs, plus the layers that move on top of them. */
-export const PICTURES = [...new Set([...Object.values(TALES).flatMap(t => t.shots.map(s => s.pic)), 'raid-hand-man', 'raid-hand-girl', 'sea-hand-man', 'sea-hand-girl', 'cell-years', 'wave'])];
+export const PICTURES = [...new Set([...Object.values(TALES).flatMap(t => t.shots.map(s => s.pic)), 'raid-hand-man', 'raid-hand-girl', 'sea-hand-man', 'sea-hand-girl', 'sea-claw', 'sea-pair', 'cell-years', 'wave'])];

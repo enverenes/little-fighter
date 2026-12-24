@@ -10,8 +10,10 @@ import type { Actor, World } from './world';
 
 /** How far behind he falls until he runs after him, and how near he comes. How fast he is. */
 const FAR = 74, NEAR = 40, PACE = { walk: 1.12, run: 2.95 } as const;
-/** From how near a blow makes him hide his face. Ticks between two warnings, and between two of them in words. How far he sees. */
-const FEAR = 58, CALLS = 330, WORDS = 3200, EYES = 200;
+/** From how near a blow makes him hide his face. Ticks between two warnings. How far he sees. */
+const FEAR = 58, CALLS = 330, EYES = 200;
+/** Where he says it in words, once each time. Everywhere else he whistles, and by then it is clear what that means. */
+const SPEAKS: ReadonlySet<string> = new Set(['wheel', 'raft', 'sea']);
 /** After so many ticks without a step he sits down. */
 const TIRED = 420;
 
@@ -33,7 +35,7 @@ export class Lad {
   private aim: { x: number; z: number; v: number; then: string } | null = null;
   /** Over a gap: from where, to where, and since when. */
   private over: { from: number; to: number; t: number } | null = null;
-  private calls = 60; private words = 0; private gift = 0; private late = 0; private still = 0; private side = 0; private goes = false;
+  private calls = 60; private said = false; private gift = 0; private late = 0; private still = 0; private side = 0; private goes = false;
   /** How often he has warned him, and how often he has brought him something. */
   warned = 0; gave = 0;
 
@@ -55,7 +57,7 @@ export class Lad {
 
   /* ---------- one tick ---------- */
   tick(w: World) {
-    if (this.away) return; const a = this.a; if (this.calls > 0) this.calls--; if (this.words > 0) this.words--;
+    if (this.away) return; const a = this.a; if (this.calls > 0) this.calls--;
     if (afloat(w)) { if (this.told) { if (!w.scene) this.free(); } else this.sails(w); w.moves(a); return; }
     if (this.told) this.led(w); else if (w.ruin && !w.gale && !w.scene && w.hero.hp > 0) this.flees(w); else if (w.hero.hp <= 0) { if (a.move === 'sad' || this.step(w, w.hero.x - Math.sign(w.hero.x - a.x || 1) * 26, w.hero.z, PACE.run)) { a.face = w.hero.x > a.x ? 1 : -1; w.set(a, 'sad'); } } else if (w.scene && !(w.boss && w.boss.hp > 0)) { if (/^(run|walk)$/.test(a.move)) w.set(a, 'idle'); } else if (w.locked || w.foes().length) { this.pays(w); this.hides(w); } else if (this.gift) this.brings(w); else this.follows(w);
     w.moves(a);
@@ -108,7 +110,7 @@ export class Lad {
   /** Somebody is about to strike him from behind. */
   private warns(w: World) {
     if (this.calls > 0 || w.great) return false; const a = this.a, h = w.hero, f = w.foes().find(q => (q.x - h.x) * h.face < -12 && Math.abs(q.x - h.x) < EYES && threat(q, w)); if (!f) return false;
-    this.calls = CALLS; this.warned++; a.face = f.x > a.x ? 1 : -1; if (this.words <= 0) { this.words = WORDS; w.set(a, 'call'); w.voice('boy_behind'); } else w.set(a, 'whistle'); return true;
+    this.calls = CALLS; this.warned++; a.face = f.x > a.x ? 1 : -1; if (!this.said && SPEAKS.has(w.place)) { this.said = true; w.set(a, 'call'); w.voice('boy_behind'); } else w.set(a, 'whistle'); return true;
   }
   /** Runs up to him and holds it out. */
   private brings(w: World) {

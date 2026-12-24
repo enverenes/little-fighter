@@ -73,13 +73,13 @@ export class Hoard {
   act(w: World, a: Actor, pic: string) {
     const h = w.hero; if (w.scene) return;
     if ((a.move === 'voice' && pic === 'xe4' || a.move === 'both' && pic === 'xe4') && a.hp > 0) w.yard?.later(8, q => { if (/^(voice|both)$/.test(a.move)) q.voice(this.line(), true); });
-    if (a.move === 'hers' && pic === 'xe5') w.voice('wife_in'); if (a.move === 'lure' && pic === 'xf4') w.voice('girl_again', true);
+    if (a.move === 'hers' && pic === 'xe5') w.voice('wife_laugh'); if (a.move === 'lure' && pic === 'xf4') w.voice('girl_again', true);
     if (pic === 'xe9' && a.move === 'slam') { w.rings.push({ x: a.x + a.face * 74, z: a.z, r: 24, spent: false }); w.chip(a.x + a.face * 70, a.z); } if (pic === 'xf9' && a.move === 'smash') { w.rings.push({ x: a.x + a.face * 88, z: a.z, r: 30, spent: false }); w.say({ k: 'shards', x: a.x + a.face * 88, z: a.z, y: 14, n: 46 }); }
     if (pic === 'xf6' && a.move === 'throw') { const n = 3 + this.third, k = w.ears.of(a) ?? h; for (let i = 0; i < n; i++) { const own = !i, x = own ? k.x : h.x + (i % 2 ? 1 : -1) * (34 + i * 22 + w.rand() * 22); this.shells.push({ x0: a.x + a.face * 76, z0: a.z, x: Math.max(MART.lo + 12, Math.min(MART.hi - 12, x)), z: own ? k.z : 8 + w.rand() * 60, t: -i * 5, long: 52 + i * 4, turn: i }); } }
   }
   /** Something small in his hands, and it calls. */
   private sings(w: World, a: Actor) {
-    const h = w.hero, stands = h.move === 'guard' || h.move === 'hold'; if (!a.step || h.hp <= 0) return; if (stands) this.firm++; if (a.t === 104) w.voice('girl_again', true);
+    const h = w.hero, stands = h.move === 'guard' || h.move === 'hold'; if (!a.step || h.hp <= 0) return; if (stands) this.firm++;
     a.face = h.x > a.x ? 1 : -1; if (a.t > LURE.grace && !stands && Math.abs(h.x - a.x) < LURE.near && Math.abs(h.z - a.z) < 20 && h.y <= 0 && this.firm < LURE.firm) { a.move = ''; w.set(a, 'snatch'); return; }
     if (a.t < LURE.long && this.firm < LURE.firm) return; a.move = ''; if (this.firm >= LURE.firm) { this.held++; w.set(a, 'gasp'); } else this.rests(w, a); // his feet have not moved
   }

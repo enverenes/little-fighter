@@ -3,7 +3,7 @@
 // Behind him somebody comes for her who takes everything. What it all looks like is in pearls.ts, how the Collector fights in hoard.ts, what the buyers hear in ears.ts.
 import { Hoard } from './hoard';
 import { MART } from './kin';
-import { foundHim, notHis } from './scenes';
+import { farCry, foundHim, notHis } from './scenes';
 import type { Actor, World } from './world';
 
 /** Where the buyers stand in the beginning, each with its head in somebody else's summer. */
@@ -99,7 +99,8 @@ export class Market {
   private streams(w: World) {
     const a = this.hoard.a, t = this.t - 90; if (t > 0 && t < STREAMS && t % 3 === 0) w.say({ k: 'frees', x: a.x - a.face * 14, z: a.z, y: t < 96 ? 128 : 64, n: t < 96 ? 4 : t < 220 ? 2 : 1 });
     if (t === 60) w.lad!.go(a.x + (w.hero.x > a.x ? 104 : -104), 10, 'point', 2.2); if (t === 250) w.lad!.does(w, 'smile');
-    if (t === LAST) { w.voice('wife_in', true); this.her = { x: a.x, y: 96, z: a.z, t: 0, stays: 0 }; } if (t === LAST + 130) { this.to('free'); w.lad!.free(); w.yard!.edge = true; }
+    if (t === LAST) { w.voice('wife_in', true); this.her = { x: a.x, y: 96, z: a.z, t: 0, stays: 0 }; }
+    if (t === LAST + 170) farCry(w, w.cam + 760); if (t === LAST + 200) w.lad!.does(w, 'start', 1); if (t === LAST + 270) w.lad!.does(w, 'point', 1); if (t === LAST + 370) { this.to('free'); w.lad!.free(); w.yard!.edge = true; } // out there it calls, and that is where they have to go
   }
 
   /* ---------- what is in the picture ---------- */

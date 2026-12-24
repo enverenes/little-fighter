@@ -143,7 +143,7 @@ export class Lift {
   }
   /** It is as high as a house. Whoever stood in it was a child. And far below, under the sea, something turns over in its sleep. */
   private sees(w: World) {
-    this.seen = true; const y = w.yard!, h = w.hero; h.face = 1; y.later(20, q => q.voice('papa_breathe')); y.later(150, q => { q.cue('under', 320, .8); q.shake(4); }); y.later(178, q => { q.cue('gchain', 100, .8); q.cue('gchain', 540, .9); });
+    this.seen = true; const y = w.yard!, h = w.hero; h.face = 1; y.later(150, q => { q.cue('under', 320, .8); q.shake(4); }); y.later(178, q => { q.cue('gchain', 100, .8); q.cue('gchain', 540, .9); });
     y.later(200, () => y.put({ name: 'gate', x: LIFT.door, z: 0, back: true, stays: true, how: 'hold', need: 74, near: 36, each: (q, me, n) => { if (n % 3 === 0) q.cue('cgate', me.x, .9); if (n % 4 === 1) q.cue('effort', q.hero.x); q.shake(1); }, done: (q, me) => { this.open = true; q.cue('clift', me.x); q.shake(6); y.put({ name: 'way', how: 'go', x: LIFT.door, z: 0, back: true, stays: true, near: 28 }); } }));
   }
 }

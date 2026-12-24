@@ -33,7 +33,7 @@ test('it takes five blows, and behind it is a room that only slowly gets any lig
   const { w, play } = upTo('strike'), d = w.den!; assert.ok(d.edge() < DEN.walls[0]); let most = 0; const h = run(w, 900, q => play(q), q => { most = Math.max(most, d.blows[0]); return d.open[0]; }); assert.equal(d.blows[0], 5); assert.equal(h.filter(b => b.k === 'cue' && b.name === 'rcrack').length, 5); assert.ok(d.lit[1] < .1); run(w, 80); assert.equal(d.lit[1], 1); assert.equal(d.lit[2], 0); assert.ok(d.edge() > DEN.walls[0]);
 });
 test('what he finds there is a picture, once, and only when he puts his hand on it', () => {
-  const { w, play } = upTo('hers'); assert.equal(run(w, 260).filter(b => b.k === 'seen').length, 0); const h = run(w, 700, q => play(q), q => q.den!.part === 'calls'); assert.ok(says(h).includes('papa_her')); assert.deepEqual(h.flatMap(b => b.k === 'seen' ? [b.pic] : []), ['wall']);
+  const { w, play } = upTo('hers'); assert.equal(run(w, 260).filter(b => b.k === 'seen').length, 0); const h = run(w, 700, q => play(q), q => q.den!.part === 'calls'); assert.deepEqual(says(h), [], 'and he has no word for it'); assert.deepEqual(h.flatMap(b => b.k === 'seen' ? [b.pic] : []), ['wall']);
 });
 test('then somebody knocks at the other wall, waits for him, and goes on where he stops', () => {
   const { w, play } = upTo('calls'), h = run(w, 470, () => REST, q => !!q.yard!.get('knock')); const first = taps(h).slice(0, NOTES); assert.deepEqual(first.map(b => b.pitch), first.map((_, i) => note(i))); assert.equal(first.length, NOTES); for (const b of first) assert.ok(b.x > DEN.walls[1] - DEN.thick, 'from the other side'); assert.ok(first[0].at > 120, 'it takes a while'); assert.equal(w.hero.face, 1, 'he has turned round');
@@ -47,9 +47,10 @@ test('they come through the door and out of the floor behind him, and nobody eve
   assert.ok(HEARD.slice(1).every(v => v.foes.some(f => f[0] < 0) && v.foes.some(f => f[0] > 0)), 'from both sides');
   for (const seed of [1, 2, 3]) { const w = new World('den', { seed, wave: 1 }), play = player(seed), a = w.lad!.a; run(w, 6000, q => play(q), q => { assert.equal(a.hp, 30); assert.ok(!q.foes().includes(a)); assert.ok(a.x > 10 && a.x < DEN.wide - 10); return q.den!.part === 'free' || q.hero.hp <= 0; }); assert.equal(w.den!.part, 'free'); assert.equal(w.wave, HEARD.length - 1); assert.ok(w.quiet); }
 });
-test('he calls when somebody is about to strike him from behind, but not all the time', () => {
-  const stands = () => { const w = new World('foundry', { seed: 5 }); run(w, 70); w.hero.face = 1; return w; }, comes = (w: World, x: number) => { const h = w.hero, f = w.drown(h.x + x, h.z, 40, 'jailer'); f.y = 0; f.x = h.x + x; f.face = x > 0 ? -1 : 1; w.set(f, 'lash'); };
-  const w = stands(); comes(w, -60); assert.ok(says(run(w, 40)).includes('boy_behind')); assert.equal(w.lad!.warned, 1); w.hero.face = 1; comes(w, -60); run(w, 30); assert.equal(w.lad!.warned, 1, 'not twice in a row');
+test('he warns him when somebody is about to strike him from behind, but not all the time: once in words, after that he whistles', () => {
+  const stands = (place: 'foundry' | 'sea' = 'foundry') => { const w = new World(place, { seed: 5 }); run(w, 70); w.hero.face = 1; return w; }, cues = (h: Heard[]) => h.flatMap(b => b.k === 'cue' ? [b.name] : []), comes = (w: World, x: number) => { const h = w.hero, f = w.drown(h.x + x, h.z, 40, 'jailer'); f.y = 0; f.x = h.x + x; f.face = x > 0 ? -1 : 1; w.set(f, 'lash'); };
+  const w = stands(), h = (comes(w, -60), run(w, 40)); assert.ok(cues(h).includes('whistle')); assert.deepEqual(says(h), [], 'he has done it in words before he came here'); assert.equal(w.lad!.warned, 1); w.hero.face = 1; comes(w, -60); run(w, 30); assert.equal(w.lad!.warned, 1, 'not twice in a row');
+  const s = stands('sea'), once = (comes(s, -60), run(s, 40)); assert.ok(says(once).includes('boy_behind')); run(s, 700, () => { s.hero.hp = s.hero.max; return REST; }, () => (s.lad as unknown as { calls: number }).calls <= 0); s.hero.face = 1; s.hero.y = 0; comes(s, -60); assert.ok(!says(run(s, 40)).includes('boy_behind'));
   const e = stands(); comes(e, 60); run(e, 30); assert.equal(e.lad!.warned, 0, 'what he can see himself nobody has to tell him');
 });
 test('after a fight he brings him something, and it is worth what the rest was worth before', () => {

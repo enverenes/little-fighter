@@ -150,7 +150,6 @@ export class Hud {
   /** What he can let loose, one box each. When it is ready the box is bright, and the keys for it hang under it. */
   private powers(c: CanvasRenderingContext2D, w: World, x: number, y: number, full: boolean) {
     const list: [sign: string, ready: boolean, keys: readonly Ask[]][] = [['i_rage', full, ['rage']]]; for (const [gift, price, sign, keys] of [['bell', PEAL.price, 'i_bell', ['guard', 'attack']], ['chain', CHAIN.price, 'i_chain', ['guard', 'jump']], ['ember', EMBER.price, 'i_flame', ['guard', 'rage']], ['storm', FLIT.price, 'i_bolt', ['guard', 'right', 'jump']]] as const) if (w.gifts.has(gift)) list.push([sign, w.rage >= price && !(gift === 'ember' && w.hot > 0), keys]);
-    if (list.length === 1 && !full) return; // as long as there is nothing to choose, nothing is shown
     for (const [sign, ready, keys] of list) {
       this.put(c, ready ? 'box1' : 'box', x, y); if (!ready) c.globalAlpha = .38; this.icon(c, sign, x + 22, y + 21); c.globalAlpha = 1;
       if (ready && this.held !== 'glass') { const n = keys.length, step = n > 2 ? 19 : 22; for (const [i, k] of keys.entries()) this.little(c, k, x + 22 + (i - (n - 1) / 2) * step, y + 46); }
