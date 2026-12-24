@@ -123,7 +123,7 @@ export class Vein implements Stretch {
   }
 
   /* ---------- iron on chains, and the roof over it ---------- */
-  private strikes(w: World, i: Iron) { if (i.t >= 0 && i.t < ROOF.apart || i.falls > 0 && i.falls < ROOF.wait + 30) return; i.t = 0; i.hits++; w.cue('uclank', i.x, .56); w.cue('gring', i.x, .7); w.say({ k: 'own', what: 'iron', x: i.x, z: i.z, y: 56, n: i.hits }); if (i.ore && i.hits > 1 && i.falls < 0) { i.falls = 0; w.cue('rcrack', i.x, .8, 1.8); } }
+  private strikes(w: World, i: Iron) { if (i.t >= 0 && i.t < ROOF.apart || i.falls > 0 && i.falls < ROOF.wait + 30) return; i.t = 0; i.hits++; w.cue('uclank', i.x, .56); w.cue('gring', i.x, .7); w.say({ k: 'own', what: 'iron', x: i.x, z: i.z, y: 56, n: i.hits }); if (i.ore && i.hits > 1 && i.falls < 0) { i.falls = 0; w.cue('rcrack', i.x, .8, 2.6); } }
   /** They only ever strike it by mistake, and never twice for nothing: what they have made themselves would keep calling them. */
   private hangs(w: World) {
     for (const a of w.actors) { const s = w.now(a), hero = a === w.hero; if (!s.hit || a.y > 40) continue; for (const i of this.irons) { if (!hero && (!i.ore || i.falls >= 0)) continue; const d = (i.x - a.x) * a.face; if (d > s.hit.from - 14 && d < s.hit.to + 10 && Math.abs(i.z - a.z) < s.hit.depth + (hero ? 14 : 26)) this.strikes(w, i); } }
