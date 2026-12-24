@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FINDS, WORTH } from '../src/papa/ends';
+import { FINDS, morrowEnds, WORTH } from '../src/papa/ends';
 import { mend } from '../src/papa/save';
 import { LANDS, setOut, ways } from '../src/papa/run';
 import { TALES, TALLY, tallyAt } from '../src/papa/tale';
@@ -16,14 +16,28 @@ const has = (b: Beat[], k: Beat['k']) => b.some(q => q.k === k);
 
 test('a way out leads into the wall: he has to turn to it and walk up, running past it is not enough', () => {
   for (const [place, x] of [['village', 2778], ['wreck', 1694], ['cells', 2560]] as [Place, number][]) {
-    const { w, h, y } = empty(place, x); assert.ok(!has(on(w, 60, () => press({ x: 1 })), 'cleared'), place); h.x = y.things.find(t => t.how === 'go')!.x; const b = on(w, 90, () => press({ z: -1 })); assert.ok(has(b, 'cleared') && w.over, place);
+    const { w, h, y } = empty(place, x); y.bag.add('grave'); assert.ok(!has(on(w, 60, () => press({ x: 1 })), 'cleared'), place); h.x = y.things.find(t => t.how === 'go')!.x; const b = on(w, 90, () => press({ z: -1 })); assert.ok(has(b, 'cleared') && w.over, place);
   }
+});
+test('he does not leave the village before he has buried her shawl, and then the ship calls him', () => {
+  const { w, h, y } = empty('village', 2778), hull = y.things.find(t => t.pic === 'hull')!, grave = y.things.find(t => t.name === 'grave')!; assert.equal(hull.needs!(w), 'i_shawl'); assert.ok(!has(on(w, 60, () => press({ z: -1 })), 'cleared')); assert.ok(grave.waits!(w), 'first he has to find it');
+  const said: string[] = [], pics = new Set<string>(); let dug = 0, done = false; h.x = 2440; h.z = 30; for (let i = 0; i < 2400 && !done; i++) { w.step(hands(w, i) ?? REST); if (h.move === 'dig') dug++; pics.add(grave.pic); for (const b of w.beats) if (b.k === 'voice') said.push(b.name); done = has(w.beats, 'cleared'); w.beats = []; }
+  assert.ok(done); assert.ok(dug > 180, 'with his own hands'); assert.deepEqual([...pics], ['stones', 'mound', 'mound1', 'mound2']); assert.deepEqual(said, ['papa_hum', 'girl_papa']);
+});
+test('on his way back the village is empty, and he passes the grave and does not know whose it is', () => {
+  const w = new World('village', { seed: 3, empty: true }), h = w.hero; assert.equal(h.face, -1); assert.equal(w.waves.length, 0); let scenes = 0, looked = false, had = false; const b: Beat[] = []; for (let i = 0; i < 1500 && !w.over; i++) { w.step(w.scene ? REST : press({ x: -1, attack: i % 90 === 0 })); if (w.scene && !had) scenes++; had = !!w.scene; if (w.scene && h.move === 'idle' && Math.abs(h.x - 2640) < 30) looked = true; b.push(...w.beats); w.beats = []; }
+  assert.ok(has(b, 'cleared')); assert.equal(scenes, 1); assert.ok(looked, 'he stops before it'); assert.ok(b.every(q => q.k !== 'voice' || q.name === 'papa_breathe'), 'he does not say a word'); assert.equal(w.actors.length, 1);
 });
 test('while somebody still fights there, nothing opens', () => {
   const w = new World('village', { seed: 3 }), h = w.hero; h.x = 2778; h.z = 0; w.step(REST); assert.equal(w.yard!.at(w), null); assert.ok(!has(on(w, 60, () => press({ z: -1 })), 'cleared'));
 });
 test('a shut door wants to be pushed for a while, and gives a little back to whoever stops too early', () => {
   const { w, h, y } = empty('cells', 2560, { out: true }), gate = y.things.find(t => t.name === 'gate')!; h.x = gate.x; on(w, 40, () => press({ attack: true })); const half = gate.part; assert.ok(half > .3 && half < 1 && h.move === 'drag'); on(w, 10); assert.ok(gate.part < half && !gate.gone && h.move !== 'drag'); on(w, 90, () => press({ attack: true })); assert.ok(gate.gone && gate.pic === 'door1'); assert.ok(has(on(w, 90, () => press({ z: -1 })), 'cleared'));
+});
+test('the bars of the great hall want the key and the hook, and the hook costs him a memory', () => {
+  const w = new World('wheel', { seed: 3 }), b: Beat[] = []; for (let i = 0; i < 60; i++) w.step(REST); w.skip(); w.actors = [w.hero, w.morrow!]; w.morrow!.hp = 0; morrowEnds(w, true); const y = w.yard!, bars = y.things.find(t => t.name === 'bars')!;
+  assert.equal(bars.needs!(w), 'i_key'); y.bag.add('key'); assert.equal(bars.needs!(w), 'i_hook'); y.bag.delete('key'); w.beats = []; for (let i = 0; i < 2400 && !w.over; i++) { w.step(hands(w, i) ?? REST); b.push(...w.beats); w.beats = []; }
+  const paid = b.filter(q => q.k === 'mine').map(q => (q as { n: number }).n), won = b.findIndex(q => q.k === 'won'), at = b.findIndex(q => q.k === 'mine'); assert.deepEqual(paid, [2]); assert.ok(won >= 0 && at > won); assert.ok(has(b, 'cleared'));
 });
 test('the anvil: he lays the iron down, four blows, and what was a shackle is a blade', () => {
   const { w, h, y } = empty('foundry', 2150, { first: true }), gate = y.things.find(t => t.name === 'gate')!; assert.equal(gate.needs!(w), 'i_shard', 'the way on wants the blade'); h.z = 6; const b: Beat[] = []; for (let i = 0; i < 900 && !y.bag.has('shard'); i++) { w.step(hands(w, i) ?? REST); b.push(...w.beats); w.beats = []; }

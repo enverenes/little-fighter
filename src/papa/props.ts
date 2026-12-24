@@ -48,8 +48,8 @@ export class Props {
       this.v.warmth(x + side, y - up - 14, 26 + Math.floor(time / 8 % 4), .55); this.halo(x + side, y - up - 12, time); this.piece(t.pic, x + side, y - up); this.glint(x + side, y - up - 14, time);
     } else {
       if (t.y < 20) { c.globalAlpha = .45; c.fillStyle = '#04060c'; const f = this.v.frames.props[t.pic], n = Math.round(f[2] / 4) * .8; for (let i = -2; i <= 2; i++) c.fillRect(half(x - n * (1 - Math.abs(i) * .22)), half(TOP + t.z + i * .5), half(2 * n * (1 - Math.abs(i) * .22)), .5); c.globalAlpha = 1; }
-      const bob = t.y > 0 && t.y < 30 && !t.stays ? Math.sin(time / 22 + t.x) * 1.5 : 0; this.piece(t.pic, x, y - bob + (t.y ? 0 : 1)); if (t.pic === 'shackles' && t.how === 'strike') this.v.warmth(x, y - 6, 20, .8); if (t.pic === 'anvil') this.v.warmth(x + 20, y - 18, 22, .35 + Math.sin(time / 7) * .06);
-      if (!t.stays || t.how !== 'strike') this.glint(x, y - this.v.frames.props[t.pic][3] / 4, time + t.x * 7);
+      if (t.pic === 'mound2') this.v.warmth(x - 8, y - 10, 34, .42); const bob = t.y > 0 && t.y < 30 && !t.stays ? Math.sin(time / 22 + t.x) * 1.5 : 0; this.piece(t.pic, x, y - bob + (t.y ? 0 : 1)); if (t.pic === 'shackles' && t.how === 'strike') this.v.warmth(x, y - 6, 20, .8); if (t.pic === 'anvil') this.v.warmth(x + 20, y - 18, 22, .35 + Math.sin(time / 7) * .06);
+      if (!t.still && (!t.stays || t.how !== 'strike')) this.glint(x, y - this.v.frames.props[t.pic][3] / 4, time + t.x * 7);
     }
   }
   /** Short rays around something that shouldn't be overlooked, turning in steps. */

@@ -18,8 +18,10 @@ export interface Thing {
   how: How;
   /** How many ticks or times it takes, and how near he has to be. */
   need: number; near: number;
-  /** It stays when he is done with it, and may look different then. */
-  stays: boolean; then: string;
+  /** It stays when he is done with it, and may look different then. `still`: it only stands there, and he can do nothing with it. */
+  stays: boolean; then: string; still: boolean;
+  /** How he holds himself while a key is down. */
+  pose: string;
   /** Not yet. With `needs` he is shown what is missing. */
   waits?: (w: World) => boolean; needs?: (w: World) => string;
   /** Every blow or press, and every tenth tick while a key is down. */
@@ -28,7 +30,7 @@ export interface Thing {
   /** 0 to 1, ticks since it was put there, ticks since he was done, and since it was last touched. */
   part: number; age: number; gone: number; hit: number;
 }
-const PLAIN: Thing = { name: '', pic: '', x: 0, z: 0, y: 0, hangs: false, back: false, far: 0, how: 'press', need: 1, near: 26, stays: false, then: '', part: 0, age: 0, gone: 0, hit: 99 };
+const PLAIN: Thing = { name: '', pic: '', x: 0, z: 0, y: 0, hangs: false, back: false, far: 0, how: 'press', need: 1, near: 26, stays: false, then: '', still: false, pose: 'drag', part: 0, age: 0, gone: 0, hit: 99 };
 /** How long he walks into the dark of a door before the next place begins. */
 export const THRESHOLD = 44;
 /** How far from the wall he can still reach it. */
@@ -44,8 +46,8 @@ export class Yard {
   readonly bag = new Set<string>();
   /** He is on his way through this one. */
   through: { t: number; at: Thing } | null = null;
-  /** Here the way out is simply the end of the street. */
-  edge = false;
+  /** Here the way out is simply the end of the street. `west`: he is on his way back, and this is far enough. */
+  edge = false; west = 0;
   private soon: { in: number; act: (w: World) => void }[] = [];
   private turn = 0;
 
@@ -56,11 +58,11 @@ export class Yard {
   /** What he could lay his hand on right now. */
   at(w: World): Thing | null {
     const h = w.hero; if (w.scene || this.through || h.y > 0 || h.hp <= 0 || w.locked) return null; let best: Thing | null = null, d = 1e9;
-    for (const t of this.things) { if (t.gone || t.waits?.(w)) continue; const x = Math.abs(t.x - h.x); if (x < t.near && (t.back ? h.z < WALL : Math.abs(t.z - h.z) < 26) && x < d) { best = t; d = x; } }
+    for (const t of this.things) { if (t.gone || t.still || t.waits?.(w)) continue; const x = Math.abs(t.x - h.x); if (x < t.near && (t.back ? h.z < WALL : Math.abs(t.z - h.z) < 26) && x < d) { best = t; d = x; } }
     return best;
   }
   /** What he still has to do before he can go on, nearest first. For whoever plays without eyes. */
-  next(w: World, leave: readonly string[] = []): Thing | null { if (w.locked) return null; const h = w.hero, open = this.things.filter(t => !t.gone && !leave.includes(t.name) && !t.waits?.(w) && !t.needs?.(w)); return open.filter(t => t.how !== 'go').sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0] ?? open[0] ?? null; }
+  next(w: World, leave: readonly string[] = []): Thing | null { if (w.locked) return null; const h = w.hero, open = this.things.filter(t => !t.gone && !t.still && !leave.includes(t.name) && !t.waits?.(w) && !t.needs?.(w)); return open.filter(t => t.how !== 'go').sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0] ?? open[0] ?? null; }
 
   /** One tick, whether he does anything or not. */
   tick(w: World) {
@@ -70,14 +72,15 @@ export class Yard {
     }
     this.things = this.things.filter(t => !t.gone || t.stays || t.gone < 30);
     if (!w.scene) { const now = this.soon.filter(s => --s.in <= 0); this.soon = this.soon.filter(s => s.in > 0); for (const s of now) s.act(w); }
-    if (this.edge && !this.through && !w.scene && !w.locked && !w.over && w.hero.x > w.wide - 60) { w.over = true; w.say({ k: 'cleared' }); }
+    if (!this.through && !w.scene && !w.locked && !w.over && (this.edge && w.hero.x > w.wide - 60 || w.hero.x < this.west)) { w.over = true; w.say({ k: 'cleared' }); }
   }
   /** How far something on a chain still is above its place, and how far it swings to the side. */
   hang(t: Thing): [up: number, side: number] { const k = Math.max(0, 1 - t.age / LOWERED); return [k * k * 200, Math.sin(t.age / 17) * (2 + 9 * Math.exp(-Math.max(0, t.age - LOWERED) / 90)) * (k > 0 ? .3 : 1)]; }
 
   /** What his keys mean here. Says whether they meant anything. */
   handle(w: World, a: Actor, p: Pad, free: boolean): boolean {
-    const t = this.at(w), busy = a.move === 'drag' || a.move === 'lower' && !w.waif.known; if (!t || t.needs?.(w) || !(free || busy)) { if (busy) w.set(a, 'idle'); return false; }
+    if (w.scene) return false;
+    const t = this.at(w), busy = a.move === 'drag' || a.move === 'dig' || a.move === 'lower' && !w.waif.known; if (!t || t.needs?.(w) || !(free || busy)) { if (busy) w.set(a, 'idle'); return false; }
     const face = () => { if (Math.abs(t.x - a.x) > 3) a.face = t.x > a.x ? 1 : -1; };
     if (t.how === 'go') { if (p.z < -.3 && a.z <= 1.5) { this.through = { t: 0, at: t }; a.vx = 0; t.done?.(w, t); w.set(a, 'walk'); return true; } return false; }
     if (t.how === 'press' || t.how === 'mash') { if (!w.take('attack')) return false; face(); a.vx = 0; w.set(a, t.y > 20 ? 'grasp' : 'pick'); t.hit = 0; t.part = Math.min(1, t.part + 1 / t.need); t.each?.(w, t, Math.round(t.part * t.need)); if (t.part > .999) this.finish(w, t); return true; }
@@ -85,7 +88,7 @@ export class Yard {
     const on = t.how === 'guard' ? p.guard : p.attack;
     if (!on) { t.part = Math.max(0, t.part - .012); if (busy) w.set(a, 'idle'); return false; }
     if (t.how === 'guard' && (Math.abs(p.x) > .3 || Math.abs(p.z) > .3) && a.move !== 'lower') return false;
-    face(); a.vx = 0; w.take(t.how === 'guard' ? 'guard' : 'attack'); if (!busy) { w.set(a, t.how === 'guard' ? 'lower' : 'drag'); this.turn = 0; } t.hit = 0; if (this.turn++ % 10 === 0) t.each?.(w, t, this.turn / 10 | 0); if (t.back) a.z += (3 - a.z) * .12; t.part = Math.min(1, t.part + 1 / t.need); if (t.part >= 1) { w.set(a, 'idle'); this.finish(w, t); } return true;
+    face(); a.vx = 0; w.take(t.how === 'guard' ? 'guard' : 'attack'); if (!busy) { w.set(a, t.how === 'guard' ? 'lower' : t.pose); this.turn = 0; } t.hit = 0; if (this.turn++ % 10 === 0) t.each?.(w, t, this.turn / 10 | 0); if (t.back) a.z += (3 - a.z) * .12; t.part = Math.min(1, t.part + 1 / t.need); if (t.part >= 1) { w.set(a, 'idle'); this.finish(w, t); } return true;
   }
   /** His blade comes down on something that isn't alive. */
   struck(w: World, a: Actor, hit: Hit) {

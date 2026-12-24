@@ -14,6 +14,6 @@ export class Pact {
     this.still = over ? this.still + 1 : 0; if (this.said || this.still < SILENCE) return null;
     this.said = true; return LINES.more;
   }
-  /** He has fallen. The first time it tells him to rise, and after that every third time. Otherwise he hears his daughter. */
+  /** He has fallen. The first time it tells him to rise, and after that every third time. Otherwise there is only the sea. */
   fallen(): Line | null { return this.falls++ % 3 ? null : LINES.up; }
 }

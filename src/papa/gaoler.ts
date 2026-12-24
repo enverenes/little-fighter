@@ -2,7 +2,7 @@
 // His pictures and timing are in morrow.ts.
 import type { Hit } from './moves';
 import { within } from './pace';
-import { theKey, enough, leavesIt, roused, sheSang } from './scenes';
+import { theKey, enough, leavesIt, notMe, roused } from './scenes';
 import type { Actor, World } from './world';
 
 /** The hook at the end of his chain: flies out, holds him, lies there, is hauled back, or has been sent back to its owner. */
@@ -113,7 +113,7 @@ export class Gaoler {
   wear(w: World, a: Actor) {
     if (a.hp <= 0 && w.run) { a.hp = 0; a.y = 0; this.still(w); w.slow = 60; w.flash(.8); w.set(a, 'dying'); w.play(leavesIt()); return; } // whoever has met him twenty times doesn't listen any more
     if (a.hp <= 0) { a.hp = 1; a.y = 0; a.poise = 0; this.still(w); this.plea = { blows: 0, still: 0, since: 99 }; w.rage = 0; w.slow = 60; w.flash(.8); w.mood = 'cold'; w.set(a, 'kneel'); return; }
-    if (w.phase === 1 && a.hp <= a.max / 2) { a.poise = 0; this.still(w); this.want = null; w.phase = 2; w.slow = 26; a.move = ''; w.set(a, 'hurt'); w.play(w.run ? roused() : sheSang()); return; }
+    if (w.phase === 1 && a.hp <= a.max / 2) { a.poise = 0; this.still(w); this.want = null; w.phase = 2; w.slow = 26; a.move = ''; w.set(a, 'hurt'); w.play(w.run ? roused() : notMe()); return; }
     if (a.poise >= (w.phase === 2 ? 135 : 115) && a.move !== 'hurt') { a.poise = 0; this.hook = null; if (w.hero.move === 'dragged') w.set(w.hero, 'idle'); a.move = ''; w.set(a, 'hurt'); }
   }
   /** Whatever he was about to do when the great blow came is gone. */
@@ -126,7 +126,7 @@ export class Gaoler {
   }
   private beg(w: World, a: Actor) {
     const p = this.plea!; p.since++; if (this.mercy !== null || a.move === 'kneel' || w.hero.hp <= 0) return; p.still++;
-    if (p.still === 110) w.mood = 'cold'; if (p.still === PLEA.song) { w.mood = 'hope'; w.voice('girl_hum', true); }
+    if (p.still === 110) w.mood = 'cold'; if (p.still === PLEA.song) { w.mood = 'hope'; w.voice('papa_breathe'); }
     if (p.still >= PLEA.mercy && a.move === 'beg') { this.mercy = true; a.face = w.hero.x > a.x ? 1 : -1; w.set(a, 'give'); w.play(theKey()); }
   }
 }

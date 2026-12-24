@@ -57,8 +57,8 @@ test('he can leap over a mould; an empty one stops him, a full one burns', () =>
   const meet = (hot: boolean, jump: boolean) => { const { w, m, h } = at(4430, 19, 3); m.moulds = [{ x: 4500, z: 19, hot, hit: 0 }]; m.hammers.forEach(p => { p.x = 0; }); const o = m.moulds[0]; run(w, 70, () => { m.moulds = m.moulds.filter(q => q === o); return { x: 1, jump: jump && o.x - h.x < 56 }; }); return { hp: h.hp, past: h.x > o.x }; };
   assert.deepEqual(meet(true, true), { hp: 100, past: true }); assert.ok(meet(true, false).hp < 100); const empty = meet(false, false); assert.equal(empty.hp, 100); assert.equal(empty.past, false);
 });
-test('before the small mould everything stands still, she hums, and then he is angry', () => {
-  const { w, m, h } = at(MILL.sees - 4, 40, 3); run(w, 6, () => ({ x: 1 })); assert.ok(w.scene); const from = m.clock; assert.ok(m.still); const l = run(w, 440); assert.ok(m.clock <= from + 1, 'the count waits'); assert.equal(said(l, 'girl_hum'), 1); assert.ok(h.x < MILL.row[3] && h.x > MILL.row[2]); run(w, 30); assert.equal(m.still, false); assert.equal(w.mood, 'rage'); assert.equal(w.scene, null);
+test('before the small mould everything stands still, and then he is angry', () => {
+  const { w, m, h } = at(MILL.sees - 4, 40, 3); run(w, 6, () => ({ x: 1 })); assert.ok(w.scene); const from = m.clock; assert.ok(m.still); const l = run(w, 400); assert.ok(m.clock <= from + 1, 'the count waits'); assert.ok(l.every(b => b.k !== 'voice' || !b.ghost), 'nobody calls from far away'); assert.ok(h.x < MILL.row[3] && h.x > MILL.row[2]); run(w, 30); assert.equal(m.still, false); assert.equal(w.mood, 'rage'); assert.equal(w.scene, null);
 });
 test('the great one hangs out of his reach, and can only be hurt while it lies', () => {
   const { w, r, a, h } = under(); run(w, 400, () => ({}), () => r.state === 'up' && r.t === 60); assert.ok(a.y > 100); assert.equal(cut(w, a), false); assert.equal(a.hp, 360); h.x = 5900; run(w, 400, () => ({}), () => r.state === 'lies'); assert.equal(a.y, 0); assert.ok(cut(w, a)); assert.ok(a.hp < 360); assert.equal(w.boss, a);
@@ -75,8 +75,8 @@ test('each band that goes brings something new: hammers at its side, then iron t
 test('who hauls at the chain listens to a bell, and the hammer lies still so long, but not to the next one at once', () => {
   const { w, r, h } = under(); h.x = 5400; w.rage = 100; run(w, 60, () => ({}), () => r.state === 'up' && r.t > 40); const ring = () => { w.rage = 100; return run(w, 50, i => ({ guard: true, attack: i === 6 }), () => r.listens > 0); }; ring(); assert.ok(r.listens > 0, 'he listens'); assert.equal(r.state, 'lies'); assert.ok(LISTENS.long > 60); run(w, 60); assert.equal(r.state, 'lies'); run(w, 160, () => ({}), () => r.state === 'up'); ring(); assert.equal(r.listens, 0);
 });
-test('when the last band is gone he is free, and it is he who holds the gate open and sits down before it', () => {
-  const { w, r, a, h } = under(5560, 1); run(w, 500, () => ({}), () => r.state === 'lies'); a.hp = 1; cut(w, a); assert.equal(r.bands, 0); assert.ok(w.scene); let l = run(w, 530); assert.equal(said(l, 'girl_hum'), 1); assert.equal(cues(l, 'crelief'), 1); assert.ok(r.free > 0 && r.gate > 0); assert.equal(w.locked, false); assert.ok(Math.abs(a.x - RAM.gate) > 110, 'the way is clear');
+test('when the last band is gone he is free, he sees a blade sink, and it is he who holds the gate open and sits down before it', () => {
+  const { w, r, a, h } = under(5560, 1); run(w, 500, () => ({}), () => r.state === 'lies'); a.hp = 1; cut(w, a); assert.equal(r.bands, 0); assert.ok(w.scene); let low = false; let l = run(w, 440, () => { low ||= h.move === 'lower'; return {}; }); assert.ok(low, 'the father lets his sword sink'); assert.equal(cues(l, 'crelief'), 1); assert.ok(r.free > 0 && r.gate > 0); assert.equal(w.locked, false); assert.ok(Math.abs(a.x - RAM.gate) > 110, 'the way is clear');
   l = run(w, 900, () => ({ x: Math.sign(RAM.gate - h.x) as 1 | -1 })); assert.ok(l.some(b => b.k === 'cleared')); assert.ok(r.shut > 0 && r.through > 0); assert.ok(h.hp > 0);
 });
 test('he remembers five places, and each one gives him a little of his strength back', () => {

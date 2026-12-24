@@ -70,7 +70,7 @@ test('it comes past him before he meets it, and whoever leaves its lane is not h
   const pass = (away: boolean) => { const { w, s, h } = at(PASSES[0][0] - 4, 128); h.x = PASSES[0][0] + 1; run(w, 900, () => away && /^(aims|rushes)$/.test(s.eel.state) ? { z: -1 } : {}, () => s.eel.passed > 1); assert.equal(s.eel.passed, 2, 'once behind the pillars and once here'); return h.hp; }; assert.ok(pass(false) < 100); assert.equal(pass(true), 100);
 });
 test('her boat floats under a grating, and he takes it once', () => {
-  const { w, s, h } = at(SUNK.boat - 30, 256); run(w, 60, () => ({ x: .5, z: -1 }), () => !!w.scene); assert.ok(w.scene); const l = run(w, 470); assert.equal(l.filter(b => b.k === 'voice' && b.name === 'girl_hum').length, 1); assert.ok(s.boat >= 0); assert.equal(w.scene, null); run(w, 60); assert.equal(w.scene, null); assert.ok(h.hp > 0);
+  const { w, s, h } = at(SUNK.boat - 30, 256); run(w, 60, () => ({ x: .5, z: -1 }), () => !!w.scene); assert.ok(w.scene); const l = run(w, 370); assert.ok(l.every(b => b.k !== 'voice' || !b.ghost), 'only what he finds, and nobody calls'); assert.ok(s.boat >= 0); assert.equal(w.scene, null); run(w, 60); assert.equal(w.scene, null); assert.ok(h.hp > 0);
 });
 test('with iron between them it bites into the gate and hangs there, and there its head can be reached', () => {
   const { w, e, h } = lair(); h.x = BARS.at[0] + 104; h.y = 128; send(w, e, 1); run(w, 200, () => ({}), () => e.state === 'hangs'); assert.equal(e.state, 'hangs'); assert.equal(h.hp, 100); const had = e.a.hp; h.x = e.x + 60; h.y = e.y + 33; h.face = -1; run(w, 16, i => ({ attack: i === 0 })); assert.equal(had - e.a.hp, 24);

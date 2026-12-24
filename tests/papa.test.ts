@@ -89,10 +89,10 @@ test('the ring of a toll must be jumped', () => {
   const ring = (jump: boolean) => { const w = duel(); w.phase = 2; w.hero.x = w.giant!.x - 180; w.set(w.giant!, 'toll'); for (let i = 0; i < 140; i++) { const r = w.rings[0]; w.step(press({ jump: jump && !!r && 180 - r.r < 38 })); } return w.hero.hp; };
   assert.ok(ring(false) < 100); assert.equal(ring(true), 100);
 });
-test('half beaten, the bell lets him hear her, and the father answers with rage', () => {
+test('half beaten, he who rang the bell says for whom, and the father answers with rage', () => {
   const w = duel(); w.giant!.hp = w.giant!.max / 2 + 1; w.hurt(w.giant!, { dmg: 5, from: 0, to: 0, depth: 0, push: 0, stop: 0 }, w.hero, 1);
   const b = gather(w, 1100), said = b.filter(x => x.k === 'voice').map(x => (x as { name: string }).name);
-  assert.deepEqual(said, ['girl_hum', 'girl_scream', 'demon_hear']); assert.equal(w.phase, 2); assert.equal(w.mood, 'rage'); assert.ok(b.some(x => x.k === 'cue' && x.name === 'scream'));
+  assert.deepEqual(said, ['boss_rang']); assert.equal(w.phase, 2); assert.equal(w.mood, 'rage'); assert.ok(b.some(x => x.k === 'cue' && x.name === 'scream'));
 });
 test('skipping a scene leaves the same fight behind, without its voices', () => {
   const w = new World('village', { intro: true, seed: 1 }); w.step(REST); w.beats = []; w.skip();
@@ -105,11 +105,11 @@ test('he stays on his feet: after his blows, after what his full bar does, and a
   const w = duel(), g = w.giant!; w.hero.x = g.x - 190; w.hurt(g, { dmg: 999, from: 0, to: 0, depth: 0, push: 0, stop: 0 }, w.hero, 1);
   const seen = new Set<string>(), said: string[] = [];
   for (let i = 0; i < 700; i++) { w.step(REST); seen.add(w.hero.move); for (const b of w.beats) if (b.k === 'voice') said.push(b.name); w.beats = []; }
-  assert.deepEqual([...seen].sort(), ['hurt', 'idle']); assert.deepEqual(said, ['boss_heard', 'girl_song']); assert.ok(!w.over && w.quiet, 'nobody walks for him'); for (const b of walksOut(w)) if (b.k === 'end') said.push('end'); assert.ok(said.includes('end') && Math.abs(g.x - w.hero.x) < 120, 'he went to her voice');
+  assert.deepEqual([...seen].sort(), ['hurt', 'idle']); assert.deepEqual(said, ['boss_heard'], 'then it is quiet'); assert.ok(!w.over && w.quiet, 'nobody walks for him'); for (const b of walksOut(w)) if (b.k === 'end') said.push('end'); assert.ok(said.includes('end') && Math.abs(g.x - w.hero.x) < 120, 'he went to what rattles there');
 });
-test('the being makes its offer, and he takes it before the chains break', () => {
+test('the being makes its offer and says what it wants, and he takes it before the chains break', () => {
   const said = TALES.deal.notes.filter(n => n.voice).map(n => n.voice), free = TALES.deal.shots.find(s => s.pic === 'cell-free')!;
-  assert.deepEqual(said, ['demon_lives', 'girl_hum', 'demon_price', 'papa_take', 'demon_good']);
+  assert.deepEqual(said, ['demon_lives', 'demon_price', 'demon_memory', 'papa_take', 'girl_lost', 'demon_mine']);
   assert.ok(TALES.deal.notes.every(n => !n.voice || n.at < free.at)); assert.ok(TALES.deal.notes.some(n => n.cue === 'pact'));
 });
 test('the being whispers rarely: once in the village, never over a fight or a scene, and not at every fall', () => {
@@ -216,7 +216,7 @@ test('a chain of the room rattles before its hook comes, and whoever is in the a
 test('beaten, he kneels and begs: a blade that rests lets him live, five more blows do not', () => {
   const beg = () => { const s = gaol((w, h, m) => { w.phase = 2; m.hp = 3; h.x = m.x - 50; }); s.w.hurt(s.m, { dmg: 9, from: 0, to: 0, depth: 0, push: 0, stop: 1 }, s.h, 1); assert.ok(s.w.gaol.plea && s.m.hp > 0); return s; };
   const a = beg(), seen = new Set<string>(), said: string[] = [], won: string[] = []; let end = false; for (let i = 0; i < 2200 && !end; i++) { a.w.step(hands(a.w, i) ?? REST); seen.add(a.m.move); for (const b of a.w.beats) { if (b.k === 'voice') said.push(b.name); if (b.k === 'won') won.push(b.gift + ' ' + b.ulti); end ||= b.k === 'cleared'; } a.w.beats = []; }
-  assert.ok(end); assert.deepEqual(won, ['chain line']); assert.ok(a.w.yard!.bag.has('key')); assert.equal(a.w.gaol.mercy, true); assert.ok(['kneel', 'beg', 'give'].every(m => seen.has(m)), [...seen].join()); assert.ok(said.includes('morrow_please') && said.includes('girl_hum')); assert.equal(a.h.hp, 100, 'he never lifts a hand again');
+  assert.ok(end); assert.deepEqual(won, ['chain line']); assert.ok(a.w.yard!.bag.has('key')); assert.equal(a.w.gaol.mercy, true); assert.ok(['kneel', 'beg', 'give'].every(m => seen.has(m)), [...seen].join()); assert.ok(said.includes('morrow_please')); assert.equal(a.h.hp, 100, 'he never lifts a hand again');
   const b = beg(); end = false; seen.clear(); for (let i = 0; i < 2500 && !end; i++) { b.w.step(b.w.quiet && hands(b.w, i) || press({ attack: i % 12 < 3 })); seen.add(b.m.move); end = b.w.beats.some(x => x.k === 'cleared'); b.w.beats = []; } assert.ok(end); assert.equal(b.w.gaol.mercy, false); assert.ok(seen.has('struck') && seen.has('dying') && !seen.has('give'), [...seen].join());
 });
 test('the chain he takes from him: the small ones come to him, to whoever is bigger he goes himself, and it answers nobody who has not won it', () => {

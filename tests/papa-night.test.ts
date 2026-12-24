@@ -22,7 +22,7 @@ const bare = (x: number, behind = 300, hard: 0 | 1 | 2 = 1) => { const w = night
 
 test('sunk to the ground he remembers that night, and only then the being finds him', () => {
   const at = POINTS.indexOf('night'); assert.equal(POINTS[at - 1], 'crucible'); assert.equal(POINTS[at + 1], 'risen'); assert.ok(!TALES.sinks.shots.some(s => s.pic === 'deep-being'), 'he sinks'); assert.equal(TALES.deep.shots[0].pic, 'deep-being');
-  assert.ok(TALES.slip.shots[0].living?.includes('grip')); assert.ok(TALES.sinks.notes.some(n => n.voice === 'girl_hum'));
+  assert.ok(TALES.slip.shots[0].living?.includes('grip')); assert.ok(!TALES.sinks.notes.some(n => n.voice), 'nobody calls him back');
 });
 test('that night he has neither blade nor coat nor anything he won later', () => {
   const w = night({ intro: true }); assert.equal(w.hero.who, 'pair'); assert.ok(w.scene, 'first one sees where they are'); w.skip(); assert.equal(w.scene, null); run(w, 400, i => ({ attack: i % 9 === 0, rage: i % 50 === 0 })); assert.equal(w.rage, 0); assert.equal(w.hero.hp, 100, 'nobody wounds him here');

@@ -16,7 +16,7 @@ const bare = (x: number, z = 40) => { const w = chase(), r = w.ruin!; r.holes = 
 
 test('after the last fight of the storm the bridge breaks, and that is where he goes on', () => {
   const w = new World('pier', { gale: true, seed: 3, gifts: ['storm'] }); w.skip(); w.wave = 2; w.locked = true; const l = run(w, 500);
-  assert.ok(l.some(b => b.k === 'cue' && b.name === 'rbreak'), 'he hears it break'); assert.equal(said(l, 'girl_hum'), 1); assert.ok(l.some(b => b.k === 'end')); assert.equal(POINTS[POINTS.indexOf('gale') + 1], 'ruin'); assert.equal(POINTS[POINTS.indexOf('ruin') + 1], 'sea');
+  assert.ok(l.some(b => b.k === 'cue' && b.name === 'rbreak'), 'he hears it break'); assert.ok(l.some(b => b.k === 'end')); assert.equal(POINTS[POINTS.indexOf('gale') + 1], 'ruin'); assert.equal(POINTS[POINTS.indexOf('ruin') + 1], 'sea');
 });
 test('somebody who plays fairly gets away, from the beginning and from the middle', () => {
   const all = Array.from({ length: 12 }, (_, i) => fight('bridge', i + 1, { fall: true, gifts: ['bell'] })), half = Array.from({ length: 8 }, (_, i) => fight('bridge', i + 1, { fall: true, wave: 1, gifts: ['bell'] }));
@@ -57,5 +57,5 @@ test('on the calm level it is slower, on the wild one faster, and the player can
   const won = (hard: 0 | 2) => Array.from({ length: 10 }, (_, i) => { const w = chase({ seed: i + 1, hard }), p = player(i + 1); for (let k = 0; k < 9000 && !w.over; k++) { w.step(p(w)); w.beats = []; } return w.hero.hp > 0; }).filter(Boolean).length; assert.equal(won(0), 10); assert.ok(won(2) >= 6);
 });
 test('when it is over nothing chases him any more', () => {
-  const w = bare(RUIN.firm + 150); w.ruin!.edge = RUIN.firm; const l = run(w, 700, () => ({ x: 1 })); assert.ok(w.ruin!.done && l.some(b => b.k === 'end')); assert.equal(said(l, 'girl_hum'), 1); assert.ok(w.hero.x < RUIN.wide); assert.ok(MOVES.hero[w.hero.move]); assert.equal(w.hero.hp, 100);
+  const w = bare(RUIN.firm + 150); w.ruin!.edge = RUIN.firm; const l = run(w, 700, () => ({ x: 1 })); assert.ok(w.ruin!.done && l.some(b => b.k === 'end')); assert.ok(l.every(b => b.k !== 'voice' || !b.ghost), 'and nobody calls'); assert.ok(w.hero.x < RUIN.wide); assert.ok(MOVES.hero[w.hero.move]); assert.equal(w.hero.hp, 100);
 });
