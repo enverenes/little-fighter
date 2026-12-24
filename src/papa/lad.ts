@@ -60,13 +60,13 @@ export class Lad {
   tick(w: World) {
     if (this.away) return; const a = this.a; if (this.calls > 0) this.calls--;
     if (afloat(w)) { if (this.told) { if (!w.scene) this.free(); } else this.sails(w); w.moves(a); return; }
-    if (this.told) this.led(w); else if (w.ruin && !w.gale && !w.scene && w.hero.hp > 0) this.flees(w); else if (w.hero.hp <= 0) { if (a.move === 'sad' || this.step(w, w.hero.x - Math.sign(w.hero.x - a.x || 1) * 26, w.hero.z, PACE.run)) { a.face = w.hero.x > a.x ? 1 : -1; w.set(a, 'sad'); } } else if (w.scene && !(w.boss && w.boss.hp > 0)) { if (/^(run|walk)$/.test(a.move)) w.set(a, 'idle'); } else if (w.locked || w.foes().length) { this.pays(w); this.hides(w); } else if (this.gift) this.brings(w); else this.follows(w);
+    if (this.told) this.led(w); else if (w.stretch?.boy?.(w, this)) { /* that place knows what he does */ } else if (w.ruin && !w.gale && !w.scene && w.hero.hp > 0) this.flees(w); else if (w.hero.hp <= 0) { if (a.move === 'sad' || this.step(w, w.hero.x - Math.sign(w.hero.x - a.x || 1) * 26, w.hero.z, PACE.run)) { a.face = w.hero.x > a.x ? 1 : -1; w.set(a, 'sad'); } } else if (w.scene && !(w.boss && w.boss.hp > 0)) { if (/^(run|walk)$/.test(a.move)) w.set(a, 'idle'); } else if (w.locked || w.foes().length) { this.pays(w); this.hides(w); } else if (this.gift) this.brings(w); else this.follows(w);
     w.moves(a);
   }
   /** What comes after a move that has run its course. */
   after(w: World) { w.set(this.a, 'idle'); }
   /** One step toward a point of the street. Says whether he is there. */
-  private step(w: World, x: number, z: number, v: number) {
+  step(w: World, x: number, z: number, v: number) {
     const a = this.a, dx = x - a.x, dz = z - a.z, far = Math.abs(dx) > 4 || Math.abs(dz) > 3; if (!far) return true; if (Math.abs(dx) > 5) a.face = dx > 0 ? 1 : -1;
     w.set(a, v > 1.8 ? 'run' : 'walk'); const len = Math.hypot(dx, dz), k = Math.min(1, v / len); a.x += dx * k; a.z += within(dz * k, v * .7); return false;
   }

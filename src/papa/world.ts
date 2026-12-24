@@ -102,6 +102,8 @@ export type Beat =
   | { k: 'mine'; n: 1 | 2 | 3 }
   /** Something he took goes to him, something that was hers, or something that is his from now on. */
   | { k: 'taken'; pic: string; x: number; z: number; y: number } | { k: 'found'; name: string } | { k: 'won'; gift?: 'bell' | 'chain' | 'ember' | 'storm'; arm?: Arm; ulti?: Ulti }
+  /** A stretch of the way (stretch.ts) tells its own pictures something nobody else understands. */
+  | { k: 'own'; what: string; x: number; z: number; y: number; n: number }
   | { k: 'lost' } | { k: 'cleared' } | { k: 'end' };
 
 export interface Actor {

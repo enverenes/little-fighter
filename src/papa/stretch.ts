@@ -1,5 +1,6 @@
 // A stretch of his way that looks after itself: its rules stand in a file of their own, its pictures in another. The rules are listed in stretches.ts, the pictures in looks.ts.
 // The engine asks each of them for whatever is written here, at the right moment, and knows nothing else about any of them.
+import type { Lad } from './lad';
 import type { Who } from './moves';
 import type { Actor, Beat, Pad, Wave, World } from './world';
 
@@ -13,6 +14,8 @@ export interface Stretch {
   keys?(w: World, p: Pad): Pad;
   /** Where somebody can stand. Asked for everybody after each step he takes. */
   holds?(w: World, a: Actor): void;
+  /** The boy, unless he has been told something (lad.ts, go and does). Says whether he has been looked after for this tick. */
+  boy?(w: World, lad: Lad): boolean;
   /** Somebody of a fight has just come in. */
   enters?(w: World, a: Actor): void;
   /** Where the picture looks: its left edge. Null: at him, as everywhere else. */
