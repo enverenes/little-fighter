@@ -53,7 +53,7 @@ test('the key hangs in the air: with a click it is his, and without it the bars 
 test('what was hers makes him stronger, once, and is remembered', () => {
   const { w, h, y } = empty('village', 706), most = h.max; h.hp = 40; h.z = 4; const b = on(w, 20, i => press({ attack: i === 0 })); assert.ok(b.some(q => q.k === 'found' && q.name === 'shoe')); assert.equal(h.max, most + WORTH); assert.equal(h.hp, 70); assert.equal(y.get('shoe'), undefined);
   const later = new World('village', { seed: 3, finds: ['shoe', 'doll'] }); assert.equal(later.hero.max, 100 + 2 * WORTH); assert.equal(later.yard!.get('shoe'), undefined);
-  assert.deepEqual(mend({ v: 7, finds: ['doll', 'shoe', 'gold'] }).finds, ['shoe', 'doll']); assert.deepEqual(mend(null).finds, []); assert.equal(new Set(FINDS).size, 6);
+  assert.deepEqual(mend({ v: 8, finds: ['doll', 'shoe', 'gold'] }).finds, ['shoe', 'doll']); assert.deepEqual(mend(null).finds, []); assert.equal(new Set(FINDS).size, 6);
 });
 test('a run has no yard, and nothing in it waits to be taken', () => { const r = setOut(5, 200, 'sword'), way = ways(r)[0]; assert.equal(new World(LANDS[way.land].street, { seed: 3, run: { ...r, way } }).yard, null); });
 test('a picture waits for his hands in the right order, and what he does there is heard', () => {

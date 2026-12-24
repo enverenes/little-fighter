@@ -19,5 +19,5 @@ test('a player who gets through the village has learned what he needs, and nobod
   const w = new World('village', { seed: 3, intro: true }), l = new Lessons([]); let shown = 0; for (let i = 0; i < 3000; i++) { w.step(REST); l.watch(w); w.beats = []; if (l.shown) shown++; } assert.ok(shown < 2000, String(shown)); assert.ok(shown > 300);
 });
 test('what he has learned is kept, and a run teaches nobody', () => {
-  assert.deepEqual(FRESH.learned, []); assert.deepEqual(mend({ v: 7, learned: ['roll', 'walk', 'fly'] }).learned, ['walk', 'roll']); assert.equal(new Set(LESSONS).size, LESSONS.length);
+  assert.deepEqual(FRESH.learned, []); assert.deepEqual(mend({ v: 8, learned: ['roll', 'walk', 'fly'] }).learned, ['walk', 'roll']); assert.equal(new Set(LESSONS).size, LESSONS.length);
 });

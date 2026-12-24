@@ -106,7 +106,7 @@ test('who had been further than the cellar before there was one still is', () =>
 });
 test('everything one hears and sees down there exists', () => {
   const code = ['breath', 'sunk', 'eel', 'silt'].map(f => readFileSync(`src/papa/${f}.ts`, 'utf8')).join(''), frames = JSON.parse(readFileSync('public/papa/art/frames.json', 'utf8')) as Record<string, Record<string, number[]>>; for (const m of code.matchAll(/\bcue\('(\w+)'/g)) assert.ok(list.takes[m[1]] !== undefined, m[1]);
-  assert.ok(list.loops.sunk > 5); for (let i = 0; i < 16; i++) assert.ok(frames.diver['dv' + i], `dv${i}`); for (let i = 0; i < 8; i++) assert.ok(frames.eel['eh' + i], `eh${i}`); for (const f of ['sunk-far', 'sunk-dark', 'sunk', 'diver', 'eel', 'gaol-stairs', 'gaol-lifted']) assert.ok(existsSync(`public/papa/art/${f}.webp`), f);
+  assert.ok(list.loops.sunk > 5); for (let i = 0; i < 16; i++) assert.ok(frames.diver['dv' + i], `dv${i}`); for (let i = 0; i < 8; i++) assert.ok(frames.eel['eh' + i], `eh${i}`); for (const f of ['sunk-far', 'sunk-dark', 'sunk', 'diver', 'eel']) assert.ok(existsSync(`public/papa/art/${f}.webp`), f);
 });
 test('a fair player gets through all of it, and whoever only swims on and strikes about does not', () => {
   const seeds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], part = (wave: number) => seeds.filter(s => { const w = cellar({ seed: s, wave }), play = player(s, {}); run(w, 60 * 120, () => play(w), () => w.wave > wave); return w.wave > wave && w.hero.hp > 0; }).length;

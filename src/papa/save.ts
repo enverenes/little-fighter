@@ -74,7 +74,7 @@ export function mend(raw: unknown): Save {
   if (s.ultis.includes(o.chosen as Ulti)) s.chosen = o.chosen as Ulti;
   if (s.arms.includes(o.arm as Arm)) s.arm = o.arm as Arm; if (ARMS.includes(o.start as Arm) && known(s.marks).includes(o.start as string)) s.start = o.start as Arm;
   if (o.v === 2 && s.at === 'home' && s.reach === POINTS.indexOf('out')) s.finished = POINTS.indexOf('foundry'); // the story ended there then, and nobody wrote it down
-  s.reach = Math.max(s.reach, POINTS.indexOf(s.at), Math.min(s.finished, POINTS.length - 1)); return s;
+  s.reach = Math.max(s.reach, POINTS.indexOf(s.at), Math.min(s.finished, POINTS.length - 1)); if (raw && old) Object.assign(s, { at: 'home', wave: 0, gifts: [], ultis: ['hand'], chosen: 'hand', arms: ['sword'], arm: 'sword', rung: false, roped: false, lit: false, flown: false, spared: null, finds: [], learned: [] }); return s; // the story is told anew since the eighth: who has played the old one begins at its beginning, and every fight he had reached stays open to him
 }
 /** Some places (a private window, a framed page) don't allow storing: then it lasts as long as the page does. */
 export function load(): Save { try { return mend(JSON.parse((desk ? desk.read() : localStorage.getItem(KEY)) ?? 'null')); } catch { return mend(null); } }
@@ -84,7 +84,7 @@ export function store(s: Save) { const all = JSON.stringify({ ...s, far: POINTS[
 export const over = (s: Save) => s.finished > POINTS.indexOf('song');
 
 /** He stands at this point now. */
-export function reached(s: Save, at: Point, wave = 0) { s.at = at; s.wave = wave; s.reach = Math.max(s.reach, POINTS.indexOf(at)); if (s.reach >= POINTS.indexOf('flood')) win(s, 'bell'); if (s.reach >= POINTS.indexOf('risen')) win(s, 'ember'); if (s.reach >= POINTS.indexOf('mill') && !s.arms.includes('shard')) { s.arms.push('shard'); s.arm = 'shard'; } if (s.reach >= POINTS.indexOf('pier') && !s.arms.includes('quill')) { s.arms.push('quill'); s.arm = 'quill'; } if (s.reach >= POINTS.indexOf('gale')) win(s, 'storm'); if (s.reach >= POINTS.indexOf('sea') && !s.arms.includes('anchor')) { s.arms.push('anchor'); s.arm = 'anchor'; } store(s); }
+export function reached(s: Save, at: Point, wave = 0) { const n = POINTS.indexOf(at), by = (p: Point) => n >= POINTS.indexOf(p); s.at = at; s.wave = wave; s.reach = Math.max(s.reach, n); if (by('flood')) win(s, 'bell'); if (by('out')) win(s, 'chain', 'line'); if (by('risen')) win(s, 'ember'); if (by('shells')) win(s, 'ember', 'shade'); if (by('mill') && !s.arms.includes('shard')) { s.arms.push('shard'); s.arm = 'shard'; } if (by('pier') && !s.arms.includes('quill')) { s.arms.push('quill'); s.arm = 'quill'; } if (by('gale')) win(s, 'storm'); if (by('sea') && !s.arms.includes('anchor')) { s.arms.push('anchor'); s.arm = 'anchor'; } store(s); }
 /** Something of theirs is his now. */
 export function win(s: Save, gift: typeof GIFTS[number], ulti?: Ulti) { if (!s.gifts.includes(gift)) s.gifts.push(gift); if (ulti && !s.ultis.includes(ulti)) s.ultis = ULTIS.filter(u => u === ulti || s.ultis.includes(u)); }
 /** A run is over: one more scratch on the wall, and everything he did counts for what he may find from now on. Says what that has opened. */
