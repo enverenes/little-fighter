@@ -95,7 +95,7 @@ export class Heel {
     for (const a of w.actors) {
       if (a.hp <= 0 || c.gone || c.met.includes(a.id) || a.y > CASK.high || w.now(a).gone || Math.abs(a.z - c.z) > CASK.deep || Math.abs(a.x - c.x) > CASK.r + 5) continue; const him = a === w.hero;
       if (him) { if (c.sent || HELD.test(a.move) || w.now(a).safe) continue; c.met.push(a.id); this.catches(w, c, a); return; }
-      if (a.who === 'mender') { if (a.y > 0 || a.move === 'huddle' || a.move === 'doll' || w.now(a).safe) continue; c.met.push(a.id); this.bursts(w, c); w.hurt(a, HITS[c.sent ? 'sent' : 'them'], a, c.dir); if (a.hp > 0 && !w.scene && !/^(hurt|dying)$/.test(a.move)) { a.plan = []; a.poise = 0; a.move = ''; w.set(a, 'hurt'); } return; }
+      if (a.who === 'mender') { if (a.y > 0 || a.move === 'huddle' || a.move === 'doll') continue; c.met.push(a.id); this.bursts(w, c); if (w.now(a).safe) return; w.hurt(a, HITS[c.sent ? 'sent' : 'them'], a, c.dir); if (a.hp > 0 && !w.scene && !/^(hurt|dying)$/.test(a.move)) { a.plan = []; a.poise = 0; a.move = ''; w.set(a, 'hurt'); } return; }
       if (!isSmall(a.who) || /^(thrown|dying|tumble)$/.test(a.move)) continue; c.met.push(a.id); w.hurt(a, HITS[c.sent ? 'sent' : 'them'], a, c.dir); if (a.who === 'bearer' || c.met.length >= CASK.most) { this.bursts(w, c); return; } c.v *= .9;
     }
   }
