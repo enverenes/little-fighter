@@ -22,7 +22,11 @@ function warmth(rx: number, ry: number) {
   g.putImageData(d, 0, 0); if (warmed.size > 60) warmed.clear(); warmed.set(key, m); return m;
 }
 
+/** The night over the stones before anybody has a light, with the pale strip at the edge of the sea already taken out of it: that never moves, so it is made once. */
+const dark = () => { const m = document.createElement('canvas'); m.width = W; m.height = H; const g = m.getContext('2d')!; g.fillStyle = '#04070f'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'destination-out'; for (const [x, a] of [[40, .5], [260, .55], [480, .6], [640, .55]]) open(g, x, 112, 220, a, 78); return m; };
+
 export class Causeway implements Look {
+  private still?: HTMLCanvasElement;
   private fogs: HTMLCanvasElement[] = []; private thick: CanvasPattern[] = []; private stood = 0; private laid = false; private held = false; private swing = 0; private last = 0;
   private embers: { x: number; y: number; vx: number; vy: number; t: number; long: number }[] = []; private spray: { x: number; y: number; vx: number; vy: number; t: number; big: boolean }[] = [];
   constructor(private v: View) {}
@@ -125,9 +129,9 @@ const t = r.tide, crest = t === null ? 0 : t < 0 ? LINE - 90 : TOP - 90 + t * 4.
 
   /* ---------- how dark it is ---------- */
   light(w: World) {
-    const r = this.rules(w), g = this.v.veil, c = this.v.g, h = w.hero; if (r.seen(w) !== null) { const l = r.light(w); if (l) shed(c, 'fire', l.x - w.cam, TOP + l.z - 14, 60, 44, .4); this.closes(r.fog(w)); return; } g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.fillStyle = '#04070f'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'destination-out'; const f = this.time % 10 < 5 ? 1 : .96;
+    const r = this.rules(w), g = this.v.veil, c = this.v.g, h = w.hero; if (r.seen(w) !== null) { const l = r.light(w); if (l) shed(c, 'fire', l.x - w.cam, TOP + l.z - 14, 60, 44, .4); this.closes(r.fog(w)); return; } g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'copy'; g.drawImage(this.still ??= dark(), 0, 0); g.globalCompositeOperation = 'destination-out'; const f = this.time % 10 < 5 ? 1 : .96;
     CAUSE.posts.forEach((x, n) => { const s = r.since[n]; if (s >= 0) { const k = Math.min(1, (s + 4) / 30); open(g, x + FIRE.x - w.cam, TOP + CAUSE.foot - 34, 150 * k * f, 1, 118 * k * f); } });
-    const l = r.light(w); if (l) open(g, l.x - w.cam, TOP + l.z - 20, l.r * 1.25 * f, 1, l.r * .98 * f); open(g, h.x - w.cam, TOP + h.z - h.y - 24, 54, .6); for (const a of w.foes()) if (a.x > w.cam - 40 && a.x < w.cam + W + 40) open(g, a.x - w.cam, TOP + a.z - a.y - 22, 44, .72); open(g, 475 + this.v.pan, 40, 150, .8, 90); for (const [x, a] of [[40, .5], [260, .55], [480, .6], [640, .55]]) open(g, x, 112, 220, a, 78); const [sx, sy] = NEARER[r.lit]; open(g, sx + this.v.pan, sy - 24 - r.lit * 9, 70 + r.lit * 22, .7, 40 + r.lit * 16);
+    const l = r.light(w); if (l) open(g, l.x - w.cam, TOP + l.z - 20, l.r * 1.25 * f, 1, l.r * .98 * f); open(g, h.x - w.cam, TOP + h.z - h.y - 24, 54, .6); for (const a of w.foes()) if (a.x > w.cam - 40 && a.x < w.cam + W + 40) open(g, a.x - w.cam, TOP + a.z - a.y - 22, 44, .72); open(g, 475 + this.v.pan, 40, 150, .8, 90); const [sx, sy] = NEARER[r.lit]; open(g, sx + this.v.pan, sy - 24 - r.lit * 9, 70 + r.lit * 22, .7, 40 + r.lit * 16);
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; c.globalAlpha = r.looks ? .4 : .47; c.drawImage(g.canvas, 0, 0); c.globalAlpha = 1;
     CAUSE.posts.forEach((x, n) => { const s = r.since[n], sx = x + FIRE.x - w.cam; if (s >= 0) shed(c, 'fire', sx, TOP + CAUSE.foot + FIRE.y + 4, 90 * f, 74 * f, s < 20 ? .9 : .5); }); if (l) { shed(c, 'fire', l.x - w.cam, TOP + l.z - 14, l.r * .9 * f, l.r * .66 * f, .32 + r.glow * .18); }
     this.closes(r.fog(w));

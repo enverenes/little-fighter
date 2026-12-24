@@ -152,7 +152,7 @@ export class Fathom {
   /** He sees only what is near a light. The higher he gets the less he needs one. */
   private gloom(w: World, r: Rise) {
     const g = this.v.veil, h = w.hero, c = this.v.g, y = LINE - h.y, shut = r.shut >= 74 && r.out < 0, k = shut ? Math.min(.97, .6 + (r.shut - 74) / 40) : r.out >= 0 ? .3 * Math.max(0, 1 - r.out / 40) : .48 - .26 * Math.min(1, r.up / RISE.up) + (r.bereft >= 0 && r.bereft < 200 ? .2 : 0); if (k < .02) return;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.fillStyle = '#010609'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'destination-out'; const q = r.claw;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'copy'; g.fillStyle = '#010609'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'destination-out'; const q = r.claw;
     if (shut) { open(g, q.x, this.y(q.high) - 40, 120 + r.lit * 16, .3 + r.lit * .09); GAPS.forEach(([u, v]) => open(g, q.x - PALM[0] + u, this.y(q.high) - PALM[1] + v, 18 + r.lit * 11, .5 + r.lit * .07)); }
     else {
       open(g, h.x + h.face * 8, y, 118 + w.rage * .8 + Math.sin(this.v.time / 33) * 2, 1); for (const l of r.lights) if (l.s === 'hangs') open(g, l.x, this.y(l.high), l.iron ? 96 : 66, .92); else open(g, l.x, this.y(l.high), l.s === 'loose' ? 92 : 40, .7);

@@ -35,15 +35,20 @@ export function grain(x: number, y: number) {
   const p = at(xi, yi), q = at(xi, yi + 1); return p + (at(xi + 1, yi) - p) * u + (q + (at(xi + 1, yi + 1) - q) * u - p - (at(xi + 1, yi) - p) * u) * v;
 }
 
+/** The sheet is looked after in strips of so many pixels. */
+const STRIP = 64, STRIPS = Math.ceil(PW / STRIP);
+/** What has been drawn from is copied as a whole before anybody writes on it again. So a small thing goes over a small sheet: the first it fits on. */
+const SHEETS = [[128, 128], [320, 200], [PW, 100], [128, PH], [PW, PH]] as const;
+/** Every unit of the picture is two whole pixels, and it doesn't begin between two of them. */
+const straight = (c: CanvasRenderingContext2D) => { const m = c.getTransform(); return m.a === FINE && m.d === FINE && !m.b && !m.c && m.e % 1 === 0 && m.f % 1 === 0; };
 export class Ink {
-  private sheet = document.createElement('canvas'); private g: CanvasRenderingContext2D; private data: ImageData; private px: Uint32Array;
-  private x0 = PW; private y0 = PH; private x1 = -1; private y1 = -1; private named = new Map<string, number>();
-  constructor() { this.sheet.width = PW; this.sheet.height = PH; this.g = this.sheet.getContext('2d')!; this.data = this.g.createImageData(PW, PH); this.px = new Uint32Array(this.data.data.buffer); }
+  private sheets = SHEETS.map(([w, h]) => { const m = document.createElement('canvas'); m.width = w; m.height = h; return m.getContext('2d')!; }); private data = this.sheets[0].createImageData(PW, PH); private px = new Uint32Array(this.data.data.buffer);
+  /** How far up and down there is anything, strip by strip. */ private top = new Int16Array(STRIPS).fill(PH); private low = new Int16Array(STRIPS).fill(-1); private named = new Map<string, number>();
   color(s: string) { let n = this.named.get(s); if (n === undefined) this.named.set(s, n = pack(s)); return n; }
   /** One pixel of the screen. */
   private pixel(x: number, y: number, c: number) {
     x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= PW || y >= PH) return; this.px[y * PW + x] = c;
-    if (x < this.x0) this.x0 = x; if (x > this.x1) this.x1 = x; if (y < this.y0) this.y0 = y; if (y > this.y1) this.y1 = y;
+    x >>= 6; if (y < this.top[x]) this.top[x] = y; if (y > this.low[x]) this.low[x] = y;
   }
   /** One unit: a square of four pixels, for signs, ropes and drops. */
   dot(x: number, y: number, c: number) { x = Math.round(x * FINE); y = Math.round(y * FINE); this.pixel(x, y, c); this.pixel(x + 1, y, c); this.pixel(x, y + 1, c); this.pixel(x + 1, y + 1, c); }
@@ -51,10 +56,12 @@ export class Ink {
   speck(x: number, y: number, c: number) { this.pixel(x * FINE, y * FINE, c); }
   /** Puts what was painted onto the picture, whose own measure is units, and starts with a clean sheet. */
   flush(to: CanvasRenderingContext2D) {
-    if (this.x1 < 0) return; const w = this.x1 - this.x0 + 1, h = this.y1 - this.y0 + 1;
-    this.g.putImageData(this.data, 0, 0, this.x0, this.y0, w, h); to.drawImage(this.sheet, this.x0, this.y0, w, h, this.x0 / FINE, this.y0 / FINE, w / FINE, h / FINE);
-    for (let y = this.y0; y <= this.y1; y++) this.px.fill(0, y * PW + this.x0, y * PW + this.x1 + 1); this.g.clearRect(this.x0, this.y0, w, h);
-    this.x0 = PW; this.y0 = PH; this.x1 = this.y1 = -1;
+    const { top, low } = this; let a = 0, plain: boolean | undefined; while (a < STRIPS && low[a] < 0) a++;
+    while (a < STRIPS) { // two thin things far apart are two small pieces and not everything between them; where the picture itself is stretched it stays one, or one would see the joint
+      let b = a, y0 = top[a], y1 = low[a], own = y1 - y0 + 1; for (let k = a + 1; k < STRIPS; k++) { if (low[k] < 0) continue; const p = Math.min(y0, top[k]), q = Math.max(y1, low[k]), sum = own + low[k] - top[k] + 1; if ((q - p + 1) * (k - a + 1) > sum * 1.5 + 200 && (plain ??= straight(to))) break; b = k; y0 = p; y1 = q; own = sum; }
+      const x = a * STRIP, w = (b - a + 1) * STRIP, h = y1 - y0 + 1, g = this.sheets[SHEETS.findIndex(([m, n]) => w <= m && h <= n)]; g.putImageData(this.data, -x, -y0, x, y0, w, h); to.drawImage(g.canvas, 0, 0, w, h, x / FINE, y0 / FINE, w / FINE, h / FINE);
+      for (let y = y0; y <= y1; y++) this.px.fill(0, y * PW + x, y * PW + x + w); top.fill(PH, a, b + 1); low.fill(-1, a, b + 1); a = b + 1; while (a < STRIPS && low[a] < 0) a++;
+    }
   }
 
   line(ax: number, ay: number, bx: number, by: number, c: number) { const n = Math.max(1, Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay)) * FINE)); for (let i = 0; i <= n; i++) this.dot(ax + (bx - ax) * i / n, ay + (by - ay) * i / n, c); }
