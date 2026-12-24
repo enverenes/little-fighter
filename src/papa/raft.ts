@@ -96,10 +96,10 @@ export class Raft {
     const l = w.lad!, h = w.hero; l.does(w, 'idle', h.x > l.a.x ? 1 : -1); w.voice('boy_like');
     w.yard!.later(120, q => q.yard!.put({ name: 'says', x: q.hero.x, z: q.hero.z, how: 'guard', near: 999, need: SAYS, each: r => { if (this.said >= 0) return; this.said = 0; r.voice('papa_small'); r.hero.face = r.lad!.a.x > r.hero.x ? 1 : -1; }, done: r => this.told(r) }));
   }
-  /** Small. Loud. Like... And there is nobody there any more whom he could mean. */
+  /** Small. Loud. Like... And there is nobody there any more whom he could mean. Nothing answers, not even what took her: the sea just goes on. */
   private told(w: World) {
     if (this.part !== 'asks') return; this.to('told'); const y = w.yard!, knock = (at: number, v: number) => y.later(at, q => { q.cue('under', q.cam + 320, 1.1); q.cue('wood', q.cam + 300); q.shake(v); });
-    if (this.said >= 0) y.later(50, q => q.voice('demon_mine')); y.later(150, q => { q.mood = 'cold'; q.lad!.does(q, 'sad'); }); y.later(330, q => q.cue('creak', q.cam + 60)); knock(400, 3); knock(456, 5); y.later(470, q => q.lad!.does(q, 'start')); knock(508, 8); y.later(530, q => this.board(q, 1));
+    y.later(150, q => { q.mood = 'cold'; q.lad!.does(q, 'sad'); }); y.later(330, q => q.cue('creak', q.cam + 60)); knock(400, 3); knock(456, 5); y.later(470, q => q.lad!.does(q, 'start')); knock(508, 8); y.later(530, q => this.board(q, 1));
   }
 
   /* ---------- those who climb ---------- */

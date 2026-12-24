@@ -2,6 +2,7 @@
 // The rules are in night.ts. The fire is worked out pixel by pixel and kept as pictures, one after the other, never bent.
 import { shed } from './glow';
 import { FINE, grain } from './ink';
+import { HOME } from './kin';
 import type { Who } from './moves';
 import { across, COVERS, LIGHT, NIGHT, type Beam, type Night } from './night';
 import type { View } from './view';
@@ -75,7 +76,7 @@ export class Burning {
   all(w: World, n: Night) {
     const cam = w.cam, h = w.hero, items: { z: number; draw: () => void }[] = [];
     for (const [i, q] of COVERS.entries()) if (Math.abs(q.x - cam - 320) < 480) items.push({ z: q.z, draw: () => this.put(q.shape, q.x - cam, STREET.top + q.z, i % 2 > 0) });
-    if (cam < 500) items.push({ z: 66, draw: () => this.put('toy', 262 - cam, STREET.top + 66) });
+    if (cam < 500) items.push({ z: 66, draw: () => this.put('toy', HOME.boat - cam, STREET.top + 66) });
     for (const f of n.fires) if (Math.abs(f.x - cam - 320) < 440) items.push({ z: f.z, draw: () => { const x = f.x - cam, y = STREET.top + f.z; this.put(f.shape, x, y); const c = this.v.g; c.globalCompositeOperation = 'lighter'; this.fire(1, x, y - 5, f.x * 7, .9, .92); this.fire(0, x + 15, y - 3, f.x * 3, .8, .8); c.globalCompositeOperation = 'source-over'; } });
     for (const b of n.beams) if (Math.abs(b.x - cam - 320) < 500) { if (b.t >= b.wait) items.push({ z: Math.max(0, Math.min(STREET.depth, (h.x - b.x + 38) / 1.03)), draw: () => this.lying(b, cam) }); else if (b.t > b.wait - 13) items.push({ z: 90, draw: () => this.lying(b, cam, (1 - ((b.t - b.wait + 13) / 13) ** 2) * 250) }); }
     for (const a of w.actors) items.push({ z: a.z + (a === h ? 6 : 0) + a.id * .001, draw: () => { const g = n.guards.find(q => q.a === a); if (g && n.burns(g)) this.lamp(a, cam, false); this.v.actor(a, w, cam); if (g && n.burns(g)) this.lamp(a, cam, true); } });

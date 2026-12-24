@@ -29,6 +29,7 @@ export class Eve {
   constructor(w: World) {
     this.wife = w.spawn('wife', HOME.wife, 1, -1, 100); w.quiet = true;
     w.yard!.put({ name: 'stick', pic: 'stick', x: HOME.stick, z: 44, still: true, stays: true }); w.yard!.put({ name: 'twig', pic: 'twig', x: HOME.twig, z: 40, still: true, stays: true });
+    w.yard!.put({ name: 'little', pic: 'toy', x: HOME.boat, z: 66, still: true, stays: true }); // where it still lies that night (burning.ts), and then it goes where she goes: silt.ts, waif.ts, the last two pictures
     w.yard!.put({ name: 'in', pic: '', back: true, far: HOME.door, x: HOME.door, z: 0, how: 'go', near: 22, waits: () => this.part !== 'arms' || this.t < 60 });
   }
   private to(p: Part) { this.part = p; this.t = 0; this.done = 0; this.missed = 0; this.idle = 0; this.walked = 0; this.rest = 40; }

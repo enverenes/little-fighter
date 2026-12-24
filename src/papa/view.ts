@@ -34,7 +34,7 @@ import { drift, haze, open, rim, shed, streak } from './glow';
 import { isSmall, MOVES, type Who } from './moves';
 import { Painter, scratched } from './paint';
 import { PICTURES, type Panel } from './tale';
-import { Shine } from './shine';
+import { Shine, type Sky } from './shine';
 import { Shore } from './title';
 import { PLEA } from './nest';
 import { FLIT } from './quill';
@@ -48,7 +48,7 @@ import { EMBER, PEAL, STREET, WIDTH, type Actor, type Beat, type Place, type Wor
 export type Frame = [x: number, y: number, w: number, h: number, ax: number, ay: number];
 const W = 640, H = 360, ART = 'papa/art/';
 /** Where the air is full of smoke. */
-const SMOKY: ReadonlySet<Place> = new Set(['village', 'night', 'foundry', 'mill', 'crucible']);
+const SMOKY: ReadonlySet<Sky> = new Set(['village', 'night', 'foundry', 'mill', 'crucible']);
 /** Things so close to the eye that they pass faster than the street: what, and where in their own row, in units. The first five stand up from below, the others hang from above. */
 const NEAR: Record<Place, readonly (readonly [thing: string, x: number, deep: number])[]> = {
   home: [['posts', 20, 84], ['net', 520, -34], ['rocks', 1090, 74]],
@@ -120,7 +120,7 @@ export class View {
     this.paint = new Painter(this.ctx, this.img); this.shade2 = this.sheet(W, H).getContext('2d')!; this.feats = new Feats(this);
   }
   async load(progress: (part: number) => void) {
-    const names = ['logo', 'title-cloak', 'title-sea0', 'title-sea1', 'hero', 'giant', 'mender', 'fisher', 'hound', 'whaler', 'bearer', 'jailer', 'wretch', 'morrow', 'sevrin', 'ladler', 'husk', 'veyra', 'shrike', 'warden', 'hands', 'front', 'iron', 'knell', 'village-far', 'village-floor', 'wreck-far', 'wreck-floor', 'church-far', 'church-floor', 'cells-far', 'cells-floor', 'wheel-far', 'wheel-floor', 'foundry-far', 'foundry-floor', 'crucible-far', 'crucible-floor', 'flooded-far', 'flooded-floor', 'bridge-far', 'bridge-floor', 'pier-far', 'pier-floor', 'sea-far', 'sea-floor', 'deep-far', 'deep-floor', 'child', 'lurer', 'yoke', 'stoker', 'raft-far', 'raft-floor', 'raft', 'angler', 'shells-far', 'shells-floor', 'lift-far', 'lift', 'listener', 'collector', 'reeds-far', 'reeds-floor', 'sedge', 'searcher', 'mower', 'title-dawn', 'claw', 'shade', 'ruin', 'fall-far', 'night-far', 'night-floor', 'night', 'pair', 'home-far', 'home-floor', 'home-deep', 'dad', 'girl', 'wife', 'boy', 'den-far', 'den-floor', 'den-gaps', 'den-wall', 'mill-far', 'mill-floor', 'mill', 'ram', 'sunk-far', 'sunk-dark', 'sunk', 'diver', 'eel', 'fx', 'ui', 'props', ...PICTURES]; let done = 0;
+    const names = ['logo', 'title-cloak', 'title-sea0', 'title-sea1', 'hero', 'giant', 'mender', 'fisher', 'hound', 'whaler', 'bearer', 'jailer', 'wretch', 'morrow', 'sevrin', 'ladler', 'husk', 'veyra', 'shrike', 'warden', 'hands', 'front', 'iron', 'knell', 'village-far', 'village-floor', 'late-far', 'late-floor', 'wreck-far', 'wreck-floor', 'church-far', 'church-floor', 'cells-far', 'cells-floor', 'wheel-far', 'wheel-floor', 'foundry-far', 'foundry-floor', 'crucible-far', 'crucible-floor', 'flooded-far', 'flooded-floor', 'bridge-far', 'bridge-floor', 'pier-far', 'pier-floor', 'sea-far', 'sea-floor', 'deep-far', 'deep-floor', 'child', 'lurer', 'yoke', 'stoker', 'raft-far', 'raft-floor', 'raft', 'angler', 'shells-far', 'shells-floor', 'lift-far', 'lift', 'listener', 'collector', 'reeds-far', 'reeds-floor', 'sedge', 'searcher', 'mower', 'title-dawn', 'claw', 'shade', 'ruin', 'fall-far', 'night-far', 'night-floor', 'night', 'pair', 'home-far', 'home-floor', 'home-deep', 'dad', 'girl', 'wife', 'boy', 'den-far', 'den-floor', 'den-gaps', 'den-wall', 'mill-far', 'mill-floor', 'mill', 'ram', 'sunk-far', 'sunk-dark', 'sunk', 'diver', 'eel', 'fx', 'ui', 'props', ...PICTURES]; let done = 0;
     this.frames = await (await fetch(ART + 'frames.json')).json();
     const one = (n: string) => new Promise<void>((ok, no) => {
       const i = new Image(); i.onload = () => { this.img[n] = i; progress(++done / names.length); ok(); }; i.onerror = () => no(new Error('picture missing: ' + n)); i.src = `${ART}${n}.webp`;
@@ -342,6 +342,7 @@ export class View {
     if ((rage || h.move === 'roll' || h.move === 'ride' || h.move === 'flit' || h.move === 'plunge' || h.move === 'dash' && !w.now(h).free || h.move === 'dive' || h.move === 'mount' || h.move === 'vault') && this.time % (w.now(h).pic === 't1' ? 1 : 3) === 0 && !h.freeze) this.ghosts.push({ who: 'hero', pic: w.now(h).pic, x: h.x, y: STREET.top + h.z - h.y, face: h.face, age: 0, tint: rage ? 'red' : 'blue' });
     if (rage && /^r[345]/.test(w.now(h).pic) && !h.freeze) this.fury(h.x, STREET.top + h.z, this.time);
     if (w.eve) { if (this.time % 9 === 0) this.bits.push({ x: w.cam + Math.random() * (W + 80), y: 150 + Math.random() * 160, vx: -.1 - Math.random() * .16, vy: -.04 - Math.random() * .08, life: 300, age: 0, size: 1, color: ['#ffe2a0', '#ffc27a', '#e8a86a'][this.time % 3], fall: 0, floor: 999 }); } // dust and seeds, and the last sun in them
+    else if (w.empty) { if (this.time % 9 === 0) this.bits.push({ x: w.cam + Math.random() * 760, y: -4 + Math.random() * 240, vx: -.35 - Math.random() * .4, vy: .1 + Math.random() * .2, life: 300, age: 0, size: 1, color: Math.random() < .3 ? '#8fb2bd' : '#45606f', fall: 0, floor: 999 }); } // the same ashes, but nothing glows in them any more
     else if (w.place === 'village') { if (this.time % 5 === 0) this.bits.push({ x: w.cam + Math.random() * 760, y: -4 + Math.random() * 220, vx: -.5 - Math.random() * .5, vy: .15 + Math.random() * .3, life: 260, age: 0, size: 1, color: Math.random() < .3 ? '#f08a3c' : '#8c4a40', fall: 0, floor: 999 }); }
     else if (w.sunk) { /* what drifts there belongs to the water: silt.ts */ }
     else if (w.place === 'wreck') { if (this.time % 11 === 0) this.bits.push({ x: w.cam + Math.random() * W, y: 26 + Math.random() * 30, vx: 0, vy: 1, life: 90, age: 0, size: 1, color: Math.random() < .5 ? '#7fa9b8' : '#4d6f80', fall: .16, floor: STREET.top + Math.random() * 80 }); if (this.time % 7 === 0) this.bits.push({ x: w.cam + Math.random() * W, y: 60 + Math.random() * 180, vx: .12, vy: -.05, life: 200, age: 0, size: 1, color: '#4a5a68', fall: 0, floor: 999 }); }
@@ -358,21 +359,21 @@ export class View {
   /* ---------- one picture ---------- */
   draw(w: World) {
     if (w.sunk) { this.under(w, w.sunk); return; }
-    if (this.calm) this.quake = 0; const c = this.g, q = this.quake, sx = (Math.random() - .5) * q, sy = (Math.random() - .5) * q * .8, cam = w.cam, line = HORIZON[w.place];
+    if (this.calm) this.quake = 0; const c = this.g, q = this.quake, sx = (Math.random() - .5) * q, sy = (Math.random() - .5) * q * .8, cam = w.cam, line = HORIZON[w.place], sky = this.sky = w.empty ? 'late' : w.place;
     c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.fillStyle = '#05070c'; c.fillRect(0, 0, W, H);
     c.save(); c.translate(half(sx), half(sy));
-    const far = this.img[w.place + '-far'], floor = this.img[w.place + '-floor'], room = (w.ruin ? RUIN.wide : WIDTH[w.place]) - W;
+    const far = this.img[sky + '-far'], floor = this.img[sky + '-floor'], room = (w.ruin ? RUIN.wide : WIDTH[w.place]) - W;
     const pan = w.lift ? 0 : w.raft ? this.boards.pan(w) : half(-cam / room * (1080 - W)), back = () => c.drawImage(far, pan, 0, 1080, line); this.pan = pan; if (w.ruin) this.crumble.far(w, pan, this.storm); else if (w.lift) this.cradle.wall(w); else back(); if (w.night) this.burning.far(pan);
     if (this.storm > .05 && !w.ruin) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = this.storm * .5; back(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
-    this.shine.lit = w.den ? this.rooms.lamps(w) : null; this.shine.hung = w.raft ? this.boards.hung(w) : w.lift ? this.cradle.hung(w) : []; this.shine.glitter(c, w.place, 'far', x => x + pan, this.time);
+    this.shine.lit = w.den ? this.rooms.lamps(w) : null; this.shine.hung = w.raft ? this.boards.hung(w) : w.lift ? this.cradle.hung(w) : []; this.shine.glitter(c, sky, 'far', x => x + pan, this.time);
     const water = onWater(w.place); if (water) { c.drawImage(floor, pan, line, 1080, H - line); this.brine.evening(w, line); this.shine.glitter(c, w.place, 'floor', x => x + pan, this.time); this.brine.water(w, line); } // it belongs to the horizon, so it moves with it
     else if (w.raft) this.boards.sea(w, line); else if (w.lift) this.cradle.deck(w); else if (w.ruin) this.crumble.street(w); else for (let i = Math.floor(cam / 1080); i * 1080 < cam + W; i++) {
       c.save(); c.translate(half(i * 1080 - cam), line); if (i % 2) { c.translate(1080, 0); c.scale(-1, 1); } c.drawImage(floor, 0, 0, 1080, H - line); c.restore();
     }
-    if (!water && !w.ruin && !w.raft) for (let i = Math.floor(cam / 1080); i * 1080 < cam + W; i++) this.shine.glitter(c, w.place, 'floor', x => i * 1080 + (i % 2 ? 1080 - x : x) - cam, this.time + i * 400);
+    if (!water && !w.ruin && !w.raft) for (let i = Math.floor(cam / 1080); i * 1080 < cam + W; i++) this.shine.glitter(c, sky, 'floor', x => i * 1080 + (i % 2 ? 1080 - x : x) - cam, this.time + i * 400);
     c.fillStyle = '#05070c'; c.fillRect(-10, H, W + 20, 12); if (w.raft) c.translate(0, half(this.boards.bob)); // everything that stands on the planks goes along with them
     const great = w.great, dusk = Feats.hold(great), him = w.hero, light: Tone = w.hot > 0 ? 'iron' : 'cold';
-    const smoky = SMOKY.has(w.place); this.dirt = w.place !== 'village' && smoky ? 'soot' : 'smoke'; if (!w.lift) this.mist(w.place, cam, line - 26, smoky ? .55 : water || w.raft ? .45 : w.eve ? .2 : .8, .3); if (w.child) this.brine.behind(w); this.lantern(w, cam);
+    const smoky = SMOKY.has(sky); this.dirt = w.place !== 'village' && smoky ? 'soot' : 'smoke'; if (!w.lift) this.mist(sky, cam, line - 26, smoky ? .55 : water || w.raft ? .45 : w.eve ? .2 : .8, .3); if (w.child) this.brine.behind(w); this.lantern(w, cam);
     if (great) this.feats.back(w, great, line);
     const crawl = w.slow > 0 && !great ? Math.min(.5, w.slow / 24) : 0; if (this.hush > .03 && !great && !w.raft) { c.fillStyle = `rgba(6,6,16,${this.hush})`; c.fillRect(-12, -12, W + 24, H + 24); }
     if (w.mill) this.stamps.under(w); if (w.raft) this.boards.under(w, great ? 1 - dusk : 1, great ? 0 : Math.max(crawl, this.hush));
@@ -383,7 +384,7 @@ export class View {
     if (w.mill) this.stamps.begin(w); const taken = this.stamps.taken(w); if (w.night) this.burning.all(w, w.night); else for (const a of [...w.everybody].sort((a, b) => depth(a) - depth(b))) { if (w.mill) this.stamps.upto(w, depth(a)); if (w.yard) this.props.upto(w, a.z); if (w.stand) this.sedge.upto(w, a.z); if (a.who === 'ram') this.stamps.rod(w, a); if (great && this.feats.figure(a, w, great)) continue; if (a === him) { this.ink.stroke(this.side(true), cam, light); this.ink.flush(c); } this.actor(a, w, cam, a === him ? taken : great?.kind === 'hand' && a.y > 12 ? dusk * .3 : dusk); } if (w.mill) this.stamps.upto(w, 999); if (w.stand) this.sedge.upto(w, 999); if (w.yard) { this.props.upto(w, 999); this.props.front(w); }
     if (w.mender && w.mender.y > 0) this.rigged(w.mender, cam); for (const b of w.bolts) this.harpoon(b, cam); this.iron.over(w); this.heat2.over(w); this.lone.over(w); this.crumble.over(w); for (const n of w.snare.nets) this.net(n, cam); if (him.move === 'caught') this.meshed(him, w, cam); if (w.night) this.burning.over(w, w.night); if (/^(caught|gripped|dragged|seized)$/.test(him.move) || him.move === 'sink' && him.step > 0 && w.smith.grasp!.depth < .8) this.tap(him, cam); this.dusk.over(w); if (!great || dusk < .5) { this.pearls.over(w); this.sedge.over(w); } if (water) this.brine.over(w); for (const l of this.arcs) this.ink.stroke(l, cam, w.sevrin ? 'iron' : inStorm(w) ? 'storm' : 'sea'); this.ink.flush(c);
     if (this.feats.drawWaves(cam)) this.actor(him, w, cam); if (great) this.feats.front(w, great); for (const l of this.quick) this.ink.stroke(l, cam, light); this.ink.stroke(this.side(false), cam, light); this.loose(cam); this.marked(cam, false); this.ink.flush(c); if (w.place === 'church') this.rain(cam); if (inStorm(w)) this.dusk.rain(w);
-    if (!w.lift) this.mist(w.place, cam * 1.25, H - 36, smoky ? .4 : w.eve ? .15 : w.raft ? .3 : .85, .5); if (!w.ruin) this.near(w.place, cam, great ? 1 - dusk : 1); if (w.den) this.rooms.over(w, great ? 1 - dusk : 1); if (w.raft) this.boards.over(w, great ? 1 - dusk : 1); if (w.lift) this.cradle.over(w, great ? 1 - dusk : 1); this.gloom(w, cam);
+    if (!w.lift) this.mist(sky, cam * 1.25, H - 36, smoky ? .4 : w.eve ? .15 : w.raft ? .3 : .85, .5); if (!w.ruin) this.near(w.place, cam, great ? 1 - dusk : 1); if (w.den) this.rooms.over(w, great ? 1 - dusk : 1); if (w.raft) this.boards.over(w, great ? 1 - dusk : 1); if (w.lift) this.cradle.over(w, great ? 1 - dusk : 1); this.gloom(w, cam);
     c.restore();
     this.light(w); if (w.den) this.rooms.shut(w); if (w.run) this.lights.over(w); this.lights.drawn(w); if (w.eve) this.evening(w, w.eve); else if (w.night) { const s = this.burning.signs(w, w.night); if (s) this.ask(w, s[0], !!s[1]); } else { this.hud.sees = a => (this.night < .5 || !!w.raft) && !veiled(w, a) && !hidden(a); this.hud.warn(w); this.hud.takes(w.hero, w); this.unarmed = w.surf && !w.surf.taken ? 1 : this.unarmed + ((w.waif.beyond ? 1 : 0) - this.unarmed) * .06; this.hud.gauges(w, this.hpShown, this.bossShown, (1 - this.bars) * (1 - this.unarmed)); } if (!w.run && !w.night && !w.eve) { this.props.signs(w); if (!w.yard?.at(w)) this.teach(w); }
     this.lids();
@@ -408,7 +409,7 @@ export class View {
     c.save(); c.translate(half(x), half(y)); if (this.flipped(who, face)) c.scale(-1, 1); if (im) c.drawImage(im, -f[4] / FINE, -f[5] / FINE, w, h); else c.drawImage(this.img[who], f[0], f[1], f[2], f[3], -f[4] / FINE, -f[5] / FINE, w, h); c.restore();
   }
   /** The same, as it stands in its place: outlined, in the colour of the air and lit from where the lights hang. */
-  standing(a: Actor, pic: string, x: number, y: number, place: Place, seen: number, as: string = a.who) {
+  standing(a: Actor, pic: string, x: number, y: number, place: Sky, seen: number, as: string = a.who) {
     const f = this.frames[a.who][pic]; if (!f) return; const c = this.g, flip = this.flipped(a.who, a.face), lit = this.shine.lights(place, x, this.pan, this.time, seen), im = this.shine.dressed(as, pic, place, flip ? lit.map(l => ({ ...l, side: -l.side as -1 | 1 })) : lit); if (!im) return;
     c.save(); c.translate(half(x), half(y)); if (flip) c.scale(-1, 1); c.drawImage(im, -(f[4] + 1) / FINE, -(f[5] + 1) / FINE, im.width / FINE, im.height / FINE); c.restore();
   }
@@ -416,7 +417,9 @@ export class View {
   private flipped(who: Who, face: number) { return (who === 'hero' || who === 'diver' || who === 'pair' || who === 'dad' || who === 'girl' || who === 'boy' || who === 'echo' || who === 'twin' || who === 'angler' || who === 'listener' || who === 'collector' || who === 'mower' || who === 'searcher') !== face > 0; }
   /** Where the painting of the place starts on the screen: its lights hang there. */
   pan = 0;
-  private mirrored(a: Actor, w: World, cam: number, low = 0) { const lost = a === w.hero ? w.waif.once?.warm ?? 0 : 0; if (lost >= 1) return; this.g.globalAlpha = 1 - lost; this.shine.mirror(this.g, w.place, a.who, w.now(a).pic, half(a.x - cam), half(STREET.top + a.z), Math.max(a.y, low * .8), this.flipped(a.who, a.face), this.time); this.g.globalAlpha = 1; }
+  /** Whose light and air it is that everybody in the street stands in. */
+  private sky: Sky = 'village';
+  private mirrored(a: Actor, w: World, cam: number, low = 0) { const lost = a === w.hero ? w.waif.once?.warm ?? 0 : 0; if (lost >= 1) return; this.g.globalAlpha = 1 - lost; this.shine.mirror(this.g, this.sky, a.who, w.now(a).pic, half(a.x - cam), half(STREET.top + a.z), Math.max(a.y, low * .8), this.flipped(a.who, a.face), this.time); this.g.globalAlpha = 1; }
   /** Somebody who is only down there: he stands in the water with his feet at y, and nobody stands on them. */
   below(who: Who, pic: string, x: number, y: number, up: number, face: number, seen: number) { this.g.globalAlpha = seen; this.shine.mirror(this.g, 'deep', who, pic, half(x), half(y), up, this.flipped(who, face), this.time, 24, .96, .2, '#ffdf9c'); this.g.globalAlpha = 1; }
   /** One figure on any sheet, with its feet at x, y. */
@@ -435,7 +438,7 @@ export class View {
     if (a.daze > 0 && a.y <= 0) x += (a.daze >> 1) % 2 ? 1 : -1;
     if (isSmall(a.who) && a.move === 'dying' && a.step === MOVES[a.who].dying.steps.length - 1) { c.globalAlpha = 1 - a.t / s.ticks; y += a.t * .06; }
     const his = a.who === 'hero', gone = a === w.hero ? this.props.dim(w) : 0; if (gone) { y -= Math.round(this.props.into(w)); dusk = Math.max(dusk, gone * 1.4); if (gone > .7) c.globalAlpha = (1 - gone) / .3; }
-    this.standing(a, s.pic, x, y, w.place, 1 - Math.min(1, dusk), a.who === 'hero' && w.hot > 0 ? 'blaze' : a.grim ? a.who + '!' : a.who); this.lone.skin(a, w, x, y, s.pic); if (a.who === 'ram') this.stamps.glow(w, a, x, y);
+    this.standing(a, s.pic, x, y, this.sky, 1 - Math.min(1, dusk), a.who === 'hero' && w.hot > 0 ? 'blaze' : a.grim ? a.who + '!' : a.who); this.lone.skin(a, w, x, y, s.pic); if (a.who === 'ram') this.stamps.glow(w, a, x, y);
     if (dusk > 0) { c.globalAlpha = Math.min(1, dusk * .62) * (gone > .7 ? (1 - gone) / .3 : 1); this.sprite(a.who, s.pic, x, y, a.face, '#0a1424'); c.globalAlpha = 1; }
     // a blow turns the whole body into one flat shape for a moment: white, and he himself red. On somebody large it is light on him, and he can still be seen beneath it
     if (a.flash > (his ? 1 : 3) && a.move !== 'dying') { if (!his && !isSmall(a.who)) c.globalAlpha = .6; this.sprite(a.who, s.pic, x, y, a.face, his ? '#e0203c' : '#ffffff'); }
@@ -585,7 +588,7 @@ export class View {
   private rain(cam: number) {
     const c = this.g; for (let i = 0; i < 100; i++) { const near = i % 3 === 2, v = 7 + i % 5, x = ((i * 97.3 - this.time * 2.1 - cam * (.6 + i % 3 * .25)) % 700 + 700) % 700 - 30, y = (i * 53.7 + this.time * v) % 400 - 20; c.fillStyle = near ? '#8ba0bd' : '#40546f'; streak(c, x, y, near ? 3 : 2, near ? 11 : 6); }
   }
-  private mist(place: Place, cam: number, y: number, a: number, v: number) {
+  private mist(place: Sky, cam: number, y: number, a: number, v: number) {
     drift(this.g, SMOKY.has(place) ? this.smoke : this.fog, cam * .7 - this.time * v * .4, y + 2, a);
   }
   /** Her light: a small glow that waits further down the street whenever the way is clear, or over what he still has to do there. */

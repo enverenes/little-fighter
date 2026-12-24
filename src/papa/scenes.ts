@@ -195,7 +195,7 @@ export function theSame(): Script {
   return {
     len: 1190, beats: [
       { at: 0, act: w => { w.hero.face = lad(w).a.x > w.hero.x ? 1 : -1; w.set(w.hero, 'lower'); } }, { at: 20, act: w => w.voice('papa_hum0') }, { at: 346, act: w => { const h = w.hero, a = lad(w).a; lad(w).go(h.x + (a.x > h.x ? 38 : -38), Math.max(4, h.z - 4)); } }, { at: 384, act: w => w.voice('boy_stop') },
-      { at: 520, act: w => lad(w).does(w, 'point', -1) }, { at: 540, act: w => w.voice('boy_night') }, { at: 640, act: w => { w.mood = 'cold'; w.set(w.hero, 'idle'); w.hero.face = -1; } }, { at: 800, act: w => farCry(w, w.cam - 60) }, { at: 824, act: w => lad(w).does(w, 'start', -1) }, { at: 852, act: w => lad(w).go(w.hero.x + 34, Math.max(4, w.hero.z - 5), 'hide', 2.95) },
+      { at: 520, act: w => lad(w).does(w, 'point', -1) }, { at: 540, act: w => w.voice('boy_night') }, { at: 640, act: w => { w.mood = 'cold'; w.set(w.hero, 'idle'); w.hero.face = -1; } }, { at: 800, act: w => farCry(w, w.cam - 60) }, { at: 824, act: w => lad(w).does(w, 'start', -1) }, { at: 852, act: w => lad(w).go(w.hero.x + 47, w.hero.z + 3, 'hide', 2.95) },
       { at: 1080, act: w => w.cue('jkeys', DEN.door) }, { at: 1110, act: w => w.cue('jstep', DEN.door) }, { at: 1122, act: w => { lad(w).does(w, 'start', 1); w.hero.face = 1; w.set(w.hero, 'idle'); } }, { at: 1146, act: w => w.cue('jstep', DEN.door) },
     ], done: w => { w.hero.face = 1; w.set(w.hero, 'idle'); lad(w).free(); w.den!.comes(w); },
   };
@@ -239,8 +239,8 @@ export function enough(): Script {
 export function stayHere(): Script {
   return {
     len: 236, beats: [
-      { at: 4, act: w => { const h = w.hero; h.face = w.lad!.a.x > h.x ? 1 : -1; w.set(h, 'idle'); w.lad!.go(h.x + h.face * 54, Math.max(4, h.z), 'idle', 2.95); } }, { at: 56, act: w => w.set(w.hero, 'stay') },
-      { at: 104, act: w => w.lad!.does(w, 'sad') }, { at: 168, act: w => w.lad!.go(w.lad!.a.x + w.hero.face * 34, 3, 'sit') },
+      { at: 4, act: w => { const h = w.hero; h.face = w.lad!.a.x > h.x ? 1 : -1; w.set(h, 'idle'); w.lad!.go(h.x + h.face * 62, 36, 'idle', 2.95); } }, { at: 56, act: w => w.set(w.hero, 'stay') },
+      { at: 104, act: w => w.lad!.does(w, 'sad') }, { at: 176, act: w => w.lad!.go(w.lad!.a.x + w.hero.face * 26, 40, 'sit') }, // away from the coal, where one sees him sit there alone when the door has closed over the father
     ], done: w => w.set(w.hero, 'idle'),
   };
 }
@@ -346,10 +346,11 @@ export function counted(): Script {
 /** He takes the plate with the small hand out of a hand that can't close any more. He has lied, says the smith: he had her here, in iron, and she broke it like glass. Then there is nothing left of him, and from outside comes what the iron couldn't hold. */
 export function heLied(): Script {
   return {
-    len: 780, beats: [
+    len: 940, beats: [
       { at: 0, act: w => { const h = w.hero; h.vx = 0; h.face = w.sevrin!.x > h.x ? 1 : -1; } }, { at: 12, act: w => w.set(w.hero, 'lower') }, { at: 24, act: w => w.voice('sevrin_lied') }, { at: 396, act: w => w.set(w.sevrin!, 'crumble') },
       { at: 616, act: w => farCry(w, w.cam + 760) }, { at: 642, act: w => { w.mood = 'cold'; w.set(w.hero, 'idle'); w.hero.face = 1; } },
-    ], done: w => { w.set(w.hero, 'idle'); w.yard!.later(30, q => q.cue('whistle', q.cam + 20)); w.yard!.later(84, q => { q.lad = new Lad(q, Math.max(20, q.cam - 24), 26); q.mood = 'hope'; }); }, // he has waited long enough
+      { at: 724, act: w => w.cue('whistle', w.cam + 20) }, { at: 758, act: w => { const h = w.hero; h.face = -1; w.mood = 'hope'; w.lad = new Lad(w, Math.max(20, w.cam - 20), 40); w.lad.go(h.x - 42, 40, 'smile', 2.95); } }, // he has waited long enough
+    ], done: w => { w.set(w.hero, 'idle'); w.lad!.free(); },
   };
 }
 /** On his knees he holds out his hand, and in it lies a small one of iron (ends.ts). */
@@ -694,13 +695,13 @@ export function foundHim(): Script {
 export function notHis(): Script {
   const it = (w: World) => w.market!.hoard;
   return {
-    len: 900, beats: [
-      { at: 0, act: w => { w.say({ k: 'quiet' }); w.set(w.hero, 'hark'); } }, { at: 124, act: w => w.set(w.hero, 'idle') }, { at: 150, act: w => w.lad!.go(MART.hers + 32, 9, 'listen', 1.5) }, { at: 166, act: w => { w.hero.face = 1; w.lead = MART.again; } },
-      { at: 236, act: w => w.lad!.does(w, 'smile', -1) }, { at: 290, act: w => w.lad!.does(w, 'give', 1) }, { at: 326, act: w => { w.cue('chime', MART.heap, .7); w.shake(1); } }, { at: 344, act: w => { it(w).a.move = ''; w.set(it(w).a, 'peek'); w.cue('creak', MART.heap); } },
-      { at: 366, act: w => w.lad!.does(w, 'start', -1) }, { at: 402, act: w => w.lad!.go(MART.again + 34, 8, 'hide', 2.95) }, { at: 420, act: w => { it(w).goes = MART.hers - 60; } },
-      { at: 502, act: w => { it(w).goes = null; it(w).a.x = MART.hers - 60; w.set(it(w).a, 'takes'); } }, { at: 528, act: w => { const t = w.yard!.get('hers') ?? w.yard!.things.find(q => q.name === 'hers'); if (t) { t.pic = 'conch1'; t.still = true; } w.cue('mpick', MART.hers); } },
-      { at: 576, act: w => { w.set(it(w).a, 'hears'); w.voice('wife_laugh', true); } }, { at: 620, act: w => { w.lead = null; w.set(w.hero, 'idle'); w.hero.face = -1; } }, { at: 712, act: w => w.cue('hoardlaugh', it(w).a.x) },
-      { at: 768, act: w => w.set(it(w).a, 'stows') }, { at: 806, act: w => { w.set(it(w).a, 'wakes'); w.flash(.3); w.shove(); } },
+    len: 966, beats: [
+      { at: 0, act: w => { w.say({ k: 'quiet' }); w.set(w.hero, 'hark'); } }, { at: 124, act: w => w.set(w.hero, 'idle') }, { at: 150, act: w => { w.hero.face = 1; w.lead = MART.again; } }, { at: 206, act: w => w.lad!.go(MART.hers + 26, 9, 'listen', 1.5) }, // he lets him go ahead first
+      { at: 302, act: w => w.lad!.does(w, 'smile', -1) }, { at: 356, act: w => w.lad!.does(w, 'give', 1) }, { at: 392, act: w => { w.cue('chime', MART.heap, .7); w.shake(1); } }, { at: 410, act: w => { it(w).a.move = ''; w.set(it(w).a, 'peek'); w.cue('creak', MART.heap); } },
+      { at: 432, act: w => w.lad!.does(w, 'start', -1) }, { at: 468, act: w => w.lad!.go(MART.again + 34, 8, 'hide', 2.95) }, { at: 486, act: w => { it(w).goes = MART.hers - 60; } },
+      { at: 568, act: w => { it(w).goes = null; it(w).a.x = MART.hers - 60; w.set(it(w).a, 'takes'); } }, { at: 594, act: w => { const t = w.yard!.get('hers') ?? w.yard!.things.find(q => q.name === 'hers'); if (t) { t.pic = 'conch1'; t.still = true; } w.cue('mpick', MART.hers); } },
+      { at: 642, act: w => { w.set(it(w).a, 'hears'); w.voice('wife_laugh', true); } }, { at: 686, act: w => { w.lead = null; w.set(w.hero, 'idle'); w.hero.face = -1; } }, { at: 778, act: w => w.cue('hoardlaugh', it(w).a.x) },
+      { at: 834, act: w => w.set(it(w).a, 'stows') }, { at: 872, act: w => { w.set(it(w).a, 'wakes'); w.flash(.3); w.shove(); } },
     ], done: w => { const h = w.hero, t = w.yard!.things.find(q => q.name === 'hers'); if (t) { t.pic = 'conch1'; t.still = true; } it(w).goes = null; it(w).a.x = MART.hers - 60; h.x = Math.max(h.x, MART.again - 30); h.face = -1; h.hp = h.max; w.say({ k: 'mend', x: h.x, z: h.z }); w.market!.hunts(w); },
   };
 }

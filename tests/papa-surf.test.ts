@@ -1,12 +1,14 @@
 // How his way begins, and what calls him along it: the sword between the stones (src/papa/surf.ts), and the cry from far out at sea (scenes.ts, farCry).
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { HOME } from '../src/papa/kin';
 import { MOVES } from '../src/papa/moves';
 import { bellFalls, heLied, letsFind, theSame } from '../src/papa/scenes';
 import { SURF } from '../src/papa/surf';
-import { CLAIM, CLASP, LETS, TALES } from '../src/papa/tale';
+import { CLAIM, CLASP, FALLS, LETS, TALES } from '../src/papa/tale';
 import { note, NOTES } from '../src/papa/tune';
+import { WAY } from '../src/papa/waif';
 import { REST, World, type Beat, type Pad } from '../src/papa/world';
 import { player } from './papa-player';
 
@@ -43,4 +45,15 @@ test('she took the bargain because nobody was there any more: he had torn himsel
 });
 test('what took her comes for her once more, and this time the hand doesn\'t open', () => {
   assert.ok(CLAIM.there < CLAIM.at && CLAIM.at < CLAIM.shut); assert.ok(LETS.from < LETS.open && LETS.open < LETS.gone); assert.ok(CLASP.at > CLASP.from); assert.ok(TALES.hold.shots.some(s => s.living?.includes('claims'))); assert.ok(TALES.sink.shots.some(s => s.living?.includes('lets'))); assert.equal(TALES.sink.stops!.length, 1); assert.equal(TALES.sink.stops![0].at, CLASP.at);
+});
+test('when he falls into that night once more, there is a hole in it where she stood', () => {
+  const t = TALES.sinks, [, door] = t.shots, crash = t.notes.find(n => n.cue === 'doorbreak')!; assert.equal(door.pic, 'raid-gone'); assert.equal(door.at, FALLS); assert.ok(Math.abs(crash.at - FALLS) < .2, 'it breaks as it did then'); assert.ok(!t.notes.some(n => n.voice), 'and where she cried out nobody does');
+  const fire = t.notes.filter(n => n.loop === 'blaze').map(n => n.level!); assert.ok(fire[0] > .5 && fire[1] === 0 && fire[2] > 0, 'even the fire is gone for that long');
+});
+test('her little boat lies on the shore that evening, and it floats before him on his last way', () => {
+  const home = new World('home', { intro: true }), boat = home.yard!.things.find(t => t.name === 'little')!; assert.equal(boat.x, HOME.boat); assert.ok(boat.still, 'nobody has to do anything with it');
+  const w = new World('deep', { half: 'last', seed: 1 }); run(w, 60, () => press({ x: 1 })); const toy = w.yard!.things.find(t => t.pic === 'toy'); assert.ok(toy, 'it floats there'); assert.ok(toy!.x > WAY.near && toy!.x < 1000);
+});
+test('it is night when he comes back to the village', () => {
+  const view = readFileSync('src/papa/view.ts', 'utf8'); for (const n of ['late-far', 'late-floor']) { assert.ok(existsSync(`public/papa/art/${n}.webp`)); assert.ok(view.includes(`'${n}'`)); } assert.match(view, /w\.empty \? 'late' : w\.place/);
 });

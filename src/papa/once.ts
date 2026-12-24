@@ -31,11 +31,13 @@ export class Once {
   readonly girl: Actor; up = 0;
   /** How often stick has met stick. For how many ticks his has been lying there, -1 before that, and since when they hold each other. */
   met = 0; down = -1; held = -1; private deeds = 0; private stood = 0; private fun = -FUN;
-  private echo: { at: number; does: Does; rises: boolean }[] = []; private was = ''; private age = 0; private cuts = 0; private last = -99; private hop = -1; private runs = false; private sad = 0; private asked = 0; private laughs = 0;
+  private echo: { at: number; does: Does; rises: boolean }[] = []; private was = ''; private age = 0; private cuts = 0; private last = -99; private hop = -1; private runs = false; private sad = 0; private asked = 0; private asks = -9999; private laughs = 0;
 
   constructor(w: World) { this.girl = w.person('girl', w.hero.x + 330, w.hero.z, -1, 100); }
 
   get known() { return this.deeds >= KNOWS.deeds || this.stood > KNOWS.ticks; }
+  /** Who hears it every few seconds doesn't hear it any more. */
+  private again(w: World) { if (w.tick - this.asks < 840) return; this.asks = w.tick; w.voice('girl_again', true); }
   /** One tick, whether they fight or not. */
   tick(w: World) {
     const h = w.hero, g = this.girl; if (this.begun && this.warm < 1) this.warm = Math.min(1, this.warm + .007); if (!this.begun) return; const room = w.scene || w.waif.bare >= 0 ? ROOM.scene : ROOM.fight; if (h.z > room) h.z -= Math.min(h.z - room, .9); g.z = h.z;
@@ -45,7 +47,7 @@ export class Once {
   }
   /** She runs up to him out of the evening, and hers is in her hand already. */
   private comes(w: World, h: Actor, g: Actor) {
-    const d = h.x + (g.x > h.x ? 1 : -1) * APART - g.x; if (Math.abs(d) > 4) { g.face = d > 0 ? 1 : -1; g.x += within(d, 2.9); w.set(g, 'run'); } else if (g.move === 'run') { this.turns(h); w.set(g, 'cheer'); w.voice('girl_again', true); }
+    const d = h.x + (g.x > h.x ? 1 : -1) * APART - g.x; if (Math.abs(d) > 4) { g.face = d > 0 ? 1 : -1; g.x += within(d, 2.9); w.set(g, 'run'); } else if (g.move === 'run') { this.turns(h); w.set(g, 'cheer'); this.again(w); }
   }
   private turns(h: Actor) { this.girl.face = h.x > this.girl.x ? 1 : -1; }
 
@@ -56,7 +58,7 @@ export class Once {
     const does: Does | null = CUT.test(h.move) ? 'cut' : h.move === 'crouch' ? 'crouch' : h.move === 'guard' ? 'guard' : null; if (does) this.echo.push({ at: w.tick + LATE, does, rises: false });
   }
   private copies(w: World, h: Actor, g: Actor) {
-    if (this.sad > 0) { this.echo = []; if (--this.sad === 18) w.set(g, 'take'); if (!this.sad && this.asked++ < 2) w.voice('girl_again', true); return; }
+    if (this.sad > 0) { this.echo = []; if (--this.sad === 18) w.set(g, 'take'); if (!this.sad && this.asked++ < 2) this.again(w); return; }
     const a = w.child!; for (const e of this.echo) if (!e.rises && w.tick >= e.at - RISE) { e.rises = true; this.hand(w, a, h, e.does); }
     if (a.move === 'ward' && !/^(guard|hold|block)$/.test(h.move)) w.set(a, 'dip');
     const busy = this.hop >= 0 || /^(cut|back)$/.test(g.move) && g.step * 6 + g.t < 11 || g.move === 'pushed' && g.t < 14;

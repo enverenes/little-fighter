@@ -7,7 +7,7 @@ import { STREET, type World } from './world';
 const TOP = STREET.top, half = (v: number) => Math.round(v * FINE) / FINE;
 const STRAWS = ['#a89a58', '#7d7440', '#565330', '#b08a54', '#3d3f28'], RUST = ['#76391e', '#582b16', '#3c1f11', '#7c3319', '#2b170e'];
 /** What is left of their color when the sky burns. */
-const DUSK = '#b4604c', LOW = '#80848e';
+const DUSK = '#b4604c', LATE = '#8fa4c0', LOW = '#80848e';
 /** A gust comes every so many ticks, and runs that fast. */
 const GUST = { every: 620, fast: 4.6 } as const;
 /** For how many ticks each picture of a fall is seen, and which it is. */
@@ -22,7 +22,7 @@ const FEATHER: Record<string, string> = { '#': '#10181b', o: '#26343a', b: '#3d4
 interface Bird { x: number; y: number; vx: number; vy: number; t: number; late: number }
 
 export class Sedge {
-  private birds: Bird[] = []; private order: Clump[] = []; private at = 0; private red = false; private readonly copies = new Map<string, HTMLCanvasElement>();
+  private birds: Bird[] = []; private order: Clump[] = []; private at = 0; private red = false; private late = false; private readonly copies = new Map<string, HTMLCanvasElement>();
   constructor(private v: View) {}
   fresh() { this.birds = []; this.order = []; }
   /** Some of them fall there, and so many birds have sat in them. */
@@ -44,7 +44,7 @@ export class Sedge {
 
   /* ---------- between everybody else ---------- */
   under(w: World) {
-    const r = w.stand; this.at = 0; this.red = w.place === 'village'; if (!r) { this.order = []; return; } const v = this.v, c = v.g; this.order = r.clumps.filter(q => Math.abs(q.x - w.cam - 320) < 440).sort((a, b) => a.z - b.z);
+    const r = w.stand; this.at = 0; this.red = w.place === 'village' && !w.empty; this.late = w.empty; if (!r) { this.order = []; return; } const v = this.v, c = v.g; this.order = r.clumps.filter(q => Math.abs(q.x - w.cam - 320) < 440).sort((a, b) => a.z - b.z);
     c.fillStyle = '#04080a'; for (const q of this.order) { const x = q.x - w.cam, y = TOP + q.z, n = q.cut > 15 ? 38 : 46; c.globalAlpha = q.cut > 15 ? .28 : .42; for (let i = -2; i <= 2; i++) c.fillRect(half(x - n * (1 - Math.abs(i) * .14)), half(y + i * .75), half(2 * n * (1 - Math.abs(i) * .14)), .75); } c.globalAlpha = 1;
     const s = w.reeds?.seeker, l = s && LAMP[w.now(s.a).pic]; if (s && !s.hidden && l) v.cold(s.a.x + s.a.face * l[0] - w.cam, TOP + s.a.z, 44, .34);
   }
@@ -60,11 +60,11 @@ export class Sedge {
     const c = this.v.g, img = this.sheet(thin, low), w = f[2] / FINE, h = f[3] / FINE, ax = f[4] / FINE, top = half(y - f[5] / FINE); if (!flip) { c.drawImage(img, f[0], f[1], f[2], f[3], half(x - ax), top, w, h); return; }
     c.save(); c.translate(half(x), 0); c.scale(-1, 1); c.drawImage(img, f[0], f[1], f[2], f[3], -half(ax), top, w, h); c.restore();
   }
-  /** The same drawings, but only every second dot of them, or as they look on the ground, where no light gets to them, or under the red sky of the village. */
+  /** The same drawings, but only every second dot of them, or as they look on the ground, where no light gets to them, or under the red sky of the village, or there in the night. */
   private sheet(thin: boolean, low: boolean): HTMLImageElement | HTMLCanvasElement {
-    const from = this.v.img.sedge, key = (this.red ? 'red' : '') + (thin ? 'thin' : low ? 'low' : ''); if (!key) return from; const done = this.copies.get(key); if (done) return done;
+    const from = this.v.img.sedge, key = (this.red ? 'red' : this.late ? 'late' : '') + (thin ? 'thin' : low ? 'low' : ''); if (!key) return from; const done = this.copies.get(key); if (done) return done;
     const m = document.createElement('canvas'), g = (m.width = from.width, m.height = from.height, m.getContext('2d')!); g.drawImage(from, 0, 0);
-    for (const tone of [this.red && DUSK, low && LOW]) if (tone) { g.globalCompositeOperation = 'multiply'; g.fillStyle = tone; g.fillRect(0, 0, m.width, m.height); } g.globalCompositeOperation = 'destination-in'; g.drawImage(from, 0, 0);
+    for (const tone of [this.red && DUSK, this.late && LATE, low && LOW]) if (tone) { g.globalCompositeOperation = 'multiply'; g.fillStyle = tone; g.fillRect(0, 0, m.width, m.height); } g.globalCompositeOperation = 'destination-in'; g.drawImage(from, 0, 0);
     if (thin) { const p = document.createElement('canvas'), d = (p.width = p.height = 2, p.getContext('2d')!); d.fillStyle = '#fff'; d.fillRect(0, 0, 1, 1); d.fillRect(1, 1, 1, 1); g.globalCompositeOperation = 'destination-out'; g.fillStyle = g.createPattern(p, 'repeat')!; g.fillRect(0, 0, m.width, m.height); }
     this.copies.set(key, m); return m;
   }

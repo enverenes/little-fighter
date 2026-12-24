@@ -53,7 +53,7 @@ export class Waif {
   /** Everything of hers that isn't the hand. */
   fly(w: World) {
     const a = w.child; if (!a) return; const h = w.hero; this.since++; if (this.till > 0 && --this.till === 0) this.show(this.known ? 'sing' : 'calm');
-    if (this.sinks) this.up = Math.max(0, this.up - 1 / WAY.sinks); else if (this.rising > 0 && this.up < 1) this.up = Math.min(1, this.up + 1 / this.rising); if (this.small) { w.moves(this.small); return; }
+    if (this.sinks) this.up = Math.max(0, this.up - 1 / WAY.sinks); else if (this.rising > 0 && this.up < 1) this.up = Math.min(1, this.up + 1 / this.rising); if (this.small) { w.moves(this.small); this.floats(w); return; }
     if (!w.scene) { this.x += within((h.x * .6 + 280 - this.x) * .008, .5); if (Math.abs(h.x - this.x) > 60) this.face = h.x > this.x ? 1 : -1; if (this.bare >= 0) this.bare++; else if (this.once?.known) this.lay(w, h); }
     this.once?.tick(w); if (this.shade > 0 && a.move !== 'idle') this.shade = Math.max(0, this.shade - .07);
   }
@@ -103,7 +103,7 @@ export class Waif {
   /** A blow of his has reached her hand. */
   wear(w: World, a: Actor, dmg: number) {
     if (this.known) { // what he takes from her comes back to her, and more
-      a.hp = Math.min(a.max, a.hp + dmg * 3); this.still = 0; this.show('cry', 110); if (w.tick - this.cried > 40) { this.cried = w.tick; this.healed++; w.cue('ocry', this.x); if (this.healed === 1 || this.healed % 4 === 0) this.whisper(w); } w.say({ k: 'heal', x: a.x, z: a.z }); this.once?.hurts(w); if (a.move !== 'hurt') { a.poise = 0; a.y = 0; a.move = ''; w.set(a, 'hurt'); } return;
+      a.hp = Math.min(a.max, a.hp + dmg * 3); this.still = 0; this.show('cry', 110); if (w.tick - this.cried > 40) { this.cried = w.tick; this.healed++; w.cue('ocry', this.x); if (this.healed === 2 || this.healed % 5 === 0) this.whisper(w); } w.say({ k: 'heal', x: a.x, z: a.z }); this.once?.hurts(w); if (a.move !== 'hurt') { a.poise = 0; a.y = 0; a.move = ''; w.set(a, 'hurt'); } return;
     }
     if (w.phase === 1 && a.hp <= a.max / 2) { a.hp = a.max / 2; a.poise = 0; this.quiet(w); this.show('pain'); w.slow = 44; w.flash(.8); a.move = ''; w.set(a, 'leave'); w.play(herOwnVoice()); return; }
     if (a.poise >= 150 && a.move !== 'hurt') this.stagger(w, a);
@@ -114,6 +114,7 @@ export class Waif {
   private quiet(w: World) { this.want = null; this.left = 0; this.shade = 0; w.rings = []; w.storm.still(); }
 
   /* ---------- the sword goes down ---------- */
+  /** What another mother told him, for whoever goes on striking. */
   private whisper(w: World) { if (w.tick - this.whispered < 600 && this.whispered) return; this.whispered = w.tick; w.voice('veyra_put', true); }
   /** He has tried it often enough: now he is shown the key with which that evening ended. */
   get sees() { return this.healed >= SEES.hurt || (this.once?.met ?? 0) >= SEES.met; }
@@ -133,6 +134,8 @@ export class Waif {
   /* ---------- the last way ---------- */
   /** What was around her is still there. Under it, up to her waist in the sea, stands somebody who is nine years old by now, and hasn't grown a day. */
   waits(w: World) { const h = w.hero; this.known = true; this.x = h.x + WAY.far; this.face = -1; this.show('open'); this.small = w.person('girl', this.x, 40, -1, 100); w.set(this.small, 'stand'); this.look = this.x; w.set(h, 'bare'); }
+  /** Her boat has come along with her. He has to go past it. */
+  private floats(w: World) { const y = w.yard; if (!y) return; const b = y.get('little'); if (b) b.y = Math.sin(w.tick / 27) > .2 ? 1 : 0; else y.put({ name: 'little', pic: 'toy', x: this.small!.x + this.face * WAY.far * .42, z: 57, still: true, stays: true }); }
   begin(w: World) { const h = w.hero; this.look = null; this.way = { t: 0, said: 0, from: h.x, dir: this.small!.x > h.x ? 1 : -1 }; h.face = this.way.dir; }
   /** To her. Nothing stands in his way any more, and nothing carries him. */
   lead(w: World, h: Actor, p: Pad) {

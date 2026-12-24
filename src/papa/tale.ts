@@ -45,6 +45,8 @@ export interface Tale { len: number; shots: Shot[]; notes: Note[]; stops?: Stop[
 /** The wall: 36 groups of strokes. The first ones he cuts himself, then they come faster and faster, like years do. */
 export const TALLY = { from: 4.2, by: 6, every: .34, to: 11.2, groups: 36 };
 export const tallyAt = (i: number) => { const own = TALLY.from + TALLY.by * TALLY.every; return i < TALLY.by ? TALLY.from + i * TALLY.every : own + (TALLY.to - own) * Math.pow((i - TALLY.by + 1) / (TALLY.groups - TALLY.by), .62); };
+/** When he has sunk so far that he sees that door break once more (sinks). */
+export const FALLS = 5;
 /** The hands under the sea: from when on they drift apart, when he gets hold of hers, and how long that takes, in seconds. */
 export const CLASP = { from: .6, at: 4.2, closes: .45 } as const;
 /** What comes up under the two of them, in seconds of its picture: when it is there, when it closes, and when it has closed. */
@@ -233,12 +235,15 @@ export const TALES: Record<Panel, Tale> = {
     ],
   },
   // Down there it is quiet. He could stay. Something bends over him, and it has other plans.
+  // The door breaks again as it did then (raid), at the same moment and with the same sounds. Only where somebody stood and cried out there is a hole now, and it is quiet in it.
   sinks: {
-    len: 6.8,
-    shots: [{ at: 0, pic: 'deep-sink', living: ['bubbles'], drift: -1 }],
+    len: 9.8,
+    shots: [{ at: 0, pic: 'deep-sink', living: ['bubbles'], drift: -1 }, { at: FALLS, pic: 'raid-gone', living: ['embers', 'flicker'] }],
     notes: [
       { at: .05, space: .3, loop: 'flood', level: 0, fade: .4 }, { at: .05, loop: 'forge', level: 0, fade: .4 }, { at: .05, loop: 'abyss', level: 1.1, fade: 1.5 }, { at: .4, cue: 'under', level: 1.1 }, { at: 1.2, loop: 'heart', level: .7, fade: .5 },
-      { at: 4.6, cue: 'toll', level: .4, pan: .3 }, { at: 5, loop: 'blaze', level: .5, fade: 1.6 }, { at: 5.2, loop: 'abyss', level: 0, fade: 1.6 },
+      { at: FALLS - .6, cue: 'toll', level: .4, pan: .3 }, { at: FALLS, loop: 'abyss', level: .12, fade: .2 },
+      { at: FALLS + .05, space: .12, cue: 'doorbreak', flash: .45, quake: 10 }, { at: FALLS + .05, loop: 'blaze', level: .9, fade: .1 }, { at: FALLS + .8, cue: 'gurgle', pan: .3 }, { at: FALLS + 1.6, loop: 'blaze', level: 0, fade: .12 }, { at: FALLS + 1.7, cue: 'lure', level: .8 }, { at: FALLS + 1.7, loop: 'abyss', level: .9, fade: .2 },
+      { at: FALLS + 3.5, loop: 'abyss', level: 0, fade: .8 }, { at: FALLS + 3.5, loop: 'blaze', level: .5, fade: .9 },
     ],
   },
   // And with it that night, up to the last thing he felt of her. Every press holds on a little longer (main.ts, GRIP). He never holds on for good.
