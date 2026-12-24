@@ -4,7 +4,7 @@ import type { Lad } from './lad';
 import type { Who } from './moves';
 import type { Actor, Beat, Pad, Wave, World } from './world';
 
-export type Name = 'causeway' | 'gate' | 'rails' | 'vein' | 'frost' | 'ebb';
+export type Name = 'causeway' | 'gate' | 'rails' | 'vein' | 'sluice' | 'frost' | 'ebb';
 
 /** What happens there. Everything but `fly` may be missing. */
 export interface Stretch {
@@ -12,6 +12,9 @@ export interface Stretch {
   fly(w: World): void;
   /** What his keys do here, before anybody moves. */
   keys?(w: World, p: Pad): Pad;
+  /** Somebody else than the father goes here (Plan.who): what his keys do. Then nobody fights, everybody else has only a `mind`, and what he does when a move has run its course stands in `after`. */
+  leads?(w: World, a: Actor, p: Pad): void;
+  after?(w: World, a: Actor): void;
   /** Where somebody can stand. Asked for everybody after each step he takes. */
   holds?(w: World, a: Actor): void;
   /** The boy, unless he has been told something (lad.ts, go and does). Says whether he has been looked after for this tick. */
@@ -35,8 +38,8 @@ export interface Plan {
   /** How long it is, and where he begins: at the beginning, or again at its second part, its third... */
   wide: number; starts: readonly number[]; waves: readonly Wave[]; begins(w: World, part: number, intro: boolean): Stretch;
   mood: World['mood']; rage?: number;
-  /** The boy is with him. */
-  boy?: boolean;
+  /** The boy is with him. Or it isn't him at all who goes there. */
+  boy?: boolean; who?: Who;
   /** Pictures of its own besides `<name>-far` and `<name>-floor`, and whether `<name>.json` says where the pieces are in `<name>.webp`. */
   art?: readonly string[]; pieces?: boolean;
   /** Where the ground begins, in units from above, and how much darker the ground is than it was painted. */
