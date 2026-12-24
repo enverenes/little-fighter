@@ -615,7 +615,7 @@ export class View {
   private telling = ''; private told = 0;
   /** The keys for something, over his head. `now`: this is the moment. */
   private ask(w: World, what: readonly string[], now: boolean, sign?: string, how?: Want['how'], part?: number, thing?: string) {
-    const keys = what.map(s => KEY[s]); this.hud.over(w.hero, w, { keys, now, sign: sign ?? (keys.length === 1 ? FOR[what[0]] : undefined), how: how ?? (what[0] === 'shield' && what.length === 1 ? 'hold' : undefined), part, thing, either: what[0] === 'up' }, (w.sunk || w.rise ? 46 : 66) + this.stair(w.hero, w));
+    const keys = what.map(s => KEY[s]); this.hud.over(w.hero, w, { keys, now, sign: sign ?? (keys.length === 1 ? FOR[what[0]] : undefined), how: how ?? (what[0] === 'shield' && what.length === 1 ? 'hold' : undefined), part, thing, either: what[0] === 'up' }, (w.rise && w.rise.shut >= 0 ? 128 : w.sunk || w.rise ? 46 : 66) + this.stair(w.hero, w));
   }
   /** Something is about to come down there: its shadow grows, and a broken ring closes around the place. `k`: how near it is, 0 to 1. */
   lands(x: number, y: number, k: number, tone = '#ffb48c') {

@@ -21,7 +21,7 @@ const WERE: readonly (readonly (readonly [who: Who, pic: string, dx: number, fac
 ];
 const GOLD = '#ffe0a0', FAINT = '#c9a468';
 /** The light on him comes from his own blade and from above. */
-const RIM: readonly Lit[] = [{ color: '#ffd9a0', side: 1, a: .8 }, { color: '#ff8a3c', side: -1, a: .7 }], COLD: readonly Lit[] = [{ color: '#7fd0dc', side: 1, a: .6 }, { color: '#4a9fb0', side: -1, a: .4 }];
+const RIM: readonly Lit[] = [{ color: '#ffd9a0', side: 1, a: .8 }, { color: '#ff8a3c', side: -1, a: .7 }], COLD: readonly Lit[] = [{ color: '#7fd0dc', side: 1, a: .6 }, { color: '#4a9fb0', side: -1, a: .4 }], PALE: readonly Lit[] = [{ color: '#d6fbff', side: 1, a: 1 }, { color: '#8fe0ea', side: -1, a: .9 }];
 /** Its hand in one square of its sheet, in units: how wide the square is, where the middle of the palm lies, and the fingers that close over whoever lies in it. */
 const HAND = 340, PALM = [177, 156] as const;
 const FINGERS: readonly (readonly (readonly [number, number])[])[] = [
@@ -44,9 +44,9 @@ export class Fathom {
   /* ---------- one tick ---------- */
   tick(w: World, r: Rise) {
     const h = w.hero, e = r.high(h), c = r.claw, time = this.v.time; this.v.gore.sinks(r.up - this.up); this.up = r.up;
-    this.bubbles = this.bubbles.filter(b => { b.t++; b.high += .5 + b.r * .24; b.x += Math.sin(b.t * .11 + b.seed) * .32; return b.high < r.up + LINE + 8 && b.high > r.up - 90; }); for (const q of this.cuts) q.t++; this.cuts = this.cuts.filter(q => q.t < 70);
-    if (h.hp > 0 && r.shut < 74 && --this.breath <= 0) { this.blow(h.x + h.face * 14, e + 8, 3, 5, 1.8); this.breath = 46; } if (h.move === 'dart' && time % 2 === 0) this.blow(h.x - h.face * 16, e - 6, 1, 10, 1.4); if (h.move === 'held' && time % 6 === 0 && !r.pushing) this.blow(h.x, e, 1, 18);
-    if (c.s === 'gathers') this.blow(c.x + (Math.random() - .5) * 170, r.up - 58, 1, 20, 3); if (c.s === 'shoots') this.blow(c.x, c.high + 40, 4, 190, 3); if (r.out >= 0 && time % 2 === 0) this.blow(h.x, e - 20, 2, 26, 3);
+    this.bubbles = this.bubbles.filter(b => { b.t++; b.high += .5 + b.r * .24; b.x += Math.sin(b.t * .11 + b.seed) * .32; return b.t < 64 + b.seed && b.high < r.up + LINE + 8 && b.high > r.up - 90; }); for (const q of this.cuts) q.t++; this.cuts = this.cuts.filter(q => q.t < 70);
+    if (h.hp > 0 && r.shut < 74 && --this.breath <= 0) { this.blow(h.x + h.face * 14, e + 8, 3, 5, 1.8); this.breath = 46; } if (h.move === 'dart' && time % 2 === 0) this.blow(h.x - h.face * 16, e - 6, 1, 10, 1.4); if (h.move === 'held' && time % 6 === 0 && r.shut < 0) this.blow(h.x, e, 1, 18);
+    if (c.s === 'gathers' && time % 3 === 0) this.blow(c.x + (Math.random() - .5) * 170, r.up - 58, 1, 20, 3); if (c.s === 'shoots') this.blow(c.x, c.high + 40, 2, 190, 3); if (r.out >= 0 && time % 2 === 0) this.blow(h.x, e - 20, 2, 26, 3);
     for (const l of r.lights) { if (l.s !== 'near' && l.s !== 'loose') continue; const t = this.trails.get(l.id) ?? []; t.unshift([l.x, l.high]); t.length = Math.min(t.length, r.out >= 0 ? 16 : 6); this.trails.set(l.id, t); if (time % 23 === l.id * 3) this.v.bit(l.x, this.y(l.high), (Math.random() - .5) * .3, .1, 40, FAINT, .004); }
     for (const d of r.drops) if (!d.spent && d.t > SLAG.glows && time % 3 === 0) this.blow(d.x, d.high + 8, 1, 6, 1.4); if (r.out > 6) for (let i = 0; i < 2; i++) this.v.bit(h.x + (Math.random() - .5) * 30, this.y(e - 16), (Math.random() - .5), 1.4 + Math.random() * 2, 30, ['#ffe0a0', '#ff9a3c', '#ffffff'][i + time % 2], 0);
   }
@@ -54,15 +54,14 @@ export class Fathom {
   react(name: string, x: number, w: World) {
     const h = w.hero, r = w.rise!, e = r.high(h), y = LINE - h.y; if (name === 'seahurt') { this.blow(h.x, e, 14, 22, 3); this.v.gore.cloud('blood', h.x, y, 60); } if (name === 'seadart') this.blow(h.x - h.face * 14, e, 7, 14, 1.8);
     if (name === 'seacut') { this.v.arc(sweep(h, y)); this.blow(h.x + h.face * 34, e, 4, 40, 1.6); } if (name === 'thread') { const l = r.lights.find(q => q.s === 'loose' && q.t < 3); if (l) { this.cuts.push({ x: l.x, high: l.high, t: 0 }); this.v.flares.add('crush', l.x, this.y(l.high), 2, 'amber'); } }
-    if (name === 'clawshut') { this.blow(x, r.claw.high + 20, 26, 150, 3.4); this.v.flares.add('shock', x, this.y(r.claw.high), 3, 'sea'); } if (name === 'clawcry') { this.v.howl(x, this.y(r.claw.high + 20), 4, 'sea', 16); this.blow(x, r.claw.high, 30, 160, 3); }
+    if (name === 'clawshut') { this.blow(x, r.claw.high + 20, 14, 150, 3.4); if (r.shut < 0) this.v.flares.add('shock', x, this.y(r.claw.high), 3, 'sea'); } if (name === 'clawcry') { if (r.out >= 0) this.v.flares.add('crush', h.x, this.y(e), 4, 'amber'); else this.v.howl(x, this.y(r.claw.high + 20), 3, 'sea', 14); this.blow(x, r.claw.high, 16, 160, 3); }
     if (name === 'burnt') this.blow(x, e, 10, 26, 2);
   }
 
   /* ---------- behind him ---------- */
   back(w: World, r: Rise) {
     const c = this.v.g, time = this.v.time; c.drawImage(this.v.img['rise-far'], 0, px(r.up * PAN - TALL + H), W, TALL);
-    if (r.up > 700) { const k = Math.min(1, (r.up - 700) / 1000), y = r.up * PAN - TALL + H + 60; for (const [x, wide, seed] of [[330, 44, 0], [372, 30, 2], [292, 26, 4]]) this.v.shaft(x, Math.min(H, y + 460), wide, Math.min(H, y + 460) - y, k * (.2 + Math.sin(time / 41 + seed) * .07), false); }
-    this.motes(.5, 40, '#4d7f86'); for (const l of r.lights) if (l.s === 'hangs' || l.s === 'gone') this.thread(l); this.falls(); for (const a of r.arms) this.arm(a); if (r.claw.s !== 'rests') this.claw(r); this.v.ink.flush(c);
+    this.motes(.5, 40, '#4d7f86'); for (const l of r.lights) if (l.s === 'hangs' || l.s === 'gone') this.thread(l); this.falls(); for (const a of r.arms) if (a.s !== 'holds') this.arm(a); if (r.claw.s !== 'rests') this.claw(r); this.v.ink.flush(c);
   }
   /** Fine as a hair and as long as the way: far down somebody holds the other end. */
   private thread(l: Light) {
@@ -73,8 +72,8 @@ export class Fathom {
   private falls() { const i = this.v.ink; for (const q of this.cuts) { const from = this.y(q.high) + 6 + q.t * q.t * .16; for (let y = from; y < H; y += .5) { const d = y - from; i.speck(q.x + Math.sin(d / 9 + q.t / 3) * Math.max(0, 7 - d * .05), y, i.color(d < 10 ? '#ffd890' : '#6d7f78')); } } }
   /** Somebody who has hung in the wall for a long time. */
   private arm(a: Arm) {
-    const y = this.y(a.high); if (y < -40 || y > H + 40 || a.out < .06) return; const c = this.v.g, holds = a.s === 'holds', pic = holds ? 'ha3' : a.out > .75 ? 'ha2' : 'ha1', im = this.v.shine.dressed('hands', pic, 'rise', COLD), f = this.v.frames.hands[pic]; if (!im) return;
-    c.save(); c.translate(px(a.side < 0 ? -8 - (1 - a.out) * 58 : W + 8 + (1 - a.out) * 58), px(y + Math.sin(this.v.time / 19 + a.seed) * 2)); c.rotate(a.side < 0 ? Math.PI / 2 : -Math.PI / 2); if (a.seed % 2) c.scale(-1, 1); c.drawImage(im, -(f[4] + 1) / FINE, -(f[5] + 1) / FINE, im.width / FINE, im.height / FINE); c.restore();
+    const y = this.y(a.high); if (y < -40 || y > H + 40 || a.out < .06) return; const c = this.v.g, holds = a.s === 'holds', pic = holds ? 'ha6' : a.out > .45 ? 'ha4' : 'ha1', im = this.v.shine.dressed('hands', pic, 'rise', PALE), f = this.v.frames.hands[pic], in_ = holds ? 10 + Math.sin(this.v.time * 1.1) : a.out > .45 ? -40 + a.out * 40 : -20 + a.out * 46; if (!im) return;
+    c.save(); c.translate(px(a.side < 0 ? in_ : W - in_), px(y + Math.sin(this.v.time / 19 + a.seed) * 2)); c.rotate(a.side < 0 ? Math.PI / 2 : -Math.PI / 2); if (a.seed % 2) c.scale(-1, 1); c.drawImage(im, -(f[4] + 1) / FINE, -(f[5] + 1) / FINE, im.width / FINE, im.height / FINE); c.restore();
   }
   /** Its hand. Open, half shut and shut, the wrist always at the same place. */
   private claw(r: Rise) {
@@ -88,8 +87,8 @@ export class Fathom {
 
   /* ---------- him, and what is with him ---------- */
   swim(w: World, r: Rise) {
-    const c = this.v.g, h = w.hero, inside = r.shut >= 80 && r.out < 0; for (const l of r.lights) if (l.s === 'loose' || l.iron && l.s !== 'near') this.were(l, w); if (!inside) this.him(w, r); if (r.claw.s === 'holds') this.fingers(r); if (r.floor) this.ground(r, h);
-    if (inside) this.shines(r); else for (const l of r.lights) { this.trail(l, r); if (l.s !== 'loose' || l.t > 8) this.light(l); } this.v.ink.flush(c); this.iron(r);
+    const c = this.v.g, h = w.hero, inside = r.shut >= 80 && r.out < 0; for (const l of r.lights) if (l.s === 'loose' || l.iron && l.s !== 'near') this.were(l, w); if (!inside) this.him(w, r); if (r.claw.s === 'holds') this.fingers(r); for (const a of r.arms) if (a.s === 'holds') this.arm(a); if (r.floor) this.ground(r, h);
+    if (inside) this.shines(r); else for (const l of r.lights) { this.trail(l, r); if (l.s !== 'loose' || l.t > 8) this.light(l); } if (r.out >= 0) this.bursts(r, h); this.v.ink.flush(c); this.iron(r);
     const i = this.v.ink; for (const b of this.bubbles) { const y = this.y(b.high); if (b.r < 1.1) i.speck(b.x, y, i.color('#a9dfe0')); else { i.ring(b.x, y, b.r, b.r, i.color('#8fd0d2')); i.speck(b.x - b.r * .5, y - b.r * .5, i.color('#ffffff')); } } i.flush(c);
   }
   private him(w: World, r: Rise) {
@@ -122,28 +121,43 @@ export class Fathom {
   /** Shut in its fist. All one sees is what gets out between the fingers. */
   private shines(r: Rise) {
     const q = r.claw, c = this.v.g, i = this.v.ink, t = this.v.time, k = r.lit / Math.max(1, r.own.length), x0 = q.x - PALM[0], y0 = this.y(q.high) - PALM[1], beat = Math.max(0, Math.sin(t / 9)) ** 4; GAPS.forEach(([u, v], n) => {
-      const on = Math.max(0, Math.min(1, k * 1.5 - n * .09)), x = x0 + u, y = y0 + v; shed(c, on > .1 ? 'warm' : 'fire', x, y, 10 + on * 34, 16 + on * 40, .2 + beat * .2 + on * .8); if (on > .25) for (const a of [-1.9 + n * .32, -2.6 + n * .5]) i.needle(x, y, a, 26 + on * 90 + Math.sin(t / 7 + n) * 8, .6 + on, i.color('#fff6d8'), i.color('#ffb450'), 3);
-    }); for (let n = 0; n < 3 + r.lit * 2; n++) { const a = grain(n, t >> 2) * 6.3, d = 20 + grain(t >> 2, n) * 70 * k; i.dot(q.x + Math.cos(a) * d, y0 + 100 + Math.sin(a) * d, i.color('#ffe6b0')); }
+      const on = Math.max(0, Math.min(1, k * 1.5 - n * .09)), x = x0 + u, y = y0 + v; shed(c, on > .1 ? 'warm' : 'fire', x, y, 10 + on * 34, 16 + on * 40, .2 + beat * .2 + on * .8);
+    });
+  }
+  /** What gets out reaches further with every light, and the dark can't do anything about it. */
+  private rays(r: Rise) {
+    const q = r.claw, i = this.v.ink, t = this.v.time, k = r.lit / Math.max(1, r.own.length), x0 = q.x - PALM[0], y0 = this.y(q.high) - PALM[1]; if (!r.lit) return; GAPS.forEach(([u, v], n) => {
+      const on = Math.max(0, Math.min(1, k * 1.5 - n * .09)); if (on <= .15) return; const away = Math.atan2(v - 118, u - 176); for (const [off, far] of [[-.2, .75], [.14, 1]]) this.beam(x0 + u, y0 + v, away + off + Math.sin(t / 31 + n * 2) * .06, ((34 + on * 176) * far + Math.sin(t / 9 + n) * 7), 1 + on * 9 * far, on);
+    }); for (let n = 0; n < r.lit * 4; n++) { const a = grain(n, 7) * 6.3 + t / 90, d = 40 + (grain(3, n) * 130 + t * .7) % 130; i.dot(q.x + Math.cos(a) * d, y0 + 112 + Math.sin(a) * d * .8, i.color(d < 90 ? '#ffe6b0' : '#c98a3c')); } i.flush(this.v.g);
+  }
+  /** One beam: it widens and comes apart into dots the further it gets. */
+  private beam(x: number, y: number, a: number, long: number, wide: number, k: number) {
+    const i = this.v.ink, ux = Math.cos(a), uy = Math.sin(a), core = i.color('#fff3cc'), mid = i.color('#ffcf7a'), far = i.color('#b8772e'); for (let s = 0; s < long; s += .5) { const q = s / long, h = .5 + wide * q; for (let e = -h; e <= h; e += .5) { const px = x + ux * s - uy * e, py = y + uy * s + ux * e, m = Math.round(px * 2) + Math.round(py * 2) * 2 & 3; if (m > (1 - q) * 3.4 * (.35 + k * .65) - Math.abs(e) / h * .9) continue; i.speck(px, py, q < .2 ? core : q < .55 ? mid : far); } }
+  }
+  /** Its hand flies open, and for a moment there is more light down here than there ever was. */
+  private bursts(r: Rise, h: Actor) {
+    const i = this.v.ink, k = r.out, y = LINE - h.y; if (k > 34) return; for (const [late, color, thick] of [[0, '#fff6d8', 2.5], [4, '#ffc04a', 2], [9, '#d8601e', 1.5]] as const) { const d = (k - late) * 11; if (d <= 0) continue; const n = Math.ceil(d * 9), whole = 1 - k / 40; for (let q = 0; q < n; q++) { const a = q / n * Math.PI * 2, torn = grain(Math.floor(a * 9), late + 1) * .6 + grain(q * .05, k * .3) * .6; if (torn > whole) continue; for (let e = 0; e < thick * whole; e += .5) i.speck(h.x + Math.cos(a) * (d + e), y + Math.sin(a) * (d + e) * .82, i.color(color)); } }
+    if (k < 20) for (let n = 0; n < 14; n++) this.beam(h.x, y, n * .449 + .2, 50 + k * 13 + grain(n, 4) * 60, 2 + k * .5, 1 - k / 26);
   }
 
   /* ---------- over him ---------- */
   front(w: World, r: Rise) {
-    const i = this.v.ink, c = this.v.g; this.motes(1.4, 26, '#8fb6b4'); for (const [x, gap] of [[18, 0], [621, 5]]) for (let y = 0; y < H; y += .5) { const k = ((y - r.up * 1.45 + gap) % 13 + 1300) % 13, wide = k < 8 ? k < 1.5 || k > 6.5 ? 2 : 3 : .5; i.speck(x - wide, y, i.color('#0b161a')); i.speck(x - wide + .5, y, i.color('#1d3036')); i.speck(x + wide, y, i.color('#05090b')); i.speck(x + wide - .5, y, i.color('#0b161a')); } i.flush(c); this.gloom(w, r); this.below(r);
+    const i = this.v.ink, c = this.v.g; this.motes(1.4, 26, '#8fb6b4'); for (const [x, gap] of [[18, 0], [621, 5]]) for (let y = 0; y < H; y += .5) { const k = ((y - r.up * 1.45 + gap) % 13 + 1300) % 13, wide = k < 8 ? k < 1.5 || k > 6.5 ? 2 : 3 : .5; i.speck(x - wide, y, i.color('#0b161a')); i.speck(x - wide + .5, y, i.color('#1d3036')); i.speck(x + wide, y, i.color('#05090b')); i.speck(x + wide - .5, y, i.color('#0b161a')); } i.flush(c); this.gloom(w, r); if (r.shut >= 80 && r.out < 0) this.rays(r); this.below(r);
   }
   /** He sees only what is near a light. The higher he gets the less he needs one. */
   private gloom(w: World, r: Rise) {
-    const g = this.v.veil, h = w.hero, c = this.v.g, y = LINE - h.y, shut = r.shut >= 74 && r.out < 0, k = shut ? Math.min(.97, .6 + (r.shut - 74) / 40) : r.out >= 0 ? .3 * Math.max(0, 1 - r.out / 40) : .9 - .52 * Math.min(1, r.up / RISE.up) + (r.bereft >= 0 && r.bereft < 200 ? .1 : 0); if (k < .02) return;
+    const g = this.v.veil, h = w.hero, c = this.v.g, y = LINE - h.y, shut = r.shut >= 74 && r.out < 0, k = shut ? Math.min(.97, .6 + (r.shut - 74) / 40) : r.out >= 0 ? .3 * Math.max(0, 1 - r.out / 40) : .56 - .34 * Math.min(1, r.up / RISE.up) + (r.bereft >= 0 && r.bereft < 200 ? .2 : 0); if (k < .02) return;
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.fillStyle = '#010609'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'destination-out'; const q = r.claw;
     if (shut) { open(g, q.x, this.y(q.high) - 40, 120 + r.lit * 16, .3 + r.lit * .09); GAPS.forEach(([u, v]) => open(g, q.x - PALM[0] + u, this.y(q.high) - PALM[1] + v, 18 + r.lit * 11, .5 + r.lit * .07)); }
     else {
-      open(g, h.x + h.face * 8, y, 92 + w.rage * .95 + Math.sin(this.v.time / 33) * 2, 1); for (const l of r.lights) if (l.s === 'hangs') open(g, l.x, this.y(l.high), l.iron ? 96 : 66, .92); else open(g, l.x, this.y(l.high), l.s === 'loose' ? 92 : 40, .7);
+      open(g, h.x + h.face * 8, y, 118 + w.rage * .8 + Math.sin(this.v.time / 33) * 2, 1); for (const l of r.lights) if (l.s === 'hangs') open(g, l.x, this.y(l.high), l.iron ? 96 : 66, .92); else open(g, l.x, this.y(l.high), l.s === 'loose' ? 92 : 40, .7);
       for (const a of r.arms) if (a.out > .1) open(g, a.side < 0 ? a.out * 50 : W - a.out * 50, this.y(a.high), 52, .3 + a.out * .5); for (const d of r.drops) if (!d.spent) open(g, d.x, this.y(d.high), 50, .9); if (q.s !== 'rests') { open(g, q.x, this.y(q.high) - 60, 165, q.s === 'gathers' ? .6 : .85); open(g, q.x, this.y(q.high) + 60, 140, .6); }
     }
     g.globalAlpha = 1; c.globalAlpha = k; c.drawImage(g.canvas, 0, 0, W, H); c.globalAlpha = 1;
   }
   /** The dark it lives in stands at the lower edge of the picture. It rises when something in it moves. */
   private below(r: Rise) {
-    const c = this.v.g, t = this.v.time, q = r.claw, k = q.s === 'gathers' ? Math.min(1, q.t / 30) : q.s === 'rests' ? 0 : .5, deep = Math.max(0, 1 - r.up / 1500) * 16; for (const [color, more] of [['rgba(2,8,12,.55)', 12], ['#01040a', 0]] as const) { c.fillStyle = color; for (let x = 0; x < W; x += 2) { const near = Math.max(0, 1 - Math.abs(x - q.x) / 150), high = 10 + deep + more + grain(x * .045 + t * .004, 3 + more) * 16 + grain(x * .21, t * .02) * 5 + k * near * 14; c.fillRect(x, Math.round(H - high), 2, high + 1); } }
+    const c = this.v.g, t = this.v.time, q = r.claw, k = q.s === 'gathers' ? Math.min(1, q.t / 30) : q.s === 'rests' ? 0 : .5, deep = Math.max(0, 1 - r.up / 1500) * 16; for (const [color, more] of [['rgba(2,8,12,.55)', 12], ['#01040a', 0]] as const) { c.fillStyle = color; for (let x = 0; x < W; x += 2) { const near = Math.max(0, 1 - Math.abs(x - q.x) / 150), high = 10 + deep + more + grain(x * .045 + t * .004, 3 + more) * 16 + grain(x * .21, t * .02) * 5 + k * near * 3; c.fillRect(x, Math.round(H - high), 2, high + 1); } }
   }
   /** The signs over his head: push, cut, get out of its way. */
   signs(w: World, r: Rise): [string[], string] | null {

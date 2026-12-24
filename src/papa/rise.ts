@@ -16,12 +16,12 @@ export const LIGHTS: readonly (readonly [x: number, high: number, iron?: boolean
 export const LOOSE = LIGHTS.filter(l => !l[2]).length;
 /** Those who hang in the ruins on both sides and reach for whatever comes near. */
 export const ARMS: readonly (readonly [side: -1 | 1, high: number])[] = [[-1, 560], [1, 700], [-1, 970], [1, 1050], [-1, 1190], [1, 1430], [-1, 1510], [1, 1650], [-1, 1730]];
-/** The hand. Ticks it gathers under him, shoots up, stands open and stays shut, how near the middle of its palm he has to be, how high over the picture's lower edge it gets, what its grip costs, how often he has to push, and how long it waits. Calm, rough, wild. */
-export const CLAW = { gathers: [84, 66, 54], shoots: 13, open: 6, shut: 20, near: 60, over: 58, under: 46, top: 134, hides: 224, dmg: [8, 10, 13], pushes: [4, 5, 6], waits: [540, 440, 350], comes: 26 } as const;
+/** The hand. Ticks it gathers under him, shoots up, stands open and stays shut, how near the middle of its palm he has to be, how high over the picture's lower edge it gets, what its grip costs, how often he has to push, and how long it waits. Calm, rough, wild. Once his own light is gone it doesn't leave it at one try: `again` is how soon it comes back. */
+export const CLAW = { gathers: [84, 66, 54], shoots: 13, open: 6, shut: 20, near: 70, over: 58, under: 46, top: 134, hides: 224, dmg: [9, 13, 17], pushes: [4, 5, 6], waits: [460, 360, 270], comes: 26, again: 30 } as const;
 /** How near the side they get hold of him, how long they need for it, how often he has to push, and where he hangs then. */
-export const REACH = { feels: 150, holds: 84, slow: [38, 27, 20], pushes: [3, 4, 5], at: 62 } as const;
+export const REACH = { feels: 150, holds: 84, slow: [58, 48, 38], pushes: [3, 4, 5], at: 46 } as const;
 /** Iron that drips from the smith's floor: where, how often, how long it glows over him first, how fast it falls and what it burns. */
-export const SLAG = { from: 1380, to: 1770, every: [62, 48, 38], glows: 36, falls: 3.1, dmg: [6, 8, 10] } as const;
+export const SLAG = { from: 1380, to: 1770, every: [62, 48, 38], glows: 36, falls: 3.1, dmg: [7, 10, 13] } as const;
 /** What burns in his blade when he wakes, and what each of the lights adds. */
 export const EMBER = { first: 16, each: 12 } as const;
 
@@ -50,7 +50,7 @@ export class Rise {
   lean = 0;
   /** How often the hand got nothing, got him and got the blade, and how often anything hurt him. */
   missed = 0; caught = 0; struck = 0; wounds = 0;
-  private next: number; private owes = 0; private pushes = 0; private rest = 0; private soft = 0; private drips = 0;
+  private next: number; private owes = 0; private pushes = 0; private rest = 0; private soft = 0; private drips = 0; private twice = false;
 
   constructor(w: World, part: number) {
     const h = w.hero, from = RISE.from[part]; this.up = Math.max(0, from - RISE.eye); h.x = 320; h.y = from - this.up; h.z = 37;
@@ -98,7 +98,7 @@ export class Rise {
       c.high = hidden; if (w.scene || h.hp <= 0 || this.floor) return; if (this.next === Infinity && this.high(h) > 700) this.next = 60;
       if (this.owes && this.next > n.comes) { this.next = n.comes; this.owes--; } if (--this.next > 0 || h.move === 'held') return; c.x = h.x; this.turns('gathers'); w.cue('clawrise', c.x); w.shake(3);
     } else if (c.s === 'gathers') { // the tips of its fingers come into the picture first, and for a while they still follow him
-      const k = c.t / n.gathers[lv]; if (k < .72) c.x += within(h.x - c.x, 1.5); c.high = hidden + 70 * Math.min(1, k * 1.5) + (k > .72 ? Math.sin(c.t * 1.3) * 1.5 : 0); if (k < 1) return;
+      const k = c.t / n.gathers[lv]; if (k < .66) c.x += within(h.x - c.x, 1.5); c.high = hidden + 98 * Math.min(1, k * 1.5) + (k > .66 ? Math.sin(c.t * 1.3) * 1.5 : 0); if (k < 1) return;
       c.from = c.high; c.to = Math.min(this.high(h), this.up + n.top); this.turns('shoots'); w.cue('clawshoot', c.x); w.shake(5);
     } else if (c.s === 'shoots') { const k = Math.min(1, c.t / n.shoots); c.high = c.from + (c.to - c.from) * (1 - (1 - k) ** 2); if (k === 1) this.turns('open'); }
     else if (c.s === 'open') {
@@ -107,7 +107,7 @@ export class Rise {
     } else if (c.s === 'shut') { if (c.t > n.shut) { this.turns('sinks'); w.cue('osink', c.x); } }
     else if (c.s === 'holds') { // it takes him back down
       if (h.move !== 'held') { this.turns(h.hp > 0 ? 'struck' : 'sinks'); return; } c.high = Math.max(84, c.high - .8); h.x += within(c.x - h.x, 5); h.y += within(c.high + 2 - this.high(h), 5); if (c.t % 64 === 63) { w.cue('body', c.x, .8); w.shake(4); if ((h.hp -= 3) <= 0) { h.hp = 0; w.set(h, 'dying'); } }
-    } else { c.high -= Math.min(9, c.t * (c.s === 'struck' ? .42 : .17)); if (c.high < hidden) { this.turns('rests'); this.next = n.waits[lv] * (this.bereft >= 0 ? .55 : 1); } }
+    } else { c.high -= Math.min(9, c.t * (c.s === 'struck' ? .42 : .17)); if (c.high < hidden) { this.twice = c.s === 'sinks' && this.bereft >= 0 && lv > 0 && !this.twice; this.turns('rests'); this.next = this.twice ? n.again : n.waits[lv] * (this.bereft >= 0 ? .55 : 1); } }
   }
 
   /* ---------- on both sides, and from above ---------- */
@@ -142,7 +142,7 @@ export class Rise {
   get lit() { return Math.max(0, this.force - (this.need - this.own.length)); }
   /** Without a light a push is only a push. With one it is a note, and those he has left behind are missing. */
   private presses(w: World) {
-    if (!this.pushing) return; this.force++; const n = this.lit, h = w.hero; w.shake(3 + this.force); if (!n) { w.cue('body', h.x, .7); w.cue('cloth', h.x); } else { w.cue('harp', h.x, note(this.own[n - 1].n)); w.cue('eglow', h.x, .8 + n * .06); w.flash(.06 + n * .03); }
+    if (!this.pushing) return; this.force++; const n = this.lit, h = w.hero; w.shake(3 + this.force); if (!n) { w.cue('body', h.x, .7); w.cue('cloth', h.x); } else { w.cue('harp', h.x, note(this.own[n - 1].n)); w.cue('eglow', h.x, .8 + n * .06); w.flash(.03 + n * .012); }
     if (this.force >= this.need) { this.out = 0; this.turns('struck'); w.rage = 100; w.flash(.95); w.shake(18); w.cue('clawcry', h.x); w.cue('eburst', h.x); w.play(goesUp()); }
   }
 
