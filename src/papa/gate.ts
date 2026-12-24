@@ -53,7 +53,7 @@ export type Hands = 'free' | 'runs' | 'turns' | 'gripped' | 'torn' | 'lets' | 'p
 export const GATE: Plan = {
   wide: YARD.wide, starts: [60, 1110, 1110], waves: [0, 1, 2].map(() => ({ at: 1e6, foes: [[0, 30, 0, 'fisher']] })), mood: 'hope', boy: true, line: 236, air: ['#2a1410', .15], back: ['#ffb27c', .8, 'top'], wet: .28,
   lamps: [{ x: 60, color: '#ffb468', reach: 430, power: .95 }, { x: FAR.gate, color: '#ff9a3c', reach: 330, power: 1, fire: true }, { x: FAR.wheel + 60, color: '#ffc070', reach: 200, power: .7, fire: true }, { x: 528, color: '#ff9a3c', reach: 170, power: .55, fire: true }],
-  glints: [{ on: 'far', at: [6, 146, 380, 60], n: 34, color: '#ffe0a0' }, { on: 'floor', at: [958, 240, 118, 90], n: 34, color: '#ffae5a' }, { on: 'floor', at: [60, 240, 220, 60], n: 16, color: '#ffc27c' }], echo: .2, beds: { sea: .4, wind: .45, forge: .3 }, far: [['gchain', .3], ['creak', .5], ['toll', .12]],
+  glints: [{ on: 'far', at: [6, 146, 380, 60], n: 34, color: '#ffe0a0' }, { on: 'floor', at: [958, 240, 118, 90], n: 34, color: '#ffae5a' }, { on: 'floor', at: [60, 240, 220, 60], n: 16, color: '#ffc27c' }], echo: .2, beds: { sea: .4, wind: .45, forge: .3 }, near: [['chains', 1716, -56]], far: [['gchain', .3], ['creak', .5], ['toll', .12]],
   thumb: { pan: -380, put: [['husk', 'ua8', 298, 262, 1], ['fisher', 'fw1', 404, 296, 1], ['hero', 'q9', 236, 306, 1], ['boy', 'ba6', 372, 300, -1]] }, parts: 3, pieces: true, begins: (w, part, intro) => new Gate(w, part, intro),
 };
 
@@ -112,7 +112,7 @@ export class Gate implements Stretch {
     if (this.part === 'both') this.both(w);
     if (this.part === 'breaks') this.breaks(w);
     if (this.part === 'back' && this.up >= TEETH - .01 && this.hands === 'turns') { this.does('hangs'); this.to('open'); this.here.x = YARD.gate; w.cue('creak', YARD.wheel, .7); }
-    if (this.part === 'open' && this.t % 210 === 90) { w.cue('creak', YARD.wheel, .74); w.cue('cpant', YARD.wheel, 1.7); }
+    if (this.part === 'open') { if (this.t % 210 === 90) { w.cue('creak', YARD.wheel, .74); w.cue('cpant', YARD.wheel, 1.7); } if (this.t % 640 === 40) w.cue('whistle', YARD.wheel, .94); } // both hands are taken, but he can whistle
     if (this.part === 'goes') this.goes(w);
     if (this.part === 'shut') this.shut(w);
   }
@@ -199,7 +199,7 @@ export class Gate implements Stretch {
   }
   /** He stops under the points and looks back. Then he goes in. */
   private goes(w: World) {
-    const g = w.yard!.through, h = w.hero; if (!g) return; if (this.t < 150) { g.t = Math.min(g.t, 1); if (this.t > 26) { if (h.move !== 'idle') w.set(h, 'idle'); h.face = this.t < 118 ? 1 : -1; } if (this.t === 149) { h.move = ''; w.set(h, 'walk'); } return; }
+    const g = w.yard!.through, h = w.hero; if (!g) return; if (this.t < 150) { g.t = Math.min(g.t, 1); if (this.t > 26) { if (h.move !== 'idle') w.set(h, 'idle'); h.face = this.t < 118 ? 1 : -1; } if (this.t === 78) w.cue('whistle', YARD.wheel, 1.16); if (this.t === 149) { h.move = ''; w.set(h, 'walk'); } return; }
     if (g.t > 41) g.t = 41; if (this.t > 214) { this.does('free'); this.to('shut'); }
   }
   private shut(w: World) { const g = w.yard!.through; if (g && this.t < 330) g.t = 41; }
