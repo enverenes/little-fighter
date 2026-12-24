@@ -14,7 +14,9 @@ const GIVES = 170, KNOCKS = 92, ALONE = 1500, LOOKS = 116;
 /** How long nobody comes between two fights, how long the light needs to get here, and how long it waits. */
 const LULL = 200, DRIFTS = 470, WAITS = 1100;
 /** So long he needs for the few words he still has, and after so many ticks without an answer the boy doesn't wait any more. */
-const SAYS = 300, PATIENT = 1000;
+const SAYS = 206, PATIENT = 1000;
+/** When it comes over him, how long after that he goes on speaking, and when he has given up. */
+const COMES = 8, GOES_ON = 104, LIKE = 180;
 /** How far below the planks they begin to climb: behind the raft, and in front of it. In how many ticks they are up. */
 const CLIMB = { back: 38, front: 52, ticks: 36 } as const;
 /** How far the raft has come by the end of each stretch, 0 to 1, and how fast it goes. */
@@ -96,10 +98,11 @@ export class Raft {
     const l = w.lad!, h = w.hero; l.does(w, 'idle', h.x > l.a.x ? 1 : -1); w.voice('boy_like');
     w.yard!.later(120, q => q.yard!.put({ name: 'says', x: q.hero.x, z: q.hero.z, how: 'guard', near: 999, need: SAYS, each: r => { if (this.said >= 0) return; this.said = 0; r.voice('papa_small'); r.hero.face = r.lad!.a.x > r.hero.x ? 1 : -1; }, done: r => this.told(r) }));
   }
-  /** Small. Loud. Like... And there is nobody there any more whom he could mean. Nothing answers, not even what took her: the sea just goes on. */
+  /** Small. Loud. He sees her for a while, with a stone in her hand (cove.ts). Like... And there is nobody there any more whom he could mean. Nothing answers, not even what took her: the sea just goes on. */
   private told(w: World) {
     if (this.part !== 'asks') return; this.to('told'); const y = w.yard!, knock = (at: number, v: number) => y.later(at, q => { q.cue('under', q.cam + 320, 1.1); q.cue('wood', q.cam + 300); q.shake(v); });
-    y.later(150, q => { q.mood = 'cold'; q.lad!.does(q, 'sad'); }); y.later(330, q => q.cue('creak', q.cam + 60)); knock(400, 3); knock(456, 5); y.later(470, q => q.lad!.does(q, 'start')); knock(508, 8); y.later(530, q => this.board(q, 1));
+    y.later(COMES, q => q.say({ k: 'past', of: 'cove' })); y.later(COMES + GOES_ON, q => q.voice('papa_like'));
+    y.later(LIKE + 150, q => { q.mood = 'cold'; q.lad!.does(q, 'sad'); }); y.later(LIKE + 330, q => q.cue('creak', q.cam + 60)); knock(LIKE + 400, 3); knock(LIKE + 456, 5); y.later(LIKE + 470, q => q.lad!.does(q, 'start')); knock(LIKE + 508, 8); y.later(LIKE + 530, q => this.board(q, 1));
   }
 
   /* ---------- those who climb ---------- */

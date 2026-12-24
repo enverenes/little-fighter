@@ -1,7 +1,7 @@
 // The reeds between the last house and the ship. Nobody has cut them since that night. Whoever wants to get through has to make his own way, and he isn't the only one in there:
 // where the tips move against the wind somebody waits. Strike first, or be struck.
 // Something runs through them with sickles (reaper.ts), and somebody goes through them with a lantern and calls a name (seeker.ts). What it all looks like is in sedge.ts.
-import { REED } from './kin';
+import { HIDE, REED } from './kin';
 import type { Hit } from './moves';
 import { within } from './pace';
 import { jumps } from './reaper';
@@ -13,7 +13,7 @@ import type { Actor, World } from './world';
 const STANDS: readonly (readonly number[])[] = [
   [196, 2], [268, 4], [420, 8, 36, 64], [556, 3], [704, 6, 40], [780, 64], [930, 10, 38, 66], [1062, 5, 54], [1140, 30], [1236, 3],
   [REED.lamp, 9, 37, 65], [1480, 3], [1660, 8, 36, 64], [1740, 9, 37, 65], [1820, 7, 36, 63], [1900, 9, 35, 65], [REED.bread, 2],
-  [2210, 4], [2398, 8, 62], [2474, 35], [2790, 10, 39, 66], [2866, 23, 57], [2980, 3],
+  [2210, 4], ...HIDE.rows, [2980, 3],
 ];
 /** How near one has to come until somebody in there loses his patience. How long he holds still from then on, how long he waits at most, and how often the tips give him away. */
 const NEAR = { x: 84, z: 46 } as const, DRAWS = 27, PATIENCE = 400, SIGNS = 84;
@@ -99,7 +99,7 @@ export class Reeds extends Stand {
   /** Its light falls on the post, and among all the things of the others hangs one that he has carved himself. */
   private shines(w: World) {
     const y = w.yard!; y.put({ name: 'twig', pic: 'twig0', x: REED.post + 4, z: 3, y: 21, near: 34, pose: 'grasp', done: q => {
-      const h = q.hero; this.part = 'free'; y.bag.add('twig'); h.hp = h.max; q.say({ k: 'mend', x: h.x, z: h.z }); q.cue('twig', h.x); this.seeker.sees(); y.later(24, r => r.voice('girl_again', true)); y.later(150, r => { r.mood = 'hope'; r.voice('papa_breathe'); });
+      const h = q.hero; this.part = 'free'; y.bag.add('twig'); h.hp = h.max; q.say({ k: 'mend', x: h.x, z: h.z }); q.cue('twig', h.x); this.seeker.sees(); y.later(26, r => r.say({ k: 'past', of: 'hide' })); y.later(120, r => r.voice('girl_again', true)); y.later(236, r => { r.mood = 'hope'; r.voice('papa_breathe'); });
     } });
   }
   /** Its light doesn't go out. */

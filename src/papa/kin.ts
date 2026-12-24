@@ -22,6 +22,15 @@ export const dad: Record<string, Move> = {
   /** His hand lies flat over her head, and stays there. Then the knife goes along where it was. */
   level: { loop: true, steps: [{ pic: 'dc0', ticks: 200, cue: ['cloth'] }] },
   mark: { steps: [{ pic: 'dc1', ticks: 12, cue: ['cloth'] }, { pic: 'dc2', ticks: 26, cue: ['scratch'] }] },
+  /** Evenings on which he had nothing in his hands. */
+  bare: { loop: true, steps: [{ pic: 'dd0', ticks: 84, cue: ['cloth'] }, { pic: 'dd1', ticks: 66 }] },
+  stroll: { loop: true, steps: pace(['dd2', 'dd3', 'dd4', 'dd5', 'dd6', 'dd7'], 7, 'tread', [0, 3]) },
+  /** Into the reeds with one hand, and to the side with them. */
+  parts: { steps: [{ pic: 'dd8', ticks: 6, cue: ['cloth'] }, { pic: 'dd9', ticks: 24, cue: ['reedrush'] }, { pic: 'dd11', ticks: 8 }] },
+  /** A flat stone has to be found, and then it has to be thrown low. */
+  picks: { steps: [{ pic: 'dd12', ticks: 24, cue: ['cloth', 'pebble'] }] },
+  aims: { loop: true, steps: [{ pic: 'dd8', ticks: 200, cue: ['cloth'] }] },
+  throws: { steps: [{ pic: 'dd10', ticks: 6, cue: ['twig'] }, { pic: 'dd9', ticks: 14 }, { pic: 'dd11', ticks: 16 }] },
 };
 /** She is six. */
 export const girl: Record<string, Move> = {
@@ -50,6 +59,11 @@ export const girl: Record<string, Move> = {
   reach: { loop: true, steps: [{ pic: 'gb11', ticks: 46, cue: ['cloth'] }, { pic: 'gb10', ticks: 34 }] },
   /** To the swords, and into his arms. */
   fly: { loop: true, steps: pace(['gb2', 'gb3', 'gb4', 'gb5'], 5, 'patter', [0, 2]) },
+  /** On tiptoe, and with both hands out so that she doesn't fall over for laughing. In the reeds nobody sees her at all. */
+  sneak: { loop: true, steps: pace(['gb2', 'gb3', 'gb4', 'gb5'], 10, 'cloth', [0]) },
+  hid: { loop: true, steps: [{ pic: 'gb0', ticks: 200, gone: true, cue: ['cloth'] }] },
+  /** Her own stone, with all her strength. */
+  lobs: { steps: [{ pic: 'gb1', ticks: 16, cue: ['cloth'] }, { pic: 'gb0', ticks: 22, cue: ['twig'] }] },
 };
 /** She stands in the doorway and dries her hands. */
 export const wife: Record<string, Move> = {
@@ -89,11 +103,15 @@ export const boy: Record<string, Move> = {
   pull: { steps: [{ pic: 'ba13', ticks: 16, cue: ['cloth'] }, { pic: 'ba14', ticks: 44, cue: ['creak'] }] },
 };
 
-/** How long it is, where they come from, where the evening bell reaches them, where she lets go of his hand, and where the two sticks lie. `door`: where it is in the picture behind the street. */
 /** The stones beside the door where they scratch in how tall she is: where that is in the picture behind the street, how high the step in front of the house lies, and how high the marks are over it, hers of this evening last. */
 export const POST = { at: 938, step: 42, marks: [25, 29, 33, 37.5] } as const;
 /** When they light up one after another: on that evening, and in her cell first his and then hers. How long his stay. */
 export const LIGHTS = { from: 18, each: 11, his: 44, step: 15, hers: 118, stay: 186 } as const;
+/** The cove: where they stand and where her mother isn't, over which spot of the horizon the sun hangs, how far along the way there every touch of a stone lies, and how high up in the picture. */
+export const COVE = { cam: 250, he: 404, wife: 706, sun: 540, far: [0, .43, .7, .87, .96, 1], rows: [246, 229, 214, 202, 192, 184] } as const;
+/** The end of the way through the reeds, years earlier: which of them stand there in both times, where her mother stands, and from where one sees all of it. */
+export const HIDE = { rows: [[2398, 8, 62], [2474, 35], [2790, 10, 39, 66], [2866, 23, 57]], wife: 2548, cam: 2312 } as const;
+/** How long it is, where they come from, where the evening bell reaches them, where she lets go of his hand, and where the two sticks lie. `door`: where it is in the picture behind the street. */
 export const HOME = { wide: 1500, from: 96, boat: 262, bell: 470, lets: 985, stick: 1012, twig: 1128, wife: 1284, door: 908, cam: 860 } as const;
 /** The raft in the sea, from one end to the other, and where it breaks when something bites off an end. The mast, how deep one can stand on it, where he sits down to talk, and where a light comes to rest behind it, and how high. `begins`: where he stands. */
 export const RAFT = { wide: 1000, from: 200, to: 800, left: 326, right: 674, mast: 500, back: 4, front: 56, begins: 452, light: 690, high: 46 } as const;

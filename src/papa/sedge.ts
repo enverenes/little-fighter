@@ -5,6 +5,8 @@ import type { Frame, View } from './view';
 import { STREET, type World } from './world';
 
 const TOP = STREET.top, half = (v: number) => Math.round(v * FINE) / FINE;
+/** Years earlier, on a golden evening (hide.ts). */
+const GOLD = ['#f0d68c', '#dcb966', '#b9934a', '#fff0bc', '#8a6c34'];
 const STRAWS = ['#a89a58', '#7d7440', '#565330', '#b08a54', '#3d3f28'], RUST = ['#76391e', '#582b16', '#3c1f11', '#7c3319', '#2b170e'];
 /** What is left of their color when the sky burns. */
 const DUSK = '#b4604c', LATE = '#8fa4c0', LOW = '#80848e';
@@ -22,17 +24,18 @@ const FEATHER: Record<string, string> = { '#': '#10181b', o: '#26343a', b: '#3d4
 interface Bird { x: number; y: number; vx: number; vy: number; t: number; late: number }
 
 export class Sedge {
-  private birds: Bird[] = []; private order: Clump[] = []; private at = 0; private red = false; private late = false; private readonly copies = new Map<string, HTMLCanvasElement>();
+  private birds: Bird[] = []; private order: Clump[] = []; private at = 0; private red = false; private late = false; private gold = false; private readonly copies = new Map<string, HTMLCanvasElement>();
   constructor(private v: View) {}
   fresh() { this.birds = []; this.order = []; }
   /** Some of them fall there, and so many birds have sat in them. */
   falls(x: number, z: number, dir: number, birds: number) {
-    const v = this.v, y = TOP + z, STRAW = this.red ? RUST : STRAWS; v.spray(x, y - 24, 15, STRAW, dir * 1.6, y); for (let i = 0; i < 5; i++) v.bit(x + (Math.random() - .5) * 60, y - 40 - Math.random() * 40, dir * (.3 + Math.random() * .7), .1 + Math.random() * .3, 60 + Math.random() * 50, STRAW[i % 4], .004);
+    const v = this.v, y = TOP + z, STRAW = this.straws; v.spray(x, y - 24, 15, STRAW, dir * 1.6, y); for (let i = 0; i < 5; i++) v.bit(x + (Math.random() - .5) * 60, y - 40 - Math.random() * 40, dir * (.3 + Math.random() * .7), .1 + Math.random() * .3, 60 + Math.random() * 50, STRAW[i % 4], .004);
     for (let i = 0; i < birds; i++) this.birds.push({ x: x + (Math.random() - .5) * 60, y: y - 30 - Math.random() * 40, vx: (i % 3 ? dir : -dir) * (.7 + Math.random() * 1.5), vy: -1.1 - Math.random() * .8, t: Math.random() * 20 | 0, late: i * 3 });
   }
+  private get straws() { return this.gold ? GOLD : this.red ? RUST : STRAWS; }
   tick(w: World) {
     for (const b of this.birds) { if (b.late > 0) { b.late--; continue; } b.t++; b.x += b.vx; b.y += b.vy; b.vy -= .012; b.vx *= 1.004; } this.birds = this.birds.filter(b => b.y > -20); const r = w.stand; if (!r) return;
-    for (const c of r.clumps) if (!c.cut && c.stirs > 0 && c.stirs % 9 === 1) this.v.bit(c.x + (Math.random() - .5) * 60, TOP + c.z - 70 - Math.random() * 20, (Math.random() - .5) * .8, .1, 44, (this.red ? RUST : STRAWS)[Math.random() * 4 | 0], .01);
+    for (const c of r.clumps) if (!c.cut && c.stirs > 0 && c.stirs % 9 === 1) this.v.bit(c.x + (Math.random() - .5) * 60, TOP + c.z - 70 - Math.random() * 20, (Math.random() - .5) * .8, .1, 44, this.straws[Math.random() * 4 | 0], .01);
   }
   /** How far the wind bends them just now: a gust runs over them from the left, and in between they swing by themselves. */
   private bent(x: number) { const t = this.v.time, g = ((t - x / GUST.fast) % GUST.every + GUST.every) % GUST.every; if (g < 92) return g < 9 ? 'r1' : g < 50 ? 'r2' : g < 62 ? 'r1' : g < 80 ? 'r3' : 'r0'; const q = (t + x * 1.9) % 230; return q < 44 ? 'r1' : q > 118 && q < 150 ? 'r3' : 'r0'; }
@@ -44,7 +47,7 @@ export class Sedge {
 
   /* ---------- between everybody else ---------- */
   under(w: World) {
-    const r = w.stand; this.at = 0; this.red = w.place === 'village' && !w.empty; this.late = w.empty; if (!r) { this.order = []; return; } const v = this.v, c = v.g; this.order = r.clumps.filter(q => Math.abs(q.x - w.cam - 320) < 440).sort((a, b) => a.z - b.z);
+    const r = w.stand; this.at = 0; this.red = w.place === 'village' && !w.empty; this.late = w.empty; this.gold = !!w.hide; if (!r) { this.order = []; return; } const v = this.v, c = v.g; this.order = r.clumps.filter(q => Math.abs(q.x - w.cam - 320) < 440).sort((a, b) => a.z - b.z);
     c.fillStyle = '#04080a'; for (const q of this.order) { const x = q.x - w.cam, y = TOP + q.z, n = q.cut > 15 ? 38 : 46; c.globalAlpha = q.cut > 15 ? .28 : .42; for (let i = -2; i <= 2; i++) c.fillRect(half(x - n * (1 - Math.abs(i) * .14)), half(y + i * .75), half(2 * n * (1 - Math.abs(i) * .14)), .75); } c.globalAlpha = 1;
     const s = w.reeds?.seeker, l = s && LAMP[w.now(s.a).pic]; if (s && !s.hidden && l) v.cold(s.a.x + s.a.face * l[0] - w.cam, TOP + s.a.z, 44, .34);
   }
@@ -62,7 +65,7 @@ export class Sedge {
   }
   /** The same drawings, but only every second dot of them, or as they look on the ground, where no light gets to them, or under the red sky of the village, or there in the night. */
   private sheet(thin: boolean, low: boolean): HTMLImageElement | HTMLCanvasElement {
-    const from = this.v.img.sedge, key = (this.red ? 'red' : this.late ? 'late' : '') + (thin ? 'thin' : low ? 'low' : ''); if (!key) return from; const done = this.copies.get(key); if (done) return done;
+    const from = this.v.img[this.gold ? 'sedge-gold' : 'sedge'], how = (this.red ? 'red' : this.late ? 'late' : '') + (thin ? 'thin' : low ? 'low' : ''), key = this.gold && how ? 'gold' + how : how; if (!key) return from; const done = this.copies.get(key); if (done) return done;
     const m = document.createElement('canvas'), g = (m.width = from.width, m.height = from.height, m.getContext('2d')!); g.drawImage(from, 0, 0);
     for (const tone of [this.red && DUSK, this.late && LATE, low && LOW]) if (tone) { g.globalCompositeOperation = 'multiply'; g.fillStyle = tone; g.fillRect(0, 0, m.width, m.height); } g.globalCompositeOperation = 'destination-in'; g.drawImage(from, 0, 0);
     if (thin) { const p = document.createElement('canvas'), d = (p.width = p.height = 2, p.getContext('2d')!); d.fillStyle = '#fff'; d.fillRect(0, 0, 1, 1); d.fillRect(1, 1, 1, 1); g.globalCompositeOperation = 'destination-out'; g.fillStyle = g.createPattern(p, 'repeat')!; g.fillRect(0, 0, m.width, m.height); }

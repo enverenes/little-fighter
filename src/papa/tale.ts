@@ -195,7 +195,7 @@ export const TALES: Record<Panel, Tale> = {
       { at: 5.6, loop: 'sea', level: .14, fade: .8 }, { at: 5.6, loop: 'wind', level: .1, fade: .8 },
     ],
   },
-  // The other side of his wall, on the day he made it stop. She has knocked their song for him, and what comes back through the stone is his own voice. After that nobody answered her any more, until somebody did.
+  // "I was here the whole time!" She had said that to him once before (hide.ts). The other side of his wall, on the day he made it stop. She has knocked their song for him, and what comes back through the stone is his own voice. After that nobody answered her any more, until somebody did.
   wall: {
     len: 23,
     shots: [
@@ -204,7 +204,7 @@ export const TALES: Record<Panel, Tale> = {
       { at: 17.4, pic: 'gaol-wall', living: ['drip', 'drains'], fade: .2, drift: 0, gleam: [20, 470, 520, 230, '#7fa8ff'] },
     ],
     notes: [
-      { at: .05, space: .24, loop: 'gaol', level: .3, fade: .8 }, { at: .05, loop: 'sea', level: .4, fade: .8 }, { at: .1, loop: 'lap', level: .2, fade: 1 }, { at: .4, cue: 'under', level: .8 },
+      { at: .05, space: .24, loop: 'gaol', level: .3, fade: .8 }, { at: .05, loop: 'sea', level: .4, fade: .8 }, { at: .1, loop: 'lap', level: .2, fade: 1 }, { at: .4, cue: 'under', level: .8 }, { at: 2.4, voice: 'girl_here', ghost: true },
       { at: 4.4, loop: 'gaol', level: 0, fade: 1.2 }, { at: 4.4, loop: 'sea', level: .1, fade: 1.2 }, { at: 4.6, loop: 'lap', level: .4, fade: 1 }, ...knocks(6.2, { cue: 'tap', to: 5, level: 1, pan: .2 }), { at: 9.2, voice: 'papa_quiet2', quake: 3 },
       { at: 9.3, loop: 'lap', level: .12, fade: .5 }, { at: 9.3, loop: 'sea', level: 0, fade: .6 }, { at: 11.4, cue: 'mdrip', level: 1, pan: -.3 }, { at: 14.4, voice: 'girl_papa' },
       { at: 17.4, cue: 'deep', level: .7 }, { at: 17.5, loop: 'void', level: .8, fade: 1.6 }, { at: 18.9, cue: 'gurgle', level: .8, pan: .25 }, { at: 20.2, cue: 'lure', level: .5 }, { at: 21.6, loop: 'void', level: 0, fade: 1.2 }, { at: 21.6, loop: 'lap', level: 0, fade: 1 },

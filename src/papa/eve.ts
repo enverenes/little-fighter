@@ -3,6 +3,7 @@
 // He also learns here how one lays a sword down. That is the last thing he will do.
 import { HOME, LIGHTS, POST } from './kin';
 import { within } from './pace';
+import type { Past, Shows } from './past';
 import type { Actor, Pad, World } from './world';
 import { stands } from './yard';
 
@@ -18,9 +19,8 @@ const APART = 46, AIM = 34;
 const UP = 34, REACH = 21, SEES = { much: 58, hop: 112, goes: 204 } as const;
 
 export type Part = 'hand' | 'off' | 'stick' | 'cut' | 'leap' | 'guard' | 'called' | 'down' | 'arms' | 'door' | 'post' | 'look';
-export interface Shows { keys: readonly string[]; how?: 'press' | 'hold' | 'mash'; now?: boolean; part?: number }
 
-export class Eve {
+export class Eve implements Past {
   part: Part = 'hand'; t = 0; girl: Actor | null = null; wife: Actor;
   /** How long he has kept the key down, 0 to 1: then he lays it down. */
   laid = 0;
@@ -158,6 +158,8 @@ export class Eve {
   }
   /** Time waits a little for whoever does it for the first time. */
   slows() { return this.part === 'guard' && this.aims > 0 && !this.done; }
+  rests(): readonly [number, number] { return [320, 180]; }
+  tune(): readonly [string, number, number] { return ['evening', .8, 3]; }
   /** Where the eye goes: with them, and from the moment she lets go it rests on the house. */
   eye(w: World) { return this.part === 'hand' ? Math.max(0, Math.min(HOME.cam, w.hero.x - (w.hero.face > 0 ? 250 : 330))) : HOME.cam; }
 }

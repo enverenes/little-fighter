@@ -499,7 +499,35 @@
 "voice_girl_grow": 0,
 "voice_papa_much": 0,
 "voice_girl_grow2": 0,
-"voice_papa_much2": 0
+"voice_papa_much2": 0,
+"voice_girl_peek": 0,
+"voice_girl_peeked": 0,
+"voice_girl_here": 0,
+"voice_girl_n1": 0,
+"voice_girl_n2": 0,
+"voice_girl_n3": 0,
+"voice_girl_n4": 0,
+"voice_girl_n5": 0,
+"voice_girl_n6": 0,
+"voice_girl_look": 0,
+"voice_girl_where": 0,
+"voice_girl_dark": 0,
+"voice_girl_alone": 0,
+"voice_girl_home": 0,
+"voice_papa_n1": 0,
+"voice_papa_n2": 0,
+"voice_papa_n3": 0,
+"voice_papa_n4": 0,
+"voice_papa_n5": 0,
+"voice_papa_nothere": 0,
+"voice_papa_down": 0,
+"voice_papa_almost": 0,
+"voice_wife_unseen": 0,
+"titter": 3,
+"skip": 2,
+"plop": 2,
+"pebble": 2,
+"harp": 0
 },
 "loops": {
 "sea": 18.5,
@@ -548,6 +576,7 @@
 "plunge": 6.9,
 "market": 38.4293,
 "lift": 43.04,
-"hope": 68.617
+"hope": 68.617,
+"cove": 23.68
 }
 }

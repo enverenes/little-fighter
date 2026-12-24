@@ -50,7 +50,8 @@ export class Stand {
     for (const a of w.actors) if (a.hp > 0 && a.y < 40 && !w.now(a).gone) for (const c of this.clumps) if (!c.cut && c.stirs < 4 && Math.abs(c.x - a.x) < 24 && Math.abs(c.z - a.z) < 12) c.stirs = 8;
   }
   /** Where he doesn't get through. */
+  protected stops(a: Actor) { return a.who === 'hero'; }
   holds(w: World, a: Actor) {
-    if (a.who !== 'hero' || a.y > 46 || w.scene) return; for (const c of this.clumps) { const d = a.x - c.x; if (c.cut || Math.abs(d) >= THICK.x || Math.abs(c.z - a.z) > THICK.z) continue; const to = c.x + (d >= 0 ? 1 : -1) * THICK.x; a.x += within(to - a.x, THICK.holds); if (c.stirs < 3) c.stirs = 6; }
+    if (!this.stops(a) || a.y > 46 || w.scene) return; for (const c of this.clumps) { const d = a.x - c.x; if (c.cut || Math.abs(d) >= THICK.x || Math.abs(c.z - a.z) > THICK.z) continue; const to = c.x + (d >= 0 ? 1 : -1) * THICK.x; a.x += within(to - a.x, THICK.holds); if (c.stirs < 3) c.stirs = 6; }
   }
 }

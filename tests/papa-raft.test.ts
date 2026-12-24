@@ -28,14 +28,14 @@ test('the boy picks up what is left of it, and then he asks what she is like', (
 });
 test('and if he leaves the mast alone he goes to it all the same, after a while', () => { const w = new World('raft', { intro: true }), r = w.raft!; run(w, 3000, () => REST, () => r.part === 'asks'); assert.equal(r.part, 'asks'); assert.equal(r.wood, 'broken'); assert.ok(Math.abs(w.hero.x - RAFT.mast - 20) < 16, `${w.hero.x}`); });
 test('as long as he holds the key he says what he still knows, and where the rest should be there is only the sea', () => {
-  const { w } = upTo('asks'), r = w.raft!; run(w, 330); const t = w.yard!.get('says')!; assert.equal(t.how, 'guard'); assert.ok(t.need < 400); const h = run(w, 700, () => ({ ...REST, guard: true }), () => r.part === 'told'); assert.deepEqual(says(h), ['papa_small'], 'once, however long he holds it'); const on = run(w, 420); assert.deepEqual(says(on), [], 'nobody buys anything here'); assert.equal(w.lad!.a.move, 'sad');
+  const { w } = upTo('asks'), r = w.raft!; run(w, 330); const t = w.yard!.get('says')!; assert.equal(t.how, 'guard'); assert.ok(t.need < 400); const h = run(w, 700, () => ({ ...REST, guard: true }), () => r.part === 'told'); assert.deepEqual(says(h), ['papa_small'], 'once, however long he holds it'); const on = run(w, 420); assert.deepEqual(on.filter(b => b.k === 'past').map(b => b.k === 'past' && b.of), ['cove'], 'he sees her for a while'); assert.deepEqual(says(on), ['papa_like'], 'and nobody buys anything here'); assert.equal(w.lad!.a.move, 'sad');
 });
 test('and if he says nothing at all, the boy doesn\'t ask again', () => {
-  const { w } = upTo('asks'), r = w.raft!; const h = run(w, 1600, () => REST, () => r.part === 'told'); assert.equal(r.part, 'told'); h.push(...run(w, 420)); assert.deepEqual(says(h), ['boy_like']); assert.equal(w.lad!.a.move, 'sad'); assert.equal(w.yard!.get('says'), undefined);
+  const { w } = upTo('asks'), r = w.raft!; const h = run(w, 1600, () => REST, () => r.part === 'told'); assert.equal(r.part, 'told'); h.push(...run(w, 420)); assert.deepEqual(says(h), ['boy_like', 'papa_like']); assert.equal(w.lad!.a.move, 'sad'); assert.equal(w.yard!.get('says'), undefined);
 });
 test('something knocks from below, and then they climb over both edges', () => {
   assert.ok(BOARD.slice(1).every(v => v.foes.some(f => f[1] < 30) && v.foes.some(f => f[1] >= 30) && v.foes.some(f => f[0] < 0) && v.foes.some(f => f[0] > 0)), 'from behind and from the front, from the left and from the right');
-  const { w } = upTo('told'), r = w.raft!, h = run(w, 700, () => REST, () => r.part === 'board'); assert.equal(cues(h).filter(n => n === 'under').length, 3); assert.equal(w.quiet, false); assert.equal(w.wave, 1);
+  const { w } = upTo('told'), r = w.raft!, h = run(w, 900, () => REST, () => r.part === 'board'); assert.equal(cues(h).filter(n => n === 'under').length, 3); assert.equal(w.quiet, false); assert.equal(w.wave, 1);
   let low = 0; const seen = new Set<boolean>(); run(w, 160, () => REST, () => { for (const a of w.foes()) { low = Math.min(low, a.y); const c = r.climbs.get(a.id); if (c) { seen.add(c.back); assert.equal(a.move, 'rise'); } else assert.ok(a.y >= 0, 'and nobody hangs on the edge for good'); } return false; }); assert.deepEqual([...seen].sort(), [false, true]); assert.ok(low < -30);
 });
 test('nobody walks on water', () => {
