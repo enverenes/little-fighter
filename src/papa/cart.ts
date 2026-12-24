@@ -143,6 +143,6 @@ export class Rails implements Look {
   }
   signs(w: World): { keys: readonly string[]; now?: boolean; how?: 'press' | 'hold' | 'mash'; part?: number; sign?: string } | null {
     const r = this.ride(w), h = w.hero; if (h.hp <= 0 || w.scene) return null; if (r.fell && r.rides) return { keys: ['leap'], now: true };
-    if (r.air && !r.leapt) return { keys: ['leap'], now: GAP.air - r.air < 32 }; if (r.called && !r.rolled) return { keys: ['shield', h.x < 330 ? 'on' : 'off'], now: r.irons.some(i => i.x > h.x && i.x - h.x < r.v * 12) }; if (Math.abs(r.lean) > .3 && !r.held) return { keys: [r.lean > 0 ? 'off' : 'on'], how: 'hold', now: r.edge > 0 }; return null;
+    if (r.air && !r.leapt) return { keys: ['leap'], now: GAP.air - r.air < 32 }; if (r.called && !r.rolled) return { keys: ['shield', h.x < 440 ? 'on' : 'off'], now: r.irons.some(i => i.x > h.x && i.x - h.x < r.v * 12) }; if (Math.abs(r.lean) > .3 && !r.held) return { keys: [r.lean > 0 ? 'off' : 'on'], how: 'hold', now: r.edge > 0 }; return null;
   }
 }

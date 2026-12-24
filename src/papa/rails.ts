@@ -178,7 +178,7 @@ export class Rails implements Stretch {
   /* ---------- the way itself ---------- */
   /** At first he is alone on it, and what hangs there only pushes him. */
   private rolls(w: World) {
-    const t = this.t; if (t === 26) { w.cue('gchain', 320, .8); w.cue('gwheel', 320); w.shake(3); } if (t === 210) this.iron(w, [0, 1, 2], true); if (t === 390) this.iron(w, [0, 1, 2]); if (t === 520) this.comes(w, 0);
+    const t = this.t; if (t === 26) { w.cue('gchain', 320, .8); w.cue('gwheel', 320); w.shake(3); } if (t === 210) this.iron(w, [0, 1, 2], true); if (t === 390) this.iron(w, [0, 1, 2], !this.rolled); if (t === 520) this.comes(w, 0);
   }
   private fight(w: World) {
     const p = PARTS[this.next], n = this.beat++ % p.every; for (const [at, what, how] of p.deeds) if (at === n) { if (what === 'iron') this.iron(w, how); else if (what === 'gap') this.break(w); else this.tilt(w, how[0], how[1]); }
