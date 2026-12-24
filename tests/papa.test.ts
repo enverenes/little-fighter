@@ -370,7 +370,7 @@ test('half beaten she falls silent and he hears who she is; from then on every c
   const n = deep('song'), was = n.a.hp; assert.ok(n.s.known); n.w.set(n.a, 'press'); n.w.stepTo(n.a, 5); for (let i = 0; i < 4; i++) { n.a.struck = []; n.w.hurt(n.a, CUT, n.h, 1); } assert.ok(n.a.hp > was, `${was} ${n.a.hp}`); for (let i = 0; i < 200; i++) { n.w.set(n.a, 'press'); n.w.stepTo(n.a, 5); n.w.hurt(n.a, CUT, n.h, 1); } assert.equal(n.a.hp, n.a.max, 'nobody wins like this');
 });
 test('it says to her what it said to him, and what he has kept for her he says only here', () => {
-  const said = (v: string) => Object.entries(TALES).filter(([, t]) => t.notes.some(n => n.voice === v)).map(([k]) => k); assert.deepEqual(said('demon_lives'), ['deal']); assert.deepEqual(said('demon_him'), ['waited'], 'to her it promises him'); assert.equal(TALES.waited.notes.find(n => n.voice === 'demon_him')!.at < TALES.waited.notes.find(n => n.cue === 'pact')!.at, true); assert.deepEqual(said('papa_here'), ['hold']);
+  const said = (v: string) => Object.entries(TALES).filter(([, t]) => t.notes.some(n => n.voice === v)).map(([k]) => k); assert.deepEqual(said('demon_lives'), ['deal']); assert.deepEqual(said('demon_him'), [], 'what it promises her is played (papa-wait.test.ts)'); assert.deepEqual(said('papa_here'), ['hold']);
   const s = mend(null); reached(s, 'gale'); assert.ok(!s.arms.includes('anchor')); reached(s, 'sea'); assert.ok(s.arms.includes('anchor')); assert.equal(over(s), false); s.finished = POINTS.length; assert.equal(over(s), true); assert.equal(over(mend(JSON.parse(JSON.stringify(s)))), true);
 });
 test('a fair player gets over the still sea and to her', () => {

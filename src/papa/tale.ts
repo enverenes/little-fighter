@@ -2,7 +2,7 @@
 // main.ts turns the clock and plays the beats, view.ts paints the shots.
 import { HARP, knocks, note } from './tune';
 
-export type Panel = 'yard' | 'home' | 'raid' | 'cell' | 'deal' | 'bell' | 'mine1' | 'mine2' | 'mine3' | 'gaol' | 'wall' | 'slain' | 'tower' | 'plate' | 'sinks' | 'slip' | 'deep' | 'found' | 'hollow' | 'calm' | 'her' | 'waited' | 'back' | 'hold' | 'sink' | 'dawn' | 'loose';
+export type Panel = 'yard' | 'home' | 'raid' | 'cell' | 'deal' | 'bell' | 'mine1' | 'mine2' | 'mine3' | 'gaol' | 'wall' | 'slain' | 'tower' | 'plate' | 'sinks' | 'slip' | 'deep' | 'found' | 'hollow' | 'calm' | 'her' | 'back' | 'hold' | 'sink' | 'dawn' | 'loose';
 
 /** What moves inside a picture, besides its slow drift. `drains`: the dark eats it from its edges, until nothing is left. */
 export type Living = 'hands' | 'grip' | 'tally' | 'embers' | 'hearth' | 'drip' | 'rain' | 'bubbles' | 'lure' | 'flicker' | 'ash' | 'drains' | 'clasp' | 'claims' | 'lets';
@@ -304,26 +304,6 @@ export const TALES: Record<Panel, Tale> = {
     notes: [
       { at: .05, space: .3, loop: 'stillsea', level: .5, fade: 1.5 }, { at: 1.9, cue: 'boygasp', level: .8, pan: -.7 }, { at: 3, cue: 'odrip', level: .5, pan: .4 },
     ],
-  },
-  // How she came to be this. He tears himself loose and goes down through the floor; she sits behind the wall and doesn't know that there is nobody left to hear her. She knocks. The candle burns down, and she knocks again.
-  // Then somebody comes after all. He was told that his girl is alive. She is told that she will be taken to him. Everybody it owns has been asked like this: with the one name for which they would give everything.
-  waited: {
-    len: 25.4,
-    shots: [
-      { at: 0, pic: 'gaol-wall', living: ['drip'], fade: 1, drift: 0, gleam: [20, 470, 520, 230, '#7fa8ff'] },
-      { at: 2.1, pic: 'gaol-gone', living: ['drip'], drift: 0, gleam: [20, 470, 560, 230, '#7fa8ff'] },
-      { at: 9.8, pic: 'gaol-late', living: ['drip'], fade: 1.6, drift: 0, gleam: [20, 470, 560, 230, '#7fa8ff'] },
-      { at: 14.6, pic: 'sea-took', fade: 1.4, drift: -1 },
-    ],
-    notes: [
-      { at: .05, space: .24, loop: 'stillsea', level: 0, fade: 1 }, { at: .1, loop: 'lap', level: .4, fade: .8 }, { at: 1.3, cue: 'chains', level: .9, pan: -.5, quake: 5 },
-      { at: 2.1, cue: 'snap', level: 1, pan: -.5, flash: .55, quake: 11 }, { at: 2.5, cue: 'chainbreak', level: .8, pan: -.5 }, { at: 3.5, cue: 'seaplunge', level: .8, pan: -.6, quake: 4 }, { at: 3.6, loop: 'lap', level: .14, fade: 1.4 },
-      ...knocks(5, { cue: 'tap', slow: 1.1, level: 1, pan: .2 }), { at: 10.3, cue: 'mdrip', level: 1, pan: -.4 }, { at: 13.6, cue: 'mdrip', level: .8, pan: -.4 },
-      { at: 14.4, loop: 'sea', level: .3, fade: 1.6 }, { at: 14.5, loop: 'void', level: .8, fade: 1.2 }, { at: 14.8, cue: 'emerge', level: .7 }, { at: 15.7, voice: 'demon_him' },
-      { at: 21.9, voice: 'girl_papa' }, { at: 23, cue: 'pact', level: 1, flash: .8, quake: 8 }, { at: 23.1, loop: 'void', level: 0, fade: .5 }, { at: 23.1, loop: 'lap', level: 0, fade: .5 }, { at: 24, cue: 'burst', level: 1, flash: .5, quake: 15 }, { at: 24.1, loop: 'sea', level: 0, fade: 1 }, { at: 24.3, cue: 'ocry', level: .9, quake: 9 },
-    ],
-    // The second time it is the player who knocks for her.
-    stops: [0, 1, 2].map(i => ({ at: 11.4 + i * .85, cue: 'tap', pitch: note(i), level: .95 - i * .15, pan: .2 })),
   },
   // It has to give back what he paid with, and it all comes home in the order in which it went. What was cut off in the middle of a word (mine) is said to its end.
   back: {

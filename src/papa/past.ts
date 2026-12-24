@@ -1,9 +1,10 @@
 // What he remembers. For a short while he is somewhere else, years earlier, and nobody can be hurt there. Every time there is less of it left: first everybody is still in it, then one is missing, then both.
+// wait.ts isn't his memory but hers: the years on the other side of the wall.
 // hide.ts: the golden reeds. cove.ts: the evening by the water. carry.ts: the way home, once with empty arms, and at the very end once more as it was. The first evening (eve.ts) goes by the same rules.
 // How one gets there and back is in main.ts, what it looks like in recall.ts.
 import type { Actor, Pad, World } from './world';
 
-export type Memory = 'hide' | 'cove' | 'lost' | 'carry';
+export type Memory = 'hide' | 'cove' | 'lost' | 'carry' | 'hers';
 /** Where he stands when it comes over him, and from where one sees him: the memory begins in the same spot. */
 export interface From { x: number; z: number; cam: number }
 /** The keys he needs, and what for. `part`: how much of it is done. */
