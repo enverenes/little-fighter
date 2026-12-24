@@ -4,7 +4,7 @@ import { shed } from './glow';
 import { grain } from './ink';
 import type { Who } from './moves';
 import type { Look } from './stretch';
-import { CHAINS, DOOR, END, PITS, speed, VEIN, type Iron, type Kind, type Pit, type Ring, type Vein as Rules } from './vein';
+import { BREATH, CHAINS, DOOR, END, PITS, speed, VEIN, type Iron, type Kind, type Pit, type Ring, type Vein as Rules } from './vein';
 import type { View } from './view';
 import { STREET, type Actor, type Beat, type World } from './world';
 
@@ -111,10 +111,12 @@ export class Vein implements Look {
     }
     g.clearRect(0, 0, w + 2, h + 2); g.putImageData(out, 0, 0); this.made.set(key, any ? c : null); return any ? c : null;
   }
+  /** How far he already is through the door. */
+  private up(a: Actor, w: World) { return a === w.hero ? Math.round(this.v.props.into(w)) : 0; }
   /** Whoever stands somewhere stands in front of the lines. */
-  private cuts(g: CanvasRenderingContext2D, a: Actor, w: World, left: number) { const pic = this.v.shows(a, w), f = this.v.frames[a.who][pic], im = f && this.rest(a.who, pic, 'whole', '#000000'); if (!im || a.y < -8) return; g.save(); g.translate(px(a.x - left), px(STREET.top + a.z - a.y)); if (this.v.flipped(a.who, a.face)) g.scale(-1, 1); g.drawImage(im, -(f[4] + 1) / 2, -(f[5] + 1) / 2, im.width / 2, im.height / 2); g.restore(); }
+  private cuts(g: CanvasRenderingContext2D, a: Actor, w: World, left: number) { const pic = this.v.shows(a, w), f = this.v.frames[a.who][pic], im = f && this.rest(a.who, pic, 'whole', '#000000'); if (!im || a.y < -8) return; g.save(); g.translate(px(a.x - left), px(STREET.top + a.z - a.y) - this.up(a, w)); if (this.v.flipped(a.who, a.face)) g.scale(-1, 1); g.drawImage(im, -(f[4] + 1) / 2, -(f[5] + 1) / 2, im.width / 2, im.height / 2); g.restore(); }
   private piece(a: Actor, w: World, what: 'line' | 'ember' | 'blade', color: string, seen: number) {
-    if (seen <= .05) return; const c = this.v.g, pic = this.v.shows(a, w), f = this.v.frames[a.who][pic], im = f && this.rest(a.who, pic, what, color); if (!im) return; c.save(); c.globalAlpha = Math.min(1, Math.round(seen * 5) / 5); c.translate(px(a.x - w.cam), px(STREET.top + a.z - a.y)); if (this.v.flipped(a.who, a.face)) c.scale(-1, 1); c.drawImage(im, -(f[4] + 1) / 2, -(f[5] + 1) / 2, im.width / 2, im.height / 2); c.restore();
+    if (seen <= .05) return; const c = this.v.g, pic = this.v.shows(a, w), f = this.v.frames[a.who][pic], im = f && this.rest(a.who, pic, what, color); if (!im) return; c.save(); c.globalAlpha = Math.min(1, Math.round(seen * 5) / 5); c.translate(px(a.x - w.cam), px(STREET.top + a.z - a.y) - this.up(a, w)); if (this.v.flipped(a.who, a.face)) c.scale(-1, 1); c.drawImage(im, -(f[4] + 1) / 2, -(f[5] + 1) / 2, im.width / 2, im.height / 2); c.restore();
   }
 
   /* ---------- the dark ---------- */
@@ -133,8 +135,8 @@ export class Vein implements Look {
     c.save(); c.drawImage(this.dark, off, 0, NX * DOT, H); c.drawImage(this.lines, off, 0); if (s.end < END.still) { c.globalAlpha = s.end > 0 ? Math.max(0, Math.round((1 - s.end / 60) * 5) / 5) : 1; c.drawImage(this.veins, off, 0); c.globalAlpha = 1; }
     if (s.intro && s.t < UP) this.cage(px(-cam), Math.round(LINE - 1 - s.t * s.t * .034), 1 - s.t / UP);
     this.waves(w, s); this.gate(w, s); for (const p of PITS) this.near(w, p); for (const i of s.irons) this.iron(w, s, i); this.traps(w, s);
-    for (const q of [...w.actors].sort((m, n) => m.z - n.z)) if (q !== h && q.hp > 0 && s.minds.has(q.id)) { const m = s.minds.get(q.id)!, y = STREET.top + q.z - 30, lit = this.lit(w, s, q.x, y), wakes = m.s === 'hunts' || m.s === 'roams', breath = .5 + .5 * Math.sin((m.t % 118) / 118 * Math.PI * 2); this.piece(q, w, 'line', wakes ? EMBER : ASH, Math.max(lit * 1.1, this.door)); this.piece(q, w, 'ember', EMBER, m.s === 'sleeps' ? .2 + breath * .3 : m.s === 'stirs' ? (v.time >> 2 & 1 ? 1 : .7) : 1); }
-    { const on = s.fall ? Math.max(0, 1 - s.fall.t / 16) : 1; this.piece(h, w, 'line', this.door > .3 ? EMBER : COLD, Math.max(.7 * this.him, this.lit(w, s, h.x, STREET.top + h.z - 26), this.door * .7) * on); this.piece(h, w, 'blade', PALE, .9 * Math.max(.25, this.him) * on); }
+    for (const q of [...w.actors].sort((m, n) => m.z - n.z)) if (q !== h && q.hp > 0 && s.minds.has(q.id)) { const m = s.minds.get(q.id)!, y = STREET.top + q.z - 30, lit = this.lit(w, s, q.x, y), wakes = m.s === 'hunts' || m.s === 'roams', breath = .5 + .5 * Math.sin((m.t % BREATH) / BREATH * Math.PI * 2); this.piece(q, w, 'line', wakes ? EMBER : ASH, Math.max(lit * 1.1, this.door)); this.piece(q, w, 'ember', EMBER, m.s === 'sleeps' ? .2 + breath * .3 : m.s === 'stirs' ? (v.time >> 2 & 1 ? 1 : .7) : 1); }
+    { const on = s.fall ? Math.max(0, 1 - s.fall.t / 16) : 1 - v.props.dim(w); this.piece(h, w, 'line', this.door > .3 ? EMBER : COLD, Math.max(.7 * this.him, this.lit(w, s, h.x, STREET.top + h.z - 26), this.door * .7) * on); this.piece(h, w, 'blade', PALE, .9 * Math.max(.25, this.him) * on); }
     for (const p of this.specks) { if (p.t < 0) continue; const y = Math.round(p.y), x = Math.round(p.x - cam), lit = Math.max(p.stone < 0 ? .8 * (1 - p.t / p.life) + .1 : p.stone > 1 ? .5 : .35, this.lit(w, s, p.x, p.y)); if (p.life - p.t < 14 && p.t % 2) continue; c.globalAlpha = Math.round(lit * 5) / 5; c.fillStyle = p.stone < 0 ? EMBER : p.stone > 1 ? COLD : p.stone ? FAINT : COLD; if (p.stone > 1) this.stone(c, x, y, p.stone * .62, p.vy === 0 || p.to - p.y < 1 ? p.to : p.life); else c.fillRect(x, y, 1, p.stone ? 1 : 2); }
     c.globalAlpha = 1; c.restore();
   }
@@ -178,6 +180,9 @@ export class Vein implements Look {
     if (this.door <= 0) return; const v = this.v, c = v.g, t = (s.end - END.open + END.beat * 4) % END.beat, open = s.end >= END.open + 10, n = !open ? 0 : t < 12 ? 0 : t < 26 ? 1 : t < 37 ? 2 : t < 41 ? 3 : t < 50 ? 4 : t < 72 ? 5 : 0, f = v.frames.vein?.['door' + n]; if (!f) return;
     const x = px(DOOR - w.cam), high = Math.round(f[3] / 2 * Math.min(1, this.door * 1.1)), y = LINE + 2; c.save(); c.beginPath(); c.rect(x - 90, y - high, 180, high); c.clip(); c.drawImage(v.img.vein, f[0], f[1], f[2], f[3], x - f[4] / 2, y - f[5] / 2, f[2] / 2, f[3] / 2); c.restore();
     const k = this.door * (.75 + (this.struck ? .25 : 0)); shed(c, 'fire', x, y - 60, 130, 100, k * .8); shed(c, 'fire', x, y + 34, 150, 34, k); shed(c, 'warm', x, y + 18, 70, 18, k * .7);
+    // before the fire he is as black as the other one
+    const h = w.hero, near = open && h.hp > 0 ? Math.min(1, (104 - Math.abs(h.x - DOOR)) / 64) : 0; if (near <= .1) return;
+    c.save(); c.globalAlpha = Math.round(near * 5) / 5; this.cuts(c, h, w, w.cam); c.restore(); this.piece(h, w, 'line', EMBER, near); this.piece(h, w, 'blade', PALE, near * .8);
   }
 
   signs(w: World) {

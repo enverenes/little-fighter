@@ -62,11 +62,11 @@ test('each part can be begun again, and is kept', () => {
 });
 test('in the last fight the hammer comes more and more rarely', () => { const { w, s, h } = under({ wave: 3 }), at: number[] = []; w.locked = true; let n = 0; run(w, 1500, i => { h.hp = 100; w.locked = true; if (s.rings.filter(r => r.k === 'forge' && r.t < 2).length && i - n > 9) { at.push(i); n = i; } return {}; }); assert.ok(at.length > 4); assert.ok(at[4] - at[3] > at[1] - at[0] + 40, String(at)); });
 test('after the last of them it is quiet, then a door opens, and he can go', () => {
-  const { w, s, h } = under({ wave: 3 }); h.x = 2300; run(w, 30); for (const a of w.actors) if (a !== h) a.gone = true; w.locked = false; (w as unknown as { queue: unknown[] }).queue = []; s.won(); run(w, 40); const l = run(w, END.still - 50); assert.equal(cues(l, 'anvil'), 0); assert.ok(!w.yard!.edge); run(w, 40); assert.ok(s.loud(h.x) === 0); const m = run(w, 160); assert.ok(cues(m, 'anvil') >= 1); assert.ok(w.yard!.edge); assert.ok(w.cam + 640 > DOOR + 40);
-  const e = run(w, 600, () => ({ x: 1 })); assert.ok(e.some(b => b.k === 'cleared'));
+  const { w, s, h } = under({ wave: 3 }); h.x = 2300; run(w, 30); for (const a of w.actors) if (a !== h) a.gone = true; w.locked = false; (w as unknown as { queue: unknown[] }).queue = []; s.won(); run(w, 40); const l = run(w, END.still - 50); assert.equal(cues(l, 'anvil'), 0); assert.ok(!w.yard!.get('in')); run(w, 40); assert.ok(s.loud(h.x) === 0); const m = run(w, 160); assert.ok(cues(m, 'anvil') >= 1); assert.ok(w.yard!.get('in')); assert.ok(w.cam + 640 > DOOR + 40);
+  const e = run(w, 600, () => ({ x: 1 })); assert.ok(e.some(b => b.k === 'cleared')); assert.ok(Math.abs(h.x - DOOR) < 40 && h.z < 1, 'he goes in there');
 });
 test('everything it needs is there: pictures and recordings', () => {
-  for (const n of ['vein-far', 'vein-floor', 'vein-lines', 'vein-ore', 'vein']) assert.ok(existsSync(`public/papa/art/${n}.webp`), n); assert.equal(STRETCHES.vein, VEIN); const src = readFileSync('src/papa/vein.ts', 'utf8'); for (const m of src.matchAll(/cue\('(\w+)'|name: '(\w+)'/g)) assert.ok((m[1] ?? m[2]) in list.takes, m[1] ?? m[2]); assert.ok(!/Math\.random/.test(src));
+  for (const n of ['vein-far', 'vein-floor', 'vein-lines', 'vein-ore', 'vein']) assert.ok(existsSync(`public/papa/art/${n}.webp`), n); assert.equal(STRETCHES.vein, VEIN); const src = readFileSync('src/papa/vein.ts', 'utf8'); for (const m of src.matchAll(/cue\('(\w+)'|k: 'cue', name: '(\w+)'/g)) assert.ok((m[1] ?? m[2]) in list.takes, m[1] ?? m[2]); assert.ok(!/Math\.random/.test(src));
 });
 test('it can be done, and it can be lost', () => {
   const seeds = [1, 2, 3, 4, 5, 6, 7, 8], won = (hard: 0 | 1 | 2) => seeds.map(n => fight('vein', n, { gifts: ['bell'], hard })).filter(r => r.how === 'cleared').length; const [calm, rough, wild] = [won(0), won(1), won(2)]; assert.ok(calm >= 7 && rough >= 5 && wild >= 3, `${calm} ${rough} ${wild}`);
