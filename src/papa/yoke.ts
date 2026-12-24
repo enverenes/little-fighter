@@ -33,7 +33,7 @@ export const yoke: Record<string, Move> = {
   scream: { steps: safe([{ pic: 'qb10', ticks: 34, cue: ['qbreath'] }, { pic: 'qb11', ticks: 66, cue: ['qroar'], shake: 9 }, { pic: 'qd0', ticks: 10 }]) },
   /* alone: fast, and always on his way back */
   pant: { loop: true, steps: run('qd', 0, 1, 17, { 0: { cue: ['qbreath'] } }) },
-  dash: { loop: true, steps: run('qc', 0, 3, 6, { 0: { cue: ['qstep'] }, 2: { cue: ['qstep'] } }) },
+  dash: { loop: true, stride: 75, steps: run('qr', 0, 9, 3, { 0: { cue: ['qstep'] }, 5: { cue: ['qstep'] } }) },
   whip: { steps: [{ pic: 'qc4', ticks: 18, cue: ['qdrag'] }, { pic: 'qc5', ticks: 4, cue: ['qwhip'], move: 14, hit: WHIP }, { pic: 'qc5', ticks: 6 }, { pic: 'qc6', ticks: 10 }] },
   /** The same again, from the other side and with half the warning. */
   more: { steps: [{ pic: 'qc4', ticks: 12, cue: ['qdrag'] }, { pic: 'qc5', ticks: 4, cue: ['qwhip'], move: 14, hit: WHIP }, { pic: 'qc5', ticks: 6 }, { pic: 'qc6', ticks: 14 }] },

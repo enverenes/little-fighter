@@ -87,7 +87,7 @@ export const bearer: Record<string, Move> = {
   charge: {
     steps: [
       { pic: 'ba6', ticks: 30, cue: ['dcharge'], move: -5 },
-      ...Array.from({ length: 6 }, (_, i): Step => ({ pic: i % 2 ? 'ba8' : 'ba7', ticks: 6, move: 26, hit: RAM, cue: i % 2 ? undefined : ['dstep'] })),
+      ...Array.from({ length: 12 }, (_, i): Step => ({ pic: 'br' + i % 8, ticks: 3, move: 13, hit: RAM, cue: i % 4 ? undefined : ['dstep'] })),
       { pic: 'ba9', ticks: 12, move: 16, hit: RAM, cue: ['dram'] }, { pic: 'bb5', ticks: 34 },
     ],
   },

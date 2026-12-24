@@ -14,7 +14,7 @@ import { REST, World, type Actor, type Arm, type Beat, type Pad, type Place } fr
 export interface Fight { flood?: boolean; out?: boolean; gifts?: string[]; arm?: Arm; stubborn?: boolean; half?: 'plea' | 'dark' | 'song'; fall?: boolean; wave?: number; hard?: Hard }
 export interface Result { how: string; sec: number; hp: number; lost: number; by: Record<string, number> }
 /** The pictures of a blow that is on its way, and those of them he jumps over instead of rolling away. */
-const WARNING = new Set(['b14', 'b15', 'b37', 'fish7', 'hha7', 'ba7', 'ba10', 'wb3', 'na6', 'na10', 'ja7', 'ob1', 'ob7', 'la11', 'ua6', 'ua8', 'sa7', 'sb0', 'ka7', 'za9', 'yb6', 'yb3', 'c11', 's28', 'd25', 'ia1', 'gh2', 'gh9', 'q0', 'q9', 'm2', 'x0', 'x6', 'v0', 'v1', 'v2', 'qa6', 'qa9', 'qc4', 'qc6', 'qd3', 'fa6', 'fc0']), OVER = new Set(['b37', 'ob1', 'fa6']);
+const WARNING = new Set(['b14', 'b15', 'b37', 'fish7', 'hha7', 'br0', 'br1', 'br4', 'br5', 'ba10', 'wb3', 'na6', 'na10', 'ja7', 'ob1', 'ob7', 'la11', 'ua6', 'ua8', 'sa7', 'sb0', 'ka7', 'za9', 'yb6', 'yb3', 'c11', 's28', 'd25', 'ia1', 'gh2', 'gh9', 'q0', 'q9', 'm2', 'x0', 'x6', 'v0', 'v1', 'v2', 'qa6', 'qa9', 'qc4', 'qc6', 'qd3', 'fa6', 'fc0']), OVER = new Set(['b37', 'ob1', 'fa6']);
 /** Slow blows: he waits this many ticks before he moves out of the way. */
 const PATIENT: Record<string, number> = { fish7: 2, ua6: 15, ua8: 18, sa7: 10, sb0: 12, la11: 8, ka7: 5, za9: 14, yb6: 13, c11: 10, s28: 9, d25: 9, ia1: 14, gh2: 9, gh9: 12, q0: 9, q9: 7, m2: 13, x0: 14, x6: 20, v0: 13, v1: 14, v2: 15, qa6: 10, qa9: 12, qc4: 5, qc6: 9, qd3: 5, fa6: 14, fc0: 12 };
 
