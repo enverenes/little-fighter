@@ -60,6 +60,8 @@ export interface Look {
   far?(w: World, pan: number): void;
   /** The ground, instead of the painted one. Says whether it has painted it. */
   street?(w: World, line: number): boolean;
+  /** There is no ground at this point of the picture, or it doesn't stay there: no blood stays lying on it. */
+  bare?(w: World, x: number, y: number): boolean;
   /** On the ground, under everybody. */
   under?(w: World): void;
   /** What stands in the street further back than `z`, as far as it isn't there yet. Asked before every figure, and at the end with 999. */

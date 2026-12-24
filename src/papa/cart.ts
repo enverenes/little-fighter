@@ -78,6 +78,7 @@ export class Rails implements Look {
     const v = this.v, c = v.g, r = this.ride(w), y = half(LINE + this.dy); c.fillStyle = '#05060a'; c.fillRect(0, LINE - 1, W, H - LINE + 1); this.ground(r, y); for (const q of r.lost) if (q.under) v.standing({ who: q.who, face: q.face, id: 0 } as Actor, q.pic, q.x, FOOT + q.y, 'rails', 1);
     this.stations(r); this.beside(w, r); if (r.leg !== 'there' || r.t < 40) this.wagon(r); v.ink.flush(c); return true;
   }
+  bare(w: World, x: number) { return this.ride(w).rides && (x < WAGON.from || x > WAGON.to); }
   private ground(r: Ride, y: number) {
     const v = this.v, c = v.g, x = -turn(half(r.at), LONG), fast = Math.max(0, Math.min(1, (r.v - 2) / 2.4)), row = (im: CanvasImageSource) => { for (let i = 0; i < 2; i++) c.drawImage(im, x + i * LONG, y, LONG, H - LINE); };
     if (fast < 1) row(v.img['rails-floor']); if (fast > 0) { c.globalAlpha = Math.round(fast * 4) / 4; row(v.img['rails-fast']); c.globalAlpha = 1; }
