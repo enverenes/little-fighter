@@ -33,20 +33,20 @@ const GAPS = [[133, 96], [164, 88], [197, 86], [186, 134], [150, 128], [214, 118
 interface Bubble { x: number; high: number; r: number; t: number; seed: number }
 
 export class Fathom {
-  private bubbles: Bubble[] = []; private breath = 40; private hot: HTMLCanvasElement | null = null; private cuts: { x: number; high: number; t: number }[] = []; private trails = new Map<number, [number, number][]>(); private up = 0;
+  private bubbles: Bubble[] = []; private breath = 40; private hot: HTMLCanvasElement | null = null; private cuts: { x: number; high: number; t: number }[] = []; private trails = new Map<number, [number, number][]>(); private up = 0; private dusk = 0;
   /** The same diver, but his blade burns. */
   private readonly lit = new Shine(() => this.hot ??= new Heat(this.v).kindled(this.v.img.diver), (_, pic) => this.v.frames.diver[pic]);
   constructor(private v: View) {}
-  fresh() { this.bubbles = []; this.breath = 40; this.cuts = []; this.trails.clear(); this.up = 0; }
+  fresh() { this.bubbles = []; this.breath = 40; this.cuts = []; this.trails.clear(); this.up = 0; this.dusk = 0; }
   private y(high: number) { return LINE - high + this.up; }
   private blow(x: number, high: number, n: number, wide = 8, big = 2.4) { for (let i = 0; i < n; i++) this.bubbles.push({ x: x + (Math.random() - .5) * wide, high: high + (Math.random() - .5) * wide, r: .6 + Math.random() ** 2 * big, t: Math.random() * 20, seed: Math.random() * 99 }); }
 
   /* ---------- one tick ---------- */
   tick(w: World, r: Rise) {
-    const h = w.hero, e = r.high(h), c = r.claw, time = this.v.time; this.v.gore.sinks(r.up - this.up); this.up = r.up;
+    const h = w.hero, e = r.high(h), c = r.claw, time = this.v.time; this.v.gore.sinks(r.up - this.up); this.up = r.up; this.dusk += ((c.way && c.s !== 'rests' ? c.s === 'gathers' ? Math.min(1, c.t / 40) * .72 : 1 : 0) - this.dusk) * (c.s === 'rests' ? 1 : .2);
     this.bubbles = this.bubbles.filter(b => { b.t++; b.high += .5 + b.r * .24; b.x += Math.sin(b.t * .11 + b.seed) * .32; return b.t < 64 + b.seed && b.high < r.up + LINE + 8 && b.high > r.up - 90; }); for (const q of this.cuts) q.t++; this.cuts = this.cuts.filter(q => q.t < 70);
     if (h.hp > 0 && r.shut < 74 && --this.breath <= 0) { this.blow(h.x + h.face * 14, e + 8, 3, 5, 1.8); this.breath = 46; } if (h.move === 'dart' && time % 2 === 0) this.blow(h.x - h.face * 16, e - 6, 1, 10, 1.4); if (h.move === 'held' && time % 6 === 0 && r.shut < 0) this.blow(h.x, e, 1, 18);
-    if (c.s === 'gathers' && time % 3 === 0) this.blow(c.x + (Math.random() - .5) * 170, r.up - 58, 1, 20, 3); if (c.s === 'shoots') this.blow(c.x, c.high + 40, 2, 190, 3); if (r.out >= 0 && time % 2 === 0) this.blow(h.x, e - 20, 2, 26, 3);
+    if (c.s === 'gathers' && time % 3 === 0) { if (c.way) this.blow(320 - c.way * 270, c.high + (Math.random() - .5) * 150, 1, 30, 3); else this.blow(c.x + (Math.random() - .5) * 170, r.up - 58, 1, 20, 3); } if (c.s === 'shoots') this.blow(c.x + c.way * 40, c.high + (c.way ? 0 : 40), 2, 190, 3); if (r.out >= 0 && time % 2 === 0) this.blow(h.x, e - 20, 2, 26, 3);
     for (const l of r.lights) { if (l.s !== 'near' && l.s !== 'loose') continue; const t = this.trails.get(l.id) ?? []; t.unshift([l.x, l.high]); t.length = Math.min(t.length, r.out >= 0 ? 16 : 6); this.trails.set(l.id, t); if (time % 23 === l.id * 3) this.v.bit(l.x, this.y(l.high), (Math.random() - .5) * .3, .1, 40, FAINT, .004); }
     for (const d of r.drops) if (!d.spent && d.t > SLAG.glows && time % 3 === 0) this.blow(d.x, d.high + 8, 1, 6, 1.4); if (r.out > 6) for (let i = 0; i < 2; i++) this.v.bit(h.x + (Math.random() - .5) * 30, this.y(e - 16), (Math.random() - .5), 1.4 + Math.random() * 2, 30, ['#ffe0a0', '#ff9a3c', '#ffffff'][i + time % 2], 0);
   }
@@ -77,11 +77,15 @@ export class Fathom {
   }
   /** Its hand. Open, half shut and shut, the wrist always at the same place. */
   private claw(r: Rise) {
-    const q = r.claw, pose = q.s === 'holds' ? 1 : q.s === 'shut' ? q.t < 5 && r.shut < 0 ? 1 : 2 : 0, c = this.v.g, x = px(q.x - PALM[0] + (q.s === 'struck' ? Math.sin(q.t * 1.9) * 3 : 0)), y = px(this.y(q.high) - PALM[1]); c.drawImage(this.v.img.claw, pose * HAND * FINE, 0, HAND * FINE, HAND * FINE, x, y, HAND, HAND);
+    const q = r.claw, pose = q.s === 'holds' ? 1 : q.s === 'shut' ? q.t < 5 && r.shut < 0 ? 1 : 2 : 0, c = this.v.g; this.palm(r); c.drawImage(this.v.img.claw, pose * HAND * FINE, 0, HAND * FINE, HAND * FINE, 0, 0, HAND, HAND); c.restore();
+  }
+  /** From here on the picture is counted from the corner of its sheet, whichever way it has come. */
+  private palm(r: Rise) {
+    const q = r.claw, c = this.v.g; c.save(); c.translate(px(q.x + (q.s === 'struck' ? Math.sin(q.t * 1.9) * 3 : 0)), px(this.y(q.high))); if (q.way) c.rotate(q.way * Math.PI / 2); if (q.way < 0) c.scale(-1, 1); c.translate(-PALM[0], -PALM[1]);
   }
   /** The fingers over somebody who lies in it. */
   private fingers(r: Rise) {
-    const q = r.claw, c = this.v.g, x = px(q.x - PALM[0]), y = px(this.y(q.high) - PALM[1]); c.save(); c.beginPath(); for (const f of FINGERS) { f.forEach(([u, v], i) => i ? c.lineTo(x + u, y + v) : c.moveTo(x + u, y + v)); c.closePath(); } c.clip(); c.drawImage(this.v.img.claw, HAND * FINE, 0, HAND * FINE, HAND * FINE, x, y, HAND, HAND); c.restore();
+    const c = this.v.g; this.palm(r); c.beginPath(); for (const f of FINGERS) { f.forEach(([u, v], i) => i ? c.lineTo(u, v) : c.moveTo(u, v)); c.closePath(); } c.clip(); c.drawImage(this.v.img.claw, HAND * FINE, 0, HAND * FINE, HAND * FINE, 0, 0, HAND, HAND); c.restore();
   }
   private motes(near: number, n: number, color: string) { const c = this.v.g, t = this.v.time; c.fillStyle = color; for (let k = 0; k < n; k++) { const x = (grain(k * 7.3, 3.1 + near) * 9973 + k * 61 + Math.sin(t / 90 + k) * 9) % W, y = ((grain(k * 3.7, 9 + near) * 7919 + k * 37 + this.up * near - t * .12) % H + H) % H; c.fillRect(px(x), px(y), k % 3 ? .5 : 1, .5); } }
 
@@ -142,7 +146,7 @@ export class Fathom {
 
   /* ---------- over him ---------- */
   front(w: World, r: Rise) {
-    const i = this.v.ink, c = this.v.g; this.motes(1.4, 26, '#8fb6b4'); for (const [x, gap] of [[18, 0], [621, 5]]) for (let y = 0; y < H; y += .5) { const k = ((y - r.up * 1.45 + gap) % 13 + 1300) % 13, wide = k < 8 ? k < 1.5 || k > 6.5 ? 2 : 3 : .5; i.speck(x - wide, y, i.color('#0b161a')); i.speck(x - wide + .5, y, i.color('#1d3036')); i.speck(x + wide, y, i.color('#05090b')); i.speck(x + wide - .5, y, i.color('#0b161a')); } i.flush(c); this.gloom(w, r); if (r.shut >= 80 && r.out < 0) this.rays(r); this.below(r);
+    const i = this.v.ink, c = this.v.g; this.motes(1.4, 26, '#8fb6b4'); for (const [x, gap] of [[18, 0], [621, 5]]) for (let y = 0; y < H; y += .5) { const k = ((y - r.up * 1.45 + gap) % 13 + 1300) % 13, wide = k < 8 ? k < 1.5 || k > 6.5 ? 2 : 3 : .5; i.speck(x - wide, y, i.color('#0b161a')); i.speck(x - wide + .5, y, i.color('#1d3036')); i.speck(x + wide, y, i.color('#05090b')); i.speck(x + wide - .5, y, i.color('#0b161a')); } i.flush(c); this.gloom(w, r); if (r.shut >= 80 && r.out < 0) this.rays(r); this.below(r); if (r.claw.way) this.beside(r);
   }
   /** He sees only what is near a light. The higher he gets the less he needs one. */
   private gloom(w: World, r: Rise) {
@@ -151,17 +155,21 @@ export class Fathom {
     if (shut) { open(g, q.x, this.y(q.high) - 40, 120 + r.lit * 16, .3 + r.lit * .09); GAPS.forEach(([u, v]) => open(g, q.x - PALM[0] + u, this.y(q.high) - PALM[1] + v, 18 + r.lit * 11, .5 + r.lit * .07)); }
     else {
       open(g, h.x + h.face * 8, y, 118 + w.rage * .8 + Math.sin(this.v.time / 33) * 2, 1); for (const l of r.lights) if (l.s === 'hangs') open(g, l.x, this.y(l.high), l.iron ? 96 : 66, .92); else open(g, l.x, this.y(l.high), l.s === 'loose' ? 92 : 40, .7);
-      for (const a of r.arms) if (a.out > .1) open(g, a.side < 0 ? a.out * 50 : W - a.out * 50, this.y(a.high), 52, .3 + a.out * .5); for (const d of r.drops) if (!d.spent) open(g, d.x, this.y(d.high), 50, .9); if (q.s !== 'rests') { open(g, q.x, this.y(q.high) - 60, 165, q.s === 'gathers' ? .6 : .85); open(g, q.x, this.y(q.high) + 60, 140, .6); }
+      for (const a of r.arms) if (a.out > .1) open(g, a.side < 0 ? a.out * 50 : W - a.out * 50, this.y(a.high), 52, .3 + a.out * .5); for (const d of r.drops) if (!d.spent) open(g, d.x, this.y(d.high), 50, .9); if (q.s !== 'rests' && q.way) open(g, q.x + q.way * 50, this.y(q.high), 175, .9); else if (q.s !== 'rests') { open(g, q.x, this.y(q.high) - 60, 165, q.s === 'gathers' ? .6 : .85); open(g, q.x, this.y(q.high) + 60, 140, .6); }
     }
     g.globalAlpha = 1; c.globalAlpha = k; c.drawImage(g.canvas, 0, 0, W, H); c.globalAlpha = 1;
   }
   /** The dark it lives in stands at the lower edge of the picture. It rises when something in it moves. */
   private below(r: Rise) {
-    const c = this.v.g, t = this.v.time, q = r.claw, k = q.s === 'gathers' ? Math.min(1, q.t / 30) : q.s === 'rests' ? 0 : .5, deep = Math.max(0, 1 - r.up / 1500) * 16; for (const [color, more] of [['rgba(2,8,12,.55)', 12], ['#01040a', 0]] as const) { c.fillStyle = color; for (let x = 0; x < W; x += 2) { const near = Math.max(0, 1 - Math.abs(x - q.x) / 150), high = 10 + deep + more + grain(x * .045 + t * .004, 3 + more) * 16 + grain(x * .21, t * .02) * 5 + k * near * 3; c.fillRect(x, Math.round(H - high), 2, high + 1); } }
+    const c = this.v.g, t = this.v.time, q = r.claw, k = q.way ? 0 : q.s === 'gathers' ? Math.min(1, q.t / 30) : q.s === 'rests' ? 0 : .5, deep = Math.max(0, 1 - r.up / 1500) * 16; for (const [color, more] of [['rgba(2,8,12,.55)', 12], ['#01040a', 0]] as const) { c.fillStyle = color; for (let x = 0; x < W; x += 2) { const near = Math.max(0, 1 - Math.abs(x - q.x) / 150), high = 10 + deep + more + grain(x * .045 + t * .004, 3 + more) * 16 + grain(x * .21, t * .02) * 5 + k * near * 3; c.fillRect(x, Math.round(H - high), 2, high + 1); } }
+  }
+  /** And for as long as the hand is there it stands on that side too. */
+  private beside(r: Rise) {
+    const c = this.v.g, t = this.v.time, q = r.claw, at = this.y(q.high), k = this.dusk; for (const [color, more] of [['rgba(2,8,12,.55)', 15], ['#01040a', 0]] as const) { c.fillStyle = color; for (let y = 0; y < H; y += 2) { const near = Math.max(0, 1 - (Math.abs(y - at) / 172) ** 2), wide = Math.round((k * near * 104 + (near > 0 ? more * k + grain(y * .05 + t * .006, 5 + more) * 22 * k + grain(y * .23, t * .02) * 6 * k : 0)) / 2) * 2; if (wide > 0) c.fillRect(q.way > 0 ? 0 : W - wide, y, wide, 2); } }
   }
   /** The signs over his head: push, cut, get out of its way. */
   signs(w: World, r: Rise): [string[], string] | null {
     const h = w.hero, c = r.claw; if (w.scene || h.hp <= 0 || r.out >= 0) return null; if (h.move === 'held') return r.shut >= 0 && !r.pushing ? null : [['blade'], this.v.time % 14 < 7 ? '#ffffff' : '#ff8a6a']; if (r.shut >= 0) return null;
-    if (r.missed + r.struck < 2 && (c.s === 'gathers' && Math.abs(c.x - h.x) < CLAW.near + 34 || c.s === 'shoots')) return [['shield'], c.s === 'shoots' || c.t > 40 ? '#ffffff' : '']; const l = r.lights[0]; if (l.id === 0 && l.s === 'hangs' && Math.hypot(l.x - h.x, l.high - r.high(h)) < 130) return [['blade'], Math.abs(l.x - h.x) < 52 && r.high(h) < l.high + 44 ? '#ffffff' : '']; return null;
+    if ((c.way ? r.across < 3 : r.missed + r.struck < 2) && (c.s === 'gathers' && (c.way ? Math.abs(c.high - r.high(h)) < CLAW.side.near + 30 : Math.abs(c.x - h.x) < CLAW.near + 34) || c.s === 'shoots')) return [['shield'], c.s === 'shoots' || c.t > 40 ? '#ffffff' : '']; const l = r.lights[0]; if (l.id === 0 && l.s === 'hangs' && Math.hypot(l.x - h.x, l.high - r.high(h)) < 130) return [['blade'], Math.abs(l.x - h.x) < 52 && r.high(h) < l.high + 44 ? '#ffffff' : '']; return null;
   }
 }

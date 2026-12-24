@@ -16,8 +16,8 @@ export const LIGHTS: readonly (readonly [x: number, high: number, iron?: boolean
 export const LOOSE = LIGHTS.filter(l => !l[2]).length;
 /** Those who hang in the ruins on both sides and reach for whatever comes near. */
 export const ARMS: readonly (readonly [side: -1 | 1, high: number])[] = [[-1, 560], [1, 700], [-1, 970], [1, 1050], [-1, 1190], [1, 1430], [-1, 1510], [1, 1650], [-1, 1730]];
-/** The hand. Ticks it gathers under him, shoots up, stands open and stays shut, how near the middle of its palm he has to be, how high over the picture's lower edge it gets, what its grip costs, how often he has to push, and how long it waits. Calm, rough, wild. Once his own light is gone it doesn't leave it at one try: `again` is how soon it comes back. */
-export const CLAW = { gathers: [84, 66, 54], shoots: 13, open: 6, shut: 20, near: 70, over: 58, under: 46, top: 134, hides: 224, dmg: [9, 13, 17], pushes: [4, 5, 6], waits: [460, 360, 270], comes: 26, again: 30 } as const;
+/** The hand. Ticks it gathers under him, shoots up, stands open and stays shut, how near the middle of its palm he has to be, how high over the picture's lower edge it gets, what its grip costs, how often he has to push, and how long it waits. Calm, rough, wild. Once his own light is gone it doesn't leave it at one try: `again` is how soon it comes back. From the side: how near its height he has to be, how far behind the edge it waits, how far it gets, and how fast it follows him. */
+export const CLAW = { gathers: [84, 66, 54], shoots: 13, open: 6, shut: 20, near: 70, over: 58, under: 46, top: 134, hides: 224, dmg: [9, 13, 17], pushes: [4, 5, 6], waits: [460, 360, 270], comes: 26, again: 30, side: { near: 50, out: 166, far: 282, feels: .8 } } as const;
 /** How near the side they get hold of him, how long they need for it, how often he has to push, and where he hangs then. */
 export const REACH = { feels: 150, holds: 84, slow: [58, 48, 38], pushes: [3, 4, 5], at: 46 } as const;
 /** Iron that drips from the smith's floor: where, how often, how long it glows over him first, how fast it falls and what it burns. */
@@ -29,7 +29,8 @@ export const EMBER = { first: 16, each: 12 } as const;
 export interface Light { id: number; n: number; x: number; high: number; iron: boolean; s: 'hangs' | 'loose' | 'near' | 'gone'; t: number; hits: number; sings: number }
 export interface Arm { side: -1 | 1; high: number; s: 'waits' | 'holds' | 'burnt'; out: number; t: number; seed: number }
 export interface Drop { x: number; high: number; t: number; spent: number }
-export interface Claw { s: 'rests' | 'gathers' | 'shoots' | 'open' | 'shut' | 'holds' | 'struck' | 'sinks'; t: number; x: number; high: number; from: number; to: number }
+/** `way`: out of the dark under him (0), or out of the dark on the left (1) or on the right (-1), and then across. */
+export interface Claw { way: -1 | 0 | 1; s: 'rests' | 'gathers' | 'shoots' | 'open' | 'shut' | 'holds' | 'struck' | 'sinks'; t: number; x: number; high: number; from: number; to: number }
 
 /** What he can't change his mind in. */
 const FIXED = new Set(['hurt', 'dying', 'drift', 'held']);
@@ -39,7 +40,7 @@ export const SHOWS = 112;
 export class Rise {
   /** How far the picture has gone up. His own height is counted on the screen, as everywhere else. */
   up: number; lights: Light[]; arms: Arm[]; drops: Drop[] = [];
-  readonly claw: Claw = { s: 'rests', t: 0, x: 320, high: -999, from: 0, to: 0 };
+  readonly claw: Claw = { way: 0, s: 'rests', t: 0, x: 320, high: -999, from: 0, to: 0 };
   /** How many hands still hold him on the ground. */
   floor = 0;
   /** The last grip: ticks since it closed (-1 before), how often he has pushed and how often he has to, and ticks since it burst. */
@@ -50,7 +51,9 @@ export class Rise {
   lean = 0;
   /** How often the hand got nothing, got him and got the blade, and how often anything hurt him. */
   missed = 0; caught = 0; struck = 0; wounds = 0;
-  private next: number; private owes = 0; private pushes = 0; private rest = 0; private soft = 0; private drips = 0; private twice = false;
+  /** How often it has come from the side. */
+  across = 0;
+  private next: number; private owes = 0; private pushes = 0; private rest = 0; private soft = 0; private drips = 0; private twice = false; private tries = 0;
 
   constructor(w: World, part: number) {
     const h = w.hero, from = RISE.from[part]; this.up = Math.max(0, from - RISE.eye); h.x = 320; h.y = from - this.up; h.z = 37;
@@ -95,20 +98,26 @@ export class Rise {
   private grips(w: World, h: Actor) {
     const c = this.claw, n = CLAW, lv = w.hard, hidden = this.up - n.hides; c.t++;
     if (c.s === 'rests') {
-      c.high = hidden; if (w.scene || h.hp <= 0 || this.floor) return; if (this.next === Infinity && this.high(h) > 700) this.next = 60;
-      if (this.owes && this.next > n.comes) { this.next = n.comes; this.owes--; } if (--this.next > 0 || h.move === 'held') return; c.x = h.x; this.turns('gathers'); w.cue('clawrise', c.x); w.shake(3);
+      c.high = hidden; c.way = 0; if (w.scene || h.hp <= 0 || this.floor) return; if (this.next === Infinity && this.high(h) > 700) this.next = 60;
+      if (this.owes && this.next > n.comes) { this.next = n.comes; this.owes--; } if (--this.next > 0 || h.move === 'held') return; c.way = this.where(h); c.x = c.way ? this.edge(c.way) : h.x; if (c.way) { c.high = this.high(h); this.across++; } this.turns('gathers'); w.cue('clawrise', c.way ? 320 - c.way * 290 : c.x, c.way ? 1.12 : 1); w.shake(3);
     } else if (c.s === 'gathers') { // the tips of its fingers come into the picture first, and for a while they still follow him
-      const k = c.t / n.gathers[lv]; if (k < .66) c.x += within(h.x - c.x, 1.5); c.high = hidden + 98 * Math.min(1, k * 1.5) + (k > .66 ? Math.sin(c.t * 1.3) * 1.5 : 0); if (k < 1) return;
+      const k = c.t / n.gathers[lv]; if (c.way) { if (k < .66) c.high += within(Math.max(this.up + 70, Math.min(this.up + 262, this.high(h))) - c.high, n.side.feels); c.x = this.edge(c.way) + c.way * (138 * Math.min(1, k * 1.5) + (k > .66 ? Math.sin(c.t * 1.3) * 1.5 : 0)); if (k < 1) return; c.from = c.x; c.to = c.way > 0 ? Math.min(h.x, n.side.far) : Math.max(h.x, 640 - n.side.far); this.turns('shoots'); w.cue('clawshoot', c.x); w.shake(5); return; } if (k < .66) c.x += within(h.x - c.x, 1.5); c.high = hidden + 98 * Math.min(1, k * 1.5) + (k > .66 ? Math.sin(c.t * 1.3) * 1.5 : 0); if (k < 1) return;
       c.from = c.high; c.to = Math.min(this.high(h), this.up + n.top); this.turns('shoots'); w.cue('clawshoot', c.x); w.shake(5);
-    } else if (c.s === 'shoots') { const k = Math.min(1, c.t / n.shoots); c.high = c.from + (c.to - c.from) * (1 - (1 - k) ** 2); if (k === 1) this.turns('open'); }
+    } else if (c.s === 'shoots') { const k = Math.min(1, c.t / n.shoots), at = c.from + (c.to - c.from) * (1 - (1 - k) ** 2); if (c.way) c.x = at; else c.high = at; if (k === 1) this.turns('open'); }
     else if (c.s === 'open') {
-      if (c.t < n.open) return; const e = this.high(h) - c.high, got = h.hp > 0 && this.soft <= 0 && h.move !== 'held' && Math.abs(h.x - c.x) < n.near && e > -n.under && e < n.over; w.cue('clawshut', c.x, got ? .9 : 1.1); w.shake(got ? 11 : 6); if (!got) { this.missed++; this.turns('shut'); return; }
+      if (c.t < n.open) return; const e = this.high(h) - c.high, along = (h.x - c.x) * c.way, got = h.hp > 0 && this.soft <= 0 && h.move !== 'held' && (c.way ? Math.abs(e) < n.side.near && along > -n.under && along < n.over : Math.abs(h.x - c.x) < n.near && e > -n.under && e < n.over); w.cue('clawshut', c.x, got ? .9 : 1.1); w.shake(got ? 11 : 6); if (!got) { this.missed++; this.turns('shut'); return; }
       this.caught++; this.pushes = 0; this.turns('holds'); this.hurt(w, n.dmg[lv], 0, 0); if (h.hp > 0) w.set(h, 'held');
     } else if (c.s === 'shut') { if (c.t > n.shut) { this.turns('sinks'); w.cue('osink', c.x); } }
     else if (c.s === 'holds') { // it takes him back down
-      if (h.move !== 'held') { this.turns(h.hp > 0 ? 'struck' : 'sinks'); return; } c.high = Math.max(84, c.high - .8); h.x += within(c.x - h.x, 5); h.y += within(c.high + 2 - this.high(h), 5); if (c.t % 64 === 63) { w.cue('body', c.x, .8); w.shake(4); if ((h.hp -= 3) <= 0) { h.hp = 0; w.set(h, 'dying'); } }
-    } else { c.high -= Math.min(9, c.t * (c.s === 'struck' ? .42 : .17)); if (c.high < hidden) { this.twice = c.s === 'sinks' && this.bereft >= 0 && lv > 0 && !this.twice; this.turns('rests'); this.next = this.twice ? n.again : n.waits[lv] * (this.bereft >= 0 ? .55 : 1); } }
+      if (h.move !== 'held') { this.turns(h.hp > 0 ? 'struck' : 'sinks'); return; } if (c.way) { c.x = c.way > 0 ? Math.max(132, c.x - .9) : Math.min(508, c.x + .9); c.high = Math.max(84, c.high - .35); } else c.high = Math.max(84, c.high - .8); h.x += within(c.x - h.x, 5); h.y += within(c.high + 2 - this.high(h), 5); if (c.t % 64 === 63) { w.cue('body', c.x, .8); w.shake(4); if ((h.hp -= 3) <= 0) { h.hp = 0; w.set(h, 'dying'); } }
+    } else { const back = Math.min(9, c.t * (c.s === 'struck' ? .42 : .17)); if (c.way) c.x -= back * c.way; else c.high -= back; if (c.way ? (c.x - this.edge(c.way)) * c.way < 0 : c.high < hidden) { this.twice = c.s === 'sinks' && this.bereft >= 0 && lv > 0 && !this.twice; this.turns('rests'); this.next = this.twice ? n.again : n.waits[lv] * (this.bereft >= 0 ? .55 : 1); } }
   }
+
+  /** Where it waits behind the edge. */
+  private edge(way: -1 | 0 | 1) { return way > 0 ? -CLAW.side.out : 640 + CLAW.side.out; }
+  /** At first it only comes from below. Later the dark is on both sides as well, and if it tries twice, then never twice the same. */
+  private where(h: Actor): -1 | 0 | 1 { if (this.high(h) < RISE.from[1] - 60) return 0; const near = h.x < 320 ? 1 : -1; if (this.twice) return this.was ? 0 : near; this.tries++; return (this.was = this.tries % 3 !== 2) ? near : 0; }
+  private was = false;
 
   /* ---------- on both sides, and from above ---------- */
   private reaches(w: World, h: Actor, a: Arm) {
@@ -129,12 +138,12 @@ export class Rise {
   /* ---------- the last grip ---------- */
   /** From this one nobody gets away. */
   private closes(w: World, h: Actor) {
-    this.shut = 0; this.owes = 0; this.drops = []; const own = this.own.length; for (const l of this.lights) if (l.s === 'loose') l.s = 'near'; this.need = own + (LOOSE - own) * 2; this.claw.x = h.x; this.turns('gathers'); w.say({ k: 'quiet' }); w.cue('clawrise', h.x, .8); w.shake(6);
+    this.shut = 0; this.owes = 0; this.drops = []; const own = this.own.length; for (const l of this.lights) if (l.s === 'loose') l.s = 'near'; this.need = own + (LOOSE - own) * 2; this.claw.x = h.x; this.claw.way = 0; this.turns('gathers'); w.say({ k: 'quiet' }); w.cue('clawrise', h.x, .8); w.shake(6);
   }
   private last(w: World, h: Actor) {
     const c = this.claw, t = ++this.shut, hidden = this.up - CLAW.hides; c.t++; if (this.out >= 0) { this.out++; c.high -= Math.min(12, c.t * .3); return; }
     if (t < 60) { c.x += (h.x - c.x) * .14; c.high = hidden + 74 * Math.min(1, t / 40); } else if (t < 74) { if (t === 60) { c.from = c.high; this.turns('shoots'); w.cue('clawshoot', c.x, .8); w.shake(8); } const k = (t - 59) / 14; c.x += (h.x - c.x) * .3; c.high = c.from + (this.high(h) - c.from) * (1 - (1 - k) ** 2); }
-    else { if (t === 74) { this.turns('open'); h.vx = h.vy = 0; w.set(h, 'held'); } if (t === 80) { this.turns('shut'); w.cue('clawshut', c.x, .8); w.cue('oslam', c.x); w.shake(15); } h.x += within(c.x - h.x, 4); h.y += within(c.high - this.high(h), 4); if (t === 156) w.voice('demon_letgo'); }
+    else { if (t === 74) { this.turns('open'); h.vx = h.vy = 0; w.set(h, 'held'); } if (t === 80) { this.turns('shut'); w.cue('clawshut', c.x, .8); w.cue('oslam', c.x); w.shake(15); } if (t > 80) c.x += within(RISE.hole.x - c.x, 2.2); h.x += within(c.x - h.x, 4); h.y += within(c.high - this.high(h), 4); if (t === 156) w.voice('demon_letgo'); }
   }
   /** Whether a push counts already: first it says what it has to say. */
   get pushing() { return this.shut > 200 && this.out < 0; }
