@@ -26,12 +26,15 @@ export class Casks {
     const h = w.heel, v = this.v; if (!h) return; const t = v.time, pull = h.lean + (h.t && h.t < ROLL.warn ? Math.sin(h.t / 9) * .22 : 0);
     this.way += (pull - this.swing) * HANGS.pull - this.way * HANGS.rubs; this.swing = Math.max(-1.05, Math.min(1.05, this.swing + this.way)); if (Math.abs(pull) + Math.abs(this.swing) + Math.abs(this.way) * 9 < .05) this.swing = this.way = 0;
     if (h.t > ROLL.warn - 6) { this.wash += RUNS; this.down = h.dir; } else this.wash = 0;
+    if (h.steep && t % 4 === 0) v.gore.leans(h.dir);
     if (this.wash > 0) for (const a of w.actors) { const u = (h.dir > 0 ? a.x - w.cam : W - a.x + w.cam) + 78; if (a.y <= 0 && !w.now(a).gone && u >= this.wash - RUNS && u < this.wash) v.spray(a.x - h.dir * 6, TOP + a.z - 2, 14, [WHITE, PALE, TEAL], h.dir * .5, TOP + a.z + 2); } // it breaks at their feet
     for (const c of h.casks) { const was = this.turns.get(c.id); if (was) { was.a += (c.x - was.x) / TURN; was.x = c.x; } else this.turns.set(c.id, { x: c.x, a: c.id * 5 }); } if (!h.casks.length && this.turns.size) this.turns.clear();
     for (const s of this.staves) { s.t++; if (s.y >= s.floor && s.vy >= 0) { if (s.vy > 1.3) { s.vy *= -.34; s.vx *= .6; s.spin *= .5; } else { s.vy = 0; s.y = s.floor; s.spin = 0; s.vx = s.vx * .8 + h.lean * .28; } } else s.vy += .24; s.x += s.vx; s.y = Math.min(s.floor, s.y + s.vy); s.a += s.spin; } this.staves = this.staves.filter(s => s.t < s.long);
     if (h.t && h.t < ROLL.warn + 40 && t % (h.t < 24 ? 4 : 2) === 0) v.bit(w.cam + Math.random() * W, 14 + Math.random() * 90, h.lean * .5, .5 + Math.random() * .8, 70, DUST[t / 2 % 3 | 0], .035); // it trickles out of her seams
     for (const c of h.casks) if (c.tied <= 0 && !c.gone && t % 3 === 0) v.bit(c.x - c.dir * (10 + Math.random() * 8), TOP + c.z - Math.random() * 3, -c.dir * Math.random() * .8, -.4 - Math.random() * .7, 18, SPLIT[t % 4], .09);
   }
+  /** What hangs close to the eye swings with it, as a whole. */
+  hangs(thing: string) { return this.swing && /^(ropes|net|sail)$/.test(thing) ? half(this.swing * 11) : 0; }
   /** The planks go from under him: he gets low and slides, as he does at the end of a dash. */
   braced(a: Actor, w: World) { const k = Math.abs(w.heel!.lean); return a === w.hero && a.move === 'idle' && a.y <= 0 && k > .34 && !w.scene ? k > .86 ? 'd48' : k > .6 ? 'd47' : 'd46' : null; }
   react(b: Beat) {
@@ -39,7 +42,7 @@ export class Casks {
     if (b.what === 'snaps') { v.spray(b.x - b.n * 14, TOP + b.z - 30, 9, ROPE, -b.n * 1.2, TOP + b.z); v.flares.add('dust', b.x - b.n * 8, TOP + b.z, 1, 'smoke', b.n > 0 ? 1 : -1); }
     if (b.what === 'sent') { v.flares.add('clash', b.x - b.n * 12, y - 4, 2, 'iron', b.n > 0 ? 1 : -1); v.spray(b.x - b.n * 12, y - 4, 10, SPLIT, b.n * 1.4, TOP + b.z); v.hit(.18, 3); }
     if (b.what === 'bursts') {
-      v.flares.add('hit', b.x, y - 3, 2, 'iron'); v.flares.add('dust', b.x, TOP + b.z, 2, 'smoke'); v.spray(b.x, y - 6, 26, SPLIT, b.n * .9, TOP + b.z); v.spray(b.x, y, 12, [PALE, TEAL, DARK], b.n * .7, TOP + b.z);
+      v.flares.add('hit', b.x, y - 3, 2, 'smoke'); v.flares.add('dust', b.x, TOP + b.z, 2, 'smoke'); v.spray(b.x, y - 6, 26, SPLIT, b.n * .9, TOP + b.z); v.spray(b.x, y, 12, [PALE, TEAL, DARK], b.n * .7, TOP + b.z);
       for (let i = 0; i < 9; i++) this.staves.push({ x: b.x + (Math.random() - .5) * 20, y: y - 14 + Math.random() * 22, vx: (Math.random() - .5) * 5 + b.n * 1.1, vy: -1.6 - Math.random() * 3.6, floor: TOP + b.z + 3 - Math.random() * 9, a: Math.random() * 8, spin: (Math.random() - .5) * .7, t: 0, long: 150 + Math.random() * 120 });
     }
   }
@@ -69,13 +72,14 @@ export class Casks {
   }
   /** The water comes from the upper side: a white seam that is never straight, foam behind it, and behind that a thin film in strips, until it has run off. */
   private water(lean: number, cam: number) {
-    const i = this.v.ink, t = this.v.time, d = this.down, pale = i.color('#dcecf6'), foam = i.color('#8fb0cf'), film = i.color('#46638a'), deep = i.color('#2a4262'), beat = Math.floor(t / 4), thin = Math.max(.25, Math.min(1, Math.abs(lean) * 1.3));
+    const i = this.v.ink, c = this.v.g, t = this.v.time, d = this.down, pale = i.color('#dcecf6'), foam = i.color('#8fb0cf'), runs: number[][] = [[], [], [], []], beat = Math.floor(t / 4), thin = Math.max(.25, Math.min(1, Math.abs(lean) * 1.3));
     for (let y = 1; y < DEEP + 10; y += 1) {
       const wave = grain(y * .085, 2.3) * 74 + grain(y * .31 + beat * .11, 7.7) * 22, head = this.wash - 40 - wave, at = (u: number) => half(d > 0 ? u : W - u), row = TOP + y; if (head < -8) continue;
       if (head < W + 30) { for (let n = 0; n < 5 + grain(y * .7, beat * .3) * 9; n += 1) i.dot(at(head - n), row, n < 3 ? pale : foam); if (grain(y * 1.9, beat * .7) > .62) i.dot(at(head + 3 + grain(y, beat) * 9), row, pale); }
       if (grain(y * 2.7, 1.1) < .46) continue; const from = Math.max(0, head - 420 - wave * 2); // where it has gone by the planks are wet, and what is left runs after it
-      for (let u = from + (grain(y * 3.3, 9.1) * 40 + this.wash * .55) % 38; u < Math.min(W, head - 12); u += 24 + grain(y * 1.7, u * .02) * 34) { const long = (5 + grain(u * .05, y * .9) * 22) * thin, lit = grain(u * .013 + beat * .09, y * .37); for (let n = 0; n < long; n++) i.dot(at(u + n), row, lit > .8 && n > long - 4 ? pale : lit > .68 ? foam : lit > .4 ? film : deep); }
+      for (let u = from + (grain(y * 3.3, 9.1) * 40 + this.wash * .55) % 38; u < Math.min(W, head - 12); u += 24 + grain(y * 1.7, u * .02) * 34) { const long = (5 + grain(u * .05, y * .9) * 22) * thin, lit = grain(u * .013 + beat * .09, y * .37), wide = half(long), x = half(d > 0 ? u : W - u - long); runs[lit > .68 ? 1 : lit > .4 ? 2 : 3].push(x, row, wide); if (lit > .8 && long > 5) runs[0].push(d > 0 ? x + wide - 3 : x, row, 3); }
     }
+    for (const [k, col] of ['#2a4262', '#46638a', '#8fb0cf', '#dcecf6'].entries()) { c.fillStyle = col; const all = runs[3 - k]; for (let n = 0; n < all.length; n += 3) c.fillRect(all[n], all[n + 1], all[n + 2], 1); }
   }
   private stave(s: Stave, cam: number) { if (s.long - s.t < 24 && s.t % 4 < 2) return; this.piece('s' + (Math.round(s.a) % 8 + 8) % 8, s.x - cam, s.y); }
 
