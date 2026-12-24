@@ -7,7 +7,7 @@ import { toward, within } from './pace';
 import type { Plan, Stretch } from './stretch';
 import type { Actor, Pad, World } from './world';
 
-export type Kind = 'forge' | 'step' | 'blow' | 'iron' | 'fall' | 'drip' | 'door';
+export type Kind = 'forge' | 'step' | 'blow' | 'iron' | 'fall' | 'drip' | 'door' | 'cry';
 /** A sound on its way through the rock. `far`: how far it gets. `mute`: the great blow lies over it, so it is only seen. `n`: how loud. */
 export interface Ring { k: Kind; x: number; z: number; t: number; far: number; mute: boolean; n: number }
 /** How far a sound comes in one tick. */
@@ -15,7 +15,7 @@ export const speed = (k: Kind) => k === 'forge' || k === 'door' ? 13 : 7;
 /** The great hammer: where it falls, every how many ticks, and for how many it drowns everything else. In the last fight each pause is a little longer than the one before. */
 export const FORGE = { x: 3120, beat: 156, rings: 66, tires: 24, most: 300 } as const;
 /** How far a running step, a landing, a blow, iron, a fall and a drop are heard. Every how many ticks a running step is one of its own. */
-const FAR = { step: 118, land: 150, blow: 230, iron: 400, fall: 210, drip: 44 } as const, GAP = 18;
+const FAR = { step: 150, land: 190, blow: 300, iron: 400, fall: 210, drip: 44 } as const, GAP = 18;
 /** Holes in the ground: where, how wide to each side, and from how deep to how deep in the street. */
 export interface Pit { x: number; half: number; z0: number; z1: number }
 export const PITS: readonly Pit[] = [{ x: 452, half: 34, z0: 24, z1: 74 }, { x: 1150, half: 38, z0: 0, z1: 44 }, { x: 1905, half: 42, z0: 20, z1: 74 }, { x: 2104, half: 36, z0: 0, z1: 36 }];
@@ -32,6 +32,12 @@ export const CHAINS: readonly (readonly [x: number, z: number])[] = [[1252, 52],
 const SLEEP: readonly (readonly [x: number, z: number, who: Small, roams?: boolean])[] = [[716, 10, 'ladler'], [1010, 50, 'husk'], [1236, 14, 'ladler'], [1396, 46, 'husk'], [1812, 40, 'husk', true], [2062, 58, 'ladler']];
 /** So long one of them stirs until it has settled again; from then on a second sound wakes it. So long it listens where it has found nothing. */
 const STIRS = 150, AGAIN = 16, LISTENS = 116;
+/** Whoever has heard him cries out: how far that gets, for how long they all come faster than they can be cut down, and how many more of them out of the side galleries, from both sides. The first one he meets is alone. */
+export const CRY = { far: 640, lasts: 460, faster: 1.7, more: [4, 6, 8], from: 830 } as const;
+/** How far a blow is heard that goes in all the way. */
+const SOFT = 130;
+/** What is left of a blow that somebody hears coming. */
+export const HEARD = .5;
 /** One breath of somebody asleep. */
 export const BREATH = 92;
 /** How near he can be touched even if he makes no sound. */
@@ -60,6 +66,8 @@ export class Vein implements Stretch {
   end = -1; t = 0;
   /** So many of them he has struck while they slept. So often he has been heard. */
   silent = 0; heard = 0;
+  /** For so many ticks they all know that somebody is here. */
+  alarm = 0; private readonly was2 = new Map<number, number>();
   private next = 34; private pause: number = FORGE.beat; private steps = 0; private drips = 60; private was = ''; private safe = { x: 60, z: 40 }; private rang = 0; private readonly acts = new Map<number, string>();
 
   constructor(w: World, part: number, readonly intro: boolean) {
@@ -81,10 +89,16 @@ export class Vein implements Stretch {
   private hears(w: World, a: Actor, m: Mind, r: Ring) {
     if (this.loud(a.x) > .08) return; const at = { x: r.x, z: r.z }, near = Math.abs(a.x - r.x) < 140;
     if (m.s === 'sleeps') { m.s = 'stirs'; m.t = r.k !== 'step' && near ? AGAIN : 0; m.at = at; this.growls(w, a, .5, 1.3); return; }
-    if (m.s === 'stirs') { if (m.t >= AGAIN) { this.wakes(w, a, m, at); this.heard++; } return; }
-    if (m.s === 'roams') this.growls(w, a, .8, .8); m.s = 'hunts'; m.at = at; m.t = 0;
+    if (m.s === 'stirs') { if (m.t >= AGAIN) { this.wakes(w, a, m, at); this.heard++; if (r.k !== 'iron' && r.k !== 'fall') this.cries(w, a, at); } return; }
+    const knew = m.s === 'hunts'; if (m.s === 'roams') this.growls(w, a, .8, .8); m.s = 'hunts'; m.at = at; m.t = 0; if (!knew && r.k !== 'iron' && r.k !== 'fall') this.cries(w, a, at);
   }
   private wakes(w: World, a: Actor, m: Mind, at: { x: number; z: number }) { m.s = 'hunts'; m.t = 0; m.at = at; a.wait = 24; a.face = at.x > a.x ? 1 : -1; a.move = ''; if (a.who === 'husk') { w.set(a, 'open'); a.step = 2; a.t = 0; } else w.set(a, 'stand'); this.growls(w, a, .9, 1); }
+  /** One has heard him, and now everybody does. */
+  private cries(w: World, a: Actor, at: { x: number; z: number }) {
+    if (this.alarm > 0 || w.locked || this.end >= 0 || a.x < CRY.from) return; this.alarm = CRY.lasts; this.rings.push({ k: 'cry', x: a.x, z: a.z, t: 0, far: CRY.far, n: 1, mute: true }); w.say({ k: 'cue', name: 'ycry', x: a.x, pitch: a.who === 'husk' ? 1.1 : 1.35, level: .75 }); w.shake(3);
+    for (const q of [...w.actors]) { const m = this.minds.get(q.id); if (m && q !== a && q.hp > 0 && Math.abs(q.x - a.x) < CRY.far && m.s !== 'hunts') this.wakes(w, q, m, at); }
+    for (let n = 0; n < CRY.more[w.hard]; n++) { const side = (n % 2 ? -1 : 1) * (a.x > w.hero.x ? -1 : 1), x = w.hero.x + side * (214 + (n >> 1) * 40); let z = 12 + w.rand() * 52; if (this.pit(x, z, 16)) z = z > 37 ? 10 : 66; const f = w.drown(x, z, undefined, n % 5 === 1 ? 'ladler' : 'husk'), m = this.minds.get(f.id); if (m) { m.s = 'hunts'; m.at = at; m.t = 0; } }
+  }
   private growls(w: World, a: Actor, level: number, pitch: number) { w.say({ k: 'cue', name: 'ugroan', x: a.x, pitch: a.who === 'husk' ? pitch : pitch * 1.5, level }); }
 
   /* ---------- who lives there ---------- */
@@ -99,8 +113,8 @@ export class Vein implements Stretch {
     if (m.s === 'roams') { const x = m.home.x + m.goes * 74; if (!toward(a, x, m.home.z, .5)) m.goes = m.goes > 0 ? -1 : 1; a.face = m.goes; w.set(a, 'walk'); return true; }
     if (!m.at) { if (m.s === 'listens' && m.t > LISTENS) { if (w.locked) { m.s = 'hunts'; m.at = { x: h.x + (w.rand() - .5) * 130, z: h.z + (w.rand() - .5) * 30 }; m.t = 0; } else { m.s = 'sleeps'; m.t = 0; } } w.set(a, 'stand'); return true; }
     const gap = Math.abs(m.at.x - a.x), dz = m.at.z - a.z, husk = a.who === 'husk', busy = w.actors.filter(q => /^(swing|smash|jab|scoop)$/.test(q.move)).length; if (gap > 6) a.face = m.at.x > a.x ? 1 : -1;
-    if (a.wait <= 0 && busy < 2 && Math.abs(dz) < 13) { if (husk && gap < 56) { w.set(a, w.rand() < .5 ? 'swing' : 'smash'); this.done(m); return true; } if (!husk && gap < 52) { w.set(a, 'jab'); this.done(m); return true; } if (!husk && gap > 88 && gap < 260 && w.slag.blobs.length < 2) { w.set(a, 'scoop'); return true; } }
-    const keeps = husk ? 34 : a.wait > 0 || w.slag.blobs.length ? 150 : 40; w.set(a, toward(a, m.at.x - a.face * keeps, m.at.z, husk ? a.wait > 0 ? .5 : 1.02 : 1.1) ? 'walk' : 'stand'); if (m.t > 420) this.done(m); return true;
+    if (a.wait <= 0 && busy < (this.alarm > 0 ? 3 : 2) && Math.abs(dz) < 13) { if (husk && gap < 56) { w.set(a, w.rand() < .5 ? 'swing' : 'smash'); this.done(m); return true; } if (!husk && gap < 52) { w.set(a, 'jab'); this.done(m); return true; } if (!husk && gap > 88 && gap < 260 && w.slag.blobs.length < 2) { w.set(a, 'scoop'); return true; } }
+    const keeps = husk ? 34 : a.wait > 0 || w.slag.blobs.length ? 150 : 40; w.set(a, toward(a, m.at.x - a.face * keeps, m.at.z, (husk ? a.wait > 0 ? .5 : 1.02 : 1.1) * (this.alarm > 0 ? CRY.faster : 1)) ? 'walk' : 'stand'); if (m.t > 420) this.done(m); return true;
   }
   /** It has struck at what it heard, and now it listens again. */
   private done(m: Mind) { m.at = null; m.s = 'listens'; m.t = 0; }
@@ -143,18 +157,22 @@ export class Vein implements Stretch {
     this.t++; const h = w.hero, front = (r: Ring) => r.x - r.t * 13, edge = w.cam + 630; this.beats(w.locked); for (const r of this.rings) if (r.k === 'forge' && front(r) <= edge && front(r) + 13 > edge) { const near = Math.max(0, Math.min(1, w.cam / 2200)); w.say({ k: 'cue', name: 'anvil', x: w.cam + 560, pitch: .62 + near * .12, level: .34 + near * .7 }); w.say({ k: 'cue', name: 'vslam', x: w.cam + 560, pitch: .6, level: .1 + near * .4 }); }
     for (const b of w.slag.blobs) if (b.t <= 1 && b.by) { const m = this.minds.get(b.by.id); if (m?.at) { b.to = [m.at.x, m.at.z]; this.done(m); } } // thrown at the sound, not at him
     if (this.intro) { if (this.t === 6) w.cue('gwheel', 0, .9); if (this.t === 20) w.cue('gchain', 0, .8); } // the lift goes up again, and takes the last light with it
-    this.down(w); this.noise(w); this.hangs(w); this.reaches(w); if (w.scene) return;
+    if (this.alarm > 0) this.alarm--; this.braced(w); this.down(w); this.noise(w); this.hangs(w); this.reaches(w); if (w.scene) return;
     if ((this.end < 0 || this.end > END.open) && --this.drips <= 0) { this.drips = 64 + Math.floor(w.rand() * 90); const x = h.x + (w.rand() - .5) * 420, z = 6 + w.rand() * 60; this.sounds('drip', x, z, FAR.drip, .7, true); w.say({ k: 'cue', name: 'mdrip', x, pitch: .8 + w.rand() * .5, level: .5 }); }
     for (const a of w.actors) { const m = this.minds.get(a.id); if (!m || a.hp <= 0) continue; if (m.s === 'sleeps' || m.s === 'stirs') this.rests(w, a, m); }
     if (!w.locked && w.wave < 2) { const part = VEIN.starts.filter(x => h.x > x - 20).length - 1; if (part > w.wave && part > 0) w.wave = Math.min(2, part); }
     if (w.locked && this.end < 0) for (const a of w.actors) if (this.minds.has(a.id) && a.x < w.cam - 40 && a.hp > 0) { a.gone = true; this.minds.delete(a.id); }
     if (this.end >= 0) this.over(w);
   }
+  /** Whoever hears a blow coming turns half of it away, and stays on his feet. */
+  private braced(w: World) {
+    for (const a of w.actors) { const m = this.minds.get(a.id); if (!m || a === w.hero) continue; const had = this.was2.get(a.id), core = a.who === 'husk' && a.hp <= CORE; if (had !== undefined && a.hp > 0 && a.hp < had && !core && !w.great && (m.s === 'hunts' || a.daze <= 0 && m.s === 'listens') && this.loud(a.x) <= .08) { a.hp += (had - a.hp) * (1 - HEARD); if (a.move === 'hurt') { a.move = ''; w.set(a, 'stand'); a.wait = Math.min(a.wait, 6); } w.say({ k: 'cue', name: 'uclank', x: a.x, pitch: 1.3, level: .5 }); w.say({ k: 'own', what: 'turned', x: a.x, z: a.z, y: 34, n: 1 }); } this.was2.set(a.id, a.hp); }
+  }
   private rests(w: World, a: Actor, m: Mind) {
     const h = w.hero, s = w.now(h); if (a.freeze > 0 || a.daze > 0) return; if (m.s === 'stirs' && ++m.t > STIRS) { m.s = 'sleeps'; m.t = 0; } if (m.s === 'sleeps' && ++m.t % BREATH === 0 && Math.abs(a.x - h.x) < 420) { w.say({ k: 'cue', name: 'ugroan', x: a.x, pitch: a.who === 'husk' ? .7 : 1.1, level: .22 }); w.say({ k: 'own', what: 'breath', x: a.x + a.face * 10, z: a.z, y: a.who === 'husk' ? 34 : 44, n: 3 }); }
     if (a.move !== 'open' && a.move !== 'stand' && a.move !== 'walk') { m.s = 'hunts'; m.at = { x: h.x, z: h.z }; m.t = 0; return; }
     // a blow it hasn't heard coming goes all the way in
-    if (s.hit && h.y < 50 && !h.struck.includes(a.id)) { const d = (a.x - h.x) * h.face; if (d > s.hit.from - 12 && d < s.hit.to + 12 && Math.abs(a.z - h.z) < s.hit.depth + 4) { this.silent++; a.hp = a.who === 'husk' ? CORE + 1 : 1; m.s = 'hunts'; m.at = { x: h.x, z: h.z }; m.t = 0; w.say({ k: 'own', what: 'deep', x: a.x, z: a.z, y: 34, n: 1 }); return; } }
+    if (s.hit && h.y < 50 && !h.struck.includes(a.id)) { const d = (a.x - h.x) * h.face; if (d > s.hit.from - 12 && d < s.hit.to + 12 && Math.abs(a.z - h.z) < s.hit.depth + 4) { this.silent++; for (const r of this.rings) if (r.k === 'blow' && r.t === 0) r.far = SOFT; a.hp = a.who === 'husk' ? CORE + 1 : 1; m.s = 'hunts'; m.at = { x: h.x, z: h.z }; m.t = 0; w.say({ k: 'own', what: 'deep', x: a.x, z: a.z, y: 34, n: 1 }); return; } }
     this.lies(w, a);
   }
   /** Everything that happens there is heard, his own steps too. */

@@ -35,9 +35,9 @@ export const CHAIN = { high: 13, dmg: 5 } as const;
 /** From how far a mast gives, how many ticks it takes, how long and how thick it is, and what it does. */
 export const MAST = { near: 178, wait: 54, half: 62, deep: 15, dmg: 14 } as const;
 /** What the foam does to somebody it reaches: on each level, and how many times he gets up again. For how long it is spent afterwards. */
-export const FOAM = { dmg: [10, 16, 24], most: 3, spent: [170, 145, 112], thrown: 4.9 } as const;
+export const FOAM = { dmg: [10, 18, 28], most: [3, 2, 1], spent: [170, 145, 112], thrown: 4.9 } as const;
 /** How far behind him the sea keeps when he runs well, and how fast it is: far away, near, and right behind him. On each level. */
-export const TIDE = { far: 300, near: [200, 160, 122], fast: 3.7, runs: 2.72, close: [1.9, 2.24, 2.42], hand: 2.42 } as const;
+export const TIDE = { far: 300, near: [190, 142, 104], fast: 3.9, runs: 2.8, close: [2, 2.44, 2.64], hand: 2.5 } as const;
 /** How long he has to hold the boy's hand until he is on his feet. */
 export const HAND = { near: 42, need: 34 } as const;
 /** At the boat: how long until the sea is there, how long it is over them, how long it takes to be still, and how high they sit in it. */
@@ -68,7 +68,7 @@ export class Ebb implements Stretch {
 
   constructor(w: World, part: number, intro: boolean) {
     for (const [i, q] of KEPT.entries()) w.yard!.put({ name: 'kept' + i, x: q.x, z: 8, how: 'press', near: 44, pose: 'touch', stays: true, waits: () => this.part !== 'calm', done: v => { this.seen[i] = 1; v.cue('harp', q.x, note([0, 1, 4, 2][i])); v.cue('nglow', q.x, 1.3); } });
-    this.was = w.hero.x; if (part) { this.friends = LEFT.length; this.runs(w); if (part > 1) { this.fallen = 200; this.led = true; this.front = SHORE.trips - 330; } }
+    this.was = w.hero.x; if (part) { this.friends = [3, 2, 1][w.hard]; this.runs(w); if (part > 1) { this.fallen = 200; this.led = true; this.front = SHORE.trips - 330; } }
     else if (intro) w.play({ len: 150, beats: [{ at: 14, act: q => q.lad!.go(170, 30, 'start', 1.12) }, { at: 58, act: q => q.cue('toll', q.cam + 620, .8) }, { at: 104, act: q => q.lad!.does(q, 'point', 1) }], done: q => { q.set(q.hero, 'idle'); q.lad!.free(); q.weary(70); } });
   }
   /** Is there water around his feet? */
@@ -130,7 +130,7 @@ export class Ebb implements Stretch {
   private breaks(w: World, h: Actor) {
     this.spent = FOAM.spent[w.hard]; this.pace = 1; w.shake(11); w.cue('seasurge', h.x, 1.1); w.say({ k: 'own', what: 'foam', x: h.x, z: h.z, y: 0, n: this.thanked < this.friends ? 2 : 1 });
     if (this.thanked < this.friends) { this.thanked++; this.carried = 44; w.cue('plift', h.x, .9); w.cue('seachoir', h.x, 1.1); return; }
-    this.reached++; if (this.led) this.pull = HAND.need; w.cue('seahurt', h.x); if (!this.wound(w, h, this.reached > FOAM.most ? 999 : FOAM.dmg[w.hard])) return; w.set(h, 'thrown'); h.y = .1; h.vy = 3.3; h.vx = FOAM.thrown; h.face = 1;
+    this.reached++; if (this.led) this.pull = HAND.need; w.cue('seahurt', h.x); if (!this.wound(w, h, this.reached > FOAM.most[w.hard] ? 999 : FOAM.dmg[w.hard])) return; w.set(h, 'thrown'); h.y = .1; h.vy = 3.3; h.vx = FOAM.thrown; h.face = 1;
   }
   private crashes(w: World, h: Actor, m: Fall) {
     w.cue('dbreak', m.x); w.cue('body', m.x, .6); w.shake(8); w.say({ k: 'own', what: 'mast', x: m.x, z: m.z, y: 0, n: 1 }); if (h.hp > 0 && Math.abs(h.x - m.x) < MAST.half && Math.abs(h.z - m.z) < MAST.deep && h.y < 30 && !w.now(h).safe && this.wound(w, h, MAST.dmg * LEVELS[w.hard].wound)) { w.set(h, 'thrown'); h.y = .1; h.vy = 2.6; h.vx = 3; }

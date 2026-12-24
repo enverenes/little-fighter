@@ -29,6 +29,8 @@ export const BOATS = [[330, 5], [1392, 5], [2092, 5]] as const;
 export const RIME = { grow: 1 / 240, begins: 60, sign: .3, alone: .03, both: .12, pulls: 7, comes: 170 } as const;
 /** The wind out of the storm: from where to where it reaches them, how long it holds its breath, how long it is to be heard before it is there, how long it lasts, what it takes a tick, how hard it pushes, and how near one has to stand behind somebody. */
 export const GUST = { at: [[420, 770], [2190, 3050]], first: 70, rests: 330, heard: 64, lasts: 190, cold: .46, pushes: 1.25, lee: 34, deep: 17 } as const;
+/** How much harder all of this is where he wanted it to be: how fast the cold bites, how short the wind rests, and how early the last one hears them. */
+const BITES = [1, 1.35, 1.8] as const, RESTS = [1, .78, .56] as const, NEARS = [56, 84, 104] as const;
 /** The two who hold hands. The boy stands there for a moment. */
 const PAIR = { x: 1322, from: 1216, to: 1400, long: 150 } as const;
 /** Who is too heavy. */
@@ -72,7 +74,7 @@ export class Frost implements Stretch {
   /** The last one of those who can still move is after them. */
   late = false; private pressed = false;
   /** Ticks since the wind could first be heard, and how long it still rests. */
-  gust = -1; private rests: number = GUST.first; private stays = 0;
+  gust = -1; private rests: number = GUST.first; private stays = 0; private blew = false; private second = false;
   private readonly feet = new Map<number, { i: number; t: number }>(); private readonly was = new Map<number, [number, number]>(); private at = { x: 0, z: 0 };
 
   constructor(w: World, readonly part: number) {
@@ -149,14 +151,16 @@ export class Frost implements Stretch {
   /** How hard it blows, 0 to 1. */
   get blast() { const t = this.gust - GUST.heard; return this.gust < 0 || t < 0 ? 0 : Math.max(0, Math.min(1, t / 16, (GUST.lasts - t) / 34)); }
   private blows(w: World) {
-    const h = w.hero; if (this.gust < 0) { if (GUST.at.some(([a, b]) => h.x > a && h.x < b) && !w.locked && !this.dip && !w.scene && this.bids < 1 && --this.rests <= 0) { this.gust = 0; w.cue('wail', h.x + 240, .8); w.cue('creak', h.x + 160, 1.2); } return; }
-    this.gust++; if (this.gust === GUST.heard - 6) w.cue('waim', h.x + 200, .55); if (this.gust > GUST.heard + GUST.lasts) { this.gust = -1; this.rests = GUST.rests; return; } const k = this.blast; if (!k || this.dip || h.hp <= 0) return;
-    if (!this.lee(h.x, h.z)) { this.cold = Math.min(100, this.cold + GUST.cold * k); if (h.move !== 'roll') h.x = Math.max(24, h.x - GUST.pushes * k); } for (const a of w.foes()) if (!HEAVY.has(a.who)) a.x -= k * .6;
+    const h = w.hero; if (this.gust < 0) { if (GUST.at.some(([a, b]) => h.x > a && h.x < b) && !w.locked && !this.dip && !w.scene && this.bids < 1 && --this.rests <= 0 || this.squall(w)) { this.gust = 0; w.cue('wail', h.x + 240, .8); w.cue('creak', h.x + 160, 1.2); } return; }
+    this.gust++; if (this.gust === GUST.heard - 6) w.cue('waim', h.x + 200, .55); if (this.gust > GUST.heard + GUST.lasts) { this.gust = -1; this.rests = GUST.rests * RESTS[w.hard]; return; } const k = this.blast; if (!k || this.dip || h.hp <= 0) return;
+    if (!this.lee(h.x, h.z)) { this.cold = Math.min(100, this.cold + GUST.cold * k * BITES[w.hard]); if (h.move !== 'roll') h.x = Math.max(24, h.x - GUST.pushes * k); } for (const a of w.foes()) if (!HEAVY.has(a.who)) a.x -= k * .6;
   }
+  /** Once it comes in the middle of the second fight. */
+  private squall(w: World) { if (this.blew || !w.hard || !w.locked || w.wave !== 2 || this.dip || w.foes().length < 3) return false; return this.blew = true; }
   private freezes(w: World) {
     const h = w.hero, moved = Math.hypot(h.x - this.at.x, h.z - this.at.z) > .2; this.at = { x: h.x, z: h.z }; if (this.wet > 0) this.wet--; this.stood = moved || !CALM.test(h.move) ? 0 : this.stood + 1; if (this.dip || h.hp <= 0 || w.scene) return;
     const near = this.warm(h.x, h.z); let d = near > .08 ? -COLD.fire * Math.min(1, near * 1.8) : this.gust >= 0 && this.lee(h.x, h.z) ? -COLD.moves : this.stood > COLD.after ? COLD.stands : !CALM.test(h.move) ? -COLD.works : this.wet > 0 ? COLD.wet : -COLD.moves; if (near > .08) this.wet = 0;
-    if (d < 0 && near <= .08 && this.cold < COLD.least) d = .05; this.cold = Math.max(near > .08 ? 0 : Math.min(this.cold, COLD.least), Math.min(100, this.cold + d)); if (this.cold > COLD.weak) w.rage = Math.max(0, w.rage - .07);
+    if (d > 0) d *= BITES[w.hard]; if (d < 0 && near <= .08 && this.cold < COLD.least) d = .05; this.cold = Math.max(near > .08 ? 0 : Math.min(this.cold, COLD.least), Math.min(100, this.cold + d)); if (this.cold > COLD.weak) w.rage = Math.max(0, w.rage - .07);
     if (this.cold >= 100 && this.stood % COLD.every === 0) { w.cue('tshiver', h.x, .8); if (h.hp > COLD.leaves) { h.hp = Math.max(COLD.leaves, h.hp - COLD.dmg * LEVELS[w.hard].wound); w.say({ k: 'own', what: 'bites', x: h.x, z: h.z, y: 30, n: 1 }); } }
   }
   /** A blow of his next to it, and the flint in the basket does the rest. */
@@ -167,9 +171,10 @@ export class Frost implements Stretch {
   /* ---------- those who stopped ---------- */
   /** First it cracks on them, and only then they move. */
   private wakes(w: World) {
+    if (w.hard === 2 && !this.second && w.locked && w.wave === 1 && w.foes().length > 0 && w.foes().length < 4 && this.still.every(s => s.wakes !== 1 || s.gone)) { this.second = true; w.cue('creak', w.hero.x + 200, .7); w.drown(w.hero.x + 230, 34, undefined, 'bearer'); }
     for (const s of this.still) {
       if (s.gone || s.wakes === undefined) continue;
-      if (s.wakes === 3) { if (s.t < 0 && w.wave >= 2 && !w.locked && w.hero.x > s.x - 24 && !this.dip) s.t = 0; if (s.t >= 64) { s.gone = this.late = true; w.drown(s.x, s.z, 60, 'bearer'); } }
+      if (s.wakes === 3) { if (s.t < 0 && w.wave >= 2 && !w.locked && w.hero.x > s.x - NEARS[w.hard] && !this.dip) s.t = 0; if (s.t >= 64) { s.gone = this.late = true; w.drown(s.x, s.z, 60, 'bearer'); } }
       else if (s.t < 0 && w.locked && w.wave === s.wakes) s.t = 0;
       if (s.t < 0) continue; s.t++; if (s.t % 24 === 10) { w.cue(s.t > 40 ? 'glass' : 'creak', s.x, 1.5 + s.t % 5 * .1); w.say({ k: 'own', what: 'dust', x: s.x, z: s.z, y: 40, n: 3 }); }
     }
