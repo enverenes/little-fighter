@@ -5,9 +5,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { CORE } from '../src/papa/foundry';
 import { mend, POINTS, reached } from '../src/papa/save';
 import { STRETCHES } from '../src/papa/stretches';
-import { DOOR, END, FORGE, PITS, VEIN, type Vein } from '../src/papa/vein';
+import { CRY, DOOR, END, FORGE, PITS, VEIN, type Vein } from '../src/papa/vein';
 import { REST, World, type Actor, type Beat, type Pad } from '../src/papa/world';
 import { fight } from './papa-player';
+import { way } from './ways/vein';
 
 const list = JSON.parse(readFileSync('public/papa/sound/list.json', 'utf8')) as { takes: Record<string, number>; loops: Record<string, number> };
 const under = (opts: ConstructorParameters<typeof World>[1] = {}): { w: World; s: Vein; h: Actor } => { const w = new World('vein', { seed: 5, gifts: ['bell'], ...opts }); return { w, s: w.stretch as Vein, h: w.hero }; };
@@ -70,4 +71,21 @@ test('everything it needs is there: pictures and recordings', () => {
 });
 test('it can be done, and it can be lost', () => {
   const seeds = [1, 2, 3, 4, 5, 6, 7, 8], won = (hard: 0 | 1 | 2) => seeds.map(n => fight('vein', n, { gifts: ['bell'], hard })).filter(r => r.how === 'cleared').length; const [calm, rough, wild] = [won(0), won(1), won(2)]; assert.ok(calm >= 7 && rough >= 5 && wild >= 3, `${calm} ${rough} ${wild}`);
+});
+test('whoever is heard is heard by all of them: one cries, and they come from both sides, more of them on every level', () => {
+  const many = ([0, 1, 2] as const).map(hard => {
+    const { w, s, h } = under({ hard }), a = w.actors.find(o => o.who === 'husk' && o.x > CRY.from && s0(s, o) === 'sleeps')!; for (const o of w.actors) if (o !== a && o !== h) o.gone = true; still(s); run(w, 130); a.x = 1500; a.z = 40; h.x = 1380; h.z = 40;
+    const l = run(w, 200, i => ({ x: i % 30 < 15 ? 1 : -1 }), () => s.alarm > 0); assert.ok(s.alarm > 0, 'heard on ' + hard); assert.equal(cues(l, 'ycry'), 1); assert.ok(s.rings.some(r => r.k === 'cry')); const f = w.foes(); assert.ok(f.some(q => q.x < h.x) && f.some(q => q.x > h.x), 'from both sides'); const n = f.length - 1; assert.equal(n, CRY.more[hard]);
+    run(w, 60); assert.ok(w.foes().length <= n + 1, 'and not twice'); return n;
+  }); assert.ok(many[0] < many[1] && many[1] < many[2]);
+});
+test('the first one stands there alone, and nobody comes when he hears him', () => {
+  const { w, s, h } = under({ hard: 2 }), n = w.foes().length; still(s); run(w, 130); const a = w.foes().sort((p, q) => p.x - q.x)[0]; assert.ok(a.x < CRY.from); h.x = a.x - 90; h.z = a.z; run(w, 220, i => ({ x: i % 30 < 15 ? 1 : -1 }), () => s0(s, a) === 'hunts'); assert.equal(s0(s, a), 'hunts'); run(w, 20); assert.equal(s.alarm, 0); assert.equal(w.foes().length, n);
+});
+test('one who hears it coming takes half of it and stands; while the hammer rings he takes all of it', () => {
+  const go = (rings: boolean) => { const { w, s, h, a } = alone(1500, 'husk', 1466); w.actors.find(q => q === a)!.face = -1; const m = s.minds.get(a.id)!; m.s = 'hunts'; m.at = { x: h.x, z: h.z }; m.t = 0; w.set(a, 'stand'); a.hp = a.max = 400; s.alarm = 1; let moved = ''; for (let i = 0; i < 40 && a.hp === 400; i++) { if (rings) s.rings = [{ k: 'forge', x: FORGE.x, z: 0, t: (FORGE.x - a.x) / 13 + 2, far: 1e9, mute: true, n: 1 }]; run(w, 1, () => ({ attack: i === 0 })); } run(w, 1); moved = a.move; return { lost: 400 - a.hp, moved }; }, dark = go(false), loud = go(true);
+  assert.ok(loud.lost > 0 && dark.lost > 0); assert.ok(Math.abs(dark.lost - loud.lost / 2) < 1.5, dark.lost + ' ' + loud.lost); assert.equal(dark.moved === 'hurt', false);
+});
+test('whoever goes with the hammer comes through more often than somebody who doesn\'t listen', () => {
+  const wins = (deaf: boolean) => { way.deaf = deaf; try { return [1, 2, 3, 4].filter(q => /won|cleared/.test(fight('vein', q, { gifts: ['bell'], hard: 2 }).how)).length; } finally { way.deaf = false; } }, listens = wins(false), deaf = wins(true); assert.ok(listens >= 2, String(listens)); assert.ok(deaf < listens, deaf + ' ' + listens);
 });
