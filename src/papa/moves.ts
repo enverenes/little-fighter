@@ -199,6 +199,8 @@ const hero: Record<string, Move> = {
   rap: { steps: [{ pic: 'h3', ticks: 5, cue: ['cloth'], free: true }, { pic: 'h4', ticks: 16, free: true }] },
   /** An arm between somebody and what lies ahead. */
   stay: { steps: [{ pic: 'h7', ticks: 10, cue: ['cloth'] }, { pic: 'h4', ticks: 62 }, { pic: 'h7', ticks: 12 }] },
+  /** Down over the edge of a stone, with somebody's hand in his. */
+  catch: { loop: true, hum: 'breath', steps: [{ pic: 'h10', ticks: 200, cue: ['cloth'], safe: true }] },
   climb: { steps: [{ pic: 'h10', ticks: 58, cue: ['wade', 'effort'] }, { pic: 'h11', ticks: 18, cue: ['step', 'cloth'] }] },
   dig: { loop: true, hum: 'breath', steps: [{ pic: 'h10', ticks: 26, cue: ['cloth'] }, { pic: 'h11', ticks: 12 }] },
   drag: { loop: true, hum: 'breath', steps: [{ pic: 'h5', ticks: 14, cue: ['cloth'] }, { pic: 'h6', ticks: 20 }, { pic: 'h5', ticks: 8 }] },

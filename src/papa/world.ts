@@ -28,7 +28,7 @@ import { MORE, Scars } from './scars';
 import type { Script } from './scenes';
 import { furnish, GRAVE, meanwhile, rest, strikesIt } from './ends';
 import { Yard } from './yard';
-import { theyCame, bellFalls, bridgeFalls, bridgeIntro, cellsIntro, childIntro, churchIntro, finishIt, floodComes, foundryIntro,  galeComes, goesDown, heRang, hisChain, leavesIt, lightsOut, millIntro, morrowIntro, nobodyHolds, notHer, onlyANet, onlyDown, openDoors, openWater, pastHerWatch, roused, seaGoesBack, seaIntro, sevrinIntro, stepsIn, tooCold, veyraIntro, villageIntro, whereIsShe, whoLiesThere, wreckIntro } from './scenes';
+import { theyCame, bellFalls, bridgeFalls, bridgeIntro, cellsIntro, childIntro, churchIntro, finishIt, floodComes, foundryIntro, galeComes, goesDown, heRang, hisChain, leavesIt, lightsOut, letsFind, millIntro, morrowIntro, notHer, onlyANet, onlyDown, openDoors, openWater, pastHerWatch, roused, seaGoesBack, seaIntro, sevrinIntro, stepsIn, tooCold, veyraIntro, villageIntro, whereIsShe, whoLiesThere, wreckIntro } from './scenes';
 import { Smith } from './smith';
 import { hangs, hidden, Snare } from './snare';
 import { aloft, Storm } from './storm';
@@ -212,8 +212,8 @@ export class World {
   sevrin: Actor | null = null; readonly smith = new Smith(); readonly slag = new Slag(); hot = 0;
   /** Lightning and the rods that call it, the feathers that fly, and she who keeps the bridge. `flown`: he has passed behind somebody once. */
   veyra: Actor | null = null; readonly mother = new Nest(); readonly storm = new Storm(); readonly quills = new Quills(); flown = false; private flits = 0; private mark: Actor | null = null;
-  /** Her storm has nobody left who holds it. After that it takes the bridge. */
-  readonly gale: boolean; readonly ruin: Ruin | null;
+  /** Her storm has nobody left who holds it, and it takes the bridge. */
+  readonly ruin: Ruin | null;
   /** The last evening, and nobody knows it yet. */
   readonly eve: Eve | null = null;
   /** The night they came. He has no blade in it, and nobody falls: it has rules of its own. */
@@ -252,11 +252,11 @@ export class World {
   private held: Pad = REST; private want = { attack: 99, jump: 99, guard: 99, rage: 99 };
   private holdA = 0; private guardAge = 99;
 
-  constructor(public place: Place, opts: { intro?: boolean; wave?: number; seed?: number; rage?: number; flood?: boolean; gifts?: readonly string[]; rung?: boolean; roped?: boolean; lit?: boolean; out?: boolean | null; arm?: Arm; flown?: boolean; half?: 'plea' | 'dark' | 'song'; gale?: boolean; fall?: boolean; hard?: Hard; run?: Run; finds?: readonly string[]; first?: boolean; empty?: boolean } = {}) {
+  constructor(public place: Place, opts: { intro?: boolean; wave?: number; seed?: number; rage?: number; flood?: boolean; gifts?: readonly string[]; rung?: boolean; roped?: boolean; lit?: boolean; out?: boolean | null; arm?: Arm; flown?: boolean; half?: 'plea' | 'dark' | 'song'; fall?: boolean; hard?: Hard; run?: Run; finds?: readonly string[]; first?: boolean; empty?: boolean } = {}) {
     this.hard = opts.hard ?? 1; this.wide = WIDTH[place]; if (opts.run) { this.run = opts.run; this.scars = new Scars(opts.run); opts = { ...opts, gifts: opts.run.gifts, arm: opts.run.arm, rage: opts.run.rage, rung: true, roped: true, lit: true, flown: true, intro: false, ...(opts.run.lair && place === 'wreck' ? { wave: HOLD.length } : {}) }; this.ulti = opts.run!.ulti; }
-    this.seed = opts.seed ?? 7; this.flood = !!opts.flood; this.out = opts.out ?? null; this.rung = !!opts.rung; this.roped = !!opts.roped; this.lit = !!opts.lit; this.arm = opts.arm ?? 'sword'; this.flown = !!opts.flown; this.gale = !!opts.gale; this.empty = !!opts.empty; this.ruin = opts.fall ? new Ruin(!!opts.wave) : null; if (this.ruin) this.wide = RUIN.wide;
-    this.waves = this.ruin || opts.empty ? [] : place === 'village' ? WAVES : place === 'wreck' ? HOLD : place === 'cells' ? this.out === null ? CELLS : this.out ? OUT : OUT.map(v => ({ ...v, foes: [...v.foes, ...FOUL] })) : place === 'foundry' ? FORGE : place === 'bridge' ? SPAN : place === 'sea' ? MIRROR : place === 'den' ? HEARD : opts.gale ? GALE : opts.flood ? FLOOD : []; if (this.run && !this.run.lair) { this.waves = street(this.run); this.wide = Math.min(this.wide, this.waves[this.waves.length - 1].at + 560); } this.waves = crowds(this.waves, this.hard);
-    const start = place === 'home' ? HOME.from : place === 'den' ? opts.wave ? DEN.again : DEN.hole : opts.empty ? this.wide - 40 : place === 'sunk' ? opts.intro ? 72 : SUNK.from[opts.wave ?? 0] : place === 'mill' ? opts.wave ? MILL.from[opts.wave] : opts.intro ? 30 : MILL.from[0] : place === 'night' ? opts.intro ? 40 : NIGHT.from[opts.wave ?? 0] : this.ruin ? opts.wave ? RUIN.half : opts.intro ? 60 : RUIN.from : this.run && !this.run.lair ? 60 : place === 'deep' ? opts.run ? 480 : opts.intro ? 380 : 560 : opts.half ? opts.half === 'plea' ? PLEA.from : 420 : opts.gale ? 420 : place === 'flooded' ? 330 : place === 'wheel' || place === 'crucible' || place === 'pier' ? opts.intro ? 60 : 200 : place === 'church' ? opts.flood ? 420 : 190 : opts.wave ? this.waves[opts.wave] ? this.waves[opts.wave].at - 90 : place === 'wreck' ? NEST.again : LONE[place as 'cells' | 'foundry'].again : opts.intro ? 20 : 170; opts.gifts?.forEach(g => this.gifts.add(g));
+    this.seed = opts.seed ?? 7; this.flood = !!opts.flood; this.out = opts.out ?? null; this.rung = !!opts.rung; this.roped = !!opts.roped; this.lit = !!opts.lit; this.arm = opts.arm ?? 'sword'; this.flown = !!opts.flown; this.empty = !!opts.empty; this.ruin = opts.fall ? new Ruin(opts.wave ?? 0) : null; if (this.ruin) this.wide = RUIN.wide;
+    this.waves = this.ruin || opts.empty ? [] : place === 'village' ? WAVES : place === 'wreck' ? HOLD : place === 'cells' ? this.out === null ? CELLS : this.out ? OUT : OUT.map(v => ({ ...v, foes: [...v.foes, ...FOUL] })) : place === 'foundry' ? FORGE : place === 'bridge' ? SPAN : place === 'sea' ? MIRROR : place === 'den' ? HEARD : opts.flood ? FLOOD : []; if (this.run && !this.run.lair) { this.waves = street(this.run); this.wide = Math.min(this.wide, this.waves[this.waves.length - 1].at + 560); } this.waves = crowds(this.waves, this.hard);
+    const start = place === 'home' ? HOME.from : place === 'den' ? opts.wave ? DEN.again : DEN.hole : opts.empty ? this.wide - 40 : place === 'sunk' ? opts.intro ? 72 : SUNK.from[opts.wave ?? 0] : place === 'mill' ? opts.wave ? MILL.from[opts.wave] : opts.intro ? 30 : MILL.from[0] : place === 'night' ? opts.intro ? 40 : NIGHT.from[opts.wave ?? 0] : this.ruin ? this.ruin.arch ? RUIN.arch + 60 : opts.wave ? RUIN.half : opts.intro ? 60 : RUIN.from : this.run && !this.run.lair ? 60 : place === 'deep' ? opts.run ? 480 : opts.intro ? 380 : 560 : opts.half ? opts.half === 'plea' ? PLEA.from : 420 : place === 'flooded' ? 330 : place === 'wheel' || place === 'crucible' || place === 'pier' ? opts.intro ? 60 : 200 : place === 'church' ? opts.flood ? 420 : 190 : opts.wave ? this.waves[opts.wave] ? this.waves[opts.wave].at - 90 : place === 'wreck' ? NEST.again : LONE[place as 'cells' | 'foundry'].again : opts.intro ? 20 : 170; opts.gifts?.forEach(g => this.gifts.add(g));
     this.hero = this.spawn(place === 'night' || place === 'home' ? 'pair' : place === 'sunk' ? 'diver' : 'hero', start, 40, opts.empty ? -1 : 1, this.run?.most ?? 100 + 5 * (opts.finds?.length ?? 0)); if (this.run) this.hero.hp = Math.min(this.run.hp, this.hero.max);
     if (opts.wave) this.wave = opts.wave - (place === 'den' ? 0 : 1); if (place === 'foundry' && !this.run) this.furnace.pile(COAL);
     this.rage = opts.rage ?? (this.out === null && !/^(foundry|mill|crucible|flooded|sunk|bridge|pier|sea|deep)$/.test(place) ? 0 : 60);
@@ -283,20 +283,22 @@ export class World {
       const a = this.child = this.spawn('child', 700, 36, -1, 760); a.wait = 80;
       if (opts.half === 'song') { a.hp = a.max / 2; this.phase = 2; this.waif.known = true; this.waif.show('sing'); this.mood = 'hope'; if (opts.intro) this.play(finishIt()); } else if (opts.intro) this.play(childIntro());
     } else if (place === 'pier') {
-      const a = this.veyra = this.spawn('veyra', opts.gale ? 600 : 620, opts.gale ? 30 : 36, -1, 1120); a.wait = 60;
-      if (opts.gale) { a.hp = 0; this.set(a, 'fade'); this.stepTo(a, 3); this.gifts.add('storm'); this.rage = Math.max(this.rage, 60); this.mood = 'rage'; this.beats = []; this.play(galeComes()); }
-      else if (opts.half) { a.hp = a.max / 2; this.phase = 2; this.mother.mercy = 0; this.mood = 'cold'; if (opts.half === 'plea') { a.x = PLEA.at; this.mother.plea = { t: 0, blows: false, braced: false }; this.set(a, 'bar'); this.set(this.hero, 'bowed'); } else { this.mother.dark = true; a.x = 760; } }
+      const a = this.veyra = this.spawn('veyra', 620, 36, -1, 1120); a.wait = 60;
+      if (opts.half) { a.hp = a.max / 2; this.phase = 2; this.mother.mercy = 0; this.mood = 'cold'; if (opts.half === 'plea') { a.x = PLEA.at; this.mother.plea = { t: 0, blows: false, braced: false }; this.set(a, 'bar'); this.set(this.hero, 'bowed'); } else { this.mother.dark = true; a.x = 760; } }
       else if (opts.intro) this.play(veyraIntro());
     } else {
       if (opts.empty) { this.quiet = true; this.mood = 'cold'; } else if (opts.intro) { if (this.ruin) this.play(bridgeFalls()); else begins = place === 'sea' ? seaIntro() : place === 'bridge' ? bridgeIntro() : place === 'wreck' ? wreckIntro() : place === 'cells' ? this.out === null ? cellsIntro() : openDoors() : place === 'foundry' ? foundryIntro() : villageIntro(); } else this.mood = place === 'cells' && !this.out || place === 'foundry' || place === 'bridge' || place === 'sea' ? 'cold' : 'hope';
       if (place === 'wreck' && opts.wave === HOLD.length) { this.nest(); this.met = this.locked = true; this.mood = 'cold'; this.wave = HOLD.length; this.set(this.mender!, 'rise'); }
-      else if (this.ruin) this.ruin.loose = !opts.intro; else if (opts.wave && !this.waves[opts.wave]) { this.waits(); this.up = this.locked = true; this.mood = 'cold'; this.wave = this.waves.length; this.set(this.boss!, 'roar'); }
+      else if (this.ruin) { this.ruin.loose = !opts.intro && !this.ruin.arch; if (opts.wave) { this.gifts.add('storm'); this.wave = 1; } } else if (opts.wave && !this.waves[opts.wave]) { this.waits(); this.up = this.locked = true; this.mood = 'cold'; this.wave = this.waves.length; this.set(this.boss!, 'roar'); }
     }
     if (this.run) { this.mother.mercy = 0; const k = this.boss; if (k && this.run.lair) { k.max = k.hp = Math.round(k.max * FORCE[this.run.layer] * (this.run.way!.other ? FIRM : SOFT[this.run.way!.land] ?? 1)); } this.play(stepsIn(this.yoke ? 110 : this.stoker ? 68 : 0)); }
     else if (!opts.intro && !opts.empty && opts.half !== 'plea' && !this.night && !this.sunk && place !== 'home') this.set(this.hero, 'wake');
     if (!this.run) { this.finds = opts.finds ?? []; this.yard = new Yard(); if (place === 'home') this.eve = new Eve(this); else if (place === 'den') this.den = new Den(this, opts.wave ?? 0, !!opts.intro); else furnish(this, opts); if (begins) meanwhile(this, begins); if (opts.flood && opts.intro) strikesIt(this, () => floodComes(true)); if (along(this)) this.lad = new Lad(this, this.hero.x - 44, 10); }
+    if (this.ruin?.arch) { this.gather(); this.lad!.a.x = this.hero.x + 30; }
     this.cam = this.camGoal();
   }
+  /** The last arch. He can't go any further, and everything that lived on her storm comes here. */
+  gather() { this.waves = GALE; this.wave = -1; this.locked = true; this.rage = Math.max(this.rage, 60); this.play(galeComes()); }
 
   /* ---------- small tools ---------- */
   rand() { this.seed = (this.seed * 1664525 + 1013904223) >>> 0; return this.seed / 4294967296; }
@@ -340,6 +342,8 @@ export class World {
     if (a.move === 'knell' && s.cue?.includes('knell')) this.peal(a);
     if (a.who === 'giant' && a.move === 'toll' && s.cue?.includes('toll') && this.phase === 2 && !this.scene) this.rings.push({ x: a.x, z: a.z, r: 26, spent: false });
   }
+  /** They fight on the last arch. */
+  get gale() { return !!this.ruin?.arch; }
   /** Everybody there is to be seen. */
   get everybody() { return this.lad && !this.lad.away ? [...this.actors, this.lad.a] : this.actors; }
   /** One tick of a body: its picture goes on, and it moves. */
@@ -482,7 +486,7 @@ export class World {
   /* ---------- the father ---------- */
   private steer(a: Actor, p: Pad) {
     if (this.mother.plea && !this.scene) { this.mother.lead(this, a, p); return; }
-    if (this.waif.way && !this.scene) { this.waif.lead(this, a, p); return; }
+    if (this.waif.way && !this.scene) { this.waif.lead(this, a, p); return; } if (this.ruin?.hang && this.ruin.hang.held >= 0 && !this.scene) { this.ruin.holds(this, a); return; }
     if (a.move === 'lower' && this.waif.known && (this.waif.lowered(this, a, p) || p.guard)) return;
     this.guardAge = a.move === 'guard' || a.move === 'hold' ? this.guardAge + 1 : 0;
     if (this.heavyFeet > 0) this.heavyFeet--;
@@ -498,6 +502,7 @@ export class World {
     if (AIR.has(a.move)) {
       a.vx += (dx * 2.3 - a.vx) * .12; a.z += dz * .9;
       if (dx) a.face = dx > 0 ? 1 : -1;
+      if (this.gifts.has('storm') && !this.flits && this.want.jump <= BUFFER && this.rage >= FLIT.price) { this.take('jump'); this.vanish(a, dx); a.vy = 1.6; return; }
       if (this.arm === 'shard' && this.want.attack <= BUFFER && this.skims < 3) { this.take('attack'); this.skims++; this.set(a, 'skim'); a.vy = Math.max(a.vy, 2.5); return; }
       if (this.arm === 'quill' && this.want.attack <= BUFFER && this.skims < 2) { this.take('attack'); this.skims++; this.set(a, 'hail'); a.vy = Math.max(a.vy, 2.2); return; }
       if (this.arm === 'anchor' && this.want.attack <= BUFFER) { this.take('attack'); this.set(a, 'heave'); a.vy = Math.max(a.vy, 3); return; }
@@ -506,6 +511,7 @@ export class World {
       if (want !== a.move) this.set(a, want);
       return;
     }
+    if (a.move === 'flit' && a.y > 4) { if (a.step > 3) { this.set(a, 'drop'); a.vx = a.face * 2; } return; }
     const calm = NEUTRAL.has(a.move); if (this.yard?.handle(this, a, p, calm || !!s.free)) return; if (a.y <= 0) this.skims = 0; if (calm) this.flits = 0;
     if (this.gifts.has('storm') && (a.move === 'roll' || a.move === 'flit' && a.step > 2 && this.flits < FLIT.most) && this.want.jump <= BUFFER && this.rage >= (this.flits ? FLIT.again : FLIT.price)) { this.take('jump'); this.vanish(a, dx); return; }
     // no blow of his is worth dying for: he rolls out of the middle of it
@@ -548,7 +554,7 @@ export class World {
     this.mark = this.foes().filter(f => Math.abs(f.x - a.x) < FLIT.reach && f.x > this.cam + 8 && f.x < this.cam + VIEW - 8 && !this.now(f).safe).sort((p, q) => far(p) - far(q))[0] ?? null; a.vx = 0; a.vy = 0; this.set(a, 'flit');
   }
   private appear(a: Actor) {
-    const f = this.mark, was = a.x; let to = a.x + a.face * 150;
+    const f = this.ruin && !this.ruin.arch ? null : this.mark, was = a.x; let to = a.x + a.face * 150; if (this.ruin && !f) for (let i = 0; i < 20 && this.ruin.over(to, a.z, -10); i++) to += a.face * 6; // from stone to stone
     if (f) { const side = f.face > 0 ? -1 : 1, room = BODY[f.who].half + 22, x = f.x + side * room, ok = x > this.cam + 24 && x < this.cam + VIEW - 24; to = ok ? x : f.x - side * room; a.z = Math.max(0, Math.min(STREET.depth, f.z + .5)); a.face = f.x > to ? 1 : -1; }
     const lo = this.locked ? this.cam + 18 : 18, hi = this.locked ? this.cam + VIEW - 18 : this.wide - 18; a.x = Math.max(lo, Math.min(hi, to)); this.say({ k: 'flit', x: was, z: a.z, y: 26, to: a.x }); this.shake(3);
   }
@@ -730,7 +736,7 @@ export class World {
   private stage() {
     if (this.run) this.shine();
     if (this.empty && !this.scene && !this.over && this.hero.x < GRAVE + 90 && !this.yard!.bag.has('grave')) { this.yard!.bag.add('grave'); this.play(whoLiesThere()); }
-    if (this.scene || this.ruin || this.mill || this.quiet || this.run?.lair || this.over || this.hero.hp <= 0 || this.place === 'wheel' || this.sevrin || this.child || this.veyra && !this.gale) return;
+    if (this.scene || this.ruin && !this.gale || this.mill || this.quiet || this.run?.lair || this.over || this.hero.hp <= 0 || this.place === 'wheel' || this.sevrin || this.child || this.veyra) return;
     if (this.place === 'church' && !this.waves.length) {
       const g = this.giant!;
       if (this.phase === 2 && g.hp < g.max * .24 && this.wave < 9) { this.wave = 9; this.drown(this.hero.x - 150, 20, 20); this.drown(this.hero.x + 150, 60, 20); }
@@ -740,7 +746,7 @@ export class World {
     this.queue = this.queue.filter(q => q.in > 0);
     if (this.locked && !this.queue.length && !this.foes().length) {
       this.locked = false; if (this.lad && !this.lad.away) this.lad.bring(rests(this)); else this.hero.hp = Math.min(this.hero.max, this.hero.hp + (this.run ? 7 : 28) * LEVELS[this.hard].heal); if (this.run) { this.run.fights++; this.lay(offers(this.run, this.wave), this.wave === this.waves.length - 1 && this.run.way!.grim ? 2 : 1); return; }
-      if (this.wave === this.waves.length - 1) { if (this.den) this.den.won(this); else if (this.place === 'wreck') this.nest(); else if (this.place === 'cells' && this.out !== null || this.place === 'foundry') this.waits(); else if (this.gale) this.play(nobodyHolds()); else { rest(this); meanwhile(this, this.place === 'village' ? whereIsShe() : this.place === 'cells' ? onlyDown() : this.place === 'bridge' ? pastHerWatch() : this.place === 'sea' ? openWater() : seaGoesBack()); } }
+      if (this.wave === this.waves.length - 1) { if (this.den) this.den.won(this); else if (this.place === 'wreck') this.nest(); else if (this.place === 'cells' && this.out !== null || this.place === 'foundry') this.waits(); else if (this.gale) { this.lad!.stay(-1); this.play(letsFind()); } else { rest(this); meanwhile(this, this.place === 'village' ? whereIsShe() : this.place === 'cells' ? onlyDown() : this.place === 'bridge' ? pastHerWatch() : this.place === 'sea' ? openWater() : seaGoesBack()); } }
     }
     if (this.waves === FLOOD || this.gale) this.rage = Math.min(100, this.rage + .09); // the bell lies right there and lends him its voice, and so does the storm
     const next = this.waves[this.wave + 1];
@@ -773,11 +779,11 @@ export class World {
   private camGoal() {
     if (this.eve) return this.eve.eye(this); if (this.den) return this.den.eye(this);
     if (this.night) return this.night.eye(this); if (this.sunk) return this.sunk.eye(this); if (this.mill) return this.mill.eye(this);
-    if (this.ruin) return Math.max(0, Math.min(this.wide - VIEW, this.hero.x - 236)); // what comes after him has to be seen as well as what he runs into
+    if (this.ruin) return this.gale ? RUIN.firm - 42 : Math.max(0, Math.min(this.wide - VIEW, this.hero.x - 236)); // what comes after him has to be seen as well as what he runs into
     const free = this.hero.x - VIEW / 2 + this.hero.face * 26, w = this.wide - VIEW;
-    if (this.locked) return this.place === 'church' ? 170 : this.gale ? 180 : Math.min(w, Math.max(0, (this.waves[this.wave]?.at ?? this.wide) - VIEW / 2 + 40));
+    if (this.locked) return this.place === 'church' ? 170 : Math.min(w, Math.max(0, (this.waves[this.wave]?.at ?? this.wide) - VIEW / 2 + 40));
     if (this.child) { const h = this.hero.x, her = this.waif.x, seen = (h + her) / 2 - VIEW / 2; return Math.max(0, Math.min(w, Math.max(h + 130 - VIEW, Math.min(h - 130, seen)))); }
-    const big = this.giant ?? this.morrow ?? this.sevrin ?? (this.mother.dark || this.gale ? null : this.veyra) ?? this.twin ?? (this.run?.lair ? this.yoke ?? this.stoker : null); // where she is in the dark he has to hear
+    const big = this.giant ?? this.morrow ?? this.sevrin ?? (this.mother.dark ? null : this.veyra) ?? this.twin ?? (this.run?.lair ? this.yoke ?? this.stoker : null); // where she is in the dark he has to hear
     if (big) { // all of him, as long as the father stays in the picture too
       const h = this.hero.x, seen = Math.min(Math.max(free * .7 + (big.x - VIEW / 2) * .3, big.x + 78 - VIEW), big.x - 78); return Math.max(0, Math.min(w, Math.min(Math.max(seen, h + 60 - VIEW), h - 60)));
     }

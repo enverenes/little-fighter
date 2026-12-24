@@ -32,7 +32,7 @@ import { Shine } from './shine';
 import { Shore } from './title';
 import { PLEA } from './nest';
 import { FLIT } from './quill';
-import { RUIN } from './ruin';
+import { HANG, RUIN } from './ruin';
 import { hidden, type Net } from './snare';
 import { sunken } from './mirror';
 import { HOLE, Rooms } from './rooms';
@@ -516,7 +516,10 @@ export class View {
   lesson: Shown | null = null;
   private teach(w: World) {
     if (this.lesson) { this.ask(w, this.lesson.keys, this.lesson.now, undefined, this.lesson.how); return; }
-    if (w.ruin) { const q = w.ruin.holes.find(o => o.z0 <= 0 && o.z1 >= 74 && o.x0 > w.hero.x); if (!w.ruin.leapt && !w.scene && q && q.x0 - w.hero.x < 190) this.ask(w, ['leap'], q.x0 - w.hero.x < 40); return; }
+    if (w.ruin && !w.gale) {
+      const r = w.ruin, g = r.hang, h = w.hero; if (w.scene) return; if (g) { if (g.held > 20 && g.took < 0) { if (g.says < 0) this.ask(w, ['blade'], false, undefined, 'mash'); else if (g.says > HANG.says) this.ask(w, ['blade'], false, 'i_bolt'); } return; }
+      const q = r.holes.find(o => o.z0 <= 0 && o.z1 >= 74 && (h.y > 0 ? o.x1 : o.x0) > h.x), far = q ? q.x0 - h.x : 999; if (q && q.x1 - q.x0 > 70) { if (!w.flown && far < 230) this.ask(w, h.y > 0 ? ['leap'] : ['leap', 'leap'], h.y > 0 || far < 40, 'i_bolt'); } else if (!r.leapt && far < 190) this.ask(w, ['leap'], far < 40); return;
+    }
     const g = w.mother.plea; if (g && !w.scene) { const at = g.t % (PLEA.calm + PLEA.warn + PLEA.blow); if (at >= PLEA.calm - 8) this.ask(w, ['shield'], !!g.braced); return; }
     const s = w.waif; if (s.known) { if (w.scene) return; if (s.way) { if (s.shade > .12) this.ask(w, ['shield'], !!s.way.braced); } else if (w.hero.move === 'lower') this.ask(w, ['shield'], !!s.laid); else if (s.healed > 2) this.ask(w, ['down'], false); return; }
     if (w.scene || w.hero.hp <= 0 || /^(caught|gripped|dragged|seized|sink|gone)$/.test(w.hero.move)) return;
@@ -553,6 +556,7 @@ export class View {
   }
   /** Her light: a small glow that waits further down the street whenever the way is clear, or over what he still has to do there. */
   private lantern(w: World, cam: number) {
+    if (!w.run && w.gifts.has('storm') || w.ruin?.hang) return; // whoever doesn't know her any more doesn't see it
     if (w.night || w.eve || w.lights.length || w.run?.lair || !w.quiet && (w.place === 'church' || w.place === 'wheel' || w.place === 'flooded' || w.place === 'pier' || w.sevrin || w.child) || w.locked || w.scene || w.foes().length) return;
     const to = w.quiet && w.yard?.next(w, ASIDE); if (w.den && !to) return; const far = to ? Math.max(-170, Math.min(170, to.x - w.hero.x)) : w.empty ? -170 : 170; if (Math.abs(far) < 44) return; const c = this.g, x = half(w.hero.x + far + Math.sin(this.time / 40) * 9 - cam), y = half(STREET.top - 14 + Math.sin(this.time / 26) * 5); shed(c, 'cold', x, y, this.time % 28 < 14 ? 34 : 30, this.time % 28 < 14 ? 34 : 30, .85);
     c.fillStyle = '#7fe3e6'; c.fillRect(x - 1.5, y - .5, 3, 1); c.fillRect(x - .5, y - 1.5, 1, 3); c.fillStyle = '#ffffff'; c.fillRect(x - .5, y - .5, 1, 1);

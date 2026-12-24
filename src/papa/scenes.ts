@@ -382,21 +382,20 @@ export function putItDown(): Script {
     ], done: w => veyraEnds(w),
   };
 }
-/** Her storm goes into his blade. Her birds have nobody any more who tells them to be gentle. */
+/** Here the bridge ends. Her birds have nobody any more who tells them to be gentle, and nowhere else to go. */
 export function galeComes(): Script {
   return {
-    len: 210, beats: [
-      { at: 20, act: w => { w.storm.lit = 40; w.cue('ybolt', w.hero.x); w.flash(.7); w.shake(8); } },
-      { at: 34, act: w => w.cue('flit', w.hero.x) },
-      { at: 120, act: w => w.cue('kshriek', w.cam + 60) }, { at: 150, act: w => w.cue('kshriek', w.cam + 580) },
-    ], done: w => { w.mood = 'rage'; },
+    len: 190, beats: [
+      { at: 0, act: w => { w.lead = Math.max(w.hero.x, 8130); w.lad?.go(w.cam + 540, 6, 'start', 2.95); } }, { at: 70, act: w => { w.set(w.hero, 'idle'); w.hero.face = -1; } }, { at: 84, act: w => { w.cue('rfall', w.cam + 30, .8); w.shake(4); } },
+      { at: 104, act: w => w.cue('kshriek', w.cam + 60) }, { at: 138, act: w => { w.cue('kshriek', w.cam + 580); w.storm.lit = 40; } },
+    ], done: w => { w.lead = null; w.mood = 'rage'; w.locked = false; w.lad?.free(); w.lad?.stay(1); },
   };
 }
 /** For a moment the wind lies down. Then it takes hold of the bridge, because nobody holds it back any more. */
 export function nobodyHolds(): Script {
   return {
     len: 330, beats: [
-      { at: 40, act: w => w.set(w.hero, 'idle') }, { at: 70, act: w => { w.mood = 'hope'; } },
+      { at: 0, act: w => { w.set(w.hero, 'idle'); w.mood = 'hope'; const h = w.hero; w.lad?.go(h.x + (w.lad.a.x < h.x ? -34 : 34), Math.max(4, h.z - 6)); } }, { at: 232, act: w => w.lad?.does(w, 'start', -1) },
       { at: 226, act: w => { w.mood = 'cold'; w.storm.lit = 40; w.cue('ybolt', w.hero.x - 200); w.cue('rbreak', w.hero.x - 160); w.shake(11); w.flash(.5); } }, { at: 250, act: w => { w.hero.face = -1; w.cue('rcrack', w.cam + 40); w.shake(5); } }, { at: 284, act: w => { w.cue('rbreak', w.cam + 60, .8); w.shake(9); } },
     ], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
   };
@@ -410,17 +409,17 @@ export function bridgeFalls(): Script {
     ], done: w => { w.set(w.hero, 'idle'); w.ruin!.loose = true; },
   };
 }
-/** The last arch stands. The storm has what it wanted, and lies down. */
-export function itStops(): Script {
+/** The storm has nothing left to take, and lies down. The boy says what he has been waiting to say all along. And it is true: he doesn't know whom he means. */
+export function letsFind(): Script {
   return {
-    len: 430, beats: [
-      { at: 10, act: w => { w.set(w.hero, 'idle'); w.hero.vx = 0; } }, { at: 40, act: w => { w.hero.face = -1; w.cue('rfall', w.cam + 40, .8); } }, { at: 96, act: w => { w.mood = 'hope'; } }, { at: 150, act: w => w.cue('gfall', w.hero.x, .9) },
-      { at: 230, act: w => { w.hero.face = 1; w.lead = RUIN_END; } },
+    len: 1010, beats: [
+      { at: 10, act: w => { w.set(w.hero, 'idle'); w.hero.vx = 0; w.storm.still(); } }, { at: 60, act: w => { w.mood = 'hope'; } }, { at: 110, act: w => w.cue('rfall', w.cam + 20, .7) },
+      { at: 150, act: w => { const h = w.hero, l = w.lad!; l.go(h.x + (l.a.x < h.x ? -44 : 44), Math.max(4, h.z - 4), 'smile', 2.4); } }, { at: 300, act: w => { const h = w.hero, l = w.lad!; l.does(w, 'smile', h.x > l.a.x ? 1 : -1); w.voice('boy_find'); } },
+      { at: 330, act: w => { w.hero.face = w.lad!.a.x > w.hero.x ? 1 : -1; } }, { at: 566, act: w => w.voice('papa_who') }, { at: 640, act: w => w.lad!.does(w, 'start', w.hero.x > w.lad!.a.x ? 1 : -1) }, { at: 700, act: w => w.lad!.does(w, 'sad') },
+      { at: 850, act: w => { w.hero.face = 1; } },
     ], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
   };
 }
-/** Where he looks out over the water. */
-const RUIN_END = 7360;
 /** The water carries him. As long as he belongs to what lies underneath, it will. */
 export function seaIntro(): Script {
   return {

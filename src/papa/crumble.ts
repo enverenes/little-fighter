@@ -1,7 +1,7 @@
 // What it looks like when the bridge falls: the open sea where it was, the road with holes in it, the edge that breaks off stone by stone behind him,
 // the walls that go with it, the chains it drags along, and the hands that throw him back up. The rules are in ruin.ts.
 import { FINE, grain } from './ink';
-import { CHAIN_PULL, DROP, RUIN, type Hole } from './ruin';
+import { CHAIN_PULL, DROP, HANG, RUIN, type Hole } from './ruin';
 import type { Frame, View } from './view';
 import { STREET, type World } from './world';
 
@@ -112,6 +112,9 @@ export class Crumble {
   }
   /** Those from below. They come up with him, let go, and sink again. */
   private hands(w: World) {
+    const g = w.ruin!.hang; if (g && g.says >= 0) { // it has come to see what he will say
+      const k = g.took < 0 ? Math.min(1, g.says / 96) ** .8 : Math.max(0, 1 - g.took / 9); if (k > .02) for (const [n, [dx, pic, tall]] of ([[6, 'ha3', 52], [38, 'ha2', 74], [74, 'ha3', 60], [104, 'ha1', 38]] as const).entries()) this.v.limb(pic, HANG.x + dx + 14 - w.cam, H + 60 - tall * k * 1.2 + Math.floor(this.v.time / 14 + n * 1.7) % 3, n % 2 ? 1 : -1);
+    }
     const d = w.ruin!.down; if (!d) return; const t = d.t - DROP.down - 6, all = DROP.dark + DROP.up - 6; if (t < 0) return; const x = d.at - w.cam, u = t / all;
     for (const [n, [dx, pic, tall, late]] of ([[-30, 'ha3', 64, .1], [26, 'ha2', 86, 0], [2, 'ha3', 78, .05], [-14, 'ha1', 40, .12], [44, 'ha1', 34, .08]] as const).entries()) { const k = Math.max(0, Math.sin(Math.max(0, Math.min(1, (u - late) * 1.15)) * Math.PI)) ** .7; if (k > .05) this.v.limb(u > .75 && pic !== 'ha1' ? 'ha2' : pic, x + dx, H + 58 - tall * k * 1.35 + (n % 2) * 4, n % 2 ? 1 : -1); }
   }

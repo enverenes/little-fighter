@@ -1,7 +1,7 @@
 // What stands in each place, and what is left to do there when the fight is over (yard.ts has the rules).
 // Whatever can be done in the street is done in the street: tale.ts only has what a street can't show.
 import { Lad } from './lad';
-import { overHer, stayHere, type Script } from './scenes';
+import { nobodyHolds, overHer, stayHere, type Script } from './scenes';
 import type { Thing } from './yard';
 import type { World } from './world';
 
@@ -38,7 +38,7 @@ const WEST = 1760;
 /** Before anything has happened: what stands there from the beginning. */
 export function furnish(w: World, o: { intro?: boolean; first?: boolean }) {
   const p = w.place, y = w.yard!;
-  if (w.ruin || w.gale) return;
+  if (w.ruin) return;
   if (p === 'village' && w.empty) { y.west = WEST; stands(w, 'mound2', GRAVE, 14); y.put({ name: 'hull', pic: 'hull', x: 2778, back: true, still: true, stays: true }); return; }
   if (p === 'village') { way(w, { pic: 'hull', x: 2778, needs: () => y.bag.has('grave') ? '' : 'i_shawl' }); lies(w, 'shoe', 706, 4); buries(w); }
   if (p === 'wreck') { way(w, { pic: 'plank', far: 994 }); lies(w, 'slate', 716, 2); stands(w, 'cuffs', 548, 5); stands(w, 'cuff', 604, 9); stands(w, 'cuffs', 1216, 3); }
@@ -113,9 +113,9 @@ export function sevrinEnds(w: World) {
   way(w, { far: 1036, near: 34, needs: () => y.bag.has('plate') ? '' : 'i_hand' });
   const falls = (q: World) => { if (y.bag.has('plate') && Math.abs(q.hero.x - s.x) > 90 && s.move !== 'crumble') q.set(s, 'crumble'); else y.later(12, falls); }; y.later(120, falls);
 }
-/** Her hand lies on his blade. As long as he holds it still, the storm goes over into it. */
+/** Her hand lies on his blade and presses it down. He lets her. She has nothing to give him but this: he will know it again. */
 export function veyraEnds(w: World) {
   rest(w); const v = w.veyra!, y = w.yard!; let said = false;
-  y.put({ name: 'laid', x: v.x, z: v.z, how: 'guard', need: 250, near: 78, each: (q, me, n) => { if (!said) { said = true; q.voice('veyra_put'); } if (n % 5 === 4) { q.cue('yspark', q.hero.x); q.storm.lit = Math.max(q.storm.lit, 6 + me.part * 16); q.say({ k: 'spark', x: q.hero.x + q.hero.face * 26, z: q.hero.z, y: 10 + me.part * 26, dir: q.hero.face, kind: 'iron', big: false }); q.shake(1 + me.part * 3); } },
-    done: q => { q.storm.lit = 60; q.cue('ybolt', q.hero.x); q.flash(.8); q.shake(9); q.gifts.add('storm'); q.say({ k: 'won', gift: 'storm' }); q.set(v, 'fade'); y.later(70, r => { r.over = true; r.say({ k: 'end' }); }); } });
+  y.put({ name: 'laid', x: v.x, z: v.z, how: 'guard', need: 230, near: 78, each: (q, me, n) => { if (!said) { said = true; q.voice('veyra_put'); } if (n % 6 === 4) q.cue('cloth', me.x, .8); },
+    done: q => { q.cue('yhum', v.x, .8); q.set(v, 'fade'); y.later(150, r => r.play(nobodyHolds())); } });
 }

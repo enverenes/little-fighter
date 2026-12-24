@@ -2,6 +2,7 @@
 // Nobody looks at him: those who drowned have never learned to. How he looks is in kin.ts.
 import { LEVELS } from './hard';
 import { within } from './pace';
+import { HANG, RUIN } from './ruin';
 import { threat } from './warn';
 import type { Actor, World } from './world';
 
@@ -12,8 +13,11 @@ const FEAR = 58, CALLS = 330, WORDS = 3200, EYES = 200;
 /** After so many ticks without a step he sits down. */
 const TIRED = 420;
 
-/** Where he is with him from the first step on: from Morrow's hall to the end of the bridge. Into the fire under the tower he doesn't come along, and on the last shore he has something else to do. */
-export const along = (w: World) => !w.run && !w.gale && !w.ruin && (w.place === 'wheel' || w.place === 'cells' && w.out !== null || w.place === 'foundry' || w.place === 'bridge' || w.place === 'pier');
+/** How far ahead of him he runs when the bridge falls, and in how many ticks he clears a gap. */
+const AHEAD = 108, CLEARS = 26;
+
+/** Where he is with him from the first step on: from Morrow's hall to the end of the bridge. Into the fire under the tower he doesn't come along. */
+export const along = (w: World) => !w.run && (w.place === 'wheel' || w.place === 'cells' && w.out !== null || w.place === 'foundry' || w.place === 'bridge' || w.place === 'pier');
 
 export class Lad {
   readonly a: Actor;
@@ -22,6 +26,8 @@ export class Lad {
   /** He has seen what this man can do, and stays a little further away from him. */
   shy = false;
   private aim: { x: number; z: number; v: number; then: string } | null = null;
+  /** Over a gap: from where, to where, and since when. */
+  private over: { from: number; to: number; t: number } | null = null;
   private calls = 60; private words = 0; private gift = 0; private late = 0; private still = 0; private side = 0; private goes = false;
   /** How often he has warned him, and how often he has brought him something. */
   warned = 0; gave = 0;
@@ -45,7 +51,7 @@ export class Lad {
   /* ---------- one tick ---------- */
   tick(w: World) {
     if (this.away) return; const a = this.a; if (this.calls > 0) this.calls--; if (this.words > 0) this.words--;
-    if (this.told) this.led(w); else if (w.hero.hp <= 0) { if (a.move === 'sad' || this.step(w, w.hero.x - Math.sign(w.hero.x - a.x || 1) * 26, w.hero.z, PACE.run)) { a.face = w.hero.x > a.x ? 1 : -1; w.set(a, 'sad'); } } else if (w.scene && !(w.boss && w.boss.hp > 0)) { if (/^(run|walk)$/.test(a.move)) w.set(a, 'idle'); } else if (w.locked || w.foes().length) { this.pays(w); this.hides(w); } else if (this.gift) this.brings(w); else this.follows(w);
+    if (this.told) this.led(w); else if (w.ruin && !w.gale && !w.scene && w.hero.hp > 0) this.flees(w); else if (w.hero.hp <= 0) { if (a.move === 'sad' || this.step(w, w.hero.x - Math.sign(w.hero.x - a.x || 1) * 26, w.hero.z, PACE.run)) { a.face = w.hero.x > a.x ? 1 : -1; w.set(a, 'sad'); } } else if (w.scene && !(w.boss && w.boss.hp > 0)) { if (/^(run|walk)$/.test(a.move)) w.set(a, 'idle'); } else if (w.locked || w.foes().length) { this.pays(w); this.hides(w); } else if (this.gift) this.brings(w); else this.follows(w);
     w.moves(a);
   }
   /** What comes after a move that has run its course. */
@@ -63,9 +69,18 @@ export class Lad {
     this.side = 0; if (this.goes) { this.still = 0; this.step(w, h.x - Math.sign(dx) * (NEAR * wide - 8), z, gap > 120 * wide || h.move === 'run' ? PACE.run : PACE.walk); return; }
     if (++this.still === TIRED) w.set(a, 'sit'); if (/^(walk|run|hide|duck)$/.test(a.move)) w.set(a, 'idle'); if (a.move === 'idle' && this.still % 60 === 0) a.face = dx > 0 ? 1 : -1;
   }
+  /** The bridge falls, and he runs ahead. He is small, and he knows a good stone when he sees one: whoever does what he does gets through. */
+  private flees(w: World) {
+    const a = this.a, h = w.hero, r = w.ruin!, g = this.over; if (g) { const u = ++g.t / CLEARS; a.x = g.from + (g.to - g.from) * u; a.y = 112 * u * (1 - u); a.vy = 0; if (u >= 1) { a.y = 0; this.over = null; w.set(a, 'run'); } return; }
+    if (r.down) { w.set(a, 'start'); a.face = h.x > a.x ? 1 : -1; if (a.x < r.edge + 70) a.x = r.edge + 70; return; }
+    const q = r.holes.filter(o => o.z0 <= 0 && o.z1 >= 74 && o.x1 > a.x + 2).sort((x, y) => x.x0 - y.x0)[0], wide = !!q && q.x1 - q.x0 > 70;
+    if (q && a.x > q.x0 - 14 && (!wide || h.x > q.x1)) { if (wide) { w.say({ k: 'flit', x: a.x, z: a.z, y: 14, to: h.x + 34 }); a.x = h.x + 34; a.z = h.z; return; } this.over = { from: a.x, to: q.x1 + 18, t: 0 }; a.face = 1; w.set(a, 'hop'); return; } // where he can't get over he is taken along
+    const lanes = [14, 26, 37, 48, 62].filter(z => r.good(w, a.x + 6, a.x + 150, z)), z = lanes.sort((x, y) => Math.abs(x - a.z) - Math.abs(y - a.z))[0] ?? a.z, to = Math.min(Math.max(h.x + AHEAD, r.edge + 90), wide ? q!.x0 - 16 : 1e9, w.wave < 1 && h.x > HANG.x - 420 ? HANG.x + 40 : 1e9);
+    if (this.step(w, to, z, PACE.run)) { a.face = h.x > a.x ? 1 : -1; if (/^(run|walk)$/.test(a.move)) w.set(a, 'idle'); }
+  }
   /** Along the wall, as far from it all as he gets. */
   private hides(w: World) {
-    const a = this.a, h = w.hero; this.still = 0; if (/^(whistle|call)$/.test(a.move)) return; const lo = Math.max(30, w.cam + 30), hi = Math.min(w.wide - 40, w.cam + 610), boss = !!w.boss, near = Math.min(...[...w.foes(), h].map(f => Math.hypot(f.x - a.x, (f.z - a.z) * 1.6)));
+    const a = this.a, h = w.hero; this.still = 0; if (/^(whistle|call)$/.test(a.move)) return; const lo = Math.max(30, w.cam + 30, (w.ruin?.edge ?? 0) + 40), hi = Math.min(w.ruin ? RUIN.end - 26 : w.wide - 40, w.cam + 610), boss = !!w.boss, near = Math.min(...[...w.foes(), h].map(f => Math.hypot(f.x - a.x, (f.z - a.z) * 1.6)));
     if (!this.side || !boss && near < FEAR * .6 && a.move === 'duck' && a.t > 40) this.side = this.side ? -this.side : a.x - lo < hi - a.x ? -1 : 1;
     if (this.warns(w)) return; const x = boss && !w.locked ? this.side < 0 ? 32 : w.wide - 34 : this.side < 0 ? lo : hi; if (!this.step(w, x, 0, PACE.run)) return; a.face = this.side < 0 ? 1 : -1; if (near < FEAR ? a.move !== 'duck' : a.move !== 'hide') w.set(a, near < FEAR ? 'duck' : 'hide');
   }

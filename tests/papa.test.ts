@@ -332,13 +332,13 @@ test('in the dark she hums before every blow, and his bell shows where she is', 
   const { w, h, a } = nest('dark', { gifts: ['bell'] }); assert.ok(w.mother.dark); a.wait = 0; let hummed = 0, blows = 0, was = ''; for (let i = 0; i < 1800; i++) { h.hp = 100; const before = w.mother.hum; w.step(REST); if (a.move !== was) { if (/^(cut|glide|mount|call|gust)$/.test(a.move) && /^(idle|walk)$/.test(was)) { blows++; if (before > 40) hummed++; } was = a.move; } }
   assert.ok(blows > 5 && hummed === blows, `${hummed} of ${blows}`); w.rage = 60; w.mother.seen = 0; w.storm.lit = 0; h.x = a.x - 60; w.set(h, 'knell'); for (let i = 0; i < 60; i++) w.step(REST); assert.ok(w.mother.seen > 60, String(w.mother.seen));
 });
-test('she asks him to put it down; then her storm is his, and her birds come once more', () => {
-  const { w, h, a } = nest('dark'); w.hurt(a, { dmg: 2000, from: 0, to: 0, depth: 0, push: 0, stop: 0 }, h, 1); assert.equal(a.move, 'dying'); assert.ok(!w.mother.dark); gather(w, 400); assert.ok(!w.over, 'she waits for him'); const out = walksOut(w); assert.ok(out.some(b => b.k === 'voice' && b.name === 'veyra_put') && out.some(b => b.k === 'won' && b.gift === 'storm') && out.some(b => b.k === 'end'));
-  const g = new World('pier', { gale: true, gifts: ['bell'] }); assert.ok(g.gifts.has('storm') && g.boss === null && !g.foes().length); gather(g, 260); assert.ok(g.foes().length > 0);
+test('she asks him to put it down and goes. Nothing is given to him, and nobody holds the storm any more', () => {
+  const { w, h, a } = nest('dark'); w.hurt(a, { dmg: 2000, from: 0, to: 0, depth: 0, push: 0, stop: 0 }, h, 1); assert.equal(a.move, 'dying'); assert.ok(!w.mother.dark); gather(w, 400); assert.ok(!w.over, 'she waits for him'); const out = walksOut(w); assert.ok(out.some(b => b.k === 'voice' && b.name === 'veyra_put') && out.some(b => b.k === 'end')); assert.ok(!out.some(b => b.k === 'won') && !w.gifts.has('storm'));
+  const at = (n: string) => out.findIndex(b => b.k === 'cue' && b.name === n); assert.ok(at('rbreak') > out.findIndex(b => b.k === 'voice'), 'then the bridge breaks'); assert.ok(w.lad, 'and the boy hears it too');
 });
-test('a fair player gets over the bridge, past her, and through what she held back', () => {
+test('a fair player gets over the bridge and past her', () => {
   const seeds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], gifts = ['bell', 'chain', 'ember'], won = (place: 'bridge' | 'pier', opts = {}) => { const r = seeds.map(s => fight(place, s, { gifts, ...opts })); assert.ok(r.every(x => x.how !== 'stuck'), JSON.stringify(r)); return r.filter(x => x.how !== 'lost').length; };
-  const b = won('bridge'), p = won('pier'), q = won('pier', { arm: 'quill' }), d = won('pier', { half: 'plea' }), g = won('pier', { gale: true, gifts: [...gifts, 'storm'], arm: 'quill' }); assert.ok(b >= 8 && p >= 7 && q >= 7 && d >= 7 && g >= 8, `${b} ${p} ${q} ${d} ${g}`);
+  const b = won('bridge'), p = won('pier'), q = won('pier', { arm: 'quill' }), d = won('pier', { half: 'plea' }); assert.ok(b >= 8 && p >= 7 && q >= 7 && d >= 7, `${b} ${p} ${q} ${d}`);
 });
 
 test('himself: he knows every light blow of the father and turns it away, and the anchor goes through his guard', () => {
