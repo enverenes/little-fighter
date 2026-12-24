@@ -36,7 +36,8 @@ const lonely = (w: World) => /^(scream|pant)$/.test(w.yoke?.move ?? '') || !!w.s
 /** The street is nearly empty of music, every fight has its own, and it goes silent when somebody has to be heard. */
 function music(w: World) {
   const g = w.giant, sc = w.scene; let want = '', level = .8, fade = 2;
-  if (w.quiet && !w.eve) fade = 2; // the place is his: nothing but the wind
+  if (w.raft) { const r = w.raft, p = r.part; want = p === 'maw' ? w.hero.hp > 0 ? 'maw' : '' : p === 'light' || r.shine !== null ? 'evening' : p === 'board' ? w.locked ? 'fight' : '' : /^(drift|asks|lands|free)$/.test(p) || p === 'won' && r.lamp ? 'shore' : ''; level = want === 'evening' ? .16 + (r.shine ?? 0) * .4 : want === 'shore' ? .5 : .9; fade = want === 'maw' ? .5 : want === 'fight' ? .8 : 3; } // the light brings the evening at home with it, and takes it away again
+  else if (w.quiet && !w.eve) fade = 2; // the place is his: nothing but the wind
   else if (w.eve) { want = 'evening'; level = .8; fade = 3; }
   else if (w.run?.lair) { const k = w.boss; want = !k || k.hp <= 0 || sc ? '' : w.twin ? 'mirror' : w.mother.dark ? 'blind' : KEEPS[k.who] ?? 'boss'; if (sc && (sc.len === 128 || w.phase === 2 && w.up && w.boss && lonely(w))) want = KEEPS[w.boss!.who] ?? 'boss'; level = want === 'mourn' ? 1 : .92; fade = want ? .8 : 3; }
   else if (w.place === 'village') { want = w.locked ? 'fight' : 'street'; fade = w.locked ? .8 : 4; }
@@ -58,17 +59,17 @@ function music(w: World) {
   else if (w.place === 'deep') { const s = w.waif; want = sc || s.bare >= 0 ? '' : s.small ? 'hush' : s.known ? 'shore' : 'giant'; level = want === 'shore' ? .5 : .95; fade = want === 'giant' ? .6 : 3; } // while he hums nobody else plays, and least of all while she does
   else if (w.flood) { want = sc ? sc.len > 300 && sc.t > 60 ? 'shore' : '' : 'fight'; level = want === 'shore' ? .7 : .85; fade = want === 'fight' ? .3 : 3; }
   else if (g!.hp > 0) { want = !sc || w.phase === 2 && sc.t > 700 ? 'boss' : ''; fade = 1.4; } else { want = sc && sc.t > 440 ? 'shore' : ''; level = .7; fade = 3; }
-  for (const n of ['street', 'fight', 'boss', 'mourn', 'shore', 'cage', 'march', 'ember', 'lament', 'blind', 'mirror', 'giant', 'hush', 'brothers', 'stove', 'chase', 'evening']) sound.loop(n, n === want ? level : 0, n === want ? fade : w.gaol.plea || w.smith.grasp || w.veyra || w.child ? .5 : 2.4);
+  for (const n of ['street', 'fight', 'boss', 'mourn', 'shore', 'cage', 'march', 'ember', 'lament', 'blind', 'mirror', 'giant', 'hush', 'brothers', 'stove', 'chase', 'evening', 'maw']) sound.loop(n, n === want ? level : 0, n === want ? fade : w.raft?.part === 'dark' ? .1 : w.gaol.plea || w.smith.grasp || w.veyra || w.child ? .5 : 2.4);
   if (w.smith.grasp) { sound.loop('void', w.smith.grasp.t > 40 ? .9 : 0, 1); sound.loop('forge', Math.max(0, .5 - w.smith.grasp.depth * .5), 1); }
 }
 /** Now and then something far away: a beam gives, a gust, the storm. Never on a beat, never from the same side. */
-const FAR: Record<Place, readonly [cue: string, level: number][]> = { home: [['creak', .5], ['seastroke', .16]], village: [['creak', 1], ['creak', .7], ['wail', .7], ['thunder', .5]], wreck: [['creak', 1], ['creak', .8], ['mdrip', 1.6], ['mdrip', 1.2], ['deep', .3]], church: [['creak', 1], ['thunder', .9], ['wail', .55], ['deep', .4]], cells: [['mdrip', 1.5], ['tmoan', .3], ['tmoan', .22], ['gchain', .3], ['jkeys', .22]], sunk: [['gurgle', .5], ['seachoir', .14], ['creak', .5], ['gchain', .25], ['deep', .3]], den: [['mdrip', 1.4], ['mdrip', 1], ['creak', .5], ['gchain', .16]], wheel: [['gwheel', .3], ['mdrip', 1.5], ['creak', .8], ['thunder', .4]],
+const FAR: Record<Place, readonly [cue: string, level: number][]> = { home: [['creak', .5], ['seastroke', .16]], village: [['creak', 1], ['creak', .7], ['wail', .7], ['thunder', .5]], wreck: [['creak', 1], ['creak', .8], ['mdrip', 1.6], ['mdrip', 1.2], ['deep', .3]], church: [['creak', 1], ['thunder', .9], ['wail', .55], ['deep', .4]], cells: [['mdrip', 1.5], ['tmoan', .3], ['tmoan', .22], ['gchain', .3], ['jkeys', .22]], sunk: [['gurgle', .5], ['seachoir', .14], ['creak', .5], ['gchain', .25], ['deep', .3]], raft: [['creak', 1], ['creak', .7], ['wail', .3], ['gchain', .16], ['toll', .1]], den: [['mdrip', 1.4], ['mdrip', 1], ['creak', .5], ['gchain', .16]], wheel: [['gwheel', .3], ['mdrip', 1.5], ['creak', .8], ['thunder', .4]],
   night: [['pcrash', .22], ['creak', 1], ['wail', .5], ['palarm', .1], ['toll', .16]], foundry: [['vcount', .2], ['lsplash', .25], ['creak', .8], ['ugroan', .3], ['hchain', .25]], mill: [['hchain', .3], ['creak', .8], ['lsplash', .2]], crucible: [['creak', .8], ['hchain', .3], ['lsplash', .2]], flooded: [['mdrip', 1.6], ['creak', 1], ['thunder', .7], ['wail', .4]], bridge: [['thunder', .9], ['wail', .7], ['kshriek', .22], ['ycry', .18]], pier: [['thunder', .8], ['wail', .7], ['creak', .7]],
   sea: [['odrip', 1], ['creak', .7], ['nglow', .22], ['toll', .1], ['ocry', .1]], deep: [['odrip', 1], ['deep', .3]] };
 let far = 4;
 function around(w: World) {
   if ((far -= 1 / 60) > 0) return; far = 4 + Math.random() * 6;
-  if (w.great || w.den?.part === 'silence') return; const l = FAR[w.place], [cue, level] = l[Math.random() * l.length | 0]; sound.cue(cue, (Math.random() < .5 ? -1 : 1) * (.35 + Math.random() * .45), level);
+  if (w.great || w.den?.part === 'silence' || w.raft && /^(told|dark)$/.test(w.raft.part)) return; const l = FAR[w.place], [cue, level] = l[Math.random() * l.length | 0]; sound.cue(cue, (Math.random() < .5 ? -1 : 1) * (.35 + Math.random() * .45), level);
 }
 function say(name: string, ghost = false) {
   const long = sound.voice(name, ghost); if (name.startsWith('demon')) view.hear(long);
@@ -86,7 +87,7 @@ function play(n: Note) {
 /* ---------- the way through the chapter ---------- */
 // Story pictures (tale.ts): what follows each of them.
 const AFTER: Record<Panel, () => void> = { yard: () => { back(); dark = .4; }, home: () => go('raid'), raid: () => go('cell'), cell: () => go('deal'), deal: () => begin('village'), bell: () => begin('flood'), mine1: () => back(), mine2: () => back(), mine3: () => back(),
-  gaol: () => enter('cells', { intro: true }), wall: () => back(), slain: () => begin('out'), tower: () => begin('foundry'),
+  gaol: () => enter('cells', { intro: true }), wall: () => back(), slain: () => begin('out'), tower: () => begin('raft'),
   plate: () => enter('crucible', { intro: true }), sinks: () => enter('night', { intro: true }), slip: () => go('deep'), deep: () => go('rise'), rise: () => begin('risen'),
   found: () => enter('pier', { half: 'plea' }), hollow: () => enter('pier', { half: 'plea' }), calm: () => begin('sea'),
   her: () => go('waited'), waited: () => { reached(save, 'song'); enter('deep', { half: 'song', intro: true }); }, back: () => enter('deep', { half: 'last', intro: true }), hold: () => go('sink'), sink: () => go('dawn'), dawn: () => go('done'), loose: () => toWays(),
@@ -104,7 +105,7 @@ const panel = () => mode in AFTER ? mode as Panel : null;
 function go(next: Mode) { mode = next; t = 0; line = 0; climb = 0; stop = 0; waits = false; stood = 0; early = 9; grip = .8; gone = 0; dark = next === 'play' || panel() ? 1 : dark; }
 function enter(place: Place, opts: ConstructorParameters<typeof World>[1]) {
   world = new World(place, { hard: save.hard, seed: Date.now() % 100000, gifts: save.gifts, rung: save.rung, roped: save.roped, lit: save.lit, flown: save.flown, arm: save.arm, finds: save.finds, first: place === 'foundry' && !save.arms.includes('shard') || place === 'bridge' && !save.arms.includes('quill'), ...opts, ...(place === 'night' ? { gifts: [] } : {}) }); if (!world.run) world.ulti = save.chosen; view.fresh(); faint = false; go('play');
-  air.wet = ({ home: .08, village: .1, wreck: .2, church: .24, cells: .24, sunk: .3, den: .26, wheel: .26, foundry: .22, mill: .28, crucible: .26, night: .1, flooded: .3, bridge: .12, pier: .14, sea: .16, deep: .2 }[place]); air.beds = ({ home: { sea: .34 }, village: { sea: .55, wind: .8 }, wreck: { hull: 1.2, sea: .16 }, church: { sea: .75, wind: .35, lap: .5 }, cells: { gaol: .9, lap: .25 }, sunk: { sunk: 1 }, den: { gaol: .4, lap: .3 }, wheel: { gaol: .6, hearth: .5, wind: .2 }, foundry: { forge: 1 }, mill: { mill: 1, forge: .4 }, crucible: { forge: 1 }, night: { blaze: 1, sea: .35, wind: .3 }, flooded: { flood: opts?.intro ? .7 : .9 }, bridge: opts?.fall ? { gale: 1, sea: .7, ruin: .5 } : { gale: 1, sea: .5 }, pier: opts?.half === 'dark' ? { gale: .3, sea: .3 } : { gale: opts?.half ? .8 : 1, sea: .6 }, sea: { stillsea: .8 }, deep: { stillsea: opts?.half ? .5 : .8, sea: .15 } }[place] as Record<string, number>); breathe();
+  air.wet = ({ home: .08, village: .1, wreck: .2, church: .24, cells: .24, sunk: .3, den: .26, raft: .1, wheel: .26, foundry: .22, mill: .28, crucible: .26, night: .1, flooded: .3, bridge: .12, pier: .14, sea: .16, deep: .2 }[place]); air.beds = ({ home: { sea: .34 }, village: { sea: .55, wind: .8 }, wreck: { hull: 1.2, sea: .16 }, church: { sea: .75, wind: .35, lap: .5 }, cells: { gaol: .9, lap: .25 }, sunk: { sunk: 1 }, den: { gaol: .4, lap: .3 }, raft: { raft: 1, wind: .22 }, wheel: { gaol: .6, hearth: .5, wind: .2 }, foundry: { forge: 1 }, mill: { mill: 1, forge: .4 }, crucible: { forge: 1 }, night: { blaze: 1, sea: .35, wind: .3 }, flooded: { flood: opts?.intro ? .7 : .9 }, bridge: opts?.fall ? { gale: 1, sea: .7, ruin: .5 } : { gale: 1, sea: .5 }, pier: opts?.half === 'dark' ? { gale: .3, sea: .3 } : { gale: opts?.half ? .8 : 1, sea: .6 }, sea: { stillsea: .8 }, deep: { stillsea: opts?.half ? .5 : .8, sea: .15 } }[place] as Record<string, number>); breathe();
 }
 /** What the place he is in sounds like, for when a picture has come in between. */
 const air = { wet: 0, beds: {} as Record<string, number> };
@@ -118,7 +119,7 @@ function begin(at: Point, wave = 0) {
   const arm = save.arm, first = at === 'sea' && !save.arms.includes('anchor'); reached(save, at, wave);
   if (at === 'cells' && !wave) { enter('village', { empty: true }); return; }
   if (at === 'sunk') { enter('sunk', wave ? { wave } : { intro: true }); return; }
-  if (at === 'den') { enter('den', wave ? { wave } : { intro: true }); return; }
+  if (at === 'den' || at === 'raft') { enter(at, wave ? { wave } : { intro: true }); return; }
   if (at === 'mill') { enter('mill', wave ? { wave } : { intro: true }); return; } if (at === 'crucible') { beds({ forge: .8 }, 1); go('plate'); return; } if (at === 'night') { if (wave) enter('night', { wave }); else { beds({}, .6); go('sinks'); } return; }
   if (at === 'pier') { enter('pier', { intro: true }); return; } if (at === 'plea') { beds({ gale: .5, sea: .6 }, 1); go('found'); return; } if (at === 'gale') { enter('bridge', { fall: true, wave: 2 }); return; } if (at === 'ruin') { enter('bridge', wave ? { fall: true, wave } : { fall: true, intro: true }); return; }
   if (at === 'child') { enter('deep', { intro: true }); return; } if (at === 'song') { beds({ stillsea: .5 }, 1); go('her'); return; }
@@ -141,7 +142,7 @@ function stage() { const r = save.run!, land = LANDS[r.way!.land]; r.hard = Math
 function further() { const w = world!, r = w.run!; if (past(r, w.hero.hp, w.rage)) { toWall(r, true); return; } save.run = r; store(save); if (r.way) stage(); else toWays(); }
 
 /** One place is behind him: what comes next. */
-function onward() { const w = world!; if (w.run) further(); else if (w.eve) { if (!save.learned.includes('walk')) save.learned.push('walk'); store(save); beds({}, 1.2); go('home'); } else if (w.empty) { beds({ sea: .55, wind: .8 }, 1); go('gaol'); } else if (w.place === 'village') begin('wreck'); else if (w.place === 'wreck') begin('church'); else if (w.place === 'church') begin('cells'); else if (w.place === 'foundry') begin('mill'); else if (w.mill) begin('crucible'); else if (w.place === 'bridge') begin('pier'); else if (w.place === 'flooded') { win(save, 'ember', 'shade'); store(save); begin('bridge'); } else if (w.place === 'wheel') { save.spared = w.gaol.mercy; win(save, 'chain', 'line'); store(save); if (save.spared) begin('out'); else { beds({ gaol: .2, lap: .5 }, 1); go('slain'); } } else if (w.place === 'sea') begin('child'); else if (w.den) begin('wheel'); else if (w.out === null) begin('sunk'); else { beds({}, 1); go('tower'); } }
+function onward() { const w = world!; if (w.run) further(); else if (w.eve) { if (!save.learned.includes('walk')) save.learned.push('walk'); store(save); beds({}, 1.2); go('home'); } else if (w.empty) { beds({ sea: .55, wind: .8 }, 1); go('gaol'); } else if (w.place === 'village') begin('wreck'); else if (w.place === 'wreck') begin('church'); else if (w.place === 'church') begin('cells'); else if (w.place === 'foundry') begin('mill'); else if (w.mill) begin('crucible'); else if (w.place === 'bridge') begin('pier'); else if (w.place === 'flooded') { win(save, 'ember', 'shade'); store(save); begin('bridge'); } else if (w.place === 'wheel') { save.spared = w.gaol.mercy; win(save, 'chain', 'line'); store(save); if (save.spared) begin('out'); else { beds({ gaol: .2, lap: .5 }, 1); go('slain'); } } else if (w.place === 'sea') begin('child'); else if (w.den) begin('wheel'); else if (w.raft) begin('foundry'); else if (w.out === null) begin('sunk'); else { beds({}, 1); go('tower'); } }
 /** The shore. The menu comes up after `wait` seconds, or at the first press. */
 let wait = 0;
 function title(after = .5) { world = null; view.dawn = over(save); wait = after; dark = 1; view.fresh(); sound.space(.1); beds(view.dawn ? { sea: .35, hush: .5 } : { sea: .4, wind: .3, theme: 1.4 }, 3); go('title'); }
@@ -149,7 +150,7 @@ function title(after = .5) { world = null; view.dawn = over(save); wait = after;
 /* ---------- the menu ---------- */
 let sample = 0;
 const host: Host = {
-  save, pictures: view.img, pieces: () => view.mills, figure: (...a) => view.figure(...a), cue: n => sound.cue(n),
+  save, pictures: view.img, pieces: on => view.pieces(on), figure: (...a) => view.figure(...a), cue: n => sound.cue(n),
   taste(what) { const now = performance.now(); if (what === 'music' || now - sample < (what === 'voice' ? 1400 : 120)) return; sample = now; if (what === 'voice') sound.voice('girl_papa'); else sound.cue('chainbreak', 0, .6); },
   begin(at) { menu.close(); hands.calm(); if (at) begin(at); else begin(save.at, save.wave); },
   resume() { menu.close(); hands.calm(); sound.resume(); sound.hold(false); last = performance.now(); }, fighting: () => mode === 'play' && !!world && !world.scene, lay: () => { hands.lay(save.keys); }, catch: on => hands.catch(on), held: () => hands.held, cap: (ask, on, small) => view.hud.drawn(ask, on, hands.written(on), small),
@@ -214,7 +215,7 @@ function listen(w: World) {
   if (w.ruin) { const g = w.ruin.hang, hears = !!g && g.says >= 0 && g.took < 0; sound.loop('ruin', w.ruin.done || w.mood === 'hope' || hears ? 0 : Math.max(.3, Math.min(1.1, 1.5 - (w.hero.x - w.ruin.edge) / 330)), .4); if (g) { sound.loop('gale', hears ? .08 : 1, .5); sound.loop('sea', hears ? .3 : .7, .5); } }
   if (w.gale && save.at !== 'gale') reached(save, 'gale'); if (w.mother.dark) { sound.loop('gale', .3, 1.2); sound.loop('sea', .3, 1.2); }
   if (w.den) rooms(w.den);
-  around(w); const l = w.run || w.eve || w.den || w.night || w.sunk ? null : pact.listen(w); if (l) say(l); sound.hold(!!w.great && w.great.t < TIMES[w.great.kind].free); music(w);
+  around(w); const l = w.run || w.eve || w.den || w.raft || w.night || w.sunk ? null : pact.listen(w); if (l) say(l); sound.hold(!!w.great && w.great.t < TIMES[w.great.kind].free); music(w);
   if (!w.run && w.place !== 'church' && !w.sevrin && !w.veyra && !w.child && w.wave > save.wave) reached(save, w.ruin ? w.gale ? 'gale' : 'ruin' : w.out === null ? w.place as Point : 'out', w.wave); if (!w.run && (w.rung && !save.rung || w.roped && !save.roped || w.lit && !save.lit || w.flown && !save.flown)) { save.rung = w.rung; save.flown = w.flown; save.roped = w.roped; save.lit = w.lit; store(save); }
   const h = w.hero, hum = h.hp > 0 ? MOVES[h.who][h.move].hum : undefined; if (w.eve) { sound.loop('breath', 0, .3); sound.loop('heart', 0, .5); hands.ready({ full: false, bell: false, loud: false, chain: false, long: false, ember: false, hot: false }); root.classList.remove('scene', 'caught'); return; } if (w.night) { lurking(w, w.night); return; } if (w.sunk) { diving(w, w.sunk); return; }
   sound.loop('breath', hum === 'breath' ? .55 : 0, .3); sound.loop('drag', hum === 'drag' ? .8 : 0, .08);

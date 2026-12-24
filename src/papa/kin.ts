@@ -77,11 +77,16 @@ export const boy: Record<string, Move> = {
   hang: { loop: true, steps: [{ pic: 'bb9', ticks: 200, cue: ['cloth'] }] },
   dangle: { loop: true, steps: [{ pic: 'bb10', ticks: 200, cue: ['boygasp'] }] },
   row: { loop: true, steps: [{ pic: 'bb11', ticks: 30, cue: ['creak'] }, { pic: 'bb12', ticks: 38, cue: ['wade'] }] },
+  /** Over here! There is somebody! */
+  wave: { loop: true, steps: [{ pic: 'ba13', ticks: 13, cue: ['cloth'] }, { pic: 'ba3', ticks: 15 }] },
+  sleep: { loop: true, steps: [{ pic: 'bb15', ticks: 200, cue: ['cloth'] }] },
   /** On something that is far too heavy for him: up, and then with all his weight. */
   pull: { steps: [{ pic: 'ba13', ticks: 16, cue: ['cloth'] }, { pic: 'ba14', ticks: 44, cue: ['creak'] }] },
 };
 
 /** How long it is, where they come from, where the evening bell reaches them, where she lets go of his hand, and where the two sticks lie. `door`: where it is in the picture behind the street. */
 export const HOME = { wide: 1500, from: 96, bell: 470, lets: 985, stick: 1012, twig: 1128, wife: 1284, door: 908, cam: 860 } as const;
+/** The raft in the sea, from one end to the other, and where it breaks when something bites off an end. The mast, how deep one can stand on it, where he sits down to talk, and where a light comes to rest behind it, and how high. `begins`: where he stands. */
+export const RAFT = { wide: 1000, from: 200, to: 800, left: 326, right: 674, mast: 500, back: 4, front: 56, begins: 452, light: 690, high: 46 } as const;
 /** Three cells: the hole in the floor he comes out of, the two walls between them and half of their thickness, what she has drawn, the bunk the boy hides behind, and the door. `again`: where he stands when he tries the fight there once more. */
 export const DEN = { wide: 1080, hole: 98, walls: [356, 722], thick: 47, draws: 487, boy: 902, bunk: 936, door: 1026, again: 800 } as const;

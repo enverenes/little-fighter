@@ -9,7 +9,7 @@ import { ULTIS, type Ulti } from './ulti';
 import { ARMS, type Arm } from './world';
 
 /** Where one can begin again, in the order of the story. */
-export const POINTS = ['home', 'village', 'wreck', 'church', 'flood', 'cells', 'sunk', 'den', 'wheel', 'out', 'foundry', 'mill', 'crucible', 'night', 'risen', 'bridge', 'pier', 'plea', 'ruin', 'gale', 'sea', 'child', 'song'] as const;
+export const POINTS = ['home', 'village', 'wreck', 'church', 'flood', 'cells', 'sunk', 'den', 'wheel', 'out', 'raft', 'foundry', 'mill', 'crucible', 'night', 'risen', 'bridge', 'pier', 'plea', 'ruin', 'gale', 'sea', 'child', 'song'] as const;
 export type Point = typeof POINTS[number];
 export interface Save {
   /** Where "go on" goes on, and in which fight of that street. */

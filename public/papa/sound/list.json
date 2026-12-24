@@ -446,7 +446,17 @@
 "tread": 4,
 "twig": 3,
 "bare": 4,
-"beat": 2
+"beat": 2,
+"mawopen": 0,
+"mawsnap": 2,
+"mawcry": 0,
+"mawhurt": 2,
+"mawtear": 0,
+"mawslap": 0,
+"mawsigh": 0,
+"spurt": 0,
+"raftbump": 0,
+"plank": 3
 },
 "loops": {
 "sea": 18.5,
@@ -486,6 +496,8 @@
 "many": 10.0,
 "mill": 10.4,
 "sunk": 11.4,
-"evening": 47.36
+"evening": 47.36,
+"maw": 43.04,
+"raft": 13.85
 }
 }

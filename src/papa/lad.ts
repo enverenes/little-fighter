@@ -1,6 +1,8 @@
 // The boy from the last cell. He goes where the father goes. When there is fighting he makes himself small, and from down there he sees what comes from behind, and calls.
 // Nobody looks at him: those who drowned have never learned to. On the open sea he has a boat (brine.ts draws it). How he looks is in kin.ts.
 import { LEVELS } from './hard';
+import { RAFT } from './kin';
+import type { Maw } from './maw';
 import { within } from './pace';
 import { HANG, RUIN } from './ruin';
 import { threat } from './warn';
@@ -17,7 +19,7 @@ const TIRED = 420;
 const AHEAD = 108, CLEARS = 26;
 
 /** Where he is with him from the first step on: from Morrow's hall to the end of the sea. Into the fire under the tower he doesn't come along. */
-export const along = (w: World) => !w.run && (w.place === 'wheel' || w.place === 'cells' && w.out !== null || w.place === 'foundry' || w.place === 'bridge' || w.place === 'pier' || afloat(w));
+export const along = (w: World) => !w.run && (w.place === 'wheel' || w.place === 'cells' && w.out !== null || w.place === 'foundry' || w.place === 'bridge' || w.place === 'pier' || w.place === 'raft' || afloat(w));
 /** There he rows. How far ahead of the father, how far behind at the very end, and how fast in calm water, in a fight, and then. */
 export const afloat = (w: World) => !w.run && (w.place === 'sea' || w.place === 'deep');
 const ROWS = { ahead: 172, behind: 178, calm: 2.75, loud: 1.7, late: .46 } as const;
@@ -93,9 +95,15 @@ export class Lad {
   }
   /** Along the wall, as far from it all as he gets. */
   private hides(w: World) {
+    if (w.raft) { this.clings(w, w.raft.maw); return; }
     const a = this.a, h = w.hero; this.still = 0; if (/^(whistle|call)$/.test(a.move)) return; const lo = Math.max(30, w.cam + 30, (w.ruin?.edge ?? 0) + 40), hi = Math.min(w.ruin ? RUIN.end - 26 : w.wide - 40, w.cam + 610), boss = !!w.boss, near = Math.min(...[...w.foes(), h].map(f => Math.hypot(f.x - a.x, (f.z - a.z) * 1.6)));
     if (!this.side || !boss && near < FEAR * .6 && a.move === 'duck' && a.t > 40) this.side = this.side ? -this.side : a.x - lo < hi - a.x ? -1 : 1;
     if (this.warns(w)) return; const x = boss && !w.locked ? this.side < 0 ? 32 : w.wide - 34 : this.side < 0 ? lo : hi; if (!this.step(w, x, 0, PACE.run)) return; a.face = this.side < 0 ? 1 : -1; if (near < FEAR ? a.move !== 'duck' : a.move !== 'hide') w.set(a, near < FEAR ? 'duck' : 'hide');
+  }
+  /** On the raft there is only the mast. From there he sees first where the water lifts, and he points at it. */
+  private clings(w: World, m: Maw) {
+    const a = this.a; this.still = 0; if (m.told) { if (a.move !== 'point' || a.face !== m.end) { a.face = m.end; a.move = ''; w.set(a, 'point'); } return; } if (/^(whistle|call|point)$/.test(a.move) || this.warns(w)) return;
+    if (!this.step(w, RAFT.mast + (this.side || 1) * 18, RAFT.back + 2, PACE.run)) return; const near = Math.min(...[...w.foes(), w.hero].map(f => Math.hypot(f.x - a.x, (f.z - a.z) * 1.6))) < FEAR; a.face = this.side < 0 ? 1 : -1; if (a.move !== (near ? 'duck' : 'hide')) w.set(a, near ? 'duck' : 'hide');
   }
   /** Somebody is about to strike him from behind. */
   private warns(w: World) {

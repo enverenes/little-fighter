@@ -28,6 +28,7 @@ const HELP: Record<Help, readonly [sign: string, light: string, deep: string]> =
 type Fill = readonly [string, string, string];
 const HP: Fill = ['#ff7a70', '#c4222e', '#74101d'], PALE: Fill = ['#fff3d6', '#e8d9b0', '#b39a6a'], EMBERS: Fill = ['#ffc873', '#d9702a', '#7f3416'], FULL: Fill = ['#fff6cc', '#ffb340', '#d9601e'], BREATH: Fill = ['#d6fbff', '#3f9fbb', '#1b5668'];
 const LORDS: Record<string, readonly [Fill, Fill]> = {
+  angler: [['#ffdf9a', '#c98532', '#5c3512'], ['#a8f5ee', '#2fa3a4', '#125257']],
   giant: [['#cfc28a', '#8a8258', '#4c4732'], ['#a8f5ee', '#2fa3a4', '#125257']], mender: [['#a4dcc0', '#4f8a78', '#274a42'], ['#a8f5ee', '#2fa3a4', '#125257']], morrow: [['#e0a06a', '#96542f', '#4f2817'], ['#ffc070', '#d04a1c', '#6a1d0c']], sevrin: [['#dcc2a2', '#8a7362', '#463a32'], ['#ffc070', '#d04a1c', '#6a1d0c']],
   veyra: [['#c8b6f2', '#6c5a9c', '#3a2f58'], ['#dcbcff', '#8049d8', '#43237a']], child: [['#bcd4ea', '#53789a', '#294058'], ['#ffeab8', '#d09a48', '#7a5220']], twin: [['#9ae0ee', '#2f6a82', '#16384a'], ['#a8f5ee', '#2fa3a4', '#125257']], yoke: [['#c4c08c', '#74744c', '#3c3c26'], ['#c4c08c', '#74744c', '#3c3c26']],
   ram: [['#cabcac', '#786e68', '#3c3634'], ['#ffc070', '#d04a1c', '#6a1d0c']], eel: [['#bcd094', '#5f764c', '#303e26'], ['#bcd094', '#5f764c', '#303e26']], stoker: [['#ccac98', '#7a6054', '#3e302a'], ['#ffc070', '#d04a1c', '#6a1d0c']],
@@ -144,12 +145,12 @@ export class Hud {
   /** Whoever keeps the place: thorns, and an eye that lights up when it gets serious. */
   private lord(c: CanvasRenderingContext2D, w: World, was: number, down: number) {
     const b = w.boss; if (!b || b.hp <= 0) return; const wide = LONG.has(b.who) ? 430 : 535, x = Math.round((PW - wide) / 2), y = PH - 80 + down, inner = wide - 112, tones = LORDS[b.who] ?? LORDS.giant, serious = w.phase === 2, f = tones[serious ? 1 : 0];
-    c.fillStyle = '#0e0f13'; c.fillRect(x + 54, y + 35, inner + 4, 15); this.fill(c, x + 56, y + 36, inner, 13, was, PALE); this.fill(c, x + 56, y + 36, inner, 13, b.hp / b.max, f); if (b.who === 'ram' || b.who === 'eel') { c.fillStyle = '#0b0c10'; for (const u of [1, 2]) c.fillRect(x + 56 + Math.round(inner * u / 3) - 2, y + 36, 4, 13); }
+    c.fillStyle = '#0e0f13'; c.fillRect(x + 54, y + 35, inner + 4, 15); this.fill(c, x + 56, y + 36, inner, 13, was, PALE); this.fill(c, x + 56, y + 36, inner, 13, b.hp / b.max, f); if (b.who === 'ram' || b.who === 'eel' || b.who === 'angler') { c.fillStyle = '#0b0c10'; for (const u of [1, 2]) c.fillRect(x + 56 + Math.round(inner * u / 3) - 2, y + 36, 4, 13); }
     const F = this.box('boss'), half = Math.floor(F[2] / 2), side = Math.floor((wide - 116) / 2), im = this.v.img.ui; c.save(); c.beginPath(); c.rect(x, y, wide, 36); c.rect(x, y + 49, wide, 40); c.rect(x, y + 36, 56, 13); c.rect(x + 56 + inner, y + 36, 60, 13); c.clip();
     c.drawImage(im, F[0], F[1], side, F[3], x, y, side, F[3]); c.drawImage(im, F[0] + half - 58, F[1], 116, F[3], x + side, y, 116, F[3]); c.drawImage(im, F[0] + F[2] - (wide - side - 116), F[1], wide - side - 116, F[3], x + side + 116, y, wide - side - 116, F[3]); c.restore();
     if (!serious || this.bob % 40 < 32) { const cx = x + Math.round(wide / 2) - 1, cy = y + 20; c.fillStyle = f[2]; c.fillRect(cx - 5, cy - 4, 11, 9); c.fillRect(cx - 4, cy - 5, 9, 11); c.fillStyle = f[1]; c.fillRect(cx - 3, cy - 3, 7, 7); c.fillStyle = f[0]; c.fillRect(cx - 1, cy - 2, 3, 3); }
   }
 }
 /** How high above his feet a sign for somebody hangs, in units. */
-const HIGH: Partial<Record<Actor['who'], number>> = { giant: 122, morrow: 118, sevrin: 118, stoker: 106, yoke: 106, ram: 150, mender: 98, veyra: 96, child: 84, husk: 82, bearer: 76, whaler: 74, jailer: 72, warden: 74, hound: 46, wretch: 42, lurer: 52, shrike: 44, eel: 60 };
-const TALL = (a: Actor) => HIGH[a.who] ?? 66;
+const HIGH: Partial<Record<Actor['who'], number>> = { giant: 122, morrow: 118, sevrin: 118, stoker: 106, yoke: 106, ram: 150, mender: 98, veyra: 96, child: 84, husk: 82, bearer: 76, whaler: 74, jailer: 72, warden: 74, hound: 46, wretch: 42, lurer: 52, shrike: 44, eel: 60, angler: 202 };
+const TALL = (a: Actor) => a.who === 'angler' && a.move === 'heave' ? 58 : HIGH[a.who] ?? 66;

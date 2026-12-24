@@ -1,7 +1,7 @@
 // The scenes that run on the street itself, between two fights or in the middle of one. No words on screen, only what is heard and seen.
 import { BARS, DEPTH, SUNK } from './breath';
 import { MILL, RAM } from './hammer';
-import { DEN } from './kin';
+import { DEN, RAFT } from './kin';
 import { GRAVE, meanwhile, morrowEnds, rest, sevrinEnds, underTheBell, veyraEnds } from './ends';
 import type { Scene, World } from './world';
 
@@ -106,6 +106,16 @@ export function floodComes(paid = false): Script {
       { at: 34, act: w => w.beats.push({ k: 'peal', x: w.giant!.x - 20, z: 40 }) },
       { at: 190, act: w => { w.mood = 'rage'; w.cue('burst', w.hero.x); w.cue('emerge', w.hero.x); w.shake(8); } },
     ], done: w => { w.mood = 'rage'; },
+  };
+}
+/** He has it in his hand, nearly. There is no window, and there is no house around it. */
+export function noWindow(): Script {
+  return {
+    len: 330, beats: [
+      { at: 0, act: w => { w.hero.face = 1; w.hero.vx = 0; } }, { at: 26, act: w => { w.raft!.shine = null; w.mood = 'cold'; w.say({ k: 'quiet' }); w.cue('quench', RAFT.light); } }, { at: 44, act: w => w.lad!.does(w, 'start', 1) },
+      { at: 112, act: w => w.cue('creak', RAFT.light) }, { at: 150, act: w => { w.cue('under', RAFT.light, 1.1); w.shake(4); } }, { at: 186, act: w => w.raft!.maw.comes(w, RAFT.light) },
+      { at: 246, act: w => { w.cue('mawcry', RAFT.light); w.shake(12); w.flash(.4); w.shove(); } },
+    ], done: w => { const h = w.hero; h.hp = h.max; w.say({ k: 'mend', x: h.x, z: h.z }); w.raft!.hunts(w); w.raft!.maw.begins(w); },
   };
 }
 /** Quiet water. Nothing holds him here any more. */

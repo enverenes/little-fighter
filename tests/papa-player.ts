@@ -37,9 +37,9 @@ export function evening(w: World, i: number): Pad {
 /** What he presses on every tick. He only looks at what a player can see. */
 export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean; skill?: number } = {}) {
   const skill = opts.skill ?? .7; let i = -1, s = seed * 77 + 5, cool = 0, dodge = 0, plan = '', since = 0, thought = -1, sees = true; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-  const flee = runner(rnd, skill), lurk = lurker(rnd, skill), count = counter(rnd), swim = swimmer(rnd, skill);
+  const flee = runner(rnd, skill), lurk = lurker(rnd, skill), count = counter(rnd), swim = swimmer(rnd, skill), fish = fisher(rnd, skill);
   return (w: World): Pad => {
-    if (w.eve) return evening(w, ++i); if (w.ruin && !w.gale) return flee(w); if (w.night) return lurk(w); if (w.sunk) return swim(w); if (w.mill && !w.scene) { const q = count(w); if (q) return q; } i++; const by = !w.scene && hands(w, i); if (by) return by; const h = w.hero, p: Pad = { ...REST }, child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 46 && !w.now(q).gone && !(w.mother.dark && !heard(w, q))).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70), hook = w.gaol.hook?.state === 'out' && Math.abs(w.gaol.hook.x - h.x) < 80,
+    if (w.eve) return evening(w, ++i); if (w.ruin && !w.gale) return flee(w); if (w.night) return lurk(w); if (w.sunk) return swim(w); if (w.mill && !w.scene) { const q = count(w); if (q) return q; } i++; const beast = fish(w); if (beast) return beast; const by = !w.scene && hands(w, i); if (by) return by; const h = w.hero, p: Pad = { ...REST }, child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 46 && !w.now(q).gone && !(w.mother.dark && !heard(w, q))).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70), hook = w.gaol.hook?.state === 'out' && Math.abs(w.gaol.hook.x - h.x) < 80,
       race = w.gaol.runners.some(r => r.wait <= 0 && (h.x - r.x) * r.dir > 0 && Math.abs(r.x - h.x) < 130 && Math.abs(r.z - h.z) < 14), aside = () => { p.guard = true; p.z = h.z > 36 ? -1 : 1; },
       ring = !!(w.sevrin || w.child || w.twin || w.stoker || w.mill) && w.rings.some(r => !r.spent && Math.abs(Math.hypot(h.x - r.x, (h.z - r.z) * (w.child ? 3.3 : 2)) - r.r) < 34), iron = w.slag.blobs.find(b => b.t > b.long - 26 && !b.home && Math.abs(b.to[0] - h.x) < 26 && Math.abs(b.to[1] - h.z) < 14),
       line = w.sevrin?.move === 'pour' && w.sevrin.step === 1 || w.slag.fuses.some(q => (h.x - q.x) * q.dir > 0 && Math.abs(q.z - h.z) < 12), hot = w.slag.pools.some(q => Math.abs(q.x - h.x) < q.r + 6 && Math.abs(q.z - h.z) < q.r * .34 + 5);
@@ -83,6 +83,22 @@ export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean
       }
     }
     return p;
+  };
+}
+/** The thing under the raft: he waits in the middle, where it can't reach him from either end, and is there as soon as its teeth are stuck in the wood. */
+function fisher(rnd: () => number, skill: number) {
+  let cool = 0, dodge = 0, was = '', misses = false;
+  return (w: World): Pad | null => {
+    const r = w.raft, a = r?.maw.a; if (!r || r.part !== 'maw' || w.scene || !a) return null; const h = w.hero, p: Pad = { ...REST }, m = a.move, mid = (r.port + r.shore) / 2; if (a.hp <= 0) return p; dodge--; if (m !== was) { was = m; misses = rnd() > skill; }
+    const go = (x: number, near = 8) => { const d = x - h.x; if (Math.abs(d) <= near) return true; p.x = Math.sign(d); return false; }, deep = (z: number) => { if (Math.abs(z - h.z) > 8) p.z = Math.sign(z - h.z); }, hit = () => { const d = Math.sign(a.x - h.x); if (d && h.face !== d) p.x = d; else if (--cool <= 0) { p.attack = true; cool = 9 + rnd() * 8; } }, away = (x: number) => { if (dodge > 0) return; dodge = 34; p.guard = true; p.x = x; };
+    if (w.rage >= 100 && /^(stuck|gasp|crash)$/.test(m) && !a.step) { p.rage = true; return p; }
+    if (w.rings.some(q => !q.spent && Math.abs(Math.hypot(h.x - q.x, (h.z - q.z) * 2) - q.r) < 34)) { if (dodge <= 0) { dodge = 30; if (rnd() < skill) p.jump = true; } return p; }
+    if (m === 'stuck' || m === 'gasp' || m === 'suck' && a.step === 1 && a.t < 84) { deep(a.z); if (go(a.x + a.face * 92, 7) || Math.abs(a.x - h.x) < 100) { p.x = 0; hit(); } return p; }
+    if (m === 'crash') { deep(48); if (Math.abs(a.x - h.x) < 78) { hit(); } else go(a.x); return p; }
+    if (m === 'lure') { if (misses) { go(mid, 30); return p; } deep(a.z); if (Math.abs(a.x - h.x) < 84) hit(); else go(a.x + a.face * 76, 6); return p; }
+    if (m === 'over' && !a.step) { if (a.t > 17 && !misses) away(h.x > mid ? -1 : 1); return p; } if (m === 'heave') { if (a.step === 1 && a.t > 13 && !misses && dodge <= 0 && !h.y) { p.jump = true; dodge = 40; } return p; }
+    if (m === 'suck' || m === 'burst') { if (!misses) away(a.face); return p; }
+    if (misses && m === 'rise') return p; go(/^(rise|bite)$/.test(m) ? a.x + a.face * 190 : mid, 26); return p;
   };
 }
 /** The bridge falls behind him: he runs, takes the lane that stays whole the longest, and leaps where none does. Now and then he leaps too early or too late. */
