@@ -24,7 +24,7 @@ export class Lessons {
   watch(w: World): boolean {
     const h = w.hero, before = this.learned.length, learn = (l: Lesson) => { if (!this.knows(l)) this.learned.push(l); };
     if (this.from !== w) { this.from = w; this.x = h.x; this.z = h.z; this.deep = 0; this.was = h.move; }
-    this.shown = null; if (w.run || w.night || w.sunk || w.ruin || w.mill || w.scene || w.over || h.hp <= 0) { this.x = h.x; this.z = h.z; return false; }
+    this.shown = null; if (w.run || w.eve || w.night || w.sunk || w.ruin || w.mill || w.scene || w.over || h.hp <= 0) { this.x = h.x; this.z = h.z; return false; }
     // what he does, whether he was asked for it or not
     if (Math.abs(h.x - this.x) > 90) learn('walk'); this.deep += Math.abs(h.z - this.z); this.z = h.z; if (this.deep > 30) learn('depth');
     if (h.move !== this.was) { this.was = h.move; if (/^(slash|wide|thrust|whirl|dash|qcut|qstab)$/.test(h.move) && ++this.cuts >= CUTS) learn('cut'); if (h.move === 'roll') learn('roll'); if (h.move === 'block') learn('guard'); if (h.move === 'heavy') learn('heavy'); }

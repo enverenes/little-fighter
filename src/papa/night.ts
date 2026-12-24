@@ -28,6 +28,8 @@ export const pair: Record<string, Move> = {
   land: { steps: [{ pic: 'pb11', ticks: 5, cue: ['land'] }] },
   held: { loop: true, steps: [{ pic: 'pb11', ticks: 110, cue: ['cloth'] }] },
   carry: { loop: true, steps: pace(['pb4', 'pb5', 'pb6', 'pb7', 'pb8', 'pb9'], 5, 'prun', [0, 3]) },
+  /** The same on an evening when nobody is after them (eve.ts). */
+  bring: { loop: true, steps: pace(['pb4', 'pb5', 'pb6', 'pb7', 'pb8', 'pb9'], 8, 'pstep', [0, 3]) },
   /** With her in his arms he goes down on one knee and gets up again. */
   stumble: { steps: [{ pic: 'pb10', ticks: 7, cue: ['ptrip'], move: 10 }, { pic: 'pb13', ticks: 27, cue: ['pgasp'] }, { pic: 'pb11', ticks: 8, cue: ['plift'] }] },
   down: { loop: true, steps: [{ pic: 'pa13', ticks: 90, cue: ['cloth'] }] },

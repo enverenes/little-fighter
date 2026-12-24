@@ -98,9 +98,14 @@ export class Hud {
   warn(w: World) {
     if (w.scene || w.great || w.hero.hp <= 0) return; const c = this.v.g; c.setTransform(1, 0, 0, 1, 0, 0);
     for (const a of w.actors) {
-      if (a === w.hero || !this.sees(a)) continue; const n = threat(a, w); if (!n) continue; const [, light, deep] = HELP[n.help], x = Math.round((a.x - w.cam) * FINE), y = Math.round((STREET.top + a.z - a.y - TALL(a)) * FINE) - (n.wait > 28 ? (34 - n.wait) * -2 + 12 : 0), big = n.wait < 9 ? 4 : 3;
-      for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) this.letter(c, '!', x - 2.5 * big + dx, y - 7 * big + dy, big, '#0b0f18'); this.letter(c, '!', x - 2.5 * big, y - 7 * big, big, n.wait < 9 ? '#ffffff' : light); if (n.wait >= 9) { c.fillStyle = deep; c.fillRect(x - 2.5 * big + big, y - big * 4, big, big); }
+      if (a === w.hero || !this.sees(a)) continue; const n = threat(a, w); if (n) this.mark(a, w, n.help, n.wait);
     }
+    c.setTransform(FINE, 0, 0, FINE, 0, 0);
+  }
+  /** One of these signs, over somebody whose blow comes in so many ticks. */
+  mark(a: Actor, w: World, help: Help, wait: number) {
+    const c = this.v.g, [, light, deep] = HELP[help], x = Math.round((a.x - w.cam) * FINE), y = Math.round((STREET.top + a.z - a.y - TALL(a)) * FINE) - (wait > 28 ? (34 - wait) * -2 + 12 : 0), big = wait < 9 ? 4 : 3; c.setTransform(1, 0, 0, 1, 0, 0);
+    for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) this.letter(c, '!', x - 2.5 * big + dx, y - 7 * big + dy, big, '#0b0f18'); this.letter(c, '!', x - 2.5 * big, y - 7 * big, big, wait < 9 ? '#ffffff' : light); if (wait >= 9) { c.fillStyle = deep; c.fillRect(x - 2.5 * big + big, y - big * 4, big, big); }
     c.setTransform(FINE, 0, 0, FINE, 0, 0);
   }
   /** Something is missing here: what, and that it doesn't open without it. In pixels, `y` is its foot. */

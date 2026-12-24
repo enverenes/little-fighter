@@ -2,7 +2,7 @@
 // main.ts turns the clock and plays the beats, view.ts paints the shots.
 import { knocks } from './tune';
 
-export type Panel = 'home' | 'raid' | 'cell' | 'deal' | 'bell' | 'mine1' | 'mine2' | 'mine3' | 'gaol' | 'wall' | 'slain' | 'tower' | 'plate' | 'sinks' | 'slip' | 'deep' | 'rise' | 'found' | 'hollow' | 'calm' | 'her' | 'waited' | 'hold' | 'sink' | 'loose';
+export type Panel = 'yard' | 'home' | 'raid' | 'cell' | 'deal' | 'bell' | 'mine1' | 'mine2' | 'mine3' | 'gaol' | 'wall' | 'slain' | 'tower' | 'plate' | 'sinks' | 'slip' | 'deep' | 'rise' | 'found' | 'hollow' | 'calm' | 'her' | 'waited' | 'hold' | 'sink' | 'loose';
 
 /** What moves inside a picture, besides its slow drift. `drains`: the dark eats it from its edges, until nothing is left. */
 export type Living = 'hands' | 'grip' | 'tally' | 'embers' | 'hearth' | 'drip' | 'rain' | 'bubbles' | 'lure' | 'flicker' | 'ash' | 'drains';
@@ -49,6 +49,11 @@ export const tallyAt = (i: number) => { const own = TALLY.from + TALLY.by * TALL
 export const HANDS = { slip: 6.4, over: 2.2 };
 
 export const TALES: Record<Panel, Tale> = {
+  // In the middle of the game with the sticks: all three of them, as he will want to remember it. Every gift takes somebody or something out of this picture (mine).
+  yard: {
+    len: 4.4, shots: [{ at: 0, pic: 'yard', drift: 0, gleam: [0, 250, 300, 90, '#ffd58a'] }],
+    notes: [{ at: .25, voice: 'wife_laugh' }, { at: 1.5, voice: 'girl_laugh' }, { at: 2.4, voice: 'papa_laugh' }],
+  },
   // Her bed. He begins the song, she ends it: he has never got any further than the middle. Then the bell rings, and it is far too late for that.
   home: {
     len: 25,

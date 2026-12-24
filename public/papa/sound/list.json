@@ -439,7 +439,12 @@
 "voice_demon_memory": 0,
 "voice_demon_mine": 0,
 "voice_demon_night": 0,
-"voice_demon_falls": 0
+"voice_demon_falls": 0,
+"giggle": 2,
+"patter": 4,
+"stick": 3,
+"tread": 4,
+"twig": 3
 },
 "loops": {
 "sea": 18.5,
@@ -478,6 +483,7 @@
 "blaze": 11.5,
 "many": 10.0,
 "mill": 10.4,
-"sunk": 11.4
+"sunk": 11.4,
+"evening": 47.36
 }
 }

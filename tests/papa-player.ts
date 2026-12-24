@@ -27,12 +27,19 @@ export function hands(w: World, i: number): Pad | null {
 }
 /** The place is his: everything he does until it is over, or nothing after `ticks`. */
 export function walksOut(w: World, ticks = 1500): Beat[] { const out: Beat[] = []; for (let i = 0; i < ticks; i++) { w.step(hands(w, i) ?? REST); out.push(...w.beats); w.beats = []; if (out.some(b => b.k === 'cleared' || b.k === 'end')) return out; } return out; }
+/** The last evening: he goes home with her, does what she wants to see, and lays his stick down. */
+export function evening(w: World, i: number): Pad {
+  const e = w.eve!, h = w.hero, p: Pad = { ...REST }; if (w.scene || w.yard!.through) return p;
+  if (e.part === 'hand') p.x = 1; else if (e.part === 'stick') p.attack = e.t > 40 && i % 14 === 0; else if (e.part === 'cut') p.attack = i % 34 === 0; else if (e.part === 'leap') p.jump = e.t > 40 && i % 20 === 0;
+  else if (e.part === 'guard') p.guard = e.aims > 0 && e.aims < 20 || h.move === 'guard' && !!e.aims; else if (e.part === 'called') p.guard = e.t > 150;
+  else if (e.part === 'arms') { const d = w.yard!.get('in')!.x - h.x; if (Math.abs(d) > 8) p.x = Math.sign(d); else p.z = -1; } return p;
+}
 /** What he presses on every tick. He only looks at what a player can see. */
 export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean; skill?: number } = {}) {
   const skill = opts.skill ?? .7; let i = -1, s = seed * 77 + 5, cool = 0, dodge = 0, plan = '', since = 0, thought = -1, sees = true; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
   const flee = runner(rnd, skill), lurk = lurker(rnd, skill), count = counter(rnd), swim = swimmer(rnd, skill);
   return (w: World): Pad => {
-    if (w.ruin) return flee(w); if (w.night) return lurk(w); if (w.sunk) return swim(w); if (w.mill && !w.scene) { const q = count(w); if (q) return q; } i++; const by = !w.scene && hands(w, i); if (by) return by; const h = w.hero, p: Pad = { ...REST }, child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 46 && !w.now(q).gone && !(w.mother.dark && !heard(w, q))).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70), hook = w.gaol.hook?.state === 'out' && Math.abs(w.gaol.hook.x - h.x) < 80,
+    if (w.eve) return evening(w, ++i); if (w.ruin) return flee(w); if (w.night) return lurk(w); if (w.sunk) return swim(w); if (w.mill && !w.scene) { const q = count(w); if (q) return q; } i++; const by = !w.scene && hands(w, i); if (by) return by; const h = w.hero, p: Pad = { ...REST }, child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 46 && !w.now(q).gone && !(w.mother.dark && !heard(w, q))).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70), hook = w.gaol.hook?.state === 'out' && Math.abs(w.gaol.hook.x - h.x) < 80,
       race = w.gaol.runners.some(r => r.wait <= 0 && (h.x - r.x) * r.dir > 0 && Math.abs(r.x - h.x) < 130 && Math.abs(r.z - h.z) < 14), aside = () => { p.guard = true; p.z = h.z > 36 ? -1 : 1; },
       ring = !!(w.sevrin || w.child || w.twin || w.stoker || w.mill) && w.rings.some(r => !r.spent && Math.abs(Math.hypot(h.x - r.x, (h.z - r.z) * (w.child ? 3.3 : 2)) - r.r) < 34), iron = w.slag.blobs.find(b => b.t > b.long - 26 && !b.home && Math.abs(b.to[0] - h.x) < 26 && Math.abs(b.to[1] - h.z) < 14),
       line = w.sevrin?.move === 'pour' && w.sevrin.step === 1 || w.slag.fuses.some(q => (h.x - q.x) * q.dir > 0 && Math.abs(q.z - h.z) < 12), hot = w.slag.pools.some(q => Math.abs(q.x - h.x) < q.r + 6 && Math.abs(q.z - h.z) < q.r * .34 + 5);
