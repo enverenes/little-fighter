@@ -88,11 +88,11 @@ export class Vein implements Stretch {
   }
   private hears(w: World, a: Actor, m: Mind, r: Ring) {
     if (this.loud(a.x) > .08) return; const at = { x: r.x, z: r.z }, near = Math.abs(a.x - r.x) < 140;
-    if (m.s === 'sleeps') { m.s = 'stirs'; m.t = r.k !== 'step' && near ? AGAIN : 0; m.at = at; this.growls(w, a, .5, 1.3); return; }
+    if (m.s === 'sleeps') { m.s = 'stirs'; m.t = r.k !== 'step' && near ? AGAIN : 0; m.at = at; this.growls(w, a, .8, 1.3); return; }
     if (m.s === 'stirs') { if (m.t >= AGAIN) { this.wakes(w, a, m, at); this.heard++; if (r.k !== 'iron' && r.k !== 'fall') this.cries(w, a, at); } return; }
-    const knew = m.s === 'hunts'; if (m.s === 'roams') this.growls(w, a, .8, .8); m.s = 'hunts'; m.at = at; m.t = 0; if (!knew && r.k !== 'iron' && r.k !== 'fall') this.cries(w, a, at);
+    const knew = m.s === 'hunts'; if (m.s === 'roams') this.growls(w, a, 1.3, .8); m.s = 'hunts'; m.at = at; m.t = 0; if (!knew && r.k !== 'iron' && r.k !== 'fall') this.cries(w, a, at);
   }
-  private wakes(w: World, a: Actor, m: Mind, at: { x: number; z: number }) { m.s = 'hunts'; m.t = 0; m.at = at; a.wait = 24; a.face = at.x > a.x ? 1 : -1; a.move = ''; if (a.who === 'husk') { w.set(a, 'open'); a.step = 2; a.t = 0; } else w.set(a, 'stand'); this.growls(w, a, .9, 1); }
+  private wakes(w: World, a: Actor, m: Mind, at: { x: number; z: number }) { m.s = 'hunts'; m.t = 0; m.at = at; a.wait = 24; a.face = at.x > a.x ? 1 : -1; a.move = ''; if (a.who === 'husk') { w.set(a, 'open'); a.step = 2; a.t = 0; } else w.set(a, 'stand'); this.growls(w, a, 1.5, 1); }
   /** One has heard him, and now everybody does. */
   private cries(w: World, a: Actor, at: { x: number; z: number }) {
     if (this.alarm > 0 || w.locked || this.end >= 0 || a.x < CRY.from) return; this.alarm = CRY.lasts; this.rings.push({ k: 'cry', x: a.x, z: a.z, t: 0, far: CRY.far, n: 1, mute: true }); w.say({ k: 'cue', name: 'ycry', x: a.x, pitch: a.who === 'husk' ? 1.1 : 1.35, level: .75 }); w.shake(3);
@@ -137,7 +137,7 @@ export class Vein implements Stretch {
   }
 
   /* ---------- iron on chains, and the roof over it ---------- */
-  private strikes(w: World, i: Iron) { if (i.t >= 0 && i.t < ROOF.apart || i.falls > 0 && i.falls < ROOF.wait + 30) return; i.t = 0; i.hits++; w.cue('uclank', i.x, .56); w.cue('gring', i.x, .7); w.say({ k: 'own', what: 'iron', x: i.x, z: i.z, y: 56, n: i.hits }); if (i.ore && i.hits > 1 && i.falls < 0) { i.falls = 0; w.cue('rcrack', i.x, .8); } }
+  private strikes(w: World, i: Iron) { if (i.t >= 0 && i.t < ROOF.apart || i.falls > 0 && i.falls < ROOF.wait + 30) return; i.t = 0; i.hits++; w.cue('uclank', i.x, .56); w.cue('gring', i.x, .7); w.say({ k: 'own', what: 'iron', x: i.x, z: i.z, y: 56, n: i.hits }); if (i.ore && i.hits > 1 && i.falls < 0) { i.falls = 0; w.cue('rcrack', i.x, .8, 2.6); } }
   /** They only ever strike it by mistake, and never twice for nothing: what they have made themselves would keep calling them. */
   private hangs(w: World) {
     for (const a of w.actors) { const s = w.now(a), hero = a === w.hero; if (!s.hit || a.y > 40) continue; for (const i of this.irons) { if (!hero && (!i.ore || i.falls >= 0)) continue; const d = (i.x - a.x) * a.face; if (d > s.hit.from - 14 && d < s.hit.to + 10 && Math.abs(i.z - a.z) < s.hit.depth + (hero ? 14 : 26)) this.strikes(w, i); } }

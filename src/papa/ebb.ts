@@ -100,6 +100,7 @@ export class Ebb implements Stretch {
   /* ---------- the quiet part ---------- */
   /** The one he could take hold of. */
   lies(h: Actor) { return this.part === 'calm' ? this.left.find(q => !q.home && Math.abs(q.x - h.x) < HAUL.x && Math.abs(q.z - h.z) < HAUL.z) : undefined; }
+  busy() { return this.left.some(q => q.held); }
   /** Backwards, step by step, with both hands. The boy takes the other arm. */
   private hauls(w: World, h: Actor, q: Left) {
     const helps = !!w.lad && Math.abs(w.lad.a.x - q.x) < 44 && w.lad.a.move === 'pull'; if (!q.held) { q.held = true; q.t = 0; w.cue('tmoan', q.x, 1.2); } w.set(h, 'drag'); h.face = -1; h.vx = 0; q.x += helps ? HAUL.fast : HAUL.slow; h.x += (q.x + 24 - h.x) * .2; h.z += (q.z - h.z) * .2; if (q.t % 26 === 0) w.cue('gdrag', q.x, 1.3); if (q.t % 58 === 30) w.cue('step', h.x, .8);
@@ -120,8 +121,8 @@ export class Ebb implements Stretch {
   private chases(w: World, h: Actor) {
     const lv = w.hard, gap = h.x - this.front, waits = this.fallen >= 0 && !this.led; if (this.spent > 0) this.spent--; if (this.carried > 0) { this.carried--; h.x += 1.5; }
     const want = h.hp <= 0 ? 1.4 : this.spent > 0 ? .7 : waits ? gap < 120 ? .25 : gap < 240 ? .8 : 2.4 : gap > TIDE.far ? TIDE.fast : gap > TIDE.near[lv] ? this.led ? TIDE.hand : TIDE.runs : TIDE.close[lv] * (this.led ? TIDE.led : 1); if (this.rush > 0) this.rush--; this.pace += ((this.rush > 0 && want > .7 && !waits ? Math.max(want, TIDE.rushes) : want) - this.pace) * .08; this.front += this.pace;
-    if (this.t % 46 === 0) { w.shake(gap < 170 ? 4 : 2); w.cue('rfall', this.front, .55 + w.rand() * .1); } if (h.hp > 0 && this.spent <= 0 && !this.carried && h.x < this.front + 16) this.breaks(w, h);
-    for (; this.next < WAY.length; this.next++) { const t = WAY[this.next]; if (h.x < t.x - (t.k === 'mast' ? MAST.near : -30)) break; if (t.k === 'mast') { this.masts.push({ x: t.x, z: t.z, t: 0 }); w.cue('creak', t.x, .8); w.cue('rcrack', t.x, .8); } }
+    if (this.t % 46 === 0) { w.shake(gap < 170 ? 4 : 2); w.cue('rfall', this.front, .55 + w.rand() * .1, 2); } if (h.hp > 0 && this.spent <= 0 && !this.carried && h.x < this.front + 16) this.breaks(w, h);
+    for (; this.next < WAY.length; this.next++) { const t = WAY[this.next]; if (h.x < t.x - (t.k === 'mast' ? MAST.near : -30)) break; if (t.k === 'mast') { this.masts.push({ x: t.x, z: t.z, t: 0 }); w.cue('creak', t.x, .8, 3); w.cue('rcrack', t.x, .8, 2.2); } }
     for (const q of WAY) if (q.k === 'chain' && !this.jumped.has(q.x) && h.hp > 0 && this.was < q.x && h.x >= q.x) { this.jumped.add(q.x); if (h.y < CHAIN.high && !this.carried && !/^(thrown|floor|getup|flit)$/.test(h.move)) this.stumbles(w, h, q.x); }
     if (this.fallen >= 0) this.fallen++; if (h.x > SHORE.boat - 34 && this.led && h.y <= 0 && h.hp > 0) this.arrives(w, h);
   }

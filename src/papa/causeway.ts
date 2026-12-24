@@ -109,8 +109,8 @@ export class Causeway implements Stretch {
   /** He holds on to a post. */
   grips(w: World) { return /^(guard|hold|block)$/.test(w.hero.move) && this.at(w) >= 0; }
   private sea(w: World) {
-    const h = w.hero; if (this.tide === null) { if (this.lit < TIDE.from || this.lit === CAUSE.posts.length - 1 || h.hp <= 0 || --this.calm > 0) return; this.tide = -TIDE.breath; this.risen++; w.cue('seabreath', h.x, .62); w.cue('creak', h.x, .7); return; }
-    const t = ++this.tide; if (t === -86) w.cue('under', h.x, .7); if (t === -34) w.cue('seasurge', h.x, .72); if (t === 0) { w.cue('ohurt', h.x, .8); w.cue('seastroke', h.x, .5); w.shake(7); }
+    const h = w.hero; if (this.tide === null) { if (this.lit < TIDE.from || this.lit === CAUSE.posts.length - 1 || h.hp <= 0 || --this.calm > 0) return; this.tide = -TIDE.breath; this.risen++; w.cue('seabreath', h.x, .62, 2.2); w.cue('creak', h.x, .7, 1.5); return; }
+    const t = ++this.tide; if (t === -86) w.cue('under', h.x, .7, 1.3); if (t === -34) w.cue('seasurge', h.x, .72, 1.8); if (t === 0) { w.cue('ohurt', h.x, .8); w.cue('seastroke', h.x, .5, 2); w.shake(7); }
     if (t >= 0 && t < TIDE.runs) {
       const front = -10 + t * 3; if (t % 5 === 0) w.shake(3); if (this.down && this.down.z <= front) this.douse(w, this.down.x, this.down.z, 6);
       for (const a of [...w.actors]) {

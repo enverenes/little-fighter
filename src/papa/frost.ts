@@ -93,10 +93,10 @@ export class Frost implements Stretch {
   /** So many cracks more. The third one can't be stopped. */
   strain(w: World, i: number, n = 1) {
     if (!this.isThin(i)) return; const f = this.fields[i]; if (f.s >= 3) return; const x = (i % FIELD.cols + .5) * FIELD.w; if (f.hid >= 0) { this.steps(w, f.hid); return; }
-    f.s = Math.min(3, f.s + n) as Field['s']; f.t = 0; w.cue('rcrack', x, f.s > 2 ? 1.05 : 1.5 - f.s * .12); if (f.s > 1) w.cue('glass', x, .55); if (f.s === 3) this.calls(w); w.shake(f.s); w.say({ k: 'own', what: 'crack', x, z: (Math.floor(i / FIELD.cols) + .5) * FIELD.d, y: 0, n: f.s });
+    f.s = Math.min(3, f.s + n) as Field['s']; f.t = 0; w.cue('rcrack', x, f.s > 2 ? 1.05 : 1.5 - f.s * .12, f.s > 2 ? 1.6 : 2.2); if (f.s > 1) w.cue('glass', x, .55, 1.3); if (f.s === 3) this.calls(w); w.shake(f.s); w.say({ k: 'own', what: 'crack', x, z: (Math.floor(i / FIELD.cols) + .5) * FIELD.d, y: 0, n: f.s });
   }
   /** Somebody stands where he shouldn't. All of it is going to go. */
-  private steps(w: World, n: number) { if (this.gives[n] >= 0) return; this.gives[n] = 0; const [a, b] = HIDDEN[n], x = (a + b + 1) / 2 * FIELD.w; w.cue('rcrack', x, 1); w.cue('glass', x, .5); w.shake(4); this.calls(w); for (const f of this.fields) if (f.hid === n) { f.s = 3; f.t = 0; } w.say({ k: 'own', what: 'crack', x, z: 37, y: 0, n: 3 }); }
+  private steps(w: World, n: number) { if (this.gives[n] >= 0) return; this.gives[n] = 0; const [a, b] = HIDDEN[n], x = (a + b + 1) / 2 * FIELD.w; w.cue('rcrack', x, 1, 2); w.cue('glass', x, .5, 1.4); w.shake(4); this.calls(w); for (const f of this.fields) if (f.hid === n) { f.s = 3; f.t = 0; } w.say({ k: 'own', what: 'crack', x, z: 37, y: 0, n: 3 }); }
   /** He whistles before it breaks. */
   private calls(w: World) { const l = w.lad; if (!l || l.away || this.warned > 0 || this.rime) return; this.warned = 150; if (l.a.move !== 'whistle' && !l.told) w.set(l.a, 'whistle'); }
   private breaks(w: World) {
@@ -119,7 +119,7 @@ export class Frost implements Stretch {
     }
   }
   /** So far out not even the good ice holds one of them. It breaks behind him, step by step, until it is faster than he is. Never all the way across: somebody has to be able to go on. */
-  private sinks(w: World, i: number) { const f = this.fields[i]; if (f.hid >= 0) { this.steps(w, f.hid); return; } const c = i % FIELD.cols; let holds = 0; for (let r = 0; r < FIELD.rows; r++) { const o = this.fields[r * FIELD.cols + c]; if (o !== f && o.s < 3 && o.hid < 0) holds++; } if (!holds) return; this.thins[i] = 1; if (f.s < 3) { f.s = 3; f.t = 0; w.cue('rcrack', (i % FIELD.cols + .5) * FIELD.w, .9); w.shake(3); } }
+  private sinks(w: World, i: number) { const f = this.fields[i]; if (f.hid >= 0) { this.steps(w, f.hid); return; } const c = i % FIELD.cols; let holds = 0; for (let r = 0; r < FIELD.rows; r++) { const o = this.fields[r * FIELD.cols + c]; if (o !== f && o.s < 3 && o.hid < 0) holds++; } if (!holds) return; this.thins[i] = 1; if (f.s < 3) { f.s = 3; f.t = 0; w.cue('rcrack', (i % FIELD.cols + .5) * FIELD.w, .9, 1.6); w.shake(3); } }
 
   /** Nobody walks into the water by himself. Whoever is thrown does, and whoever stands there when it opens. */
   holds(w: World, a: Actor) {
@@ -154,8 +154,8 @@ export class Frost implements Stretch {
   /** How hard it blows, 0 to 1. */
   get blast() { const t = this.gust - GUST.heard; return this.gust < 0 || t < 0 ? 0 : Math.max(0, Math.min(1, t / 16, (GUST.lasts - t) / 34)); }
   private blows(w: World) {
-    const h = w.hero; if (this.gust < 0) { if (GUST.at.some(([a, b]) => h.x > a && h.x < b) && !w.locked && !this.dip && !w.scene && this.bids < 1 && --this.rests <= 0 || this.squall(w)) { this.gust = 0; w.cue('wail', h.x + 240, .8); w.cue('creak', h.x + 160, 1.2); } return; }
-    this.gust++; if (this.gust === GUST.heard - 6) w.cue('waim', h.x + 200, .55); if (this.gust > GUST.heard + GUST.lasts) { this.gust = -1; this.rests = GUST.rests * RESTS[w.hard]; return; } const k = this.blast; if (!k || this.dip || h.hp <= 0) return;
+    const h = w.hero; if (this.gust < 0) { if (GUST.at.some(([a, b]) => h.x > a && h.x < b) && !w.locked && !this.dip && !w.scene && this.bids < 1 && --this.rests <= 0 || this.squall(w)) { this.gust = 0; w.cue('wail', h.x + 240, .8, 2.4); w.cue('creak', h.x + 160, 1.2, 1.3); } return; }
+    this.gust++; if (this.gust === GUST.heard - 6) w.cue('waim', h.x + 200, .55, 2); if (this.gust > GUST.heard + GUST.lasts) { this.gust = -1; this.rests = GUST.rests * RESTS[w.hard]; return; } const k = this.blast; if (!k || this.dip || h.hp <= 0) return;
     if (!this.lee(h.x, h.z)) { this.cold = Math.min(100, this.cold + GUST.cold * k * BITES[w.hard]); if (h.move !== 'roll') h.x = Math.max(24, h.x - GUST.pushes * k); } for (const a of w.foes()) if (!HEAVY.has(a.who)) a.x -= k * .6;
   }
   /** Once it comes in the middle of the second fight. */

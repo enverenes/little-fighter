@@ -102,16 +102,16 @@ export class Rails implements Stretch {
   /** How fast it is on its way to being. It takes its time to get there and never gets slower. */
   private goes(w: World) {
     const want = this.leg === 'ends' ? 12.4 : this.leg === 'rolls' ? Math.min(5.4, .3 + this.t * .02) : PARTS[Math.min(3, this.next)].v * (this.lean > .3 ? 1.12 : 1); if (!this.air) this.v += within(want - this.v, .035);
-    const n = Math.max(9, Math.round(150 / Math.max(1, this.v))); if (this.runs && this.t % n === 0) { w.cue('gstep', this.t % (n * 2) ? WAGON.last : WAGON.first, 1.25 + this.v * .02); w.shake(this.v > 8 ? 1.2 : .7); } // every joint of the rails
+    const n = Math.max(9, Math.round(150 / Math.max(1, this.v))); if (this.runs && this.t % n === 0) { w.cue('gstep', this.t % (n * 2) ? WAGON.last : WAGON.first, 1.25 + this.v * .02, .6); w.shake(this.v > 8 ? 1.2 : .7); } // every joint of the rails
   }
 
   /* ---------- what comes along the way ---------- */
   /** Bells hang in front of whatever hangs lower than a man. */
   iron(w: World, lanes: readonly number[], bare = false, rides: Hung | null = null) {
-    this.called = { lanes, in: IRON.warns }; w.cue('toll', WAGON.to + 40, 1.3); const x = WAGON.to + WAGON.flare + IRON.half + this.v * IRON.pace * IRON.warns; for (const l of lanes) this.irons.push({ x: x + (1 - l) * 26, lane: l, pic: rides ? 2 : (l + this.t) % 3, bare, met: [], rides });
+    this.called = { lanes, in: IRON.warns }; w.cue('toll', WAGON.to + 40, 1.3, .85); const x = WAGON.to + WAGON.flare + IRON.half + this.v * IRON.pace * IRON.warns; for (const l of lanes) this.irons.push({ x: x + (1 - l) * 26, lane: l, pic: rides ? 2 : (l + this.t) % 3, bare, met: [], rides });
   }
   private hangs(w: World) {
-    if (this.called) { this.called.in--; if (IRON.rings.includes(this.called.in as 56)) w.cue('toll', WAGON.to + 20, 1.3 + (84 - this.called.in) * .004); if (this.called.in < -20) this.called = null; }
+    if (this.called) { this.called.in--; if (IRON.rings.includes(this.called.in as 56)) w.cue('toll', WAGON.to + 20, 1.3 + (84 - this.called.in) * .004, .75); if (this.called.in < -20) this.called = null; }
     for (const i of this.irons) {
       const was = i.x; i.x -= this.v * IRON.pace; if (was > WAGON.to && i.x <= WAGON.to) w.cue('gchain', WAGON.to, 1.3);
       for (const a of w.actors) {
@@ -200,7 +200,7 @@ export class Rails implements Stretch {
   /* ---------- the end of the rails ---------- */
   /** All the bells that are left. The rails end, and this time there is nothing on the other side that a wagon could land on. */
   private ends(w: World) {
-    const t = this.t, h = w.hero; this.dark = 0; if (t < 190 && t % 24 === 4) w.cue('toll', WAGON.to + 30, 1.5);
+    const t = this.t, h = w.hero; this.dark = 0; if (t < 190 && t % 24 === 4) w.cue('toll', WAGON.to + 30, 1.5, .6);
     if (this.end > 9e3) { if (t < 70 || this.gap || this.irons.some(i => i.x > WAGON.from)) return; // first what is still on its way
       this.tips = 0; this.leans = 0; this.end = WAGON.first + this.v * 120; w.cue('palarm', WAGON.to, .7); return;
     }
@@ -221,9 +221,9 @@ export class Rails implements Stretch {
   private there(w: World) {
     const t = this.t; this.v *= .86; if (this.v < .05) this.v = 0; this.brink -= this.v; this.end -= this.v; if (t < 26) w.hero.vx = 0; if (t === 40) this.lost = []; for (const [at, level] of [[34, .5], [60, .3], [84, .16]]) if (t === at) w.say({ k: 'cue', name: 'dclang', x: 120, pitch: .9 - at * .002, level }); if (t === END.falls) { w.cue('uslam', 60, .5); w.cue('under', 60, .7); w.shake(3); this.own(w, 'below', this.brink); } if (t === END.falls + 60) w.yard!.edge = true; // nobody gets out before he has heard it
   }
-  tune(w: World): readonly [string, number, number] { const loud = this.rides && w.hero.hp > 0 && (this.leg === 'fight' || this.leg === 'again' || this.leg === 'ends' || this.leg === 'lull' && this.next !== 2 || this.carts.length > 0); return [loud && !this.fell ? 'chase' : '', this.leg === 'lull' ? .6 : .9, loud ? .8 : this.fell ? .12 : 1.6]; }
+  tune(w: World): readonly [string, number, number] { const loud = this.rides && w.hero.hp > 0 && (this.leg === 'fight' || this.leg === 'again' || this.leg === 'ends' || this.leg === 'lull' && this.next !== 2 || this.carts.length > 0); return [loud && !this.fell ? 'chase' : '', this.leg === 'lull' ? .55 : .78, loud ? .8 : this.fell ? .12 : 1.6]; }
   /** The wheels on the rails, the wind, and the fires they pass. In the air only the wind is left. */
-  hum(): Readonly<Record<string, number>> { const k = Math.min(1, this.v / 11); return { mill: this.runs ? .2 + k * .7 : 0, plunge: this.air || this.leg === 'leaps' ? .9 : k * k * .4, forge: this.dark > .5 || this.leg === 'there' ? 0 : .35, shaft: this.leg === 'there' ? .7 : 0 }; }
+  hum(): Readonly<Record<string, number>> { const k = Math.min(1, this.v / 11); return { mill: this.runs ? .2 + k * .55 : 0, plunge: this.air || this.leg === 'leaps' ? .9 : k * k * .4, forge: this.dark > .5 || this.leg === 'there' ? 0 : .35, shaft: this.leg === 'there' ? .7 : 0 }; }
 }
 export const RAILS: Plan = {
   wide: 660, starts: [44, 300, 300, 300], waves: RIDERS, mood: 'hope', rage: 60, line: 236, air: ['#2a1410', .12], back: ['#ffb06a', .8], echo: 0.24, beds: {}, far: [['hchain', .3], ['creak', .6]],

@@ -119,7 +119,7 @@ export class Gate implements Stretch {
 
   /* ---------- the gate and the wheel ---------- */
   private gate(w: World) {
-    const was = this.up; if (!this.held && this.up > 0) { if (!this.down) { this.down = true; this.falls = .06; w.cue('grattle', YARD.wheel, 1.25); w.cue('gwheel', YARD.wheel, 1.5); } this.falls += .075; this.up = Math.max(0, this.up - this.falls); this.round -= was - this.up; if (this.up === 0) this.lands(w); return; }
+    const was = this.up; if (!this.held && this.up > 0) { if (!this.down) { this.down = true; this.falls = .06; w.cue('grattle', YARD.wheel, 1.25, 1.5); w.cue('gwheel', YARD.wheel, 1.5, 1.5); } this.falls += .075; this.up = Math.max(0, this.up - this.falls); this.round -= was - this.up; if (this.up === 0) this.lands(w); return; }
     this.down = false; this.falls = 0; if (this.hands !== 'turns' || this.jam === 'stuck') return; const a = w.lad!.a, low = this.up < this.best - .02, top = this.part === 'back' ? TEETH : NOTCH[this.stage], tooth = Math.floor(this.up + .001);
     if (this.up >= top) return; if (low) a.t++; else if (a.move !== 'pull' || a.step === 0) return; // only when he hangs on it does it move
     this.up = Math.min(top, this.up + (low ? 1 / TURN.fast : 60 / 44 / TURN.slow)); this.round += this.up - was; this.best = Math.max(this.best, this.up);
@@ -162,9 +162,9 @@ export class Gate implements Stretch {
   }
   /** He has better things to do than the boy now. */
   private lets(w: World, a: Actor) { this.hunts.delete(a.id); a.wait = 24; if (this.by !== a.id) return; this.by = -1; if (this.hands === 'gripped') { this.does(this.jam === 'stuck' ? 'points' : 'turns'); w.set(w.lad!.a, 'idle'); w.cue('patter', YARD.wheel); } }
-  private grips(w: World, a: Actor) { this.by = a.id; this.does('gripped'); const b = w.lad!.a; b.move = ''; w.set(b, 'dangle'); b.face = a.x > b.x ? 1 : -1; w.cue('creak', YARD.wheel, .8); w.cue('gchain', YARD.wheel, 1.3); w.say({ k: 'own', what: 'grip', x: b.x, z: b.z, y: 30, n: a.id }); }
+  private grips(w: World, a: Actor) { this.by = a.id; this.does('gripped'); const b = w.lad!.a; b.move = ''; w.set(b, 'dangle'); b.face = a.x > b.x ? 1 : -1; w.cue('creak', YARD.wheel, .8, 2.4); w.cue('gchain', YARD.wheel, 1.3, 2.2); w.say({ k: 'own', what: 'grip', x: b.x, z: b.z, y: 30, n: a.id }); }
   /** Where the hot gutter runs over, it comes down in a line across the whole street. */
-  private spills(w: World) { const x = SPOUTS[this.spout]; this.runs = RUNS[this.stage] * [1.4, 1, .8][w.hard]; w.cue('lscoop', x, .9); w.cue('cpour', x, 1.1); w.say({ k: 'own', what: 'spill', x, z: 0, y: 0, n: this.spout }); for (const [i, z] of [14, 36, 58].entries()) w.slag.blobs.push({ x, z: 2, y: 223, from: [x, 2, 223], to: [x, z], t: -i * 7, long: 64, high: 0, by: null, home: false, cold: false }); this.spout = (this.spout + 1 + (w.rand() < .5 ? 1 : 0)) % 3; }
+  private spills(w: World) { const x = SPOUTS[this.spout]; this.runs = RUNS[this.stage] * [1.4, 1, .8][w.hard]; w.cue('lscoop', x, .9, 2); w.cue('cpour', x, 1.1, 1.9); w.say({ k: 'own', what: 'spill', x, z: 0, y: 0, n: this.spout }); for (const [i, z] of [14, 36, 58].entries()) w.slag.blobs.push({ x, z: 2, y: 223, from: [x, 2, 223], to: [x, z], t: -i * 7, long: 64, high: 0, by: null, home: false, cold: false }); this.spout = (this.spout + 1 + (w.rand() < .5 ? 1 : 0)) % 3; }
 
   /* ---------- the boy ---------- */
   boy(w: World, lad: Lad): boolean {
