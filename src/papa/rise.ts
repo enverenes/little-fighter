@@ -11,15 +11,15 @@ import type { Actor, Pad, World } from './world';
 /** Heights over the ground he wakes on: the three places he remembers, where the hand closes for the last time, how far the picture goes up, how high he is in it, and the hole he has once fallen through. */
 export const RISE = { from: [30, 800, 1230], shuts: 1800, up: 1900, eye: 132, hole: { x: 336, high: 2200 } } as const;
 /** What hangs there, from below. The one on iron is the evening it took from him first. */
-export const LIGHTS: readonly (readonly [x: number, high: number, iron?: boolean])[] = [[318, 300], [196, 480], [452, 620], [262, 860], [396, 935], [158, 1095], [330, 1310, true], [436, 1560]];
+export const LIGHTS: readonly (readonly [x: number, high: number, iron?: boolean])[] = [[318, 300], [196, 480], [528, 636], [262, 860], [396, 935], [118, 1095], [330, 1310, true], [470, 1560]];
 /** How many of them he can cut: as many as his half of the song has notes. */
 export const LOOSE = LIGHTS.filter(l => !l[2]).length;
 /** Those who hang in the ruins on both sides and reach for whatever comes near. */
-export const ARMS: readonly (readonly [side: -1 | 1, high: number])[] = [[-1, 560], [1, 700], [-1, 970], [1, 1050], [-1, 1190], [1, 1430], [-1, 1510], [1, 1650], [-1, 1730]];
+export const ARMS: readonly (readonly [side: -1 | 1, high: number])[] = [[-1, 560], [1, 664], [-1, 950], [1, 1010], [-1, 1110], [1, 1400], [-1, 1500], [1, 1590], [-1, 1730]];
 /** The hand. Ticks it gathers under him, shoots up, stands open and stays shut, how near the middle of its palm he has to be, how high over the picture's lower edge it gets, what its grip costs, how often he has to push, and how long it waits. Calm, rough, wild. Once his own light is gone it doesn't leave it at one try: `again` is how soon it comes back. From the side: how near its height he has to be, how far behind the edge it waits, how far it gets, and how fast it follows him. */
 export const CLAW = { gathers: [84, 66, 54], shoots: 13, open: 6, shut: 20, near: 70, over: 58, under: 46, top: 134, hides: 224, dmg: [9, 13, 17], pushes: [4, 5, 6], waits: [460, 360, 270], comes: 26, again: 30, side: { near: 50, out: 166, far: 282, feels: .8 } } as const;
 /** How near the side they get hold of him, how long they need for it, how often he has to push, and where he hangs then. */
-export const REACH = { feels: 150, holds: 84, slow: [58, 48, 38], pushes: [3, 4, 5], at: 46 } as const;
+export const REACH = { feels: 200, holds: 84, slow: [58, 48, 38], pushes: [3, 4, 5], at: 46 } as const;
 /** Iron that drips from the smith's floor: where, how often, how long it glows over him first, how fast it falls and what it burns. */
 export const SLAG = { from: 1380, to: 1770, every: [62, 48, 38], glows: 36, falls: 3.1, dmg: [7, 10, 13] } as const;
 /** What burns in his blade when he wakes, and what each of the lights adds. */
