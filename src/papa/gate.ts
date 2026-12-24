@@ -7,18 +7,19 @@ import type { Hit, Small } from './moves';
 import { toward, within } from './pace';
 import type { Plan, Stretch } from './stretch';
 import type { Actor, World } from './world';
+import type { Thing } from './yard';
 
 /** How long the way is, from where he sees gate and wheel, where they stand in the street from there, and where in the picture behind it. From where on the boy runs ahead. */
 export const YARD = { wide: 1400, cam: 760, gate: 1020, wheel: 1200, sees: 850 } as const;
 export const FAR = { gate: YARD.gate - 320, wheel: YARD.wheel - 320 } as const;
 /** Half the opening, how deep into the street the points reach when they come down, and how high one tooth of the wheel lifts them. */
-export const ARCH = { half: 58, deep: 17, tooth: 5 } as const;
+export const ARCH = { half: 52, deep: 17, tooth: 5 } as const;
 /** So many teeth it is up when it is open, and after each fight. From so many on somebody fits through under it. */
 export const TEETH = 24, NOTCH = [8, 16, TEETH] as const, FITS = 10;
 /** Ticks for one tooth, as a boy turns it, and when the chain is slack and he only takes in what he has had already. */
 const TURN = { slow: 92, fast: 7 } as const;
 /** He stands so far beside the wheel. How near one of them has to be to take hold of him, and how long he clings to the wheel then. */
-const SPOT = -17, GRIP = 25, CLINGS = [84, 62, 48] as const;
+const SPOT = -30, GRIP = 25, CLINGS = [84, 62, 48] as const;
 /** What it costs when they have torn him off, and when he has let go himself. */
 const COSTS = { torn: 2, let: .6 } as const;
 /** How long he whistles before he lets it fall on somebody, and how long until he does that again. */
@@ -31,7 +32,7 @@ const CRUSH: Hit = { dmg: 60, from: 0, to: 0, depth: 0, push: 4, lift: 3.2, stop
 export const SPOUTS = [902, 1112, 1300] as const;
 const RUNS = [0, 330, 260] as const;
 /** The chain jams at this tooth, and so many blows it takes until the bolt is out. */
-export const JAM = { at: 12, blows: 5, x: YARD.wheel + 24 } as const;
+export const JAM = { at: 12, blows: 5, x: YARD.wheel + 2 } as const;
 
 /** Somebody who comes: how long after the one before him, who, from where, and whether he goes for the boy. */
 export interface Call { in: number; who: Small; from: 'west' | 'east' | 'gate'; boy?: true; grim?: true }
@@ -50,8 +51,10 @@ export type Leg = 'comes' | 'first' | 'turns' | 'rests' | 'both' | 'breaks' | 'b
 export type Hands = 'free' | 'runs' | 'turns' | 'gripped' | 'torn' | 'lets' | 'points' | 'hangs';
 
 export const GATE: Plan = {
-  wide: YARD.wide, starts: [60, 1110, 1110], waves: [0, 1, 2].map(() => ({ at: 1e6, foes: [[0, 30, 0, 'fisher']] })), mood: 'cold', boy: true, line: 236, air: ['#2a1410', .16], echo: .2, beds: { sea: .4, wind: .45, forge: .3 }, far: [['gchain', .3], ['creak', .5], ['toll', .12]],
-  thumb: { pan: -330, put: [] }, parts: 3, begins: (w, part, intro) => new Gate(w, part, intro),
+  wide: YARD.wide, starts: [60, 1110, 1110], waves: [0, 1, 2].map(() => ({ at: 1e6, foes: [[0, 30, 0, 'fisher']] })), mood: 'hope', boy: true, line: 236, air: ['#2a1410', .15], back: ['#ffb27c', .8, 'top'], wet: .28,
+  lamps: [{ x: 60, color: '#ffb468', reach: 430, power: .95 }, { x: FAR.gate, color: '#ff9a3c', reach: 330, power: 1, fire: true }, { x: FAR.wheel + 60, color: '#ffc070', reach: 200, power: .7, fire: true }, { x: 528, color: '#ff9a3c', reach: 170, power: .55, fire: true }],
+  glints: [{ on: 'far', at: [6, 146, 380, 60], n: 34, color: '#ffe0a0' }, { on: 'floor', at: [958, 240, 118, 90], n: 34, color: '#ffae5a' }, { on: 'floor', at: [60, 240, 220, 60], n: 16, color: '#ffc27c' }], echo: .2, beds: { sea: .4, wind: .45, forge: .3 }, far: [['gchain', .3], ['creak', .5], ['toll', .12]],
+  thumb: { pan: -330, put: [] }, parts: 3, pieces: true, begins: (w, part, intro) => new Gate(w, part, intro),
 };
 
 export class Gate implements Stretch {
@@ -64,8 +67,8 @@ export class Gate implements Stretch {
   crash = 999;
   /** Who goes for the boy, and how well he was when he last did. Who has him. Who comes out from under the gate just now. */
   readonly hunts = new Map<number, number>(); by = -1; readonly out = new Map<number, number>();
-  /** Who still stands behind the bars and waits. */
-  inside: { who: Small; x: number }[] = [];
+  /** Who still stands behind the bars and waits, and where he is going to stand. */
+  inside: { who: Small; x: number; at: number }[] = [];
   /** The bolt in the chain: not yet, stuck, out again. */
   jam: 'no' | 'stuck' | 'out' = 'no';
   /** The wheel is wedged. Ticks since the wedge broke. */
@@ -74,18 +77,24 @@ export class Gate implements Stretch {
   cool = 200;
   /** Which spout runs over next, and in how many ticks. */
   spout = 1; runs: number = RUNS[1];
+  /** What he should have an eye on: her light waits there. */
+  private readonly here: Thing;
   private calls: Call[] = []; private wait = 0; private first = true; private side = 1; private way: Call['from'] | '' = '';
 
   constructor(w: World, part: number, intro: boolean) {
     void intro; const y = w.yard!; this.stage = part; if (part) { this.best = this.up = NOTCH[part - 1]; this.part = 'rests'; this.wedge = true; this.jam = part > 1 ? 'out' : 'no'; }
     y.put({ name: 'bolt', pic: '', x: JAM.x, z: 5, how: 'strike', need: JAM.blows, near: 22, stays: true, waits: () => this.jam !== 'stuck', each: (q, _t, n) => this.gives(q, n), done: q => this.loose(q) });
     y.put({ name: 'gate', pic: '', x: YARD.gate, far: FAR.gate, back: true, how: 'go', near: 34, stays: true, waits: () => this.part !== 'open', done: q => { this.to('goes'); q.say({ k: 'quiet' }); } });
-    this.stands(0);
+    this.here = y.put({ name: 'here', pic: '', x: YARD.wheel, z: 30, near: 0, stays: true, waits: q => q.locked || this.part === 'goes' || this.part === 'shut' }); w.quiet = true;
+    this.stands(); for (const i of this.inside) i.x = i.at;
   }
   private to(p: Leg) { this.part = p; this.t = 0; }
   private does(h: Hands) { this.hands = h; this.since = 0; }
   /** Whoever comes from inside has been standing there behind the bars all the time. */
-  private stands(from: number) { this.inside = []; for (const c of COMES.slice(Math.max(this.stage, from)).flat()) if (c.from === 'gate' && this.inside.length < 4) this.inside.push({ who: c.who, x: [-30, 26, -4, 44][this.inside.length] }); }
+  private stands() {
+    const still = [...this.calls, ...COMES.slice(this.part === 'turns' ? this.stage + 1 : this.stage).flat()].filter(c => c.from === 'gate'); for (const at of [-27, 25]) { const n = this.inside.length, c = still[n]; if (c && n < 2 && !this.inside.some(i => i.at === at)) this.inside.push({ who: c.who, x: at < 0 ? -84 : 84, at }); }
+    for (const i of this.inside) i.x += within(i.at - i.x, .55);
+  }
   /** How high the points are over the ground, in units. */
   get high() { return this.up * ARCH.tooth; }
   /** He holds it, or the wedge does. */
@@ -95,14 +104,14 @@ export class Gate implements Stretch {
   /* ---------- one tick ---------- */
   fly(w: World) {
     this.t++; this.since++; this.crash++; if (this.broke >= 0) this.broke++; if (this.cool > 0) this.cool--; const h = w.hero; for (const [id, t] of this.out) if (t > 60) this.out.delete(id); else this.out.set(id, t + 1);
-    this.gate(w); if (h.hp <= 0) return;
+    this.gate(w); this.stands(); if (h.hp <= 0) return;
     if (this.part === 'comes' && h.x > YARD.sees) { this.to('first'); this.does('runs'); }
     if (this.part === 'first' && this.up >= 1.5 && (h.x > YARD.gate - 60 || this.t > 420)) this.begins(w);
     if (this.part === 'turns') this.fights(w);
     if (this.part === 'rests') this.rests(w);
     if (this.part === 'both') this.both(w);
     if (this.part === 'breaks') this.breaks(w);
-    if (this.part === 'back' && this.up >= TEETH - .01 && this.hands === 'turns') { this.does('hangs'); this.to('open'); w.cue('creak', YARD.wheel, .7); }
+    if (this.part === 'back' && this.up >= TEETH - .01 && this.hands === 'turns') { this.does('hangs'); this.to('open'); this.here.gone = 1; w.cue('creak', YARD.wheel, .7); }
     if (this.part === 'open' && this.t % 210 === 90) { w.cue('creak', YARD.wheel, .74); w.cue('cpant', YARD.wheel, 1.7); }
     if (this.part === 'goes') this.goes(w);
     if (this.part === 'shut') this.shut(w);
@@ -120,7 +129,7 @@ export class Gate implements Stretch {
   /** All of it, at once, on whatever stands there. */
   private lands(w: World) {
     this.crash = 0; this.down = false; this.falls = 0; w.cue('cgate', YARD.gate, .8); w.cue('gslam', YARD.gate, .9); w.shake(11); w.say({ k: 'own', what: 'crash', x: YARD.gate, z: 2, y: 0, n: 1 });
-    for (const a of [...w.foes(), w.hero]) if (a.hp > 0 && a.y < 40 && this.under(a)) { const him = a === w.hero; w.hurt(a, him ? HIM : CRUSH, w.hero, a.x > YARD.gate ? 1 : -1); if (him || a.hp > 0) a.z = Math.max(a.z, ARCH.deep + 4); w.say({ k: 'spark', x: a.x, z: a.z, y: 20, dir: 0, kind: 'iron', big: true }); }
+    for (const a of [...w.foes(), ...(this.part === 'shut' ? [] : [w.hero])]) if (a.hp > 0 && a.y < 40 && this.under(a)) { const him = a === w.hero; w.hurt(a, him ? HIM : CRUSH, w.hero, a.x > YARD.gate ? 1 : -1); if (him || a.hp > 0) a.z = Math.max(a.z, ARCH.deep + 4); w.say({ k: 'spark', x: a.x, z: a.z, y: 20, dir: 0, kind: 'iron', big: true }); }
   }
   /** Something stands across in the chain. The boy can see it, but he can't reach it. */
   private jams(w: World) { this.jam = 'stuck'; this.does('points'); w.cue('chainbreak', JAM.x, .8); w.cue('creak', YARD.wheel, .6); w.shake(6); w.say({ k: 'own', what: 'jam', x: JAM.x, z: 5, y: 40, n: 0 }); }
@@ -129,7 +138,7 @@ export class Gate implements Stretch {
 
   /* ---------- the fights ---------- */
   private begins(w: World) {
-    w.rush(this.stage); this.to('turns'); this.wedge = false; this.first = true; this.calls = COMES[this.stage].filter((_, i, all) => w.hard > 0 || i < all.length - 1); if (w.hard === 2) this.calls.push({ in: 90, who: 'hound', from: this.stage % 2 ? 'east' : 'west', boy: true }); this.wait = this.calls[0].in; this.hold(w);
+    w.quiet = false; w.rush(this.stage); this.to('turns'); this.wedge = false; this.first = true; this.calls = COMES[this.stage].filter((_, i, all) => w.hard > 0 || i < all.length - 1); if (w.hard === 2) this.calls.push({ in: 90, who: 'hound', from: this.stage % 2 ? 'east' : 'west', boy: true }); this.wait = this.calls[0].in; this.hold(w);
   }
   /** It isn't over as long as the gate isn't up, or as long as somebody is still to come. */
   private hold(w: World) { w['queue'] = this.calls.length || this.up < NOTCH[this.stage] - .01 || this.falls ? [{ foe: 0, in: 1e6 }] : []; }
@@ -148,14 +157,14 @@ export class Gate implements Stretch {
   leads(w: World, a: Actor): boolean {
     if (this.out.has(a.id)) { a.face = w.hero.x > a.x ? 1 : -1; return true; } const was = this.hunts.get(a.id); if (was === undefined) return false;
     if (a.hp < was || a.daze > 0 || w.scene) { this.lets(w, a); return false; } if (this.by === a.id) return true; if (a.move !== 'walk' && a.move !== 'stand') return true;
-    const b = w.lad!.a, side = a.x > YARD.wheel + SPOT ? 1 : -1, x = YARD.wheel + SPOT + side * 19; w.set(a, 'walk'); a.face = -side as 1 | -1; toward(a, x, 7, PACE[a.who as Small] ?? .9);
+    const b = w.lad!.a, side = a.x > YARD.wheel + SPOT ? 1 : -1, x = YARD.wheel + SPOT + side * 19; w.set(a, 'walk'); a.face = -side as 1 | -1; toward(a, x, Math.abs(a.x - x) > 92 ? Math.max(24, a.z) : 7, PACE[a.who as Small] ?? .9);
     if (Math.abs(a.x - x) < 5 && a.z < 14) { if (/^(turns|points|lets)$/.test(this.hands) && Math.abs(b.x - a.x) < GRIP + 6) this.grips(w, a); else if (this.hands !== 'runs' && this.hands !== 'gripped') this.lets(w, a); } return true;
   }
   /** He has better things to do than the boy now. */
   private lets(w: World, a: Actor) { this.hunts.delete(a.id); a.wait = 24; if (this.by !== a.id) return; this.by = -1; if (this.hands === 'gripped') { this.does(this.jam === 'stuck' ? 'points' : 'turns'); w.set(w.lad!.a, 'idle'); w.cue('patter', YARD.wheel); } }
   private grips(w: World, a: Actor) { this.by = a.id; this.does('gripped'); const b = w.lad!.a; b.move = ''; w.set(b, 'dangle'); b.face = a.x > b.x ? 1 : -1; w.cue('creak', YARD.wheel, .8); w.cue('gchain', YARD.wheel, 1.3); w.say({ k: 'own', what: 'grip', x: b.x, z: b.z, y: 30, n: a.id }); }
   /** Where the hot gutter runs over, it comes down in a line across the whole street. */
-  private spills(w: World) { const x = SPOUTS[this.spout]; this.runs = RUNS[this.stage] * (w.hard ? 1 : 1.4); w.cue('lscoop', x, .9); w.cue('cpour', x, 1.1); w.say({ k: 'own', what: 'spill', x, z: 0, y: 0, n: this.spout }); for (const [i, z] of [14, 36, 58].entries()) w.slag.blobs.push({ x, z, y: 240, from: [x, z, 240], to: [x, z], t: -i * 7, long: 64, high: 0, by: null, home: false, cold: false }); this.spout = (this.spout + 1 + (w.rand() < .5 ? 1 : 0)) % 3; }
+  private spills(w: World) { const x = SPOUTS[this.spout]; this.runs = RUNS[this.stage] * (w.hard ? 1 : 1.4); w.cue('lscoop', x, .9); w.cue('cpour', x, 1.1); w.say({ k: 'own', what: 'spill', x, z: 0, y: 0, n: this.spout }); for (const [i, z] of [14, 36, 58].entries()) w.slag.blobs.push({ x, z: 2, y: 223, from: [x, 2, 223], to: [x, z], t: -i * 7, long: 64, high: 0, by: null, home: false, cold: false }); this.spout = (this.spout + 1 + (w.rand() < .5 ? 1 : 0)) % 3; }
 
   /* ---------- the boy ---------- */
   boy(w: World, lad: Lad): boolean {
@@ -177,7 +186,7 @@ export class Gate implements Stretch {
 
   /* ---------- between the fights ---------- */
   /** It is up a third more. He knocks a wedge into the wheel, and there is bread. */
-  private over(w: World) { this.hunts.clear(); this.by = -1; w.slag.still(); this.wedge = true; this.does('free'); w.cue('tap', YARD.wheel, .7); w.cue('stick', YARD.wheel); this.stage++; this.to(this.stage > 2 ? 'both' : 'rests'); }
+  private over(w: World) { this.hunts.clear(); this.by = -1; w.quiet = true; w.slag.still(); this.wedge = true; this.does('free'); w.cue('tap', YARD.wheel, .7); w.cue('stick', YARD.wheel); this.stage++; this.to(this.stage > 2 ? 'both' : 'rests'); if (this.stage > 2) this.here.x = YARD.gate; }
   won() { /* over() has seen it */ }
   private rests(w: World) { const busy = w.lad!['gift'] > 0 || w.lad!.a.move === 'give'; if (this.hands === 'free' && this.t > 70 && !busy) this.does('runs'); if (this.hands === 'turns' && this.since > 20) this.begins(w); }
   /** Now both of them could go in. He is so proud of it that he waits for him right in front of it. */
@@ -186,7 +195,7 @@ export class Gate implements Stretch {
   /** The wedge is only wood. */
   private breaks(w: World) {
     const t = this.t, lad = w.lad!, a = lad.a; if (t === 26) w.cue('creak', YARD.wheel, 1.15); if (t === 40) { a.move = ''; w.set(a, 'start'); a.face = 1; } if (t === 50) { w.cue('splint', YARD.wheel, .9); this.broke = 0; } if (t === 62) { this.wedge = false; w.cue('twig', YARD.wheel, .7); }
-    if (t === 150) { a.move = ''; w.set(a, 'idle'); a.face = -1; } if (t === 210) a.face = w.hero.x > a.x ? 1 : -1; if (t === 260) { this.to('back'); this.does('runs'); }
+    if (t === 150) { a.move = ''; w.set(a, 'idle'); a.face = -1; } if (t === 210) a.face = w.hero.x > a.x ? 1 : -1; if (t === 260) { this.to('back'); this.does('runs'); this.here.x = YARD.wheel; }
   }
   /** He stops under the points and looks back. Then he goes in. */
   private goes(w: World) {
