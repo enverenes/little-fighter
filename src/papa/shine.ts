@@ -101,13 +101,18 @@ export class Shine {
     } }
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = was;
   }
-  /** The figure in the wet ground under its feet: strips that waver a little more the further down they lie, and fade. */
-  mirror(c: CanvasRenderingContext2D, place: Place, who: string, pic: string, x: number, ground: number, up: number, flip: boolean, time: number, most = 15) {
-    const f = this.frame(who, pic); if (!f) return; const im = this.sheet(who), high = Math.min(f[3], f[5]), n = Math.min(most, Math.ceil(high / FINE / STRIP)), h = STRIP * FINE, was = c.globalAlpha, wet = WET[place] * Math.max(0, 1 - up / 70);
+  /** A picture with a bright line around it: something that has a light of its own. */
+  private lined(who: string, pic: string, color: string): HTMLCanvasElement | null {
+    const key = who + pic + color + '|', old = this.seen(key); if (old) return old; const f = this.frame(who, pic), over = this.over(who, pic, color); if (!f || !over) return null; const g = sheet(f[2] + 2, f[3] + 2);
+    for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]]) g.drawImage(over, x, y); this.put(g, who, f, 1, 1); return this.keep(key, g.canvas);
+  }
+  /** The figure in the wet ground under its feet: strips that waver a little more the further down they lie, and fade. `clear`: how much of it one sees, `fades`: how much of that is lost at the far end, `rim`: the light it stands in. */
+  mirror(c: CanvasRenderingContext2D, place: Place, who: string, pic: string, x: number, ground: number, up: number, flip: boolean, time: number, most = 15, clear: number = WET[place], fades = 1, rim = '') {
+    const o = this.frame(who, pic); if (!o) return; const own = rim ? this.lined(who, pic, rim) : null, f: Frame = own ? [0, 0, o[2] + 2, o[3] + 2, o[4] + 1, o[5] + 1] : o, im = own ?? this.sheet(who), high = Math.min(f[3], f[5]), n = Math.min(most, Math.ceil(high / FINE / STRIP)), h = STRIP * FINE, was = c.globalAlpha, wet = clear * Math.max(0, 1 - up / 70);
     if (wet <= .01) return; c.save(); c.translate(x, ground + up + 1); if (flip) c.scale(-1, 1);
     for (let i = 0; i < n; i++) {
       const sy = f[1] + (who === 'child' ? high : f[5]) - (i + 1) * h, cut = Math.max(0, f[1] - sy); if (cut >= h) break;
-      c.globalAlpha = was * wet * (1 - i / n); c.save(); c.translate(Math.round(Math.sin(time / 13 + i * 1.7) * (.3 + i * .09) * FINE) / FINE, i * STRIP); c.scale(1, -1); c.drawImage(im, f[0], sy + cut, f[2], h - cut, -f[4] / FINE, -STRIP, f[2] / FINE, STRIP - cut / FINE); c.restore();
+      c.globalAlpha = was * wet * (1 - fades * i / n); c.save(); c.translate(Math.round(Math.sin(time / 13 + i * 1.7) * (.3 + i * .09) * FINE) / FINE, i * STRIP); c.scale(1, -1); c.drawImage(im, f[0], sy + cut, f[2], h - cut, -f[4] / FINE, -STRIP, f[2] / FINE, STRIP - cut / FINE); c.restore();
     }
     c.restore(); c.globalAlpha = was;
   }

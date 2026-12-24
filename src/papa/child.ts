@@ -6,6 +6,8 @@ const GRASP: Hit = { dmg: 12, from: -30, to: 34, depth: 16, push: 3, lift: 4.4, 
 const PALM: Hit = { dmg: 12, from: -34, to: 58, depth: 21, push: 5, lift: 3.4, stop: 10, shake: 10, breaks: true };
 const FIST: Hit = { dmg: 11, from: -38, to: 40, depth: 20, push: 5, lift: 3.4, stop: 9, shake: 9, breaks: true };
 const RAKE: Hit = { dmg: 11, from: -44, to: 56, depth: 60, up: 13, push: 6, lift: 3, stop: 7, shake: 6, breaks: true };
+/** What a stick can do, if it is held by somebody as big as that. A blade in its way is enough. */
+const PLAY: Hit = { dmg: 6, from: -24, to: 60, depth: 20, push: 3, stop: 5, shake: 3 };
 const safe = (steps: Step[]): Step[] => steps.map(s => ({ ...s, safe: true }));
 
 export const child: Record<string, Move> = {
@@ -25,13 +27,21 @@ export const child: Record<string, Move> = {
   /** Held up to the sky, and the sky answers. */
   call: { steps: [{ pic: 'gh0', ticks: 6, cue: ['orise'], safe: true }, { pic: 'gh1', ticks: 6 }, { pic: 'gh2', ticks: 168, cue: ['odrip'] }, { pic: 'gh1', ticks: 10, cue: ['oclaw'] }, { pic: 'gh0', ticks: 9, cue: ['osink'] }] },
   hurt: { steps: [{ pic: 'gh10', ticks: 14, cue: ['ohurt'], shake: 4 }, { pic: 'gh10', ticks: 12, cue: ['odrip'] }, { pic: 'gh6', ticks: 62, cue: ['oslam'] }, { pic: 'gh7', ticks: 12, cue: ['oclaw'] }, { pic: 'gh0', ticks: 9, cue: ['osink'] }] },
-  /* when she hears that it is him */
+  /* when the two in the water play their old game (once.ts) */
+  /** Her little stick comes down. Up here it looks like this. */
+  again: { steps: [{ pic: 'gh0', ticks: 3, cue: ['odrip'], safe: true }, { pic: 'gh2', ticks: 6, safe: true }, { pic: 'gh3', ticks: 5, cue: ['oclaw'] }, { pic: 'gh4', ticks: 5, cue: ['nslap'], shake: 3, hit: PLAY }, { pic: 'gh5', ticks: 12 }, { pic: 'gh0', ticks: 8, cue: ['osink'] }] },
+  /** She hops. */
+  hop: { steps: [{ pic: 'gh0', ticks: 6, cue: ['odrip'], safe: true }, { pic: 'gh1', ticks: 8 }, { pic: 'gh9', ticks: 14, cue: ['oclaw'] }, { pic: 'gh1', ticks: 6 }, { pic: 'gh0', ticks: 8, cue: ['osink'] }] },
+  /** He holds his before him, and so does she. */
+  ward: { loop: true, steps: [{ pic: 'gh1', ticks: 7, cue: ['odrip'], safe: true }, { pic: 'gh2', ticks: 400, cue: ['oclaw'], safe: true }] },
+  dip: { steps: [{ pic: 'gh1', ticks: 6, safe: true }, { pic: 'gh0', ticks: 8, cue: ['osink'], safe: true }] },
+  /* when it is over him and can't come down */
   /** It wants to come down on him, and can't. */
   tremble: { loop: true, steps: [{ pic: 'gh2', ticks: 26, cue: ['odrip'], safe: true }, { pic: 'gh3', ticks: 7, safe: true }, { pic: 'gh2', ticks: 19, safe: true }, { pic: 'gh3', ticks: 5, safe: true }] },
   stay: { loop: true, steps: safe([{ pic: 'gh3', ticks: 90, cue: ['odrip'] }]) },
   /** Open, on the water, for him to take. */
   offer: { loop: true, steps: safe([{ pic: 'gh3', ticks: 20, cue: ['odrip'] }, { pic: 'gh11', ticks: 900, cue: ['oclaw'] }]) },
-/** She pulls it back to herself. */
+  /** She pulls it back to herself. */
   leave: { steps: safe([{ pic: 'gh10', ticks: 30, cue: ['ohurt'] }, { pic: 'gh1', ticks: 14 }, { pic: 'gh0', ticks: 12, cue: ['osink'] }]) },
 };
 

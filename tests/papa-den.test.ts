@@ -60,9 +60,9 @@ test('he keeps up with him, sits down when nothing happens, and stands by him wh
   const w = new World('foundry', { seed: 2 }); w.waves = []; w.quiet = true; const h = w.hero, a = w.lad!.a; run(w, 60); run(w, 500, () => ({ ...REST, x: 1 })); assert.ok(Math.abs(h.x - a.x) < 170, String(h.x - a.x)); run(w, 200); assert.ok(Math.abs(h.x - a.x) < 80); run(w, 420); assert.equal(a.move, 'sit'); run(w, 60, () => ({ ...REST, x: 1 })); assert.notEqual(a.move, 'sit');
   h.hp = 0; w.set(h, 'dying'); run(w, 90); assert.equal(a.move, 'sad'); assert.ok(Math.abs(h.x - a.x) < 40);
 });
-test('he is with him from there to the bridge, except where nobody should take a child', () => {
+test('he is with him from there to the end of the sea, except where nobody should take a child', () => {
   const has = (place: ConstructorParameters<typeof World>[0], o: ConstructorParameters<typeof World>[1] = {}) => { const w = new World(place, { seed: 1, ...o }); assert.equal(!!w.lad, along(w), place); return !!w.lad; };
-  assert.deepEqual([has('wheel'), has('cells', { out: true }), has('foundry'), has('bridge'), has('pier')], [true, true, true, true, true]); assert.deepEqual([has('village'), has('cells'), has('mill'), has('crucible'), has('night'), has('flooded'), has('deep')], [false, false, false, false, false, false, false]);
+  assert.deepEqual([has('wheel'), has('cells', { out: true }), has('foundry'), has('bridge'), has('pier'), has('sea'), has('deep')], [true, true, true, true, true, true, true]); assert.deepEqual([has('village'), has('cells'), has('mill'), has('crucible'), has('night'), has('flooded')], [false, false, false, false, false, false]);
   const w = new World('foundry', { wave: 1 }); assert.ok(w.lad instanceof Lad); assert.ok(w.actors.length === 1);
 });
 test('everything he does can be heard, and everything one sees there exists', () => {

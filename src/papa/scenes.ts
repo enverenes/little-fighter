@@ -445,38 +445,55 @@ export function childIntro(): Script {
     ], done: w => { w.waif.up = 1; w.waif.rising = 0; w.waif.show('calm'); w.mood = 'cold'; w.set(w.hero, 'idle'); w.child!.wait = 40; },
   };
 }
-/** Half of her is gone. She holds her head, and everything is still. Then she sings, and it is not one of the four. */
+/** Half of her is gone. She holds her head, and everything is still. Then somebody says a word, and it is not one of the four. */
 export function herOwnVoice(): Script {
   return {
-    len: 930, beats: [
+    len: 560, beats: [
       { at: 34, act: w => { w.waif.show('scream'); w.cue('ocry', w.waif.x, .75); w.shake(11); } }, { at: 120, act: w => { w.waif.show('press'); w.set(w.hero, 'idle'); w.mood = 'hope'; } }, { at: 150, act: w => w.cue('osob', w.waif.x) },
-      { at: 250, act: w => { w.waif.show('sing'); w.voice('child_song'); } },
-      { at: 420, act: w => { const h = w.hero, side = h.x < w.waif.x ? -1 : 1; w.lead = w.waif.x + side * 84; } }, { at: 640, act: w => w.voice('papa_breathe') }, { at: 700, act: w => w.waif.show('open') },
+      { at: 262, act: w => { w.waif.show('sing'); w.voice('child_papa'); } }, { at: 300, act: w => { const h = w.hero, side = h.x < w.waif.x ? -1 : 1; w.lead = w.waif.x + side * 84; } }, { at: 372, act: w => { w.lad?.does(w, 'start', 1); } }, { at: 470, act: w => w.voice('papa_breathe') },
     ], done: w => { w.over = true; w.say({ k: 'end' }); },
   };
 }
-/** What he made his deal with wants the end of it. */
+/** What he made his deal with wants the end of it. Then the water under them gets light, and it is an evening down there. */
 export function finishIt(): Script {
   return {
-    len: 210, beats: [{ at: 0, act: w => w.waif.show('cry') }, { at: 20, act: w => w.cue('osob', w.waif.x) }, { at: 70, act: w => w.voice('demon_finish') }, { at: 180, act: w => w.waif.show('press') }], done: w => { w.waif.show('sing'); w.set(w.hero, 'idle'); w.child!.wait = 50; },
+    len: 430, beats: [
+      { at: 0, act: w => w.waif.show('cry') }, { at: 20, act: w => w.cue('osob', w.waif.x) }, { at: 70, act: w => w.voice('demon_finish') }, { at: 210, act: w => { w.waif.show('sing'); w.waif.once!.begun = true; w.cue('under', w.hero.x, 1.5); } }, { at: 250, act: w => { w.hero.face = 1; } },
+    ], done: w => { w.waif.once!.begun = true; w.waif.show('sing'); w.set(w.hero, 'idle'); },
   };
 }
-/** His hand opens. She backs away from him, further than anybody ever did. */
+/** His hand opens. In the water he bends down, and lays a stick into the sand. And because he does it, she does it too. */
 export function letGo(): Script {
   return {
-    len: 380, beats: [
-      { at: 0, act: w => { w.hero.y = 0; w.hero.vx = 0; w.set(w.hero, 'yield'); w.waif.show('look'); w.child!.move = ''; w.set(w.child!, 'idle'); } }, { at: 64, act: w => w.cue('osob', w.waif.x) },
-      { at: 120, act: w => { w.set(w.hero, 'bare'); w.voice('papa_know'); } }, { at: 170, act: w => { w.waif.show('press'); w.waif.back(w); } }, { at: 300, act: w => w.cue('wade', w.hero.x) },
-    ], done: w => { w.set(w.hero, 'bare'); w.waif.begin(w); },
+    len: 330, beats: [
+      { at: 0, act: w => { const h = w.hero; h.y = 0; h.vx = 0; w.waif.once!.marks(h.x); w.waif.once!.lays(w); w.set(h, 'yield'); w.waif.show('look'); w.child!.move = ''; w.set(w.child!, 'idle'); } }, { at: 64, act: w => w.cue('osob', w.waif.x) },
+      { at: 122, act: w => { w.set(w.hero, 'bare'); w.voice('papa_know'); } }, { at: 236, act: w => w.waif.show('calm') },
+    ], done: w => { w.set(w.hero, 'bare'); w.waif.bare = 0; },
   };
 }
-/** Her hand is over him, and it doesn't come down. */
-export function itIsPapa(): Script {
+/** He waits until she stands still. Then he hums, as he did every evening, and he gets as far as he always got. Nobody helps him. And then somebody does. */
+export function heHums(): Script {
   return {
-    len: 620, beats: [
-      { at: 0, act: w => { w.waif.show('press'); w.set(w.child!, 'tremble'); } }, { at: 90, act: w => { w.set(w.child!, 'stay'); w.set(w.hero, 'palm'); } }, { at: 130, act: w => w.voice('papa_here') },
-      { at: 370, act: w => { w.set(w.child!, 'offer'); w.waif.show('cry'); w.cue('osob', w.waif.x); } }, { at: 480, act: w => w.waif.show('open') },
-    ], done: w => { w.over = true; w.say({ k: 'end' }); },
+    len: 1190, beats: [
+      { at: 0, act: w => { w.waif.bare = -1; w.voice('papa_hum2'); } }, { at: 130, act: w => w.waif.show('look') }, { at: 300, act: w => w.waif.show('cry') }, { at: 560, act: w => w.waif.show('sing') },
+      { at: 690, act: w => { w.waif.show('open'); w.voice('child_sings'); } }, { at: 1036, act: w => w.waif.once!.run() }, { at: 1150, act: w => { w.flash(.9); w.cue('pact', w.hero.x, 1.4); } },
+    ], done: w => { w.waif.bare = 0; w.over = true; w.say({ k: 'end' }); },
+  };
+}
+/** Everything it had taken from him is his again. What it had built around her has nothing left to hold it up. */
+export function whatIsLeft(): Script {
+  return {
+    len: 520, beats: [
+      { at: 0, act: w => w.waif.waits(w) }, { at: 40, act: w => { w.waif.sinks = true; w.cue('osink', w.waif.x, .7); w.cue('deep', w.waif.x); w.shake(5); } }, { at: 120, act: w => { w.cue('ochain', w.waif.x, .8); w.shake(4); } }, { at: 190, act: w => { w.cue('obell', w.waif.x, .8); w.shake(3); } },
+      { at: 318, act: w => w.voice('girl_looked') }, { at: 420, act: w => { w.waif.look = null; w.cue('wade', w.hero.x); } },
+    ], done: w => { w.waif.up = 0; w.set(w.hero, 'bare'); w.waif.begin(w); },
+  };
+}
+/** An arm's length. */
+export function theyMeet(): Script {
+  return {
+    len: 96, beats: [{ at: 0, act: w => { w.set(w.hero, 'palm'); w.set(w.waif.small!, 'fly'); } }, { at: 40, act: w => w.cue('phuddle', w.hero.x) }],
+    done: w => { w.over = true; w.say({ k: 'end' }); },
   };
 }
 

@@ -2,7 +2,7 @@
 import { Films } from './film';
 import { shed, streak } from './glow';
 import { grain } from './ink';
-import { HANDS, TALES, tallyAt, type Living, type Panel, type Shot } from './tale';
+import { CLASP, HANDS, TALES, tallyAt, type Living, type Panel, type Shot } from './tale';
 
 const W = 640, H = 360, PX = W / 1280, LID = 24;
 interface Speck { x: number; y: number; vx: number; vy: number; age: number; life: number; size: number; color: string; fall: number }
@@ -78,6 +78,10 @@ export class Painter {
       const his = has('grip'), held = his ? 1 - this.grip : Math.min(1, (t - s.at) / (HANDS.slip - s.at)), k2 = Math.max(0, (his ? this.lost : t - HANDS.slip) / HANDS.over), away = Math.pow(Math.min(1.25, k2), 1.7), shiver = k2 > 0 ? .3 : .5 + held;
       const pull = held * (his ? 11 : 5), mx = pull * (his ? .5 : 1) + Math.min(1, k2 * 2) * 10 + (Math.random() - .5) * shiver, gx = pull + away * 190 + (Math.random() - .5) * shiver, gy = Math.sin(k / 21) * 1.2 + away * 20;
       c.drawImage(this.img['raid-hand-girl'], x + gx, y + gy, w, h); c.drawImage(this.img['raid-hand-man'], x + mx, y + Math.sin(k / 26) * .8, w, h);
+    }
+    if (has('clasp')) { // down there, in the dark. They are pulled apart again; and then his hand closes, and it stays closed
+      const e = CLASP, apart = Math.min(1, Math.max(0, (t - s.at - e.from) / (e.at - s.at - e.from))), k2 = t > e.at ? Math.min(1, (t - e.at) / e.closes) : 0, ease2 = k2 * k2 * (3 - 2 * k2), wide = 26 + apart * 46 + Math.sin(k / 34) * 2.4, gx = wide * (1 - ease2) - 85 * ease2, mx = -wide * .28 * (1 - ease2) + 12 * ease2, sway = Math.sin(k / 47) * 1.6;
+      c.drawImage(this.img['sea-hand-girl'], half(x + gx), half(y + 5 * (1 - ease2) - 8 * ease2 + sway), w, h); c.drawImage(this.img['sea-hand-man'], half(x + mx), half(y - 3 * (1 - ease2) + sway * .8), w, h);
     }
     if (has('tally')) GROUPS.forEach((g, i) => {
       const seen = Math.min(1, (t - tallyAt(i)) / .3); if (seen <= 0) return;

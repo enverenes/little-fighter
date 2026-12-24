@@ -55,7 +55,7 @@ function music(w: World) {
   else if (w.place === 'bridge') { want = w.locked ? 'fight' : ''; fade = .8; }
   else if (w.place === 'pier') { const n = w.mother; want = n.plea || sc || n.mercy > 0 || w.veyra!.hp <= 0 ? '' : n.dark ? 'blind' : 'lament'; level = want === 'blind' ? .8 : .95; fade = want === 'blind' ? 2 : .5; } // as long as she only asks, nobody plays
   else if (w.place === 'sea') { want = w.locked ? 'mirror' : ''; level = .9; fade = 1.2; }
-  else if (w.place === 'deep') { const s = w.waif; want = s.known || sc && sc.len === 930 ? sc && sc.len === 930 && sc.t < 700 ? '' : 'hush' : sc ? '' : 'giant'; level = want === 'giant' ? .95 : s.way || sc ? .95 : .7; fade = want === 'giant' ? .6 : 3; } // while she sings nobody else does
+  else if (w.place === 'deep') { const s = w.waif; want = sc || s.bare >= 0 ? '' : s.small ? 'hush' : s.known ? 'shore' : 'giant'; level = want === 'shore' ? .5 : .95; fade = want === 'giant' ? .6 : 3; } // while he hums nobody else plays, and least of all while she does
   else if (w.flood) { want = sc ? sc.len > 300 && sc.t > 60 ? 'shore' : '' : 'fight'; level = want === 'shore' ? .7 : .85; fade = want === 'fight' ? .3 : 3; }
   else if (g!.hp > 0) { want = !sc || w.phase === 2 && sc.t > 700 ? 'boss' : ''; fade = 1.4; } else { want = sc && sc.t > 440 ? 'shore' : ''; level = .7; fade = 3; }
   for (const n of ['street', 'fight', 'boss', 'mourn', 'shore', 'cage', 'march', 'ember', 'lament', 'blind', 'mirror', 'giant', 'hush', 'brothers', 'stove', 'chase', 'evening']) sound.loop(n, n === want ? level : 0, n === want ? fade : w.gaol.plea || w.smith.grasp || w.veyra || w.child ? .5 : 2.4);
@@ -89,7 +89,7 @@ const AFTER: Record<Panel, () => void> = { yard: () => { back(); dark = .4; }, h
   gaol: () => enter('cells', { intro: true }), wall: () => back(), slain: () => begin('out'), tower: () => begin('foundry'),
   plate: () => enter('crucible', { intro: true }), sinks: () => enter('night', { intro: true }), slip: () => go('deep'), deep: () => go('rise'), rise: () => begin('risen'),
   found: () => enter('pier', { half: 'plea' }), hollow: () => enter('pier', { half: 'plea' }), calm: () => begin('sea'),
-  her: () => go('waited'), waited: () => { reached(save, 'song'); enter('deep', { half: 'song', intro: true }); }, hold: () => go('sink'), sink: () => go('done'), loose: () => toWays(),
+  her: () => go('waited'), waited: () => { reached(save, 'song'); enter('deep', { half: 'song', intro: true }); }, back: () => enter('deep', { half: 'last', intro: true }), hold: () => go('sink'), sink: () => go('dawn'), dawn: () => go('done'), loose: () => toWays(),
 };
 /** Under the sea every press is a stroke: how far one carries him, and how much of it he loses while he rests. */
 const CLIMB = { stroke: .082, loss: .0011 } as const;
@@ -164,7 +164,7 @@ const menu = new Menu(root, host);
 function settle() { sound.levels(save); view.calm = !save.shake; hands.lay(save.keys); }
 function pause() { if (menu.page || !(mode === 'play' && world || panel())) return; sound.cue('mback'); sound.hold(true); if (skippable()) window.setTimeout(() => { if (menu.page && skippable()) sound.sleep(); }, 260); menu.open('pause'); }
 /** The fight he fell in, from its beginning. */
-function again() { const w = world!; if (w.run) toWall(w.run); else if (w.ruin) enter('bridge', w.gale ? { fall: true, wave: 2 } : w.wave > 0 ? { fall: true, wave: 1 } : { fall: true }); else if (w.place === 'pier') enter('pier', w.phase === 2 ? { half: 'dark' } : {}); else if (w.place === 'deep') enter('deep', w.waif.known ? { half: 'song' } : {}); else if (w.place !== 'church') enter(w.place, { out: w.out, ...(w.wave > 0 ? { wave: w.wave } : {}) }); else enter('church', w.flood ? { flood: true } : {}); }
+function again() { const w = world!; if (w.run) toWall(w.run); else if (w.ruin) enter('bridge', w.gale ? { fall: true, wave: 2 } : w.wave > 0 ? { fall: true, wave: 1 } : { fall: true }); else if (w.place === 'pier') enter('pier', w.phase === 2 ? { half: 'dark' } : {}); else if (w.place === 'deep') enter('deep', w.waif.small ? { half: 'last', intro: true } : w.waif.known ? { half: 'song' } : {}); else if (w.place !== 'church') enter(w.place, { out: w.out, ...(w.wave > 0 ? { wave: w.wave } : {}) }); else enter('church', w.flood ? { flood: true } : {}); }
 
 const skippable = () => !!panel() || mode === 'play' && !!world?.scene;
 /** How long the key that ends a scene has been held, 0 to 1, and for how long anybody is reminded that there is one. */
@@ -205,7 +205,7 @@ function listen(w: World) {
     else if (b.k === 'mine') paid = b.n; else if (b.k === 'seen') kept = b.pic; else if (b.k === 'found') { if (!save.finds.includes(b.name as Find)) save.finds.push(b.name as Find); store(save); }
     else if (b.k === 'end') {
       if (w.ruin) { beds({ sea: .5 }, 2); go('calm'); return; } if (w.place === 'crucible') { begin('night'); return; } if (w.night) { go('slip'); return; } if (w.sunk) { begin('den'); return; }
-      if (w.place === 'deep') { if (w.waif.known) { beds({ hush: .9, stillsea: .5 }, 2); go('hold'); } else { reached(save, 'song'); beds({ stillsea: .5 }, 1.5); go('her'); } return; }
+      if (w.place === 'deep') { if (w.waif.small) { beds({ hush: .9, stillsea: .5 }, 2); go('hold'); } else if (w.waif.known) go('back'); else { reached(save, 'song'); beds({ stillsea: .5 }, 1.5); go('her'); } return; }
       if (w.place === 'pier') { begin(w.veyra!.hp <= 0 ? 'ruin' : 'plea'); return; }
       go('bell'); }
   }
@@ -228,9 +228,9 @@ function lurking(w: World, n: Night) {
   sound.loop('heart', n.guards.some(g => /^(spot|hunt|hold)$/.test(g.state)) || n.arms ? .95 : near < 260 ? .75 : .3, .5);
   sound.loop('many', n.arms ? Math.max(.25, Math.min(1.1, 1.5 - (h.x - n.edge) / 330)) : many < 640 ? 1.05 - many / 640 * .9 : 0, .5); hands.ready({ full: false, bell: false, loud: false, chain: false, long: false, ember: false, hot: false }); root.classList.toggle('scene', !!w.scene); root.classList.toggle('caught', h.move === 'seized');
 }
-/** Under water he hears his heart, and the less air he has the louder it is. When the tide comes in, that too. */
 /** While he waits for an answer even the prison is quiet. The sea is heard as soon as her wall is open, the lamp as soon as there is one. */
 function rooms(d: Den) { const k = d.part === 'silence' ? .12 : 1; sound.loop('gaol', .4 * k, .5); sound.loop('lap', .3 * k, .5); sound.loop('sea', d.lit[1] * .42 * k, 1); sound.loop('hearth', d.lit[2] * .4 * k, 1); }
+/** Under water he hears his heart, and the less air he has the louder it is. When the tide comes in, that too. */
 function diving(w: World, s: Sunk) {
   const h = w.hero, thin = Math.max(0, 1 - s.air / 55), e = s.eel; sound.loop('heart', h.hp <= 0 ? 0 : Math.max(.22 + thin * .8, w.up || /^(aims|rushes)$/.test(e.state) && !e.far ? .7 : 0), .5); sound.loop('sunk', s.breathes ? .55 : 1, .4); sound.loop('flood', Math.max(s.flow * .8, e.state === 'sucks' ? .9 : 0), .5);
   hands.ready({ full: false, bell: false, loud: false, chain: false, long: false, ember: false, hot: false }); root.classList.toggle('scene', !!w.scene); root.classList.toggle('caught', h.move === 'held');

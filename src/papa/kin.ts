@@ -39,7 +39,10 @@ export const girl: Record<string, Move> = {
   take: { steps: [{ pic: 'gb9', ticks: 18, cue: ['wood', 'cloth'] }] },
   lay: { steps: [{ pic: 'gb9', ticks: 26, cue: ['wood', 'cloth'] }] },
   empty: { steps: [{ pic: 'gb10', ticks: 26, cue: ['cloth'] }] },
+  stand: { loop: true, steps: [{ pic: 'gb0', ticks: 200, cue: ['cloth'] }] },
   cheer: { steps: [{ pic: 'gb11', ticks: 14, cue: ['hya'] }, { pic: 'ga11', ticks: 16 }] },
+  /** Both arms out to him, and she can't come any nearer. */
+  reach: { loop: true, steps: [{ pic: 'gb11', ticks: 46, cue: ['cloth'] }, { pic: 'gb10', ticks: 34 }] },
   /** To the swords, and into his arms. */
   fly: { loop: true, steps: pace(['gb2', 'gb3', 'gb4', 'gb5'], 5, 'patter', [0, 2]) },
 };

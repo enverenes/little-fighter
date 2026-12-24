@@ -1,5 +1,5 @@
 // The boy from the last cell. He goes where the father goes. When there is fighting he makes himself small, and from down there he sees what comes from behind, and calls.
-// Nobody looks at him: those who drowned have never learned to. How he looks is in kin.ts.
+// Nobody looks at him: those who drowned have never learned to. On the open sea he has a boat (brine.ts draws it). How he looks is in kin.ts.
 import { LEVELS } from './hard';
 import { within } from './pace';
 import { HANG, RUIN } from './ruin';
@@ -16,8 +16,11 @@ const TIRED = 420;
 /** How far ahead of him he runs when the bridge falls, and in how many ticks he clears a gap. */
 const AHEAD = 108, CLEARS = 26;
 
-/** Where he is with him from the first step on: from Morrow's hall to the end of the bridge. Into the fire under the tower he doesn't come along. */
-export const along = (w: World) => !w.run && (w.place === 'wheel' || w.place === 'cells' && w.out !== null || w.place === 'foundry' || w.place === 'bridge' || w.place === 'pier');
+/** Where he is with him from the first step on: from Morrow's hall to the end of the sea. Into the fire under the tower he doesn't come along. */
+export const along = (w: World) => !w.run && (w.place === 'wheel' || w.place === 'cells' && w.out !== null || w.place === 'foundry' || w.place === 'bridge' || w.place === 'pier' || afloat(w));
+/** There he rows. How far ahead of the father, how far behind at the very end, and how fast in calm water, in a fight, and then. */
+export const afloat = (w: World) => !w.run && (w.place === 'sea' || w.place === 'deep');
+const ROWS = { ahead: 172, behind: 178, calm: 2.75, loud: 1.7, late: .46 } as const;
 
 export class Lad {
   readonly a: Actor;
@@ -51,6 +54,7 @@ export class Lad {
   /* ---------- one tick ---------- */
   tick(w: World) {
     if (this.away) return; const a = this.a; if (this.calls > 0) this.calls--; if (this.words > 0) this.words--;
+    if (afloat(w)) { if (this.told) { if (!w.scene) this.free(); } else this.sails(w); w.moves(a); return; }
     if (this.told) this.led(w); else if (w.ruin && !w.gale && !w.scene && w.hero.hp > 0) this.flees(w); else if (w.hero.hp <= 0) { if (a.move === 'sad' || this.step(w, w.hero.x - Math.sign(w.hero.x - a.x || 1) * 26, w.hero.z, PACE.run)) { a.face = w.hero.x > a.x ? 1 : -1; w.set(a, 'sad'); } } else if (w.scene && !(w.boss && w.boss.hp > 0)) { if (/^(run|walk)$/.test(a.move)) w.set(a, 'idle'); } else if (w.locked || w.foes().length) { this.pays(w); this.hides(w); } else if (this.gift) this.brings(w); else this.follows(w);
     w.moves(a);
   }
@@ -77,6 +81,15 @@ export class Lad {
     if (q && a.x > q.x0 - 14 && (!wide || h.x > q.x1)) { if (wide) { w.say({ k: 'flit', x: a.x, z: a.z, y: 14, to: h.x + 34 }); a.x = h.x + 34; a.z = h.z; return; } this.over = { from: a.x, to: q.x1 + 18, t: 0 }; a.face = 1; w.set(a, 'hop'); return; } // where he can't get over he is taken along
     const lanes = [14, 26, 37, 48, 62].filter(z => r.good(w, a.x + 6, a.x + 150, z)), z = lanes.sort((x, y) => Math.abs(x - a.z) - Math.abs(y - a.z))[0] ?? a.z, to = Math.min(Math.max(h.x + AHEAD, r.edge + 90), wide ? q!.x0 - 16 : 1e9, w.wave < 1 && h.x > HANG.x - 420 ? HANG.x + 40 : 1e9);
     if (this.step(w, to, z, PACE.run)) { a.face = h.x > a.x ? 1 : -1; if (/^(run|walk)$/.test(a.move)) w.set(a, 'idle'); }
+  }
+  /** One of them has to know where they are going, and the other one doesn't any more. When it gets loud he lies down in his boat. At the end he rows after them as fast as he can, and it isn't fast enough. */
+  private sails(w: World) {
+    const a = this.a, h = w.hero, last = !!w.waif.small, loud = w.locked || w.foes().length > 0, lo = w.cam + 56, hi = w.cam + 584; a.z = 2; a.y = 0; if (/^(whistle|call|give|start)$/.test(a.move)) return;
+    if (this.gift && !loud) { const hp = this.gift; if (Math.abs(h.x - a.x) > 320) { this.pays(w); return; } this.gift = 0; this.gave++; a.face = h.x > a.x ? 1 : -1; w.set(a, 'give'); w.say({ k: 'taken', pic: 'bread', x: a.x + a.face * 14, z: a.z, y: 24 }); w.yard!.later(22, q => this.heals(q, hp)); return; } // he throws it over to him
+    if (!loud) this.side = 0; else { if (!this.side) this.side = a.x - lo < hi - a.x ? -1 : 1; if (!w.child && this.warns(w)) return; }
+    const to = last ? h.x - ROWS.behind : loud ? w.child ? Math.max(40, w.cam + 48) : this.side < 0 ? lo : hi : Math.min(h.x + ROWS.ahead, w.wide - 64), d = to - a.x;
+    if (Math.abs(d) > (a.move === 'row' ? 3 : 20)) { a.x += within(d, Math.min(last ? ROWS.late : loud ? ROWS.loud : ROWS.calm, .3 + Math.abs(d) * .05)); a.face = d > 0 ? 1 : -1; w.set(a, 'row'); return; }
+    if (loud) { a.face = w.child ? 1 : this.side < 0 ? 1 : -1; const near = Math.min(...[...w.foes(), h].map(f => Math.hypot(f.x - a.x, (f.z - a.z) * 1.6))); w.set(a, near < FEAR ? 'duck' : 'hide'); } else if (++this.still % 60 === 0 || a.move === 'row') { a.face = last || h.x < a.x - 20 && this.still > 240 ? h.x > a.x ? 1 : -1 : 1; w.set(a, 'sit'); }
   }
   /** Along the wall, as far from it all as he gets. */
   private hides(w: World) {

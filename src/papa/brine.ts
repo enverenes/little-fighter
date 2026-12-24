@@ -6,12 +6,12 @@ import type { View } from './view';
 import { LAY, WAY, type Body } from './waif';
 import { STREET, type Actor, type Place, type World } from './world';
 
-const TOP = STREET.top, W = 640, H = 360, [WHITE, PALE, TEAL, DEEP, LAST] = TONES.sea;
+const TOP = STREET.top, W = 640, H = 360, half = (v: number) => Math.round(v * FINE) / FINE, [WHITE, PALE, TEAL, DEEP, LAST] = TONES.sea;
 export const onWater = (p: Place) => p === 'sea' || p === 'deep';
 /** Which pictures show what she does: where there is more than one, one fades into the next, over and over. `stay` and `fade` in ticks. */
 const POSE: Record<Body, { pics: readonly string[]; stay: number; fade: number }> = {
   calm: { pics: ['ga0', 'ga1', 'ga0', 'ga1', 'ga0', 'ga2'], stay: 96, fade: 46 }, look: { pics: ['ga3'], stay: 99, fade: 20 }, lift: { pics: ['ga4', 'ga1'], stay: 50, fade: 16 }, scream: { pics: ['ga5', 'ga4'], stay: 70, fade: 9 }, reach: { pics: ['ga6'], stay: 99, fade: 14 }, deep: { pics: ['ga7'], stay: 99, fade: 18 },
-  pain: { pics: ['gb0'], stay: 99, fade: 5 }, fallen: { pics: ['gb1'], stay: 99, fade: 22 }, rise: { pics: ['gb2'], stay: 99, fade: 34 }, press: { pics: ['gb3'], stay: 99, fade: 16 }, sing: { pics: ['gb4', 'gb5'], stay: 118, fade: 52 }, cry: { pics: ['gb6'], stay: 99, fade: 20 }, open: { pics: ['gb7'], stay: 99, fade: 80 },
+  pain: { pics: ['gb0'], stay: 99, fade: 5 }, fallen: { pics: ['gb1'], stay: 99, fade: 22 }, rise: { pics: ['gb2'], stay: 99, fade: 34 }, press: { pics: ['gb3'], stay: 99, fade: 16 }, sing: { pics: ['gb4'], stay: 99, fade: 26 }, cry: { pics: ['gb6'], stay: 99, fade: 20 }, open: { pics: ['gb7'], stay: 99, fade: 80 },
 };
 /** Bent down she is somewhere else than standing up. On the way there one sees this picture. */
 const LOW = new Set(['ga7', 'gb1']), HALF = 'gb2', QUICK = 7;
@@ -19,25 +19,52 @@ const LOW = new Set(['ga7', 'gb1']), HALF = 'gb2', QUICK = 7;
 const TALL = 262, FOOT = 11.5, BEHIND = 5;
 /** What the light of the morning leaves on the water, near and far. */
 const SHEEN: Record<'sea' | 'deep', readonly string[]> = { sea: ['#40628f', '#2b456c', '#7d9cc2', '#c9a86a'], deep: ['#3b4470', '#2a2f54', '#7a7aa8', '#d58f78'] };
+/** The evening in the water: how clear it is, and how thick the strips are. The painting is the shore of the first evening, upside down. */
+const EVENING = { clear: .9, strip: 2 } as const;
+/** How deep the boat lies, how high in it he sits, and where his oar goes in on each of the two pictures. */
+const BOAT = { low: 6, seat: 8, oar: { bb11: 30, bb12: 14 } as Record<string, number> } as const;
 /** What still drifts there: how far along the street, how far down, how long, and which way it lies. */
 const PLANKS: Record<'sea' | 'deep', readonly (readonly [x: number, z: number, long: number])[]> = { sea: [[214, 62, 24], [520, 6, 15], [742, 70, 31], [905, 30, 12], [1188, 8, 22], [1330, 66, 16], [1690, 14, 27], [1860, 58, 13], [2060, 72, 30], [2330, 10, 18], [2510, 50, 21]], deep: [[120, 66, 20], [1010, 70, 17], [1290, 12, 25]] };
 interface Ripple { x: number; y: number; age: number; r: number; life: number }
 
 export class Brine {
-  private ripples: Ripple[] = []; private last = new Map<number, number>(); private pic = 'ga0'; private from = 'ga0'; private fade = 1; private speed = 1; private side: 1 | -1 = -1; private was: 1 | -1 = -1;
+  private ripples: Ripple[] = []; /** There is evening light in the water. */ private gold = false; private last = new Map<number, number>(); private pic = 'ga0'; private from = 'ga0'; private fade = 1; private speed = 1; private side: 1 | -1 = -1; private was: 1 | -1 = -1;
   constructor(private v: View) {}
   fresh() { this.ripples = []; this.last.clear(); this.pic = this.from = 'ga0'; this.fade = 1; this.side = this.was = -1; }
   ripple(x: number, y: number, r: number, life = 46) { this.ripples.push({ x, y, age: 0, r, life }); }
 
   tick(w: World) {
-    const t = this.v.time; this.ripples = this.ripples.filter(r => ++r.age < r.life); if (!onWater(w.place)) return;
+    const t = this.v.time; this.ripples = this.ripples.filter(r => ++r.age < r.life); if (!onWater(w.place)) return; this.gold = (w.waif.once?.warm ?? 0) > .5;
+    if (w.lad && !w.lad.away) { const a = w.lad.a, was = this.last.get(a.id) ?? -99; if (Math.abs(a.x - was) > 13) { this.last.set(a.id, a.x); this.ripple(a.x - a.face * 30, TOP + a.z + 3, 40, 60); } else if (t % 96 === 0) this.ripple(a.x, TOP + a.z + 3, 60, 80); } if (w.waif.small && t % 74 === 0) this.ripple(w.waif.small.x, TOP + w.waif.small.z, 26, 70);
     for (const a of w.actors) { // everybody leaves rings where he walks, and small ones where he stands
       if (a.y > 4 || w.now(a).gone) continue; const was = this.last.get(a.id) ?? -99; if (Math.abs(a.x - was) > 19) { this.last.set(a.id, a.x); this.ripple(a.x, TOP + a.z, sunken(a) ? 20 : a.who === 'child' ? 46 : 25); } else if ((t + a.id * 23) % 84 === 0) this.ripple(a.x, TOP + a.z, a.who === 'child' ? 50 : 17, 64);
     }
-    const s = w.waif; if (!w.child) return; if (t % 58 === 0) this.ripple(s.x, TOP - BEHIND, 150, 120); if (s.rising > 0 && s.up < 1 && t % 9 === 0) this.ripple(s.x, TOP - BEHIND, 190, 70);
+    const s = w.waif; if (!w.child) return; if (s.sinks && s.up > 0 && t % 5 === 0) { this.ripple(s.x + (Math.random() - .5) * 90, TOP - BEHIND, 120 + Math.random() * 90, 80); this.v.spray(s.x + (Math.random() - .5) * 120, TOP - 6, 5, [WHITE, PALE, TEAL], 0, TOP); } if (s.up > 0 && t % 58 === 0) this.ripple(s.x, TOP - BEHIND, 150, 120); if (s.rising > 0 && s.up < 1 && t % 9 === 0) this.ripple(s.x, TOP - BEHIND, 190, 70);
     const p = POSE[s.body], at = p.pics[Math.floor(s.since / p.stay) % p.pics.length]; if (this.fade < 1) this.fade = Math.min(1, this.fade + this.speed); else if (at !== this.pic || s.face !== this.side) { const via = (LOW.has(at) !== LOW.has(this.pic) || s.face !== this.side) && this.pic !== HALF && s.up >= 1; this.from = this.pic; this.was = this.side; this.pic = via ? HALF : at; if (!via) this.side = s.face; this.fade = 0; this.speed = 1 / (via || this.from === HALF && p.fade < 30 ? QUICK : p.fade); }
     if (s.up < 1 && t % 2 === 0) this.v.bit(s.x + (Math.random() - .5) * 150, TOP - BEHIND - Math.random() * TALL * s.up, 0, .6, 40, ['#7fa9b8', '#4d6f80', '#d6fbff'][t % 3], .16); // the sea runs down from her
     if ((s.body === 'open' || s.body === 'sing') && t % 7 === 0) this.v.bit(s.x + (Math.random() - .5) * 70, TOP - 90 - Math.random() * 110, (Math.random() - .5) * .3, -.25 - Math.random() * .3, 130, ['#ffe2a8', '#ffc27a', '#fff6d8'][t % 3], -.001);
+  }
+
+  /** That evening, upside down. It has been lying down there all along. */
+  evening(w: World, line: number) {
+    const s = w.waif.once, im = this.v.img['home-deep']; if (!s || s.warm <= 0 || !im) return; const c = this.v.g, t = this.v.time, was = c.globalAlpha, from = half(w.cam / (w.wide - W) * (im.width / FINE - W - 8)) + 4, n = EVENING.strip;
+    c.globalAlpha = EVENING.clear * s.warm; for (let y = 0, k = 0; y < H - line; y += n, k++) c.drawImage(im, (from + half(Math.sin(t / 21 + k * .9) * (.3 + y * .012))) * FINE, y * FINE, W * FINE, n * FINE, 0, line + y, W, n); c.globalAlpha = was;
+  }
+  /** The two of them. Nobody stands up here where they stand. */
+  private ones(w: World) {
+    const s = w.waif.once; if (!s?.begun || s.warm <= 0) return; const v = this.v, h = w.hero, g = s.girl, y = TOP + h.z;
+    for (const [name, x] of s.lying) { v.g.globalAlpha = s.warm * .9; v.props.piece(name, x - w.cam, y + 2, true); } v.g.globalAlpha = 1;
+    if (s.held >= 0) { v.below('pair', 'pb11', h.x - w.cam, y, 0, g.x > h.x ? 1 : -1, s.warm); return; } // and up she goes
+    v.below('dad', s.him(w, v.time), h.x - w.cam, y, h.y, h.face, s.warm); v.below('girl', w.now(g).pic, g.x - w.cam, y, s.up, g.face, s.warm);
+  }
+  /** The boy's boat. He sits in it, and one sees of him what is above its side. */
+  skiff(w: World, a: Actor) {
+    const v = this.v, c = v.g, i = v.ink, f = v.frames.props.skiff, t = v.time, x = half(a.x - w.cam), y = half(TOP + a.z + 4 + Math.sin(t / 33) * .8), wd = f[2] / FINE, ht = f[3] / FINE, pic = w.now(a).pic, oar = BOAT.oar[pic]; if (x < -80 || x > W + 80) return;
+    const hull = (down: boolean) => { c.save(); c.translate(x, down ? y + ht - BOAT.low : y - ht + BOAT.low); c.scale(a.face, down ? -1 : 1); c.drawImage(v.img.props, f[0], f[1], f[2], f[3], -half(wd / 2), 0, wd, ht); c.restore(); };
+    c.save(); c.beginPath(); c.rect(x - 70, y, 140, 34); c.clip(); c.globalAlpha = .34; hull(true); c.restore(); c.globalAlpha = 1;
+    c.save(); c.beginPath(); c.rect(x - 90, y - 90, 180, 90); c.clip(); v.standing(a, pic, x - a.face * 6, y - BOAT.seat, w.place, 1); hull(false); c.restore();
+    if (oar) { const hx = x + a.face * 4, hy = y - 21, ex = x + a.face * oar, ey = y + 3; for (const [d, tone] of [[0, '#1b1512'], [.5, '#7a5c3c'], [1, '#3d2b1e']] as const) i.line(hx, hy + d, ex, ey + d, i.color(tone)); for (let k = 0; k < 4; k++) i.speck(ex + a.face * (k - 1), ey + 1, i.color(k % 2 ? '#dcecf6' : '#7f9fbe')); }
+    i.flush(c); v.flares.put(c, 'ripple', 2 + (Math.floor(t / 13) & 1), x, y, 2, 'tide');
   }
 
   /** The water runs past under him, although the painting of it hardly moves: the sun on it belongs to the horizon, not to him. */
@@ -56,12 +83,12 @@ export class Brine {
   /* ---------- under the figures ---------- */
   under(w: World) {
     const v = this.v, i = v.ink, cam = w.cam;
-    this.rings(cam, false); if (w.child) this.lurks(w, cam);
+    this.rings(cam, false); if (w.child) this.lurks(w, cam); this.ones(w);
     for (const a of w.actors) if (sunken(a) || a.who === 'lurer' && a.move === 'lunge' && a.step === 0) { const y = TOP + a.z + 5, x = a.x - cam, big = a.move === 'lunge' ? 1 : .75; this.pool(x, y, 34 * big, 9 * big, a.move === 'lunge' ? .75 : .42); v.warmth(x + a.face * 19, y - 20, 40, .55); v.warmth(x + a.face * 19, y + 8, 26, .35); }
   }
   /** Those around her lie behind her, all others in front of her. */
   private rings(cam: number, hers: boolean) {
-    const f = this.v.flares; for (const r of this.ripples) { if (r.y < TOP !== hers) continue; const k = r.age / r.life; f.put(this.v.g, 'ripple', Math.min(5, Math.floor(k * 6)), r.x - cam, r.y, r.r < 34 ? 1 : r.r < 90 ? 2 : r.r < 150 ? 3 : 4, 'tide'); }
+    const f = this.v.flares, tone = this.gold ? 'amber' : 'tide'; for (const r of this.ripples) { if (r.y < TOP !== hers) continue; const k = r.age / r.life; f.put(this.v.g, 'ripple', Math.min(5, Math.floor(k * 6)), r.x - cam, r.y, r.r < 34 ? 1 : r.r < 90 ? 2 : r.r < 150 ? 3 : 4, tone); }
   }
   /** A dark place under the mirror, in three flat steps. */
   private pool(x: number, y: number, r: number, ry: number, a: number) {
@@ -80,7 +107,7 @@ export class Brine {
   behind(w: World) {
     const s = w.waif, v = this.v, c = v.g; if (!w.child) return; this.rings(w.cam, true); if (s.up <= 0) return; const x = s.x - w.cam, y = TOP - BEHIND, low = (1 - s.up) * TALL; if (x < -140 || x > W + 140) return;
     const one = (pic: string, face: 1 | -1, a: number) => { if (a > .01) v.grand(pic, x, y + low + FOOT, face, a); }, k = this.fade; this.pool(x, y + 1, 92, 7, .7);
-    if (low < 200) v.shine.mirror(c, 'deep', 'child', this.pic, x, y, low * .34, this.side > 0, v.time, 34);
+    if (low < 200) { c.globalAlpha = 1 - (s.once?.warm ?? 0) * .85; v.shine.mirror(c, 'deep', 'child', this.pic, x, y, low * .34, this.side > 0, v.time, 34); c.globalAlpha = 1; }
     c.save(); c.beginPath(); c.rect(-20, -40, W + 40, y + 40); c.clip(); if (k < 1) one(this.from, this.was, Math.min(1, 2 - k * 2)); one(this.pic, this.side, k < 1 ? Math.min(1, k * 2) : 1); c.restore();
     const i = v.ink, t = v.time; for (let q = -78; q <= 78; q += .5) { const e = Math.sqrt(1 - (q / 80) ** 2), h = grain(q * .21 + t * .05, t * .03) * 4.4 * e; if (h > 1.5) { i.speck(x + q, y + 1.5 - h * .5, i.color(h > 2.8 ? '#dcecf6' : '#7f9fbe')); if (h > 2.4) i.speck(x + q, y + 2, i.color('#46638a')); } } i.flush(c);
     if (s.body === 'open' || s.body === 'sing') v.warmth(x, y - 118, s.body === 'open' ? 120 : 62, (s.body === 'open' ? .62 : .34) * (.88 + Math.sin(t / 17) * .12));
@@ -91,11 +118,11 @@ export class Brine {
   sunk(a: Actor, w: World) {
     if (a.who === 'echo') { if (a.move === 'rise' && a.step === 0) return (1 - a.t / 40) * 52; if (a.move === 'dying' && a.step > 1) return a.step > 2 ? 60 : a.t / 44 * 52; }
     if (a.who === 'twin') { if (a.move === 'rise' && !a.step) return (1 - a.t / 44) * 52; if (a.move === 'sink' && a.step) return a.step > 1 ? 60 : a.t / 40 * 52; if (a.move === 'dying' && a.step > 3) return a.step > 4 ? 60 : a.t / 90 * 56; }
-    return a.who === 'hero' ? w.waif.sunk * WAY.deep : 0;
+    return a.who === 'hero' ? w.waif.sunk * WAY.deep : a === w.waif.small ? WAY.small : 0;
   }
   over(w: World) {
     const v = this.v, i = v.ink, t = v.time;
-    for (const a of w.actors) { const low = this.sunk(a, w); if (low < 1.5 || low > 50) continue; const x = a.x - w.cam, y = TOP + a.z, r = 7 + Math.min(8, low * .28); this.v.flares.put(this.v.g, 'ripple', 1 + (Math.floor(t / 11 + a.x * .05) & 1), x, y, r > 11 ? 2 : 1, 'tide'); }
+    for (const a of w.everybody) { const low = this.sunk(a, w); if (low < 1.5 || low > 50) continue; const x = a.x - w.cam, y = TOP + a.z, r = 7 + Math.min(8, low * .28); this.v.flares.put(this.v.g, 'ripple', 1 + (Math.floor(t / 11 + a.x * .05) & 1), x, y, r > 11 ? 2 : 1, 'tide'); }
     const h = w.hero; if (h.move === 'lower' && w.waif.laid > 0 && !w.scene) { const x = h.x - w.cam, y = TOP + h.z - 65, n = 22, on = w.waif.laid / LAY.open; for (let k = 0; k < n; k++) { const q = -Math.PI / 2 + k / n * Math.PI * 2, c = i.color(k / n < on ? '#fff0c8' : '#2b3a55'); i.dot(x + Math.cos(q) * 16, y + Math.sin(q) * 16, c); } }
     i.flush(v.g);
   }

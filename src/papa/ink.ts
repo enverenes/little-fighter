@@ -18,6 +18,7 @@ export const TONES = {
   smoke: ['#dfe5f2', '#aeb7ce', '#7a83a2', '#50587a', '#343a58'],
   soot: ['#77706e', '#575053', '#3d373c', '#2a252b', '#1b171d'],
   tide: ['#cfe0f0', '#a9c4dc', '#5f82a6', '#38537a', '#1d2f4d'],
+  amber: ['#f6dca2', '#dcb676', '#a97f4c', '#775637', '#4c382a'],
 } as const;
 export type Tone = keyof typeof TONES;
 const INK = Object.fromEntries(Object.entries(TONES).map(([k, v]) => [k, v.map(pack)])) as Record<Tone, number[]>;
