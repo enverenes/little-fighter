@@ -20,14 +20,14 @@ const LAMPS = [135, 405, 675, 945], HOT = ['#fff6d2', '#ffd07a', '#ff9a3c', '#d8
 const TRACK = 258, STANDS = TOP - CART.ledge;
 
 export class Rails implements Look {
-  private dy = 0; private swing = 0; private tilt = 0; private glow = 0; private done = 99; private flash = 0; private lever = -1;
+  private dy = 0; private swing = 0; private tilt = 0; private glow = 0; private done = 99; private lever = -1;
   constructor(private v: View) {}
-  fresh() { this.dy = this.swing = this.tilt = this.glow = this.flash = 0; this.done = 99; this.lever = -1; }
+  fresh() { this.dy = this.swing = this.tilt = this.glow = 0; this.done = 99; this.lever = -1; }
   private ride(w: World) { return w.stretch as Ride; }
   private cut(name: string, x: number, y: number, flip = false) { const f = this.v.frames.rails[name], c = this.v.g, w = f[2] / FINE, h = f[3] / FINE; if (flip) { c.save(); c.translate(half(x + f[4] / FINE), half(y - f[5] / FINE)); c.scale(-1, 1); c.drawImage(this.v.img.rails, f[0], f[1], f[2], f[3], 0, 0, w, h); c.restore(); return; } c.drawImage(this.v.img.rails, f[0], f[1], f[2], f[3], half(x - f[4] / FINE), half(y - f[5] / FINE), w, h); }
 
   tick(w: World) {
-    const v = this.v, r = this.ride(w), t = v.time, k = Math.min(1, r.v / 11); this.dy += (r.up + (r.fell && r.rides ? Math.min(20, r.fell * 1.1) : 0) - this.dy) * .5; this.tilt += (r.lean - this.tilt) * .1; this.swing = this.tilt * 7 + Math.sin(t / 9) * k * 2; this.glow *= .97; this.flash *= .9; if (this.lever >= 0) this.lever++;
+    const v = this.v, r = this.ride(w), t = v.time, k = Math.min(1, r.v / 11); this.dy += (r.up + (r.fell && r.rides ? Math.min(20, r.fell * 1.1) : 0) - this.dy) * .5; this.tilt += (r.lean - this.tilt) * .1; this.swing = this.tilt * 7 + Math.sin(t / 9) * k * 2; this.glow *= .97; if (this.lever >= 0) this.lever++;
     if (r.runs) { // what the wheels strike from the rails
       const n = Math.abs(r.lean) > .3 ? 5 : r.v > 7 ? 2 : r.v > 3 ? 1 : 0; for (let i = 0; i < n; i++) if (Math.random() < .3 + k * .5) v.bit(WHEELS[Math.random() * 4 | 0] - 6 + Math.random() * 6, 356 - Math.random() * 4, -r.v * (.5 + Math.random() * .6), -Math.random() * (1.6 + Math.abs(r.lean) * 2.4), 16 + Math.random() * 18, HOT[Math.random() * 4 | 0], .13);
       if (Math.abs(r.lean) > .3 && t % 2 === 0) { const x = r.lean > 0 ? WAGON.to - 4 : WAGON.from + 4; v.bit(x, 340 + Math.random() * 12, -r.v * .4 + (Math.random() - .5) * 3, -2 - Math.random() * 3, 24, HOT[Math.random() * 3 | 0], .16); }
@@ -65,7 +65,6 @@ export class Rails implements Look {
   /** The lamps on the wall, and the fire in the hall. */
   private lit(r: Ride, d: number) {
     const c = this.v.g, s = this.along(r), dim = 1 - r.dark; if (dim < .1) return; for (const [a, b] of this.shut(r)) for (let k = Math.floor(s / LONG); k * LONG < s + W; k++) for (const l of LAMPS) { const x = k * LONG + l - s; if (x > a - 10 && x < b && x > -90 && x < W + 90) shed(c, 'warm', x, 82 + d, 76, 76, .62 * dim); }
-    if (this.flash > .05) shed(c, 'fire', 320, 200, 300, 160, this.flash);
   }
   /** What lights them up as it goes past. */
   hung(w: World): { x: number; color: string; reach: number; power: number; fire?: boolean }[] {
@@ -76,7 +75,7 @@ export class Rails implements Look {
   /* ---------- the ground, and the wagon on it ---------- */
   street(w: World) {
     const v = this.v, c = v.g, r = this.ride(w), y = half(LINE + this.dy); c.fillStyle = '#05060a'; c.fillRect(0, LINE - 1, W, H - LINE + 1); this.ground(r, y); for (const q of r.lost) if (q.under) v.standing({ who: q.who, face: q.face, id: 0 } as Actor, q.pic, q.x, FOOT + q.y, 'rails', 1);
-    this.stations(w, r); this.beside(w, r); if (r.leg !== 'there' || r.t < 40) this.wagon(w, r); v.ink.flush(c); return true;
+    this.stations(r); this.beside(w, r); if (r.leg !== 'there' || r.t < 40) this.wagon(r); v.ink.flush(c); return true;
   }
   private ground(r: Ride, y: number) {
     const v = this.v, c = v.g, x = -turn(half(r.at), LONG), fast = Math.max(0, Math.min(1, (r.v - 2) / 2.4)), row = (im: CanvasImageSource) => { for (let i = 0; i < 2; i++) c.drawImage(im, x + i * LONG, y, LONG, H - LINE); };
@@ -91,18 +90,17 @@ export class Rails implements Look {
     c.save(); c.beginPath(); c.rect(0, y, W, H); c.clip(); if (a > -70) this.cut('brink', a + 22, y, true); if (b < W + 70) this.cut('brink', b - 22, y); c.restore();
   }
   /** Solid ground: where he has got on, and where he stands in the end. */
-  private stations(w: World, r: Ride) {
+  private stations(r: Ride) {
     const v = this.v, c = v.g, im = v.img['foundry-floor'], stone = (a: number, b: number) => { const x0 = Math.max(0, half(a)), x1 = Math.min(W, half(b)); if (x1 > x0) c.drawImage(im, 700 + (x0 - a) * FINE, 0, (x1 - x0) * FINE, 240, x0, 240, x1 - x0, 120); };
     const edge = WAGON.from - 2 - r.at; if (edge > -20) { stone(edge - 400, edge); c.fillStyle = '#05070c'; c.fillRect(half(edge), 240, 2, 120); c.fillStyle = 'rgba(5,6,10,.5)'; c.fillRect(half(edge - 6), 240, 6, 120); }
     if (r.brink < W + 40) { stone(r.brink - 2, W + 400); c.save(); c.beginPath(); c.rect(0, LINE + 2, W, H); c.clip(); this.cut('brink', r.brink - 24, LINE + 2); c.restore(); if (r.leg === 'there' && r.v < 1) { const x = 606; v.props.piece('arch', x, 262); shed(c, 'warm', x, 214, 54, 54, .5); } }
-    void w;
   }
   private beside(w: World, r: Ride) {
     const v = this.v, n = Math.floor(r.at / 4) % 3; for (const q of r.carts) { if (q.x < -100 || q.x > W + 100) continue; const y = TRACK + this.dy * .9; if (q.due > 0) { const s = MOVES[q.who].walk.steps; v.standing({ who: q.who, face: q.x < w.hero.x ? 1 : -1, id: 0 } as Actor, s[0].pic, q.x, half(STANDS + this.dy * .9), 'rails', 1); } this.cut(`cart${n}`, q.x, y); shed(v.g, 'fire', q.x + 8, y - 66, 30, 18, .5); }
   }
   /** How far it has fallen away under him. */
   private drop(r: Ride) { return r.leg === 'leaps' ? r.t * r.t * .13 : r.leg === 'there' ? 220 : 0; }
-  private wagon(w: World, r: Ride) {
+  private wagon(r: Ride) {
     const v = this.v, c = v.g, y = half(this.drop(r)); if (y > 130) return; const run = Math.floor(r.at / STEP) % 6; c.fillStyle = 'rgba(3,4,7,.62)'; if (!this.dy && !r.fell) c.fillRect(WAGON.from - 4, 352, WAGON.to - WAGON.from + 8, 8);
     this.cut('deck', WAGON.from, TOP - .5 + y); this.cut('side', WAGON.from, FOOT + y); for (const x of WHEELS) this.cut(`wheel${run}`, x, AXLE + y); this.post(r, y);
     if (y && r.leg === 'leaps') for (const q of r.lost) if (!q.under) v.standing({ who: q.who, face: q.face, id: 0 } as Actor, q.pic, q.x, TOP + q.z + y, 'rails', 1);

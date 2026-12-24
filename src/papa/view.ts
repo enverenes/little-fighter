@@ -214,7 +214,7 @@ export class View {
   get nights() { return this.frames.night; }
   /** The hammers, and everything around them. */
   get mills() { return this.frames.mill; }
-  pieces(on: 'mill' | 'raft' | 'lift' | 'sedge') { return this.frames[on]; }
+  pieces(on: 'mill' | 'raft' | 'lift' | 'sedge' | 'rails') { return this.frames[on]; }
   /** The box of one picture, of somebody or of something under water. The sheet of the dark, and the shade around the picture. */
   box(who: string, pic: string) { return this.frames[who as Who][pic]; }
   get veil() { return this.shade2; }
