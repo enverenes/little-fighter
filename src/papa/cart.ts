@@ -27,7 +27,8 @@ export class Rails implements Look {
   private cut(name: string, x: number, y: number, flip = false) { const f = this.v.frames.rails[name], c = this.v.g, w = f[2] / FINE, h = f[3] / FINE; if (flip) { c.save(); c.translate(half(x + f[4] / FINE), half(y - f[5] / FINE)); c.scale(-1, 1); c.drawImage(this.v.img.rails, f[0], f[1], f[2], f[3], 0, 0, w, h); c.restore(); return; } c.drawImage(this.v.img.rails, f[0], f[1], f[2], f[3], half(x - f[4] / FINE), half(y - f[5] / FINE), w, h); }
 
   tick(w: World) {
-    const v = this.v, r = this.ride(w), t = v.time, k = Math.min(1, r.v / 11); this.dy += (r.up + (r.fell && r.rides ? Math.min(20, r.fell * 1.1) : 0) - this.dy) * .5; this.tilt += (r.lean - this.tilt) * .1; this.swing = this.tilt * 7 + Math.sin(t / 9) * k * 2; this.glow *= .97; if (this.lever >= 0) this.lever++;
+    const v = this.v, r = this.ride(w), t = v.time; if (r.leg === 'leaps' && r.t < 3) v.gore.fresh(); // what lies on the planks goes down with them
+    const k = Math.min(1, r.v / 11); this.dy += (r.up + (r.fell && r.rides ? Math.min(20, r.fell * 1.1) : 0) - this.dy) * .5; this.tilt += (r.lean - this.tilt) * .1; this.swing = this.tilt * 7 + Math.sin(t / 9) * k * 2; this.glow *= .97; if (this.lever >= 0) this.lever++;
     if (r.runs) { // what the wheels strike from the rails
       const n = Math.abs(r.lean) > .3 ? 5 : r.v > 7 ? 2 : r.v > 3 ? 1 : 0; for (let i = 0; i < n; i++) if (Math.random() < .3 + k * .5) v.bit(WHEELS[Math.random() * 4 | 0] - 6 + Math.random() * 6, 356 - Math.random() * 4, -r.v * (.5 + Math.random() * .6), -Math.random() * (1.6 + Math.abs(r.lean) * 2.4), 16 + Math.random() * 18, HOT[Math.random() * 4 | 0], .13);
       if (Math.abs(r.lean) > .3 && t % 2 === 0) { const x = r.lean > 0 ? WAGON.to - 4 : WAGON.from + 4; v.bit(x, 340 + Math.random() * 12, -r.v * .4 + (Math.random() - .5) * 3, -2 - Math.random() * 3, 24, HOT[Math.random() * 3 | 0], .16); }

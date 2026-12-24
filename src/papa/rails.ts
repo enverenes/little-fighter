@@ -30,7 +30,7 @@ export const LEAN = { slides: 1.5, his: .84, holds: 34, dmg: 11, eases: 30 } as 
 /** From the other track onto the planks: so many ticks before somebody jumps his cart is to be seen, how much higher he stands there, and how hard he jumps. From how high the others come. */
 export const CART = { comes: 130, ledge: 48, hop: 2.2, above: 330 } as const;
 /** The end: how long the shaft may take, how long he is in the air over it, how high, and what it costs him if he doesn't jump. So many ticks later the wagon is down there. */
-export const END = { fight: 1700, waits: 54, flies: 62, high: 74, dmg: 16, falls: 190 } as const;
+export const END = { fight: 1700, waits: 54, flies: 62, high: 74, dmg: 16, falls: 132 } as const;
 
 /** What happens in a fight, again and again, and how fast they go there. `iron`: in these lanes. `lean`: to which side, and for how long. */
 type Deed = readonly [at: number, what: 'iron' | 'gap' | 'lean', how: readonly number[]];
@@ -167,7 +167,7 @@ export class Rails implements Stretch {
 
   /* ---------- the ends of the wagon ---------- */
   holds(w: World, a: Actor) {
-    if (this.leg === 'stands') { a.x = Math.max(18, Math.min(WAGON.to - 9, a.x)); return; } if (this.leg === 'leaps') return; if (this.leg === 'there') { a.x = Math.max(this.brink + 10, a.x); return; }
+    if (this.leg === 'stands') { a.x = Math.max(18, Math.min(WAGON.to - 9, a.x)); return; } if (this.leg === 'leaps') return; if (this.leg === 'there') { a.x = Math.max(this.brink + 10, w.yard!.edge ? a.x : Math.min(596, a.x)); return; }
     if (a.who === 'hero' || !isSmall(a.who)) { a.x = Math.max(WAGON.from + 9, Math.min(WAGON.to - 9, a.x)); return; } if (a.y > 0 && /^(thrown|flung)$/.test(a.move)) return;
     if ((a.x < WAGON.from - 2 || a.x > WAGON.to + 2) && /^(thrown|flung|floor|dying)$/.test(a.move)) { this.over(w, a); return; } a.x = Math.max(WAGON.from + 9, Math.min(WAGON.to - 9, a.x));
   }
@@ -211,7 +211,7 @@ export class Rails implements Stretch {
   }
   /** He stands on rock again, and far below it is still on its way. */
   private there(w: World) {
-    const t = this.t; this.v *= .86; if (this.v < .05) this.v = 0; this.brink -= this.v; this.end -= this.v; if (t < 26) w.hero.vx = 0; if (t === 40) this.lost = []; if (t === END.falls) { w.cue('uslam', 60, .5); w.cue('under', 60, .7); w.shake(3); this.own(w, 'below', this.brink); } if (t === 60) w.yard!.edge = true;
+    const t = this.t; this.v *= .86; if (this.v < .05) this.v = 0; this.brink -= this.v; this.end -= this.v; if (t < 26) w.hero.vx = 0; if (t === 40) this.lost = []; if (t === END.falls) { w.cue('uslam', 60, .5); w.cue('under', 60, .7); w.shake(3); this.own(w, 'below', this.brink); } if (t === END.falls + 44) w.yard!.edge = true; // nobody gets out before he has heard it
   }
   tune(w: World): readonly [string, number, number] { const loud = this.rides && w.hero.hp > 0 && (this.leg === 'fight' || this.leg === 'again' || this.leg === 'ends' || this.leg === 'lull' && this.next !== 2 || this.carts.length > 0); return [loud && !this.fell ? 'chase' : '', this.leg === 'lull' ? .6 : .9, loud ? .8 : this.fell ? .12 : 1.6]; }
   /** The wheels on the rails, the wind, and the fires they pass. In the air only the wind is left. */
