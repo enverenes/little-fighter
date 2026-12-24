@@ -202,7 +202,7 @@ export class Gate implements Stretch {
     const g = w.yard!.through, h = w.hero; if (!g) return; if (this.t < 150) { g.t = Math.min(g.t, 1); if (this.t > 26) { if (h.move !== 'idle') w.set(h, 'idle'); h.face = this.t < 118 ? 1 : -1; } if (this.t === 78) w.cue('whistle', YARD.wheel, 1.16); if (this.t === 149) { h.move = ''; w.set(h, 'walk'); } return; }
     if (g.t > 41) g.t = 41; if (this.t > 214) { this.does('free'); this.to('shut'); }
   }
-  private shut(w: World) { const g = w.yard!.through; if (g && this.t < 330) g.t = 41; }
+  private shut(w: World) { const g = w.yard!.through; if (g && this.t < 400) g.t = 41; }
   /** He sees him go. Then he can't hold it any longer. It is a long way down from there, and he sits down where he will hear him when he comes back. */
   private last(w: World, lad: Lad): boolean {
     const a = lad.a; if (this.part === 'goes') { if (a.move !== 'hang') w.set(a, 'hang'); a.face = -1; return true; }
