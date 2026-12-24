@@ -7,16 +7,21 @@ import { way } from './past';
 import type { Plan, Stretch } from './stretch';
 import type { Actor, Pad, World } from './world';
 
-/** How long it is. The bars nobody else fits through, the rotten door, the glowing run across the street, the plate in the ground and the shutter that hangs on it, the great scale, the stone behind it, and the sluice in the wall. */
-export const WAY = { wide: 2200, bars: 150, door: 716, run: [918, 954], plate: [1066, 1142], shutter: 1296, scale: [1676, 1806], stone: 1868, sluice: 1992 } as const;
+/** How long it is. The bars nobody else fits through, the rotten door, the glowing run across the street, the plate in the ground and the shutter that hangs on it, the ring on its chain and the grate it lifts, the great scale, the stone behind it, and the sluice in the wall. */
+export const WAY = { wide: 2200, bars: 150, door: 716, run: [918, 954], plate: [1066, 1142], shutter: 1296, ring: 1560, grate: 1606, scale: [1676, 1806], stone: 1868, sluice: 1992 } as const;
 /** Whatever crosses the street leans: at the front edge it stands so much further right than at the back. */
-export const LEAN = 26, DEEP = 74;
+export const LEAN = 56, DEEP = 74;
 export const across = (x: number, z: number) => x + z / DEEP * LEAN;
+/** The other way round: where he would stand at the back edge. */
+export const flat = (a: { x: number; z: number }) => a.x - a.z / DEEP * LEAN;
 /** How far his whistle carries. */
 export const REACH = 240;
 /** How fast he is, and how he jumps. How long somebody listens before he goes, how long he stands there then and waits for more, and how fast he goes home. */
-const FAST = { walk: 1.2, run: 2.6, hop: 2.5, up: 4.5 } as const, EARS = { hears: 26, stays: 340, home: .74 } as const;
+const FAST = { walk: 1.2, run: 2.6, hop: 2.5, up: 4.5 } as const;
+export const EARS = { hears: 26, stays: 340, home: .74 } as const;
 const PACE: Partial<Record<Small, number>> = { husk: .92, ladler: 1.12, bearer: 1.05 };
+/** So many pulls lift the grate, and each of them is heard. */
+export const PULLS = 5;
 /** What each of them weighs, and what the scale needs. */
 export const WEIGHS: Partial<Record<Small, number>> = { husk: 2, ladler: 1, bearer: 2 }, NEEDS = 5;
 /** How near a body in motion has to be to knock him over, and how long nothing can happen to him after that. After so many falls he stays down, and one of them is forgotten after so many ticks. */
@@ -30,12 +35,15 @@ const BEGINS = [34, 124, 214] as const, HUSH = 300;
 /** After the scale has gone down: the sluice rises, the water is there, the fires go out one by one, he whistles once more, and nobody answers. */
 export const LAST = { opens: 46, breaks: 96, first: 176, each: 38, fires: 5, calls: 470, sits: 640, over: 760 } as const;
 
+/** The baskets of fire along the wall, in the order in which the water gets to them: where in the backdrop, and how high. */
+export const FIRES: readonly (readonly [x: number, y: number])[] = [[762, 122], [984, 128], [676, 138], [588, 114], [500, 130]];
+
 export interface Big { a: Actor; s: 'stands' | 'hears' | 'goes' | 'lines' | 'charges' | 'listens' | 'back' | 'lies'; t: number; to: { x: number; z: number }; home: { x: number; z: number; face: 1 | -1 } }
 export interface Drop { x: number; z: number; t: number; seen: boolean }
 export interface Call { x: number; z: number; t: number }
 
 export const SLUICE: Plan = {
-  wide: WAY.wide, starts: [92, 800, 1366], waves: [], who: 'boy', mood: 'cold', rage: 0, line: 240, dark: .1, air: ['#1c1012', .18], back: ['#ff9a4a', .7, 'top'], wet: .3,
+  wide: WAY.wide, starts: [92, 800, 1366], waves: [], who: 'boy', mood: 'cold', rage: 0, line: 240, dark: 0, air: ['#1c1012', .06], back: ['#ff9a4a', .7, 'top'], wet: .22,
   lamps: [{ x: 90, color: '#ff9a3c', reach: 320, power: .8, fire: true }, { x: 420, color: '#ff8a34', reach: 330, power: .9, fire: true }, { x: 760, color: '#ffa050', reach: 260, power: .6, fire: true }], echo: .5, beds: { forge: .5, wind: .15 }, far: [['hchain', .3], ['creak', .7], ['mdrip', 1.1], ['gchain', .25]],
   thumb: { pan: -150, put: [['husk', 'uw2', 214, 300, 1], ['boy', 'ba2', 336, 302, -1], ['ladler', 'lw2', 440, 296, -1]] }, parts: 3, pieces: true, begins: (w, part, intro) => new Sluice(w, part, intro),
 };
@@ -43,7 +51,9 @@ export const SLUICE: Plan = {
 export class Sluice implements Stretch {
   t = 0; bigs: Big[] = []; drops: Drop[] = []; calls: Call[] = [];
   /** The door: whole, or since when it is broken. How far the shutter is up and how far the scale is down, 0 to 1. What stands on it. */
-  broke = -1; shut = 0; down = 0; load = 0; private pressed = false; private clinks = 0;
+  broke = -1; shut = 0; down = 0; load = 0;
+  /** How often he has pulled the ring, and how far the grate is up by that. */
+  pulls = 0; grate = 0; private pressed = false; private clinks = 0;
   /** Since when the sluice has been opening. */
   end = -1;
   /** How often he has fallen lately, and for how long nothing can happen to him. Since when he hasn't got up again. */
@@ -57,20 +67,25 @@ export class Sluice implements Stretch {
   /* ---------- the boy ---------- */
   get small() { return /^(hide|duck)$/.test(this.him); } private him = '';
   leads(w: World, a: Actor, p: Pad) {
-    this.him = a.move; if (this.lost >= 0) return; if (this.end >= 0) { this.ends(w, a); return; } if (/^(whistle|fell)$/.test(a.move)) return;
+    this.him = a.move; if (this.lost >= 0) return; if (this.end >= 0) { this.ends(w, a); return; } if (/^(whistle|fell)$/.test(a.move) || (a.move === 'pull' && !(p.guard && a.t > 14))) return;
     if (a.move === 'sit') { const [, , goes] = way(p); if (this.t < HUSH && !(this.t > BEGINS[2] + 24 && goes)) return; this.t = Math.max(this.t, HUSH); w.set(a, 'idle'); }
     if (a.y > 0) return; if (a.move === 'hop') w.set(a, 'idle');
+    if (this.rings(a) && w.take('attack')) { a.x = WAY.ring - 7; a.face = 1; a.vx = 0; a.move = ''; w.set(a, 'pull'); this.pulls++; w.cue('gchain', a.x, .84 + this.pulls * .07); if (this.pulls === PULLS) { w.cue('gheave', WAY.grate, 1); w.shake(3); } this.stirs(a, WAY.ring + 38, a.z + 6); return; }
     if (w.take('attack')) { a.vx = 0; a.move = ''; w.set(a, 'whistle'); this.whistles(w, a); return; }
     const near = this.bigs.some(b => /^(goes|lines|charges|back)$/.test(b.s) && Math.abs(b.a.x - a.x) < 96); if (p.guard) { w.set(a, near ? 'duck' : 'hide'); return; }
     const [dx, dz, goes] = way(p); if (Math.abs(dx) > .2) a.face = dx > 0 ? 1 : -1;
     if (w.take('jump')) { w.set(a, 'hop'); a.y = .1; a.vy = FAST.up; a.vx = Math.abs(dx) > .2 ? a.face * FAST.hop : 0; return; }
     if (!goes) { w.set(a, 'idle'); return; } const fast = Math.hypot(p.x, p.z) > .72, v = fast ? FAST.run : FAST.walk; w.set(a, fast ? 'run' : 'walk'); a.x += dx * v; a.z += dz * v * .7;
   }
+  /** Can he reach the ring? */
+  rings(a: Actor) { return this.pulls < PULLS && a.z < 30 && Math.abs(a.x - WAY.ring) < 24; }
   /** Whoever hears it turns his head, and then he comes. The hall answers twice, quieter every time. */
   private whistles(w: World, a: Actor) {
-    this.calls.push({ x: a.x, z: a.z, t: 0 }); for (const b of this.bigs) if (this.hears(b, a.x)) { b.s = 'hears'; b.t = 0; b.to = { x: a.x, z: a.z }; }
+    this.calls.push({ x: a.x, z: a.z, t: 0 }); this.stirs(a); void w;
   }
-  hears(b: Big, x: number) { return b.s !== 'lies' && b.s !== 'charges' && b.a.hp > 0 && Math.abs(b.a.x - x) < REACH && (x < WAY.door || this.broke >= 0) && (b.a.x < WAY.shutter) === (x < WAY.shutter); }
+  private stirs(a: Actor, x = a.x, z = a.z) { for (const b of this.bigs) if (this.hears(b, flat(a), a.x)) { b.s = 'hears'; b.t = 0; b.to = { x, z }; } }
+  /** `at`: where he stands, measured at the back edge, because everything that crosses the street leans. */
+  hears(b: Big, at: number, x = at) { const c = flat(b.a); return b.s !== 'lies' && b.s !== 'charges' && b.a.hp > 0 && Math.abs(b.a.x - x) < REACH && (at < WAY.door || this.broke >= 0) && (c < WAY.shutter) === (at < WAY.shutter) && (this.pulls >= PULLS || (c < WAY.grate) === (at < WAY.grate)); }
   after(w: World, a: Actor) { if (a.move === 'fell' && this.lost >= 0) return; w.set(a, 'idle'); }
   /** Somebody has walked into him, or it was hot. Nobody has meant it. */
   private trips(w: World, dir: number, hot = false) {
@@ -96,7 +111,7 @@ export class Sluice implements Stretch {
     const h = a === w.hero, m = h ? 9 : 24, wall = (x: number) => { const X = across(x, a.z), was = a.px ?? a.x; a.x = was <= X ? Math.min(a.x, X - m) : Math.max(a.x, X + m); };
     if (!h) wall(WAY.bars);
     if (this.broke < 0) { const X = across(WAY.door, a.z); if (!h && a.move === 'charge' && a.x > X - 30 && a.x < X + 60) this.breaks(w, a); else wall(WAY.door); }
-    if (h ? this.shut < .5 : true) wall(WAY.shutter); if (h && this.end < 0) a.x = Math.min(a.x, WAY.wide - 60);
+    if (h ? this.shut < .5 : true) wall(WAY.shutter); if (this.grate < .5) wall(WAY.grate); if (h && this.end < 0) a.x = Math.min(a.x, WAY.wide - 60);
   }
   private breaks(w: World, a: Actor) {
     this.broke = 0; w.shake(9); w.cue('doorbreak', a.x); w.cue('splint', a.x, .8); w.say({ k: 'own', what: 'door', x: across(WAY.door, a.z), z: a.z, y: 30, n: 1 }); const b = this.bigs.find(q => q.a === a); if (b) { b.s = 'lies'; b.t = 0; } a.hp = 0; a.move = ''; w.set(a, 'thrown'); a.y = .1; a.vy = 3.6; a.vx = 3.1;
@@ -107,15 +122,15 @@ export class Sluice implements Stretch {
     this.t++; const h = w.hero; for (const c of this.calls) c.t++; this.calls = this.calls.filter(c => c.t < 100); for (const c of this.calls) if (this.end < 0 && (c.t === 34 || c.t === 64)) w.say({ k: 'cue', name: 'whistle', x: c.x + (c.t === 34 ? 200 : -260), level: c.t === 34 ? .24 : .1, pitch: c.t === 34 ? .97 : .94 });
     if (this.spared > 0) this.spared--; if (this.forgets > 0 && --this.forgets === 0 && this.falls > 0) { this.falls--; this.forgets = FORGETS; }
     if (BEGINS.includes(this.t as 34)) { const i = BEGINS.indexOf(this.t as 34); w.say({ k: 'cue', name: 'anvil', x: w.cam + 560, pitch: .7, level: .8 - i * .12 }); w.say({ k: 'cue', name: 'vslam', x: w.cam + 560, pitch: .7, level: .4 - i * .1 }); w.shake(1.5 - i * .4); }
-    if (this.broke >= 0 && this.broke < 999) this.broke++; this.heavy(w); this.rains(w);
+    if (this.broke >= 0 && this.broke < 999) this.broke++; this.heavy(w); this.rains(w); this.grate += within(this.pulls / PULLS - this.grate, .016);
     if (this.lost >= 0) { if (++this.lost === 84) { w.over = true; w.say({ k: 'lost' }); } return; } if (this.end >= 0) { this.sea(w); return; }
     if (h.x > across(WAY.door, h.z) + 60 && w.wave < 1) w.wave = 1; if (h.x > across(WAY.shutter, h.z) + 50 && w.wave < 2) w.wave = 2;
-    for (const b of this.bigs) if (/^(goes|charges|back|lines)$/.test(b.s) && h.y < BODY.up && Math.abs(b.a.x - h.x) < BODY.x && Math.abs(b.a.z - h.z) < BODY.z) { if (this.small) { if (this.said < this.t) { this.said = this.t + 50; w.cue('cloth', h.x, .8); } } else this.trips(w, b.a.face); } // whoever makes himself small is stepped over
+    for (const b of this.bigs) if (/^(goes|charges|back|lines)$/.test(b.s) && b.t > 2 && h.y < BODY.up && Math.abs(b.a.x - h.x) < BODY.x && Math.abs(b.a.z - h.z) < BODY.z) { if (this.small) { if (this.said < this.t) { this.said = this.t + 50; w.cue('cloth', h.x, .8); } } else this.trips(w, b.a.face); } // whoever makes himself small is stepped over
     const X0 = across(WAY.run[0], h.z), X1 = across(WAY.run[1], h.z); if (h.y <= 0 && h.x > X0 - 2 && h.x < X1 + 2) { const back = h.x < (X0 + X1) / 2 ? -1 : 1; h.x = back < 0 ? X0 - 8 : X1 + 8; this.trips(w, back, true); }
   }
   /** What stands on the plate, and what on the scale. */
   private heavy(w: World) {
-    const on = (x: readonly [number, number]) => this.bigs.filter(b => b.s !== 'lies' && b.a.hp > 0 && b.a.x > x[0] - 6 && b.a.x < x[1] + 6).reduce((n, b) => n + (WEIGHS[b.a.who as Small] ?? 0), 0);
+    const on = (x: readonly [number, number]) => this.bigs.filter(b => b.s !== 'lies' && b.a.hp > 0 && flat(b.a) > x[0] - 6 && flat(b.a) < x[1] + 6).reduce((n, b) => n + (WEIGHS[b.a.who as Small] ?? 0), 0);
     const p = on(WAY.plate) > 0; if (p !== this.pressed) { this.pressed = p; w.cue(p ? 'clack' : 'latch', WAY.plate[0] + 38, .8); if (p) w.shake(2); }
     const h = w.hero, under = Math.abs(h.x - across(WAY.shutter, h.z)) < 14, was = this.shut; this.shut = Math.max(under && this.shut > .5 ? .55 : 0, Math.min(1, this.shut + (p ? 1 / 46 : -1 / 74))); if (this.shut !== was && Math.abs(was - this.shut) > .001 && ++this.clinks % 9 === 0) w.cue('gchain', WAY.shutter, p ? .9 + this.shut * .3 : .8); if (was > 0 && this.shut === 0) { w.cue('gslam', WAY.shutter, .9); w.shake(3); }
     if (this.end >= 0) return; const l = on(WAY.scale); if (l !== this.load) { w.cue(l > this.load ? 'chaul' : 'creak', WAY.scale[0] + 60, .7 + l * .06); if (l > this.load) w.shake(2 + l * .6); this.load = l; } this.down += within(Math.min(1, l / NEEDS) - this.down, .012);
@@ -140,7 +155,7 @@ export class Sluice implements Stretch {
     const n = ++this.end; if (n < LAST.opens && n % 8 === 0) w.cue('gchain', WAY.sluice, .7 + n / 90); if (n === LAST.opens) w.cue('gheave', WAY.sluice, .8);
     if (n === LAST.breaks) { w.cue('seagate', WAY.sluice); w.cue('seasurge', WAY.sluice, .9); w.shake(11); w.flash(.35); w.say({ k: 'own', what: 'sea', x: WAY.sluice, z: 0, y: 0, n: 1 }); }
     if (n === LAST.breaks + 26) for (const b of this.bigs) if (b.a.hp > 0) { b.s = 'lies'; b.a.hp = 0; b.a.move = ''; w.set(b.a, 'dying'); b.a.vx = b.a.x < WAY.sluice ? -4 : 3; }
-    for (let i = 0; i < LAST.fires; i++) if (n === LAST.first + i * LAST.each) { w.cue('quench', w.cam + 90 + i * 110, 1 - i * .06); w.shake(2); }
+    for (let i = 0; i < LAST.fires; i++) if (n === LAST.first + i * LAST.each) { w.cue('quench', w.cam + FIRES[i][0] - 440, 1 - i * .06); w.shake(2); }
     if (n === LAST.over) { w.over = true; w.say({ k: 'cleared' }); }
   }
 
