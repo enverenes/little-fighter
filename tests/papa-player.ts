@@ -14,6 +14,7 @@ import { play as ebb } from './ways/ebb';
 import { play as frost } from './ways/frost';
 import { play as gate } from './ways/gate';
 import { play as rails } from './ways/rails';
+import { play as sluice } from './ways/sluice';
 import { play as vein } from './ways/vein';
 import { LANDS, LAYERS, onward, setOut, ways, type Prize, type Run } from '../src/papa/run';
 import type { Hard } from '../src/papa/hard';
@@ -61,7 +62,7 @@ export function dreamer() {
 /** What he presses on every tick. He only looks at what a player can see. */
 export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean; skill?: number } = {}) {
   const skill = opts.skill ?? .7; let i = -1, s = seed * 77 + 5, cool = 0, dodge = 0, plan = '', since = 0, thought = -1, sees = true; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-  const flee = runner(rnd, skill), lurk = lurker(rnd, skill), count = counter(rnd), swim = swimmer(rnd, skill), climb = climber(rnd, skill), own: Record<Name, (w: World) => Pad | null> = { causeway: causeway(rnd, skill), ebb: ebb(rnd, skill), frost: frost(rnd, skill), gate: gate(rnd, skill), rails: rails(rnd, skill), vein: vein(rnd, skill) }, fish = fisher(rnd, skill), buys = buyer(rnd, skill), goes = gardener(rnd, skill), dreams = dreamer();
+  const flee = runner(rnd, skill), lurk = lurker(rnd, skill), count = counter(rnd), swim = swimmer(rnd, skill), climb = climber(rnd, skill), own: Record<Name, (w: World) => Pad | null> = { causeway: causeway(rnd, skill), ebb: ebb(rnd, skill), frost: frost(rnd, skill), gate: gate(rnd, skill), rails: rails(rnd, skill), sluice: sluice(rnd, skill), vein: vein(rnd, skill) }, fish = fisher(rnd, skill), buys = buyer(rnd, skill), goes = gardener(rnd, skill), dreams = dreamer();
   const plays = (w: World): Pad => {
     if (w.eve) return evening(w, ++i); if (w.past) return dreams(w, ++i); if (w.ruin && !w.gale) return flee(w); if (w.night) return lurk(w); if (w.sunk) return swim(w); if (w.rise) return climb(w); if (w.stretch && !w.scene) { const q = own[w.place as Name](w); if (q) { i++; return q; } } if (w.mill && !w.scene) { const q = count(w); if (q) return q; } i++; const beast = fish(w) ?? buys(w) ?? goes(w); if (beast) return beast; const by = !w.scene && hands(w, i); if (by) return by; const h = w.hero, p: Pad = { ...REST }, child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 46 && !w.now(q).gone && !(w.mother.dark && !heard(w, q))).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70), hook = w.gaol.hook?.state === 'out' && Math.abs(w.gaol.hook.x - h.x) < 80,
       race = w.gaol.runners.some(r => r.wait <= 0 && (h.x - r.x) * r.dir > 0 && Math.abs(r.x - h.x) < 130 && Math.abs(r.z - h.z) < 14), aside = () => { p.guard = true; p.z = h.z > 36 ? -1 : 1; },

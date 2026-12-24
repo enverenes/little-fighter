@@ -651,7 +651,7 @@ export class View {
   }
   /** Her light: a small glow that waits further down the street whenever the way is clear, or over what he still has to do there. */
   private lantern(w: World, cam: number) {
-    if (!w.run && w.gifts.has('storm') || w.place === 'frost' || w.surf && !w.surf.taken || w.ruin?.hang || w.raft && w.raft.part !== 'free' || w.lift && !w.yard?.next(w)) return; // whoever doesn't know her any more doesn't see it
+    if (!w.run && w.gifts.has('storm') || w.place === 'frost' || !!w.stretch?.leads || w.surf && !w.surf.taken || w.ruin?.hang || w.raft && w.raft.part !== 'free' || w.lift && !w.yard?.next(w)) return; // whoever doesn't know her any more doesn't see it
     if (w.night || w.past || w.lights.length || w.run?.lair || !w.quiet && (w.place === 'church' || w.place === 'wheel' || w.place === 'flooded' || w.place === 'pier' || w.sevrin || w.child) || w.locked || w.scene || w.foes().length) return;
     const to = w.reeds?.part === 'post' ? { x: REED.post } : w.quiet && w.yard?.next(w, ASIDE); if (w.den && !to) return; const far = to ? Math.max(-170, Math.min(170, to.x - w.hero.x)) : w.empty ? -170 : 170; if (Math.abs(far) < 44) return; const c = this.g, x = half(w.hero.x + far + Math.sin(this.time / 40) * 9 - cam), y = half(STREET.top - 14 + Math.sin(this.time / 26) * 5); shed(c, 'cold', x, y, this.time % 28 < 14 ? 34 : 30, this.time % 28 < 14 ? 34 : 30, .85);
     c.fillStyle = '#7fe3e6'; c.fillRect(x - 1.5, y - .5, 3, 1); c.fillRect(x - .5, y - 1.5, 1, 3); c.fillStyle = '#ffffff'; c.fillRect(x - .5, y - .5, 1, 1);

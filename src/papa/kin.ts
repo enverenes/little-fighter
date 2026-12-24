@@ -111,6 +111,8 @@ export const boy: Record<string, Move> = {
   give: { steps: [{ pic: 'bb7', ticks: 26, cue: ['cloth'] }] },
   sad: { loop: true, steps: [{ pic: 'bb8', ticks: 200, cue: ['cloth'] }] },
   smile: { loop: true, steps: [{ pic: 'ba15', ticks: 200, cue: ['cloth'] }] },
+  /** Somebody has walked into him. */
+  fell: { steps: [{ pic: 'bb12', ticks: 32, cue: ['boygasp'] }, { pic: 'ba12', ticks: 12 }] },
   /** Over a gap. And over the sea: by both hands, and then by one. */
   hop: { loop: true, steps: [{ pic: 'bb13', ticks: 99, cue: ['patter'] }] },
   hang: { loop: true, steps: [{ pic: 'bb9', ticks: 200, cue: ['cloth'] }] },

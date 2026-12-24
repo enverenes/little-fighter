@@ -125,7 +125,7 @@ export class Hud {
   }
   /** `hp` and `boss`: how much was left a moment ago. `see`: 1 in the fight, 0 in a scene. */
   gauges(w: World, hp: number, boss: number, see: number) {
-    if (see < .05) return; const c = this.v.g, h = w.hero; c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; this.foes(c, w); const up = Math.round((1 - see) * -170);
+    if (see < .05 || w.stretch?.leads) return; const c = this.v.g, h = w.hero; c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; this.foes(c, w); const up = Math.round((1 - see) * -170);
     // his blade, his life, and what burns in him
     const life = Math.round(262 * Math.min(1.7, h.max / 100)), X = 70, Y = 16 + up; c.fillStyle = '#0e0f13'; c.fillRect(X + 34, Y + 17, life + 4, 13); this.fill(c, X + 36, Y + 18, life, 12, hp / h.max, PALE); if (w.owed.left > .3 && (w.owed.wait > 24 || this.bob % 8 > 2)) this.fill(c, X + 36, Y + 18, life, 12, (h.hp + w.owed.left) / h.max, OWED); this.fill(c, X + 36, Y + 18, life, 12, h.hp / h.max, h.hp < 28 && this.bob % 20 < 8 ? ['#ffd0c8', '#f0485a', '#a5132f'] : HP);
     if (w.owed.shine) { const a = Math.round(life * (h.hp - w.owed.gave) / h.max), b = Math.round(life * h.hp / h.max); c.save(); c.beginPath(); c.rect(X + 36 + a, Y + 18, b - a, 12); c.clip(); this.fill(c, X + 36, Y + 18, life, 12, 1, w.owed.shine > 8 ? PALE : FULL); c.restore(); }
