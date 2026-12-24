@@ -22,13 +22,13 @@ export const SPOTS: readonly { x: number; z: number; y: number; does: 'splash' |
 /** What is in the way of somebody who runs. A chain has to be jumped over, an anchor or a rock stands in a lane, a pool is deep and slow, a mast comes down where its shadow lies. */
 export type Thing = { k: 'chain'; x: number } | { k: 'block'; x: number; z: number; pic: 'anchor' | 'hook' | 'stubs' } | { k: 'pool'; x: number; w: number; z0: number; z1: number } | { k: 'mast'; x: number; z: number };
 export const WAY: readonly Thing[] = [
-  { k: 'chain', x: 3380 }, { k: 'pool', x: 3560, w: 170, z0: 32, z1: 76 }, { k: 'block', x: 3850, z: 18, pic: 'anchor' }, { k: 'chain', x: 3990 }, { k: 'pool', x: 4120, w: 180, z0: -2, z1: 40 }, { k: 'block', x: 4250, z: 60, pic: 'stubs' },
-  { k: 'mast', x: 4470, z: 26 },
+  { k: 'chain', x: 3380 }, { k: 'pool', x: 3560, w: 170, z0: 32, z1: 76 }, { k: 'block', x: 3850, z: 18, pic: 'anchor' }, { k: 'chain', x: 3990 }, { k: 'pool', x: 4120, w: 180, z0: -2, z1: 40 }, { k: 'block', x: 4345, z: 60, pic: 'stubs' },
+  { k: 'mast', x: 4515, z: 26 },
   // through what is left of a ship
   { k: 'chain', x: 4700 }, { k: 'mast', x: 4880, z: 52 }, { k: 'chain', x: 5010 }, { k: 'pool', x: 5130, w: 150, z0: 34, z1: 76 }, { k: 'block', x: 5370, z: 16, pic: 'anchor' },
   { k: 'chain', x: 5500 },
   // hand in hand
-  { k: 'chain', x: 5800 }, { k: 'mast', x: 6010, z: 34 }, { k: 'pool', x: 6130, w: 190, z0: -2, z1: 38 }, { k: 'block', x: 6330, z: 58, pic: 'stubs' }, { k: 'chain', x: 6450 }, { k: 'mast', x: 6640, z: 20 }, { k: 'mast', x: 6760, z: 54 }, { k: 'chain', x: 6890 }, { k: 'block', x: 7010, z: 22, pic: 'anchor' },
+  { k: 'chain', x: 5800 }, { k: 'mast', x: 6010, z: 34 }, { k: 'pool', x: 6130, w: 190, z0: -2, z1: 38 }, { k: 'block', x: 6405, z: 58, pic: 'stubs' }, { k: 'chain', x: 6510 }, { k: 'mast', x: 6640, z: 20 }, { k: 'mast', x: 6760, z: 54 }, { k: 'chain', x: 6890 }, { k: 'block', x: 7010, z: 22, pic: 'anchor' },
 ];
 /** How high a chain hangs, and what it costs to run into it. */
 export const CHAIN = { high: 13, dmg: 5 } as const;
@@ -37,7 +37,7 @@ export const MAST = { near: 178, wait: 54, half: 62, deep: 15, dmg: 14 } as cons
 /** What the foam does to somebody it reaches: on each level, and how many times he gets up again. For how long it is spent afterwards. */
 export const FOAM = { dmg: [10, 16, 21], most: 3, spent: 150, thrown: 4.9 } as const;
 /** How far behind him the sea keeps when he runs well, and how fast it is: far away, near, and right behind him. On each level. */
-export const TIDE = { far: 330, near: [220, 190, 158], fast: 3.7, runs: 2.62, close: [1.75, 1.98, 2.14], hand: 2.2 } as const;
+export const TIDE = { far: 300, near: [200, 160, 135], fast: 3.7, runs: 2.72, close: [1.9, 2.24, 2.42], hand: 2.42 } as const;
 /** How long he has to hold the boy's hand until he is on his feet. */
 export const HAND = { near: 42, need: 34 } as const;
 /** At the boat: how long until the sea is there, how long it is over them, how long it takes to be still, and how high they sit in it. */
@@ -64,7 +64,7 @@ export class Ebb implements Stretch {
   spot = 0; since = -1;
   /** He holds on to the boat. */
   grip = 0; slipped = false;
-  private hop: { from: number; to: number; t: number } | null = null; private was = 0;
+  private hop: { from: number; to: number; t: number } | null = null; private was = 0; private heard = 0;
 
   constructor(w: World, part: number, intro: boolean) {
     for (const [i, q] of KEPT.entries()) w.yard!.put({ name: 'kept' + i, x: q.x, z: 8, how: 'press', near: 44, pose: 'touch', stays: true, waits: () => this.part !== 'calm', done: v => { this.seen[i] = 1; v.cue('harp', q.x, note([0, 1, 4, 2][i])); v.cue('nglow', q.x, 1.3); } });
@@ -87,10 +87,12 @@ export class Ebb implements Stretch {
 
   /* ---------- one tick ---------- */
   fly(w: World) {
-    const h = w.hero; this.t++; for (let i = 0; i < this.seen.length; i++) if (this.seen[i]) this.seen[i]++; for (const q of this.left) { q.t++; if (q.home) q.home++; }
+    const h = w.hero; this.t++; this.treads(w, h); for (let i = 0; i < this.seen.length; i++) if (this.seen[i]) this.seen[i]++; for (const q of this.left) { q.t++; if (q.home) q.home++; }
     if (this.part === 'calm') { if (h.x > SHORE.still && h.hp > 0 && h.y <= 0) this.stills(w); } else if (this.part === 'still') { if (!w.scene) this.runs(w); } else if (this.part === 'run') this.chases(w, h); else this.boards(w, h);
     this.masts.forEach(m => { if (++m.t === MAST.wait) this.crashes(w, h, m); }); this.masts = this.masts.filter(m => m.x > w.cam - 260); this.was = h.x;
   }
+  /** Every step of his is wet: a little on the sand, and more where water stands. */
+  private treads(w: World, h: Actor) { if (w.beats.length < this.heard) this.heard = 0; for (const n = w.beats.length; this.heard < n; this.heard++) { const b = w.beats[this.heard]; if (b.k === 'cue' && (b.name === 'step' || b.name === 'runstep') && Math.abs(b.x - h.x) < 9) { const deep = this.wet(h.x, h.z); w.say({ k: 'cue', name: 'wade', x: b.x, level: deep ? .5 : .16, pitch: deep ? 1.1 : 1.5 }); } } }
   private turns(p: Ebb['part']) { this.part = p; this.t = 0; }
 
   /* ---------- the quiet part ---------- */
@@ -148,7 +150,7 @@ export class Ebb implements Stretch {
   }
   holds(w: World, a: Actor) {
     const h = w.hero; if (a !== h) return; if (this.part === 'run') {
-      if (this.fallen >= 0 && !this.led) a.x = Math.min(a.x, SHORE.trips + 60); if (a.y <= 0 && a.move === 'run' && this.pool(a.x, a.z)) { a.x -= (a.x - this.was) * .34; if (this.t % 17 === 0) w.cue('wade', a.x, 1.05); } if (this.led && a.move === 'run') a.x -= (a.x - this.was) * .05;
+      if (!this.led) a.x = Math.min(a.x, SHORE.trips + (this.fallen >= 0 ? 60 : -16)); if (a.y <= 0 && a.move === 'run' && this.pool(a.x, a.z)) a.x -= (a.x - this.was) * .34; if (this.led && a.move === 'run') a.x -= (a.x - this.was) * .05;
       for (const q of WAY) if (q.k === 'block' && Math.abs(a.z - q.z) < 15 && a.y < 34 && !this.carried && a.move !== 'thrown' && this.was <= q.x - 13 && a.x > q.x - 14) { a.x = q.x - 14; if (a.vx > 0) a.vx = 0; a.z += a.z < q.z && q.z > 16 ? -1.1 : 1.1; } // he slides around it
     } else if (this.part === 'boat' || this.part === 'under') { a.x += (SHORE.boat + 2 - a.x) * .22; a.z += (34 - a.z) * .2; a.vx = 0; a.y = Math.min(BOAT.deck, a.y < 1 ? 2 : a.y * 1.5); a.vy = 0; }
   }
@@ -171,6 +173,7 @@ export class Ebb implements Stretch {
     const q = this.left.find(o => !o.home && Math.abs(o.x - h.x) < 150); if (q) { // he has never seen one of them so small
       if (!q.held) { if (lad.step(w, q.x - 46, Math.max(2, q.z - 16), 1.12)) { a.face = 1; if (a.move !== 'sad') w.set(a, 'sad'); } } else if (a.move !== 'pull' || Math.abs(a.x - q.x) > 40) { if (lad.step(w, q.x - 24, q.z - 4, 2.95)) { a.face = 1; a.move = ''; w.set(a, 'pull'); } } else a.x += HAUL.fast; return true;
     }
+    const k = KEPT.findIndex((_, i) => this.seen[i] > 0 && this.seen[i] < SEEN); if (k >= 0 && Math.abs(h.x - KEPT[k].x) < 160) { a.y = 0; if (lad.step(w, KEPT[k].x + 48, 24, 2.95)) { a.face = -1; w.set(a, 'idle'); } return true; }
     const s = SPOTS[this.spot]; if (!s || h.x < s.x - 330) return false; if (h.x > s.x + (s.does === 'sit' ? 60 : 110)) { this.spot++; this.since = -1; a.y = 0; return false; }
     if (this.since < 0) { if (lad.step(w, s.x, s.z, 2.95)) { this.since = 0; if (s.does !== 'splash') { a.move = ''; w.set(a, s.does); a.face = s.does === 'listen' ? 1 : -1; } } return true; }
     this.since++; if (s.does === 'sit') { a.y = s.y; a.vy = 0; a.face = h.x > a.x ? 1 : -1; } else if (s.does === 'splash') { const u = this.since % 34 / 34, up = this.since < 34 * 5; if (up) { a.y = 44 * u * (1 - u); a.vy = 0; w.set(a, 'hop'); if (this.since % 34 === 0) { w.cue('plop', a.x, 1 + (this.since / 34 % 3) * .1); w.say({ k: 'own', what: 'splash', x: a.x, z: a.z, y: 0, n: 1 }); a.face = a.face > 0 ? -1 : 1; } } else { a.y = 0; if (a.move !== 'smile') w.set(a, 'smile'); a.face = h.x > a.x ? 1 : -1; } } return true;

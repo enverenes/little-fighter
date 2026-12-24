@@ -14,7 +14,7 @@ interface At { w: World; e: Ebb; h: Actor }
 /** On the quiet way, at `x`. */
 const calm = (x: number, z = 30, hard: 0 | 1 | 2 = 1): At => { const w = new World('ebb', { seed: 5, gifts: ['bell'], hard }), h = w.hero; h.x = x; h.z = z; w.cam = Math.max(0, x - 300); w.lad!.a.x = x + 30; w.set(h, 'idle'); return { w, e: w.stretch as Ebb, h }; };
 /** In the run, at `x`, with the sea so far behind him. Nobody whom he has carried helps him unless it is said. */
-const flees = (x: number, z = 38, gap = 300, hard: 0 | 1 | 2 = 1, friends = 0): At => { const w = new World('ebb', { seed: 5, gifts: ['bell'], hard, wave: 1 }), e = w.stretch as Ebb, h = w.hero; h.x = x; h.z = z; w.cam = x - 282; w.lad!.a.x = x + 60; e.front = x - gap; e.friends = friends; (e as unknown as { was: number }).was = x; w.set(h, 'idle'); run(w, 1); return { w, e, h }; };
+const flees = (x: number, z = 38, gap = 300, hard: 0 | 1 | 2 = 1, friends = 0): At => { const w = new World('ebb', { seed: 5, gifts: ['bell'], hard, wave: 1 }), e = w.stretch as Ebb, h = w.hero; h.x = x; h.z = z; w.cam = x - 282; w.lad!.a.x = x + 60; e.front = x - gap; e.friends = friends; (e as unknown as { was: number }).was = x; if (x > SHORE.trips) { e.fallen = 200; e.led = true; } w.set(h, 'idle'); run(w, 1); return { w, e, h }; };
 const lost = (l: Beat[]) => l.some(b => b.k === 'lost');
 
 test('it lies between the storm and the sea, and nobody is there to be fought', () => {
@@ -51,13 +51,16 @@ test('after it has reached him it is out of breath for a while, on every level',
 test('whoever he has carried back to the water carries him, once each', () => {
   const { w, e, h } = flees(3100, 38, 40, 2, 2); const l = run(w, 200, () => ({}), () => e.thanked === 1); assert.equal(cues(l, 'seachoir'), 1); const x = h.x; run(w, 50); assert.equal(h.hp, h.max); assert.ok(h.x > x + 50); assert.equal(e.reached, 0); run(w, 900, () => ({}), () => e.reached === 1); assert.equal(e.thanked, 2); assert.equal(e.reached, 1);
 });
+test('however fast he is, he doesn\'t get past the place where the boy falls', () => {
+  const { w, e, h } = flees(5380, 38, 400); w.lad!.a.x = 5200; run(w, 60, () => ({ x: 1 }), () => { h.x += 6; return e.fallen >= 0; }); assert.ok(h.x <= SHORE.trips + 60, String(h.x)); run(w, 200, () => ({ x: 1 }), () => e.fallen >= 0); assert.ok(e.fallen >= 0, 'and the boy catches up');
+});
 test('the boy falls, and there is no way on without him: held by the hand he gets up', () => {
   const { w, e, h } = flees(5300, 38, 320), l = run(w, 400, () => ({ x: 1 }), () => e.fallen > 200); assert.ok(cues(l, 'boygasp') > 0); assert.ok(e.fallen > 0 && !e.led); assert.ok(h.x <= SHORE.trips + 60);
   e.front = h.x - 330; const a = w.lad!.a; run(w, 200, () => ({ x: Math.abs(a.x - h.x) > 20 ? Math.sign(a.x - h.x) : 0, z: Math.abs(a.z - h.z) > 6 ? Math.sign(a.z - h.z) : 0 }), () => Math.abs(a.x - h.x) < HAND.near - 8 && Math.abs(a.z - h.z) < 12); run(w, 20, () => ({ attack: true })); assert.equal(e.led, false, 'it takes longer than that'); run(w, 60, () => ({ attack: true }), () => e.led); assert.ok(e.led); assert.equal(w.wave, 2);
   run(w, 60, () => ({ x: 1 })); assert.ok(Math.abs(a.x - h.x) < 30, 'and he does not let go of him');
 });
 test('in the boat he can only hold on, and the sea never kills him there', () => {
-  const go = (guard: boolean) => { const { w, e, h } = flees(SHORE.boat - 120, 38, 300, 2); e.fallen = 200; e.led = true; run(w, 200, () => ({ x: 1 }), () => e.part === 'boat'); assert.equal(e.part, 'boat'); h.hp = 5; const l = run(w, BOAT.waits + BOAT.over + 20, () => ({ guard }), () => e.part === 'after'); assert.equal(e.part, 'after'); assert.equal(cues(l, 'emerge'), 1); return { e, h, w }; };
+  const go = (guard: boolean) => { const { w, e, h } = flees(SHORE.boat - 120, 38, 300, 2); run(w, 200, () => ({ x: 1 }), () => e.part === 'boat'); assert.equal(e.part, 'boat'); h.hp = 5; const l = run(w, BOAT.waits + BOAT.over + 20, () => ({ guard }), () => e.part === 'after'); assert.equal(e.part, 'after'); assert.equal(cues(l, 'emerge'), 1); return { e, h, w }; };
   const holds = go(true), slips = go(false); assert.equal(holds.e.slipped, false); assert.equal(slips.e.slipped, true); assert.ok(slips.h.hp > 0); assert.ok(holds.h.hp >= slips.h.hp); assert.ok(run(holds.w, 900, () => ({ x: 1 })).some(b => b.k === 'cleared'), 'and then he walks out onto the still water');
 });
 test('from every part of it he can begin again and get through, and on the hardest level mostly too', () => {
