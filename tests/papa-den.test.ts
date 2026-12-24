@@ -49,23 +49,23 @@ test('they come through the door and out of the floor behind him, and nobody eve
   for (const seed of [1, 2, 3]) { const w = new World('den', { seed, wave: 1 }), play = player(seed), a = w.lad!.a; run(w, 6000, q => play(q), q => { assert.equal(a.hp, 30); assert.ok(!q.foes().includes(a)); assert.ok(a.x > 10 && a.x < DEN.wide - 10); return q.den!.part === 'free' || q.hero.hp <= 0; }); assert.equal(w.den!.part, 'free'); assert.equal(w.wave, HEARD.length - 1); assert.ok(w.quiet); }
 });
 test('he warns him when somebody is about to strike him from behind, but not all the time: once in words, after that he whistles', () => {
-  const stands = (place: 'foundry' | 'sea' = 'foundry') => { const w = new World(place, { seed: 5 }); run(w, 70); w.hero.face = 1; return w; }, cues = (h: Heard[]) => h.flatMap(b => b.k === 'cue' ? [b.name] : []), comes = (w: World, x: number) => { const h = w.hero, f = w.drown(h.x + x, h.z, 40, 'jailer'); f.y = 0; f.x = h.x + x; f.face = x > 0 ? -1 : 1; w.set(f, 'lash'); };
+  const stands = (place: 'bridge' | 'sea' = 'bridge') => { const w = new World(place, { seed: 5 }); run(w, 70); w.hero.face = 1; return w; }, cues = (h: Heard[]) => h.flatMap(b => b.k === 'cue' ? [b.name] : []), comes = (w: World, x: number) => { const h = w.hero, f = w.drown(h.x + x, h.z, 40, 'jailer'); f.y = 0; f.x = h.x + x; f.face = x > 0 ? -1 : 1; w.set(f, 'lash'); };
   const w = stands(), h = (comes(w, -60), run(w, 40)); assert.ok(cues(h).includes('whistle')); assert.deepEqual(says(h), [], 'he has done it in words before he came here'); assert.equal(w.lad!.warned, 1); w.hero.face = 1; comes(w, -60); run(w, 30); assert.equal(w.lad!.warned, 1, 'not twice in a row');
   const s = stands('sea'), once = (comes(s, -60), run(s, 40)); assert.ok(says(once).includes('boy_behind')); run(s, 700, () => { s.hero.hp = s.hero.max; return REST; }, () => (s.lad as unknown as { calls: number }).calls <= 0); s.hero.face = 1; s.hero.y = 0; comes(s, -60); assert.ok(!says(run(s, 40)).includes('boy_behind'));
   const e = stands(); comes(e, 60); run(e, 30); assert.equal(e.lad!.warned, 0, 'what he can see himself nobody has to tell him');
 });
 test('after a fight he brings him something, and it is worth what the rest was worth before', () => {
-  const w = new World('foundry', { seed: 2 }), h = w.hero; run(w, 60); h.hp = 40; w.lad!.bring(rests(w)); const got = run(w, 400, () => REST, () => h.hp > 40); assert.equal(h.hp, 40 + rests(w)); assert.ok(got.some(b => b.k === 'taken' && b.pic === 'bread')); assert.equal(w.lad!.gave, 1);
+  const w = new World('bridge', { seed: 2 }), h = w.hero; run(w, 60); h.hp = 40; w.lad!.bring(rests(w)); const got = run(w, 400, () => REST, () => h.hp > 40); assert.equal(h.hp, 40 + rests(w)); assert.ok(got.some(b => b.k === 'taken' && b.pic === 'bread')); assert.equal(w.lad!.gave, 1);
   h.hp = 40; w.lad!.a.x = Math.max(20, h.x - 300); w.lad!.bring(rests(w)); w.locked = true; run(w, 3); assert.equal(h.hp, 40 + rests(w), 'and nothing of it is lost when the next one comes too soon');
 });
 test('he keeps up with him, sits down when nothing happens, and stands by him when he falls', () => {
-  const w = new World('foundry', { seed: 2 }); w.waves = []; w.quiet = true; const h = w.hero, a = w.lad!.a; run(w, 60); run(w, 500, () => ({ ...REST, x: 1 })); assert.ok(Math.abs(h.x - a.x) < 170, String(h.x - a.x)); run(w, 200); assert.ok(Math.abs(h.x - a.x) < 80); run(w, 420); assert.equal(a.move, 'sit'); run(w, 60, () => ({ ...REST, x: 1 })); assert.notEqual(a.move, 'sit');
+  const w = new World('bridge', { seed: 2 }); w.waves = []; w.quiet = true; const h = w.hero, a = w.lad!.a; run(w, 60); run(w, 500, () => ({ ...REST, x: 1 })); assert.ok(Math.abs(h.x - a.x) < 170, String(h.x - a.x)); run(w, 200); assert.ok(Math.abs(h.x - a.x) < 80); run(w, 420); assert.equal(a.move, 'sit'); run(w, 60, () => ({ ...REST, x: 1 })); assert.notEqual(a.move, 'sit');
   h.hp = 0; w.set(h, 'dying'); run(w, 90); assert.equal(a.move, 'sad'); assert.ok(Math.abs(h.x - a.x) < 40);
 });
 test('he is with him from there to the end of the sea, except where nobody should take a child', () => {
   const has = (place: ConstructorParameters<typeof World>[0], o: ConstructorParameters<typeof World>[1] = {}) => { const w = new World(place, { seed: 1, ...o }); assert.equal(!!w.lad, along(w), place); return !!w.lad; };
-  assert.deepEqual([has('wheel'), has('cells', { out: true }), has('foundry'), has('bridge'), has('pier'), has('sea'), has('deep')], [true, true, true, true, true, true, true]); assert.deepEqual([has('village'), has('cells'), has('mill'), has('crucible'), has('night'), has('flooded')], [false, false, false, false, false, false]);
-  const w = new World('foundry', { wave: 1 }); assert.ok(w.lad instanceof Lad); assert.ok(w.actors.length === 1);
+  assert.deepEqual([has('wheel'), has('cells', { out: true }), has('gate'), has('bridge'), has('pier'), has('sea'), has('deep')], [true, true, true, true, true, true, true]); assert.deepEqual([has('village'), has('cells'), has('foundry'), has('mill'), has('crucible'), has('night'), has('flooded')], [false, false, false, false, false, false, false]);
+  const w = new World('bridge', { wave: 1 }); assert.ok(w.lad instanceof Lad); assert.ok(w.actors.length === 1);
 });
 test('everything he does can be heard, and everything one sees there exists', () => {
   for (const [name, m] of Object.entries(MOVES.boy)) assert.ok(m.steps.some(s => s.cue?.length), name); const frames = JSON.parse(readFileSync('public/papa/art/frames.json', 'utf8')) as Record<string, Record<string, number[]>>; for (const m of Object.values(MOVES.boy)) for (const s of m.steps) assert.ok(frames.boy[s.pic], s.pic); assert.ok(frames.props.bread);

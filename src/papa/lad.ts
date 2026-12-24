@@ -21,8 +21,8 @@ const TIRED = 420;
 /** How far ahead of him he runs when the bridge falls, and in how many ticks he clears a gap. */
 const AHEAD = 108, CLEARS = 26;
 
-/** Where he is with him from the first step on: from Morrow's hall to the end of the sea. Into the fire under the tower he doesn't come along. */
-export const along = (w: World) => !w.run && (w.place === 'wheel' || w.place === 'cells' && w.out !== null || w.place === 'foundry' || w.place === 'bridge' || w.place === 'pier' || w.place === 'raft' || w.place === 'shells' || !!stretchOf(w.place)?.boy || afloat(w));
+/** Where he is with him from the first step on: from Morrow's hall to the end of the sea. The smith's tower he doesn't see from inside: he stays at its gate. */
+export const along = (w: World) => !w.run && (w.place === 'wheel' || w.place === 'cells' && w.out !== null || w.place === 'bridge' || w.place === 'pier' || w.place === 'raft' || w.place === 'shells' || !!stretchOf(w.place)?.boy || afloat(w));
 /** There he rows. How far ahead of the father, how far behind at the very end, and how fast in calm water, in a fight, and then. */
 export const afloat = (w: World) => !w.run && (w.place === 'sea' || w.place === 'deep');
 const ROWS = { ahead: 172, behind: 178, calm: 2.75, loud: 1.7, late: .46 } as const;
