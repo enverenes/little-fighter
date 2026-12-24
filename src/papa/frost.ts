@@ -183,7 +183,7 @@ export class Frost implements Stretch {
   /* ---------- the boy ---------- */
   boy(w: World, l: Lad): boolean {
     const a = l.a, h = w.hero; if (this.warned > 0) this.warned--; if (this.gust > 14 && !w.locked && h.hp > 0) { const far = (q: Still) => Math.abs(q.x - Math.max(a.x, h.x + 20)), s = this.still.reduce<Still | null>((b, q) => q.gone || q.low || q.t >= 0 || far(q) > 130 || b && far(b) < far(q) ? b : q, null); if (!s || l.step(w, s.x - 13, s.z - 2, 3.6)) { a.face = 1; w.set(a, 'duck'); } return true; } if (a.move === 'duck' && !w.locked) w.set(a, 'idle');
-    if (!w.locked && h.hp > 0 && h.x > PAIR.from && h.x < PAIR.to && this.stays < PAIR.long && this.part < 2) { if (l.step(w, PAIR.x - 27, 12, 2.4)) { this.stays++; a.face = 1; w.set(a, 'idle'); } return true; }
+    if (!w.locked && h.hp > 0 && h.x > PAIR.from && h.x < PAIR.to && this.stays < PAIR.long && this.part < 2) { if (l.step(w, PAIR.x - 48, 13, 2.4)) { this.stays++; a.face = 1; w.set(a, 'idle'); } return true; }
     if (w.locked || h.hp <= 0 || h.x < LAST.lead && !this.prints.length || /^(whistle|give|start|call)$/.test(a.move)) return false; const [px, pz] = [a.x, a.z];
     while (this.leg < TRAIL.length - 1 && TRAIL[this.leg][0] < a.x - 60) this.leg++;
     if (this.leg < TRAIL.length - 1 || this.bids < 1) {
