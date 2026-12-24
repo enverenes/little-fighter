@@ -164,7 +164,7 @@ export class Gate implements Stretch {
   private lets(w: World, a: Actor) { this.hunts.delete(a.id); a.wait = 24; if (this.by !== a.id) return; this.by = -1; if (this.hands === 'gripped') { this.does(this.jam === 'stuck' ? 'points' : 'turns'); w.set(w.lad!.a, 'idle'); w.cue('patter', YARD.wheel); } }
   private grips(w: World, a: Actor) { this.by = a.id; this.does('gripped'); const b = w.lad!.a; b.move = ''; w.set(b, 'dangle'); b.face = a.x > b.x ? 1 : -1; w.cue('creak', YARD.wheel, .8, 2.4); w.cue('gchain', YARD.wheel, 1.3, 2.2); w.say({ k: 'own', what: 'grip', x: b.x, z: b.z, y: 30, n: a.id }); }
   /** Where the hot gutter runs over, it comes down in a line across the whole street. */
-  private spills(w: World) { const x = SPOUTS[this.spout]; this.runs = RUNS[this.stage] * [1.4, 1, .8][w.hard]; w.cue('lscoop', x, .9, 1.5); w.cue('cpour', x, 1.1, 1.5); w.say({ k: 'own', what: 'spill', x, z: 0, y: 0, n: this.spout }); for (const [i, z] of [14, 36, 58].entries()) w.slag.blobs.push({ x, z: 2, y: 223, from: [x, 2, 223], to: [x, z], t: -i * 7, long: 64, high: 0, by: null, home: false, cold: false }); this.spout = (this.spout + 1 + (w.rand() < .5 ? 1 : 0)) % 3; }
+  private spills(w: World) { const x = SPOUTS[this.spout]; this.runs = RUNS[this.stage] * [1.4, 1, .8][w.hard]; w.cue('lscoop', x, .9, 2); w.cue('cpour', x, 1.1, 1.9); w.say({ k: 'own', what: 'spill', x, z: 0, y: 0, n: this.spout }); for (const [i, z] of [14, 36, 58].entries()) w.slag.blobs.push({ x, z: 2, y: 223, from: [x, 2, 223], to: [x, z], t: -i * 7, long: 64, high: 0, by: null, home: false, cold: false }); this.spout = (this.spout + 1 + (w.rand() < .5 ? 1 : 0)) % 3; }
 
   /* ---------- the boy ---------- */
   boy(w: World, lad: Lad): boolean {
