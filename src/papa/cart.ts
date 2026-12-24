@@ -11,7 +11,7 @@ const W = 640, H = 360, LINE = 236, LONG = 1080, TOP = STREET.top, half = (v: nu
 /** How much slower than the rails the wall of the tunnel goes past, the supports in front of the hall, and the hall itself. */
 const SLOW = { wall: .56, props: .72, hall: .15 } as const;
 /** First the tunnel, then the mountain is hollow, again and again: how long each is, on the wall. */
-const ROUND = 2500, SHUT = 1040;
+const ROUND = 2500, SHUT = 1040, DARK = 2800;
 /** The foot of the wagon's planks in front, its four wheels, and how high they stand. How much way there is between two pictures of a wheel. */
 const FOOT = TOP + 74, WHEELS = [WAGON.last, WAGON.last + 48, WAGON.first - 48, WAGON.first], AXLE = 348, STEP = 3.1;
 /** Where the lamps hang on the wall. */
@@ -48,7 +48,8 @@ export class Rails implements Look {
   /** Which pieces of the picture are tunnel. */
   private shut(r: Ride): [number, number][] {
     const s = this.along(r), all: [number, number][] = []; if (r.leg === 'leaps' || r.leg === 'there' || r.end < 9e3) { const x = Math.max(-200, r.end - 60); all.push([-200, x]); if (r.brink < 9e3) all.push([r.brink + 40, W + 200]); return all; }
-    for (let k = Math.floor((s - SHUT) / ROUND); k * ROUND < s + W; k++) all.push([k * ROUND - s - (k === 0 ? 400 : 0), k * ROUND + SHUT - s]); return all.filter(([a, b]) => b > -70 && a < W + 70);
+    for (let k = Math.floor((s - SHUT) / ROUND) - 1; k * ROUND < s + W + 200; k++) all.push([k * ROUND - s - (k === 0 ? 400 : 0), k * ROUND + SHUT - s]); all.push([r.cave * SLOW.wall + W + 60 - s, r.cave * SLOW.wall + W + 60 + DARK - s]);
+    const one: [number, number][] = []; for (const [a, b] of all.sort((p, q) => p[0] - q[0])) { const l = one[one.length - 1]; if (l && a < l[1] + 140) l[1] = Math.max(l[1], b); else one.push([a, b]); } return one.filter(([a, b]) => b > -70 && a < W + 70);
   }
   far(w: World) {
     const v = this.v, c = v.g, r = this.ride(w), d = half(this.dy * .35), walls = this.shut(r), all = walls.some(([a, b]) => a <= -60 && b >= W + 60);

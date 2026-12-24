@@ -62,8 +62,8 @@ export class Rails implements Stretch {
   gap: { x: number; long: number; bare: boolean } | null = null; air = 0; up = 0;
   /** Which way it leans, -1 to 1, and for how long still. */
   lean = 0; private tips = 0; private leans = 0;
-  /** No light at all but what the wheels strike from the rails. */
-  dark = 0;
+  /** No light at all but what the wheels strike from the rails, and where the long tunnel begins in which that is so. */
+  dark = 0; cave = -1e9;
   /** The end of the rails for good, and where the rock begins again behind the shaft. How deep the wagon has fallen. `alone`: he jumped himself. */
   end = 1e4; brink = 1e4; fell = 0; alone = true; private from = { x: 0, z: 0 };
   /** He has done it once: he is not shown it again. */
@@ -182,7 +182,7 @@ export class Rails implements Stretch {
   }
   private fight(w: World) {
     const p = PARTS[this.next], n = this.beat++ % p.every; for (const [at, what, how] of p.deeds) if (at === n) { if (what === 'iron') this.iron(w, how); else if (what === 'gap') this.break(w); else this.tilt(w, how[0], how[1]); }
-    if (this.next === 3 && this.t > END.fight) { this.to('ends'); return; } if (this.t < 30 || w.locked) return; w.quiet = true; this.next++; this.to(this.next > 3 ? 'ends' : 'lull');
+    if (this.next === 3 && this.t > END.fight) { this.to('ends'); return; } if (this.t < 30 || w.locked) return; w.quiet = true; this.next++; if (this.next === 2) this.cave = this.at; this.to(this.next > 3 ? 'ends' : 'lull');
   }
   private lull(w: World) {
     const t = this.t; if (this.next === 1) { if (t === 90) this.break(w, true); if (t === 400) this.comes(w, 1); return; }
