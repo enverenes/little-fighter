@@ -403,7 +403,7 @@ export class View {
   }
   /** 1: his sword is gone for good. Nobody counts wounds any more. */ private unarmed = 0;
   /** In what he remembers he has no bars and no blade, only the keys he will need. */
-  private evening(w: World, e: Past) { const v = w.eve, s = e.shows(w); if (w.hide) this.recall.lids(w.hide.shut); if (v?.girl && v.aims) this.hud.mark(v.girl, w, 'guard', v.aims / 2); if (s) this.ask(w, s.keys, !!s.now, undefined, s.how, s.part); else this.props.signs(w); }
+  private evening(w: World, e: Past) { const v = w.eve, s = e.shows(w); if (w.hide) this.recall.lids(w.hide.shut); if (v?.girl && v.aims) this.hud.mark(v.girl, w, 'guard', v.aims / 2); if (s) this.ask(w, s.keys, !!s.now, v ? undefined : '', s.how, s.part); else this.props.signs(w); } // with the sticks a sign says what the key is for; later there is neither a blade nor a shield
   /** The same under water, where nobody stands on anything. */
   private under(w: World, s: Sunk) {
     if (this.calm) this.quake = 0; const c = this.g, q = this.quake; c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.fillStyle = '#020a0d'; c.fillRect(0, 0, W, H); c.save(); c.translate(half((Math.random() - .5) * q), half((Math.random() - .5) * q * .8 + this.silt.low));

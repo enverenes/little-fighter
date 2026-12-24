@@ -12,6 +12,8 @@ const STRAWS = ['#a89a58', '#7d7440', '#565330', '#b08a54', '#3d3f28'], RUST = [
 const DUSK = '#b4604c', LATE = '#8fa4c0', LOW = '#80848e';
 /** A gust comes every so many ticks, and runs that fast. */
 const GUST = { every: 620, fast: 4.6 } as const;
+/** They are only thin where he is, so far around his chest. */
+const THIN = { x: 36, y: 37, up: 27 } as const;
 /** For how many ticks each picture of a fall is seen, and which it is. */
 const FALLS = [['r6', 4], ['r7', 5], ['r8', 6]] as const;
 /** Where its lantern is in each picture: in front of its feet, and above them. */
@@ -55,9 +57,14 @@ export class Sedge {
   upto(w: World, depth: number) { while (this.at < this.order.length && this.order[this.at].z <= depth) this.one(w, this.order[this.at++]); }
   private one(w: World, q: Clump) {
     const v = this.v, c = v.g, h = w.hero, x = q.x - w.cam, y = TOP + q.z, [pic, flip] = this.pic(q), f = v.frames.sedge[pic]; const before = !q.cut && q.z > h.z + 1 && Math.abs(q.x - h.x) < 50 && h.hp > 0; // he can be seen through them
-    this.put(f, x, y, flip, before, q.cut > 15); if (q.cut) return; const s = w.reeds?.seeker;
+    if (before) this.around(h.x - w.cam, TOP + h.z - h.y - THIN.up, thin => this.put(f, x, y, flip, thin, false)); else this.put(f, x, y, flip, false, q.cut > 15); if (q.cut) return; const s = w.reeds?.seeker;
     if (s?.part === 'in' && s.a.z === q.z && Math.abs(s.a.x - q.x) < 9) { const k = .5 + (grain(v.time * .13, 7) - .5) * .3; v.cold(x + 8, y - 21, 22, k); v.cold(x + 8, y - 21, 50, k * .5); }
     if (q.by && q.stirs > 0 && v.time % 23 > 4) { c.fillStyle = '#c9f5e4'; for (const d of [-3.5, 2.5]) c.fillRect(half(x + d), half(y - 33), 1.5, 1); c.fillStyle = '#5fae9d'; for (const d of [-3.5, 2.5]) c.fillRect(half(x + d), half(y - 32), 1.5, .5); }
+  }
+  /** Draws something twice: thin inside a ragged spot around here, and as it is everywhere else. */
+  private around(x: number, y: number, draw: (thin: boolean) => void) {
+    const c = this.v.g, spot = new Path2D(), rest = new Path2D(); for (let j = -THIN.y; j < THIN.y; j++) { const e = half(THIN.x * Math.sqrt(1 - (j / THIN.y) ** 2) + (grain(j * 1.3, 4) - .5) * 7); if (e > 0) spot.rect(half(x) - e, half(y) + j, e * 2, 1); }
+    rest.rect(-60, -60, 800, 520); rest.addPath(spot); c.save(); c.clip(spot); draw(true); c.restore(); c.save(); c.clip(rest, 'evenodd'); draw(false); c.restore();
   }
   private put(f: Frame, x: number, y: number, flip: boolean, thin: boolean, low: boolean) {
     const c = this.v.g, img = this.sheet(thin, low), w = f[2] / FINE, h = f[3] / FINE, ax = f[4] / FINE, top = half(y - f[5] / FINE); if (!flip) { c.drawImage(img, f[0], f[1], f[2], f[3], half(x - ax), top, w, h); return; }
