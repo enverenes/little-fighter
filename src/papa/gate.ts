@@ -171,7 +171,7 @@ export class Gate implements Stretch {
     const a = lad.a, spot = YARD.wheel + SPOT; if (this.part === 'comes' || w.hero.hp <= 0) return false; if (this.part === 'goes' || this.part === 'shut') return this.last(w, lad);
     if (this.hands === 'free') return this.part === 'both' || this.part === 'breaks' ? this.near(w, lad) : false;
     if (this.hands === 'runs') { if (lad.step(w, spot, 4, 2.95)) { a.face = 1; a.move = ''; w.set(a, 'pull'); this.wedge = false; this.does(this.jam === 'stuck' ? 'points' : 'turns'); w.cue('tap', spot, .8); } return true; }
-    a.x += within(spot - a.x, 2); a.z += within(4 - a.z, 1);
+    if (this.hands !== 'torn') { a.x += within(spot - a.x, 2); a.z += within(4 - a.z, 1); }
     if (this.hands === 'turns') { a.face = 1; if (!/^(pull|whistle)$/.test(a.move)) w.set(a, 'pull'); if (this.up >= NOTCH[this.stage] - .01 && this.part === 'turns' && a.move === 'pull' && a.step === 1 && a.t > 30) a.t = 30; this.looks(w, a); return true; } // it is as high as it goes: he hangs on it and waits
     if (this.hands === 'points') { a.face = 1; if (a.move !== 'point') { a.move = ''; w.set(a, 'point'); } return true; }
     if (this.hands === 'lets') { if (!/^(whistle|idle)$/.test(a.move)) w.set(a, 'whistle'); if (this.since < LETS.warns) return true; if (this.under(w.hero, 6) || !w.foes().some(f => this.under(f, 4))) { this.does('turns'); a.move = ''; w.set(a, 'pull'); this.cool = 60; return true; } this.best = Math.max(this.stage ? NOTCH[this.stage - 1] : 0, this.best - COSTS.let); this.cool = LETS.again; this.does('torn'); this.side = 0; a.move = ''; w.set(a, 'start'); return true; }
