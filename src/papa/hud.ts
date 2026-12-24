@@ -20,6 +20,8 @@ const LETTERS: Record<string, readonly number[]> = {
   5: [31, 16, 30, 1, 1, 17, 14], 6: [6, 8, 16, 30, 17, 17, 14], 7: [31, 1, 2, 4, 8, 8, 8], 8: [14, 17, 17, 14, 17, 17, 14], 9: [14, 17, 17, 15, 1, 2, 12], ',': [0, 0, 0, 0, 12, 4, 8], '.': [0, 0, 0, 0, 0, 12, 12], '-': [0, 0, 0, 31, 0, 0, 0], ';': [0, 12, 12, 0, 12, 4, 8],
   '+': [0, 4, 4, 31, 4, 4, 0], '!': [4, 14, 14, 14, 4, 0, 4], up: [4, 14, 31, 4, 4, 4, 0], down: [0, 4, 4, 4, 31, 14, 4], left: [0, 4, 12, 31, 12, 4, 0], right: [0, 4, 6, 31, 6, 4, 0], enter: [1, 1, 5, 13, 31, 12, 4], space: [0, 0, 0, 0, 17, 17, 31],
 };
+/** The four ways are drawn larger than a letter: on a key as small as this a thin arrow would be read as a plus. */
+const ARROWS: Record<string, readonly number[]> = { right: [8, 12, 126, 127, 126, 12, 8], left: [8, 24, 63, 127, 63, 24, 8], up: [8, 28, 62, 127, 28, 28, 28], down: [28, 28, 28, 127, 62, 28, 8] };
 /** The buttons of a controller are told apart by colour as well. */
 const BUTTONS: Record<string, string> = { A: '#8fd06a', B: '#e2606a', X: '#6aa8e8', Y: '#f0c65a' };
 /** What stands for a thing he does, when a finger on glass does it. */
@@ -68,7 +70,7 @@ export class Hud {
   /** One letter, or an arrow. */
   letter(c: CanvasRenderingContext2D, s: string, x: number, y: number, times: number, color: string) { const g = LETTERS[s] ?? LETTERS['-']; c.fillStyle = color; for (let j = 0; j < 7; j++) for (let i = 0; i < 5; i++) if (g[j] >> 4 - i & 1) c.fillRect(Math.round(x) + i * times, Math.round(y) + j * times, times, times); }
   /** What is written on a key, with its middle at x: one letter, one sign, or the two of a button at the shoulder of a controller. */
-  private word(c: CanvasRenderingContext2D, s: string, x: number, y: number, times: number, color: string) { if (LONGER(s)) { this.letter(c, s[0], x - 5.5 * times, y, times, color); this.letter(c, s[1], x + .5 * times, y, times, color); } else this.letter(c, s, x - 2.5 * times, y, times, color); }
+  private word(c: CanvasRenderingContext2D, s: string, x: number, y: number, times: number, color: string) { if (LONGER(s)) { this.letter(c, s[0], x - 5.5 * times, y, times, color); this.letter(c, s[1], x + .5 * times, y, times, color); } else if (ARROWS[s]) { c.fillStyle = color; const l = Math.round(x - 3.5 * times), t = Math.round(y); ARROWS[s].forEach((g, j) => { for (let i = 0; i < 7; i++) if (g >> 6 - i & 1) c.fillRect(l + i * times, t + j * times, times, times); }); } else this.letter(c, s, x - 2.5 * times, y, times, color); }
   /** A key with its middle at x and its foot at y. */
   cap(c: CanvasRenderingContext2D, ask: Ask, x: number, y: number, small = false, down = false, part = 0, lit = true) {
     const glass = this.held === 'glass', pad = this.held === 'pad' && ask !== 'left' && ask !== 'right' && ask !== 'up' && ask !== 'down', name = (glass ? small ? 'box' : 'slot' : pad ? 'pad' : 'key') + (small && !glass ? 'S' : ''), b = this.box(name), im = this.v.img.ui, l = Math.round(x - b[2] / 2), t = Math.round(y - b[3]); if (!lit) c.globalAlpha *= .45;
