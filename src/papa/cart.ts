@@ -2,7 +2,7 @@
 import { open, shed } from './glow';
 import { FINE, grain, TONES } from './ink';
 import { MOVES } from './moves';
-import { BRAKE, CART, END, ends, GAP, IRON, WAGON, type Rails as Ride } from './rails';
+import { BRAKE, CART, END, ends, GAP, IRON, WAGON, type Iron, type Rails as Ride } from './rails';
 import type { Look } from './stretch';
 import type { View } from './view';
 import { STREET, type Actor, type Beat, type World } from './world';
@@ -19,6 +19,8 @@ const FIRES = [[215, 84], [395, 74], [780, 92], [110, 40], [510, 48], [863, 40]]
 /** Where the lamps hang on the wall. */
 const LAMPS = [135, 405, 675, 945], HOT = ['#fff6d2', '#ffd07a', '#ff9a3c', '#d8602a'];
 /** On the other track: where the wheels of a cart stand, and where the feet of whoever rides in it are. */
+/** So far apart are the joints of the iron the tubs hang from. */
+const JOINT = 58;
 const TRACK = 258, STANDS = TOP - CART.ledge;
 
 export class Rails implements Look {
@@ -93,7 +95,8 @@ export class Rails implements Look {
   private shaft(r: Ride, y: number) {
     const c = this.v.g, im = this.v.img['lift-far'], b = r.brink < 9e3 ? r.brink : W + 80, x0 = Math.max(-4 - this.aside, half(r.end)), x1 = Math.min(W + 4, half(b + 20)); if (x1 <= x0 || !im) return; const s = turn(half(-r.end * .3), W), t = this.deep;
     c.save(); c.beginPath(); c.rect(x0, t, x1 - x0, H + 4); c.clip(); for (let i = -1; i < 2; i++) if (i * W - s < x1 && (i + 1) * W - s > x0) c.drawImage(im, 0, 860 + t * FINE, W * FINE, H * FINE, half(i * W - s), t, W, H); if (!t) for (let i = 1; i < 9; i++) { c.fillStyle = 'rgba(4,4,8,.09)'; c.fillRect(x0, t + i * 40, x1 - x0, H - i * 40 + 4); } c.restore();
-    for (let k = Math.floor(t / 122); k * 122 < t + H; k++) { if (r.end > -70) this.cut('brink', r.end + 22, k * 122, true); if (b < W + 70) { c.fillStyle = '#0a080b'; if (k * 122 > 240) { const q = Math.max(H, k * 122); c.fillRect(b + 20, q, W, 124); if (t) { c.globalAlpha = .7; for (let n = 0; n < 2; n++) c.drawImage(this.v.img['rails-wall'], 60, 226 + (q - k * 122) * FINE, 400, 244 - (q - k * 122) * FINE, half(b + 20 + n * 200), q, 200, 122 - q + k * 122); c.globalAlpha = 1; } } this.cut('brink', b - 24, k * 122); } } if (r.end > 0) { c.fillStyle = '#05070c'; for (const q of [28, 64, 96]) { c.fillRect(half(r.end) - 6, y + q - 1, 22, 4); } c.fillStyle = '#8e8a94'; for (const q of [28, 64, 96]) c.fillRect(half(r.end) - 6, y + q, 20, 1.5); }
+    if (t && b < W + 70) { c.save(); c.beginPath(); c.rect(b + 16, H, W, t + H); c.clip(); c.fillStyle = '#0a080b'; c.fillRect(b + 16, H, W, t + H); c.globalAlpha = .55; for (let k = Math.floor(t / 122); k * 122 < t + H; k++) for (let n = 0; n < 2; n++) { c.save(); c.translate(half(b + 16 + (n + (n & 1)) * 200), (k + (k & 1)) * 122); c.scale(n & 1 ? -1 : 1, k & 1 ? -1 : 1); c.drawImage(this.v.img['rails-wall'], 60, 226, 400, 244, 0, 0, 200, 122); c.restore(); } c.restore(); }
+    for (let k = Math.floor(t / 122); k * 122 < t + H; k++) { if (r.end > -70) this.cut('brink', r.end + 22, k * 122, true); if (b < W + 70) this.cut('brink', b - 24, k * 122); } if (r.end > 0) { c.fillStyle = '#05070c'; for (const q of [28, 64, 96]) { c.fillRect(half(r.end) - 6, y + q - 1, 22, 4); } c.fillStyle = '#8e8a94'; for (const q of [28, 64, 96]) c.fillRect(half(r.end) - 6, y + q, 20, 1.5); }
   }
   /** Nothing is there. Far below it is red. */
   private chasm(a: number, b: number, y: number) {
@@ -157,9 +160,10 @@ export class Rails implements Look {
     if (l.size > 2) { const f = v.frames.raft.lamp; c.drawImage(v.img.raft, f[0], f[1], f[2], f[3], half(l.x - f[2] / 4), half(y - f[3] / 4), f[2] / FINE, f[3] / FINE); } else { const rows = l.size > 1 ? [' oOo ', 'oOOOo', 'oO#Oo', 'oO#Oo', 'oOOOo', ' oOo '] : l.size > 0 ? ['oOo', 'O#O', 'oOo'] : ['#']; for (const [b, row] of rows.entries()) for (const [a, q] of [...row].entries()) if (q !== ' ') i.dot(l.x + a - row.length / 2, y + b - rows.length / 2, i.color(q === '#' ? '#fff6d2' : q === 'O' ? '#ffd07a' : '#ff9a3c')); }
     for (let n = 0; n < 16 * k + 3; n++) { const a = grain(n * 3.1, Math.floor(r.t / 2)) * 40 * k + 3, b = grain(n * 7.7, Math.floor(r.t / 2) + 9) * 90 * (k + .1); for (let d = 0; d < 1 + 5 * k; d += .5) i.speck(l.x + (n % 2 ? a : -a), y - 8 - b - d, i.color(HOT[1 + n % 3])); } i.flush(c); shed(c, 'warm', l.x, y, l.far * .6, l.far * .6, .8);
   }
-  upto(w: World, z: number) { const r = this.ride(w); for (const q of [...r.irons].sort((a, b) => a.lane - b.lane)) { const at = WAGON.lanes[q.lane]; if (at > this.done && at <= z) this.iron(q.x, q.lane, q.pic); } this.done = Math.max(this.done, z); }
-  private iron(x: number, lane: number, pic: number) {
-    if (x < -60 || x > W + 60) return; const v = this.v, c = v.g, name = ['cup', 'crate', 'tub'][pic], f = v.frames.rails[name], low = TOP + WAGON.lanes[lane] - 25, top = low - f[3] / FINE, l = v.frames.lift.chain, lean = half(6); for (let y = top - l[3] / FINE + 8; y > -l[3] / FINE; y -= l[3] / FINE) c.drawImage(v.img.lift, l[0], l[1], l[2], l[3], half(x + lean - l[2] / 4), half(y), l[2] / FINE, l[3] / FINE); this.cut(name, x + lean, top + f[5] / FINE);
+  upto(w: World, z: number) { const r = this.ride(w); for (const q of [...r.irons].sort((a, b) => a.lane - b.lane)) { const at = WAGON.lanes[q.lane]; if (at > this.done && at <= z) this.iron(q); } this.done = Math.max(this.done, z); }
+  /** It is heavy: at every joint of the iron up there it drops a little, and he hears nothing but the chain. */
+  private iron({ x, lane, pic, rides }: Iron) {
+    if (x < -60 || x > W + 60) return; const v = this.v, c = v.g, name = ['cup', 'crate', 'tub'][pic], f = v.frames.rails[name], j = turn(-x + lane * 17, JOINT), sag = j < 5 ? 2 : j < 9 ? 1 : j < 14 ? -.5 : 0, low = TOP + WAGON.lanes[lane] - 25 + sag, top = low - f[3] / FINE, l = v.frames.lift.chain, lean = half(6); for (let y = top - l[3] / FINE + 8; y > -l[3] / FINE; y -= l[3] / FINE) c.drawImage(v.img.lift, l[0], l[1], l[2], l[3], half(x + lean - l[2] / 4), half(y), l[2] / FINE, l[3] / FINE); if (rides) { const s = MOVES[rides.who].walk.steps; v.standing({ who: rides.who, face: x > 320 ? -1 : 1, id: 0 } as Actor, s[x < 420 ? 1 : 0].pic, x, half(low - 12), 'rails', 1); } this.cut(name, x + lean, top + f[5] / FINE);
   }
   over(w: World) {
     const v = this.v, c = v.g, r = this.ride(w); for (const q of r.lost) if (!q.under && r.leg !== 'leaps') v.standing({ who: q.who, face: q.face, id: 0 } as Actor, q.pic, q.x, TOP + q.z + q.y, 'rails', 1); this.jets(r); this.wind(r); for (const x of this.posts) { this.cut('nearu', x, 0); this.cut('nearl', x, 180); }

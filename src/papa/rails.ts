@@ -13,39 +13,43 @@ export const WAGON = { from: 112, to: 528, flare: 32, first: 504, last: 136, lan
 export const ends = (z: number): [number, number] => { const k = WAGON.flare * Math.max(0, Math.min(74, z)) / 74; return [WAGON.from - k, WAGON.to + k]; };
 /** Where its brake stands. */
 export const BRAKE = { x: 482, z: 10 } as const;
-/** Whoever stands at the very back (0) comes along on the other track and climbs over, everybody else drops from the gangways under the roof. Nobody comes by himself: the way there says when. */
+/** Whoever stands at the very back (0) comes along on the other track and climbs over, whoever has 100 and a lane instead of a depth hangs in a tub and jumps out of it, everybody else drops from the gangways under the roof. Nobody comes by himself: the way there says when. */
 const RIDERS: readonly Wave[] = [
-  { at: 1e9, foes: [[-130, 0, 0], [150, 0, 70], [40, 0, 420, 'jailer']] },
+  { at: 1e9, foes: [[-130, 0, 0], [150, 0, 70], [30, 40, 330, 'husk'], [-60, 0, 560, 'jailer']] },
   { at: 1e9, foes: [[150, 0, 0, 'ladler'], [-150, 0, 40], [40, 40, 300, 'husk'], [-60, 0, 500, 'jailer'], [160, 0, 760]] },
-  { at: 1e9, foes: [[-150, 0, 0], [165, 0, 30, 'ladler'], [20, 40, 200, 'jailer'], [-150, 0, 430, 'ladler'], [120, 0, 470], [-40, 20, 700, 'husk']] },
+  { at: 1e9, foes: [[165, 0, 30, 'ladler'], [-150, 0, 0], [40, 101, 220, 'husk'], [-50, 102, 440, 'jailer'], [60, 100, 480, 'husk'], [-150, 0, 700, 'ladler'], [120, 0, 760]] },
   { at: 1e9, foes: [[110, 0, 0, 'bearer', true], [-150, 0, 50], [170, 0, 360, 'ladler'], [-90, 0, 560], [20, 40, 740, 'jailer'], [-150, 0, 900]] },
 ];
 
 /** Iron that hangs from the roof, on a chain that runs the same way, only slower: so many ticks before it is there he hears it, how much of his speed it comes along with, so far in front of it and behind it it still strikes, and what it does to him and to the others. */
 export const IRON = { warns: 84, pace: .62, rings: [84, 56, 28], half: 25 } as const;
-const STRUCK: Hit = { dmg: 15, from: 0, to: 0, depth: 0, push: 4.6, lift: 3.1, stop: 6, shake: 6, breaks: true }, SWEPT: Hit = { ...STRUCK, dmg: 30, push: 6.4, lift: 3.8, stop: 4 };
+/** What it tears out of him on each level: on the wild one he gets less of it back, so it takes less. */
+const TEARS = [9, 18, 13] as const;
+const STRUCK: Hit = { dmg: 16, from: 0, to: 0, depth: 0, push: 4.6, lift: 3.1, stop: 6, shake: 6, breaks: true }, SWEPT: Hit = { ...STRUCK, dmg: 30, push: 6.4, lift: 3.8, stop: 4 };
 /** A piece of the way that isn't there any more: so many ticks before it he hears it, so long they are in the air, how high the wagon flies, and what it does to whoever stands on it when it comes down. */
 export const GAP = { warns: 110, air: 58, high: 30 } as const;
 const JOLT: Hit = { dmg: 11, from: 0, to: 0, depth: 0, push: 1.2, lift: 3.6, stop: 5, shake: 9, breaks: true }, SHAKEN: Hit = { ...JOLT, dmg: 14, lift: 4.2 };
 /** How fast everything slides where it goes down, how much of that it takes for him, for how long somebody can stand at the edge of it, and what the wheels do to him. */
 export const LEAN = { slides: 1.5, his: .84, holds: 34, dmg: 11, eases: 30 } as const;
-/** From the other track onto the planks: so many ticks before somebody jumps his cart is to be seen, how much higher he stands there, and how hard he jumps. From how high the others come. */
-export const CART = { comes: 130, ledge: 48, hop: 2.2, above: 330 } as const;
+/** From the other track onto the planks: so many ticks before somebody jumps his cart is to be seen, how much higher he stands there, and how hard he jumps. From how high the others come, and how high one stands in a tub. */
+export const CART = { comes: 130, ledge: 48, hop: 2.2, above: 330, tub: 40 } as const;
 /** The end: how long the shaft may take, how long he is in the air over it, how high, and what it costs him if he doesn't jump. So many ticks later the wagon is down there. */
-export const END = { fight: 1700, waits: 54, flies: 62, high: 74, dmg: 16, falls: 120 } as const;
+export const END = { fight: 1600, waits: 54, flies: 62, high: 74, dmg: 16, falls: 120 } as const;
 
 /** What happens in a fight, again and again, and how fast they go there. `iron`: in these lanes. `lean`: to which side, and for how long. */
 type Deed = readonly [at: number, what: 'iron' | 'gap' | 'lean', how: readonly number[]];
 const PARTS: readonly { v: number; every: number; deeds: readonly Deed[] }[] = [
   { v: 6.4, every: 470, deeds: [[60, 'iron', [0, 1, 2]], [290, 'iron', [0, 1]]] },
   { v: 8.4, every: 660, deeds: [[70, 'iron', [1, 2]], [230, 'gap', []], [470, 'iron', [0, 1, 2]]] },
-  { v: 10.4, every: 800, deeds: [[60, 'lean', [1, 200]], [330, 'iron', [0, 1, 2]], [470, 'lean', [-1, 180]], [690, 'iron', [0, 2]]] },
-  { v: 11.6, every: 700, deeds: [[80, 'iron', [0, 1, 2]], [220, 'gap', []], [400, 'iron', [1, 2]], [490, 'lean', [1, 150]], [600, 'iron', [0, 1]]] },
+  { v: 10.4, every: 800, deeds: [[300, 'lean', [1, 150]], [560, 'iron', [0, 1, 2]], [650, 'lean', [-1, 140]]] },
+  { v: 11.6, every: 720, deeds: [[80, 'iron', [0, 1, 2]], [220, 'gap', []], [400, 'iron', [1, 2]], [490, 'lean', [1, 150]], [610, 'iron', [0, 1]]] },
 ];
 
 export type Leg = 'stands' | 'rolls' | 'again' | 'fight' | 'lull' | 'ends' | 'leaps' | 'there';
 /** A tub, a bucket or a crate on its chain. `bare`: the first one, which only pushes him. */
-export interface Iron { x: number; lane: number; pic: number; bare: boolean; met: number[] }
+export interface Iron { x: number; lane: number; pic: number; bare: boolean; met: number[]; rides: Hung | null }
+/** Somebody who comes in it, until he jumps out. */
+export interface Hung { who: Small; on: number; foe: number }
 /** Somebody on the other track, and the cart he comes in. `due`: ticks until he jumps. After that it falls behind. */
 export interface Cart { who: Small; on: number; foe: number; x: number; to: number; due: number; v: number }
 /** Somebody who has gone over the end. The mountain takes him along. */
@@ -103,8 +107,8 @@ export class Rails implements Stretch {
 
   /* ---------- what comes along the way ---------- */
   /** Bells hang in front of whatever hangs lower than a man. */
-  iron(w: World, lanes: readonly number[], bare = false) {
-    this.called = { lanes, in: IRON.warns }; w.cue('toll', WAGON.to + 40, 1.3); const x = WAGON.to + WAGON.flare + IRON.half + this.v * IRON.pace * IRON.warns; for (const l of lanes) this.irons.push({ x: x + (1 - l) * 26, lane: l, pic: (l + this.t) % 3, bare, met: [] });
+  iron(w: World, lanes: readonly number[], bare = false, rides: Hung | null = null) {
+    this.called = { lanes, in: IRON.warns }; w.cue('toll', WAGON.to + 40, 1.3); const x = WAGON.to + WAGON.flare + IRON.half + this.v * IRON.pace * IRON.warns; for (const l of lanes) this.irons.push({ x: x + (1 - l) * 26, lane: l, pic: rides ? 2 : (l + this.t) % 3, bare, met: [], rides });
   }
   private hangs(w: World) {
     if (this.called) { this.called.in--; if (IRON.rings.includes(this.called.in as 56)) w.cue('toll', WAGON.to + 20, 1.3 + (84 - this.called.in) * .004); if (this.called.in < -20) this.called = null; }
@@ -112,7 +116,7 @@ export class Rails implements Stretch {
       const was = i.x; i.x -= this.v * IRON.pace; if (was > WAGON.to && i.x <= WAGON.to) w.cue('gchain', WAGON.to, 1.3);
       for (const a of w.actors) {
         if (i.met.includes(a.id) || a.hp <= 0 || a.x < i.x - IRON.half || a.x > was + IRON.half || Math.abs(a.z - WAGON.lanes[i.lane]) > WAGON.half || /^(roll|floor|dying|flit|kneel|wake)$/.test(a.move) || w.great) continue; i.met.push(a.id);
-        const hero = a.who === 'hero', by = { ...a, id: -1, who: 'ram', move: 'idle', x: i.x + 30, struck: [] } as Actor; if (!w.hurt(a, hero ? i.bare ? { ...STRUCK, dmg: 1 } : STRUCK : SWEPT, by, -1)) continue; w.cue('cslam', a.x, 1.35); this.own(w, 'struck', a.x, a.z, 40);
+        const hero = a.who === 'hero', by = { ...a, id: -1, who: 'ram', move: 'idle', x: i.x + 30, struck: [] } as Actor; if (!w.hurt(a, hero ? { ...STRUCK, dmg: i.bare ? 1 : TEARS[w.hard] / LEVELS[w.hard].wound } : SWEPT, by, -1)) continue; w.cue('cslam', a.x, 1.35); this.own(w, 'struck', a.x, a.z, 40);
       }
     }
     for (let k = this.irons.length - 1; k >= 0; k--) if (this.irons[k].x < -70) this.irons.splice(k, 1);
@@ -127,7 +131,7 @@ export class Rails implements Stretch {
   /** Iron on iron. Whoever stands on the planks just then doesn't stand there any longer. */
   private lands(w: World, bare: boolean) {
     w.cue('uslam', 320, 1.1); w.cue('liftstop', 320, 1.1); w.shake(13); w.flash(.22); this.own(w, 'lands', 320); if (w.hero.y > 3) this.leapt = true;
-    for (const a of w.actors) { if (a.y > 3 || a.hp <= 0 || w.great || /^(floor|dying|wake)$/.test(a.move)) continue; const hero = a.who === 'hero', by = { ...a, id: -1, who: 'ram', move: 'idle', x: a.x + a.face * 20, struck: [] } as Actor; w.hurt(a, hero ? bare ? { ...JOLT, dmg: 1 } : JOLT : SHAKEN, by, a.x > 320 ? 1 : -1); }
+    for (const a of w.actors) { if (a.y > 3 || a.hp <= 0 || w.great || /^(floor|dying|wake)$/.test(a.move)) continue; const hero = a.who === 'hero', by = { ...a, id: -1, who: 'ram', move: 'idle', x: a.x + a.face * 20, struck: [] } as Actor; w.hurt(a, hero ? { ...JOLT, dmg: bare ? 1 : JOLT.dmg / Math.max(1, LEVELS[w.hard].wound) } : SHAKEN, by, a.x > 320 ? 1 : -1); }
   }
   /** Down it goes, or round a bend: everything slides to one end, and the wheels scream. */
   tilt(w: World, side: number, ticks: number) { this.tips = side; this.leans = ticks; w.cue('liftbrake', side > 0 ? WAGON.to : WAGON.from, .7); w.cue('creak', 320, .8); }
@@ -149,7 +153,7 @@ export class Rails implements Stretch {
   /* ---------- who gets on ---------- */
   /** They come alongside, each in his own cart, and from then on it is a fight. */
   comes(w: World, n: number) {
-    this.next = n; w.cue('jkeys', 420, .9); for (const [k, f] of this.waves[n].foes.entries()) if (f[1] === 0) { const to = 320 + f[0], x = to < 320 ? -90 : 730; this.carts.push({ who: f[3] ?? 'fisher', on: n, foe: k, x, to, due: CART.comes + 8 + f[2], v: 0 }); }
+    this.next = n; w.cue('jkeys', 420, .9); for (const [k, f] of this.waves[n].foes.entries()) if (f[1] === 0) { const to = 320 + f[0], x = to < 320 ? -90 : 730; this.carts.push({ who: f[3] ?? 'fisher', on: n, foe: k, x, to, due: CART.comes + 8 + f[2], v: 0 }); } else if (f[1] >= 100) { const l = f[1] - 100, need = IRON.warns + (WAGON.to + WAGON.flare + IRON.half + (1 - l) * 26 - 320 - f[0]) / (PARTS[n].v * IRON.pace); w.yard!.later(Math.max(1, Math.round(CART.comes + 8 + f[2] - need)), q => this.iron(q, [l], false, { who: f[3] ?? 'fisher', on: n, foe: k })); }
     w.yard!.later(CART.comes, q => { q.quiet = false; q.rush(n); this.beat = 0; this.to('fight'); });
   }
   private beside(w: World) {
@@ -160,12 +164,13 @@ export class Rails implements Stretch {
     this.carts = this.carts.filter(c => c.x > -110);
   }
   enters(w: World, a: Actor) {
+    if (a.z > 74) { a.z = WAGON.lanes[a.z - 100]; const t = this.irons.find(q => q.rides && q.rides.on === w.wave && q.rides.who === a.who && q.x > WAGON.from + 20 && q.x < WAGON.to - 20); if (t) { t.rides = null; t.met.push(a.id); a.x = t.x; a.z = WAGON.lanes[t.lane]; a.y = CART.tub; a.vy = 3; a.face = w.hero.x > a.x ? 1 : -1; a.wait = 30 + w.rand() * 30; w.set(a, 'walk'); w.cue('gchain', a.x, .9); w.cue('dclang', a.x, .8); this.jumps.add(a.id); return; } }
     const c = this.carts.find(q => q.on === w.wave && Math.abs(q.to - a.x) < 1 && q.due < 6 && q.due > -9); if (!c) { a.y = CART.above; a.vy = 0; if (a.who !== 'husk') w.set(a, 'thrown'); w.cue('gchain', a.x, 1.3); return; }
     c.due = 0; a.z = 0; a.y = CART.ledge; a.vy = CART.hop; a.wait = 26 + w.rand() * 40; w.set(a, 'walk'); w.cue('gstep', a.x, 1.3); this.jumps.add(a.id);
   }
   private readonly jumps = new Set<number>();
   /** Whoever jumps over comes down a step into the wagon. */
-  private drops(w: World) { for (const id of this.jumps) { const a = w.actors.find(q => q.id === id); if (!a || a.hp <= 0 || a.y <= 0) { this.jumps.delete(id); if (a) { w.cue('gstep', a.x); w.shake(1.5); } continue; } if (a.move === 'walk') a.z = Math.min(16, a.z + .5); } }
+  private drops(w: World) { for (const id of this.jumps) { const a = w.actors.find(q => q.id === id); if (!a || a.hp <= 0 || a.y <= 0) { this.jumps.delete(id); if (a) { w.cue('gstep', a.x); w.shake(1.5); } continue; } if (a.move === 'walk' && a.z < 16) a.z = Math.min(16, a.z + .5); } }
 
   /* ---------- the ends of the wagon ---------- */
   holds(w: World, a: Actor) {
