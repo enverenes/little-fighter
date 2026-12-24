@@ -91,7 +91,9 @@ export class Leak implements Look {
   over(w: World) {
     const s = this.rules(w), v = this.v, c = v.g, cam = w.cam, t = v.time, h = w.hero;
     for (const x of ALONG) this.post(x + LEAN + 8 - cam, TOP + 78);
-    if (!w.now(h).gone && (s.spared <= 0 || t % 8 < 5)) v.lined(h, v.shows(h, w), h.x - cam, TOP + h.z - h.y, s.end > LAST.first ? '#8fd0da' : RIM);
+    // whoever stands over him mustn't hide him: he shines through
+    const under = s.end < 0 && s.bigs.some(b => b.s !== 'lies' && b.a.hp > 0 && b.a.z >= h.z - 1 && Math.abs(b.a.x - h.x) < 30); if (under) { c.save(); c.globalAlpha = .6; v.sprite('boy', v.shows(h, w), h.x - cam, TOP + h.z - h.y, h.face); c.restore(); }
+    if (!w.now(h).gone && (s.spared <= 0 || t % 8 < 5)) v.lined(h, v.shows(h, w), h.x - cam, TOP + h.z - h.y, s.end > LAST.first ? '#8fd0da' : under ? '#ffe3a8' : RIM);
     for (const b of this.splints) { b.t++; b.x += b.vx; b.y += b.vy; b.vy += .3; if (b.y > b.g) { b.y = b.g; b.vy *= -.3; b.vx *= .6; } if (b.t < 90) { c.fillStyle = b.n % 3 ? '#5f3a24' : '#a57443'; const flat = (b.t >> 2) + b.n; c.fillRect(px(b.x - cam), px(b.y), flat % 2 ? 7 : 2.5, flat % 2 ? 2 : 6); } } this.splints = this.splints.filter(b => b.t < 90);
     // what is falling
     for (const d of s.drops) { const x = d.x - cam, k = d.t - DROP.warns; if (k < 0 || k >= DROP.falls) continue; const to = TOP + d.z, y = 30 + (to - 30) * (k / DROP.falls) ** 1.7; shed(c, 'fire', x, y, 34, 40, .8); for (let i = 0; i < 9; i++) { c.fillStyle = AMBER[i < 2 ? 0 : i < 5 ? 1 : i < 7 ? 2 : 3]; const r = i < 2 ? 3 : i < 5 ? 2 : 1; c.fillRect(px(x) - r, px(y - i * 4), r * 2, 4); } }
