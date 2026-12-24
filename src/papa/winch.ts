@@ -1,6 +1,6 @@
 // The gate under the tower. It only stays open as long as somebody holds it. What it looks like. The rules are in gate.ts.
 // Behind the opening it burns. In front of that hangs the gate, in front of the gate the stones it disappears behind. The wheel stands on the ground before the wall, and one chain runs through all of it.
-import { ARCH, FAR, JAM, SPOUTS, TEETH, YARD, type Gate as Rules } from './gate';
+import { FAR, JAM, SPOUTS, TEETH, YARD, type Gate as Rules } from './gate';
 import { Feats } from './feats';
 import { shed } from './glow';
 import { FINE, grain } from './ink';
@@ -80,12 +80,12 @@ export class Gate implements Look {
   private mark(x: number, y: number, tone: 0 | 1) { const c = this.v.g; x = Math.round(x); y = Math.round(y); c.fillStyle = '#12060a'; for (let i = 0; i < 8; i++) c.fillRect(x - 8 + i, y + i - 1, 16 - i * 2, 3); c.fillStyle = AMBER[tone]; for (let i = 0; i < 7; i++) c.fillRect(x - 7 + i, y + i, 14 - i * 2, 1); c.fillStyle = AMBER[tone + 1]; for (let i = 0; i < 6; i++) c.fillRect(x + 1, y + i + 1, 6 - i, 1); }
 
   react(b: Beat, w: World) {
-    if (b.k !== 'own') return; const v = this.v, x = b.x - w.cam;
+    if (b.k !== 'own') return; const v = this.v;
     if (b.what === 'crash') { for (const [i, d] of [-46, -16, 18, 48].entries()) v.flares.add('land', b.x + d, TOP - 12 + i % 2 * 5, i % 2 ? 2 : 3, 'smoke', d > 0 ? 1 : -1, i * 2); for (const d of [-40, 0, 40]) v.flares.add('spark', b.x + d, LINE - 2, 2, 'iron', d > 0 ? 1 : -1, 1); }
     if (b.what === 'jam' || b.what === 'loose') { this.jolt = 24; v.flares.add('clash', b.x, 202, b.what === 'jam' ? 2 : 3, 'iron'); }
     if (b.what === 'torn') v.flares.add('dust', b.x, TOP + b.z, 2, 'smoke');
     if (b.what === 'spill') this.pours = { x: b.x, t: 0 };
-    if (b.what === 'after') this.seen = 0; void x; void JAM; void ARCH;
+    if (b.what === 'after') this.seen = 0;
   }
   signs(w: World) {
     const g = this.rules(w), h = w.hero; if (g.part !== 'turns' || h.hp <= 0) return null;

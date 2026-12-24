@@ -79,7 +79,7 @@ export class Gate implements Stretch {
   spout = 1; runs: number = RUNS[1];
   /** What he should have an eye on: her light waits there, and it goes out once he is there. */
   private readonly here: Thing;
-  private calls: Call[] = []; private wait = 0; private first = true; private side = 1; private way: Call['from'] | '' = '';
+  private calls: Call[] = []; private wait = 0; private side = 1; private way: Call['from'] | '' = '';
 
   constructor(w: World, part: number, intro: boolean) {
     void intro; const y = w.yard!; this.stage = part; if (part) { this.best = this.up = NOTCH[part - 1]; this.part = 'rests'; this.wedge = true; this.jam = part > 1 ? 'out' : 'no'; }
@@ -123,7 +123,7 @@ export class Gate implements Stretch {
     this.down = false; this.falls = 0; if (this.hands !== 'turns' || this.jam === 'stuck') return; const a = w.lad!.a, low = this.up < this.best - .02, top = this.part === 'back' ? TEETH : NOTCH[this.stage], tooth = Math.floor(this.up + .001);
     if (this.up >= top) return; if (low) a.t++; else if (a.move !== 'pull' || a.step === 0) return; // only when he hangs on it does it move
     this.up = Math.min(top, this.up + (low ? 1 / TURN.fast : 60 / 44 / TURN.slow)); this.round += this.up - was; this.best = Math.max(this.best, this.up);
-    if (Math.floor(this.up + .001) > tooth) { w.cue(low ? 'grattle' : 'clack', YARD.wheel, .74 + this.up * .026); if (!low) { w.cue('chaul', YARD.wheel, .8 + this.up * .02); w.shake(1); } }
+    if (Math.floor(this.up + .001) > tooth) { const pitch = .74 + this.up * .026; if (low) { w.say({ k: 'cue', name: 'clack', x: YARD.wheel, pitch: pitch * 1.1, level: .55 }); if (tooth % 4 === 0) w.say({ k: 'cue', name: 'grattle', x: YARD.wheel, pitch, level: .7 }); } else { w.cue('clack', YARD.wheel, pitch); w.cue('chaul', YARD.wheel, .8 + this.up * .02); w.shake(1); } }
     if (this.jam === 'no' && this.stage === 1 && this.up >= JAM.at) this.jams(w);
   }
   /** All of it, at once, on whatever stands there. */
@@ -138,7 +138,7 @@ export class Gate implements Stretch {
 
   /* ---------- the fights ---------- */
   private begins(w: World) {
-    w.quiet = false; w.rush(this.stage); this.to('turns'); this.wedge = false; this.first = true; this.calls = COMES[this.stage].filter((_, i, all) => w.hard > 0 || i < all.length - 1); if (w.hard === 2) this.calls.push({ in: 90, who: 'hound', from: this.stage % 2 ? 'east' : 'west', boy: true }, { in: 70, who: 'fisher', from: this.stage % 2 ? 'west' : 'east', boy: true }); this.wait = this.calls[0].in; this.hold(w);
+    w.quiet = false; w.rush(this.stage); this.to('turns'); this.wedge = false; this.calls = COMES[this.stage].filter((_, i, all) => w.hard > 0 || i < all.length - 1); if (w.hard === 2) this.calls.push({ in: 90, who: 'hound', from: this.stage % 2 ? 'east' : 'west', boy: true }, { in: 70, who: 'fisher', from: this.stage % 2 ? 'west' : 'east', boy: true }); this.wait = this.calls[0].in; this.hold(w);
   }
   /** It isn't over as long as the gate isn't up, or as long as somebody is still to come. */
   private hold(w: World) { w['queue'] = this.calls.length || this.up < NOTCH[this.stage] - .01 || this.falls ? [{ foe: 0, in: 1e6 }] : []; }
@@ -149,7 +149,7 @@ export class Gate implements Stretch {
   private comes(w: World, c: Call) {
     this.calls.shift(); this.wait = (this.calls[0]?.in ?? 0) * SOON[w.hard]; this.way = c.from; const near = c.from === 'gate' ? this.inside.findIndex(i => i.who === c.who) : -1, x = c.from === 'gate' ? YARD.gate + (this.inside[near]?.x ?? 0) : c.from === 'west' ? YARD.cam + 20 : YARD.cam + 620;
     if (near >= 0) this.inside.splice(near, 1); const a = w.drown(x, c.from === 'gate' ? 1 : 16 + w.rand() * 44, undefined, c.who, c.grim); this.way = ''; if (!c.boy) return;
-    this.hunts.set(a.id, a.hp); w.cue('whistle', YARD.wheel, this.first ? 1 : 1.12); this.first = false; if (this.hands === 'turns' && w.lad!.a.move === 'pull') w.set(w.lad!.a, 'whistle'); w.say({ k: 'own', what: 'after', x: a.x, z: a.z, y: 50, n: a.id });
+    this.hunts.set(a.id, a.hp); if (this.hands === 'turns' && w.lad!.a.move === 'pull') w.set(w.lad!.a, 'whistle'); else w.cue('whistle', w.lad!.a.x, 1.12); w.say({ k: 'own', what: 'after', x: a.x, z: a.z, y: 50, n: a.id });
   }
   /** Out from under the gate they come upright, and everybody else as always. */
   enters(w: World, a: Actor) { if (this.way !== 'gate') return; a.z = 1; a.y = 0; a.vy = 0; w.set(a, 'walk'); a.wait = 70; this.out.set(a.id, 0); w.cue('gstep', a.x, .9); }
