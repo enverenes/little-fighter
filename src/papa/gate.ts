@@ -154,7 +154,7 @@ export class Gate implements Stretch {
   /** Out from under the gate they come upright, and everybody else as always. */
   enters(w: World, a: Actor) { if (this.way !== 'gate') return; a.z = 1; a.y = 0; a.vy = 0; w.set(a, 'walk'); a.wait = 70; this.out.set(a.id, 0); w.cue('gstep', a.x, .9); }
   /** Whoever goes for the boy goes for the boy, until somebody strikes him. */
-  leads(w: World, a: Actor): boolean {
+  mind(w: World, a: Actor): boolean {
     if (this.out.has(a.id)) { a.face = w.hero.x > a.x ? 1 : -1; return true; } const was = this.hunts.get(a.id); if (was === undefined) return false;
     if (a.hp < was || a.daze > 0 || w.scene) { this.lets(w, a); return false; } if (this.by === a.id) return true; if (a.move !== 'walk' && a.move !== 'stand') return true;
     const b = w.lad!.a, side = a.x > YARD.wheel + SPOT ? 1 : -1, x = YARD.wheel + SPOT + side * 19; w.set(a, 'walk'); a.face = -side as 1 | -1; toward(a, x, Math.abs(a.x - x) > 92 ? Math.max(24, a.z) : 7, PACE[a.who as Small] ?? .9);

@@ -119,7 +119,7 @@ export class View {
   readonly shine = new Shine((who, f) => this.leaf(who, f), (who, pic) => this.frames[who as Who][pic]);
   readonly flow = new Flow(who => this.frames[who], (who, sheet) => { if (who === 'hero') this.blazes = sheet && this.heat2.kindled(sheet); }); private blazes: HTMLCanvasElement | null = null;
   /** The sheet on which a drawing lies. */
-  private leaf(who: string, f: Frame): CanvasImageSource { const way = f.length > 6; return who === 'blaze' ? way ? this.blazes! : this.blaze : way ? this.flow.sheet(who as Who) : this.img[who]; }
+  leaf(who: string, f: Frame): CanvasImageSource { const way = f.length > 6; return who === 'blaze' ? way ? this.blazes! : this.blaze : way ? this.flow.sheet(who as Who) : this.img[who]; }
   private bits: Bit[] = []; private marks: Mark[] = []; readonly hud: Hud = new Hud(this); readonly gore = new Gore(); readonly flares = new Flares(() => this.img.fx, pic => this.frames.fx[pic] as Spot | undefined);
   /** What a boot or a hammer throws up from the ground here. */
   dirt: Tone = 'smoke'; private ghosts: Ghost[] = []; private trail: Slice[] = []; private stroke = ''; private blade: [number, number, number, number] | null = null; private turn = 0;
@@ -446,7 +446,7 @@ export class View {
     c.save(); c.translate(half(x), half(y)); if (flip) c.scale(-1, 1); c.drawImage(im, -(f[4] + 1) / FINE, -(f[5] + 1) / FINE, im.width / FINE, im.height / FINE); c.restore();
   }
   /** He is drawn looking to the right, everybody else to the left. */
-  private flipped(who: Who, face: number) { return (who === 'hero' || who === 'diver' || who === 'pair' || who === 'dad' || who === 'girl' || who === 'boy' || who === 'echo' || who === 'twin' || who === 'angler' || who === 'listener' || who === 'collector' || who === 'mower' || who === 'searcher') !== face > 0; }
+  flipped(who: Who, face: number) { return (who === 'hero' || who === 'diver' || who === 'pair' || who === 'dad' || who === 'girl' || who === 'boy' || who === 'echo' || who === 'twin' || who === 'angler' || who === 'listener' || who === 'collector' || who === 'mower' || who === 'searcher') !== face > 0; }
   private readonly grounds = new Map<Sky, HTMLCanvasElement>();
   /** The ground of a place, darker than it was painted where fights are hard to see on it: whoever stands there has to stand out. */
   ground(sky: Sky): HTMLCanvasElement | HTMLImageElement {

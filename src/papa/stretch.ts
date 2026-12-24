@@ -16,8 +16,8 @@ export interface Stretch {
   holds?(w: World, a: Actor): void;
   /** The boy, unless he has been told something (lad.ts, go and does). Says whether he has been looked after for this tick. */
   boy?(w: World, lad: Lad): boolean;
-  /** One of them, instead of his own mind. Says whether he has been looked after for this tick. */
-  leads?(w: World, a: Actor): boolean;
+  /** One tick of thought for one of the drowned. Says whether that was all it thinks. */
+  mind?(w: World, a: Actor): boolean;
   /** Somebody of a fight has just come in. */
   enters?(w: World, a: Actor): void;
   /** Where the picture looks: its left edge. Null: at him, as everywhere else. */
@@ -48,8 +48,8 @@ export interface Plan {
   glints?: readonly { on: 'far' | 'floor'; at: readonly [x: number, y: number, w: number, h: number]; n: number; color: string }[]; wet?: number;
   /** How large the room sounds, what is always heard there, and what now and then from far away. */
   echo: number; beds: Readonly<Record<string, number>>; far: readonly (readonly [cue: string, level: number])[];
-  /** Its small picture in the menu: how far the backdrop is moved, and who stands in it. And how many dots it has there. */
-  thumb: { pan: number; put: readonly (readonly [who: Who, pic: string, x: number, y: number, face?: 1 | -1])[] }; parts: number;
+  /** Its small picture in the menu: how far the backdrop is moved, what lies over it, and who stands in it. And how many dots it has there. */
+  thumb: { pan: number; over?: readonly string[]; put: readonly (readonly [who: Who, pic: string, x: number, y: number, face?: 1 | -1])[] }; parts: number;
 }
 
 /** What it looks like. All of it may be missing. Everything is painted on `v.g`, in units, from the left edge of the picture. */
