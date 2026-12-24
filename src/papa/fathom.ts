@@ -62,7 +62,7 @@ export class Fathom {
   /* ---------- behind him ---------- */
   back(w: World, r: Rise) {
     const c = this.v.g, time = this.v.time; c.drawImage(this.v.img['rise-far'], 0, px(r.up * PAN - TALL + H), W, TALL);
-    this.motes(.5, 40, '#4d7f86'); for (const l of r.lights) if (l.s === 'hangs' || l.s === 'gone') this.thread(l); this.falls(); for (const a of r.arms) if (a.s !== 'holds') this.arm(a); if (r.claw.s !== 'rests') this.claw(r); this.v.ink.flush(c);
+    this.motes(.5, 40, '#4d7f86'); for (const l of r.lights) if (l.s === 'hangs' || l.s === 'gone') this.thread(l); this.falls(); this.v.ink.flush(c); for (const a of r.arms) if (a.s !== 'holds') this.arm(a); if (r.claw.s !== 'rests') this.claw(r);
   }
   /** Fine as a hair and as long as the way: far down somebody holds the other end. */
   private thread(l: Light) {
