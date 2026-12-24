@@ -253,8 +253,8 @@ export class Menu {
   }
   /** He swims, the hand comes up under him, and what he has cut loose goes with him. */
   private drawn(c: CanvasRenderingContext2D) {
-    const I = this.host.pictures; c.drawImage(I['rise-far'], 0, 1500, 1280, 720, 0, 0, 640, 360); c.fillStyle = 'rgba(1,8,12,.42)'; c.fillRect(0, 0, 640, 400); c.drawImage(I.claw, 0, 0, 680, 680, 290 - 177, 300 - 156 + 40, 340, 340);
-    c.save(); c.translate(292, 226); c.rotate(-1.1); this.host.figure(c, 'diver', MOVES.diver.swim.steps[1].pic, 0, 0, 1); c.restore(); for (const [x, y] of [[262, 206], [330, 188], [318, 250], [246, 252]]) for (const [r, color] of [[4, '#ff9a3c'], [3, '#ffce74'], [1.5, '#ffffff']] as const) for (let v = -r; v <= r; v += .5) c.fillStyle = color, c.fillRect(x - r + Math.abs(v), y + v, (r - Math.abs(v)) * 2, .5);
+    const I = this.host.pictures; c.drawImage(I['rise-far'], 0, 1500, 1280, 720, 0, 0, 640, 360); c.fillStyle = 'rgba(1,8,12,.42)'; c.fillRect(0, 0, 640, 400); c.drawImage(I['claw-sea'], 0, 0, 680, 680, 306 - 177, 300 - 156 + 88, 340, 340);
+    c.save(); c.translate(292, 212); c.rotate(-.8); c.scale(1.3, 1.3); this.host.figure(c, 'diver', MOVES.diver.swim.steps[1].pic, 0, 0, 1); c.restore(); for (const [x, y] of [[258, 184], [362, 176], [346, 218], [246, 222]]) for (const [r, color] of [[5, '#ff9a3c'], [3.5, '#ffce74'], [2, '#ffffff']] as const) for (let v = -r; v <= r; v += .5) c.fillStyle = color, c.fillRect(x - r + Math.abs(v), y + v, (r - Math.abs(v)) * 2, .5);
   }
   /** The platform in the shaft, where it is hot: it hangs on a chain. */
   private lowered(c: CanvasRenderingContext2D) {
