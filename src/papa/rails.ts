@@ -197,6 +197,7 @@ export class Rails implements Stretch {
     if (this.end > 9e3) { if (t < 70 || this.gap || this.irons.some(i => i.x > WAGON.from)) return; // first what is still on its way
       this.tips = 0; this.leans = 0; this.end = WAGON.first + this.v * 120; w.cue('palarm', WAGON.to, .7); return;
     }
+    if (w.great && (this.fell || this.end - this.v <= WAGON.first)) return; // it waits until he has done with them
     this.end -= this.v; if (this.end > WAGON.first) return; if (!this.fell) { w.cue('liftstop', WAGON.first, 1.2); w.cue('gheave', 320, .7); w.shake(8); this.own(w, 'off rails', WAGON.first); w.quiet = true; } this.fell++;
     if (h.y > 2 && h.vy > 0) this.away(w, true); else if (this.fell > END.waits) this.away(w, false);
   }
