@@ -198,6 +198,9 @@ const hero: Record<string, Move> = {
   /** Down to something that lies there, out to something that hangs, and pulling with his whole weight. */
   pick: { steps: [{ pic: 'h10', ticks: 11, cue: ['cloth'] }, { pic: 'h11', ticks: 10, free: true }] },
   grasp: { steps: [{ pic: 'h3', ticks: 6, cue: ['cloth'] }, { pic: 'h4', ticks: 12 }, { pic: 'h7', ticks: 10, free: true }] },
+  /** A small thing in his hand, held up to a light. And down into a hole with it: one blow, and then another. */
+  weighs: { steps: [{ pic: 'h7', ticks: 6, cue: ['cloth'] }, { pic: 'h3', ticks: 7 }, { pic: 'h4', ticks: 124 }, { pic: 'h3', ticks: 9, cue: ['cloth'] }] },
+  drives: { steps: [{ pic: 'h11', ticks: 8 }, { pic: 'h10', ticks: 18, cue: ['cloth'] }, { pic: 'h11', ticks: 14, cue: ['effort'] }, { pic: 'h10', ticks: 14 }, { pic: 'h11', ticks: 15, cue: ['effort'] }, { pic: 'h10', ticks: 30 }, { pic: 'h11', ticks: 16, cue: ['cloth'] }, { pic: 'h7', ticks: 20 }] },
   /** With his knuckles on a wall: one press, one note (den.ts). And out of the water, over the edge of a hole in the floor. */
   rap: { steps: [{ pic: 'h3', ticks: 5, cue: ['cloth'], free: true }, { pic: 'h4', ticks: 16, free: true }] },
   /** An arm between somebody and what lies ahead. */

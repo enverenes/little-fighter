@@ -36,7 +36,7 @@ const LORDS: Record<string, readonly [Fill, Fill]> = {
 const LONG = new Set(['yoke', 'stoker', 'mender']);
 type Box = readonly [x: number, y: number, w: number, h: number];
 /** What he is shown to do: the keys in the order his fingers need them. The first ones stay down when several belong together. */
-export interface Want { keys: readonly Ask[]; how?: 'press' | 'hold' | 'mash'; /** What it is for. */ sign?: string; /** 0 to 1: how much of it is done. */ part?: number; /** This is the moment. */ now?: boolean; /** One or the other, not both at once. */ either?: boolean }
+export interface Want { keys: readonly Ask[]; how?: 'press' | 'hold' | 'mash'; /** What it is for. */ sign?: string; /** What he does it with: a thing of his, shown on a plate of its own. */ thing?: string; /** 0 to 1: how much of it is done. */ part?: number; /** This is the moment. */ now?: boolean; /** One or the other, not both at once. */ either?: boolean }
 
 export class Hud {
   /** What his hands are on, what is written on the keys, and what is pressed at this moment. */
@@ -89,7 +89,7 @@ export class Hud {
       const w = this.box(glass ? 'slot' : this.held === 'pad' && !/^(left|right|up|down)$/.test(k) ? 'pad' : 'key')[2], last = i === keys.length - 1, beat = q.how === 'mash' ? t % 12 < 6 : q.how === 'hold' ? t % 90 > 12 : last ? t % 44 < 12 : t % 44 < 30 && t % 44 >= 0, real = this.pad && (k === 'attack' ? this.pad.attack : k === 'jump' ? this.pad.jump : k === 'guard' ? this.pad.guard : k === 'rage' ? this.pad.rage : k === 'left' ? this.pad.x < -.3 : k === 'right' ? this.pad.x > .3 : k === 'up' ? this.pad.z < -.3 : k === 'down' ? this.pad.z > .3 : false);
       this.cap(c, k, at + w / 2, y, false, !!real || !q.now && beat, last ? q.now && !q.part ? 1 : q.part ?? 0 : 0); at += w; if (!last) { if (!q.either) { this.letter(c, '+', at + gap / 2 - 5, y - 32, 2, '#0b0f18'); this.letter(c, '+', at + gap / 2 - 6, y - 33, 2, '#f4ead2'); } at += gap; }
     }
-    if (q.sign && !glass) this.icon(c, q.sign, x, y - 66 - (q.now ? 3 : 0)); c.setTransform(FINE, 0, 0, FINE, 0, 0);
+    if (q.sign && !glass) this.icon(c, q.sign, x, y - 66 - (q.now ? 3 : 0)); if (q.thing) { const b = this.box('slot'), t2 = y - 50 - b[3]; this.put(c, 'slot', x - b[2] / 2, t2); this.icon(c, q.thing, x, t2 + b[3] / 2); } c.setTransform(FINE, 0, 0, FINE, 0, 0);
   }
   /** The same over somebody's head. */
   over(a: Actor, w: World, q: Want, high = 66) { this.want(this.v.g, q, (a.x - w.cam) * FINE, (STREET.top + a.z - a.y - high) * FINE + Math.round(Math.sin(this.bob / 14) * 2)); }

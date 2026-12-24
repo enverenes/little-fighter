@@ -113,6 +113,17 @@ export function floodComes(paid = false): Script {
     ], done: w => { w.mood = 'rage'; },
   };
 }
+/** The mast knocks, and he has a piece of wood on him that fits. He holds it up to the light. Something ought to come to his mind now, and nothing does. `far`: how far he has to go for it. */
+export function onlyWood(far: number): Script {
+  const n = 24 + Math.ceil(far / .52), at = RAFT.mast;
+  return {
+    len: n + 312, beats: [
+      { at: 0, act: w => { w.lead = at + 20; w.say({ k: 'quiet' }); w.lad!.go(at + 88, 26, 'idle', 2.5); } }, { at: n, act: w => { w.lead = null; w.hero.vx = 0; w.hero.face = 1; w.set(w.hero, 'weighs'); } }, { at: n + 11, act: w => { w.raft!.wood = 'held'; w.cue('twig', at, .7); } }, { at: n + 96, act: w => w.lad!.does(w, 'idle', -1) },
+      { at: n + 146, act: w => { w.hero.face = -1; w.set(w.hero, 'drives'); } }, { at: n + 154, act: w => { w.raft!.wood = 'driven'; w.cue('wood', at, 1.5); } }, { at: n + 186, act: w => { w.raft!.jolt = 6; w.raft!.hits = true; w.cue('wood', at, 1.1); w.cue('clack', at, .8); w.shake(3); } },
+      { at: n + 215, act: w => w.raft!.breaks(w) }, { at: n + 221, act: w => w.lad!.does(w, 'start', -1) }, { at: n + 270, act: w => w.lad!.does(w, 'idle', -1) },
+    ], done: w => { w.lead = null; w.set(w.hero, 'idle'); w.raft!.finds(w); },
+  };
+}
 /** He has it in his hand, nearly. There is no window, and there is no house around it. */
 export function noWindow(): Script {
   return {

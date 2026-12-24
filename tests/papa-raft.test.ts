@@ -19,14 +19,19 @@ const upTo = (part: string, seed = 3) => { const w = new World('raft', { seed, i
 /** The beast, at once, and what it does first. */
 const beast = (want: string, end: -1 | 1 = 1, seed = 4) => { const w = new World('raft', { seed, wave: 3 }), m = w.raft!.maw; run(w, 50); m.want = want as never; m.end = end; m.a!.wait = 50; return { w, m, h: w.hero, r: w.raft! }; };
 
-test('it is quiet on the water, and then the boy asks what she is like', () => {
-  const w = new World('raft', { intro: true }), r = w.raft!; assert.ok(w.quiet); assert.equal(w.mood, 'hope'); assert.ok(w.lad); assert.equal(w.boss, null); const h = run(w, 600, () => REST, () => r.part === 'asks'); assert.equal(r.part, 'asks'); assert.deepEqual(says(h).concat(says(run(w, 2))), ['boy_like']); assert.ok(Math.abs(w.lad.a.x - w.hero.x) < 60, 'he has come over to him'); assert.ok(r.way > .05, 'and they are on their way');
+test('it is quiet on the water, and then the mast comes loose, and he has a piece of wood on him that fits', () => {
+  const w = new World('raft', { intro: true }), r = w.raft!; assert.ok(w.quiet); assert.equal(w.mood, 'hope'); assert.ok(w.lad); assert.equal(w.boss, null); const h = run(w, 600, () => REST, () => r.part === 'loose' && r.t > 330); assert.deepEqual(says(h), []); assert.ok(r.loose); assert.ok(cues(h).filter(n => n === 'creak').length >= 2, 'it knocks, again and again'); assert.equal(w.lad.a.move, 'point'); assert.equal(w.lad.a.face, -1, 'he points at it'); const t = w.yard!.get('mast')!; assert.equal(t.with, 'i_twig', 'what he does it with');
+  w.hero.x = RAFT.mast; w.hero.z = 20; const s = run(w, 700, (_, i) => ({ ...REST, attack: i === 2 }), q => q.raft!.part === 'asks'); assert.deepEqual(says(s), [], 'nobody says again, again, papa'); for (const n of ['splint', 'clack']) assert.ok(cues(s).includes(n), n); assert.equal(r.wood, 'broken'); assert.ok(!r.loose, 'and now it holds');
 });
+test('the boy picks up what is left of it, and then he asks what she is like', () => {
+  const { w } = upTo('asks'), r = w.raft!, l = w.lad!, y = w.yard!; assert.ok(y.get('hilt')); assert.equal(y.get('hilt')!.y, 0, 'it lies there'); const h = run(w, 90); assert.ok(r.kept); assert.equal(y.get('hilt'), undefined); assert.equal(l.a.move, 'sad'); assert.deepEqual(says(h), []); assert.deepEqual(says(run(w, 150)), ['boy_like']); assert.ok(Math.abs(l.a.x - w.hero.x) < 90); assert.equal(Math.sign(w.hero.x - l.a.x), l.a.face, 'he looks at him'); assert.ok(r.way > .04, 'and they are on their way');
+});
+test('and if he leaves the mast alone he goes to it all the same, after a while', () => { const w = new World('raft', { intro: true }), r = w.raft!; run(w, 3000, () => REST, () => r.part === 'asks'); assert.equal(r.part, 'asks'); assert.equal(r.wood, 'broken'); assert.ok(Math.abs(w.hero.x - RAFT.mast - 20) < 16, `${w.hero.x}`); });
 test('as long as he holds the key he says what he still knows, and what he doesn\'t know any more has been taken', () => {
-  const { w } = upTo('asks'), r = w.raft!; run(w, 150); const t = w.yard!.get('says')!; assert.equal(t.how, 'guard'); assert.ok(t.need < 400); const h = run(w, 700, () => ({ ...REST, guard: true }), () => r.part === 'told'); assert.deepEqual(says(h), ['papa_small'], 'once, however long he holds it'); const on = run(w, 420); assert.deepEqual(says(on), ['demon_mine']); assert.equal(w.lad!.a.move, 'sad');
+  const { w } = upTo('asks'), r = w.raft!; run(w, 330); const t = w.yard!.get('says')!; assert.equal(t.how, 'guard'); assert.ok(t.need < 400); const h = run(w, 700, () => ({ ...REST, guard: true }), () => r.part === 'told'); assert.deepEqual(says(h), ['papa_small'], 'once, however long he holds it'); const on = run(w, 420); assert.deepEqual(says(on), ['demon_mine']); assert.equal(w.lad!.a.move, 'sad');
 });
 test('and if he says nothing at all, the boy doesn\'t ask again', () => {
-  const { w } = upTo('asks'), r = w.raft!; const h = run(w, 1400, () => REST, () => r.part === 'told'); assert.equal(r.part, 'told'); h.push(...run(w, 420)); assert.deepEqual(says(h), []); assert.equal(w.lad!.a.move, 'sad'); assert.equal(w.yard!.get('says'), undefined);
+  const { w } = upTo('asks'), r = w.raft!; const h = run(w, 1600, () => REST, () => r.part === 'told'); assert.equal(r.part, 'told'); h.push(...run(w, 420)); assert.deepEqual(says(h), ['boy_like']); assert.equal(w.lad!.a.move, 'sad'); assert.equal(w.yard!.get('says'), undefined);
 });
 test('something knocks from below, and then they climb over both edges', () => {
   assert.ok(BOARD.slice(1).every(v => v.foes.some(f => f[1] < 30) && v.foes.some(f => f[1] >= 30) && v.foes.some(f => f[0] < 0) && v.foes.some(f => f[0] > 0)), 'from behind and from the front, from the left and from the right');
@@ -69,7 +74,7 @@ test('his great blow isn\'t wasted on water', () => {
   const f = beast('over'); f.w.rage = 100; run(f.w, 300, () => REST, () => f.m.a!.move === 'crash'); f.h.hp = f.h.max; run(f.w, 60, () => REST, () => /^(idle|hand)$/.test(f.h.move)); run(f.w, 6, (_, i) => ({ ...REST, rage: i === 2 })); if (f.w.great) { run(f.w, 60, () => REST, () => f.m.a!.move === 'recoil'); assert.ok(facing(f.m.a!.move), 'it lies there as it lay'); }
 });
 test('what is left of it is a lantern, he hangs it on the mast, the boy sleeps, and they land', () => {
-  const { w, heard, play } = upTo('won', 5), r = w.raft!; assert.ok(heard.length); assert.equal(r.lamp, false); run(w, 3000, q => play(q), () => r.carries); assert.ok(r.carries); run(w, 900, q => play(q), () => r.lamp); assert.ok(r.lamp && !r.carries); run(w, 700, q => play(q), () => r.part === 'lands'); assert.equal(w.lad!.a.move, 'sleep'); assert.equal(w.over, false);
+  const { w, heard, play } = upTo('won', 5), r = w.raft!; assert.ok(heard.length); assert.equal(r.lamp, false); run(w, 3000, q => play(q), () => r.carries); assert.ok(r.carries); run(w, 900, q => play(q), () => r.lamp); assert.ok(r.lamp && !r.carries); run(w, 700, q => play(q), () => r.part === 'lands'); assert.equal(w.lad!.a.move, 'sleep'); assert.ok(w.yard!.get('hilt'), 'it lies next to him'); assert.equal(w.over, false);
   const h = run(w, 2000, q => play(q), () => w.over); assert.ok(cues(h).includes('raftbump')); assert.ok(h.some(b => b.k === 'cleared')); assert.ok(w.hero.x > RAFT.right + 100, 'on his own feet');
 });
 test('a player gets through the whole night, and from every fight he had reached', () => {

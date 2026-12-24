@@ -334,7 +334,7 @@ export const TALES: Record<Panel, Tale> = {
     ],
     stops: [{ at: CLASP.at, cue: 'phuddle', quake: 5, flash: .25, while: { every: 1.1, notes: [{ at: .05, cue: 'beat', level: .9 }, { at: .6, cue: 'cloth', level: .5, quake: 2 }] } }],
   },
-  // The last to be left is the one whom nobody has ever asked for his name. He hums it as he has learned it, first from her and then from both of them. Nobody is there any more to end it.
+  // The last to be left is the one whom nobody has ever asked for his name. He hums it as he has learned it, first from her and then from both of them. Nobody is there any more to end it. What is left of a wooden sword sticks in his belt.
   dawn: {
     len: 19,
     shots: [{ at: 0, pic: 'dawn', fade: 2.6, drift: 0, gleam: [880, 330, 260, 330, '#ffe2a8'] }],

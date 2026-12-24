@@ -68,7 +68,7 @@ export class Props {
   signs(w: World) {
     const y = w.yard, t = y?.at(w), hud = this.v.hud; if (!y || !t || w.locked && !t.needs) return; const miss = t.needs?.(w), f = this.v.frames.props[t.pic], high = t.name === 'bars' || t.how === 'go' ? 66 : t.hangs ? t.y + 46 : Math.max(t.y + (f ? Math.min(84, f[3] / 2) : 60) + 6, 62), x = (t.x - w.cam) * 2, at = ((t.far ? HORIZON[w.place] : TOP) + (t.back ? 0 : t.z) - high) * 2;
     if (miss) { hud.lack(this.v.g, miss, x, at + 20); return; }
-    hud.want(this.v.g, { keys: [t.how === 'go' ? 'up' : t.how === 'guard' ? 'guard' : 'attack'], how: t.how === 'hold' || t.how === 'guard' ? 'hold' : t.how === 'mash' ? 'mash' : 'press', part: t.part || undefined }, x, at + 26);
+    hud.want(this.v.g, { keys: [t.how === 'go' ? 'up' : t.how === 'guard' ? 'guard' : 'attack'], how: t.how === 'hold' || t.how === 'guard' ? 'hold' : t.how === 'mash' ? 'mash' : 'press', part: t.part || undefined, thing: t.with }, x, at + 26);
   }
   /** How far back he goes there, in units. */
   into(w: World) { return this.dim(w) * (w.yard?.through?.at.far ? TOP - HORIZON[w.place] : 7); }

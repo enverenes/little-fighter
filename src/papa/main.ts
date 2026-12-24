@@ -37,7 +37,7 @@ const lonely = (w: World) => /^(scream|pant)$/.test(w.yoke?.move ?? '') || !!w.s
 /** The street is nearly empty of music, every fight has its own, and it goes silent when somebody has to be heard. */
 function music(w: World) {
   const g = w.giant, sc = w.scene; let want = '', level = .8, fade = 2;
-  if (w.raft) { const r = w.raft, p = r.part; want = p === 'maw' ? w.hero.hp > 0 ? 'maw' : '' : p === 'light' || r.shine !== null ? 'evening' : p === 'board' ? w.locked ? 'fight' : '' : /^(drift|asks|lands|free)$/.test(p) || p === 'won' && r.lamp ? 'shore' : ''; level = want === 'evening' ? .16 + (r.shine ?? 0) * .4 : want === 'shore' ? .5 : .9; fade = want === 'maw' ? .5 : want === 'fight' ? .8 : 3; } // the light brings the evening at home with it, and takes it away again
+  if (w.raft) { const r = w.raft, p = r.part; want = p === 'maw' ? w.hero.hp > 0 ? 'maw' : '' : p === 'light' || r.shine !== null ? 'evening' : p === 'board' ? w.locked ? 'fight' : '' : /^(drift|loose|lands|free)$/.test(p) || p === 'won' && r.lamp ? 'shore' : ''; level = want === 'evening' ? .16 + (r.shine ?? 0) * .4 : want === 'shore' ? .5 : .9; fade = want === 'maw' ? .5 : want === 'fight' ? .8 : 3; } // the light brings the evening at home with it, and takes it away again
   else if (w.market) { const p = w.market.part; want = p === 'hoard' ? w.hero.hp > 0 && !sc ? 'market' : '' : p === 'fight' ? 'fight' : p === 'stalls' && !w.market.woken ? 'hope' : ''; level = want === 'hope' ? .62 : .92; fade = want === 'hope' ? 2.4 : want ? .5 : p === 'hers' || p === 'taken' ? 1.2 : 2.4; } // as soon as the first of them turns its head it is quiet
   else if (w.reeds) { const r = w.reeds, s = r.seeker.part; want = w.locked ? r.runs ? '' : 'fight' : r.part === 'post' || r.part === 'free' && w.mood !== 'hope' ? '' : 'hope'; level = want === 'hope' ? /^(looks|shows)$/.test(s) ? .28 : .7 : .85; fade = want === 'fight' || r.runs ? .4 : 2.2; } // while the other one calls its name nobody plays over it
   else if (w.lift) { const p = w.lift.part; want = w.hero.hp > 0 && /^(down|stop|ride)$/.test(p) ? 'lift' : ''; level = p === 'down' ? .7 : .92; fade = want ? 1.4 : .2; } // when the chain breaks nobody plays any more
@@ -74,7 +74,7 @@ const FAR: Record<Place, readonly [cue: string, level: number][]> = { home: [['c
 let far = 4;
 function around(w: World) {
   if ((far -= 1 / 60) > 0) return; far = 4 + Math.random() * 6;
-  if (w.great || w.den?.part === 'silence' || w.raft && /^(told|dark)$/.test(w.raft.part) || w.lift && /^(snaps|falls|brakes)$/.test(w.lift.part) || w.market && (/^(taken|burst)$/.test(w.market.part) || w.market.hears) || w.reeds && /^(looks|shows|hangs|sees)$/.test(w.reeds.seeker.part)) return; const l = FAR[w.place], [cue, level] = l[Math.random() * l.length | 0]; sound.cue(cue, (Math.random() < .5 ? -1 : 1) * (.35 + Math.random() * .45), level);
+  if (w.great || w.den?.part === 'silence' || w.raft && /^(wedge|asks|told|dark)$/.test(w.raft.part) || w.lift && /^(snaps|falls|brakes)$/.test(w.lift.part) || w.market && (/^(taken|burst)$/.test(w.market.part) || w.market.hears) || w.reeds && /^(looks|shows|hangs|sees)$/.test(w.reeds.seeker.part)) return; const l = FAR[w.place], [cue, level] = l[Math.random() * l.length | 0]; sound.cue(cue, (Math.random() < .5 ? -1 : 1) * (.35 + Math.random() * .45), level);
 }
 function say(name: string, ghost = false) {
   const long = sound.voice(name, ghost); if (name.startsWith('demon')) view.hear(long);

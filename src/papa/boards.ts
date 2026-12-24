@@ -13,6 +13,8 @@ const BACK = 254, LINE = 344;
 const MOON = 166, TOWER = 981, FAR = { way: 380, cam: 60 } as const;
 /** The mast stands a little behind everybody. Where its lantern hangs, seen from its foot. */
 const MAST = { y: 270, lamp: 32, high: 73 } as const;
+/** Where her wooden sword is: in his fist, seen from his feet, in front of the hole the mast stands in, and in the boy's hand. */
+const FIST = { x: 28.5, y: 38.5 } as const, HOLE = { x: 6, y: 2 } as const, HAND: Record<string, readonly [number, number]> = { bb8: [1, 8.5], ba0: [5, 9.5], ba1: [5, 9.5] };
 /** So much of its picture is water that stands around it. Nothing of that belongs on the planks. */
 const WATER = 15;
 /** From how far below somebody who climbs up behind the raft is in front of its edge. */
@@ -79,8 +81,10 @@ export class Boards {
   private light(x: number, y: number, near = 1) { const v = this.v, l = v.frames.raft.lamp, k = .8 + Math.sin(v.time / 8) * .06; v.warmth(x, y + 20, 46, k * near); v.g.drawImage(v.img.raft, l[0], l[1], l[2], l[3], half(x - l[4] / FINE), half(y), l[2] / FINE, l[3] / FINE); v.warmth(x, y + 20, 18, k * near); }
   /** Mast, sail and lantern. */
   private mast(w: World) {
-    const v = this.v, c = v.g, r = w.raft!, m = v.frames.raft.mast, l = v.frames.raft.lamp, x = RAFT.mast - this.cam, t = v.time, sway = half(Math.sin(t / 41) * 1.4), lx = x + MAST.lamp + sway, ly = MAST.y - MAST.high, was = c.globalAlpha;
+    const v = this.v, c = v.g, r = w.raft!, m = v.frames.raft.mast, l = v.frames.raft.lamp, x = RAFT.mast - this.cam + (r.jolt > 9 ? 1 : r.jolt > 0 ? .5 : 0), t = v.time, sway = half(Math.sin(t / 41) * 1.4 + (r.jolt ? Math.sin(r.jolt * .9) * 1.6 : 0)), lx = x + MAST.lamp + sway, ly = MAST.y - MAST.high, was = c.globalAlpha;
+    c.fillStyle = '#0d0a0c'; for (let n = -5; n <= 5; n++) { const e = 13 * Math.sqrt(1 - n * n / 36); c.fillRect(half(RAFT.mast - this.cam + 2 - e), MAST.y - .5 + n / 2, half(e * 2), .5); } // the hole it stands in
     c.drawImage(v.img.raft, m[0], m[1], m[2], m[3], half(x - m[4] / FINE), MAST.y - m[5] / FINE, m[2] / FINE, m[3] / FINE); c.drawImage(v.img.raft, l[0], l[1], l[2], l[3], half(lx - l[4] / FINE), half(ly), l[2] / FINE, l[3] / FINE);
+    if (r.wood === 'driven' || r.wood === 'broken') v.props.piece(r.wood === 'driven' ? 'twig3' : 'twig5', RAFT.mast - this.cam + HOLE.x, MAST.y + HOLE.y + (r.wood === 'driven' && r.hits ? 1.5 : 0));
     if (r.lamp) { v.warmth(lx, ly + 20, 54, .62 + Math.sin(t / 7) * .03 + Math.sin(t / 3.1) * .02); c.save(); c.beginPath(); c.rect(r.port - this.cam, BACK, r.shore - r.port, LINE - BACK); c.clip(); v.warmth(lx, TOP + 18, 150, .3); c.restore(); }
     else { const o = v.shine.over('raft', 'lamp', '#070a11'); if (o) { c.globalAlpha = was * .72; c.drawImage(o, half(lx - l[4] / FINE), half(ly), l[2] / FINE, l[3] / FINE); c.globalAlpha = was; } }
   }
@@ -128,7 +132,12 @@ export class Boards {
 
   /* ---------- in front of everybody ---------- */
   over(w: World, seen: number) {
-    const v = this.v, c = v.g, r = w.raft!, i = v.ink, h = w.hero; this.swims(w, true); if (r.carries) this.light(h.x - this.cam + h.face * 14, TOP + h.z - h.y - 44 + Math.sin(v.time / 9) * (Math.abs(h.vx) > .3 || /^(run|walk)$/.test(h.move) ? 1.2 : .3), .4); c.globalAlpha = seen; this.seam(r.port - this.cam, r.shore - this.cam, LINE, 7); i.flush(c); c.globalAlpha = 1;
+    const v = this.v, c = v.g, r = w.raft!, i = v.ink, h = w.hero; this.swims(w, true); this.hers(w); if (r.carries) this.light(h.x - this.cam + h.face * 14, TOP + h.z - h.y - 44 + Math.sin(v.time / 9) * (Math.abs(h.vx) > .3 || /^(run|walk)$/.test(h.move) ? 1.2 : .3), .4); c.globalAlpha = seen; this.seam(r.port - this.cam, r.shore - this.cam, LINE, 7); i.flush(c); c.globalAlpha = 1;
+  }
+  /** What is left of her wooden sword goes from hand to hand. */
+  private hers(w: World) {
+    const v = this.v, r = w.raft!, h = w.hero, l = w.lad; if (r.wood === 'held') { const x = h.x - this.cam + h.face * FIST.x, y = TOP + h.z - FIST.y; v.warmth(x, y - 8, 17, .55); v.props.piece('twig4', x, y); } const lies = r.part === 'free' ? null : w.yard?.get('hilt'); if (lies && !r.kept) v.warmth(lies.x - this.cam, TOP + lies.z - lies.y - 3, 14, .45);
+    if (!r.kept || !l || !/^(asks|told)$/.test(r.part)) return; const at = HAND[w.now(l.a).pic]; if (at) v.warmth(l.a.x - this.cam + l.a.face * at[0], TOP + l.a.z - at[1] - 3, 11, .35); if (at) v.props.piece(l.a.face < 0 ? 'twig2' : 'twig6', l.a.x - this.cam + l.a.face * at[0], TOP + l.a.z - at[1]);
   }
   /** What throws light on whoever is on the raft, besides the moon and the fire far away. Where: in the painting, because the other lights hang there. */
   hung(w: World): { x: number; color: string; reach: number; power: number; fire?: boolean }[] {
@@ -146,6 +155,7 @@ export class Boards {
   /* ---------- what it sounds like, as far as one can see it ---------- */
   react(name: string, x: number, w: World) {
     const v = this.v, r = w.raft!, a = r.maw.a, sea = [WHITE, PALE, TEAL, DEEP], floor = TOP + 36; if (name === 'seaplunge') { v.spray(x, LINE - 20, 60, sea, 0, LINE); v.flares.add('crown', x, LINE - 6, 3, 'sea'); return; } if (name === 'wade' && !w.scene) { v.spray(x, BACK, 12, sea, 0, BACK + 30); return; }
+    if (name === 'splint') { v.spray(x + HOLE.x, MAST.y, 26, WOOD, 1.2, MAST.y + 10); return; } if (name === 'wood' && w.raft!.loose && w.raft!.jolt) { v.spray(x, MAST.y + 2, 5, WOOD, 0, MAST.y + 8); return; }
     if (name === 'raftbump') { v.spray(r.shore, LINE, 40, [...sea, '#8a93a3'], 0, LINE + 6); v.kick(r.shore, TOP + 60, 1.2); return; } if (!a || Math.abs(a.x - x) > .01) return; const front = facing(a.move), end = r.maw.end, edge = end < 0 ? r.port : r.shore, bx = front || a.move === 'heave' || a.move === 'belly' ? a.x : edge + end * 46, y = front || a.move === 'belly' ? BACK - 2 : floor, mouth = a.x + a.face * 78;
     if (name === 'emerge') { v.spray(bx, y, 90, sea, 0, y + 4); v.spray(bx, y - 30, 50, sea, 0, y + 4); v.flares.add('crown', bx, y + 2, 4, 'sea'); v.flares.add('crown', bx - 40, y + 2, 3, 'sea', 1, 4); v.flares.add('crown', bx + 40, y + 2, 3, 'sea', 1, 7); }
     if (name === 'osink') { v.spray(bx, y, 40, sea, 0, y + 4); v.flares.add('crown', bx, y + 2, 3, 'sea'); }

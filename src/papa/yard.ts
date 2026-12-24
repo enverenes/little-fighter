@@ -20,8 +20,8 @@ export interface Thing {
   need: number; near: number;
   /** It stays when he is done with it, and may look different then. `still`: it only stands there, and he can do nothing with it. */
   stays: boolean; then: string; still: boolean;
-  /** How he holds himself while a key is down. */
-  pose: string;
+  /** How he holds himself while a key is down, and what he does it with. */
+  pose: string; with?: string;
   /** Not yet. With `needs` he is shown what is missing. */
   waits?: (w: World) => boolean; needs?: (w: World) => string;
   /** Every blow or press, and every tenth tick while a key is down. */
