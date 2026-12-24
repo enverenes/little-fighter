@@ -191,5 +191,5 @@ export class Ebb implements Stretch {
 
 export const EBB: Plan = {
   wide: SHORE.wide, starts: [60, SHORE.from, SHORE.trips + 40], waves: [], mood: 'hope', rage: 30, boy: true, line: 222, air: ['#2a2a48', .1], back: ['#ffcf8a', .3], echo: 0.05, beds: { wind: .55 }, far: [['creak', .35], ['toll', .1], ['birds', .08]], wet: .5,
-  art: ['wave', 'sea-far', 'sea-floor'], pieces: true, thumb: { pan: -210, put: [['boy', 'ba4', 372, 290], ['hero', 'run4', 290, 296]] }, parts: 3, begins: (w, part, intro) => new Ebb(w, part, intro),
+  art: ['wave', 'sea-far', 'sea-floor'], pieces: true, thumb: { pan: -210, put: [['boy', 'ba4', 372, 290, 1], ['hero', 'run4', 290, 296, 1]] }, parts: 3, begins: (w, part, intro) => new Ebb(w, part, intro),
 };
