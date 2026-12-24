@@ -16,6 +16,8 @@ export interface Stretch {
   holds?(w: World, a: Actor): void;
   /** The boy, unless he has been told something (lad.ts, go and does). Says whether he has been looked after for this tick. */
   boy?(w: World, lad: Lad): boolean;
+  /** One tick of thought for one of the drowned. Says whether that was all it thinks. */
+  mind?(w: World, a: Actor): boolean;
   /** Somebody of a fight has just come in. */
   enters?(w: World, a: Actor): void;
   /** Where the picture looks: its left edge. Null: at him, as everywhere else. */
