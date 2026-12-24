@@ -370,7 +370,7 @@ export class World {
   /* ---------- small tools ---------- */
   rand() { this.seed = (this.seed * 1664525 + 1013904223) >>> 0; return this.seed / 4294967296; }
   say(b: Beat) { if (!this.hush) this.beats.push(b); }
-  cue(name: string, x: number, pitch?: number) { this.say({ k: 'cue', name, x, pitch }); }
+  cue(name: string, x: number, pitch?: number, level?: number) { this.say({ k: 'cue', name, x, pitch, level }); }
   voice(name: string, ghost = false) { this.say({ k: 'voice', name, ghost }); }
   shake(v: number) { this.say({ k: 'shake', v }); }
   flash(v: number, rage = false) { this.say({ k: 'flash', v, rage }); }
