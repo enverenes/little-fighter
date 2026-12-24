@@ -22,7 +22,8 @@ export const shrike: Record<string, Move> = {
 
 export const warden: Record<string, Move> = {
   rise: { steps: run('zb', 0, 2, 15, { 0: { cue: ['zrise'], safe: true }, 1: { safe: true } }) },
-  walk: { loop: true, steps: run('za', 0, 5, 10, { 0: { cue: ['zstep'] }, 3: { cue: ['zstep'] } }) },
+  walk: { loop: true, stride: 36, rest: [4, 10], steps: run('zw', 0, 11, 3, { 0: { cue: ['zstep'] }, 6: { cue: ['zstep'] } }) },
+  stand: { loop: true, steps: run('zs', 0, 3, 16, { 0: { cue: ['zstep'] } }) },
   /** On `za7` the rod stands. From then on the sky knows where to strike. */
   plant: { steps: [{ pic: 'za6', ticks: 28, cue: ['zswing'] }, { pic: 'za7', ticks: 12, cue: ['zplant'], shake: 3 }, { pic: 'za8', ticks: 34, cue: ['ycall'] }] },
   stab: { steps: [{ pic: 'za9', ticks: 23, cue: ['zswing'], move: -4 }, { pic: 'za10', ticks: 7, move: 14, cue: ['zstab'], hit: { dmg: 13, from: 0, to: 58, depth: 11, push: 4, stop: 6, shake: 3 } }, { pic: 'za11', ticks: 22, cue: ['zstep'] }] },

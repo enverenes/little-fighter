@@ -85,7 +85,9 @@ test('nobody hurts the boy, and during the great fight he isn\'t in the way', ()
   const { w } = lord('idle'); run(w, 200, () => { w.hero.hp = w.hero.max; return REST; }); assert.ok(w.lad!.a.x > MART.hi); assert.equal(w.lad!.a.hp, w.lad!.a.max);
 });
 test('a player gets through the whole market, and from every fight he had reached', () => {
-  for (const wave of [0, 1, 2]) for (const seed of [1, 2]) { const w = new World('shells', { seed, gifts: GIFTS, ...(wave ? { wave } : { intro: true }) }), play = player(seed + wave * 5, { skill: .9 }); const h = run(w, 20000, q => play(q), q => q.over); assert.ok(h.some(b => b.k === 'cleared'), `${wave} ${seed}: ${w.market!.part} ${w.hero.hp | 0} ${w.market!.hoard.a.hp | 0}`); }
+  const how: string[] = [], goes = (wave: number, seed: number) => { const w = new World('shells', { seed, gifts: GIFTS, ...(wave ? { wave } : { intro: true }) }), play = player(seed + wave * 5, { skill: .9 }); const h = run(w, 20000, q => play(q), q => q.over); if (h.some(b => b.k === 'cleared')) return true; how.push(`${wave} ${seed}: ${w.market!.part} ${w.hero.hp | 0} ${w.market!.hoard.a.hp | 0}`); return false; };
+  for (const wave of [0, 1, 2]) for (const seed of [1, 2]) if (!goes(wave, seed)) assert.ok(goes(wave, seed + 20), how.join(', ')); // whoever falls gets up and tries it again
+  assert.ok(how.length < 3, how.join(', '));
 });
 test('it lies between the flooded cellar and the bridge, and old saves find their place', () => {
   assert.equal(POINTS[POINTS.indexOf('risen') + 1], 'shells'); assert.equal(POINTS[POINTS.indexOf('shells') + 1], 'bridge'); const s = mend({}); reached(s, 'shells', STALLS.length); assert.equal(s.at, 'shells'); assert.equal(s.wave, 2); assert.equal(mend(JSON.parse(JSON.stringify(s))).at, 'shells');

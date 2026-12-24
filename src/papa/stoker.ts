@@ -14,7 +14,7 @@ export const stoker: Record<string, Move> = {
   idle: { loop: true, steps: run('fb', 0, 3, 13, { 0: { cue: ['tshiver'] } }) },
   /** The fire is down to embers. Now he can do nothing but shake. */
   shiver: { loop: true, steps: run('fb', 0, 3, 5, { 0: { cue: ['tshiver'] } }) },
-  walk: { loop: true, steps: run('fa', 0, 5, 9, { 0: { cue: ['tstep'], shake: 2 }, 3: { cue: ['tstep'], shake: 2 } }) },
+  walk: { loop: true, stride: 46, rest: [3, 9], steps: run('tw', 0, 11, 4, { 0: { cue: ['tstep'], shake: 2 }, 6: { cue: ['tstep'], shake: 2 } }) },
   feed: { steps: [{ pic: 'fb4', ticks: 25, cue: ['tscoop'] }, { pic: 'fb5', ticks: 25, cue: ['tfeed'] }] },
   close: { steps: [{ pic: 'fb9', ticks: 13, cue: ['tdoor'] }] },
   /** Somebody struck him while he had his hands full. */

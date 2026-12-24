@@ -9,7 +9,8 @@ const CLAW: Hit = { dmg: 9, from: 0, to: 50, depth: 12, push: 2.8, stop: 5, shak
 export const listener: Record<string, Move> = {
   /** Out of the shells it had lain down among. */
   rise: { steps: [{ pic: 'xc11', ticks: 16, safe: true, cue: ['chime'] }, { pic: 'xc7', ticks: 13, safe: true, cue: ['conchstep'] }, { pic: 'xc4', ticks: 16, cue: ['conchhark'] }] },
-  walk: { loop: true, steps: run('xc', 0, 3, 11, { 0: { cue: ['conchstep'] }, 2: { cue: ['conchstep'] } }) },
+  walk: { loop: true, stride: 54, rest: [3, 9], steps: run('xw', 0, 11, 4, { 0: { cue: ['conchstep'] }, 6: { cue: ['conchstep'] } }) },
+  stand: { loop: true, steps: run('xs', 0, 3, 18, { 0: { cue: ['conchstep'] } }) },
   /** Somebody else's summer. It doesn't want to be disturbed. */
   wait: { loop: true, steps: [{ pic: 'xc4', ticks: 170, cue: ['murmur'] }, { pic: 'xc5', ticks: 70 }] },
   /** Something has broken the silence. */
@@ -45,7 +46,7 @@ export const collector: Record<string, Move> = {
   stows: { loop: true, steps: calm([{ pic: 'xf4', ticks: 14, cue: ['cloth'] }, { pic: 'xf3', ticks: 400, cue: ['chime'] }]) },
   wakes: { steps: calm([{ pic: 'xe10', ticks: 12, cue: ['hoardvoice'] }, { pic: 'xf2', ticks: 84, cue: ['hoardwake'], shake: 10 }]) },
   idle: { loop: true, steps: [{ pic: 'xe0', ticks: 34, cue: ['chime'] }, { pic: 'xe1', ticks: 30 }] },
-  walk: { loop: true, steps: [{ pic: 'xe2', ticks: 15, cue: ['hoardstep'], shake: 1 }, { pic: 'xe3', ticks: 13 }] },
+  walk: { loop: true, steps: [{ pic: 'xe2', ticks: 14, cue: ['hoardstep'], shake: 1 }, { pic: 'xe2', ticks: 9 }, { pic: 'xe3', ticks: 15 }] },
   /** Somebody's voice, as loud as it never was. It goes the whole length of the street, but only along one line. */
   voice: { steps: [{ pic: 'xe4', ticks: 36, cue: ['conchbreath'] }, { pic: 'xe5', ticks: 7, cue: ['conchscream'], shake: 5, hit: BEAM }, { pic: 'xe5', ticks: 17, hit: BEAM }, { pic: 'xe3', ticks: 22, cue: ['chime'] }] },
   /** Two at once, one into each direction. */

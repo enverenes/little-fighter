@@ -14,9 +14,9 @@ const safe = (steps: Step[]): Step[] => steps.map(s => ({ ...s, safe: true }));
 export const yoke: Record<string, Move> = {
   /* with him on his back: slow, and nothing comes close to that iron */
   idle: { loop: true, steps: [{ pic: 'qb0', ticks: 17, cue: ['qbreath'] }, { pic: 'qb1', ticks: 14 }, { pic: 'qb2', ticks: 17 }, { pic: 'qb1', ticks: 14 }] },
-  walk: { loop: true, steps: [{ pic: 'qa4', ticks: 13, cue: ['qstep'], shake: 1 }, { pic: 'qa0', ticks: 12, cue: ['qdrag'] }, { pic: 'qa3', ticks: 13, cue: ['qstep'], shake: 1 }, { pic: 'qa2', ticks: 12 }] },
+  walk: { loop: true, stride: 50, rest: [3, 9], steps: run('qw', 0, 11, 4, { 0: { cue: ['qstep'], shake: 1 }, 3: { cue: ['qdrag'] }, 6: { cue: ['qstep'], shake: 1 } }) },
   /** Three long steps, and the ball comes along. */
-  lurch: { steps: [{ pic: 'qa4', ticks: 8, cue: ['qdrag'], move: 16 }, { pic: 'qa0', ticks: 8, cue: ['qstep'], move: 24 }, { pic: 'qa3', ticks: 8, cue: ['qstep'], move: 26 }, { pic: 'qa2', ticks: 8, move: 22 }, { pic: 'qa4', ticks: 7, cue: ['qstep'], move: 12 }] },
+  lurch: { steps: [0, 1, 2, 3, 4, 5, 0, 1, 2].map((n, i) => ({ pic: 'ql' + n, ticks: i % 3 ? 4 : 5, move: 100 / 9, ...(i % 3 ? {} : { cue: i ? ['qstep'] : ['qstep', 'qdrag'] }) })) },
   swing: { steps: [{ pic: 'qa6', ticks: 33, cue: ['qdrag'], move: -4 }, { pic: 'qa7', ticks: 5, cue: ['qswing'], move: 10, hit: SWING }, { pic: 'qa7', ticks: 8 }, { pic: 'qa8', ticks: 17 }] },
   /** Somebody has struck his brother. He doesn't even look before he turns around. */
   back: { steps: [{ pic: 'qb4', ticks: 10, cue: ['qhurt'] }, { pic: 'qa6', ticks: 19, cue: ['qdrag'] }, { pic: 'qa7', ticks: 5, cue: ['qswing'], move: 8, hit: SWING }, { pic: 'qa7', ticks: 8 }, { pic: 'qa8', ticks: 17 }] },

@@ -11,7 +11,7 @@ const safe = (steps: Step[]): Step[] => steps.map(s => ({ ...s, safe: true }));
 
 export const veyra: Record<string, Move> = {
   idle: { loop: true, steps: run('yc', 0, 3, 15, { 0: { cue: ['cloth'] } }) },
-  walk: { loop: true, steps: run('ya', 0, 5, 9, { 0: { cue: ['ystep'] }, 3: { cue: ['ystep'] } }) },
+  walk: { loop: true, stride: 66, rest: [2, 5], steps: run('ya', 0, 5, 9, { 0: { cue: ['ystep'] }, 3: { cue: ['ystep'] } }) },
   /** Her hand held out to him: turn back. */
   plead: { steps: [{ pic: 'yc4', ticks: 54, cue: ['cloth'] }, { pic: 'yc5', ticks: 60 }, { pic: 'yc4', ticks: 16 }] },
   /** One beat of both wings. On `ya7` it pushes him back over the wet stones, and never leaves a wound. */

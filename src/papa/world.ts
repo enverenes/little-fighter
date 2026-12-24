@@ -115,6 +115,8 @@ export interface Actor {
   burn: number;
   /** Where it was a tick ago. */
   px?: number; pz?: number;
+  /** For so many ticks it has been waiting on both feet. */
+  still?: number;
   /** Larger than life: it takes more, hits harder, and light cuts don't stop it. */
   grim?: boolean;
 }
@@ -380,7 +382,8 @@ export class World {
   }
   set(a: Actor, move: string) {
     if (a.move === move && this.def(a).loop) return;
-    a.move = move; a.step = 0; a.t = 0; a.struck = []; if (a.who === 'hero' && BEGINS.has(move)) this.begun(move); this.enter(a);
+    const m = MOVES[a.who][move], feet = m?.stride && m.rest?.[0] || 0; // a walk begins with both feet next to each other
+    a.move = move; a.step = feet; a.t = 0; a.still = feet ? 1 : 0; a.struck = []; if (a.who === 'hero' && BEGINS.has(move)) this.begun(move); this.enter(a);
   }
   /** Shows a certain picture of the move somebody is in. */
   stepTo(a: Actor, step: number) { a.step = step; a.t = 0; this.enter(a); }
@@ -494,9 +497,10 @@ export class World {
   private came(a: Actor) {
     const dx = (a.x - (a.px ?? a.x)) * a.face, dz = Math.abs(a.z - (a.pz ?? a.z)), way = Math.hypot(dx, dz); a.px = a.x; a.pz = a.z; return way > 9 ? 0 : dx < -dz ? -way : way;
   }
-  /** One foot after the other, as fast as the ground goes by. Against a wall they go on, but slowly. */
+  /** One foot after the other, as fast as the ground goes by. Whoever stops ends the step first. */
   private strides(a: Actor, m: Move, way: number) {
-    const all = m.steps.reduce((n, s) => n + s.ticks, 0), n = m.steps.length; a.t += Math.abs(way) < .02 ? .5 : way / m.stride! * all;
+    const all = m.steps.reduce((n, s) => n + s.ticks, 0), n = m.steps.length, on = Math.abs(way) >= .02; if (!on && m.rest?.includes(a.step)) { a.still = (a.still ?? 0) + 1; return; } a.still = 0;
+    a.t += on ? way / m.stride! * all : .5;
     while (a.t >= m.steps[a.step].ticks) { a.t -= m.steps[a.step].ticks; a.step = (a.step + 1) % n; this.enter(a); }
     while (a.t < 0) { a.step = (a.step + n - 1) % n; a.t += m.steps[a.step].ticks; this.enter(a); }
   }

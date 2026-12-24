@@ -11,7 +11,7 @@ const stuck = (ticks: number): Step[] => [{ pic: 'ob8', ticks: 5, cue: ['gslam']
 
 export const morrow: Record<string, Move> = {
   idle: { loop: true, steps: run('oc', 0, 3, 15, { 0: { cue: ['gchain'] } }) },
-  walk: { loop: true, steps: run('oa', 0, 5, 11, { 0: { cue: ['gstep'], shake: 2 }, 3: { cue: ['gstep'], shake: 2 } }) },
+  walk: { loop: true, stride: 77, rest: [3, 9], steps: run('ow', 0, 11, 6, { 0: { cue: ['gstep'], shake: 2 }, 6: { cue: ['gstep'], shake: 2 } }) },
   /** The hook goes around over his head, and on `oa8` it leaves his hand. */
   hook: { steps: [{ pic: 'oa6', ticks: 11, cue: ['gwhirl'] }, { pic: 'oa7', ticks: 9 }, { pic: 'oa6', ticks: 9 }, { pic: 'oa7', ticks: 9, move: 8 }, { pic: 'oa8', ticks: 6, move: 5, cue: ['gthrow'] }] },
   reach: { loop: true, steps: [{ pic: 'oa9', ticks: 90, cue: ['gchain'] }] },

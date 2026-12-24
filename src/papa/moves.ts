@@ -83,6 +83,8 @@ export interface Move {
   hum?: string;
   /** So far somebody comes with one round of it. Then the loop goes on as they go on: a foot that stands stays where it stands, and backwards everything goes back. */
   stride?: number;
+  /** The drawings of such a loop in which both feet are next to each other: here somebody who waits comes to a stand. */
+  rest?: readonly number[];
 }
 
 /** Pictures that come from one filmed attack: `list` names them, everything else is given per picture. */
@@ -290,7 +292,7 @@ const slamTail: Step[] = [
 ];
 const giant: Record<string, Move> = {
   idle: { loop: true, steps: run('b2', 0, 7, 10, { 1: { cue: ['bchain'] } }) },
-  walk: { loop: true, steps: run('b3', 0, 5, 11, { 0: { cue: ['bstep'], shake: 2 }, 1: { cue: ['bdrag'] }, 3: { cue: ['bstep'], shake: 2 } }) },
+  walk: { loop: true, stride: 68, rest: [5, 13], steps: run('gw', 0, 15, 4, { 0: { cue: ['bstep'], shake: 2 }, 3: { cue: ['bdrag'] }, 8: { cue: ['bstep'], shake: 2 } }) },
   slam: {
     steps: [
       { pic: 'b28', ticks: 9, cue: ['bchain'] }, { pic: 'b29', ticks: 8 }, { pic: 'b210', ticks: 7 }, { pic: 'b211', ticks: 7, cue: ['bswing'] },
@@ -328,7 +330,7 @@ const giant: Record<string, Move> = {
   },
 };
 
-export const MOVES: Record<Who, Record<string, Move>> = { hero, pair, dad, girl, wife, boy, giant, mender, morrow, sevrin, veyra, child, twin, yoke, stoker, ram, diver, eel, angler, collector, searcher, fisher: { ...fisher, lurk: lurk('fish0') }, hound: { ...hound, lurk: lurk('hha6') }, mower: { ...mower, lurk: lurk('xb4') }, whaler, bearer, jailer, wretch, ladler, husk, shrike, warden, echo, lurer, listener };
+export const MOVES: Record<Who, Record<string, Move>> = { hero, pair, dad, girl, wife, boy, giant, mender, morrow, sevrin, veyra, child, twin, yoke, stoker, ram, diver, eel, angler, collector, searcher, fisher: { ...fisher, lurk: lurk('fs0') }, hound: { ...hound, lurk: lurk('hha6') }, mower: { ...mower, lurk: lurk('xb4') }, whaler, bearer, jailer, wretch, ladler, husk, shrike, warden, echo, lurer, listener };
 
 /** Sounds of a moment rather than of a move (a landed blow, a parry that breaks). */
 export const MOMENT_CUES = ['farcry', 'skewer', 'deeper', 'seachain', 'seabreath', 'seaair', 'seachoke', 'seagrab', 'seagate', 'seachoir', 'seaeyes', 'seaplunge', 'eelbite', 'cslam', 'clift', 'chaul', 'cpant', 'crelief', 'cband', 'cgate', 'cpour', 'flesh', 'bellhit', 'body', 'chainbreak', 'rip', 'wstone', 'daze', 'mtug', 'mcatch', 'mrip', 'wood', 'gcatch', 'grattle', 'grace', 'hcatch', 'sob', 'gwheel', 'burnt', 'lsplash', 'uclank', 'ecut', 'ehit', 'eend', 'eglow', 'vcount', 'vcatch', 'vcrack', 'gdrag', 'swim', 'anvil', 'quench', 'obell', 'ochain', 'oiron', 'ostorm', 'ocry', 'osob'];

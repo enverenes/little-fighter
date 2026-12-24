@@ -3,7 +3,7 @@
 import { shed } from './glow';
 import { FINE, grain } from './ink';
 import { HOME } from './kin';
-import type { Who } from './moves';
+import { MOVES, type Who } from './moves';
 import { across, COVERS, LIGHT, NIGHT, type Beam, type Night } from './night';
 import type { View } from './view';
 import { STREET, type Actor, type World } from './world';
@@ -17,7 +17,6 @@ const SIZES = [[72, 92], [112, 150], [176, 118]] as const;
 const ROOFS: readonly (readonly [x: number, y: number, size: 0 | 1 | 2])[] = [[118, 92, 1], [196, 156, 0], [322, 128, 0], [388, 132, 2], [470, 128, 0], [590, 190, 1], [690, 236, 2], [772, 108, 2], [846, 142, 0], [986, 176, 1], [1112, 284, 1], [1926, 160, 1], [2008, 214, 0], [2040, 216, 0]];
 /** Those who walk behind the first of them. */
 const ROW: readonly Who[] = ['fisher', 'jailer', 'whaler', 'bearer', 'fisher', 'whaler', 'jailer', 'fisher', 'whaler', 'bearer', 'fisher', 'jailer', 'whaler', 'fisher'];
-const STEPS: Partial<Record<Who, string>> = { fisher: 'fish', whaler: 'wa', jailer: 'ja', bearer: 'ba' };
 const half = (v: number) => Math.round(v * FINE) / FINE;
 
 export class Burning {
@@ -85,7 +84,7 @@ export class Burning {
   }
   /** Somebody in the crowd behind them. Every other one has a lantern. */
   private walker(who: Who, x: number, z: number, i: number, w: World) {
-    const step = Math.floor((this.v.time + i * 13) / 6) % 6, a = { who, face: 1, x: x + w.cam, z, y: 0 } as Actor; if (i % 2 === 0) this.lamp(a, w.cam, false); this.v.standing(a, STEPS[who]! + step, x, STREET.top + z, 'night', 1); if (i % 2 === 0) this.lamp(a, w.cam, true);
+    const m = MOVES[who].walk, n = m.steps.length, step = Math.floor(((x + w.cam) / m.stride! / 1.5 + i * .37) * n), a = { who, face: 1, x: x + w.cam, z, y: 0 } as Actor; if (i % 2 === 0) this.lamp(a, w.cam, false); this.v.standing(a, m.steps[(step % n + n) % n].pic, x, STREET.top + z, 'night', 1); if (i % 2 === 0) this.lamp(a, w.cam, true);
   }
   /** The lantern on its stick, ahead of whoever carries it. It swings from picture to picture. */
   private lamp(a: Actor, cam: number, front: boolean) {

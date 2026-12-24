@@ -7,7 +7,8 @@ import type { Hit, Move } from './moves';
 const LASH: Hit = { dmg: 12, from: 16, to: 112, depth: 10, up: 24, push: 0, pull: 8.6, stop: 7, shake: 3 };
 export const jailer: Record<string, Move> = {
   rise: { steps: lift('jb', 0, 2, 15, 'jkeys') },
-  walk: { loop: true, steps: run('ja', 0, 5, 10, { 0: { cue: ['jstep'] }, 3: { cue: ['jstep'] } }) },
+  walk: { loop: true, stride: 44, rest: [4, 10], steps: run('jw', 0, 11, 4, { 0: { cue: ['jstep'] }, 6: { cue: ['jstep'] } }) },
+  stand: { loop: true, steps: run('js', 0, 3, 16, { 0: { cue: ['jkeys'] } }) },
   lash: { steps: [{ pic: 'ja6', ticks: 18, cue: ['jcoil'] }, { pic: 'ja7', ticks: 13, move: 4 }, { pic: 'ja8', ticks: 6, move: 5, cue: ['jlash'], hit: LASH }, { pic: 'ja8', ticks: 13 }, { pic: 'ja9', ticks: 17, cue: ['jstep'] }] },
   /** He lifts his keys, and behind him two doors open. A blow in time keeps them shut (cells.ts). */
   call: { steps: [{ pic: 'ja10', ticks: 34, cue: ['jkeys'] }, { pic: 'ja11', ticks: 40, cue: ['jdoor'], shake: 2 }, { pic: 'ja9', ticks: 10, cue: ['jstep'] }] },
@@ -19,7 +20,8 @@ export const jailer: Record<string, Move> = {
 
 export const wretch: Record<string, Move> = {
   rise: { steps: lift('tb', 0, 2, 14, 'tmoan') },
-  walk: { loop: true, steps: run('ta', 0, 5, 11, { 0: { cue: ['tcrawl'] }, 3: { cue: ['tcrawl'] } }) },
+  walk: { loop: true, stride: 46, rest: [2, 5], steps: run('ta', 0, 5, 9, { 0: { cue: ['tcrawl'] }, 3: { cue: ['tcrawl'] } }) },
+  stand: { loop: true, steps: [{ pic: 'ta5', ticks: 34, cue: ['tcrawl'] }, { pic: 'ta4', ticks: 30 }] },
   /** It rears up on its hands, then throws itself at his legs. */
   lunge: { steps: [{ pic: 'ta6', ticks: 24, cue: ['tmoan'] }, { pic: 'ta7', ticks: 9, move: 17, cue: ['tcrawl'] }, { pic: 'ta7', ticks: 18 }, { pic: 'ta6', ticks: 8, cue: ['tcrawl'] }] },
   /** Both arms around his leg. */

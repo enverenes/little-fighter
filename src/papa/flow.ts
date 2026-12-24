@@ -16,6 +16,9 @@ export function way(drawn: Drawn, from: string, to: string): string[] {
 /** How somebody stands when nothing happens: every way in and out of a move begins or ends there. */
 export function stands(who: Who): string { const m = MOVES[who], s = m.idle ?? m.stand ?? m.walk; return s ? s.steps[0].pic : ''; }
 
+/** Which drawing of a loop it is after so many ticks, and for how long already. */
+function at(m: Move, t: number): [number, number] { let k = t % m.steps.reduce((n, s) => n + s.ticks, 0), i = 0; while (k >= m.steps[i].ticks) k -= m.steps[i++].ticks; return [i, k]; }
+
 /** Where on their second sheet everybody's ways are. */
 type Ways = Partial<Record<Who, Record<string, Spot>>>;
 /** So many pixels of second sheets stay open at once. Whoever has not been around for longest gives theirs back. */
@@ -47,14 +50,15 @@ export class Flow {
   }
   /** The drawing of this moment. */
   pic(a: Actor, d: Move): string {
-    const s = d.steps[a.step]; let l = this.last.get(a);
-    if (!l) { this.need(alike(a.who)); this.last.set(a, l = { move: a.move, step: a.step, pic: s.pic, from: s.pic, was: a.move }); } else if (l.move !== a.move || l.step !== a.step) { l.from = l.pic; l.was = l.move; l.move = a.move; l.step = a.step; l.pic = s.pic; }
-    if (s.hit && !(s.ticks > 8 && d.steps[a.step - 1]?.hit)) return s.pic; // this one has to be seen
-    const next = d.steps[a.step + 1], on = next?.hit && !s.hit ? this.way(a.who, s.pic, next.pic) : [], quick = s.ticks > 9 ? 2 : 1, before = s.ticks > on.length * quick + 2 ? on.length * quick : 0;
-    if (s.ticks - a.t <= before) return on[on.length - Math.ceil((s.ticks - a.t) / quick)]; // the blow starts while he still seems to wait
-    if (l.from === s.pic || a.step === 0 && SNAPS.test(a.move)) return s.pic; const rest = stands(a.who), again = l.was === a.move && (d.loop || s.ticks < 13);
-    let w = this.way(a.who, l.from, s.pic); if (!w.length && l.was !== a.move) w = MOVES[a.who][l.was]?.loop ? this.way(a.who, rest, s.pic) : d.loop ? this.way(a.who, l.from, rest) : w; if (!w.length) return s.pic;
-    const own = s.ticks - before, each = Math.min(again ? 5 : 3, Math.floor((before ? own - 2 : own * (again ? .8 : .6)) / w.length)); if (each < 1) return own > 3 && a.t < 1 ? w[w.length >> 1] : s.pic;
-    return a.t < each * w.length ? w[Math.floor(a.t / each)] : s.pic;
+    let move = a.move, step = a.step, t = a.t; const halt = d.stride && a.still ? MOVES[a.who].stand ?? MOVES[a.who].idle : null; if (halt) { d = halt; move = 'halt'; [step, t] = at(halt, a.still! - 1); } // whoever has stopped in the middle of a walk stands there
+    const s = d.steps[step]; let l = this.last.get(a);
+    if (!l) { this.need(alike(a.who)); this.last.set(a, l = { move, step, pic: s.pic, from: s.pic, was: move }); } else if (l.move !== move || l.step !== step) { l.from = l.pic; l.was = l.move; l.move = move; l.step = step; l.pic = s.pic; }
+    if (s.hit && !(s.ticks > 8 && d.steps[step - 1]?.hit)) return s.pic; // this one has to be seen
+    const next = d.steps[step + 1], on = next?.hit && !s.hit ? this.way(a.who, s.pic, next.pic) : [], quick = s.ticks > 9 ? 2 : 1, before = s.ticks > on.length * quick + 2 ? on.length * quick : 0;
+    if (s.ticks - t <= before) return on[on.length - Math.ceil((s.ticks - t) / quick)]; // the blow starts while he still seems to wait
+    if (l.from === s.pic || step === 0 && SNAPS.test(move)) return s.pic; const rest = stands(a.who), again = l.was === move && (d.loop || s.ticks < 13);
+    let w = this.way(a.who, l.from, s.pic); if (!w.length && l.was !== move) w = MOVES[a.who][l.was]?.loop ? this.way(a.who, rest, s.pic) : d.loop ? this.way(a.who, l.from, rest) : w; if (!w.length) return s.pic;
+    const own = s.ticks - before, each = Math.min(again ? 5 : 3, Math.floor((before ? own - 2 : own * (again ? .8 : .6)) / w.length)); if (each < 1) return own > 3 && t < 1 ? w[w.length >> 1] : s.pic;
+    return t < each * w.length ? w[Math.floor(t / each)] : s.pic;
   }
 }

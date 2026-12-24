@@ -10,7 +10,7 @@ const safe = (steps: Step[]): Step[] => steps.map(s => ({ ...s, safe: true }));
 
 export const mender: Record<string, Move> = {
   idle: { loop: true, steps: run('nc', 0, 3, 13, { 0: { cue: ['msway'] } }) },
-  walk: { loop: true, steps: run('na', 0, 5, 8, { 0: { cue: ['mdrift'] }, 3: { cue: ['mdrift'] } }) },
+  walk: { loop: true, stride: 82, rest: [2, 5], steps: run('na', 0, 5, 8, { 0: { cue: ['mdrift'] }, 3: { cue: ['mdrift'] } }) },
   /** The needle goes back over her shoulder, and stays there long enough to be seen. */
   thrust: { steps: [{ pic: 'na6', ticks: 25, cue: ['mcoil'], move: -6 }, { pic: 'na7', ticks: 5, move: 22, cue: ['mthrust'], hit: THRUST }, { pic: 'na8', ticks: 13, move: 4 }, { pic: 'na9', ticks: 14, cue: ['mdrift'] }] },
   sweep: { steps: [{ pic: 'na10', ticks: 27, cue: ['mcoil'] }, { pic: 'na11', ticks: 5, move: 8, cue: ['msweep'], hit: SWEEP, shake: 5 }, { pic: 'na11', ticks: 25 }, { pic: 'na9', ticks: 12, cue: ['mdrift'] }] },

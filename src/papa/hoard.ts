@@ -21,6 +21,9 @@ const LURE = { long: 210, pull: .64, near: 96, grace: 54, firm: 120, again: 1100
 /** Strangers' voices he strikes with. */
 const LINES = ['lost_piece', 'lost_whistle', 'lost_eyes', 'lost_dark', 'lost_lamp'] as const;
 
+/** Only while his hands pull does the house come along, and then for the time it stood as well. */
+const pulls = (a: Actor, v: number) => a.move === 'walk' && a.step ? v * 38 / 24 : 0;
+
 export class Hoard {
   a: Actor;
   /** Two thirds left, one third left: how many of these he is past. */
@@ -50,7 +53,7 @@ export class Hoard {
     if (/^(voice|both)$/.test(a.move) && !a.step && a.t < 18) { const k = w.ears.of(a) ?? h; a.z += within(k.z - a.z, .5); return; }
     if (a.move !== 'idle' && a.move !== 'walk') return; if (h.hp <= 0) { w.set(a, 'idle'); return; }
     const dx = h.x - a.x, gap = Math.abs(dx), sees = dx * a.face >= 0; if (sees) this.behind = 0; else if (++this.behind > TURNS) { this.behind = 0; a.face = a.face > 0 ? -1 : 1; w.cue('chime', a.x); return; }
-    if (a.wait > 0) { a.wait--; if (sees && gap > 170) { w.set(a, 'walk'); a.x += a.face * 1.05; a.z += within(h.z - a.z, .42); } else w.set(a, 'idle'); return; }
+    if (a.wait > 0) { a.wait--; if (sees && gap > 170) { w.set(a, 'walk'); a.x += a.face * pulls(a, 1.05); a.z += within(h.z - a.z, .42); } else w.set(a, 'idle'); return; }
     this.strikes(w, a, sees ? gap : -gap);
   }
   private strikes(w: World, a: Actor, gap: number) {
@@ -86,7 +89,7 @@ export class Hoard {
 
   /** The house that rolls, and what is in the air. */
   fly(w: World) {
-    const a = this.a, h = w.hero; if (this.goes !== null) { const d = this.goes - a.x; if (Math.abs(d) < 2) this.goes = null; else { a.x += within(d, 1.15); w.set(a, 'walk'); } }
+    const a = this.a, h = w.hero; if (this.goes !== null) { const d = this.goes - a.x; if (Math.abs(d) < 2) this.goes = null; else { a.x += within(d, pulls(a, 1.15)); w.set(a, 'walk'); } }
     if (a.move === 'roll' && a.hp > 0) { a.x += a.face * ROLLS; const lo = MART.lo + HALF, hi = MART.hi - HALF; if (a.x <= lo || a.x >= hi) { a.x = Math.max(lo, Math.min(hi, a.x)); w.shake(9); if (this.bounces-- > 0) { a.face = a.face > 0 ? -1 : 1; a.struck = []; a.z += within(h.z - a.z, 26); w.cue('rcrack', a.x); w.chip(a.x, a.z); } else { a.face = a.face > 0 ? -1 : 1; a.move = ''; w.set(a, 'crash'); } } }
     this.shells = this.shells.filter(s => {
       if (++s.t < s.long) return true; w.cue('shellbreak', s.x, 1.25 + s.turn * .06); w.say({ k: 'shards', x: s.x, z: s.z, y: 4, n: 12 });

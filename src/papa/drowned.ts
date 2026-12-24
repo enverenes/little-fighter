@@ -18,7 +18,8 @@ export const melt = (sheet: string, from: number, cue: string, ticks: number): S
 
 export const fisher: Record<string, Move> = {
   rise: { steps: lift('fish2', 8, 11, 13, 'fgrowl') },
-  walk: { loop: true, steps: run('fish', 0, 5, 9, { 0: { cue: ['fstep'] }, 3: { cue: ['fstep'] } }) },
+  walk: { loop: true, stride: 35, rest: [4, 10], steps: run('fw', 0, 11, 4, { 0: { cue: ['fstep'] }, 6: { cue: ['fstep'] } }) },
+  stand: { loop: true, steps: run('fs', 0, 3, 15, { 0: { cue: ['fstep'] } }) },
   hook: {
     steps: [
       { pic: 'fish6', ticks: 15, cue: ['fgrowl'] },
@@ -45,7 +46,7 @@ export const fisher: Record<string, Move> = {
 const BITE: Hit = { dmg: 8, from: -8, to: 24, depth: 12, push: 2.6, stop: 6, shake: 3 };
 export const hound: Record<string, Move> = {
   rise: { steps: lift('hhb', 0, 2, 12, 'hgrowl') },
-  walk: { loop: true, steps: run('hha', 0, 5, 4, { 0: { cue: ['hstep'] }, 3: { cue: ['hstep'] } }) },
+  walk: { loop: true, stride: 60, rest: [2, 5], steps: run('hha', 0, 5, 4, { 0: { cue: ['hstep'] }, 3: { cue: ['hstep'] } }) },
   /** It has found its place in the circle around him, listens, and shows its teeth. */
   stand: { loop: true, steps: [{ pic: 'hhb3', ticks: 34, cue: ['hstep'] }, { pic: 'hha6', ticks: 40, cue: ['hgrowl'] }] },
   spring: { steps: [{ pic: 'hha6', ticks: 9, cue: ['hgrowl'] }, { pic: 'hha7', ticks: 17 }] },
@@ -59,7 +60,8 @@ export const hound: Record<string, Move> = {
 
 export const whaler: Record<string, Move> = {
   rise: { steps: lift('wb', 0, 2, 14, 'waim') },
-  walk: { loop: true, steps: run('wa', 0, 5, 9, { 0: { cue: ['fstep'] }, 3: { cue: ['fstep'] } }) },
+  walk: { loop: true, stride: 41, rest: [4, 10], steps: run('ww', 0, 11, 4, { 0: { cue: ['fstep'] }, 6: { cue: ['fstep'] } }) },
+  stand: { loop: true, steps: run('ws', 0, 3, 16, { 0: { cue: ['fstep'] } }) },
   /** A long, honest wind-up. On `wa8` the harpoon leaves his hand (foes.ts takes it from there). */
   cast: { steps: [{ pic: 'wa6', ticks: 15, cue: ['waim'] }, { pic: 'wa7', ticks: 21, move: -5 }, { pic: 'wa8', ticks: 6, move: 6, cue: ['wthrow'] }, { pic: 'wa9', ticks: 14 }] },
   /** Hand over hand, until it is back. */
@@ -70,7 +72,7 @@ export const whaler: Record<string, Move> = {
       { pic: 'wb5', ticks: 22, cue: ['fstep'] },
     ],
   },
-  hurt: { steps: [{ pic: 'wb6', ticks: 15, cue: ['whurt'], move: -9 }, { pic: 'wa0', ticks: 6, cue: ['fstep'] }] },
+  hurt: { steps: [{ pic: 'wb6', ticks: 15, cue: ['whurt'], move: -9 }, { pic: 'ws0', ticks: 6, cue: ['fstep'] }] },
   thrown: { loop: true, steps: [{ pic: 'wb7', ticks: 99, cue: ['whurt'] }] },
   floor: { steps: [{ pic: 'wb8', ticks: 26, cue: ['body'], safe: true }, { pic: 'wb1', ticks: 10, cue: ['frise'], safe: true }, { pic: 'wb2', ticks: 10 }] },
   dying: { steps: [{ pic: 'wb6', ticks: 6, cue: ['whurt'], safe: true }, ...melt('wb', 8, 'wdie', 15)] },
@@ -79,7 +81,8 @@ export const whaler: Record<string, Move> = {
 const RAM: Hit = { dmg: 13, from: 0, to: 34, depth: 14, push: 6, lift: 3.2, stop: 9, shake: 7, breaks: true };
 export const bearer: Record<string, Move> = {
   rise: { steps: lift('bb', 0, 2, 16, 'dstep') },
-  walk: { loop: true, steps: run('ba', 0, 5, 11, { 0: { cue: ['dstep'], shake: 1 }, 3: { cue: ['dstep'], shake: 1 } }) },
+  walk: { loop: true, stride: 52, rest: [4, 10], steps: run('bw', 0, 11, 7, { 0: { cue: ['dstep'], shake: 1 }, 6: { cue: ['dstep'], shake: 1 } }) },
+  stand: { loop: true, steps: run('bs', 0, 3, 18, { 0: { cue: ['dstep'] } }) },
   /** He sinks behind the door, then comes down the street with it. A guard does not hold him, but a guard raised in the last moment does. */
   charge: {
     steps: [
@@ -91,13 +94,13 @@ export const bearer: Record<string, Move> = {
   chop: {
     steps: [
       { pic: 'ba10', ticks: 25, cue: ['dlift'] }, { pic: 'ba11', ticks: 7, move: 8, cue: ['dchop'], shake: 4, hit: { dmg: 14, from: 0, to: 50, depth: 13, push: 4, stop: 8, shake: 5 } }, { pic: 'ba11', ticks: 20 },
-      { pic: 'ba0', ticks: 8, cue: ['dstep'] },
+      { pic: 'bs0', ticks: 8, cue: ['dstep'] },
     ],
   },
   /** A cut from the front ends in the wood. */
   block: { steps: [{ pic: 'bb3', ticks: 12, cue: ['dclang'], move: -4 }] },
   /** The door has been struck aside: now he can be hurt. */
-  open: { steps: [{ pic: 'bb4', ticks: 12, cue: ['dbreak'], move: -10 }, { pic: 'bb5', ticks: 74 }, { pic: 'ba0', ticks: 8, cue: ['dstep'] }] },
+  open: { steps: [{ pic: 'bb4', ticks: 12, cue: ['dbreak'], move: -10 }, { pic: 'bb5', ticks: 74 }, { pic: 'bs0', ticks: 8, cue: ['dstep'] }] },
   hurt: { steps: [{ pic: 'bb6', ticks: 16, cue: ['dhurt'], move: -5 }] },
   thrown: { loop: true, steps: [{ pic: 'bb7', ticks: 99, cue: ['dhurt'] }] },
   floor: { steps: [{ pic: 'bb8', ticks: 32, cue: ['body', 'dstep'], safe: true, shake: 4 }, { pic: 'bb1', ticks: 13, cue: ['frise'], safe: true }, { pic: 'bb2', ticks: 13 }] },

@@ -8,7 +8,8 @@ const wake = (sheet: string, ticks: number, cue: string): Step[] => run(sheet, 0
 
 export const ladler: Record<string, Move> = {
   rise: { steps: wake('lb', 14, 'lrise') },
-  walk: { loop: true, steps: run('la', 0, 5, 10, { 0: { cue: ['lstep'] }, 3: { cue: ['lstep'] } }) },
+  walk: { loop: true, stride: 42, rest: [4, 10], steps: run('lw', 0, 11, 4, { 0: { cue: ['lstep'] }, 6: { cue: ['lstep'] } }) },
+  stand: { loop: true, steps: run('ls', 0, 3, 16, { 0: { cue: ['lstep'] } }) },
   /** On `la8` what is in the spoon leaves it (foundry.ts takes it from there). */
   scoop: { steps: [{ pic: 'la6', ticks: 26, cue: ['lscoop'] }, { pic: 'la7', ticks: 13 }, { pic: 'la8', ticks: 8, move: 4, cue: ['lthrow'] }, { pic: 'la9', ticks: 26 }] },
   jab: { steps: [{ pic: 'la11', ticks: 20, cue: ['lscoop'], move: -4 }, { pic: 'la10', ticks: 7, move: 12, cue: ['lstab'], hit: { dmg: 10, from: 0, to: 48, depth: 11, push: 3.6, stop: 6, shake: 3 } }, { pic: 'la11', ticks: 20, cue: ['lstep'] }] },
@@ -21,7 +22,8 @@ export const ladler: Record<string, Move> = {
 const FIST: Hit = { dmg: 10, from: 0, to: 52, depth: 13, push: 6, lift: 2.4, stop: 9, shake: 6 };
 export const husk: Record<string, Move> = {
   rise: { steps: wake('ub', 19, 'umould') },
-  walk: { loop: true, steps: run('ua', 0, 5, 13, { 0: { cue: ['ustep'], shake: 1 }, 3: { cue: ['ustep'], shake: 1 } }) },
+  walk: { loop: true, stride: 46, rest: [6, 14], steps: run('uw', 0, 15, 5, { 0: { cue: ['ustep'], shake: 1 }, 8: { cue: ['ustep'], shake: 1 } }) },
+  stand: { loop: true, steps: run('us', 0, 3, 20, { 0: { cue: ['ustep'] } }) },
   swing: { steps: [{ pic: 'ua6', ticks: 34, cue: ['uswing'] }, { pic: 'ua7', ticks: 7, move: 14, hit: FIST }, { pic: 'ua7', ticks: 20 }, { pic: 'ua11', ticks: 14, cue: ['ustep'] }] },
   /** Both fists. What runs out of the cracks stays on the ground and burns. */
   smash: { steps: [{ pic: 'ua8', ticks: 38, cue: ['uswing'] }, { pic: 'ua9', ticks: 7, move: 8, cue: ['uslam'], shake: 6, hit: { ...FIST, dmg: 13, to: 44, breaks: true, lift: 3.4 } }, { pic: 'ua10', ticks: 30 }, { pic: 'ua11', ticks: 14, cue: ['ustep'] }] },

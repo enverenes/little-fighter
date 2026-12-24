@@ -74,6 +74,6 @@ test('it lies between the village and the ship, also for whoever had been furthe
 });
 test('everything one hears and sees in there exists', () => {
   const code = ['reeds', 'stand', 'seeker', 'reaper', 'straw', 'sedge'].map(f => readFileSync(`src/papa/${f}.ts`, 'utf8')).join(''); for (const m of code.matchAll(/\bcue\('(\w+)'/g)) assert.ok(list.takes[m[1]] !== undefined, m[1]); for (const m of code.matchAll(/cue: \['(\w+)'/g)) assert.ok(list.takes[m[1]] !== undefined, m[1]);
-  assert.ok(list.loops.marsh > 5 && list.loops.hope > 30); for (let i = 0; i < 12; i++) { assert.ok(frames.sedge['r' + i], `r${i}`); assert.ok(frames.mower['xb' + i], `xb${i}`); } for (let i = 0; i < 17; i++) assert.ok(frames.searcher['xa' + i], `xa${i}`); for (const p of ['post', 'twig', 'twig0', 'shoe0', 'hull', 'bread']) assert.ok(frames.props[p], p); assert.ok(frames.ui.i_twig);
+  assert.ok(list.loops.marsh > 5 && list.loops.hope > 30); for (let i = 0; i < 12; i++) { assert.ok(frames.sedge['r' + i], `r${i}`); } for (const who of ['mower', 'searcher'] as const) for (const [name, m] of Object.entries(MOVES[who])) for (const q of m.steps) if (!q.gone) assert.ok(frames[who][q.pic], `${who} ${name} ${q.pic}`); for (const p of ['post', 'twig', 'twig0', 'shoe0', 'hull', 'bread']) assert.ok(frames.props[p], p); assert.ok(frames.ui.i_twig);
   for (const f of ['reeds-far', 'reeds-floor', 'sedge', 'searcher', 'mower']) assert.ok(existsSync(`public/papa/art/${f}.webp`), f);
 });

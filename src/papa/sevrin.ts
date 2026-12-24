@@ -9,7 +9,7 @@ const safe = (steps: Step[]): Step[] => steps.map(s => ({ ...s, safe: true }));
 
 export const sevrin: Record<string, Move> = {
   idle: { loop: true, steps: run('sc', 0, 3, 15, { 0: { cue: ['cloth'] } }) },
-  walk: { loop: true, steps: run('sa', 0, 5, 11, { 0: { cue: ['vstep'], shake: 2 }, 3: { cue: ['vstep'], shake: 2 } }) },
+  walk: { loop: true, stride: 48, rest: [3, 9], steps: run('vw', 0, 11, 4, { 0: { cue: ['vstep'], shake: 2 }, 6: { cue: ['vstep'], shake: 2 } }) },
   /** Where the hammer comes down, on `sa9`, a ring of sparks runs out over the ground. */
   slam: {
     steps: [
