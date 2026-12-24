@@ -42,8 +42,8 @@ export const COMES: readonly (readonly Call[])[] = [
   [{ in: 70, who: 'ladler', from: 'gate' }, { in: 150, who: 'fisher', from: 'west', boy: true }, { in: 330, who: 'hound', from: 'west', boy: true }, { in: 80, who: 'hound', from: 'east', boy: true }, { in: 240, who: 'bearer', from: 'west' }, { in: 260, who: 'ladler', from: 'gate', boy: true }],
   [{ in: 60, who: 'fisher', from: 'west', boy: true }, { in: 60, who: 'fisher', from: 'east', boy: true }, { in: 330, who: 'husk', from: 'gate' }, { in: 200, who: 'hound', from: 'west', boy: true }, { in: 200, who: 'jailer', from: 'east', boy: true }, { in: 240, who: 'ladler', from: 'gate' }, { in: 60, who: 'fisher', from: 'west', boy: true }],
 ];
-/** So many of them may be there at the same time. How fast each of them goes for the boy. */
-const MOST = [2, 3, 4] as const, PACE: Partial<Record<Small, number>> = { fisher: .95, hound: 1.75, ladler: .8, jailer: .74 };
+/** So many of them may be there at the same time, and how soon the next one comes. How fast each of them goes for the boy. */
+const MOST = [2, 3, 5] as const, SOON = [1.15, .85, .7] as const, PACE: Partial<Record<Small, number>> = { fisher: .95, hound: 1.75, ladler: .8, jailer: .74 };
 
 /** On the way there. He turns it for the first time. A fight. It is wedged, and he brings bread. The last tooth, and both of them at the gate. The wedge breaks. He winds it up once more, and hangs on it. The father goes in. It has come down behind him. */
 export type Leg = 'comes' | 'first' | 'turns' | 'rests' | 'both' | 'breaks' | 'back' | 'open' | 'goes' | 'shut';
@@ -138,7 +138,7 @@ export class Gate implements Stretch {
 
   /* ---------- the fights ---------- */
   private begins(w: World) {
-    w.quiet = false; w.rush(this.stage); this.to('turns'); this.wedge = false; this.first = true; this.calls = COMES[this.stage].filter((_, i, all) => w.hard > 0 || i < all.length - 1); if (w.hard === 2) this.calls.push({ in: 90, who: 'hound', from: this.stage % 2 ? 'east' : 'west', boy: true }); this.wait = this.calls[0].in; this.hold(w);
+    w.quiet = false; w.rush(this.stage); this.to('turns'); this.wedge = false; this.first = true; this.calls = COMES[this.stage].filter((_, i, all) => w.hard > 0 || i < all.length - 1); if (w.hard === 2) this.calls.push({ in: 90, who: 'hound', from: this.stage % 2 ? 'east' : 'west', boy: true }, { in: 70, who: 'fisher', from: this.stage % 2 ? 'west' : 'east', boy: true }); this.wait = this.calls[0].in; this.hold(w);
   }
   /** It isn't over as long as the gate isn't up, or as long as somebody is still to come. */
   private hold(w: World) { w['queue'] = this.calls.length || this.up < NOTCH[this.stage] - .01 || this.falls ? [{ foe: 0, in: 1e6 }] : []; }
@@ -147,7 +147,7 @@ export class Gate implements Stretch {
     if (RUNS[this.stage] && --this.runs <= 0) this.spills(w);
   }
   private comes(w: World, c: Call) {
-    this.calls.shift(); this.wait = this.calls[0]?.in ?? 0; this.way = c.from; const near = c.from === 'gate' ? this.inside.findIndex(i => i.who === c.who) : -1, x = c.from === 'gate' ? YARD.gate + (this.inside[near]?.x ?? 0) : c.from === 'west' ? YARD.cam + 20 : YARD.cam + 620;
+    this.calls.shift(); this.wait = (this.calls[0]?.in ?? 0) * SOON[w.hard]; this.way = c.from; const near = c.from === 'gate' ? this.inside.findIndex(i => i.who === c.who) : -1, x = c.from === 'gate' ? YARD.gate + (this.inside[near]?.x ?? 0) : c.from === 'west' ? YARD.cam + 20 : YARD.cam + 620;
     if (near >= 0) this.inside.splice(near, 1); const a = w.drown(x, c.from === 'gate' ? 1 : 16 + w.rand() * 44, undefined, c.who, c.grim); this.way = ''; if (!c.boy) return;
     this.hunts.set(a.id, a.hp); w.cue('whistle', YARD.wheel, this.first ? 1 : 1.12); this.first = false; if (this.hands === 'turns' && w.lad!.a.move === 'pull') w.set(w.lad!.a, 'whistle'); w.say({ k: 'own', what: 'after', x: a.x, z: a.z, y: 50, n: a.id });
   }
@@ -164,7 +164,7 @@ export class Gate implements Stretch {
   private lets(w: World, a: Actor) { this.hunts.delete(a.id); a.wait = 24; if (this.by !== a.id) return; this.by = -1; if (this.hands === 'gripped') { this.does(this.jam === 'stuck' ? 'points' : 'turns'); w.set(w.lad!.a, 'idle'); w.cue('patter', YARD.wheel); } }
   private grips(w: World, a: Actor) { this.by = a.id; this.does('gripped'); const b = w.lad!.a; b.move = ''; w.set(b, 'dangle'); b.face = a.x > b.x ? 1 : -1; w.cue('creak', YARD.wheel, .8); w.cue('gchain', YARD.wheel, 1.3); w.say({ k: 'own', what: 'grip', x: b.x, z: b.z, y: 30, n: a.id }); }
   /** Where the hot gutter runs over, it comes down in a line across the whole street. */
-  private spills(w: World) { const x = SPOUTS[this.spout]; this.runs = RUNS[this.stage] * (w.hard ? 1 : 1.4); w.cue('lscoop', x, .9); w.cue('cpour', x, 1.1); w.say({ k: 'own', what: 'spill', x, z: 0, y: 0, n: this.spout }); for (const [i, z] of [14, 36, 58].entries()) w.slag.blobs.push({ x, z: 2, y: 223, from: [x, 2, 223], to: [x, z], t: -i * 7, long: 64, high: 0, by: null, home: false, cold: false }); this.spout = (this.spout + 1 + (w.rand() < .5 ? 1 : 0)) % 3; }
+  private spills(w: World) { const x = SPOUTS[this.spout]; this.runs = RUNS[this.stage] * [1.4, 1, .8][w.hard]; w.cue('lscoop', x, .9); w.cue('cpour', x, 1.1); w.say({ k: 'own', what: 'spill', x, z: 0, y: 0, n: this.spout }); for (const [i, z] of [14, 36, 58].entries()) w.slag.blobs.push({ x, z: 2, y: 223, from: [x, 2, 223], to: [x, z], t: -i * 7, long: 64, high: 0, by: null, home: false, cold: false }); this.spout = (this.spout + 1 + (w.rand() < .5 ? 1 : 0)) % 3; }
 
   /* ---------- the boy ---------- */
   boy(w: World, lad: Lad): boolean {
