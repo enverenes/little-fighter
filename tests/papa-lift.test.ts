@@ -64,7 +64,7 @@ test('at the bottom stands what was cast there last, and he doesn\'t pass it by'
 });
 test('he tries again from where he was', () => {
   for (const [wave, near] of [[1, LIFT.stops[1]], [2, LIFT.hot]] as const) { const w = lift({ wave }), l = w.lift!; assert.ok(l.at < near && l.at > near - 140); assert.equal(l.next, wave); assert.ok(l.waits.every(q => q.on >= wave)); run(w, 700, () => REST, () => w.locked); assert.equal(w.wave, wave); }
-  assert.equal(POINTS[POINTS.indexOf('lift') - 1], 'mill'); assert.equal(POINTS[POINTS.indexOf('lift') + 1], 'crucible');
+  assert.equal(POINTS[POINTS.indexOf('lift') - 1], 'rails'); assert.equal(POINTS[POINTS.indexOf('lift') + 1], 'vein');
 });
 test('everything there has a picture and a sound', () => {
   for (const n of ['beam', 'chain', 'rail0l', 'rail0r', 'rail1l', 'rail1r']) assert.ok(frames.lift[n], n); for (const n of ['mould', 'brake', 'lever', 'iron', 'iron1']) assert.ok(frames.props[n], n);

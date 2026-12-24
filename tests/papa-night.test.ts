@@ -21,7 +21,7 @@ const alone = (x: number, off: number, hard: 0 | 1 | 2 = 1): { w: World; n: Nigh
 const bare = (x: number, behind = 300, hard: 0 | 1 | 2 = 1) => { const w = night({ wave: 3, hard }), n = w.night!; run(w, 3); n.fires = []; n.beams = []; (n as unknown as { next: number }).next = WAY.length; w.hero.x = x; n.edge = x - behind; return { w, n }; };
 
 test('sunk to the ground he remembers that night, and only then the being finds him', () => {
-  const at = POINTS.indexOf('night'); assert.equal(POINTS[at - 1], 'crucible'); assert.equal(POINTS[at + 1], 'risen'); assert.ok(!TALES.sinks.shots.some(s => s.pic === 'deep-being'), 'he sinks'); assert.equal(TALES.deep.shots[0].pic, 'deep-being');
+  const at = POINTS.indexOf('night'); assert.equal(POINTS[at - 1], 'crucible'); assert.equal(POINTS[at + 1], 'rise'); assert.ok(!TALES.sinks.shots.some(s => s.pic === 'deep-being'), 'he sinks'); assert.equal(TALES.deep.shots[0].pic, 'deep-being');
   assert.ok(TALES.slip.shots[0].living?.includes('grip')); assert.ok(!TALES.sinks.notes.some(n => n.voice), 'nobody calls him back');
 });
 test('that night he has neither blade nor coat nor anything he won later', () => {

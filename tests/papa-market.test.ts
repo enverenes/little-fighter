@@ -90,7 +90,7 @@ test('a player gets through the whole market, and from every fight he had reache
   assert.ok(how.length < 3, how.join(', '));
 });
 test('it lies between the flooded cellar and the bridge, and old saves find their place', () => {
-  assert.equal(POINTS[POINTS.indexOf('risen') + 1], 'shells'); assert.equal(POINTS[POINTS.indexOf('shells') + 1], 'bridge'); const s = mend({}); reached(s, 'shells', STALLS.length); assert.equal(s.at, 'shells'); assert.equal(s.wave, 2); assert.equal(mend(JSON.parse(JSON.stringify(s))).at, 'shells');
+  assert.equal(POINTS[POINTS.indexOf('risen') + 1], 'shells'); assert.equal(POINTS[POINTS.indexOf('shells') + 1], 'frost'); const s = mend({}); reached(s, 'shells', STALLS.length); assert.equal(s.at, 'shells'); assert.equal(s.wave, 2); assert.equal(mend(JSON.parse(JSON.stringify(s))).at, 'shells');
 });
 test('everything in it is painted, and everything can be heard', () => {
   for (const n of ['strings', 'strings1', 'conch', 'conch1', 'shell', 'heap']) assert.equal(frames.props[n]?.length, 4, n); for (const n of ['market', 'hope', 'shellwind']) assert.ok(list.loops[n] > 5, n); for (const n of ['chime', 'shellbreak', 'hoardwake', 'hoardroll', 'hoardlaugh', 'hoardburst', 'conchscream', 'conchhark', 'murmur']) assert.ok(n in list.takes, n);

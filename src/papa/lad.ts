@@ -1,5 +1,6 @@
 // The boy from the last cell. He goes where the father goes. When there is fighting he makes himself small, and from down there he sees what comes from behind, and calls.
 // Nobody looks at him: those who drowned have never learned to. On the open sea he has a boat (brine.ts draws it). How he looks is in kin.ts.
+import { stretchOf } from './stretches';
 import { LEVELS } from './hard';
 import { MART, RAFT } from './kin';
 import type { Maw } from './maw';
@@ -21,7 +22,7 @@ const TIRED = 420;
 const AHEAD = 108, CLEARS = 26;
 
 /** Where he is with him from the first step on: from Morrow's hall to the end of the sea. Into the fire under the tower he doesn't come along. */
-export const along = (w: World) => !w.run && (w.place === 'wheel' || w.place === 'cells' && w.out !== null || w.place === 'foundry' || w.place === 'bridge' || w.place === 'pier' || w.place === 'raft' || w.place === 'shells' || afloat(w));
+export const along = (w: World) => !w.run && (w.place === 'wheel' || w.place === 'cells' && w.out !== null || w.place === 'foundry' || w.place === 'bridge' || w.place === 'pier' || w.place === 'raft' || w.place === 'shells' || !!stretchOf(w.place)?.boy || afloat(w));
 /** There he rows. How far ahead of the father, how far behind at the very end, and how fast in calm water, in a fight, and then. */
 export const afloat = (w: World) => !w.run && (w.place === 'sea' || w.place === 'deep');
 const ROWS = { ahead: 172, behind: 178, calm: 2.75, loud: 1.7, late: .46 } as const;

@@ -15,7 +15,7 @@ const said = (l: Beat[], n: string) => l.filter(b => b.k === 'voice' && b.name =
 const bare = (x: number, z = 40) => { const w = chase(), r = w.ruin!; r.holes = []; (r as unknown as { next: number }).next = WAY.length; w.hero.x = x; w.hero.z = z; r.edge = x - 300; w.step(REST); w.set(w.hero, 'idle'); return w; };
 
 test('when nobody holds the storm any more the bridge breaks: first the way over it, then the last arch, then the sea', () => {
-  const at = POINTS.indexOf('ruin'); assert.deepEqual(POINTS.slice(at - 1, at + 3), ['plea', 'ruin', 'gale', 'sea']);
+  const at = POINTS.indexOf('ruin'); assert.deepEqual(POINTS.slice(at - 1, at + 3), ['plea', 'ruin', 'gale', 'ebb']);
 });
 test('somebody who plays fairly gets away, from the beginning, from the middle and from the last arch', () => {
   const go = (n: number, wave?: number) => Array.from({ length: n }, (_, i) => fight('bridge', i + 1, { fall: true, wave, gifts: ['bell', 'chain', 'ember'], arm: 'quill' })), all = go(12), half = go(8, 1), arch = go(8, 2);

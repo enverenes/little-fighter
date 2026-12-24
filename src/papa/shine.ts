@@ -1,5 +1,6 @@
 // What a place does to the figures in it: every place has its own lights, and they catch the edge of whoever comes near them.
 // The wet ground shows everybody a second time, upside down.
+import { each, NAMES, STRETCHES } from './stretches';
 import { FINE, grain } from './ink';
 import type { Frame } from './view';
 import type { Place } from './world';
@@ -15,7 +16,7 @@ const LAMPS: Record<Sky, readonly Lamp[]> = {
   wreck: [{ x: 600, color: '#bcd6ff', reach: 420, power: .7 }, { x: 60, color: '#7ff0ea', reach: 170, power: .66 }, { x: 510, color: '#7ff0ea', reach: 150, power: .6 }, { x: 1010, color: '#7ff0ea', reach: 170, power: .66 }],
   church: [{ x: 616, color: '#9ff5e2', reach: 2000, power: .78 }],
   cells: [{ x: 168, color: '#ffae5a', reach: 250, power: .9, fire: true }, { x: 679, color: '#ffae5a', reach: 250, power: .9, fire: true }, { x: 303, color: '#a9ccff', reach: 170, power: .62 }, { x: 770, color: '#a9ccff', reach: 170, power: .62 }, { x: 1000, color: '#ffae5a', reach: 170, power: .5, fire: true }],
-  sunk: [],
+  sunk: [], rise: [],
   raft: [{ x: 166, color: '#bcd6ff', reach: 1200, power: .6 }, { x: 981, color: '#ff8a4a', reach: 700, power: .5, fire: true }],
   shells: [{ x: 229, color: '#ffdcc0', reach: 230, power: .7 }, { x: 320, color: '#ffdcc0', reach: 170, power: .5 }, { x: 471, color: '#ffdcc0', reach: 190, power: .6 }, { x: 765, color: '#ffdcc0', reach: 230, power: .7 }, { x: 951, color: '#ffdcc0', reach: 210, power: .65 }],
   reeds: [{ x: 500, color: '#e6e07a', reach: 2000, power: .62 }], hide: [{ x: 440, color: '#ffc46a', reach: 2000, power: .6 }], cove: [{ x: 540, color: '#ffb45e', reach: 2000, power: .72 }],
@@ -29,10 +30,9 @@ const LAMPS: Record<Sky, readonly Lamp[]> = {
   flooded: [{ x: 60, color: '#b4d8ff', reach: 520, power: .85 }, { x: 1024, color: '#b4d8ff', reach: 520, power: .85 }],
   bridge: [{ x: 724, color: '#cdb4ff', reach: 2000, power: .85 }],
   pier: [{ x: 534, color: '#c8acff', reach: 1200, power: .92 }],
-  sea: [{ x: 540, color: '#ffd08a', reach: 1100, power: .8 }], deep: [{ x: 540, color: '#ff9f7a', reach: 1300, power: .92 }],
-};
+  sea: [{ x: 540, color: '#ffd08a', reach: 1100, power: .8 }], deep: [{ x: 540, color: '#ff9f7a', reach: 1300, power: .92 }], ...each(p => p.lamps ?? []), };
 /** The colour of the air in a place, and how much of it lies on everybody in it. */
-export const AIR: Record<Sky, readonly [color: string, thick: number]> = { late: ['#12283a', .14], reeds: ['#26382e', .13], home: ['#7a3a1e', .1], dusk: ['#1a2146', .3], lost: ['#33393b', .56], hide: ['#7a4a1e', .08], cove: ['#7a3420', .12], village: ['#5c1a2a', .2], wreck: ['#15263c', .1], church: ['#0f3340', .14], cells: ['#142436', .12], sunk: ['#0b2a2e', .26], den: ['#142436', .12], raft: ['#101c34', .14], shells: ['#2a1c2c', .13], lift: ['#241410', .15], wheel: ['#2a1614', .14], foundry: ['#34140c', .16], mill: ['#32120c', .16], crucible: ['#30160c', .15], night: ['#3a120c', .14], flooded: ['#10222e', .16], bridge: ['#1a1434', .15], pier: ['#1c1238', .14], sea: ['#14284c', .2], deep: ['#241a3c', .17] };
+export const AIR: Record<Sky, readonly [color: string, thick: number]> = { late: ['#12283a', .14], reeds: ['#26382e', .13], home: ['#7a3a1e', .1], dusk: ['#1a2146', .3], lost: ['#33393b', .56], hide: ['#7a4a1e', .08], cove: ['#7a3420', .12], village: ['#5c1a2a', .2], wreck: ['#15263c', .1], church: ['#0f3340', .14], cells: ['#142436', .12], sunk: ['#0b2a2e', .26], rise: ['#04161c', .1], den: ['#142436', .12], raft: ['#101c34', .14], shells: ['#2a1c2c', .13], lift: ['#241410', .15], wheel: ['#2a1614', .14], foundry: ['#34140c', .16], mill: ['#32120c', .16], crucible: ['#30160c', .15], night: ['#3a120c', .14], flooded: ['#10222e', .16], bridge: ['#1a1434', .15], pier: ['#1c1238', .14], sea: ['#14284c', .2], deep: ['#241a3c', .17], ...each(p => p.air) };
 /** What comes from behind everybody who fights in a place: a thin line around him, and a little of it in his darkest parts. Its colour and how strong it is, on him; on everybody else there is less of it. Where fires burn it only lies on top of him, because his sides belong to the fires, and where the ground glows it comes from below as well. */
 const BACK: Partial<Record<Sky, readonly [color: string, a: number, from?: 'top' | 'ground']>> = { late: ['#b9dcd6', .4], reeds: ['#b4d6c4', .5], village: ['#ffa27c', .5], wreck: ['#a9c8ff', .6], church: ['#a4efe0', .5], cells: ['#94b8e6', .7], den: ['#94b8e6', .6], raft: ['#a9c0f4', .7], shells: ['#ffe2d2', .5], lift: ['#d2b49c', .6], wheel: ['#ffb27c', .5, 'top'], foundry: ['#ffb27c', .7, 'top'], mill: ['#ffa468', .7, 'top'], crucible: ['#ffb45c', .85, 'ground'], flooded: ['#b4d8ff', .5], bridge: ['#cbbcff', .75], pier: ['#d2c2ff', .7], sea: ['#ffdca8', .5], deep: ['#ffc0a4', .5] }, LIFT = .11;
 /** Where water and wet stone catch the light: x, y, width and height in the painting, in units, and how many glints come and go there. */
@@ -45,7 +45,7 @@ const GLINTS: Record<Sky, readonly Glint[]> = {
   wreck: [{ on: 'far', at: [560, 118, 110, 26], n: 12, color: '#cfe2ff' }, { on: 'floor', at: [0, 230, 1080, 120], n: 18, color: '#8fb8d6' }],
   church: [{ on: 'far', at: [0, 176, 1080, 58], n: 60, color: '#bfeee6' }, { on: 'floor', at: [0, 246, 1080, 110], n: 26, color: '#9fe6da' }],
   cells: [{ on: 'far', at: [281, 68, 46, 21], n: 8, color: '#a9ccff' }, { on: 'far', at: [746, 68, 46, 21], n: 8, color: '#a9ccff' }, { on: 'floor', at: [148, 246, 40, 108], n: 14, color: '#ffbe6e' }, { on: 'floor', at: [660, 246, 40, 108], n: 14, color: '#ffbe6e' }, { on: 'floor', at: [290, 246, 32, 108], n: 12, color: '#bfe0ff' }, { on: 'floor', at: [816, 246, 30, 108], n: 12, color: '#bfe0ff' }, { on: 'floor', at: [985, 246, 30, 108], n: 8, color: '#ffbe6e' }],
-  sunk: [],
+  sunk: [], rise: [],
   raft: [{ on: 'floor', at: [126, 221, 80, 36], n: 30, color: '#dbe8ff' }, { on: 'floor', at: [948, 221, 66, 36], n: 26, color: '#ff9a4e' }, { on: 'floor', at: [0, 222, 1080, 34], n: 30, color: '#7fa3c4' }],
   shells: [{ on: 'far', at: [440, 168, 210, 66], n: 26, color: '#8fb0b6' }, { on: 'floor', at: [30, 244, 270, 110], n: 26, color: '#ffd9ba' }, { on: 'floor', at: [340, 244, 230, 60], n: 18, color: '#ffd9ba' }, { on: 'floor', at: [560, 256, 180, 44], n: 14, color: '#9fc0c4' }, { on: 'floor', at: [700, 246, 330, 108], n: 30, color: '#ffd9ba' }],
   reeds: [{ on: 'far', at: [160, 186, 100, 48], n: 26, color: '#f0ec9a' }, { on: 'far', at: [512, 186, 80, 48], n: 24, color: '#f4efa4' }, { on: 'far', at: [842, 186, 90, 48], n: 20, color: '#cfe0a8' }, { on: 'floor', at: [66, 284, 170, 40], n: 22, color: '#e6e59a' }, { on: 'floor', at: [350, 262, 140, 28], n: 16, color: '#e6e59a' }, { on: 'floor', at: [590, 290, 140, 34], n: 16, color: '#cfe6b4' }, { on: 'floor', at: [842, 292, 150, 34], n: 18, color: '#e6e59a' }],
@@ -62,10 +62,9 @@ const GLINTS: Record<Sky, readonly Glint[]> = {
   bridge: [{ on: 'far', at: [120, 156, 900, 54], n: 46, color: '#c4b4f0' }, { on: 'floor', at: [640, 240, 130, 116], n: 34, color: '#e0ccff' }, { on: 'floor', at: [0, 244, 1080, 110], n: 30, color: '#9a8cc8' }],
   pier: [{ on: 'far', at: [490, 158, 86, 66], n: 26, color: '#e6d8ff' }, { on: 'far', at: [0, 176, 1080, 50], n: 34, color: '#a898d8' }, { on: 'floor', at: [478, 240, 120, 116], n: 44, color: '#d8c0ff' }, { on: 'floor', at: [0, 244, 1080, 110], n: 26, color: '#8f80c0' }],
   sea: [{ on: 'floor', at: [440, 228, 210, 100], n: 46, color: '#ffd690' }, { on: 'floor', at: [0, 230, 1080, 120], n: 40, color: '#8fb0d8' }],
-  deep: [{ on: 'floor', at: [476, 239, 130, 118], n: 60, color: '#ffc0a0' }, { on: 'floor', at: [0, 242, 1080, 112], n: 36, color: '#8a90c8' }],
-};
+  deep: [{ on: 'floor', at: [476, 239, 130, 118], n: 60, color: '#ffc0a0' }, { on: 'floor', at: [0, 242, 1080, 112], n: 36, color: '#8a90c8' }], ...Object.fromEntries(NAMES.flatMap(n => STRETCHES[n].back ? [[n, STRETCHES[n].back]] : [])), ...each(p => p.glints ?? []), };
 /** How much of a figure the wet ground gives back. */
-const WET: Record<Sky, number> = { late: .22, dusk: .16, lost: .1, reeds: .2, home: .13, hide: .16, cove: .08, village: .2, wreck: .15, church: .34, cells: .25, sunk: 0, den: .25, raft: .1, shells: .24, lift: .16, wheel: .28, foundry: .16, mill: .18, crucible: .2, night: .3, flooded: .42, bridge: .36, pier: .38, sea: .52, deep: .5 };
+const WET: Record<Sky, number> = { late: .22, dusk: .16, lost: .1, reeds: .2, home: .13, hide: .16, cove: .08, village: .2, wreck: .15, church: .34, cells: .25, sunk: 0, rise: 0, den: .25, raft: .1, shells: .24, lift: .16, wheel: .28, foundry: .16, mill: .18, crucible: .2, night: .3, flooded: .42, bridge: .36, pier: .38, sea: .52, deep: .5, ...each(p => p.wet ?? .1) };
 /** The lit edge in layers: how many pixels wide and how strong. */
 const EDGE: readonly (readonly [number, number])[] = [[5, .2], [3, .36], [1, .9]];
 const STRIP = 3;

@@ -2,8 +2,10 @@
 import { FINE, grain } from './ink';
 import { LIFT } from './kin';
 import { MOVES, type Who } from './moves';
+import { RISE } from './rise';
 import { known, LANDS, LAYERS, signsOf, giveSign, TROVE, ways, type Run, type Way } from './run';
 import { over, POINTS, wields, type Point, type Save } from './save';
+import { each, stretchOf } from './stretches';
 import { DEEDS, LAYS, written, type Ask, type Deed, type Held } from './hands';
 import { sign, type Sign } from './signs';
 import { FOLLOWS } from './two';
@@ -50,7 +52,7 @@ const FIRST = 300, NEXT = 110; // ms until a held direction moves on again
 /** With what a row of blows begins, whichever blade he holds. */
 const FIRSTS: Record<Arm, string> = { sword: 'cut1', shard: 'quick1', quill: 'throw1', anchor: 'haul1' };
 /** The parts in which he fights his way down a street: one dot for each fight. */
-const FIGHTS: Partial<Record<Point, number>> = { village: WAVES.length, reeds: SEDGE.length, wreck: HOLD.length + 1, cells: CELLS.length, sunk: 5, den: HEARD.length, raft: BOARD.length + 1, out: OUT.length + 1, foundry: FORGE.length + 1, mill: 5, lift: DECK.length, night: 5, shells: STALLS.length + 1, bridge: SPAN.length, ruin: 2, sea: MIRROR.length };
+const FIGHTS: Partial<Record<Point, number>> = { village: WAVES.length, reeds: SEDGE.length, wreck: HOLD.length + 1, cells: CELLS.length, sunk: 5, den: HEARD.length, raft: BOARD.length + 1, out: OUT.length + 1, foundry: FORGE.length + 1, mill: 5, lift: DECK.length, night: 5, rise: RISE.from.length, shells: STALLS.length + 1, bridge: SPAN.length, ruin: 2, sea: MIRROR.length, ...each(p => p.parts) };
 /** Where each chapter begins in POINTS. */
 const CHAPTERS = [0, POINTS.indexOf('cells'), POINTS.indexOf('foundry'), POINTS.indexOf('bridge'), POINTS.indexOf('sea')], COUNT = ['one', 'two', 'three', 'four', 'five'];
 const LEVELS = ['calm', 'rough', 'wild'] as const;
@@ -214,8 +216,9 @@ export class Menu {
     const key = (p + (other ? '+' : '')) as Point, done = this.thumbs[key]; if (done) return done;
     const o = document.createElement('canvas'), c = o.getContext('2d')!, I = this.host.pictures; o.width = 640; o.height = 360;
     if (p === 'home') { c.drawImage(I.home, 180, 60, 960, 540, 0, 0, 640, 360); return this.thumbs[p] = o; }
-    const place = p === 'flood' ? 'church' : p === 'out' ? 'cells' : p === 'risen' ? 'flooded' : p === 'plea' ? 'pier' : p === 'ruin' || p === 'gale' ? 'bridge' : p === 'child' || p === 'song' ? 'deep' : p, line = { village: 224, reeds: 238, wreck: 226, church: 240, cells: 240, sunk: 299, den: 240, raft: 218, wheel: 236, foundry: 240, mill: 251, crucible: 240, night: 224, flooded: 240, shells: 240, lift: 252, bridge: 240, pier: 240, sea: 225, deep: 237 }[place]; c.imageSmoothingEnabled = false; c.setTransform(FINE, 0, 0, FINE, -130 * FINE, -148 * FINE);
-    const wide = (im: HTMLImageElement, x: number, y: number) => c.drawImage(im, x, y, im.width / FINE, im.height / FINE); if (p === 'ruin') { this.fallen(c); return this.thumbs[key] = o; } if (p === 'gale') { c.drawImage(I['fall-far'], -330, 0, 1080, 360); c.fillStyle = 'rgba(5,4,16,.5)'; c.fillRect(0, 236, 640, 130); } else if (p === 'lift') this.lowered(c); else wide(I[place + '-far'], { village: -300, reeds: -60, wreck: -170, church: -100, cells: p === 'out' ? -420 : 0, sunk: -250, den: -490, raft: -20, wheel: -230, foundry: -420, mill: -300, crucible: -250, night: -20, flooded: 0, shells: -16, lift: 0, bridge: -330, pier: -210, sea: -250, deep: -250 }[place], 0); if (p !== 'sunk' && p !== 'lift') wide(I[place + '-floor'], place === 'sea' || place === 'deep' ? -250 : 0, line); const put = (who: Who, pic: string, x: number, y: number, face: 1 | -1 = -1) => this.host.figure(c, who, pic, x, y, face);
+    const place = p === 'flood' ? 'church' : p === 'out' ? 'cells' : p === 'risen' ? 'flooded' : p === 'plea' ? 'pier' : p === 'ruin' || p === 'gale' ? 'bridge' : p === 'child' || p === 'song' ? 'deep' : p, line = { village: 224, reeds: 238, wreck: 226, church: 240, cells: 240, sunk: 299, rise: 0, den: 240, raft: 218, wheel: 236, foundry: 240, mill: 251, crucible: 240, night: 224, flooded: 240, shells: 240, lift: 252, bridge: 240, pier: 240, sea: 225, deep: 237, ...each(p => p.line) }[place]; c.imageSmoothingEnabled = false; c.setTransform(FINE, 0, 0, FINE, -130 * FINE, -148 * FINE);
+    const wide = (im: HTMLImageElement, x: number, y: number) => c.drawImage(im, x, y, im.width / FINE, im.height / FINE); if (p === 'ruin') { this.fallen(c); return this.thumbs[key] = o; } if (p === 'gale') { c.drawImage(I['fall-far'], -330, 0, 1080, 360); c.fillStyle = 'rgba(5,4,16,.5)'; c.fillRect(0, 236, 640, 130); } else if (p === 'lift') this.lowered(c); else if (p === 'rise') this.drawn(c); else wide(I[place + '-far'], { village: -300, reeds: -60, wreck: -170, church: -100, cells: p === 'out' ? -420 : 0, sunk: -250, rise: 0, den: -490, raft: -20, wheel: -230, foundry: -420, mill: -300, crucible: -250, night: -20, flooded: 0, shells: -16, lift: 0, bridge: -330, pier: -210, sea: -250, deep: -250, ...each(p => p.thumb.pan) }[place], 0); if (p !== 'sunk' && p !== 'lift' && p !== 'rise') wide(I[place + '-floor'], place === 'sea' || place === 'deep' ? -250 : 0, line); const put = (who: Who, pic: string, x: number, y: number, face: 1 | -1 = -1) => this.host.figure(c, who, pic, x, y, face);
+    for (const [who, pic, x, y, face] of stretchOf(p)?.thumb.put ?? []) put(who, pic, x, y, face);
     if (p === 'village') { put('whaler', 'ww1', 395, 288); put('hero', MOVES.hero.idle.steps[0].pic, 230, 300, 1); put('fisher', 'fw1', 320, 304); }
     if (p === 'reeds') this.hidden(c);
     if (p === 'wreck') { put('mender', 'nc6', 365, 300); put('hero', MOVES.hero.guard.steps[0].pic, 215, 306, 1); }
@@ -247,6 +250,11 @@ export class Menu {
   private hidden(c: CanvasRenderingContext2D) {
     const I = this.host.pictures.sedge, m = this.host.pieces('sedge'), piece = (n: string, x: number, y: number) => { const q = m[n]; c.drawImage(I, q[0], q[1], q[2], q[3], x - q[4] / FINE, y - q[5] / FINE, q[2] / FINE, q[3] / FINE); }, put = (who: Who, pic: string, x: number, y: number, face: 1 | -1) => this.host.figure(c, who, pic, x, y, face);
     for (const [n, x, y] of [['r0', 172, 268], ['r2', 306, 266], ['r1', 372, 270], ['r9', 262, 292], ['r5', 404, 294]] as const) piece(n, x, y); put('mower', 'xb6', 346, 262, -1); put('hero', MOVES.hero.guard.steps[0].pic, 226, 304, 1); piece('r3', 416, 330); piece('r10', 160, 326);
+  }
+  /** He swims, the hand comes up under him, and what he has cut loose goes with him. */
+  private drawn(c: CanvasRenderingContext2D) {
+    const I = this.host.pictures; c.drawImage(I['rise-far'], 0, 1500, 1280, 720, 0, 0, 640, 360); c.fillStyle = 'rgba(1,8,12,.42)'; c.fillRect(0, 0, 640, 400); c.drawImage(I.claw, 0, 0, 680, 680, 290 - 177, 300 - 156 + 40, 340, 340);
+    c.save(); c.translate(292, 226); c.rotate(-1.1); this.host.figure(c, 'diver', MOVES.diver.swim.steps[1].pic, 0, 0, 1); c.restore(); for (const [x, y] of [[262, 206], [330, 188], [318, 250], [246, 252]]) for (const [r, color] of [[4, '#ff9a3c'], [3, '#ffce74'], [1.5, '#ffffff']] as const) for (let v = -r; v <= r; v += .5) c.fillStyle = color, c.fillRect(x - r + Math.abs(v), y + v, (r - Math.abs(v)) * 2, .5);
   }
   /** The platform in the shaft, where it is hot: it hangs on a chain. */
   private lowered(c: CanvasRenderingContext2D) {

@@ -7,6 +7,14 @@ import { DROP, RAM, type Hammer } from '../src/papa/hammer';
 import { BELT } from '../src/papa/mill';
 import { BARS, DEPTH, POCKETS, STUMPS, SUNK } from '../src/papa/breath';
 import { across, COVERS, LIGHT } from '../src/papa/night';
+import { CLAW, REACH, RISE, SLAG } from '../src/papa/rise';
+import type { Name } from '../src/papa/stretch';
+import { play as causeway } from './ways/causeway';
+import { play as ebb } from './ways/ebb';
+import { play as frost } from './ways/frost';
+import { play as gate } from './ways/gate';
+import { play as rails } from './ways/rails';
+import { play as vein } from './ways/vein';
 import { LANDS, LAYERS, onward, setOut, ways, type Prize, type Run } from '../src/papa/run';
 import type { Hard } from '../src/papa/hard';
 import { REST, World, type Actor, type Arm, type Beat, type Pad, type Place } from '../src/papa/world';
@@ -53,9 +61,9 @@ export function dreamer() {
 /** What he presses on every tick. He only looks at what a player can see. */
 export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean; skill?: number } = {}) {
   const skill = opts.skill ?? .7; let i = -1, s = seed * 77 + 5, cool = 0, dodge = 0, plan = '', since = 0, thought = -1, sees = true; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-  const flee = runner(rnd, skill), lurk = lurker(rnd, skill), count = counter(rnd), swim = swimmer(rnd, skill), fish = fisher(rnd, skill), buys = buyer(rnd, skill), goes = gardener(rnd, skill), dreams = dreamer();
+  const flee = runner(rnd, skill), lurk = lurker(rnd, skill), count = counter(rnd), swim = swimmer(rnd, skill), climb = climber(rnd, skill), own: Record<Name, (w: World) => Pad | null> = { causeway: causeway(rnd, skill), ebb: ebb(rnd, skill), frost: frost(rnd, skill), gate: gate(rnd, skill), rails: rails(rnd, skill), vein: vein(rnd, skill) }, fish = fisher(rnd, skill), buys = buyer(rnd, skill), goes = gardener(rnd, skill), dreams = dreamer();
   const plays = (w: World): Pad => {
-    if (w.eve) return evening(w, ++i); if (w.past) return dreams(w, ++i); if (w.ruin && !w.gale) return flee(w); if (w.night) return lurk(w); if (w.sunk) return swim(w); if (w.mill && !w.scene) { const q = count(w); if (q) return q; } i++; const beast = fish(w) ?? buys(w) ?? goes(w); if (beast) return beast; const by = !w.scene && hands(w, i); if (by) return by; const h = w.hero, p: Pad = { ...REST }, child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 46 && !w.now(q).gone && !(w.mother.dark && !heard(w, q))).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70), hook = w.gaol.hook?.state === 'out' && Math.abs(w.gaol.hook.x - h.x) < 80,
+    if (w.eve) return evening(w, ++i); if (w.past) return dreams(w, ++i); if (w.ruin && !w.gale) return flee(w); if (w.night) return lurk(w); if (w.sunk) return swim(w); if (w.rise) return climb(w); if (w.stretch && !w.scene) { const q = own[w.place as Name](w); if (q) { i++; return q; } } if (w.mill && !w.scene) { const q = count(w); if (q) return q; } i++; const beast = fish(w) ?? buys(w) ?? goes(w); if (beast) return beast; const by = !w.scene && hands(w, i); if (by) return by; const h = w.hero, p: Pad = { ...REST }, child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 46 && !w.now(q).gone && !(w.mother.dark && !heard(w, q))).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70), hook = w.gaol.hook?.state === 'out' && Math.abs(w.gaol.hook.x - h.x) < 80,
       race = w.gaol.runners.some(r => r.wait <= 0 && (h.x - r.x) * r.dir > 0 && Math.abs(r.x - h.x) < 130 && Math.abs(r.z - h.z) < 14), aside = () => { p.guard = true; p.z = h.z > 36 ? -1 : 1; },
       ring = !!(w.sevrin || w.child || w.twin || w.stoker || w.mill) && w.rings.some(r => !r.spent && Math.abs(Math.hypot(h.x - r.x, (h.z - r.z) * (w.child ? 3.3 : 2)) - r.r) < 34), iron = w.slag.blobs.find(b => b.t > b.long - 26 && !b.home && Math.abs(b.to[0] - h.x) < 26 && Math.abs(b.to[1] - h.z) < 14),
       line = w.sevrin?.move === 'pour' && w.sevrin.step === 1 || w.slag.fuses.some(q => (h.x - q.x) * q.dir > 0 && Math.abs(q.z - h.z) < 12), hot = w.slag.pools.some(q => Math.abs(q.x - h.x) < q.r + 6 && Math.abs(q.z - h.z) < q.r * .34 + 5);
@@ -252,3 +260,18 @@ export function swimmer(rnd: () => number, skill = .7) {
   };
 }
 const g0 = (shut: number[]) => BARS.at[shut[1] > .5 ? 1 : 0];
+/** On the way up: from light to light, out of the way of what comes from below, and never too near the walls. */
+export function climber(rnd: () => number, skill = .7) {
+  let press = 0, slow = 0, was = '', side = 1, idle = 0, bold = false;
+  return (w: World): Pad => {
+    const p: Pad = { ...REST }, r = w.rise!, h = w.hero, c = r.claw, e = r.high(h); if (press > 0) press--; if (w.scene) return p;
+    const to = (x: number, y: number) => { const dx = x - h.x, dy = y - e; p.x = Math.abs(dx) < 5 ? 0 : Math.max(-1, Math.min(1, dx / 14)); p.z = Math.abs(dy) < 5 ? 0 : -Math.max(-1, Math.min(1, dy / 14)); }, tap = (k: 'attack' | 'guard', every = 12) => { if (!press) { p[k] = true; press = every; } };
+    if (h.move === 'held') { if (r.shut < 0 || r.pushing) tap('attack', 9); return p; } if (c.s !== was) { was = c.s; slow = Math.round((1 - skill) * 40 * rnd()); if (c.s === 'gathers') { side = h.x < 320 === rnd() < .8 ? 1 : -1; bold = rnd() < .3; } } if (slow > 0) slow--; if (idle > 0) { idle--; return p; } if (rnd() < (1 - skill) * .012) idle = 14 + rnd() * 34;
+    if (r.shut >= 0) return p;
+    if ((c.s === 'gathers' && c.t > CLAW.gathers[w.hard] * .66 || c.s === 'shoots' || c.s === 'open') && Math.abs(c.x - h.x) < CLAW.near + 24 && !slow) { if (bold && c.s !== 'gathers') { if (Math.abs(c.high - e) < 90) tap('attack', 14); return p; } p.x = Math.abs(h.x - c.x) > 16 ? Math.sign(h.x - c.x) : side; if (c.s === 'shoots' || rnd() < .1) tap('guard', 26); return p; }
+    const drop = r.drops.find(d => !d.spent && Math.abs(d.x - h.x) < 24 && d.high > e && (d.t <= SLAG.glows || d.high - e < 190)); if (drop && !slow) { if (drop.t > SLAG.glows && drop.high - e < 54 && rnd() < skill) tap('attack', 14); p.x = h.x < drop.x === h.x > 60 ? -1 : 1; p.z = -.4; return p; }
+    const arm = r.arms.find(q => q.s === 'waits' && q.out > .5 && Math.abs(q.high - e) < 44 && (q.side < 0 ? h.x : 640 - h.x) < REACH.holds + 40); if (arm && rnd() < skill * .3) { p.x = arm.side; tap('attack', 14); return p; }
+    const l = r.lights.filter(q => q.s === 'hangs' && q.high > e - 70 && q.high < e + 280).sort((a, b) => a.high - b.high)[0]; if (l) { const f = h.x < l.x ? 1 : -1; to(l.x - f * 32, l.high - 34); if (Math.abs(l.x - h.x) < 50 && e > l.high - 120 && e < l.high + 38) { p.x = f; tap('attack', 16); } return p; }
+    to(Math.max(150, Math.min(490, RISE.hole.x)), e + 90); return p;
+  };
+}

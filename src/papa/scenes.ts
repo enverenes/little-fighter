@@ -652,6 +652,12 @@ export function goesDown(): Script {
     ], done: w => { w.mood = 'cold'; w.sunk!.to = null; w.hero.y = Math.min(w.hero.y, 200); w.set(w.hero, 'idle'); },
   };
 }
+/** It has opened its hand. He goes up faster than anything that wants to hold him, and with him go all those he has cut loose. */
+export function goesUp(): Script {
+  return {
+    len: 124, beats: [{ at: 20, act: w => w.cue('eglow', w.hero.x, 1.3) }, { at: 64, act: w => { w.cue('seaplunge', w.hero.x); w.shake(9); } }, { at: 82, act: w => w.flash(.9) }], done: w => { w.over = true; w.say({ k: 'cleared' }); },
+  };
+}
 /** Under one of the gratings floats a small boat of wood. He knows who carved the notches into it, because he held the knife with her. */
 export function herBoat(): Script {
   return {

@@ -44,6 +44,8 @@ export class Gore {
   drops: Drop[] = []; private strings: Strand[] = []; private ground = new Map<number, Stain>();
   fresh() { this.drops = []; this.strings = []; this.ground.clear(); this.thrown.clear(); }
   get stains() { return this.ground.size; }
+  /** Everything that hangs in the water stays behind when the picture goes up. */
+  sinks(by: number) { if (by) for (const d of this.drops) d.y += by; }
 
   /** Somebody is struck, and it leaves him at x, y, on the way the blow went; a little of it comes back out of the wound, `wide` behind that. `floor`: where he stands. `lands`: whether there is a ground for it to stay on. */
   burst(of: Inside, x: number, y: number, floor: number, way: number, force: Force, lands = true, wide = 0) {

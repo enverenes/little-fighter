@@ -81,7 +81,7 @@ test('a player gets through the whole night, and from every fight he had reached
   for (const wave of [0, 1, 2, 3]) for (const seed of [1, 2]) { const w = new World('raft', { seed, gifts: ['bell', 'chain'], ...(wave ? { wave } : { intro: true }) }), play = player(seed + wave * 7, { skill: .85 }); const h = run(w, 20000, q => play(q), q => q.over); assert.ok(h.some(b => b.k === 'cleared'), `${wave} ${seed}: ${w.raft!.part} ${w.hero.hp | 0}`); }
 });
 test('it lies between the prison and the tower, and old saves find their place', () => {
-  assert.equal(POINTS[POINTS.indexOf('out') + 1], 'raft'); assert.equal(POINTS[POINTS.indexOf('raft') + 1], 'foundry'); const s = mend({}); reached(s, 'raft', 3); assert.equal(s.at, 'raft'); assert.equal(s.wave, 3); assert.equal(mend(JSON.parse(JSON.stringify(s))).at, 'raft');
+  assert.equal(POINTS[POINTS.indexOf('out') + 1], 'raft'); assert.equal(POINTS[POINTS.indexOf('raft') + 1], 'gate'); const s = mend({}); reached(s, 'raft', 3); assert.equal(s.at, 'raft'); assert.equal(s.wave, 3); assert.equal(mend(JSON.parse(JSON.stringify(s))).at, 'raft');
 });
 test('everything on it is painted, and everything can be heard', () => {
   for (const n of ['left', 'mid', 'right', 'sl', 'sr', 'mast', 'lamp']) assert.equal(frames.raft[n]?.length, 6, n); for (const n of ['maw', 'raft', 'evening']) assert.ok(list.loops[n] > 5, n); for (const n of ['raftbump', 'spurt', 'plank', 'mawopen', 'mawsnap', 'mawcry', 'mawhurt', 'mawtear', 'mawslap', 'mawsigh']) assert.ok(n in list.takes, n);

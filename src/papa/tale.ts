@@ -2,7 +2,7 @@
 // main.ts turns the clock and plays the beats, view.ts paints the shots.
 import { HARP, knocks, note } from './tune';
 
-export type Panel = 'yard' | 'home' | 'raid' | 'cell' | 'deal' | 'bell' | 'mine1' | 'mine2' | 'mine3' | 'gaol' | 'wall' | 'slain' | 'tower' | 'plate' | 'sinks' | 'slip' | 'deep' | 'rise' | 'found' | 'hollow' | 'calm' | 'her' | 'waited' | 'back' | 'hold' | 'sink' | 'dawn' | 'loose';
+export type Panel = 'yard' | 'home' | 'raid' | 'cell' | 'deal' | 'bell' | 'mine1' | 'mine2' | 'mine3' | 'gaol' | 'wall' | 'slain' | 'tower' | 'plate' | 'sinks' | 'slip' | 'deep' | 'found' | 'hollow' | 'calm' | 'her' | 'waited' | 'back' | 'hold' | 'sink' | 'dawn' | 'loose';
 
 /** What moves inside a picture, besides its slow drift. `drains`: the dark eats it from its edges, until nothing is left. */
 export type Living = 'hands' | 'grip' | 'tally' | 'embers' | 'hearth' | 'drip' | 'rain' | 'bubbles' | 'lure' | 'flicker' | 'ash' | 'drains' | 'clasp' | 'claims' | 'lets';
@@ -272,12 +272,6 @@ export const TALES: Record<Panel, Tale> = {
     ],
     // First he says no. Then his hand closes around the hilt, by itself no more than anything else does.
     stops: [{ at: 9.4, voice: 'papa_mine', cue: 'under', quake: 5 }, { at: 13.6, cue: 'eglow', flash: .7, quake: 9 }],
-  },
-  // Every press is a stroke of his arms (main.ts, CLIMB). Nobody pulls him up.
-  rise: {
-    len: 90,
-    shots: [{ at: 0, pic: 'deep-rise', living: ['bubbles'] }],
-    notes: [{ at: .05, loop: 'abyss', level: 1, fade: .5 }, { at: .05, loop: 'heart', level: 1, fade: .3 }, { at: .1, loop: 'void', level: .2, fade: 1 }],
   },
   // She gave everything to find him. And then she had.
   found: {
