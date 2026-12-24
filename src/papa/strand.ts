@@ -14,6 +14,8 @@ const EDGE = 143, SUN = 565;
 const WITH: Record<string, readonly [own: string, at: number, who: Who, pic: string, dx: number, face: 1 | -1]> = { mender: ['nc0', -86, 'dad', 'da0', 40, -1], collector: ['xf2', -118, 'wife', 'wa0', 74, -1], veyra: ['yc1', -52, 'boy', 'ba0', 30, -1], sevrin: ['sc3', -112, 'boy', 'ba0', 0, 1] };
 /** From the darkest dot of a drawing to the lightest, once it is nothing but light. */
 const GOLD = [[58, 30, 34], [122, 66, 44], [190, 116, 62], [240, 176, 98], [255, 222, 154], [255, 246, 214]] as const;
+/** The same for whoever is under water. */
+const DARK = [[6, 9, 24], [8, 13, 34], [11, 19, 48], [17, 31, 74], [36, 62, 124], [112, 146, 206]] as const;
 const ITEM = { mender: 'boat1', collector: 'conch', veyra: 'quills', sevrin: 'mould' } as const;
 const FOAM = ['#ffffff', '#dfe9fb', '#a9bfe6', '#6f8fca'], DEEP = ['#1d2f63', '#182856', '#132148', '#0f1a3a'];
 /** The ribs of the whale he walks through, and the ship they run through: where, and which of the drawings. */
@@ -48,9 +50,9 @@ export class Ebb implements Look {
   }
   private gilded = new Map<string, HTMLCanvasElement>();
   /** Somebody as light: every dot of the drawing on the ramp above. */
-  private gild(who: Who, pic: string): HTMLCanvasElement | null {
-    const key = who + pic, old = this.gilded.get(key), f = this.v.frames[who]?.[pic], im = this.v.img[who]; if (old) return old; if (!f || !im?.complete || !im.width) return null; const o = document.createElement('canvas'); o.width = f[2]; o.height = f[3]; const g = o.getContext('2d')!; g.drawImage(im, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); const d = g.getImageData(0, 0, f[2], f[3]), p = d.data;
-    for (let i = 0; i < p.length; i += 4) { if (p[i + 3] < 128) { p[i + 3] = 0; continue; } const c = GOLD[Math.min(5, Math.floor((p[i] * .3 + p[i + 1] * .55 + p[i + 2] * .15) / 30) + 1)]; p[i] = c[0]; p[i + 1] = c[1]; p[i + 2] = c[2]; p[i + 3] = 255; } g.putImageData(d, 0, 0); this.gilded.set(key, o); return o;
+  private gild(who: Who, pic: string, ramp: readonly (readonly [number, number, number])[] = GOLD): HTMLCanvasElement | null {
+    const key = who + pic + (ramp === GOLD ? '' : 'dark'), old = this.gilded.get(key), f = this.v.frames[who]?.[pic], im = this.v.img[who]; if (old) return old; if (!f || !im?.complete || !im.width) return null; const o = document.createElement('canvas'); o.width = f[2]; o.height = f[3]; const g = o.getContext('2d')!; g.drawImage(im, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); const d = g.getImageData(0, 0, f[2], f[3]), p = d.data;
+    for (let i = 0; i < p.length; i += 4) { if (p[i + 3] < 128) { p[i + 3] = 0; continue; } const c = ramp[Math.min(5, Math.floor((p[i] * .3 + p[i + 1] * .55 + p[i + 2] * .15) / 30) + 1)]; p[i] = c[0]; p[i + 1] = c[1]; p[i + 2] = c[2]; p[i + 3] = 255; } g.putImageData(d, 0, 0); this.gilded.set(key, o); return o;
   }
   /** One of its own pieces, its foot at x, y. */
   private put(name: string, x: number, y: number, flip = false) { const f = this.v.frames.ebb?.[name], c = this.v.g; if (!f || x < -f[2] / FINE || x > W + f[2] / FINE) return; c.save(); c.translate(half(x), half(y)); if (flip) c.scale(-1, 1); c.drawImage(this.v.img.ebb, f[0], f[1], f[2], f[3], -f[4] / FINE, -f[5] / FINE, f[2] / FINE, f[3] / FINE); c.restore(); }
@@ -131,7 +133,7 @@ export class Ebb implements Look {
 
   /* ---------- what stands in the street ---------- */
   upto(w: World, z: number) {
-    const e = this.e(w), last = this.at, cam = w.cam, v = this.v, c = v.g, i = v.ink; if (z <= last) return; this.at = z; const now = (q: number) => q > last && q <= z; if (e.part === 'after' || e.part === 'under' && e.t > 60) { if (e.part === 'after' && now(36)) this.skiff(w.lad!.a, cam, w); return; }
+    const e = this.e(w), last = this.at, cam = w.cam, v = this.v, c = v.g, i = v.ink; if (z <= last) return; this.at = z; const now = (q: number) => q > last && q <= z; if (e.part === 'after' || e.part === 'under' && e.t > 60) { if (now(36)) this.skiff(w.lad!.a, cam, w, e.part === 'under'); return; }
     for (const [n, q] of KEPT.entries()) if (now(-3)) this.kept(q.of, q.x - cam, e.seen[n]);
     for (const q of e.left) if (now(q.z - 1) && q.home < 46) { const a = { who: 'wretch', face: 1 } as Actor, pic = q.held ? Math.floor(q.t / 13) % 2 ? 'ta5' : 'ta4' : Math.floor((q.t + q.x) / 64) % 2 ? 'ta7' : 'tb6', x = q.x - cam, y = TOP + q.z; if (x < -60 || x > W + 60) continue; c.save(); c.beginPath(); c.rect(x - 70, y - 60, 140, 60 + (q.home ? 1 : 12)); c.clip(); v.standing(a, pic, x, y + q.home * .5, 'ebb', 1); c.restore(); }
     for (const q of WAY) { const x = q.x - cam; if (q.k === 'block' && now(q.z)) { this.put(q.pic, x, TOP + q.z + 3, q.x % 20 === 0); } if (q.k === 'chain' && x > -60 && x < W + 60) this.chain(x, Math.max(-8, last), Math.min(84, z), q.x); }
@@ -139,10 +141,10 @@ export class Ebb implements Look {
     if (e.part === 'run' || e.part === 'boat' || e.part === 'under') { const x = e.front - cam; for (const [row, at] of [-7, 18, 46, 78].entries()) if (now(at)) this.wall(w, x, row); } void i;
   }
   /** The boat, on water again, and the boy in it. Out there it looks the same (brine.ts). */
-  private skiff(a: Actor, cam: number, w: World) {
-    const v = this.v, c = v.g, i = v.ink, f = v.frames.props.skiff, t = v.time, x = half(a.x - cam), y = half(TOP + a.z + 4 + Math.sin(t / 33) * .8), wd = f[2] / FINE, ht = f[3] / FINE, pic = w.now(a).pic, oar = ({ bb11: 30, bb12: 14 } as Record<string, number>)[pic]; if (x < -80 || x > W + 80) return;
-    const hull = (down: boolean) => { c.save(); c.translate(x, down ? y + ht - 6 : y - ht + 6); c.scale(a.face, down ? -1 : 1); c.drawImage(v.img.props, f[0], f[1], f[2], f[3], -half(wd / 2), 0, wd, ht); c.restore(); }; c.save(); c.beginPath(); c.rect(x - 70, y, 140, 34); c.clip(); c.globalAlpha = .34; hull(true); c.restore(); c.globalAlpha = 1;
-    c.save(); c.beginPath(); c.rect(x - 90, y - 90, 180, 90); c.clip(); v.standing(a, pic, x - a.face * 6, y - 8, 'sea', 1); hull(false); c.restore(); if (oar) { const hx = x + a.face * 4, hy = y - 21, ex = x + a.face * oar, ey = y + 3; for (const [d, tone] of [[0, '#1b1512'], [.5, '#7a5c3c'], [1, '#3d2b1e']] as const) i.line(hx, hy + d, ex, ey + d, i.color(tone)); for (let k = 0; k < 4; k++) i.speck(ex + a.face * (k - 1), ey + 1, i.color(k % 2 ? '#dcecf6' : '#7f9fbe')); } i.flush(c); v.flares.put(c, 'ripple', 2 + (Math.floor(t / 13) & 1), x, y, 2, 'tide');
+  private skiff(a: Actor, cam: number, w: World, bare: boolean) {
+    const v = this.v, c = v.g, i = v.ink, f = v.frames.props.skiff, t = v.time, x = half((bare ? SHORE.boat + 14 : a.x) - cam), y = half(TOP + 38 + Math.sin(t / 33) * .8), wd = f[2] / FINE, ht = f[3] / FINE, pic = w.now(a).pic, oar = bare ? 0 : ({ bb11: 30, bb12: 14 } as Record<string, number>)[pic], face = bare ? 1 : a.face; if (x < -80 || x > W + 80) return;
+    const hull = (down: boolean) => { c.save(); c.translate(x, down ? y + ht - 6 : y - ht + 6); c.scale(face, down ? -1 : 1); c.drawImage(v.img.props, f[0], f[1], f[2], f[3], -half(wd / 2), 0, wd, ht); c.restore(); }; c.save(); c.beginPath(); c.rect(x - 70, y, 140, 34); c.clip(); c.globalAlpha = .34; hull(true); c.restore(); c.globalAlpha = 1;
+    c.save(); c.beginPath(); c.rect(x - 90, y - 90, 180, 90); c.clip(); if (!bare) v.standing(a, pic, x - face * 6, y - 8, 'sea', 1); hull(false); c.restore(); if (oar) { const hx = x + a.face * 4, hy = y - 21, ex = x + a.face * oar, ey = y + 3; for (const [d, tone] of [[0, '#1b1512'], [.5, '#7a5c3c'], [1, '#3d2b1e']] as const) i.line(hx, hy + d, ex, ey + d, i.color(tone)); for (let k = 0; k < 4; k++) i.speck(ex + a.face * (k - 1), ey + 1, i.color(k % 2 ? '#dcecf6' : '#7f9fbe')); } i.flush(c); v.flares.put(c, 'ripple', 2 + (Math.floor(t / 13) & 1), x, y, 2, 'tide');
   }
   private kept(of: string, x: number, seen: number) {
     if (x < -150 || x > W + 150) return; const c = this.v.g, y = TOP + (of === 'sevrin' ? 0 : 6), k = seen ? Math.round(Math.max(0, Math.min(1, seen / 16, (SEEN - seen) / 40)) * 6) / 6 : 0; this.put(ITEM[of as keyof typeof ITEM], x, y); const t = this.v.time; if (!seen && t % 140 < 34) this.v.flares.put(c, 'glint', Math.min(5, Math.floor(t % 140 / 6)), x + (of === 'collector' ? 22 : of === 'sevrin' ? 4 : 0), y - (of === 'sevrin' ? 128 : of === 'mender' ? 30 : 26), 1, 'amber');
@@ -158,10 +160,19 @@ export class Ebb implements Look {
   /* ---------- in front of everybody ---------- */
   over(w: World) {
     const e = this.e(w), cam = w.cam, t = this.v.time, c = this.v.g, i = this.v.ink; if (e.part !== 'after' && !(e.part === 'under' && e.t > 60)) { for (let n = 0; n < 3; n++) this.put('whale', (WHALE.from + 40 + n * 130 - cam - 320) * 1.3 + 320, H + 22, true); for (const [n, x] of [4600, 4850, 5080].entries()) this.put(n % 2 ? 'rib4' : 'rib1', (x - cam - 320) * 1.3 + 320, H + 70, n % 2 === 0); }
-    if (e.part === 'under' || e.part === 'after' && e.t < 60) { const k = e.part === 'under' ? e.t < 9 ? e.t / 9 : e.t > BOAT.over - 46 ? Math.max(0, (BOAT.over - e.t) / 46) * .85 + .15 : 1 : .15 * (1 - e.t / 60); // it goes over them
-      if (e.part === 'under') { const a = Math.round(Math.min(1, k * 1.2) * 8) / 8; c.globalAlpha = a; for (let y = 0; y < H; y += 2) { c.fillStyle = DEEP[Math.min(3, Math.floor((y / H + grain(y, t >> 3) * .16) * 4))]; c.fillRect(0, y, W, 2); } c.globalAlpha = 1; }
-      for (let n = 0; n < 620 * k; n++) { const y = grain(n, 6) * H, l = 3 + grain(n, 15) ** 2 * 40, q = ((grain(n, 2) * 760 + t * (5 + (n % 7) * 1.9)) % 760) - 60, tone = i.color(FOAM[n % 9 === 0 ? 0 : n % 4 === 0 ? 1 : n % 2 ? 3 : 2]); for (let j = 0; j < l; j += .5) if (grain(j * .7, n) > .3) i.speck(q + j, half(y + Math.sin(j * .12 + n + t * .1) * 2.5), tone); } i.flush(c); }
+    if (e.part === 'under') this.below(e.t);
+    if (e.part === 'after' && e.t < 60) { const k = 1 - e.t / 60; for (let n = 0; n < 70 * k; n++) { const x = grain(n, 2) * W, y = ((grain(n, 6) * H + t * (2 + n % 5)) % H), l = 2 + grain(n, 15) * 7; for (let j = 0; j < l; j += .5) i.speck(half(x), y + j, i.color(FOAM[n % 3 + 1])); } i.flush(c); } // it runs off them
     if (e.part === 'after' && e.t < 260 && e.t % 3 === 0) this.v.bit(cam + Math.random() * W, Math.random() * 180, 0, 1.6 + Math.random(), 60, ['#9fc0ea', '#6f8fca', '#ffe0b0'][e.t % 9 / 3 | 0], .08); void w;
+  }
+  /** Under water, for two and a half seconds: the two of them in the boat, and everything that it takes along. No sound but a heart. */
+  private below(t: number) {
+    const c = this.v.g, i = this.v.ink, last = BOAT.over - 46, up = Math.max(0, (t - last) / 46), a = t < 8 ? t / 8 : 1 - Math.max(0, (up - .55) / .45); c.globalAlpha = Math.round(Math.max(0, a) * 8) / 8;
+    const sh = this.sheet('below', W, H, 5, 0, () => { for (let x = 0; x < W; x += .5) for (let y = 0; y < H; y += .5) { const u = x + y * .42, ray = grain(u * .021 + 3, t * .011) * (1 - y / 330), k = y / H - ray * (.55 + up * .9) - up * .55 + (grain(x * .9, y * .9) - .5) * .14; i.speck(x, y, i.color(k < -.34 ? '#5f86c4' : k < -.14 ? '#35508e' : k < .04 ? '#24407c' : k < .24 ? DEEP[0] : k < .46 ? DEEP[1] : k < .72 ? DEEP[2] : '#0b1330')); } }); c.drawImage(sh.can, 0, 0, W, H);
+    const x = SHORE.boat + 14 - (SHORE.boat - 350), y = half(262 + Math.sin(t / 17) * 3 + Math.min(1, up * 1.6) ** 2 * 38 - Math.max(0, 1 - t / 40) ** 2 * 60), one = (who: Who, pic: string, ax: number, ay: number, face: 1 | -1) => { const im = this.gild(who, pic, DARK), q = this.v.frames[who]?.[pic]; if (!im || !q) return; c.save(); c.translate(half(ax), half(ay)); if ((this.v as unknown as { flipped(who: Who, face: number): boolean }).flipped(who, face)) c.scale(-1, 1); c.drawImage(im, -q[4] / FINE, -q[5] / FINE, im.width / FINE, im.height / FINE); c.restore(); };
+    one('hero', 'h10', x - 12, y - 11, 1); one('boy', 'ba11', x + 16, y - 13, -1); one('ebb' as Who, 'skiff', x, y, 1);
+    for (let n = 0; n < 34; n++) { const b = n < 14, sx = b ? x - 50 + grain(n, 3) * 100 : grain(n, 3) * W, v = .7 + grain(n, 9) * 1.5, yy = ((b ? 252 : grain(n, 5) * (H + 60)) - t * v + up * up * 170) % (H + 60), q = yy < -30 ? yy + H + 60 : yy, s0 = 1 + Math.floor(grain(n, 14) * 3), X = sx + Math.sin(t * .09 + n) * 3; for (let g = 0; g < 6.3; g += .5 / s0) i.speck(X + Math.cos(g) * s0, q + Math.sin(g) * s0, i.color(g > 3.6 && g < 5.4 ? '#dfe9fb' : FOAM[3])); if (s0 > 1) i.speck(X - s0 * .4, q - s0 * .4, i.color('#ffffff')); }
+    const rush = Math.max(0, 1 - t / 46); for (let n = 0; n < 900 * rush; n++) { const yy = grain(n, 6) * H, l = 4 + grain(n, 15) ** 2 * 46, q = ((grain(n, 2) * 760 + t * (9 + (n % 7) * 2.3)) % 760) - 60, tone = i.color(FOAM[n % 7 === 0 ? 0 : n % 3 === 0 ? 1 : n % 2 ? 3 : 2]); for (let j = 0; j < l; j += .5) if (grain(j * .7, n) > .3) i.speck(q + j, half(yy + Math.sin(j * .12 + n + t * .1) * 2.5), tone); }
+    i.flush(c); c.globalAlpha = 1;
   }
   signs(w: World) {
     const e = this.e(w), h = w.hero; if (w.scene || h.hp <= 0) return null; if (e.part === 'calm') { const q = e.lies(h); return q ? { keys: ['blade'], how: 'hold' as const, now: !q.held, part: q.held ? Math.max(0, 1 - (q.pool - q.x) / 90) : 0 } : null; }

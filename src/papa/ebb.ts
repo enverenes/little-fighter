@@ -40,8 +40,8 @@ export const FOAM = { dmg: [10, 16, 21], most: 3, spent: 150, thrown: 4.9 } as c
 export const TIDE = { far: 330, near: [220, 190, 158], fast: 3.7, runs: 2.62, close: [1.75, 1.98, 2.14], hand: 2.2 } as const;
 /** How long he has to hold the boy's hand until he is on his feet. */
 export const HAND = { near: 42, need: 34 } as const;
-/** At the boat: how long until the sea is there, how long it is over them, and how long it takes to be still. */
-export const BOAT = { waits: 112, over: 150, still: 120 } as const;
+/** At the boat: how long until the sea is there, how long it is over them, how long it takes to be still, and how high they sit in it. */
+export const BOAT = { waits: 112, over: 150, still: 120, deck: 13 } as const;
 const CALM = /^(idle|walk|run|land|guard|hold|pick)$/;
 
 export interface Left { x: number; z: number; pool: number; /** Ticks since it is back in the water. */ home: number; held: boolean; t: number }
@@ -150,15 +150,15 @@ export class Ebb implements Stretch {
     const h = w.hero; if (a !== h) return; if (this.part === 'run') {
       if (this.fallen >= 0 && !this.led) a.x = Math.min(a.x, SHORE.trips + 60); if (a.y <= 0 && a.move === 'run' && this.pool(a.x, a.z)) { a.x -= (a.x - this.was) * .34; if (this.t % 17 === 0) w.cue('wade', a.x, 1.05); } if (this.led && a.move === 'run') a.x -= (a.x - this.was) * .05;
       for (const q of WAY) if (q.k === 'block' && Math.abs(a.z - q.z) < 15 && a.y < 34 && this.was <= q.x - 13 && a.x > q.x - 14) { a.x = q.x - 14; if (a.vx > 0) a.vx = 0; }
-    } else if (this.part === 'boat' || this.part === 'under') { a.x += (SHORE.boat - 30 - a.x) * .3; a.z += (34 - a.z) * .2; a.vx = 0; }
+    } else if (this.part === 'boat' || this.part === 'under') { a.x += (SHORE.boat + 2 - a.x) * .22; a.z += (34 - a.z) * .2; a.vx = 0; a.y = Math.min(BOAT.deck, a.y < 1 ? 2 : a.y * 1.5); a.vy = 0; }
   }
   eye(w: World) { return this.part === 'run' ? Math.max(0, Math.min(SHORE.wide - 640, w.hero.x - 282)) : this.part === 'boat' || this.part === 'under' ? SHORE.boat - 350 : null; }
 
   /* ---------- the boat ---------- */
-  private arrives(w: World, h: Actor) { this.turns('boat'); this.hop = { from: w.lad!.a.x, to: SHORE.boat + 4, t: 0 }; w.set(w.lad!.a, 'hop'); w.cue('plank', SHORE.boat); h.vx = 0; this.masts = []; this.front = Math.min(this.front, h.x - 200); }
+  private arrives(w: World, h: Actor) { this.turns('boat'); this.hop = { from: w.lad!.a.x, to: SHORE.boat + 30, t: 0 }; w.set(w.lad!.a, 'hop'); w.cue('plank', SHORE.boat); h.vx = 0; this.masts = []; this.front = Math.min(this.front, h.x - 200); }
   private boards(w: World, h: Actor) {
     const at = SHORE.boat; if (this.part === 'boat') { this.front += (at - 40 - this.front) / Math.max(1, BOAT.waits - this.t); if (this.t % 24 === 0) w.shake(3 + this.t / 20); if (this.t < BOAT.waits) return; this.turns('under'); this.slipped = this.grip < 8; w.cue('seaplunge', at); w.cue('oslam', at, .8); w.shake(15); w.flash(.5); w.say({ k: 'own', what: 'over', x: at, z: 40, y: 0, n: 1 }); if (this.slipped) { h.hp = Math.max(1, h.hp - FOAM.dmg[w.hard]); w.cue('seahurt', at); } return; }
-    if (this.part === 'under') { this.front += 14; if (this.t === 44 || this.t === 96) w.cue('creak', at, .7); if (this.t < BOAT.over) return; this.turns('after'); const l = w.lad!; l.away = true; l.a.x = at + 14; l.a.z = 34; l.a.y = 0; l.a.face = 1; l.a.move = ''; w.set(l.a, 'sit'); w.set(h, 'idle'); this.front = SHORE.wide + 400; w.cue('emerge', at, 1.1); w.yard!.edge = true; w.weary(150); if (h.hp < h.max) { h.hp = Math.min(h.max, h.hp + 40 * LEVELS[w.hard].heal); w.say({ k: 'mend', x: h.x, z: h.z }); } return; }
+    if (this.part === 'under') { this.front += 14; if (this.t === 44 || this.t === 96) w.cue('creak', at, .7); if (this.t < BOAT.over) return; this.turns('after'); const l = w.lad!; l.away = true; l.a.x = at + 14; l.a.z = 34; l.a.y = 0; l.a.face = 1; l.a.move = ''; w.set(l.a, 'sit'); h.y = 0; h.vy = 0; w.set(h, 'idle'); this.front = SHORE.wide + 400; w.cue('emerge', at, 1.1); w.yard!.edge = true; w.weary(150); if (h.hp < h.max) { h.hp = Math.min(h.max, h.hp + 40 * LEVELS[w.hard].heal); w.say({ k: 'mend', x: h.x, z: h.z }); } return; }
     this.rows(w, w.lad!.a, h); if (this.t % 90 === 40 && this.t < 420) w.cue('odrip', h.x + 40, 1 + (this.t % 4) * .06);
   }
   /** He has the oar, and he rows a little ahead of him. Out there he will do the same (lad.ts). */
@@ -166,7 +166,7 @@ export class Ebb implements Stretch {
 
   /* ---------- the boy ---------- */
   boy(w: World, lad: Lad) {
-    const a = lad.a, h = w.hero; if (h.hp <= 0) return false; if (this.part === 'boat' || this.part === 'under') { const q = this.hop; if (q) { const u = Math.min(1, ++q.t / 24); a.x = q.from + (q.to - q.from) * u; a.y = 90 * u * (1 - u) + 7 * u; a.vy = 0; a.z = 34; a.face = 1; if (u >= 1) { this.hop = null; w.set(a, 'duck'); w.cue('raftbump', a.x, 1.2); } } return true; }
+    const a = lad.a, h = w.hero; if (h.hp <= 0) return false; if (this.part === 'boat' || this.part === 'under') { const q = this.hop; if (q) { const u = Math.min(1, ++q.t / 24); a.x = q.from + (q.to - q.from) * u; a.y = 90 * u * (1 - u) + (BOAT.deck + 1) * u; a.vy = 0; a.z = 33; a.face = 1; if (u >= 1) { this.hop = null; a.face = -1; w.set(a, 'duck'); w.cue('raftbump', a.x, 1.2); } } else { a.y = BOAT.deck + 1; a.vy = 0; } return true; }
     if (this.part === 'run') return this.flees(w, lad, a, h); if (this.part !== 'calm') return false;
     const q = this.left.find(o => !o.home && Math.abs(o.x - h.x) < 150); if (q) { // he has never seen one of them so small
       if (!q.held) { if (lad.step(w, q.x - 46, Math.max(2, q.z - 16), 1.12)) { a.face = 1; if (a.move !== 'sad') w.set(a, 'sad'); } } else if (a.move !== 'pull' || Math.abs(a.x - q.x) > 40) { if (lad.step(w, q.x - 24, q.z - 4, 2.95)) { a.face = 1; a.move = ''; w.set(a, 'pull'); } } else a.x += HAUL.fast; return true;
