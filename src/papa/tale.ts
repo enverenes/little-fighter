@@ -196,7 +196,7 @@ export const TALES: Record<Panel, Tale> = {
     shots: [{ at: 0, pic: 'gaol-far', living: ['rain'], drift: -1, gleam: [520, 430, 300, 260, '#ffb45a'] }],
     notes: [
       { at: .05, space: .12, loop: 'sea', level: 1.1, fade: .6 }, { at: .05, loop: 'wind', level: 1.2, fade: .6 }, { at: .6, cue: 'thunder', level: .8, pan: -.4 }, { at: 2.4, cue: 'gchain', level: .7, pan: .4 }, { at: 4.4, cue: 'thunder', level: .5, pan: .5 },
-      { at: 5.6, loop: 'sea', level: .14, fade: .8 }, { at: 5.6, loop: 'wind', level: .1, fade: .8 },
+      { at: 5.6, loop: 'sea', level: .8, fade: .8 }, { at: 5.6, loop: 'wind', level: .5, fade: .8 },
     ],
   },
   // "I was here the whole time!" She had said that to him once before (hide.ts). The other side of his wall, on the day he made it stop. She has knocked their song for him, and what comes back through the stone is his own voice. After that nobody answered her any more, until somebody did.

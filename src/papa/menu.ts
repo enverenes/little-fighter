@@ -54,7 +54,7 @@ const FIRSTS: Record<Arm, string> = { sword: 'cut1', shard: 'quick1', quill: 'th
 /** The parts in which he fights his way down a street: one dot for each fight. */
 const FIGHTS: Partial<Record<Point, number>> = { village: WAVES.length, reeds: SEDGE.length, wreck: HOLD.length + 1, cells: CELLS.length, sunk: 5, den: HEARD.length, raft: BOARD.length + 1, out: OUT.length + 1, foundry: FORGE.length + 1, mill: 5, lift: DECK.length, night: 5, rise: RISE.from.length, shells: STALLS.length + 1, bridge: SPAN.length, ruin: 2, sea: MIRROR.length, ...each(p => p.parts) };
 /** Where each chapter begins in POINTS. */
-const CHAPTERS = [0, POINTS.indexOf('cells'), POINTS.indexOf('foundry'), POINTS.indexOf('bridge'), POINTS.indexOf('sea')], COUNT = ['one', 'two', 'three', 'four', 'five'];
+const CHAPTERS = [0, POINTS.indexOf('causeway'), POINTS.indexOf('gate'), POINTS.indexOf('crucible') + 1, POINTS.indexOf('bridge'), POINTS.indexOf('sea')], COUNT = ['one', 'two', 'three', 'four', 'five', 'six'];
 const LEVELS = ['calm', 'rough', 'wild'] as const;
 /** What each land looks like from far away: its keeper. */
 const FACE: Record<Way['land'], Point> = { shore: 'church', ship: 'wreck', gaol: 'wheel', forge: 'crucible', span: 'pier', sea: 'sea' };
@@ -90,6 +90,7 @@ export class Menu {
     const here = this.items[this.at]; if (x && here?.side) { here.side(x as 1 | -1); return; }
     const mid = (e: HTMLElement) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [hx, hy] = mid(here.el); let best = -1, d = 1e9;
     this.items.forEach((it, i) => { if (i === this.at) return; const [ix, iy] = mid(it.el), on = x ? (ix - hx) * x : (iy - hy) * z, off = Math.abs(x ? iy - hy : ix - hx); if (on > 6 && (z || off < it.el.offsetHeight * .5)) { const far = on + off * .6; if (far < d) { d = far; best = i; } } });
+    if (best < 0 && this.page === 'map') { const n = this.items.length; best = x ? this.at + x : z > 0 ? 0 : n - 1; if (best < 0 || best >= n) return; } // past the last of a chapter the next one begins, and under the lowest is the first again
     if (best >= 0) this.focus(best);
   }
   private focus(i: number, quiet = false) {
@@ -111,7 +112,7 @@ export class Menu {
   /** His name and what there is to do. Whoever is here for the first time sees one thing to press, and hardly anything else. */
   private main() {
     const host = this.host, save = host.save, logo = document.createElement('div'); logo.className = 'logo'; this.box.append(logo); const top = this.row('tools');
-    this.button(top, 'play', 'Go on', this.yes(() => host.begin()), 'big'); if (save.reach > 0) { this.button(top, 'map', 'The way so far', this.yes(() => this.open('map'))); if (over(save) || save.tries > 0) this.button(top, 'spiral', 'The way out, another one every time', this.yes(() => host.wall())); }
+    this.button(top, 'play', 'Go on', this.yes(() => host.begin()), 'big'); if (save.reach > 0) { this.button(top, 'map', 'The way so far', this.yes(() => this.open('map', POINTS.indexOf(save.at)))); if (over(save) || save.tries > 0) this.button(top, 'spiral', 'The way out, another one every time', this.yes(() => host.wall())); }
     this.button(top, 'gear', 'Settings', this.yes(() => this.open('settings'))); if (host.quit) this.button(top, 'door', 'Quit', this.yes(host.quit));
   }
   /** Every part of the story he has seen, a row for each chapter, and what he carries. */
