@@ -52,6 +52,10 @@ test('iron calls them, and the second blow on it brings down the roof', () => {
   const { w, s, h } = under({ wave: 2 }), i = s.irons.find(q => q.ore)!; run(w, 60); h.x = i.x - 34; h.z = i.z; const strike = () => run(w, 40, k => ({ attack: k === 1 })); const a = w.actors.find(o => o.who === 'husk')!; a.x = i.x + 30; a.z = i.z; s.minds.get(a.id)!.s = 'listens'; assert.equal(i.hits, 0); strike(); assert.equal(i.hits, 1); assert.ok(i.falls < 0);
   run(w, 40); h.x = i.x - 34; h.z = i.z; a.x = i.x + 40; a.z = i.z; a.hp = 70; strike(); assert.equal(i.hits, 2); h.x = i.x - 160; const l = run(w, 60); assert.ok(cues(l, 'rbreak') === 1); assert.ok(a.hp <= CORE); assert.equal(h.hp, 100);
 });
+test('what they strike by mistake does not go on calling them', () => {
+  const { w, s, h } = under({ wave: 2 }), a = w.actors.find(o => o.who === 'husk')!, [plain, loose] = s.irons; loose.hits = 2; loose.falls = 400; h.x = 1300;
+  for (const i of [plain, loose]) { const was = i.hits; a.x = i.x - 40; a.z = i.z; a.face = 1; a.hp = 70; a.move = ''; w.set(a, 'smash'); const l = run(w, 80); assert.ok(l.length); assert.equal(i.hits, was); assert.ok(!s.rings.some(r => r.k === 'iron')); }
+});
 test('each part can be begun again, and is kept', () => {
   VEIN.starts.forEach((x, part) => { const { w, h } = under({ wave: part }); assert.equal(h.x, x); assert.ok(!(w.stretch as Vein).pit(x, h.z, 6)); }); const { w, h } = under(); h.x = VEIN.starts[1] + 5; run(w, 4); assert.equal(w.wave, 1); h.x = VEIN.starts[2] + 5; run(w, 4); assert.equal(w.wave, 2);
   const save = mend({}); reached(save, 'vein', 2); assert.equal(mend(JSON.parse(JSON.stringify(save))).at, 'vein'); assert.equal(mend(JSON.parse(JSON.stringify(save))).wave, 2);
