@@ -330,16 +330,21 @@ export function sevrinIntro(): Script {
     ], done: w => { w.lead = null; w.set(w.hero, 'idle'); w.set(w.sevrin!, 'idle'); w.sevrin!.wait = 34; w.mood = 'cold'; },
   };
 }
-/** The sea has put out his fire. He counts his dead, and one of them is missing. */
+/** When the light under the water begins, when he starts to speak out of it, when he comes up, and when the other one finds an answer. */
+export const OATH = { glow: 170, from: 236, out: 645, answer: 212 };
+/** The sea has put out his fire. He counts his dead, and one of them is missing. Behind his back something begins to burn under the water, and it speaks. */
 export function counted(): Script {
+  const { glow, from, out, answer } = OATH;
   return {
-    len: 500, beats: [
-      { at: 20, act: w => w.cue('deep', w.hero.x) },
-      { at: 70, act: w => { w.shake(5); w.cue('gdrag', w.hero.x); } },
-      { at: 110, act: w => { w.mood = 'rage'; w.flash(1); w.hot = 900; w.set(w.hero, 'burst'); w.hero.y = 1; w.hero.vy = 5.4; w.say({ k: 'melt', x: w.hero.x, z: w.hero.z, cold: true }); } },
-      { at: 122, act: w => w.set(w.sevrin!, 'startle') },
-      { at: 232, act: w => { w.set(w.sevrin!, 'idle'); w.voice('sevrin_counted'); } },
-      { at: 400, act: w => w.set(w.sevrin!, 'shout') },
+    len: out + answer + 268, beats: [
+      { at: 20, act: w => w.cue('deep', w.hero.x) }, { at: 34, act: w => w.voice('sevrin_one') }, { at: 108, act: w => w.voice('sevrin_two') },
+      { at: glow, act: w => { w.cue('gurgle', w.hero.x, .8); w.say({ k: 'quiet' }); } }, { at: from, act: w => w.voice('papa_vow') },
+      ...[24, 80, 122, 170, 204, 236, 262, 284, 302, 318, 330].map(n => ({ at: Math.round(glow + n / 370 * (out - glow)), act: (w: World) => { const off = (n * 7 % 41 - 20) * (.4 + n / 500); w.say({ k: 'spark', x: w.hero.x + off, z: w.hero.z + n % 13 - 6, y: 1, dir: off < 0 ? -1 : 1, kind: 'water', big: false }); } })),
+      { at: out - 40, act: w => { w.shake(5); w.cue('gdrag', w.hero.x); } },
+      { at: out, act: w => { w.mood = 'rage'; w.flash(1); w.hot = 900; w.set(w.hero, 'burst'); w.hero.y = 1; w.hero.vy = 5.4; w.say({ k: 'melt', x: w.hero.x, z: w.hero.z, cold: true }); } },
+      { at: out + 12, act: w => w.set(w.sevrin!, 'startle') }, { at: out + 56, act: w => w.voice('papa_vow2') },
+      { at: out + answer, act: w => { w.set(w.sevrin!, 'idle'); w.voice('sevrin_counted'); } },
+      { at: out + answer + 168, act: w => w.set(w.sevrin!, 'shout') },
     ], done: w => { w.mood = 'rage'; w.hot = 480; w.rage = Math.max(w.rage, 60); w.hero.y = 0; w.hero.vy = 0; w.set(w.hero, 'idle'); w.set(w.sevrin!, 'idle'); w.sevrin!.face = -1; w.sevrin!.wait = 20; },
   };
 }
@@ -492,13 +497,18 @@ export function childIntro(): Script {
     ], done: w => { w.waif.up = 1; w.waif.rising = 0; w.waif.show('calm'); w.mood = 'cold'; w.set(w.hero, 'idle'); w.child!.wait = 40; },
   };
 }
-/** Half of her is gone. She holds her head, and everything is still. Then somebody says a word, and it is not one of the four. */
+/** When his sword begins to burn once more, when he begins to say it once more, and when somebody answers. */
+export const ANSWER = { lights: 196, says: 238, her: 428 };
+/** Half of her is gone. She holds her head, and everything is still. He says to her what he said to the other one. He gets as far as "you were". Then somebody says a word, and it is not one of the four. */
 export function herOwnVoice(): Script {
+  const { lights, says, her } = ANSWER;
   return {
-    len: 500, beats: [
+    len: her + 238, beats: [
       { at: 34, act: w => { w.waif.show('scream'); w.cue('ocry', w.waif.x, .75); w.shake(11); } }, { at: 120, act: w => { w.waif.show('press'); w.set(w.hero, 'idle'); w.mood = 'hope'; } }, { at: 150, act: w => w.cue('osob', w.waif.x) },
-      { at: 262, act: w => { w.waif.show('sing'); w.voice('child_papa'); } }, { at: 300, act: w => { const h = w.hero, side = h.x < w.waif.x ? -1 : 1; w.lead = w.waif.x + side * 84; } }, { at: 372, act: w => { w.lad?.does(w, 'start', 1); } },
-    ], done: w => { w.over = true; w.say({ k: 'end' }); },
+      { at: lights, act: w => { w.hero.face = w.hero.x < w.waif.x ? 1 : -1; w.set(w.hero, 'kindle'); } }, { at: says, act: w => w.voice('papa_vow3') },
+      { at: her, act: w => { w.waif.show('sing'); w.voice('child_papa'); } }, { at: her + 22, act: w => { w.hot = 0; w.cue('eend', w.hero.x); } },
+      { at: her + 60, act: w => { const h = w.hero, side = h.x < w.waif.x ? -1 : 1; w.lead = w.waif.x + side * 84; } }, { at: her + 132, act: w => { w.lad?.does(w, 'start', 1); } },
+    ], done: w => { w.hot = 0; w.over = true; w.say({ k: 'end' }); },
   };
 }
 /** Now he could end it. Then the water under them gets light, and it is an evening down there. */

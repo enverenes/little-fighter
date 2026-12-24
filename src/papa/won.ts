@@ -33,7 +33,7 @@ export const deep: Record<string, Move> = {
   gone: { loop: true, steps: [{ pic: 'k6', ticks: 999, cue: ['sworddrop'], safe: true }] },
   under: { loop: true, steps: [{ pic: 'k6', ticks: 999, cue: ['cloth'], safe: true, gone: true }] },
   /** Through the floor. */
-  burst: { steps: safe([{ pic: 'k7', ticks: 16, cue: ['eburst'], shake: 14 }, { pic: 'k8', ticks: 16, cue: ['cloth'] }, { pic: 'k9', ticks: 24, cue: ['ground'], shake: 9 }, { pic: 'k10', ticks: 26, cue: ['effort'] }, { pic: 'k11', ticks: 40, cue: ['step'], free: true }]) },
+  burst: { steps: safe([{ pic: 'k7', ticks: 16, cue: ['eburst'], shake: 14 }, { pic: 'k8', ticks: 16, cue: ['cloth'] }, { pic: 'k9', ticks: 24, cue: ['ground'], shake: 9 }, { pic: 'k10', ticks: 26 }, { pic: 'k11', ticks: 40, cue: ['step'], free: true }]) },
 };
 /** Which deed a move belongs to. Sevrin counts deeds, not blows: a whole string is one of them. */
 export const DEED: Record<string, string> = {

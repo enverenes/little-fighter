@@ -28,6 +28,19 @@ export function shed(c: CanvasRenderingContext2D, kind: Glow, x: number, y: numb
   const k = Math.round(Math.min(1, a) * 12) / 12; if (k <= 0 || x < -rx || x > W + rx) return; const w = size(rx), h = size(ry), was = c.globalCompositeOperation, seen = c.globalAlpha; c.imageSmoothingEnabled = false;
   c.globalCompositeOperation = 'lighter'; c.globalAlpha = seen * k; c.drawImage(light(kind, w, h, 'lamp'), px(x) - w, px(y) - h, w * 2, h * 2); c.globalAlpha = seen; c.globalCompositeOperation = was;
 }
+/** Her light: a small cold flame in four hard shades. It leans, stretches and draws itself in, and now and then a spark leaves it. */
+const WISP = [
+  '....1....|....2....|...121...|...131...|...232...|..12321..|..13431..|..13431..|..12321..|...121...|....1....',
+  '.........|...1.....|...12....|...121...|...232...|..12321..|..13431..|..13431..|..12321..|...121...|....1....',
+  '.........|.........|....1....|...121...|...131...|..12321..|..13431..|..13431..|..12321..|...121...|.........',
+  '.........|.....1...|....21...|...121...|...232...|..12321..|..13431..|..13431..|..12321..|...121...|....1....',
+].map(f => f.split('|'));
+const SHADES = ['', '#1f4d57', '#4b929a', '#a4d6d8', '#f4ffff'];
+export function wisp(c: CanvasRenderingContext2D, x: number, y: number, time: number) {
+  const l = px(x) - 4.5, t = px(y) - 6.5, f = WISP[[0, 1, 2, 3, 0, 3, 2, 1][Math.floor(time / 7) % 8]]; shed(c, 'cold', x, y + 1, 15, 15, time % 28 < 14 ? .42 : .34);
+  f.forEach((r, j) => [...r].forEach((k, i) => { if (k !== '.') { c.fillStyle = SHADES[+k]; c.fillRect(l + i, t + j, 1, 1); } }));
+  for (let i = 0; i < 3; i++) { const n = Math.floor(time / 52 + i / 3), at = (time / 52 + i / 3) % 1, off = (n * 37 + i * 11) % 9 - 4; c.fillStyle = SHADES[at < .35 ? 3 : at < .7 ? 2 : 1]; c.fillRect(l + 4 + Math.round(off * (.3 + at)), t - Math.floor(at * 16), 1, 1); }
+}
 /** Takes the dark away around a place. The sheet of the dark is measured in units. */
 export function open(g: CanvasRenderingContext2D, x: number, y: number, r: number, a = 1, ry = r) { if (a <= 0 || x < -r || x > W + r) return; const w = size(r), h = size(ry); g.globalAlpha = Math.min(1, a); g.drawImage(light('dark', w, h, 'hole'), Math.round(x) - w, Math.round(y) - h); g.globalAlpha = 1; }
 

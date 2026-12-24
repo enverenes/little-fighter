@@ -45,7 +45,7 @@ import { FINE, grain, Ink, TRAIL, type Slice, type Tone } from './ink';
 import { Flares, type Size } from './flare';
 import { Flow } from './flow';
 import { Gore, type Inside } from './gore';
-import { drift, haze, open, rim, shed, streak } from './glow';
+import { drift, haze, open, rim, shed, wisp, streak } from './glow';
 import { isSmall, MOVES, type Who } from './moves';
 import { Painter, scratched } from './paint';
 import { PICTURES, type Panel } from './tale';
@@ -110,6 +110,8 @@ interface Ghost { who: Who; pic: string; x: number; y: number; face: number; age
 /** The next whole pixel. */
 const half = (v: number) => Math.round(v * FINE) / FINE;
 // the father stays in front of whoever stands level with him
+/** Where it is warm the dark behind a door is brown, everywhere else it is blue. */
+const WARM: ReadonlySet<Sky> = new Set(['home', 'dusk', 'hide', 'cove', 'foundry', 'mill', 'crucible'] as Sky[]);
 /** How much of the light on the ground is left there. */
 const DARKER: Partial<Record<Sky, number>> = { bridge: .64, pier: .7, cells: .7, den: .72, flooded: .74, wheel: .74, foundry: .74, reeds: .8, crucible: .84, wreck: .88, ...each(p => p.dark ?? 0) };
 const depth = (a: Actor) => a.z + (a.who === 'hero' ? 7 : 0) + a.id * .001;
@@ -496,7 +498,7 @@ export class View {
     const ends = isSmall(a.who) && a.move === 'dying' ? (a.step + a.t / s.ticks) / MOVES[a.who].dying.steps.length : 0;
     this.standing(a, pic, x, y, this.sky, ends ? 0 : 1 - Math.min(1, dusk), a.who === 'hero' && w.hot > 0 ? 'blaze' : a.grim ? a.who + '!' : a.who); this.lone.skin(a, w, x, y, pic); if (a.who === 'ram') this.stamps.glow(w, a, x, y);
     if (ends) { const was = c.globalAlpha; c.globalAlpha = was * Math.round(Math.min(.78, .2 + ends * 1.1) * 8) / 8; this.sprite(a.who, pic, x, y, a.face, '#07080f'); c.globalAlpha = was; } // whoever rises out of the water glows, whoever falls back into it goes out
-    if (dusk > 0) { c.globalAlpha = Math.min(1, dusk * .62) * (gone > .7 ? (1 - gone) / .3 : 1); this.sprite(a.who, pic, x, y, a.face, '#0a1424'); c.globalAlpha = 1; }
+    if (dusk > 0) { c.globalAlpha = Math.min(1, dusk * .62) * (gone > .7 ? (1 - gone) / .3 : 1); this.sprite(a.who, pic, x, y, a.face, gone && WARM.has(this.sky) ? '#170d07' : '#0a1424'); c.globalAlpha = 1; }
     // a blow turns the whole body white for two or three pictures. On somebody large it is only light on him, and he himself stays red for a moment longer, with everything on him still to be seen
     if (a.flash > (his ? 0 : 3) && a.move !== 'dying') { const white = a.flash > 3; if (!white) c.globalAlpha = .5; else if (!his && !isSmall(a.who)) c.globalAlpha = .6; this.sprite(a.who, pic, x, y, a.face, white ? '#ffffff' : '#d01c34'); }
     c.globalAlpha = 1;
@@ -654,8 +656,7 @@ export class View {
   private lantern(w: World, cam: number) {
     if (!w.run && w.gifts.has('storm') || w.place === 'frost' || !!w.stretch?.leads || w.surf && !w.surf.taken || w.ruin?.hang || w.raft && w.raft.part !== 'free' || w.lift && !w.yard?.next(w)) return; // whoever doesn't know her any more doesn't see it
     if (w.night || w.past || w.lights.length || w.run?.lair || !w.quiet && (w.place === 'church' || w.place === 'wheel' || w.place === 'flooded' || w.place === 'pier' || w.sevrin || w.child) || w.locked || w.scene || w.foes().length) return;
-    const to = w.reeds?.part === 'post' ? { x: REED.post } : w.quiet && w.yard?.next(w, ASIDE); if (w.den && !to) return; const far = to ? Math.max(-170, Math.min(170, to.x - w.hero.x)) : w.empty ? -170 : 170; if (Math.abs(far) < 44) return; const c = this.g, x = half(w.hero.x + far + Math.sin(this.time / 40) * 9 - cam), y = half(STREET.top - 14 + Math.sin(this.time / 26) * 5); shed(c, 'cold', x, y, this.time % 28 < 14 ? 34 : 30, this.time % 28 < 14 ? 34 : 30, .85);
-    c.fillStyle = '#a4d6d8'; c.fillRect(x - 1.5, y - .5, 3, 1); c.fillRect(x - .5, y - 1.5, 1, 3); c.fillStyle = '#ffffff'; c.fillRect(x - .5, y - .5, 1, 1);
+    const to = w.reeds?.part === 'post' ? { x: REED.post } : w.quiet && w.yard?.next(w, ASIDE); if (w.den && !to) return; const far = to ? Math.max(-170, Math.min(170, to.x - w.hero.x)) : w.empty ? -170 : 170; if (Math.abs(far) < 44) return; const c = this.g, x = half(w.hero.x + far + Math.sin(this.time / 40) * 9 - cam), y = half(STREET.top - 14 + Math.sin(this.time / 26) * 5); wisp(c, x, y, this.time);
   }
   /** The whole picture in dots of one size, two pixels wide and high. */
   private coarse = this.sheet(W, H);

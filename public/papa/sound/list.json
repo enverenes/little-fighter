@@ -525,7 +525,10 @@
 "voice_lost_eyes": 0,
 "voice_lost_dark": 0,
 "voice_lost_lamp": 0,
-"voice_papa_like": 0
+"voice_papa_like": 0,
+"voice_papa_vow": 0,
+"voice_papa_vow2": 0,
+"voice_papa_vow3": 0
 },
 "loops": {
 "sea": 18.5,

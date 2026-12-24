@@ -279,8 +279,8 @@ test('half beaten he bows his head, and the floor takes the father: pulling make
   const still = sink(() => REST), fought = sink(i => press({ attack: i % 8 < 3 })); assert.ok(fought > still + 60 && fought < still * 2, `${still} ${fought}`);
 });
 test('he comes back up through the floor with fire on his sword, and that is the end of the counting', () => {
-  const w = new World('flooded', { seed: 3, intro: true }), seen = new Set<string>(), said: string[] = []; for (let i = 0; i < 900 && (w.scene || i < 5); i++) { w.step(REST); seen.add(w.hero.move); seen.add('s ' + w.sevrin!.move); for (const b of w.beats) if (b.k === 'voice') said.push(b.name); w.beats = []; }
-  assert.ok(['under', 'burst', 's away', 's startle', 's shout'].every(m => seen.has(m)), [...seen].join()); assert.ok(said.includes('sevrin_counted') && w.hot > 0 && w.phase === 2 && w.sevrin!.hp === w.sevrin!.max / 2, `${said} ${w.hot}`);
+  const w = new World('flooded', { seed: 3, intro: true }), seen = new Set<string>(), said: string[] = []; for (let i = 0; i < 1300 && (w.scene || i < 5); i++) { w.step(REST); seen.add(w.hero.move); seen.add('s ' + w.sevrin!.move); for (const b of w.beats) if (b.k === 'voice') said.push(b.name); w.beats = []; }
+  assert.ok(['under', 'burst', 's away', 's startle', 's shout'].every(m => seen.has(m)), [...seen].join()); assert.deepEqual(said, ['sevrin_one', 'sevrin_two', 'papa_vow', 'papa_vow2', 'sevrin_counted'], 'he is counted among the dead, and answers'); assert.ok(w.hot > 0 && w.phase === 2 && w.sevrin!.hp === w.sevrin!.max / 2, `${said} ${w.hot}`);
   w.sevrin!.hp = 1; w.hurt(w.sevrin!, { dmg: 9, from: 0, to: 0, depth: 0, push: 0, stop: 0 }, w.hero, 1); gather(w, 700); assert.ok(!w.over && w.quiet); assert.equal(w.now(w.sevrin!).pic, 'sd9', 'he kneels and holds it out until it is taken'); assert.ok(!w.yard!.bag.has('plate')); const out = walksOut(w); assert.ok(out.some(b => b.k === 'taken' && b.pic === 'plate') && out.some(b => b.k === 'cleared'));
 });
 test('the fire on his sword: it costs a part of his bar, burns on in whoever it hits, and answers nobody who has not won it', () => {
@@ -366,7 +366,8 @@ test('who jumps lets her hand pass below him, and who stands there does not', ()
   assert.equal(run(true), 100); assert.ok(run(false) < 95);
 });
 test('half beaten she falls silent and he hears who she is; from then on every cut gives her life back', () => {
-  const { w, h, a } = deep(); w.set(a, 'press'); w.stepTo(a, 5); w.hurt(a, { ...CUT, dmg: 2000 }, h, 1); assert.equal(a.hp, a.max / 2); assert.ok(gather(w, 1200).some(b => b.k === 'end'));
+  const { w, h, a } = deep(); w.set(a, 'press'); w.stepTo(a, 5); w.hurt(a, { ...CUT, dmg: 2000 }, h, 1); assert.equal(a.hp, a.max / 2);
+  let burnt = false; const l: Beat[] = []; for (let i = 0; i < 1300 && !l.some(b => b.k === 'end'); i++) { l.push(...gather(w, 1)); burnt ||= w.hot > 0; } assert.ok(l.some(b => b.k === 'end')); assert.deepEqual(l.flatMap(b => b.k === 'voice' ? [b.name] : []), ['papa_vow3', 'child_papa'], 'his word is broken off by hers'); assert.ok(burnt && w.hot === 0, 'and the fire on his sword goes out');
   const n = deep('song'), was = n.a.hp; assert.ok(n.s.known); n.w.set(n.a, 'press'); n.w.stepTo(n.a, 5); for (let i = 0; i < 4; i++) { n.a.struck = []; n.w.hurt(n.a, CUT, n.h, 1); } assert.ok(n.a.hp > was, `${was} ${n.a.hp}`); for (let i = 0; i < 200; i++) { n.w.set(n.a, 'press'); n.w.stepTo(n.a, 5); n.w.hurt(n.a, CUT, n.h, 1); } assert.equal(n.a.hp, n.a.max, 'nobody wins like this');
 });
 test('it says to her what it said to him, and what he has kept for her he says only here', () => {

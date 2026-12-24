@@ -2,6 +2,7 @@
 // and the marks over Sevrin's head. The rules are in foundry.ts, smith.ts and world.ts.
 import { shed } from './glow';
 import { FINE, grain, TONES, type Slice } from './ink';
+import { OATH } from './scenes';
 import { DRAG } from './smith';
 import type { View } from './view';
 import { STREET, type Actor, type World } from './world';
@@ -38,7 +39,16 @@ export class Heat {
     }
     for (const b of w.slag.blobs) if (b.t > 0 && !b.home) { const k = b.t / b.long, x = b.to[0] - cam, y = TOP + b.to[1]; shed(c, 'fire', x, y, 18 + Math.floor(k * 4) * 5, 7 + Math.floor(k * 4) * 2, .5 + k * .5); v.flares.put(c, 'ripple', k > .7 || t % 8 < 4 ? 3 : 4, x, y, 2, 'iron'); v.falls(x, y, 6 + k * 8); }
     const s = w.sevrin; if (s?.move === 'pour' && s.step < 2) { const y = TOP + w.smith.lane, from = s.x - cam + s.face * 66; for (let i = 0; i < 330; i += 1) if (grain(i * .21 - t * .5, 3) > .62 - (s.step ? .2 : s.t / 90)) v.ink.dot(from + s.face * i, y + Math.sin(i * .3) * .6, v.ink.color(i % 7 < 3 ? '#ffb340' : '#e2621e')); }
-    v.ink.flush(c); if (w.smith.grasp) this.dark(w, true);
+    v.ink.flush(c); if (w.smith.grasp) this.dark(w, true); if (w.scene && w.hero.move === 'under' && w.place === 'flooded') this.coming(w, w.scene.t);
+  }
+  /** Something burning comes up under black water: a spark deep down at first, then a light that every wave breaks into pieces of its own. */
+  private coming(w: World, at: number) {
+    if (at < OATH.glow) return; const v = this.v, c = v.g, x = Math.round(w.hero.x - w.cam), y = Math.round(TOP + w.hero.z), k = Math.min(1, (at - OATH.glow) / (OATH.out - OATH.glow)), up = k * k * (3 - 2 * k), wide = 7 + up * 74, high = Math.round(2 + up * 15), beat = Math.floor(v.time / 6);
+    shed(c, 'fire', x, y, wide * 2, high * 2.6, .12 + up * .6);
+    for (let row = -high; row <= high; row++) {
+      const share = Math.sqrt(1 - row * row / (high + 1) ** 2), sway = Math.round((grain(row * .8, beat * .31) - .5) * (3 + up * 13));
+      for (const [n, [part, tone]] of ([[1, '#4a150c'], [.72, '#a83208'], [.45, '#ee6a14'], [.2, '#ffb03a'], [.07, '#fff0b4']] as const).entries()) { const l = Math.round(wide * share * part * (.45 + grain(row * 1.9 + n * 7, beat * .43) * 1.1)); if (l < 1 || part < .5 && k < .2 + n * .1 || grain(row * 2.7 + n, beat * .2) < .22) continue; c.fillStyle = tone; c.fillRect(x + sway - l, y + row, l * 2, 1); }
+    }
   }
   /** Molten iron on the plates: white where it is thickest, and a black skin that closes over it from the edge. */
   private pool(x: number, y: number, r: number, age: number, life: number) {
