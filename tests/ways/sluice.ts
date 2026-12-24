@@ -20,7 +20,7 @@ export const play = (rnd: () => number, skill: number) => {
       if (s.shut > .55 || s.bigs.some(b => b.s === 'listens' && flat(b.a) > WAY.plate[0] && flat(b.a) < WAY.plate[1])) { go(WAY.shutter + 120, h.z < 50 ? 60 : h.z); return p; }
       if (s.bigs.some(b => b.s === 'goes' || b.s === 'hears')) { go(WAY.plate[1] + 96, 66); return p; } if (go(across(WAY.plate[0] + 38, 28), 28)) call(); return p;
     }
-    if (h.x < across(WAY.grate, h.z) + 12) { if (s.pulls < PULLS) { if (go(WAY.ring - 8, 12) || s.rings(h)) { p.x = p.z = 0; p.attack = h.move !== 'pull' && w.tick % 9 === 0; } return p; } go(WAY.grate + 120, h.z < 40 ? 50 : h.z); return p; }
+    if (s.pulls < PULLS && h.x < across(WAY.grate, h.z) + 12) { if (go(WAY.ring - 8, 12) || s.rings(h)) { p.x = p.z = 0; p.attack = h.move !== 'pull' && w.tick % 9 === 0; } return p; }
     // the scale needs all of them at the same time: first whoever is far away, then from the scale itself
     const mid = (WAY.scale[0] + WAY.scale[1]) / 2, free = s.bigs.filter(b => b.s !== 'lies' && b.a.x > WAY.shutter), deaf = free.filter(b => Math.abs((b.s === 'goes' || b.s === 'hears' ? b.to.x : b.a.x) - mid) > REACH - 12), going = free.some(b => b.s === 'goes' || b.s === 'hears');
     if (deaf.length) { const b = deaf[0], at = b.a.x > mid ? mid + REACH - 40 : mid - REACH + 60; if (go(at, 58) && !going) call(); return p; }

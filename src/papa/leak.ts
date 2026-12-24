@@ -121,10 +121,10 @@ export class Leak implements Look {
   signs(w: World) {
     const s = this.rules(w), h = w.hero; if (s.end >= 0 || s.lost >= 0 || h.move === 'sit') return null; const call = { keys: ['blade'], how: 'press' as const, sign: 'i_voice' };
     if (s.bigs.some(b => /^(goes|charges|lines|back)$/.test(b.s) && Math.abs(b.a.x - h.x) < 88 && (b.a.x - h.x) * b.a.face < 8 && Math.abs(b.a.z - h.z) < 16)) return s.small ? null : { keys: ['shield'], how: 'hold' as const, now: true, sign: 'i_hide' };
-    if (s.broke < 0) return Math.abs(across(WAY.door, h.z) - h.x) < 90 && s.bigs.some(b => b.s === 'stands') ? call : null;
+    if (s.broke < 0) return Math.abs(across(WAY.door, h.z) - h.x) < 46 && s.bigs.some(b => b.s === 'stands') ? call : null;
     const run = across(WAY.run[0], h.z); if (h.x > run - 74 && h.x < run + 4 && w.wave < 2) return { keys: ['leap'], how: 'press' as const, sign: 'i_leap' };
     if (h.x < WAY.shutter && s.shut < .3 && flat(h) > WAY.plate[0] - 24 && flat(h) < WAY.plate[1] + 24 && s.bigs.some(b => b.s === 'stands' && b.a.x < WAY.shutter)) return call;
-    if (s.pulls < PULLS && h.x > WAY.ring - 70 && h.x < WAY.grate + 60 && w.wave > 1) return s.rings(h) ? { keys: ['blade'], how: 'mash' as const, part: s.pulls ? s.pulls / PULLS : undefined, sign: '' } : { keys: ['up'], how: 'press' as const, sign: '' };
+    if (s.pulls < PULLS && h.x > WAY.ring - 70 && h.x < WAY.grate + 60 && w.wave > 1) return s.rings(h) ? { keys: ['blade'], how: 'mash' as const, part: s.pulls ? s.pulls / PULLS : undefined, sign: '' } : { keys: [h.z >= 30 ? 'up' : h.x < WAY.ring ? 'on' : 'off'], how: 'hold' as const, sign: '' };
     if (flat(h) > WAY.scale[0] - 30 && flat(h) < WAY.scale[1] + 30 && s.load < NEEDS && s.bigs.some(b => b.s === 'stands' && Math.abs(b.a.x - h.x) < REACH)) return call; return null;
   }
 }

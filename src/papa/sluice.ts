@@ -110,7 +110,7 @@ export class Sluice implements Stretch {
   holds(w: World, a: Actor) {
     const h = a === w.hero, m = h ? 9 : 24, wall = (x: number) => { const X = across(x, a.z), was = a.px ?? a.x; a.x = was <= X ? Math.min(a.x, X - m) : Math.max(a.x, X + m); };
     if (!h) wall(WAY.bars);
-    if (this.broke < 0) { const X = across(WAY.door, a.z); if (!h && a.move === 'charge' && a.x > X - 30 && a.x < X + 60) this.breaks(w, a); else wall(WAY.door); }
+    if (this.broke < 0) { const X = across(WAY.door, a.z); if (!h && a.move === 'charge' && a.x > X - 42 && a.x < X + 60) this.breaks(w, a); else wall(WAY.door); }
     if (h ? this.shut < .5 : true) wall(WAY.shutter); if (this.grate < .5) wall(WAY.grate); if (h && this.end < 0) a.x = Math.min(a.x, WAY.wide - 60);
   }
   private breaks(w: World, a: Actor) {
