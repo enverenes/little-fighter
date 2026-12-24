@@ -152,5 +152,5 @@ export class Hud {
   }
 }
 /** How high above his feet a sign for somebody hangs, in units. */
-const HIGH: Partial<Record<Actor['who'], number>> = { giant: 122, morrow: 118, sevrin: 118, stoker: 106, yoke: 106, ram: 150, mender: 98, veyra: 96, child: 84, husk: 82, bearer: 76, whaler: 74, jailer: 72, warden: 74, hound: 46, wretch: 42, lurer: 52, shrike: 44, eel: 60, angler: 202, listener: 74, collector: 150 };
+const HIGH: Partial<Record<Actor['who'], number>> = { giant: 122, morrow: 118, sevrin: 118, stoker: 106, yoke: 106, ram: 150, mender: 98, veyra: 96, child: 84, husk: 82, bearer: 76, whaler: 74, jailer: 72, warden: 74, hound: 46, wretch: 42, lurer: 52, shrike: 44, eel: 60, angler: 202, listener: 74, mower: 66, collector: 150 };
 const TALL = (a: Actor) => a.who === 'angler' && a.move === 'heave' ? 58 : HIGH[a.who] ?? 66;

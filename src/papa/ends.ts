@@ -2,6 +2,7 @@
 // Whatever can be done in the street is done in the street: tale.ts only has what a street can't show.
 import { Lad } from './lad';
 import { nobodyHolds, overHer, stayHere, type Script } from './scenes';
+import { Stand } from './stand';
 import type { Thing } from './yard';
 import type { World } from './world';
 
@@ -32,6 +33,8 @@ export function meanwhile(w: World, s: Script) { for (const b of s.beats) w.yard
 
 /** Where he buries what is left of his wife. */
 export const GRAVE = 2606;
+/** Behind the last house the reeds begin: two rows that somebody has to cut, and those behind them. */
+const HEDGE = { x: 2744, rows: [[2744, 8, 36, 64], [2786, 9, 37, 65], [2812, 3], [2862, 5, 34, 62], [2894, 14, 52]] } as const;
 /** How far he has to walk back through the empty village before the sea takes him in again. */
 const WEST = 1760;
 
@@ -39,8 +42,11 @@ const WEST = 1760;
 export function furnish(w: World, o: { intro?: boolean; first?: boolean }) {
   const p = w.place, y = w.yard!;
   if (w.ruin) return;
-  if (p === 'village' && w.empty) { y.west = WEST; stands(w, 'mound2', GRAVE, 14); y.put({ name: 'hull', pic: 'hull', x: 2778, back: true, still: true, stays: true }); return; }
-  if (p === 'village') { way(w, { pic: 'hull', x: 2778, needs: () => y.bag.has('grave') ? '' : 'i_shawl' }); lies(w, 'shoe', 706, 4); buries(w); }
+  if (p === 'village' && w.empty) { y.west = WEST; stands(w, 'mound2', GRAVE, 14); w.stand = new Stand(HEDGE.rows, true); return; }
+  if (p === 'village') {
+    lies(w, 'shoe', 706, 4); buries(w); w.stand = new Stand(HEDGE.rows); y.put({ name: 'hedge', pic: '', x: HEDGE.x, z: 37, how: 'strike', near: 56, waits: fought });
+    y.put({ name: 'out', pic: '', x: 2824, z: 37, how: 'go', near: 40, waits: q => fought(q) || y.bag.has('grave'), needs: () => 'i_shawl' }); // not without having looked after her
+  }
   if (p === 'wreck') { way(w, { pic: 'plank', far: 994 }); lies(w, 'slate', 716, 2); stands(w, 'cuffs', 548, 5); stands(w, 'cuff', 604, 9); stands(w, 'cuffs', 1216, 3); }
   if (p === 'church') y.edge = true;
   if (p === 'cells' && w.out === null) { way(w, { pic: 'steps', far: 1024, near: 30, done: q => { q.cue('wade', q.hero.x); q.cue('seaplunge', q.hero.x); } }); lies(w, 'shackles', 268, 3); }
@@ -56,7 +62,7 @@ export function furnish(w: World, o: { intro?: boolean; first?: boolean }) {
 function buries(w: World) {
   const y = w.yard!; y.put({ name: 'shawl', pic: 'shawl', x: 2496, z: 40, near: 30, waits: fought, done: q => { y.bag.add('shawl'); q.mood = 'cold'; q.cue('under', q.hero.x); } });
   y.put({ name: 'grave', pic: 'stones', then: 'mound2', x: GRAVE, z: 14, how: 'hold', pose: 'dig', need: 210, near: 44, stays: true, waits: q => fought(q) || !y.bag.has('shawl'),
-    each: (q, me, n) => { me.pic = me.part > .66 ? 'mound1' : me.part > .3 ? 'mound' : 'stones'; if (n % 3 === 2) q.cue('gdrag', me.x, 1.2); if (n % 6 === 3) q.cue('effort', q.hero.x); }, done: q => { y.bag.add('grave'); q.cue('cloth', q.hero.x); q.play(overHer()); } });
+    each: (q, me, n) => { me.pic = me.part > .66 ? 'mound1' : me.part > .3 ? 'mound' : 'stones'; if (n % 3 === 2) q.cue('gdrag', me.x, 1.2); if (n % 6 === 3) q.cue('effort', q.hero.x); }, done: q => { y.bag.add('grave'); y.edge = true; q.cue('cloth', q.hero.x); q.play(overHer()); } });
 }
 /** The last of them has fallen: from now on it is his place. */
 export function rest(w: World) { w.quiet = true; w.locked = false; }

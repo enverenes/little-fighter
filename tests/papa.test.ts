@@ -377,8 +377,8 @@ test('a fair player gets over the still sea and to her', () => {
 test('what was saved comes back, and nothing broken or invented gets in', () => {
   for (const junk of [null, 3, 'x', [], { at: 'moon', wave: 99, music: 7, ultis: 'all', gifts: ['sword'] }]) { const m = mend(junk); assert.deepEqual({ ...m, wave: 0 }, { ...FRESH, wave: 0 }); assert.ok(m.wave <= 4); }
   const s = mend(null); reached(s, 'village', 3); assert.deepEqual([s.at, s.wave, s.reach], ['village', 3, 1]); reached(s, 'flood'); reached(s, 'flood'); assert.deepEqual(s.gifts, ['bell'], 'the bell is his, once');
-  reached(s, 'home'); assert.deepEqual([s.at, s.wave, s.reach], ['home', 0, 4], 'going back keeps what he has seen'); assert.deepEqual(mend(JSON.parse(JSON.stringify(s))), s);
-  assert.equal(mend({ at: 'church', reach: 2 }).reach, 3, 'saved before there was a ship'); assert.equal(mend({ at: 'home', reach: 3 }).reach, 4); assert.equal(mend({ at: 'home', reach: 1 }).reach, 1);
+  reached(s, 'home'); assert.deepEqual([s.at, s.wave, s.reach], ['home', 0, POINTS.indexOf('flood')], 'going back keeps what he has seen'); assert.deepEqual(mend(JSON.parse(JSON.stringify(s))), s);
+  assert.equal(mend({ at: 'church', reach: 2 }).reach, POINTS.indexOf('church'), 'saved before there was a ship'); assert.equal(mend({ at: 'home', reach: 3 }).reach, POINTS.indexOf('flood')); assert.equal(mend({ at: 'home', reach: 1 }).reach, 1);
   assert.equal(mend({ chosen: 'shade' }).chosen, 'hand', 'only what he has won'); assert.equal(mend({ chosen: 'shade', ultis: ['shade'] }).chosen, 'shade');
   win(s, 'chain', 'line'); win(s, 'chain', 'line'); s.spared = false; s.roped = true; const again = mend(JSON.parse(JSON.stringify(s))); assert.deepEqual([again.gifts, again.ultis, again.spared, again.roped], [['bell', 'chain'], ['hand', 'line'], false, true]); assert.equal(mend({ spared: 'yes' }).spared, null);
   assert.deepEqual([mend({ v: 2, at: 'home', reach: 7 }).reach, mend({ v: 2, at: 'out', reach: 7 }).reach], [POINTS.indexOf('foundry'), POINTS.indexOf('out')], 'who had finished goes on from the foundry');

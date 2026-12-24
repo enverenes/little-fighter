@@ -101,7 +101,7 @@ test('every place he remembers begins where it should, with what he had done bef
   const { w, h } = at(SUNK.from[2] - 5, 128); w.sunk!.gate = 200; run(w, 30, () => ({ x: 1 })); assert.equal(w.wave, 2); assert.ok(h.x > SUNK.from[2]);
 });
 test('who had been further than the cellar before there was one still is', () => {
-  for (const [p, was] of [['wheel', 6], ['out', 7], ['mill', 9], ['night', 11], ['song', 20]] as const) assert.equal(mend({ v: 6, at: p, reach: was }).reach, POINTS.indexOf(p), p); assert.equal(mend({ v: 6, at: 'cells', reach: 5 }).reach, 5); assert.equal(mend({ v: 6, at: 'home', reach: 20, finished: 21 }).finished, POINTS.length);
+  for (const [p, was] of [['wheel', 6], ['out', 7], ['mill', 9], ['night', 11], ['song', 20]] as const) assert.equal(mend({ v: 6, at: p, reach: was }).reach, POINTS.indexOf(p), p); assert.equal(mend({ v: 6, at: 'cells', reach: 5 }).reach, POINTS.indexOf('cells')); assert.equal(mend({ v: 6, at: 'home', reach: 20, finished: 21 }).finished, POINTS.length);
   const s = mend(null); reached(s, 'sunk', 3); assert.deepEqual([s.at, s.wave], ['sunk', 3]); assert.deepEqual(mend(JSON.parse(JSON.stringify(s))), s);
 });
 test('everything one hears and sees down there exists', () => {

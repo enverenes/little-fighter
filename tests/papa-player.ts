@@ -26,7 +26,11 @@ export function hands(w: World, i: number): Pad | null {
   if (t.how === 'go') p.z = -1; else if (t.how === 'guard') p.guard = true; else if (t.how === 'hold') p.attack = true; else if (t.how === 'strike' && h.face !== Math.sign(dx)) p.x = Math.sign(dx); else p.attack = i % 14 === 0; return p;
 }
 /** The place is his: everything he does until it is over, or nothing after `ticks`. */
-export function walksOut(w: World, ticks = 1500): Beat[] { const out: Beat[] = []; for (let i = 0; i < ticks; i++) { w.step(hands(w, i) ?? REST); out.push(...w.beats); w.beats = []; if (out.some(b => b.k === 'cleared' || b.k === 'end')) return out; } return out; }
+export function walksOut(w: World, ticks = 1500): Beat[] { const out: Beat[] = []; for (let i = 0; i < ticks; i++) { w.step(cuts(w, hands(w, i) ?? REST, i)); out.push(...w.beats); w.beats = []; if (out.some(b => b.k === 'cleared' || b.k === 'end')) return out; } return out; }
+/** Where reeds stand in his way he strikes, until nothing stands there any more. */
+function cuts(w: World, p: Pad, i: number): Pad {
+  const h = w.hero, dir = Math.sign(p.x); if (!w.stand || !dir || w.scene || h.y > 0 || p.guard) return p; const on = w.stand.clumps.some(c => !c.cut && (c.x - h.x) * dir > 0 && (c.x - h.x) * dir < 44 && Math.abs(c.z - h.z) < 17); return !on ? p : { ...REST, x: h.face === dir ? 0 : dir, attack: h.face === dir && i % 12 === 0 };
+}
 /** The last evening: he goes home with her, does what she wants to see, and lays his stick down. */
 export function evening(w: World, i: number): Pad {
   const e = w.eve!, h = w.hero, p: Pad = { ...REST }; if (w.scene || w.yard!.through) return p;
@@ -37,9 +41,9 @@ export function evening(w: World, i: number): Pad {
 /** What he presses on every tick. He only looks at what a player can see. */
 export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean; skill?: number } = {}) {
   const skill = opts.skill ?? .7; let i = -1, s = seed * 77 + 5, cool = 0, dodge = 0, plan = '', since = 0, thought = -1, sees = true; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-  const flee = runner(rnd, skill), lurk = lurker(rnd, skill), count = counter(rnd), swim = swimmer(rnd, skill), fish = fisher(rnd, skill), buys = buyer(rnd, skill);
-  return (w: World): Pad => {
-    if (w.eve) return evening(w, ++i); if (w.ruin && !w.gale) return flee(w); if (w.night) return lurk(w); if (w.sunk) return swim(w); if (w.mill && !w.scene) { const q = count(w); if (q) return q; } i++; const beast = fish(w) ?? buys(w); if (beast) return beast; const by = !w.scene && hands(w, i); if (by) return by; const h = w.hero, p: Pad = { ...REST }, child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 46 && !w.now(q).gone && !(w.mother.dark && !heard(w, q))).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70), hook = w.gaol.hook?.state === 'out' && Math.abs(w.gaol.hook.x - h.x) < 80,
+  const flee = runner(rnd, skill), lurk = lurker(rnd, skill), count = counter(rnd), swim = swimmer(rnd, skill), fish = fisher(rnd, skill), buys = buyer(rnd, skill), goes = gardener(rnd, skill);
+  const plays = (w: World): Pad => {
+    if (w.eve) return evening(w, ++i); if (w.ruin && !w.gale) return flee(w); if (w.night) return lurk(w); if (w.sunk) return swim(w); if (w.mill && !w.scene) { const q = count(w); if (q) return q; } i++; const beast = fish(w) ?? buys(w) ?? goes(w); if (beast) return beast; const by = !w.scene && hands(w, i); if (by) return by; const h = w.hero, p: Pad = { ...REST }, child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 46 && !w.now(q).gone && !(w.mother.dark && !heard(w, q))).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70), hook = w.gaol.hook?.state === 'out' && Math.abs(w.gaol.hook.x - h.x) < 80,
       race = w.gaol.runners.some(r => r.wait <= 0 && (h.x - r.x) * r.dir > 0 && Math.abs(r.x - h.x) < 130 && Math.abs(r.z - h.z) < 14), aside = () => { p.guard = true; p.z = h.z > 36 ? -1 : 1; },
       ring = !!(w.sevrin || w.child || w.twin || w.stoker || w.mill) && w.rings.some(r => !r.spent && Math.abs(Math.hypot(h.x - r.x, (h.z - r.z) * (w.child ? 3.3 : 2)) - r.r) < 34), iron = w.slag.blobs.find(b => b.t > b.long - 26 && !b.home && Math.abs(b.to[0] - h.x) < 26 && Math.abs(b.to[1] - h.z) < 14),
       line = w.sevrin?.move === 'pour' && w.sevrin.step === 1 || w.slag.fuses.some(q => (h.x - q.x) * q.dir > 0 && Math.abs(q.z - h.z) < 12), hot = w.slag.pools.some(q => Math.abs(q.x - h.x) < q.r + 6 && Math.abs(q.z - h.z) < q.r * .34 + 5);
@@ -84,6 +88,7 @@ export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean
     }
     return p;
   };
+  return w => cuts(w, plays(w), i);
 }
 /** The thing under the raft: he waits in the middle, where it can't reach him from either end, and is there as soon as its teeth are stuck in the wood. */
 function fisher(rnd: () => number, skill: number) {
@@ -114,6 +119,16 @@ function buyer(rnd: () => number, skill: number) {
     if (m === 'curl' || m === 'roll' || (m === 'voice' || m === 'both') && a.step < 3) { if (Math.abs(a.z - h.z) < 34) p.z = aside; return p; }
     if (m === 'sweep') { if (!a.step && a.t > 15) away(-Math.sign(dx)); return p; } if (m === 'slam') { if (!a.step && a.t > 20) away(-Math.sign(dx)); return p; }
     if (m === 'smash') { if (gap < 190) p.x = -Math.sign(dx); return p; } if (m === 'throw' && gap > 120 && s.shells.length) return p; near(); return p;
+  };
+}
+/** In the reeds: he steps aside when somebody is about to come out of them or down on him, and lets the one with the lantern go by. */
+function gardener(rnd: () => number, skill: number) {
+  let dodge = 0;
+  return (w: World): Pad | null => {
+    const r = w.reeds, h = w.hero; dodge--; if (!r || w.scene) return null; const p: Pad = { ...REST }, s = r.seeker, close = (q: Actor, far: number) => Math.abs(q.x - h.x) < far;
+    const next = w.foes().find(q => { const l = r.waking(q); return l !== null && l < 9 && close(q, 110) || q.who === 'mower' && close(q, 130) && (q.move === 'leap' || q.move === 'shear' && !q.step && q.t > 12); });
+    if (next && dodge <= 0 && !h.y) { dodge = 34; if (rnd() < skill) { if (next.move === 'shear') p.jump = true; else { p.guard = true; p.z = h.z > 36 ? -1 : 1; } return p; } }
+    return !w.locked && (s.part === 'in' && h.x < s.a.x && close(s.a, 62) || /^(comes|looks|shows)$/.test(s.part) || s.part === 'goes' && s.a.x > h.x - 40) ? p : null;
   };
 }
 /** The hall of the hammers: he steps under one only while it is on its way up, gets out from below it in time, and jumps whatever comes along the belt. Says nothing as long as there is nothing to heed. */

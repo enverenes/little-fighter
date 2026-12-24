@@ -1,7 +1,7 @@
 // The scenes that run on the street itself, between two fights or in the middle of one. No words on screen, only what is heard and seen.
 import { BARS, DEPTH, SUNK } from './breath';
 import { MILL, RAM } from './hammer';
-import { DEN, MART, RAFT } from './kin';
+import { DEN, MART, RAFT, REED } from './kin';
 import { GRAVE, meanwhile, morrowEnds, rest, sevrinEnds, underTheBell, veyraEnds } from './ends';
 import type { Scene, World } from './world';
 
@@ -33,6 +33,11 @@ export function whoLiesThere(): Script {
     len: 330, beats: [
       { at: 0, act: w => { w.lead = GRAVE + 34; } }, { at: 90, act: w => { w.lead = null; w.set(w.hero, 'idle'); w.hero.face = -1; w.mood = 'cold'; } }, { at: 130, act: w => w.cue('wail', w.cam + 200, .9) }, { at: 250, act: w => w.voice('papa_breathe') },
     ], done: w => { w.lead = null; w.set(w.hero, 'idle'); },
+  };
+}
+export function intoReeds(): Script {
+  return {
+    len: 84, beats: [{ at: 0, act: w => { w.hero.x = 22; w.lead = REED.from + 16; } }, { at: 30, act: w => w.cue('birds', w.hero.x + 300, .94) }], done: w => { w.lead = null; w.set(w.hero, 'idle'); },
   };
 }
 export function wreckIntro(): Script {

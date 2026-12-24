@@ -45,7 +45,7 @@ export const LANDS: Record<Land, Ground> = {
 };
 export const LAYERS = 5;
 /** What each of them is worth in a fight, and who may turn up far from home. A light under the water needs water. */
-const WEIGHT: Record<Small, number> = { fisher: 1, hound: 1, wretch: .7, whaler: 1.5, shrike: 1.6, jailer: 1.8, ladler: 2, lurer: 2, listener: 1.6, warden: 2.4, echo: 3, bearer: 3, husk: 3 };
+const WEIGHT: Record<Small, number> = { fisher: 1, hound: 1, wretch: .7, whaler: 1.5, shrike: 1.6, jailer: 1.8, ladler: 2, lurer: 2, listener: 1.6, mower: 1.6, warden: 2.4, echo: 3, bearer: 3, husk: 3 };
 const ROAMS: readonly Small[] = ['fisher', 'hound', 'whaler', 'bearer', 'jailer', 'wretch', 'ladler', 'husk', 'shrike', 'warden'];
 /** How much a fight weighs: for each layer its first, second and third. */
 const HEAVY: readonly (readonly [number, number, number])[] = [[3.8, 6, 8.2], [7.4, 10.4, 13.6], [10.6, 14.4, 18.4], [13.4, 17.8, 22.4], [15, 20, 25]];

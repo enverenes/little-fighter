@@ -488,7 +488,8 @@
 "reedcut": 3,
 "reedrush": 3,
 "seekfear": 2,
-"shellbreak": 2
+"shellbreak": 2,
+"mowstep": 4
 },
 "loops": {
 "sea": 18.5,

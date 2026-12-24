@@ -15,12 +15,13 @@ function on(w: World, ticks: number, pad: (i: number) => Pad = () => REST) { con
 const has = (b: Beat[], k: Beat['k']) => b.some(q => q.k === k);
 
 test('a way out leads into the wall: he has to turn to it and walk up, running past it is not enough', () => {
-  for (const [place, x] of [['village', 2778], ['wreck', 1694], ['cells', 2560]] as [Place, number][]) {
-    const { w, h, y } = empty(place, x); y.bag.add('grave'); assert.ok(!has(on(w, 60, () => press({ x: 1 })), 'cleared'), place); h.x = y.things.find(t => t.how === 'go')!.x; const b = on(w, 90, () => press({ z: -1 })); assert.ok(has(b, 'cleared') && w.over, place);
+  for (const [place, x] of [['wreck', 1694], ['cells', 2560]] as [Place, number][]) {
+    const { w, h, y } = empty(place, x); assert.ok(!has(on(w, 60, () => press({ x: 1 })), 'cleared'), place); h.x = y.things.find(t => t.how === 'go')!.x; const b = on(w, 90, () => press({ z: -1 })); assert.ok(has(b, 'cleared') && w.over, place);
   }
 });
-test('he does not leave the village before he has buried her shawl, and then the ship calls him', () => {
-  const { w, h, y } = empty('village', 2778), hull = y.things.find(t => t.pic === 'hull')!, grave = y.things.find(t => t.name === 'grave')!; assert.equal(hull.needs!(w), 'i_shawl'); assert.ok(!has(on(w, 60, () => press({ z: -1 })), 'cleared')); assert.ok(grave.waits!(w), 'first he has to find it');
+test('he does not leave the village before he has buried her shawl, and then he cuts his way into the reeds', () => {
+  const { w, h, y } = empty('village', 2690), grave = y.things.find(t => t.name === 'grave')!, right = (n: number) => on(w, n, i => press({ x: 1, attack: i % 24 === 3 })); h.z = 34; on(w, 60, () => press({ x: 1 })); assert.ok(h.x < 2730, 'nobody runs through them'); assert.equal(y.at(w)!.how, 'strike');
+  let sign = ''; for (let i = 0; i < 20; i++) { assert.ok(!has(right(24), 'cleared'), 'he can cut them'); sign ||= y.at(w)?.needs?.(w) ?? ''; } assert.ok(w.stand!.felled > 3); assert.ok(h.x > 2850, `${h.x}`); assert.equal(sign, 'i_shawl', 'but not without having looked after her'); assert.ok(grave.waits!(w), 'first he has to find it');
   const said: string[] = [], pics = new Set<string>(); let dug = 0, done = false; h.x = 2440; h.z = 30; for (let i = 0; i < 2400 && !done; i++) { w.step(hands(w, i) ?? REST); if (h.move === 'dig') dug++; pics.add(grave.pic); for (const b of w.beats) if (b.k === 'voice') said.push(b.name); done = has(w.beats, 'cleared'); w.beats = []; }
   assert.ok(done); assert.ok(dug > 180, 'with his own hands'); assert.deepEqual([...pics], ['stones', 'mound', 'mound1', 'mound2']); assert.deepEqual(said, ['papa_hum', 'girl_papa']);
 });
@@ -29,7 +30,7 @@ test('on his way back the village is empty, and he passes the grave and does not
   assert.ok(has(b, 'cleared')); assert.equal(scenes, 1); assert.ok(looked, 'he stops before it'); assert.ok(b.every(q => q.k !== 'voice' || q.name === 'papa_breathe'), 'he does not say a word'); assert.equal(w.actors.length, 1);
 });
 test('while somebody still fights there, nothing opens', () => {
-  const w = new World('village', { seed: 3 }), h = w.hero; h.x = 2778; h.z = 0; w.step(REST); assert.equal(w.yard!.at(w), null); assert.ok(!has(on(w, 60, () => press({ z: -1 })), 'cleared'));
+  const w = new World('wreck', { seed: 3 }), h = w.hero; h.x = w.yard!.things.find(t => t.how === 'go')!.x; h.z = 0; w.step(REST); assert.equal(w.yard!.at(w), null); assert.ok(!has(on(w, 60, () => press({ z: -1 })), 'cleared'));
 });
 test('a shut door wants to be pushed for a while, and gives a little back to whoever stops too early', () => {
   const { w, h, y } = empty('cells', 2560, { out: true }), gate = y.things.find(t => t.name === 'gate')!; h.x = gate.x; on(w, 40, () => press({ attack: true })); const half = gate.part; assert.ok(half > .3 && half < 1 && h.move === 'drag'); on(w, 10); assert.ok(gate.part < half && !gate.gone && h.move !== 'drag'); on(w, 90, () => press({ attack: true })); assert.ok(gate.gone && gate.pic === 'door1'); assert.ok(has(on(w, 90, () => press({ z: -1 })), 'cleared'));
