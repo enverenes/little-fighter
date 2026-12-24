@@ -4,7 +4,7 @@ import { ARMED } from './two';
 import { threat } from './warn';
 import type { World } from './world';
 
-export const LESSONS = ['walk', 'depth', 'cut', 'roll', 'guard', 'heavy', 'rage', 'leap', 'firm', 'back', 'turn'] as const;
+export const LESSONS = ['walk', 'depth', 'cut', 'roll', 'guard', 'heavy', 'rage', 'leap', 'firm', 'back', 'turn', 'mount'] as const;
 export type Lesson = typeof LESSONS[number];
 /** For how many ticks altogether somebody is reminded who doesn't do it. After that he is left in peace. */
 const PATIENCE = 900;
@@ -31,9 +31,10 @@ export class Lessons {
     // what he does, whether he was asked for it or not
     if (Math.abs(h.x - this.x) > 90) learn('walk'); this.deep += Math.abs(h.z - this.z); this.z = h.z; if (this.deep > 30) learn('depth');
     if (h.move !== this.was) { if (CUT.test(h.move) && ++this.cuts >= CUTS) learn('cut'); if (h.move === 'roll') learn('roll'); if (h.move === 'block') learn('guard'); if (h.move === 'slam' && HELD.test(this.was)) learn('heavy'); this.was = h.move; }
-    if (w.owed.times > 1) learn('back'); if (w.two.times) learn('turn');
+    if (w.owed.times > 1) learn('back'); if (w.two.times) learn('turn'); if (w.mount.times > 1) learn('mount');
     if (w.great) learn('rage'); if (w.market?.hoard.held) learn('firm'); if (h.y > 12 && w.rings.some(r => Math.abs(Math.abs(h.x - r.x) - r.r) < 40)) learn('leap'); this.clangs += w.beats.filter(b => b.k === 'cue' && b.name === 'dclang').length;
-    // what he needs next
+    // what he needs next. How he gets onto whoever staggers is shown over its back every time (view.ts); at first there is more time for it
+    if (w.mount.on) return this.learned.length > before; if (!this.knows('mount') && w.mount.ready(w)) { w.slow = Math.max(w.slow, 2); if ((this.seen.mount = (this.seen.mount ?? 0) + 3) > PATIENCE) learn('mount'); return this.learned.length > before; }
     const foes = w.foes(), near = foes.filter(f => Math.abs(f.x - h.x) < 120 && Math.abs(f.z - h.z) < 30), blow = near.map(f => ({ f, n: threat(f, w) })).filter(q => q.n).sort((a, b) => a.n!.wait - b.n!.wait)[0], ring = w.rings.find(r => !r.spent && Math.abs(h.x - r.x) - r.r > 0 && Math.abs(h.x - r.x) - r.r < 70);
     const ask = (of: Lesson, keys: readonly string[], now = false, how?: Shown['how'], thing?: string) => { if (this.shown || this.knows(of)) return; this.shown = { of, keys, now, how, thing }; if (now) w.slow = Math.max(w.slow, 2); if ((this.seen[of] = (this.seen[of] ?? 0) + (now ? 3 : 1)) > PATIENCE) learn(of); };
     if (w.market?.hoard.calls) ask('firm', ['shield'], false, 'hold'); if (ring) ask('leap', ['leap'], true); if (w.rage >= 100 && foes.length) ask('rage', ['flame'], false);

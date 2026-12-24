@@ -1,6 +1,7 @@
 // Draws the story mode on 1280x720 pixels, the fight and the story pictures alike. The fight is measured in units, 640 across and 360 down:
 // two pixels each. The pictures of the figures are kept in pixels, so whoever draws one divides its size by FINE.
 import { AIR } from './breath';
+import { DRIVE } from './mount';
 import { Hud, type Want } from './hud';
 import type { Ask } from './hands';
 import { Lights } from './lights';
@@ -141,6 +142,7 @@ export class View {
     if (b.k === 'taken') this.props.taken(b.pic, b.x, STREET.top + b.z - b.y); if (b.k === 'won') { const h = w.hero, y = STREET.top + h.z - 30; this.flares.add('crush', h.x, y, 2, b.arm ? 'iron' : 'cold'); this.spray(h.x, y, 40, ['#fff3d6', '#9fe3f0', '#ffb04a'], 0, STREET.top + h.z); this.hit(.35, 4); }
     if (b.k === 'knock') this.rooms.knock(b.x, STREET.top + b.z - b.y); if (b.k === 'breach') this.rooms.breach(b.x); if (w.den && b.k === 'spark' && b.kind === 'stone') this.rooms.struck(b.x);
     if (b.k === 'back') this.lights.back(b.x, b.z, b.n); if (b.k === 'turn') { const h = w.hero, y = STREET.top + b.z - b.y; this.flares.add('glint', b.x + h.face * 10, y - 34, b.strikes ? 3 : 2, 'iron'); if (b.strikes) { this.flares.add('clash', b.x + h.face * 16, y - 32, 2, 'iron', h.face); this.spray(b.x + h.face * 12, y - 32, 18, ['#fff3d6', '#cfeaff', '#ffd27a'], h.face * 1.6, y); } }
+    if (b.k === 'stab') this.stabbed(b.x, STREET.top + b.z - b.y, STREET.top + b.z, b.n, b.who, w.hero.face);
     if (b.k === 'took') this.lights.took(b.prize, b.x, b.z); if (b.k === 'mend') this.lights.mended(b.x, b.z);
     if (b.k === 'shake') this.quake = Math.max(this.quake, b.v);
     if (b.k === 'flash') { this.flash = Math.max(this.flash, b.v); this.flashRage = !!b.rage; }
@@ -274,6 +276,13 @@ export class View {
   spray(x: number, y: number, n: number, col: string[], push: number, floor: number) {
     for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = .6 + Math.random() * 2.9; this.bits.push({ x, y, vx: Math.cos(a) * v + push * Math.random() * 1.6, vy: Math.sin(a) * v - 1.5, life: 22 + Math.random() * 26, age: 0, size: Math.random() < .3 ? 2 : 1, color: col[i % col.length], fall: .17, floor: floor + Math.random() * 6 - 2 }); }
   }
+  /** The sword goes into something from above, so many times deeper, or out of it again (9). What is inside comes up along the blade. */
+  private stabbed(x: number, y: number, floor: number, n: number, who: Who, face: 1 | -1) {
+    const inside = who === 'stoker' ? ['#fff0b4', '#ffb340', '#e2621e', '#8c3a1c'] : who === 'collector' ? ['#fff4e6', '#d9b7a6', '#8a5a52', '#7fe3e6'] : ['#d6fbff', '#7fe3e6', '#2c8f9c', '#14505c'], tone: Tone = who === 'stoker' ? 'iron' : 'sea', out = n === 9, first = !n, many = out ? 84 : first ? 60 : 16 + n * 9, up = out ? 6.4 : first ? 5.2 : 2.6 + n * .7;
+    this.flares.add('crush', x, y, out || first ? 3 : 2, who === 'stoker' ? 'iron' : 'cold', face); this.flares.add(who === 'stoker' ? 'melt' : 'crown', x, y + 3, out || first ? 3 : 2, tone, face, first ? 1 : 0); if (out) this.flares.add('blood', x + face * 6, y - 6, 3, tone, face, 2);
+    for (let i = 0; i < many; i++) { const a = (Math.random() - .5) * (out ? 1.9 : first ? 2.5 : 1.7), v = up * (.35 + Math.random() * .75); this.bits.push({ x: x + (Math.random() - .5) * 5, y: y - 2, vx: Math.sin(a) * v * .8 + (out ? face * -.9 : 0), vy: -Math.cos(a) * v, life: 34 + Math.random() * 34, age: 0, size: Math.random() < .34 ? 2 : 1, color: inside[i % inside.length], fall: .2, floor: floor + Math.random() * 8 - 2 }); }
+    if (first) { this.dust(x, floor, 14); this.flares.add('land', x, floor + 2, 3, this.dirt); this.hush = Math.max(this.hush, .8); } else this.hush = Math.max(this.hush, out ? .6 : .3);
+  }
   dust(x: number, y: number, n: number) {
     for (let i = 0; i < n; i++) this.bits.push({ x: x + (Math.random() - .5) * 26, y: y - 1, vx: (Math.random() - .5) * 2.2, vy: -Math.random() * .7, life: 18 + Math.random() * 18, age: 0, size: 2, color: '#56617a', fall: -.005, floor: 999 });
   }
@@ -330,7 +339,7 @@ export class View {
     this.cam = w.cam; if (w.mill) this.stamps.tick(w); this.dusk.tick(w); this.brine.tick(w); this.night += ((w.mother.dark ? 1 : w.raft ? w.raft.dark : w.snare.dark) - this.night) * .06; this.storm = Math.max(this.storm, w.storm.lit / 30); for (const l of this.arcs) for (const s of l) s.age++; this.arcs = this.arcs.filter(l => l.some(s => s.age < TRAIL)); for (const l of this.quick) for (const s of l) s.age += 1.5; this.quick = this.quick.filter(l => l.some(s => s.age < TRAIL)); this.heat2.tick(w); this.lone.tick(w); this.props.tick(w); if (w.den) this.rooms.tick(); if (w.raft) this.boards.tick(w); if (w.lift) this.cradle.tick(w); this.pearls.tick(w); this.sedge.tick(w); this.crumble.tick(w); if (w.night) this.burning.tick(w, w.night); if (w.sunk) this.silt.tick(w, w.sunk);
     this.heat += ((w.mood === 'rage' ? 1 : 0) - this.heat) * .03;
     const h = w.hero, rage = h.move === 'howl'; this.sweep(w);
-    if ((rage || h.move === 'roll' || h.move === 'ride' || h.move === 'flit' || h.move === 'plunge' || h.move === 'dash' && !w.now(h).free || h.move === 'dive') && this.time % 3 === 0 && !h.freeze) this.ghosts.push({ who: 'hero', pic: w.now(h).pic, x: h.x, y: STREET.top + h.z - h.y, face: h.face, age: 0, tint: rage ? 'red' : 'blue' });
+    if ((rage || h.move === 'roll' || h.move === 'ride' || h.move === 'flit' || h.move === 'plunge' || h.move === 'dash' && !w.now(h).free || h.move === 'dive' || h.move === 'mount' || h.move === 'vault') && this.time % (w.now(h).pic === 't1' ? 1 : 3) === 0 && !h.freeze) this.ghosts.push({ who: 'hero', pic: w.now(h).pic, x: h.x, y: STREET.top + h.z - h.y, face: h.face, age: 0, tint: rage ? 'red' : 'blue' });
     if (rage && /^r[345]/.test(w.now(h).pic) && !h.freeze) this.fury(h.x, STREET.top + h.z, this.time);
     if (w.eve) { if (this.time % 9 === 0) this.bits.push({ x: w.cam + Math.random() * (W + 80), y: 150 + Math.random() * 160, vx: -.1 - Math.random() * .16, vy: -.04 - Math.random() * .08, life: 300, age: 0, size: 1, color: ['#ffe2a0', '#ffc27a', '#e8a86a'][this.time % 3], fall: 0, floor: 999 }); } // dust and seeds, and the last sun in them
     else if (w.place === 'village') { if (this.time % 5 === 0) this.bits.push({ x: w.cam + Math.random() * 760, y: -4 + Math.random() * 220, vx: -.5 - Math.random() * .5, vy: .15 + Math.random() * .3, life: 260, age: 0, size: 1, color: Math.random() < .3 ? '#f08a3c' : '#8c4a40', fall: 0, floor: 999 }); }
@@ -530,6 +539,8 @@ export class View {
   /** Something he does for the first time (lesson.ts). */
   lesson: Shown | null = null;
   private teach(w: World) {
+    const under = w.mount.ready(w), on = w.mount.on; if (under) { const [front, up] = w.mount.spot(w, under); this.hud.over({ ...under, x: under.x + under.face * front }, w, { keys: ['attack'], now: true }, up + 26); return; }
+    if (on) { if (on.part === 'in' && on.deep < DRIVE.most) this.ask(w, ['blade'], false, '', 'mash'); return; }
     if (this.lesson) { this.ask(w, this.lesson.keys, this.lesson.now, this.lesson.thing ? '' : undefined, this.lesson.how, undefined, this.lesson.thing); return; }
     if (w.ruin && !w.gale) {
       const r = w.ruin, g = r.hang, h = w.hero; if (w.scene) return; if (g) { if (g.held > 20 && g.took < 0) { if (g.says < 0) this.ask(w, ['blade'], false, undefined, 'mash'); else if (g.says > HANG.says) this.ask(w, ['blade'], false, 'i_bolt'); } return; }

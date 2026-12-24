@@ -104,6 +104,12 @@ const smash = (dmg: number, before = 1): Step[] => {
   });
 };
 
+/** Over his own head, forwards, with the sword up at the end of it. */
+const OVER = film('a', [...span(26, 42), 44, 46, 48, 50], i => i > 42 ? 2 : 1, {
+  26: { cue: ['effort', 'flip'], blade: [-29, -78, -6, -55] }, 27: { blade: [-54, -61, -15, -50] }, 28: { blade: [-69, -37, -24, -41] }, 29: { blade: [-68, -22, -24, -34] }, 30: { blade: [-63, -10, -21, -25] }, 31: { blade: [-56, -2, -15, -18] },
+  32: { blade: [-45, 4, -9, -15] }, 33: { blade: [-28, 12, -5, -8] }, 34: { blade: [-8, 16, -2, -4] }, 35: { blade: [16, 13, 4, -4] }, 36: { blade: [34, 6, 10, -10] }, 37: { blade: [46, -8, 18, -16] }, 38: { blade: [50, -20, 24, -24] },
+  39: { blade: [50, -34, 28, -32] }, 40: { blade: [48, -50, 28, -40] }, 41: { blade: [42, -60, 26, -44] }, 42: { blade: [32, -68, 22, -48] }, 44: { blade: [6, -76, 14, -54] }, 50: { cue: ['heavy'] },
+});
 const feat = (steps: Step[]): Move => ({ steps: steps.map((s, i) => ({ ...s, safe: true, ...(i === steps.length - 1 ? { free: true } : {}) })) });
 
 const hero: Record<string, Move> = {
@@ -156,13 +162,7 @@ const hero: Record<string, Move> = {
   drop: { loop: true, steps: [{ pic: 'jump4', ticks: 99, cue: ['cloth'] }] },
   land: { steps: [{ pic: 'jump0', ticks: 6, cue: ['land'], free: true }] },
   /** A full somersault first, then the blade goes up and he drops with it. */
-  dive: {
-    steps: film('a', [...span(26, 42), 44, 46, 48, 50], i => i > 42 ? 2 : 1, {
-      26: { cue: ['effort', 'flip'], blade: [-29, -78, -6, -55] }, 27: { blade: [-54, -61, -15, -50] }, 28: { blade: [-69, -37, -24, -41] }, 29: { blade: [-68, -22, -24, -34] }, 30: { blade: [-63, -10, -21, -25] }, 31: { blade: [-56, -2, -15, -18] },
-      32: { blade: [-45, 4, -9, -15] }, 33: { blade: [-28, 12, -5, -8] }, 34: { blade: [-8, 16, -2, -4] }, 35: { blade: [16, 13, 4, -4] }, 36: { blade: [34, 6, 10, -10] }, 37: { blade: [46, -8, 18, -16] }, 38: { blade: [50, -20, 24, -24] },
-      39: { blade: [50, -34, 28, -32] }, 40: { blade: [48, -50, 28, -40] }, 41: { blade: [42, -60, 26, -44] }, 42: { blade: [32, -68, 22, -48] }, 44: { blade: [6, -76, 14, -54] }, 50: { cue: ['heavy'] },
-    }),
-  },
+  dive: { steps: OVER },
   plunge: { loop: true, steps: [{ pic: 'air2', ticks: 99, cue: ['wide'], move: 0, hit: { dmg: 10, from: -8, to: 54, depth: 20, up: 70, push: 3.4, stop: 8, shake: 4, breaks: true } }] },
   crash: {
     steps: [
@@ -170,6 +170,13 @@ const hero: Record<string, Move> = {
       ...film('s', [48, 52, 56, 58, 59, 60, 61, 62, 63], i => i < 57 ? 4 : 2, Object.fromEntries([56, 58, 59, 60, 61, 62, 63].map(i => [i, { free: true, ...(i === 58 ? { cue: ['cloth'] } : {}) }]))),
     ],
   },
+  /* onto whoever staggers: mount.ts says where he is and when each of these begins */
+  mount: { steps: [{ pic: 'jump0', ticks: 4, cue: ['jump'] }, ...OVER.slice(0, 19).map(s => ({ pic: s.pic, ticks: 1, cue: s.cue })), { pic: 't0', ticks: 9, cue: ['cloth'] }, { pic: 't1', ticks: 99, cue: ['wide'] }].map(s => ({ ...s, safe: true })) },
+  pierce: { steps: [{ pic: 't2', ticks: 10, cue: ['cloth'], safe: true }, { pic: 't3', ticks: 99, safe: true }] },
+  deeper: { steps: [{ pic: 't4', ticks: 6, cue: ['effort'], safe: true }, { pic: 't3', ticks: 99, safe: true }] },
+  wrest: { steps: [{ pic: 't5', ticks: 10, cue: ['effort', 'wrench'] }, { pic: 't5', ticks: 1, blade: [5, 2, 5, -28] as const }, { pic: 't6', ticks: 1, blade: [44, -30, 14, -38] as const }, { pic: 't6', ticks: 1, blade: [30, -98, 8, -62] as const }, { pic: 't6', ticks: 1, blade: [-14, -106, -7, -62] as const }, { pic: 't6', ticks: 99, blade: [-43, -31, -13, -54] as const }].map(s => ({ ...s, safe: true })) as Step[] },
+  vault: { steps: [{ pic: 't7', ticks: 7, cue: ['flip', 'cloth'], safe: true }, { pic: 't8', ticks: 7, safe: true }, { pic: 't9', ticks: 99, safe: true }] },
+  alight: { steps: [{ pic: 't10', ticks: 9, cue: ['land'], safe: true }, { pic: 't11', ticks: 9, cue: ['cloth'], free: true }] },
   roll: {
     steps: [
       { pic: 'roll0', ticks: 3, move: 9, cue: ['roll'], safe: true },
@@ -321,4 +328,4 @@ const giant: Record<string, Move> = {
 export const MOVES: Record<Who, Record<string, Move>> = { hero, pair, dad, girl, wife, boy, giant, mender, morrow, sevrin, veyra, child, twin, yoke, stoker, ram, diver, eel, angler, collector, searcher, fisher: { ...fisher, lurk: lurk('fish0') }, hound: { ...hound, lurk: lurk('hha6') }, mower: { ...mower, lurk: lurk('xb4') }, whaler, bearer, jailer, wretch, ladler, husk, shrike, warden, echo, lurer, listener };
 
 /** Sounds of a moment rather than of a move (a landed blow, a parry that breaks). */
-export const MOMENT_CUES = ['seachain', 'seabreath', 'seaair', 'seachoke', 'seagrab', 'seagate', 'seachoir', 'seaeyes', 'seaplunge', 'eelbite', 'cslam', 'clift', 'chaul', 'cpant', 'crelief', 'cband', 'cgate', 'cpour', 'flesh', 'bellhit', 'body', 'chainbreak', 'rip', 'wstone', 'daze', 'mtug', 'mcatch', 'mrip', 'wood', 'gcatch', 'grattle', 'grace', 'hcatch', 'sob', 'gwheel', 'burnt', 'lsplash', 'uclank', 'ecut', 'ehit', 'eend', 'eglow', 'vcount', 'vcatch', 'vcrack', 'gdrag', 'swim', 'anvil', 'quench', 'obell', 'ochain', 'oiron', 'ostorm', 'ocry', 'osob'];
+export const MOMENT_CUES = ['skewer', 'deeper', 'seachain', 'seabreath', 'seaair', 'seachoke', 'seagrab', 'seagate', 'seachoir', 'seaeyes', 'seaplunge', 'eelbite', 'cslam', 'clift', 'chaul', 'cpant', 'crelief', 'cband', 'cgate', 'cpour', 'flesh', 'bellhit', 'body', 'chainbreak', 'rip', 'wstone', 'daze', 'mtug', 'mcatch', 'mrip', 'wood', 'gcatch', 'grattle', 'grace', 'hcatch', 'sob', 'gwheel', 'burnt', 'lsplash', 'uclank', 'ecut', 'ehit', 'eend', 'eglow', 'vcount', 'vcatch', 'vcrack', 'gdrag', 'swim', 'anvil', 'quench', 'obell', 'ochain', 'oiron', 'ostorm', 'ocry', 'osob'];

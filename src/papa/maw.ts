@@ -96,7 +96,7 @@ export class Maw {
     if (a.move === 'rise') a.y = -RISES.side * (1 - e); else if (a.move === 'loom') a.y = -RISES.front * (1 - e); else if (a.move === 'sink') a.y = -RISES.side * k * k; else if (a.move === 'back') a.y = -RISES.front * k * k;
     else if (a.move === 'lure') a.y = a.step ? -RISES.lure : -110 + (110 - RISES.lure) * e; else if (a.move === 'tail') a.y = !a.step ? this.twice ? -40 * (1 - e) : -RISES.side * (1 - Math.min(1, e * 1.5)) : a.step === 2 ? -120 * k * k : 0;
     else if (a.move === 'glare') { a.y = 0; a.x += within(this.over(w) - a.x, 1.3); } else if (a.move === 'belly') a.y = a.step === 0 ? -140 * (1 - e) : a.step === 2 ? -140 * k * k : 0; else a.y = 0;
-    if (h.hp <= 0 || h.y > 40 || a.hp <= 0) return;
+    if (h.hp <= 0 || h.y > 40 || a.hp <= 0 || w.mount.on) return;
     if (!facing(a.move) && !/^(idle|heave|tail|lure|belly|tear)$/.test(a.move)) { const x = a.x + a.face * 86; if ((h.x - x) * a.face < 0) h.x += within(x - h.x, 5); } // its mouth is a wall
     if (/^(crash|recoil)$/.test(a.move) && Math.abs(h.x - a.x) < 70 && h.z < 43) h.z += within(43 - h.z, 4);
   }

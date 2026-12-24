@@ -16,6 +16,7 @@ import { Ears } from './ears';
 import { DEN, HOME, LIFT, MART, RAFT, REED } from './kin';
 import { along, Lad, rests } from './lad';
 import { Mill } from './mill';
+import { Mount, OPEN } from './mount';
 import { sunken } from './mirror';
 import { Nest, PLEA } from './nest';
 import { Night, NIGHT } from './night';
@@ -75,6 +76,8 @@ export type Beat =
   | { k: 'knock'; x: number; z: number; y: number } | { k: 'breach'; x: number }
   /** So much of what he has lost comes back out of the one he has struck. */
   | { k: 'back'; x: number; z: number; n: number }
+  /** The sword goes into somebody from above, `n` times deeper, or it is torn out again (9). */
+  | { k: 'stab'; x: number; z: number; y: number; n: number; who: Who }
   /** He has changed his blades. `strikes`: out of a blow. */
   | { k: 'turn'; arm: Arm; spare: Arm; x: number; z: number; y: number; strikes: boolean }
   /** What he has cut closes again. */
@@ -268,6 +271,8 @@ export class World {
   arm: Arm = 'sword'; readonly two = new Two();
   /** What he can still take back of his last wounds. */
   readonly owed = new Owed();
+  /** On the shoulders of whoever staggers. */
+  readonly mount = new Mount();
   /** On a run (run.ts): what he carries and where he is. Null in the story. `twin`: he himself, at the end of it. */
   run: Run | null = null; scars: Scars | null = null; lights: Light[] = []; private picks = 0;
   twin: Actor | null = null; readonly himself = new Himself(); hard: Hard; readonly wide: number;
@@ -427,10 +432,10 @@ export class World {
       if (a.freeze > 0) { a.freeze--; continue; }
       if (a.who === 'ram') { this.advance(a); continue; } // it hangs on a chain: ram.ts says where
       if (a.daze > 0 && a.y <= 0 && a.move !== 'dying' && isSmall(a.who)) { a.daze--; a.x += a.vx; a.vx *= .82; continue; }
-      if (a.who === 'hero') { if (this.ruin?.down) { this.ruin.carry(this, a); continue; } if (this.yard?.through) { this.yard.going(this, a); this.advance(a); continue; } this.steer(a, this.scene ? this.led() : this.market ? this.market.hoard.legs(this, pad) : pad); } else if (!this.scene && !this.quiet) { if (a.who === 'giant') this.think(a); else if (a.who === 'mender') { if (this.met && a === this.mender) this.snare.think(this, a); } else if (a.who === 'morrow') this.gaol.think(this, a); else if (a.who === 'sevrin') this.smith.think(this, a); else if (a.who === 'child') this.waif.think(this, a); else if (a.who === 'angler') this.raft!.maw.think(this, a); else if (a.who === 'collector') { if (this.up && a.hp > 0) this.market!.hoard.think(this, a); } else if (a.who === 'twin') this.himself.think(this, a); else if (a.who === 'yoke') { if (this.up && a === this.yoke && a.hp > 0) this.bond.think(this, a); } else if (a.who === 'stoker') { if (this.up && a.hp > 0) this.furnace.think(this, a); } else if (a.who === 'veyra') { if (a.hp > 0) this.mother.think(this, a); } else if (isSmall(a.who)) { if (a.wait > 0) a.wait--; MINDS[a.who](this, a); } }
+      if (a.who === 'hero') { if (this.ruin?.down) { this.ruin.carry(this, a); continue; } if (this.mount.on) { this.mount.carry(this, a); this.advance(a); continue; } if (this.yard?.through) { this.yard.going(this, a); this.advance(a); continue; } this.steer(a, this.scene ? this.led() : this.market ? this.market.hoard.legs(this, pad) : pad); } else if (!this.scene && !this.quiet) { if (a.who === 'giant') this.think(a); else if (a.who === 'mender') { if (this.met && a === this.mender) this.snare.think(this, a); } else if (a.who === 'morrow') this.gaol.think(this, a); else if (a.who === 'sevrin') this.smith.think(this, a); else if (a.who === 'child') this.waif.think(this, a); else if (a.who === 'angler') this.raft!.maw.think(this, a); else if (a.who === 'collector') { if (this.up && a.hp > 0) this.market!.hoard.think(this, a); } else if (a.who === 'twin') this.himself.think(this, a); else if (a.who === 'yoke') { if (this.up && a === this.yoke && a.hp > 0) this.bond.think(this, a); } else if (a.who === 'stoker') { if (this.up && a.hp > 0) this.furnace.think(this, a); } else if (a.who === 'veyra') { if (a.hp > 0) this.mother.think(this, a); } else if (isSmall(a.who)) { if (a.wait > 0) a.wait--; MINDS[a.who](this, a); } }
       this.advance(a); this.travel(a); if (a.burn > 0) this.sear(a);
     }
-    if (!still) { this.owed.tick(this); this.two.tick(); this.lad?.tick(this); this.den?.fly(this); this.raft?.fly(this); this.lift?.fly(this); this.market?.fly(this); this.stand?.fly(this); this.ears.tick(this); }
+    if (!still) { this.owed.tick(this); this.two.tick(); this.mount.tick(); this.lad?.tick(this); this.den?.fly(this); this.raft?.fly(this); this.lift?.fly(this); this.market?.fly(this); this.stand?.fly(this); this.ears.tick(this); }
     if (!still) { for (const a of this.actors) if (a.freeze === 0 && a.daze === 0) this.strike(a); this.ripple(); fly(this); this.snare.fly(this); this.gaol.fly(this); this.chain.fly(this); this.slag.fly(this); this.storm.fly(this); this.quills.fly(this); this.mother.fly(this); this.waif.fly(this); this.bond.fly(this); this.furnace.fly(this); this.ruin?.fly(this); this.mill?.fly(this); this.smith.drag(this, this.want.attack === 0 || this.want.jump === 0 || this.want.guard === 0); this.crowd(); this.stage(); this.scars?.watch(this); }
     this.actors = this.actors.filter(a => !a.gone);
     if (!this.great) this.cam += (this.camGoal() - this.cam) * (this.locked ? .05 : .09);
@@ -574,6 +579,7 @@ export class World {
     if ((a.move === 'cut1' || a.move === 'quick1') && this.holdA > 15) { face(); this.set(a, 'slam'); return; }
     if (p.guard && this.gifts.has('bell') && this.rage >= PEAL.price && this.take('attack')) { face(); this.rage -= PEAL.price; this.rung = true; a.vx = 0; this.set(a, 'knell'); return; }
     if (p.guard && this.gifts.has('chain') && this.rage >= CHAIN.price && this.take('jump')) { face(); this.rage -= CHAIN.price; this.roped = true; a.vx = 0; this.set(a, 'toss'); return; }
+    if (this.want.attack <= BUFFER) { const b = this.mount.ready(this); if (b) { this.take('attack'); this.mount.begin(this, b); return; } }
     if (this.arm === 'shard' && this.take('attack')) { face(); this.set(a, a.move === 'roll' ? 'stab' : a.move === 'quick1' ? 'quick2' : a.move === 'quick2' ? 'quick3' : a.move === 'quick3' ? 'quick4' : 'quick1'); a.vx *= .5; return; }
     if (this.arm === 'anchor' && this.take('attack')) { face(); this.set(a, a.move === 'roll' ? 'yank' : a.move === 'haul1' ? 'haul2' : a.move === 'haul2' ? 'haul3' : 'haul1'); a.vx *= .5; return; }
     if (this.arm === 'quill' && this.take('attack')) { face(); this.set(a, a.move === 'roll' ? 'graze' : a.move === 'throw1' ? 'throw2' : a.move === 'throw2' ? 'throw3' : a.move === 'throw3' && this.quills.ready(this) ? 'recall' : 'throw1'); a.vx *= .5; return; }
@@ -717,10 +723,10 @@ export class World {
       if ((b.who === 'echo' || b.who === 'twin') && !this.great && (by.x - b.x) * b.face > 0 && /^(ward|block)$/.test(b.move) && b.daze <= 0) return this.clang(b, hit, by, dir);
       const burns = by.who === 'hero' && this.hot > 0 && !this.great, force = hit.dmg * (burns ? EMBER.edge : 1) * (by.who === 'hero' && this.two.sharp && !this.great ? TURN.edge : 1) * (this.scars?.edge ?? 1) * (b.who === 'stoker' ? this.furnace.soft(b, by) : b.who === 'collector' && !this.great ? this.market!.hoard.soft(this, b, by) : 1); if (burns) { b.burn = EMBER.after; this.cue('ehit', b.x); }
       if (b.who === 'husk' && !this.great && b.hp > CORE && b.move !== 'rise') { shell(this, b, hit, by, dir, force); this.home(b, by, force * .6); this.rage = Math.min(100, this.rage + hit.dmg * .3); return true; }
-      const open = !isSmall(b.who) && /^(hurt|stuck|gasp|crash|shiver)$/.test(b.move) || b.move === 'open' || b.daze > 0, dmg = force * (open ? 1.3 : 1);
+      const open = !isSmall(b.who) && OPEN.test(b.move) || b.move === 'open' || b.daze > 0, dmg = force * (open ? 1.3 : 1);
       b.hp -= dmg; this.home(b, by, dmg); if (!this.great) this.rage = Math.min(100, this.rage + dmg * .42);
       this.cue(b.who === 'giant' ? 'bellhit' : 'flesh', b.x);
-      this.say({ k: 'spark', ...at, y: b.who === 'giant' || b.who === 'morrow' || b.who === 'sevrin' ? 34 + this.rand() * 40 : at.y, dir, kind: b.who === 'giant' ? 'stone' : 'water', big: hit.dmg > 14 });
+      if (this.mount.on?.b !== b) this.say({ k: 'spark', ...at, y: b.who === 'giant' || b.who === 'morrow' || b.who === 'sevrin' ? 34 + this.rand() * 40 : at.y, dir, kind: b.who === 'giant' ? 'stone' : 'water', big: hit.dmg > 14 });
     }
     b.flash = hit.dmg < 8 ? 4 : 6; freeze(hit.stop); if (hit.shake) this.shake(hit.shake);
     if (!isSmall(b.who) && b.who !== 'hero') { this.toughen(b, hit.dmg); if (b.who === 'yoke' && !this.scene) this.bond.touched(this, b, by); return true; }
@@ -741,6 +747,12 @@ export class World {
     if (b.hp <= 0) { if (b.who === 'hero') this.slow = 50; else if (!this.foes().length) this.slow = 26; }
     return true;
   }
+  /** The sword in somebody who staggers under him. It never ends anybody, and never what he is at just now: that is for the blow that tears it out (mount.ts). */
+  wound(b: Actor, dmg: number) {
+    const force = dmg * 1.3 * (this.hot > 0 ? EMBER.edge : 1) * (this.two.sharp ? TURN.edge : 1) * (this.scars?.edge ?? 1), least = b.who === 'twin' ? b.max * (3 - this.himself.stage) / 4 : !this.run && this.phase === 1 && (b.who === 'sevrin' || b.who === 'veyra') ? b.max / 2 : 0;
+    if (this.hot > 0) { b.burn = EMBER.after; this.cue('ehit', b.x); } b.hp = Math.min(b.hp, Math.max(1, least, b.hp - force)); b.flash = 6; this.rage = Math.min(100, this.rage + force * .42); this.home(b, this.hero, force);
+  }
+  half(a: Actor) { return BODY[a.who].half; }
   /** A blow of his has gone home: something comes back to him, and his other blade may follow. */
   private home(b: Actor, by: Actor, dmg: number) { if (by.who !== 'hero' || this.great) return; this.owed.lands(this, b, dmg); this.two.hit = 0; }
   /** What his sword has left in somebody goes on burning for a while. It never makes them flinch. */
@@ -843,7 +855,7 @@ export class World {
   weary(ticks: number) { this.heavyFeet = ticks; }
   /** A cry throws him a few steps back, without a wound. */
   shove() {
-    const h = this.hero, g = (this.giant ?? this.morrow ?? this.sevrin ?? this.mender ?? this.veyra ?? this.child ?? this.twin ?? this.yoke ?? this.stoker ?? this.mill?.ram.a ?? this.raft?.maw.a ?? this.market?.hoard.a)!; if (this.great || h.move === 'dying') return;
+    const h = this.hero, g = (this.giant ?? this.morrow ?? this.sevrin ?? this.mender ?? this.veyra ?? this.child ?? this.twin ?? this.yoke ?? this.stoker ?? this.mill?.ram.a ?? this.raft?.maw.a ?? this.market?.hoard.a)!; if (this.great || this.mount.on || h.move === 'dying') return;
     h.y = 0; h.vy = 0; h.face = g.x > h.x ? 1 : -1; this.set(h, 'hurt'); h.vx = -h.face * Math.max(3, 17 - Math.abs(g.x - h.x) * .07);
   }
 }

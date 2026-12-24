@@ -101,7 +101,7 @@ export class Smith {
 
   /** The floor opens under him. `pull`: he fights it. */
   drag(w: World, pull: boolean) {
-    const g = this.grasp, h = w.hero, a = w.sevrin; if (!g || !a || h.hp <= 0) return; g.t++;
+    const g = this.grasp, h = w.hero, a = w.sevrin; if (!g || !a || h.hp <= 0 || w.mount.on) return; g.t++;
     if (g.t <= DRAG.reel) { // the last blow drives them apart: the floor needs room
       const dir = a.x >= h.x ? 1 : -1; a.face = dir > 0 ? -1 : 1; const need = Math.max(0, DRAG.room - Math.abs(a.x - h.x)) / (DRAG.reel + 1 - g.t), to = Math.max(w.cam + 60, Math.min(w.cam + 580, a.x + dir * need)); h.x -= dir * (need - Math.abs(to - a.x)); a.x = to;
     }

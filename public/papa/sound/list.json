@@ -490,7 +490,10 @@
 "seekfear": 2,
 "shellbreak": 2,
 "mowstep": 4,
-"splint": 2
+"splint": 2,
+"skewer": 3,
+"deeper": 3,
+"wrench": 3
 },
 "loops": {
 "sea": 18.5,

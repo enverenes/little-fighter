@@ -18,6 +18,8 @@ export class Owed {
     const h = w.hero, got = Math.min(this.left, dmg * OWED.gives, h.max - h.hp); if (got <= 0 || w.great || h.hp <= 0) return;
     if (this.shine < 4) { this.times++; this.gave = 0; w.cue('beat', h.x, 1.25); } this.left -= got; h.hp += got; this.gave += got; this.shine = 16; w.say({ k: 'back', x: b.x, z: b.z, n: Math.max(2, Math.round(got * 1.2)) });
   }
+  /** All of it at once. */
+  all(w: World, b: Actor) { this.lands(w, b, this.left / OWED.gives); }
   tick(w: World) {
     if (this.shine) this.shine--; if (!this.left || w.scene || w.great || DOWN.test(w.hero.move)) return;
     if (this.wait > 0) this.wait--; else this.left = Math.max(0, this.left - OWED.goes); this.left = Math.min(this.left, w.hero.max - w.hero.hp);

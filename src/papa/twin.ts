@@ -44,6 +44,8 @@ export const twin: Record<string, Move> = {
   block: { steps: [{ pic: 'roll8', ticks: 9, cue: ['block'], move: -6 }, { pic: 'roll7', ticks: 16 }] },
   open: { steps: [{ pic: 'roll9', ticks: 14, cue: ['ihurt'], move: -12 }, { pic: 'roll10', ticks: 28, cue: ['istep'] }, { pic: 'roll11', ticks: 26 }] },
   hurt: { steps: [{ pic: 'roll9', ticks: 14, cue: ['ihurt'], move: -8 }, { pic: 'roll10', ticks: 34 }, { pic: 'roll11', ticks: 14, cue: ['istep'] }] },
+  /** The father has come down on him (mount.ts). */
+  pinned: { steps: [{ pic: 'jump6', ticks: 6, cue: ['ihurt'] }, { pic: 'jump7', ticks: 30 }, ...safe([{ pic: 'jump8', ticks: 10, cue: ['istep'] }, { pic: 'jump9', ticks: 9 }, { pic: 'jump10', ticks: 8, cue: ['cloth'] }, { pic: 'jump11', ticks: 8 }])] },
   /** He lays it down first. */
   dying: { steps: safe([{ pic: 'roll9', ticks: 22, cue: ['ihurt'] }, { pic: 'o0', ticks: 46, cue: ['cloth'] }, { pic: 'o1', ticks: 18, cue: ['swordlost'] }, { pic: 'o2', ticks: 60 }, { pic: 'o2', ticks: 90, cue: ['idie'] }, { pic: 'o2', ticks: 30 }]) },
 };
