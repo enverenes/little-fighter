@@ -21,7 +21,7 @@ const PATIENT: Record<string, number> = { fish7: 2, ua6: 15, ua8: 18, sa7: 10, s
 /** Nobody is left to fight here: he takes what there is to take, opens what is shut, and goes where it leads. What lies on the way he takes along. */
 export function hands(w: World, i: number): Pad | null {
   const y = w.yard, h = w.hero, p: Pad = { ...REST }; if (!y || w.scene || w.locked || w.over || y.through) return null; const aside = [...FINDS, 'cell'] as string[], calm = w.quiet || !w.foes().length, boat = y.things.some(q => q.name === 'boat' && !q.gone && !q.waits?.(w));
-  const t = (calm ? y.things.find(q => !q.gone && aside.includes(q.name) && Math.abs(q.x - h.x) < 240 && !q.waits?.(w)) : undefined) ?? (w.quiet || boat ? y.next(w, aside) : null); if (!t) { if (w.quiet && (y.edge || w.market && !/^(taken|burst)$/.test(w.market.part))) p.x = 1; return w.quiet ? p : null; }
+  const t = (calm ? y.things.find(q => !q.gone && aside.includes(q.name) && Math.abs(q.x - h.x) < 240 && !q.waits?.(w)) : undefined) ?? (w.quiet || boat ? y.next(w, aside) : null); if (!t) { if (w.quiet && (y.edge || w.market && !/^(taken|burst)$/.test(w.market.part))) p.x = 1; else if (w.quiet && y.west) p.x = -1; return w.quiet ? p : null; }
   const dx = t.x - h.x, dz = t.back ? Math.min(0, 12 - h.z) : t.z - h.z, reach = t.how === 'strike' ? 34 : t.near * .5; p.x = Math.abs(dx) > reach ? Math.sign(dx) : 0; p.z = Math.abs(dz) > (t.back ? 0 : 10) ? Math.sign(dz) : 0; if (p.x || p.z) return p;
   if (t.how === 'go') p.z = -1; else if (t.how === 'guard') p.guard = true; else if (t.how === 'hold') p.attack = true; else if (t.how === 'strike' && h.face !== Math.sign(dx)) p.x = Math.sign(dx); else p.attack = i % 14 === 0; return p;
 }

@@ -280,7 +280,7 @@ export const TALES: Record<Panel, Tale> = {
       { at: .05, space: .06, loop: 'gale', level: 0, fade: 1.5 }, { at: .05, loop: 'lap', level: 0, fade: 1 }, { at: .05, loop: 'sea', level: .12, fade: 2 }, { at: .4, loop: 'wind', level: .25, fade: 3 }, { at: 3, cue: 'creak', level: .6, pan: .3 }, { at: 5.2, voice: 'papa_breathe' }, { at: 8.2, cue: 'creak', level: .4, pan: -.4 }, { at: 12.7, cue: 'thunder', flash: .8, quake: 5 }, { at: 12.75, loop: 'gale', level: 1, fade: .4 },
     ],
   },
-  // No wind at all. A small light out on the water, and something very large underneath it.
+  // No wind at all. The boy has seen it first: a small light out on the water. Something very large lies underneath it.
   calm: {
     len: 10.6,
     shots: [{ at: 0, pic: 'storm-calm', fade: 1.6, drift: 1, gleam: [420, 250, 760, 330, '#ffc27a'] }],

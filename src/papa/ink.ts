@@ -95,6 +95,14 @@ export class Ink {
       }
     }
   }
+  /** A ring that runs out over still water: one thread of foam, seen flat, which tears the farther it comes. `k`: how far, 0 to 1. */
+  swell(x: number, y: number, r: number, k: number, seed: number, tone: Tone = 'tide') {
+    const c = INK[tone], X = x * FINE, Y = y * FINE, R = r * FINE * (.42 + .58 * k), n = Math.ceil(R * 6.4), lump = 4 + r / 18, torn = .3 + k * .42;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2, s = Math.sin(a), w = grain(a * lump + seed * 9, seed * 3.7 + k) * .72 + grain(a * lump * 5 + 31, seed * 1.9) * .28; if (w < torn) continue;
+      const deep = (w - torn) * (s > 0 ? 9 : 5) * (1 - k * .5), m = 1 + Math.floor(deep); for (let j = 0; j < m; j++) this.pixel(X + Math.cos(a) * R, Y + s * R * .2 + j, c[Math.min(4, j + (k > .55 ? 2 : k > .25 || s < 0 ? 1 : 0))]);
+    }
+  }
   /** The wall of water (or of sparks) a blow sends over the ground: a bright foot and a crest in blocks of three pixels. A crest stands for a moment before it changes. */
   surge(x: number, y: number, r: number, fade: number, tone: Tone = 'sea') {
     const c = INK[tone], B = 3, R = r * FINE, X = x * FINE, Y = y * FINE, held = Math.floor(r / 15), lump = 5.5 + r / 26;

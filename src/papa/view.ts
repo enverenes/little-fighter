@@ -320,7 +320,7 @@ export class View {
     this.bits = this.bits.filter(b => { b.x += b.vx; b.y += b.vy; b.vy += b.fall; b.vx *= .97; if (b.y > b.floor) { b.y = b.floor; b.vx *= .5; b.vy = 0; } return ++b.age < b.life; });
     this.marks = this.marks.filter(m => { m.x += m.vx; m.y += m.vy; m.vx *= .9; return ++m.age < m.life; }); this.flares.tick(); if (w) this.hud.tick(w); this.hush *= .84; this.ringing = this.ringing.filter(r => ++r.age < TOLL.life); this.ghosts = this.ghosts.filter(g => ++g.age < 13);
     if (!w) return;
-    if (w.slow) this.flash *= .8;
+    if (w.slow) this.flash *= .8; const won = this.won(w); if (won) { if (won[0] !== this.telling) { this.telling = won[0]; this.told = 0; } this.told++; }
     if (w.great && w.great.t < 26) for (let i = 0; i < 3; i++) { // drops lift off the ground and are drawn into the raised blade
       const a = Math.random() * Math.PI * 1.7 - .55, r = 60 + Math.random() * 110, h = w.hero, k = 20; this.bits.push({ x: h.x + h.face * 42 + Math.cos(a) * r, y: STREET.top + h.z - 74 - Math.sin(a) * r * .6, vx: -Math.cos(a) * r / k * 1.3, vy: Math.sin(a) * r * .6 / k, life: k, age: 0, size: i ? 1 : 2, color: ['#eaf6ff', '#7fa9d8', '#9fe3f0'][i], fall: 0, floor: 999 });
     }
@@ -526,7 +526,6 @@ export class View {
     const c = this.g; c.globalAlpha = Math.min(1, k * .93); c.drawImage(g.canvas, 0, 0); c.globalAlpha = 1;
     for (const a of w.actors) if (hidden(a)) shed(c, 'cold', a.x - cam + a.face * 3, STREET.top + a.z - 20, 30, 30, .55 * k); this.dusk.heard(w, k);
   }
-  /** Until he has used what he won for the first time, the keys for it stand over his head: guard and blade for the bell, guard and leap for the chain, guard and scream for the burning sword. */
   /** Something he does for the first time (lesson.ts). */
   lesson: Shown | null = null;
   private teach(w: World) {
@@ -537,12 +536,15 @@ export class View {
     }
     const g = w.mother.plea; if (g && !w.scene) { const at = g.t % (PLEA.calm + PLEA.warn + PLEA.blow); if (at >= PLEA.calm - 8) this.ask(w, ['shield'], !!g.braced); return; }
     const s = w.waif; if (s.known) { if (w.scene) return; if (s.way) { if (s.way.t > 100 && !s.way.said && w.hero.move === 'bare') this.ask(w, ['on'], false); } else if (s.bare >= 0) { if (s.bare > 90) this.ask(w, ['blade'], false, ''); } else if (w.hero.move === 'lower') this.ask(w, ['shield'], !!s.laid); else if (s.sees) this.ask(w, ['shield'], false); return; }
-    if (w.scene || w.hero.hp <= 0 || /^(caught|gripped|dragged|seized|sink|gone)$/.test(w.hero.move)) return;
-    if (w.gifts.has('storm') && !w.flown && w.rage >= FLIT.price) { this.ask(w, ['shield', 'on', 'leap'], false, 'i_bolt'); return; }
-    if (w.gifts.has('ember') && !w.lit && w.hot <= 0) { if (w.rage >= EMBER.price) this.ask(w, ['shield', 'flame'], false, 'i_flame'); }
-    else if (w.gifts.has('chain') && !w.roped) { if (w.rage >= CHAIN.price) this.ask(w, ['shield', 'leap'], false, 'i_chain'); }
-    else if (w.gifts.has('bell') && !w.rung && w.rage >= PEAL.price) this.ask(w, ['shield', 'blade'], false, 'i_bell');
+    const won = this.won(w); if (won && this.told % 1500 < 330) this.ask(w, won[1], false, won[0]);
   }
+  /** Until he has used what he won for the first time, the keys for it stand over his head: guard and blade for the bell, guard and leap for the chain, guard and scream for the burning sword. */
+  private won(w: World): readonly [sign: string, keys: readonly string[]] | null {
+    const g = w.gifts, r = w.rage; if (w.scene || w.hero.hp <= 0 || /^(caught|gripped|dragged|seized|sink|gone)$/.test(w.hero.move)) return null; if (g.has('storm') && !w.flown && r >= FLIT.price) return ['i_bolt', ['shield', 'on', 'leap']];
+    if (g.has('ember') && !w.lit && w.hot <= 0) return r >= EMBER.price ? ['i_flame', ['shield', 'flame']] : null; if (g.has('chain') && !w.roped) return r >= CHAIN.price ? ['i_chain', ['shield', 'leap']] : null; return g.has('bell') && !w.rung && r >= PEAL.price ? ['i_bell', ['shield', 'blade']] : null;
+  }
+  /** Which sign that is and how long it has been there: it goes after five seconds and comes back only now and then. */
+  private telling = ''; private told = 0;
   /** The keys for something, over his head. `now`: this is the moment. */
   private ask(w: World, what: readonly string[], now: boolean, sign?: string, how?: Want['how'], part?: number) {
     const keys = what.map(s => KEY[s]); this.hud.over(w.hero, w, { keys, now, sign: sign ?? (keys.length === 1 ? FOR[what[0]] : undefined), how: how ?? (what[0] === 'shield' && what.length === 1 ? 'hold' : undefined), part, either: what[0] === 'up' }, w.sunk ? 46 : 66);

@@ -25,13 +25,13 @@ const EVENING = { clear: .9, strip: 2 } as const;
 const BOAT = { low: 6, seat: 8, oar: { bb11: 30, bb12: 14 } as Record<string, number> } as const;
 /** What still drifts there: how far along the street, how far down, how long, and which way it lies. */
 const PLANKS: Record<'sea' | 'deep', readonly (readonly [x: number, z: number, long: number])[]> = { sea: [[214, 62, 24], [520, 6, 15], [742, 70, 31], [905, 30, 12], [1188, 8, 22], [1330, 66, 16], [1690, 14, 27], [1860, 58, 13], [2060, 72, 30], [2330, 10, 18], [2510, 50, 21]], deep: [[120, 66, 20], [1010, 70, 17], [1290, 12, 25]] };
-interface Ripple { x: number; y: number; age: number; r: number; life: number }
+interface Ripple { x: number; y: number; age: number; r: number; life: number; seed: number }
 
 export class Brine {
   private ripples: Ripple[] = []; /** There is evening light in the water. */ private gold = false; private last = new Map<number, number>(); private pic = 'ga0'; private from = 'ga0'; private fade = 1; private speed = 1; private side: 1 | -1 = -1; private was: 1 | -1 = -1;
   constructor(private v: View) {}
   fresh() { this.ripples = []; this.last.clear(); this.pic = this.from = 'ga0'; this.fade = 1; this.side = this.was = -1; }
-  ripple(x: number, y: number, r: number, life = 46) { this.ripples.push({ x, y, age: 0, r, life }); }
+  ripple(x: number, y: number, r: number, life = 46) { this.ripples.push({ x, y, age: 0, r, life, seed: Math.random() * 60 }); }
 
   tick(w: World) {
     const t = this.v.time; this.ripples = this.ripples.filter(r => ++r.age < r.life); if (!onWater(w.place)) return; this.gold = (w.waif.once?.warm ?? 0) > .5;
@@ -88,7 +88,8 @@ export class Brine {
   }
   /** Those around her lie behind her, all others in front of her. */
   private rings(cam: number, hers: boolean) {
-    const f = this.v.flares, tone = this.gold ? 'amber' : 'tide'; for (const r of this.ripples) { if (r.y < TOP !== hers) continue; const k = r.age / r.life; f.put(this.v.g, 'ripple', Math.min(5, Math.floor(k * 6)), r.x - cam, r.y, r.r < 34 ? 1 : r.r < 90 ? 2 : r.r < 150 ? 3 : 4, tone); }
+    const { flares, ink } = this.v, tone = this.gold ? 'amber' : 'tide'; for (const r of this.ripples) { if (r.y < TOP !== hers) continue; const k = r.age / r.life; if (r.r < 90) flares.put(this.v.g, 'ripple', Math.min(5, Math.floor(k * 6)), r.x - cam, r.y, r.r < 34 ? 1 : 2, tone); else ink.swell(r.x - cam, r.y, r.r * .72, Math.floor(r.age / 4) * 4 / r.life, r.seed, tone); }
+    ink.flush(this.v.g);
   }
   /** A dark place under the mirror, in three flat steps. */
   private pool(x: number, y: number, r: number, ry: number, a: number) {
@@ -109,8 +110,9 @@ export class Brine {
     const one = (pic: string, face: 1 | -1, a: number) => { if (a > .01) v.grand(pic, x, y + low + FOOT, face, a); }, k = this.fade; this.pool(x, y + 1, 92, 7, .7);
     if (low < 200) { c.globalAlpha = 1 - (s.once?.warm ?? 0) * .85; v.shine.mirror(c, 'deep', 'child', this.pic, x, y, low * .34, this.side > 0, v.time, 34); c.globalAlpha = 1; }
     c.save(); c.beginPath(); c.rect(-20, -40, W + 40, y + 40); c.clip(); if (k < 1) one(this.from, this.was, Math.min(1, 2 - k * 2)); one(this.pic, this.side, k < 1 ? Math.min(1, k * 2) : 1); c.restore();
-    const i = v.ink, t = v.time; for (let q = -78; q <= 78; q += .5) { const e = Math.sqrt(1 - (q / 80) ** 2), h = grain(q * .21 + t * .05, t * .03) * 4.4 * e; if (h > 1.5) { i.speck(x + q, y + 1.5 - h * .5, i.color(h > 2.8 ? '#dcecf6' : '#7f9fbe')); if (h > 2.4) i.speck(x + q, y + 2, i.color('#46638a')); } } i.flush(c);
-    if (s.body === 'open' || s.body === 'sing') v.warmth(x, y - 118, s.body === 'open' ? 120 : 62, (s.body === 'open' ? .62 : .34) * (.88 + Math.sin(t / 17) * .12));
+    const i = v.ink, t = v.time; for (let q = -78; q <= 78; q += .5) { const e = Math.sqrt(1 - (q / 80) ** 2), h = grain(q * .21 + t * .05, t * .03) * (s.sinks ? 11 : 4.4) * e; if (h > 1.5) { i.speck(x + q, y + 1.5 - h * .5, i.color(h > 2.8 ? '#dcecf6' : '#7f9fbe')); if (h > 4.4) for (let up = 1; up < h * .5; up += .5) i.speck(x + q, y + 1.5 - h * .5 + up, i.color(up < 2 ? '#a9c4dc' : '#5f82a6')); if (h > 2.4) i.speck(x + q, y + 2, i.color('#46638a')); } } i.flush(c);
+    if (s.body !== 'open' && s.body !== 'sing') return; const open = s.body === 'open', up = 118 - low, on = Math.max(0, Math.min(1, (up + 20) / 80)), glow = (open ? .62 : .34) * (.88 + Math.sin(t / 17) * .12); // the light in her chest goes down with her
+    if (on > 0) v.warmth(x, y - Math.max(up, 0), (open ? 120 : 62) * (.4 + on * .6), glow * on); if (low > 60) v.warmth(x, y + 12 + low * .06, 84 - low * .22, glow * .8 * Math.min(1, (low - 60) / 60));
   }
 
   /* ---------- in front of them ---------- */
