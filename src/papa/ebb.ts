@@ -16,7 +16,7 @@ export const SEEN = 230;
 export const LEFT: readonly { x: number; z: number; pool: number }[] = [{ x: 604, z: 44, pool: 690 }, { x: 1676, z: 26, pool: 1766 }, { x: 2642, z: 50, pool: 2742 }];
 /** How near he has to be to take hold of one, how far they go in a tick, and with the boy. */
 export const HAUL = { x: 32, z: 24, slow: .62, fast: .95 } as const;
-/** Where the boy finds something to do. */
+/** Where the boy finds something to do. In the big shell the sea is still there. */
 export const SPOTS: readonly { x: number; z: number; y: number; does: 'splash' | 'sit' | 'listen' | 'point' }[] = [{ x: 420, z: 42, y: 0, does: 'splash' }, { x: 1186, z: 9, y: 27, does: 'sit' }, { x: 1404, z: 7, y: 0, does: 'listen' }, { x: 2150, z: 40, y: 0, does: 'splash' }];
 
 /** What is in the way of somebody who runs. A chain has to be jumped over, an anchor or a rock stands in a lane, a pool is deep and slow, a mast comes down where its shadow lies. */
@@ -35,9 +35,9 @@ export const CHAIN = { high: 13, dmg: 5 } as const;
 /** From how far a mast gives, how many ticks it takes, how long and how thick it is, and what it does. */
 export const MAST = { near: 178, wait: 54, half: 62, deep: 15, dmg: 14 } as const;
 /** What the foam does to somebody it reaches: on each level, and how many times he gets up again. For how long it is spent afterwards. */
-export const FOAM = { dmg: [10, 16, 21], most: 3, spent: 150, thrown: 4.9 } as const;
+export const FOAM = { dmg: [10, 16, 24], most: 3, spent: [170, 145, 112], thrown: 4.9 } as const;
 /** How far behind him the sea keeps when he runs well, and how fast it is: far away, near, and right behind him. On each level. */
-export const TIDE = { far: 300, near: [200, 160, 135], fast: 3.7, runs: 2.72, close: [1.9, 2.24, 2.42], hand: 2.42 } as const;
+export const TIDE = { far: 300, near: [200, 160, 122], fast: 3.7, runs: 2.72, close: [1.9, 2.24, 2.42], hand: 2.42 } as const;
 /** How long he has to hold the boy's hand until he is on his feet. */
 export const HAND = { near: 42, need: 34 } as const;
 /** At the boat: how long until the sea is there, how long it is over them, how long it takes to be still, and how high they sit in it. */
@@ -128,7 +128,7 @@ export class Ebb implements Stretch {
   private stumbles(w: World, h: Actor, x: number) { this.trips++; w.cue('hchain', x); w.cue('ptrip', x); w.shake(4); w.say({ k: 'own', what: 'trip', x, z: h.z, y: 6, n: 1 }); if (this.wound(w, h, CHAIN.dmg * LEVELS[w.hard].wound)) { h.y = 0; h.vy = 0; w.set(h, 'hurt'); } }
   /** The foam has caught up with him. It throws him forward and then runs out of breath for a while. Those he has carried back to the water carry him instead. */
   private breaks(w: World, h: Actor) {
-    this.spent = FOAM.spent; this.pace = 1; w.shake(11); w.cue('seasurge', h.x, 1.1); w.say({ k: 'own', what: 'foam', x: h.x, z: h.z, y: 0, n: this.thanked < this.friends ? 2 : 1 });
+    this.spent = FOAM.spent[w.hard]; this.pace = 1; w.shake(11); w.cue('seasurge', h.x, 1.1); w.say({ k: 'own', what: 'foam', x: h.x, z: h.z, y: 0, n: this.thanked < this.friends ? 2 : 1 });
     if (this.thanked < this.friends) { this.thanked++; this.carried = 44; w.cue('plift', h.x, .9); w.cue('seachoir', h.x, 1.1); return; }
     this.reached++; if (this.led) this.pull = HAND.need; w.cue('seahurt', h.x); if (!this.wound(w, h, this.reached > FOAM.most ? 999 : FOAM.dmg[w.hard])) return; w.set(h, 'thrown'); h.y = .1; h.vy = 3.3; h.vx = FOAM.thrown; h.face = 1;
   }
@@ -175,7 +175,7 @@ export class Ebb implements Stretch {
     }
     const k = KEPT.findIndex((_, i) => this.seen[i] > 0 && this.seen[i] < SEEN); if (k >= 0 && Math.abs(h.x - KEPT[k].x) < 160) { a.y = 0; if (lad.step(w, KEPT[k].x + 48, 24, 2.95)) { a.face = -1; w.set(a, 'idle'); } return true; }
     const s = SPOTS[this.spot]; if (!s || h.x < s.x - 330) return false; if (h.x > s.x + (s.does === 'sit' ? 60 : 110)) { this.spot++; this.since = -1; a.y = 0; return false; }
-    if (this.since < 0) { if (lad.step(w, s.x, s.z, 2.95)) { this.since = 0; if (s.does !== 'splash') { a.move = ''; w.set(a, s.does); a.face = s.does === 'listen' ? 1 : -1; } } return true; }
+    if (this.since < 0) { if (lad.step(w, s.x, s.z, 2.95)) { this.since = 0; if (s.does !== 'splash') { a.move = ''; w.set(a, s.does); a.face = s.does === 'listen' ? 1 : -1; if (s.does === 'listen') w.say({ k: 'cue', name: 'seasurge', x: a.x, level: .2, pitch: 1.7 }); } } return true; }
     this.since++; if (s.does === 'sit') { a.y = s.y; a.vy = 0; a.face = h.x > a.x ? 1 : -1; } else if (s.does === 'splash') { const u = this.since % 34 / 34, up = this.since < 34 * 5; if (up) { a.y = 44 * u * (1 - u); a.vy = 0; w.set(a, 'hop'); if (this.since % 34 === 0) { w.cue('plop', a.x, 1 + (this.since / 34 % 3) * .1); w.say({ k: 'own', what: 'splash', x: a.x, z: a.z, y: 0, n: 1 }); a.face = a.face > 0 ? -1 : 1; } } else { a.y = 0; if (a.move !== 'smile') w.set(a, 'smile'); a.face = h.x > a.x ? 1 : -1; } } return true;
   }
   /** He is faster than he is, and he looks back at him. Until his foot stays in a chain. */
