@@ -12,7 +12,7 @@ const WALL = { wide: 196, high: 720, broken: 5, gone: 6 } as const, HEAP = { fro
 /** The front edge of the hole in the floor, and how far behind the street it lies. */
 export const HOLE = { edge: 247, back: 18 } as const;
 /** In how many steps the light comes into a room. */
-const STEPS = 7, STONE = ['#4a5260', '#2c323e', '#6b7584', '#1a1e28'];
+const STEPS = 7, STONE = ['#4a5260', '#2c323e', '#6b7584', '#1a1e28'], LIME = ['#c9b691', '#8a7a5c', '#e8d9b4'];
 
 export class Rooms {
   /** How long ago each wall was struck, in ticks. */
@@ -23,7 +23,7 @@ export class Rooms {
   lamps(w: World) { return w.den!.lit; }
 
   /** Dust runs down where somebody knocks, on whichever side of it he is. */
-  knock(x: number, y: number) { for (let i = 0; i < 5; i++) this.v.bit(x + (Math.random() - .5) * 8, y + Math.random() * 6, (Math.random() - .5) * .3, .3 + Math.random() * .4, 34, STONE[i % 3], .05); }
+  knock(x: number, y: number, warm = false) { for (let i = 0; i < 5; i++) this.v.bit(x + (Math.random() - .5) * 8, y + Math.random() * 6, (Math.random() - .5) * .3, .3 + Math.random() * .4, 34, (warm ? LIME : STONE)[i % 3], .05); }
   struck(x: number) { this.hit[x < (DEN.walls[0] + DEN.walls[1]) / 2 ? 0 : 1] = 0; }
   /** The wall comes down, from the ceiling to the ground. */
   breach(x: number) {

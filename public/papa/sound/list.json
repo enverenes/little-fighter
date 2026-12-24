@@ -495,7 +495,11 @@
 "wrench": 3,
 "voice_sevrin_lied": 0,
 "voice_demon_him": 0,
-"farcry": 2
+"farcry": 2,
+"voice_girl_grow": 0,
+"voice_papa_much": 0,
+"voice_girl_grow2": 0,
+"voice_papa_much2": 0
 },
 "loops": {
 "sea": 18.5,

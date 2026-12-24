@@ -19,6 +19,9 @@ export const dad: Record<string, Move> = {
   /** With nothing in his hands. And then with open arms. */
   stand: { loop: true, steps: [{ pic: 'db10', ticks: 200, cue: ['cloth'] }] },
   kneel: { loop: true, steps: [{ pic: 'db11', ticks: 200, cue: ['phuddle'] }] },
+  /** His hand lies flat over her head, and stays there. Then the knife goes along where it was. */
+  level: { loop: true, steps: [{ pic: 'dc0', ticks: 200, cue: ['cloth'] }] },
+  mark: { steps: [{ pic: 'dc1', ticks: 12, cue: ['cloth'] }, { pic: 'dc2', ticks: 26, cue: ['scratch'] }] },
 };
 /** She is six. */
 export const girl: Record<string, Move> = {
@@ -40,6 +43,8 @@ export const girl: Record<string, Move> = {
   lay: { steps: [{ pic: 'gb9', ticks: 26, cue: ['wood', 'cloth'] }] },
   empty: { steps: [{ pic: 'gb10', ticks: 26, cue: ['cloth'] }] },
   stand: { loop: true, steps: [{ pic: 'gb0', ticks: 200, cue: ['cloth'] }] },
+  /** As tall as anybody can be who isn't on tiptoe. */
+  tall: { loop: true, steps: [{ pic: 'gb10', ticks: 200, cue: ['cloth'] }] },
   cheer: { steps: [{ pic: 'gb11', ticks: 14, cue: ['hya'] }, { pic: 'ga11', ticks: 16 }] },
   /** Both arms out to him, and she can't come any nearer. */
   reach: { loop: true, steps: [{ pic: 'gb11', ticks: 46, cue: ['cloth'] }, { pic: 'gb10', ticks: 34 }] },
@@ -85,11 +90,15 @@ export const boy: Record<string, Move> = {
 };
 
 /** How long it is, where they come from, where the evening bell reaches them, where she lets go of his hand, and where the two sticks lie. `door`: where it is in the picture behind the street. */
+/** The stones beside the door where they scratch in how tall she is: where that is in the picture behind the street, how high the step in front of the house lies, and how high the marks are over it, hers of this evening last. */
+export const POST = { at: 938, step: 42, marks: [25, 29, 33, 37.5] } as const;
+/** When they light up one after another: on that evening, and in her cell first his and then hers. How long his stay. */
+export const LIGHTS = { from: 18, each: 11, his: 44, step: 15, hers: 118, stay: 186 } as const;
 export const HOME = { wide: 1500, from: 96, boat: 262, bell: 470, lets: 985, stick: 1012, twig: 1128, wife: 1284, door: 908, cam: 860 } as const;
 /** The raft in the sea, from one end to the other, and where it breaks when something bites off an end. The mast, how deep one can stand on it, where he sits down to talk, and where a light comes to rest behind it, and how high. `begins`: where he stands. */
 export const RAFT = { wide: 1000, from: 200, to: 800, left: 326, right: 674, mast: 500, back: 4, front: 56, begins: 452, light: 690, high: 46 } as const;
 /** Three cells: the hole in the floor he comes out of, the two walls between them and half of their thickness, what she has drawn, the bunk the boy hides behind, and the door. `again`: where he stands when he tries the fight there once more. */
-export const DEN = { wide: 1080, hole: 98, walls: [356, 722], thick: 47, draws: 487, boy: 902, bunk: 936, door: 1026, again: 800 } as const;
+export const DEN = { wide: 1080, hole: 98, walls: [356, 722], thick: 47, draws: 487, tall: 539, grown: [41, 44.5, 48], boy: 902, bunk: 936, door: 1026, again: 800 } as const;
 /** The lift: its two ends, how far one can go on it, the row on the screen where it ends at the back, the lever that starts it and the brake nobody has touched for years. How far down the two gangways lie, where it gets hot, where the chains give and where the bottom is, and which length of the wall comes past again and again while it falls. What stands down there: the mould and the door. */
 export const LIFT = { wide: 640, from: 56, to: 584, lo: 70, hi: 570, back: 252, begins: 132, lever: 470, brake: 146, stops: [308, 521], hot: 800, snaps: 1056, deep: 1560, loop: [900, 1340], mould: 322, door: 512 } as const;
 /** The market under the ribs. The shells one can put a hand on, and the last of them, which is hers. The racks with voices on cords, the heap that isn't one, how far he may go before he has heard her, where they fight it out, and where a light stops following him. `boy`: where he fell asleep. `slips`: the rack he is too curious for. */

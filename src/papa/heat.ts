@@ -18,7 +18,7 @@ const KIND: Record<string, string> = { string: 'i_blade', roll: 'i_roll', air: '
 export class Heat {
   constructor(private v: View) {}
   /** The father with his sword on fire: the same pictures, only the light in the blade is another one. */
-  kindled(im: HTMLImageElement): HTMLCanvasElement {
+  kindled(im: HTMLImageElement | ImageBitmap): HTMLCanvasElement {
     const w = im.width, h = im.height, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, w, h), p = d.data, near = new Uint8Array(w * h), rgb = (s: string) => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16));
     const light = new Map(Object.entries(LIGHT).map(([k, v]) => { const [r, q, b] = k.split(',').map(Number); return [r << 16 | q << 8 | b, rgb(v)] as const; })), steel = new Map(Object.entries(STEEL).map(([k, v]) => { const [r, q, b] = k.split(',').map(Number); return [r << 16 | q << 8 | b, rgb(v)] as const; }));
     for (let i = 0; i < w * h; i++) { const o = i * 4; if (p[o + 3] < 200) continue; const to = light.get(p[o] << 16 | p[o + 1] << 8 | p[o + 2]); if (!to) continue; p[o] = to[0]; p[o + 1] = to[1]; p[o + 2] = to[2]; for (let y = -NEXT; y <= NEXT; y++) for (let x = -NEXT; x <= NEXT; x++) if (Math.abs(x) + Math.abs(y) <= NEXT + 1) { const n = i + y * w + x; if (n >= 0 && n < near.length) near[n] = 1; } }

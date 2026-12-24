@@ -62,19 +62,24 @@ const GLINTS: Record<Sky, readonly Glint[]> = {
 const WET: Record<Sky, number> = { late: .22, reeds: .2, home: .13, village: .2, wreck: .15, church: .34, cells: .25, sunk: 0, den: .25, raft: .1, shells: .24, lift: .16, wheel: .28, foundry: .16, mill: .18, crucible: .2, night: .3, flooded: .42, bridge: .36, pier: .38, sea: .52, deep: .5 };
 /** The lit edge in layers: how many pixels wide and how strong. */
 const EDGE: readonly (readonly [number, number])[] = [[5, .2], [3, .36], [1, .9]];
-const STRIP = 3, KEEP = 420;
+const STRIP = 3;
+/** So many pixels of dressed figures are kept, the ones not seen for longest go first. */
+const KEEP = 30e6;
 /** One light on a figure: its colour, the side of the screen it comes from (1 right, -1 left) and how strong it is, 0 to 1. */
 export interface Lit { color: string; side: -1 | 1; a: number }
 
 const sheet = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d')!; };
 
 export class Shine {
-  private made = new Map<string, HTMLCanvasElement>();
-  constructor(private sheet: (who: string) => CanvasImageSource, private frame: (who: string, pic: string) => Frame | undefined) {}
+  private made = new Map<string, HTMLCanvasElement>(); private area = 0;
+  constructor(private sheet: (who: string, f: Frame) => CanvasImageSource, private frame: (who: string, pic: string) => Frame | undefined) {}
 
-  private keep(key: string, c: HTMLCanvasElement) { if (this.made.size >= KEEP) this.made.delete(this.made.keys().next().value!); this.made.set(key, c); return c; }
+  private keep(key: string, c: HTMLCanvasElement) {
+    this.area += c.width * c.height; for (const [k, old] of this.made) { if (this.area <= KEEP) break; this.area -= old.width * old.height; this.made.delete(k); }
+    this.made.set(key, c); return c;
+  }
   private seen(key: string) { const c = this.made.get(key); if (c) { this.made.delete(key); this.made.set(key, c); } return c; }
-  private put(g: CanvasRenderingContext2D, who: string, f: Frame, x: number, y: number) { g.drawImage(this.sheet(who), f[0], f[1], f[2], f[3], x, y, f[2], f[3]); }
+  private put(g: CanvasRenderingContext2D, who: string, f: Frame, x: number, y: number) { g.drawImage(this.sheet(who, f), f[0], f[1], f[2], f[3], x, y, f[2], f[3]); }
   /** A picture painted over in one colour. */
   over(who: string, pic: string, color: string): HTMLCanvasElement | null {
     const key = who + pic + color, old = this.seen(key); if (old) return old; const f = this.frame(who, pic); if (!f) return null;
@@ -121,7 +126,7 @@ export class Shine {
   }
   /** The figure in the wet ground under its feet: strips that waver a little more the further down they lie, and fade. `clear`: how much of it one sees, `fades`: how much of that is lost at the far end, `rim`: the light it stands in. */
   mirror(c: CanvasRenderingContext2D, place: Sky, who: string, pic: string, x: number, ground: number, up: number, flip: boolean, time: number, most = 15, clear: number = WET[place], fades = 1, rim = '') {
-    const o = this.frame(who, pic); if (!o) return; const own = rim ? this.lined(who, pic, rim) : null, f: Frame = own ? [0, 0, o[2] + 2, o[3] + 2, o[4] + 1, o[5] + 1] : o, im = own ?? this.sheet(who), high = Math.min(f[3], f[5]), n = Math.min(most, Math.ceil(high / FINE / STRIP)), h = STRIP * FINE, was = c.globalAlpha, wet = clear * Math.max(0, 1 - up / 70);
+    const o = this.frame(who, pic); if (!o) return; const own = rim ? this.lined(who, pic, rim) : null, f: Frame = own ? [0, 0, o[2] + 2, o[3] + 2, o[4] + 1, o[5] + 1] : o, im = own ?? this.sheet(who, o), high = Math.min(f[3], f[5]), n = Math.min(most, Math.ceil(high / FINE / STRIP)), h = STRIP * FINE, was = c.globalAlpha, wet = clear * Math.max(0, 1 - up / 70);
     if (wet <= .01) return; c.save(); c.translate(x, ground + up + 1); if (flip) c.scale(-1, 1);
     for (let i = 0; i < n; i++) {
       const sy = f[1] + (who === 'child' ? high : f[5]) - (i + 1) * h, cut = Math.max(0, f[1] - sy); if (cut >= h) break;

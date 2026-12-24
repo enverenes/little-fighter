@@ -1,0 +1,60 @@
+// What the eye sees between two drawings. The rules know nothing of it: a blow lands when it always did, with the drawing that lands it.
+import { MOVES, type Move, type Who } from './moves';
+import type { Frame, Spot } from './view';
+import type { Actor } from './world';
+
+/** How far a drawing on the way has come, in hundredths. */
+export const PARTS = [25, 50, 75] as const;
+/** Whoever is struck is struck at once: into these nobody glides. */
+const SNAPS = /^(hurt|thrown|floor|dying|stuck|gasp|crash|shiver|kneel|held|caught|gripped)$/;
+type Drawn = Readonly<Record<string, unknown>>;
+
+/** The drawings on the way from one to another, as far as somebody has drawn them. The way back is the same way. */
+export function way(drawn: Drawn, from: string, to: string): string[] {
+  const on = PARTS.map(n => `${from}>${to}.${n}`).filter(n => n in drawn); return on.length ? on : PARTS.map(n => `${to}>${from}.${n}`).filter(n => n in drawn).reverse();
+}
+/** How somebody stands when nothing happens: every way in and out of a move begins or ends there. */
+export function stands(who: Who): string { const m = MOVES[who], s = m.idle ?? m.stand ?? m.walk; return s ? s.steps[0].pic : ''; }
+
+/** Where on their second sheet everybody's ways are. */
+type Ways = Partial<Record<Who, Record<string, Spot>>>;
+/** So many pixels of second sheets stay open at once. Whoever has not been around for longest gives theirs back. */
+const OPEN = 34e6;
+/** The one in the water and the one out of it are drawn as he is. */
+const alike = (who: Who): Who => who === 'echo' || who === 'twin' ? 'hero' : who;
+
+export class Flow {
+  private readonly last = new WeakMap<Actor, { move: string; step: number; pic: string; from: string; was: string }>();
+  private readonly ways = new Map<string, readonly string[]>(); private all: Ways = {}; private art = '';
+  /** 0: on its way. */
+  private readonly sheets = new Map<Who, ImageBitmap | 0>();
+  constructor(private drawn: (who: Who) => Record<string, Frame>, private comes: (who: Who, sheet: ImageBitmap | null) => void) {}
+
+  /** The game never waits for any of this: until somebody's second sheet is there, one drawing of theirs follows the other. */
+  async open(art: string) { this.art = art; try { this.all = await (await fetch(art + 'flow.json')).json() as Ways; this.need('hero'); } catch { /* then everybody moves as they are drawn */ } }
+  sheet(who: Who): ImageBitmap { return this.sheets.get(alike(who)) as ImageBitmap; }
+  private need(who: Who) {
+    const old = this.sheets.get(who); if (old !== undefined) { this.sheets.delete(who); this.sheets.set(who, old); return; } const ways = this.all[who]; if (!ways) return; this.sheets.set(who, 0);
+    void fetch(`${this.art}flow-${who}.webp`).then(r => r.blob()).then(b => createImageBitmap(b)).then(im => {
+      let open = im.width * im.height; for (const s of this.sheets.values()) if (s) open += s.width * s.height; for (const [w, s] of this.sheets) { if (open <= OPEN) break; if (s && w !== 'hero') { open -= s.width * s.height; this.close(w, s); } }
+      const f = this.drawn(who); for (const n in ways) f[n] = [...ways[n], 1]; this.sheets.set(who, im); this.comes(who, im); this.ways.clear();
+    }).catch(() => 0);
+  }
+  private close(who: Who, sheet: ImageBitmap) { const f = this.drawn(who); for (const n in this.all[who]) delete f[n]; this.sheets.delete(who); this.ways.clear(); this.comes(who, null); sheet.close(); }
+
+  private way(who: Who, from: string, to: string): readonly string[] {
+    const key = who + '|' + from + '|' + to; let w = this.ways.get(key); if (!w) this.ways.set(key, w = from === to ? [] : way(this.drawn(who), from, to)); return w;
+  }
+  /** The drawing of this moment. */
+  pic(a: Actor, d: Move): string {
+    const s = d.steps[a.step]; let l = this.last.get(a);
+    if (!l) { this.need(alike(a.who)); this.last.set(a, l = { move: a.move, step: a.step, pic: s.pic, from: s.pic, was: a.move }); } else if (l.move !== a.move || l.step !== a.step) { l.from = l.pic; l.was = l.move; l.move = a.move; l.step = a.step; l.pic = s.pic; }
+    if (s.hit && !(s.ticks > 8 && d.steps[a.step - 1]?.hit)) return s.pic; // this one has to be seen
+    const next = d.steps[a.step + 1], on = next?.hit && !s.hit ? this.way(a.who, s.pic, next.pic) : [], quick = s.ticks > 9 ? 2 : 1, before = s.ticks > on.length * quick + 2 ? on.length * quick : 0;
+    if (s.ticks - a.t <= before) return on[on.length - Math.ceil((s.ticks - a.t) / quick)]; // the blow starts while he still seems to wait
+    if (l.from === s.pic || a.step === 0 && SNAPS.test(a.move)) return s.pic; const rest = stands(a.who), again = l.was === a.move && (d.loop || s.ticks < 13);
+    let w = this.way(a.who, l.from, s.pic); if (!w.length && l.was !== a.move) w = MOVES[a.who][l.was]?.loop ? this.way(a.who, rest, s.pic) : d.loop ? this.way(a.who, l.from, rest) : w; if (!w.length) return s.pic;
+    const own = s.ticks - before, each = Math.min(again ? 5 : 3, Math.floor((before ? own - 2 : own * (again ? .8 : .6)) / w.length)); if (each < 1) return own > 3 && a.t < 1 ? w[w.length >> 1] : s.pic;
+    return a.t < each * w.length ? w[Math.floor(a.t / each)] : s.pic;
+  }
+}

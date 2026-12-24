@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LATE, type Eve, type Part } from '../src/papa/eve';
-import { HOME } from '../src/papa/kin';
+import { DEN, HOME, POST } from '../src/papa/kin';
 import { MOVES } from '../src/papa/moves';
 import { TALES } from '../src/papa/tale';
 import { REST, World, type Beat, type Pad } from '../src/papa/world';
@@ -19,7 +19,7 @@ test('the story begins with her hand in his', () => {
   for (const who of ['dad', 'girl', 'wife'] as const) for (const [n, m] of Object.entries(MOVES[who])) assert.ok(m.steps.some(s => s.cue?.length), `${who} ${n} makes no sound`);
 });
 test('nothing goes on by itself: whoever does nothing is shown the key, and is waited for', () => {
-  const key: Partial<Record<Part, string>> = { hand: 'on', stick: 'blade', cut: 'blade', leap: 'leap', guard: 'shield', called: 'shield', arms: 'on' };
+  const key: Partial<Record<Part, string>> = { hand: 'on', stick: 'blade', cut: 'blade', leap: 'leap', guard: 'shield', called: 'shield', arms: 'on', post: 'blade' };
   for (const [part, k] of Object.entries(key) as [Part, string][]) { const { w, e } = at(part); let seen = false; for (let i = 0; i < 260 && e.part === part; i++) { w.step(REST); w.beats = []; if (e.shows(w)?.keys.join() === k) seen = true; } assert.ok(seen, `${part}: nobody shows him ${k}`); if (part !== 'guard') assert.equal(e.part, part, `${part} is over although he did nothing`); assert.equal(w.over, false); }
 });
 test('she does what he does, a little later', () => {
@@ -41,6 +41,16 @@ test('he lays the stick down with the key that will end the last fight, and she 
 test('he carries her in through the door, and not before', () => {
   const early = at('called'), d = early.w.yard!.get('in')!; early.w.hero.x = d.x; early.w.hero.z = 0; run(early.w, 40, () => ({ z: -1 })); assert.equal(early.w.over, false); assert.equal(early.w.yard!.through, null);
   const { w } = at('arms'), l: Beat[] = []; for (let i = 0; i < 900 && !w.over; i++) { w.step(evening(w, i)); l.push(...w.beats); w.beats = []; } assert.equal(l.filter(b => b.k === 'cleared').length, 1); assert.equal(w.hero.who, 'pair');
+});
+test('before they go in she wants to know whether she has grown, and it is the player who marks it', () => {
+  const { w, e, l } = at('post'), g = e.girl!; assert.equal(e.up, POST.step, 'up on the step before the door'); assert.equal(w.hero.who, 'dad'); assert.equal(g.move, 'tall'); assert.equal(g.face, -1, 'with her back to the stones'); assert.equal(said(l, 'girl_grow'), 0);
+  const idle = run(w, 400); assert.equal(e.part, 'post', 'she stands there as long as it takes'); assert.equal(e.mark, 0); assert.equal(said(idle, 'girl_grow'), 1); assert.equal(w.hero.move, 'level');
+  const m = run(w, 60, i => ({ attack: i === 0 })); assert.equal(e.mark, 1); assert.equal(cues(m, 'scratch'), 1, 'the sound he will hear so often in his cell'); assert.equal(e.part, 'look');
+  const end = run(w, 600); assert.equal(said(end, 'papa_much'), 1, 'the same answer as at the very end'); assert.equal(said(end, 'girl_laugh'), 1); assert.equal(cues([...m, ...end], 'chime'), POST.marks.length, 'one light for every year'); assert.equal(end.filter(b => b.k === 'cleared').length, 1, 'then they go in'); assert.equal(w.hero.who, 'pair');
+});
+test('every mark is higher than the last, and in her cell she went on where he had stopped', () => {
+  const all = [...POST.marks, ...DEN.grown]; for (let i = 1; i < all.length; i++) assert.ok(all[i] - all[i - 1] >= 3, `${all[i]} is not above ${all[i - 1]}`); assert.equal(DEN.grown.length, 3, 'three years');
+  const hold = TALES.hold.notes.filter(n => n.voice).map(n => n.voice); assert.deepEqual(hold.slice(0, 4), ['papa_here', 'girl_grow2', 'papa_much2', 'demon_mine'], 'once more, in his arms');
 });
 test('whoever presses everything at once gets home as well', () => {
   let s = 9; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, w = new World('home', { seed: 2 }); let hold: Pad = REST;

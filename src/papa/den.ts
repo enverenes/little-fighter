@@ -1,7 +1,7 @@
 // His own cell, the one next to it, and the one after that. He comes back up through the floor he went down through, and this time he is the one who knocks.
 // Nobody answers. He breaks the wall, three years too late, and sees it from her side. Then somebody knocks back after all, from the other wall.
 // How the rooms look is in rooms.ts, who lives in the last one in lad.ts, what is said there in scenes.ts.
-import { DEN } from './kin';
+import { DEN, LIGHTS } from './kin';
 import { Lad } from './lad';
 import { HOLE } from './rooms';
 import { within } from './pace';
@@ -12,7 +12,7 @@ import type { Actor, World } from './world';
 /** Blows each wall takes. How many knocks he gives the second one before somebody else goes on with it. */
 const BLOWS = [5, 3] as const, BEGINS = 3;
 /** How deep in the hole he begins. Ticks nobody answers him. Ticks until it begins on the other side, and between two times it does. How fast the light comes into a room. How long nobody comes between two fights. */
-const DEEP = 92, SILENCE = 210, HEARS = 170, AGAIN = 470, DAWNS = 1 / 54, LULL = 190;
+const DEEP = 92, SILENCE = 210, HEARS = 212, AGAIN = 470, DAWNS = 1 / 54, LULL = 190;
 
 export type Part = 'up' | 'knock' | 'silence' | 'strike' | 'hers' | 'calls' | 'answers' | 'boy' | 'song' | 'same' | 'fight' | 'free';
 
@@ -67,7 +67,9 @@ export class Den {
     if (this.part === 'hers' && !this.saw && h.x > DEN.walls[0] + 60 && this.t > 50) { this.saw = true; w.mood = 'cold'; }
     if (this.part === 'fight' && !w.locked) { if (++this.lull === LULL) { w.cue('jdoor', DEN.door); w.rush(w.wave + 1); } } else this.lull = 0;
     if (this.part === 'calls') {
-      if (this.t === 1) { w.set(h, 'idle'); h.face = -1; } if (this.t < HEARS) return;
+      if (this.t === 1) { w.set(h, 'idle'); h.face = -1; }
+      for (let i = 0; i < 4; i++) { if (this.t === LIGHTS.his + i * LIGHTS.step) w.say({ k: 'cue', name: 'chime', x: DEN.tall, level: .4, pitch: .7 + i * .1 }); if (i < 3 && this.t === LIGHTS.hers + i * LIGHTS.step) w.say({ k: 'cue', name: 'scratch', x: DEN.tall, level: .3, pitch: 1.3 + i * .12 }); } // she has gone on with what he began
+      if (this.t < HEARS) return;
       if (this.calling-- <= 0) { this.calling = AGAIN; w.mood = 'hope'; this.goes(w, 0, NOTES); } if (this.t === HEARS + 24) h.face = 1; if (this.t === HEARS + 300) this.asks(w, 1, BEGINS);
     }
   }

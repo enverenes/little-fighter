@@ -51,6 +51,8 @@ export const FALLS = 5;
 export const CLASP = { from: .6, at: 4.2, closes: .45 } as const;
 /** What comes up under the two of them, in seconds of its picture: when it is there, when it closes, and when it has closed. */
 export const CLAIM = { there: 2.5, at: 2.9, shut: 3.1 } as const;
+/** So long it takes until she has asked him what she asked him at the door that evening, and he has given her the same answer. She hasn't grown a day down there; up here she was as large as a hill. */
+const GROWN = 5.6;
 /** And when it has to open again, because he doesn't let go, and when the dark has it back. */
 export const LETS = { from: 2.2, open: 3.1, gone: 6 } as const;
 /** Two hearts in the same water, hers quicker and lighter than his. They get slower, and in the end they beat as one, until there is nothing left to hear. */
@@ -340,11 +342,11 @@ export const TALES: Record<Panel, Tale> = {
   },
   // He holds her. And then it comes for what belongs to it: not him, he has paid and paid again. Her.
   hold: {
-    len: 14.8,
-    shots: [{ at: 0, pic: 'sea-hold', fade: 1.4, drift: 1, gleam: [200, 330, 880, 260, '#ffb98a'] }, { at: 9.4, pic: 'sea-grip', drift: 0, living: ['claims', 'bubbles'] }],
+    len: 14.8 + GROWN,
+    shots: [{ at: 0, pic: 'sea-hold', fade: 1.4, drift: 1, gleam: [200, 330, 880, 260, '#ffb98a'] }, { at: 9.4 + GROWN, pic: 'sea-grip', drift: 0, living: ['claims', 'bubbles'] }],
     notes: [
-      { at: .05, space: .26, loop: 'stillsea', level: .5, fade: 2 }, { at: 1.4, voice: 'papa_here' }, { at: 5.7, cue: 'sob', level: .35, pan: -.1 }, { at: 7.6, cue: 'deep', level: .9, quake: 4 }, { at: 8.6, loop: 'stillsea', level: 0, fade: .7 }, { at: 9.2, loop: 'void', level: .8, fade: .6 },
-      { at: 9.4, space: .42, cue: 'seaplunge', level: .9, quake: 7 }, { at: 9.5, loop: 'abyss', level: .8, fade: .5 }, { at: 9.9, voice: 'demon_mine' }, { at: 9.4 + CLAIM.at, cue: 'seagrab', level: 1, quake: 13, flash: .3 }, { at: 9.5 + CLAIM.at, cue: 'oclaw', level: .8 }, { at: 9.9 + CLAIM.at, voice: 'girl_papa' },
+      { at: .05, space: .26, loop: 'stillsea', level: .5, fade: 2 }, { at: 1.4, voice: 'papa_here' }, { at: 5.9, voice: 'girl_grow2' }, { at: 8.7, voice: 'papa_much2' }, { at: 5.9 + GROWN, cue: 'sob', level: .35, pan: -.1 }, { at: 7.6 + GROWN, cue: 'deep', level: .9, quake: 4 }, { at: 8.6 + GROWN, loop: 'stillsea', level: 0, fade: .7 }, { at: 9.2 + GROWN, loop: 'void', level: .8, fade: .6 },
+      { at: 9.4 + GROWN, space: .42, cue: 'seaplunge', level: .9, quake: 7 }, { at: 9.5 + GROWN, loop: 'abyss', level: .8, fade: .5 }, { at: 9.9 + GROWN, voice: 'demon_mine' }, { at: 9.4 + GROWN + CLAIM.at, cue: 'seagrab', level: 1, quake: 13, flash: .3 }, { at: 9.5 + GROWN + CLAIM.at, cue: 'oclaw', level: .8 }, { at: 9.9 + GROWN + CLAIM.at, voice: 'girl_papa' },
     ],
   },
   // As on that night somebody pulls at her. As on that night her hand is in his, and as on that night he presses it. This time it doesn't slip. So it has to let go, and gets neither of them; and nobody has anything left that would carry them up. Two hearts, and after a while it is one.

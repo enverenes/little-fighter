@@ -36,6 +36,7 @@ export function evening(w: World, i: number): Pad {
   const e = w.eve!, h = w.hero, p: Pad = { ...REST }; if (w.scene || w.yard!.through) return p;
   if (e.part === 'hand') p.x = 1; else if (e.part === 'stick') p.attack = e.t > 40 && i % 14 === 0; else if (e.part === 'cut') p.attack = i % 34 === 0; else if (e.part === 'leap') p.jump = e.t > 40 && i % 20 === 0;
   else if (e.part === 'guard') p.guard = e.aims > 0 && e.aims < 20 || h.move === 'guard' && !!e.aims; else if (e.part === 'called') p.guard = e.t > 150;
+  else if (e.part === 'post') p.attack = i % 14 === 0;
   else if (e.part === 'arms') { const d = w.yard!.get('in')!.x - h.x; if (Math.abs(d) > 8) p.x = Math.sign(d); else p.z = -1; } return p;
 }
 /** What he presses on every tick. He only looks at what a player can see. */
