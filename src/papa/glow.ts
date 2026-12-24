@@ -1,20 +1,18 @@
-// Light, haze, rain and the dark at the rim, laid on the way somebody lays them pixel by pixel: a few flat steps, and where one step meets the next the dots of both are mixed in an even pattern.
-// Nothing here is smooth. A dot is one unit, two pixels wide. A light that flickers changes between sizes and strengths that differ enough to be seen as steps.
-import { FINE, grain } from './ink';
+// Light, haze, rain and the dark at the rim, laid on in a few flat steps with hard edges.
+// Nothing here is smooth and nothing is mixed out of dots. A dot is one unit, two pixels wide. A light that flickers changes between sizes and strengths that differ enough to be seen as steps.
+import { cut, FINE, grain } from './ink';
 
 const W = 640, H = 360;
-/** Which dot of four by four gives way first. */
-const EVEN = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
 export type Glow = 'cold' | 'warm' | 'fire' | 'violet' | 'dark';
 const RGB: Record<Glow, readonly [number, number, number]> = { cold: [120, 220, 235], warm: [255, 214, 150], fire: [255, 128, 40], violet: [176, 140, 255], dark: [0, 0, 0] };
 /** How strong it is from the middle to the edge. The dark is cut open with one that has a wide, even middle. */
-const FADES = { lamp: [[0, .55], [.5, .18], [1, 0]], hole: [[0, 1], [.34, .94], [.6, .62], [.82, .24], [1, 0]] } as const;
-const STEPS = { lamp: 5, hole: 5 };
+const FADES = { lamp: [[0, .55], [.34, .24], [.8, .06], [1, 0]], hole: [[0, 1], [.34, .94], [.6, .62], [.82, .24], [1, 0]] } as const;
+const STEPS = { lamp: 5, hole: 7 };
 const painted = new Map<string, HTMLCanvasElement>();
 const board = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const px = (v: number) => Math.round(v * FINE) / FINE;
-/** `v` in whole steps; near the border between two of them the pattern decides. */
-const step = (v: number, x: number, y: number) => { const f = Math.floor(v), k = Math.max(0, Math.min(1, (v - f - .5) * 1.9 + .5)); return f + (k > EVEN[(y & 3) * 4 + (x & 3)] ? 1 : 0); };
+/** `v` in whole steps, with a hard edge between two of them. */
+const step = (v: number, x: number, y: number) => { const f = Math.floor(v); return f + ((v - f - .5) * 1.9 + .5 > cut(x, y) ? 1 : 0); };
 function along(l: readonly (readonly [number, number])[], d: number) { for (let i = 1; i < l.length; i++) if (d <= l[i][0]) { const [a, p] = l[i - 1], [b, q] = l[i]; return p + (q - p) * (d - a) / (b - a); } return 0; }
 
 /** One light, `rx` by `ry` units from its middle to its edge. */
@@ -35,7 +33,7 @@ export function open(g: CanvasRenderingContext2D, x: number, y: number, r: numbe
 
 /** The rim of the picture, from nothing in the middle to `most` in the corners. */
 export function rim(rgb: readonly [number, number, number], most: number) {
-  const c = board(W, H), g = c.getContext('2d')!, d = g.createImageData(W, H), n = 5;
+  const c = board(W, H), g = c.getContext('2d')!, d = g.createImageData(W, H), n = 32;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const far = Math.hypot((x + .5) / W * 2 - 1, (y + .5) / H * 2 - 1), a = step(Math.max(0, Math.min(1, (far - .84) / .54)) * n, x, y) / n * most; if (a <= 0) continue; const i = (y * W + x) * 4; d.data[i] = rgb[0]; d.data[i + 1] = rgb[1]; d.data[i + 2] = rgb[2]; d.data[i + 3] = Math.round(a * 255); }
   g.putImageData(d, 0, 0); return c;
 }

@@ -16,7 +16,7 @@ const px = (n: number) => Math.round(n * FINE) / FINE;
 /** Its body from the collar to the tip of the tail, in the order of its pictures. */
 const BODY = [...Array.from({ length: 7 }, (_, i) => `ea${i}`), ...Array.from({ length: 7 }, (_, i) => `eb${i}`), ...Array.from({ length: 21 }, (_, i) => `ec${i % 7}`), ...Array.from({ length: 9 }, (_, i) => `ed${i}`)];
 /** What light there is lies on the edges: on him more than on anything else, so that he can be told from the wall. */
-const RIM: readonly Lit[] = [{ color: '#c9fbff', side: 1, a: .8 }, { color: '#6fdcea', side: -1, a: .7 }], EDGE: readonly Lit[] = [{ color: '#8fd8c8', side: -1, a: .4 }], RUST: readonly Lit[] = [{ color: '#ffb884', side: -1, a: .8 }, { color: '#9fe6e0', side: 1, a: .7 }];
+const RIM: readonly Lit[] = [{ color: '#c9fbff', side: 1, a: .8 }, { color: '#9acfd7', side: -1, a: .7 }], EDGE: readonly Lit[] = [{ color: '#a6ccc3', side: -1, a: .4 }], RUST: readonly Lit[] = [{ color: '#ffb884', side: -1, a: .8 }, { color: '#9fe6e0', side: 1, a: .7 }];
 interface Bubble { x: number; y: number; r: number; t: number; seed: number }
 /** The way his blade takes through the water. `y`: where he is on the screen. */
 export function sweep(h: Actor, y: number): Slice[] {
@@ -117,7 +117,7 @@ export class Silt {
   private airs(s: Sunk, cam: number) {
     const i = this.v.ink, c = this.v.g, time = this.v.time;
     for (const b of s.breaths) { const x = b.x - cam + Math.sin(b.t / 17) * 2, y = LINE - b.y, r = Math.min(9, 3 + b.t * .3); if (b.spent) { if (b.spent < 7) i.ring(x, y, r + b.spent * 1.4, r + b.spent * 1.4, i.color('#bff6ff')); continue; }
-      this.v.cold(x, y, 40, .75); const sq = 1 + Math.sin(b.t / 8) * .07; i.ring(x, y, r * sq, r / sq, i.color('#dffcff')); i.ring(x, y, r * sq - 1, r / sq - 1, i.color('#5fb6c4')); for (let q = 0; q < 5; q++) i.dot(x - r * .5 + q * .5, y - r * .45 - q * .4, i.color('#ffffff')); i.dot(x + r * .45, y + r * .5, i.color('#9fe8f5')); }
+      this.v.cold(x, y, 40, .75); const sq = 1 + Math.sin(b.t / 8) * .07; i.ring(x, y, r * sq, r / sq, i.color('#dffcff')); i.ring(x, y, r * sq - 1, r / sq - 1, i.color('#80abb3')); for (let q = 0; q < 5; q++) i.dot(x - r * .5 + q * .5, y - r * .45 - q * .4, i.color('#ffffff')); i.dot(x + r * .45, y + r * .5, i.color('#9fe8f5')); }
     for (const b of this.bubbles) { const x = b.x - cam; if (x < -6 || x > W + 6) continue; if (b.r < 1.1) i.speck(x, b.y, i.color('#a9dfe0')); else { i.ring(x, b.y, b.r, b.r, i.color('#8fd0d2')); i.speck(x - b.r * .5, b.y - b.r * .5, i.color('#ffffff')); } }
     if (s.boat < 0) { const x = SUNK.boat - cam, y = 41 + Math.sin(time / 23) * 1.6; if (x > -40 && x < W + 40) { this.v.warmth(x, y - 4, 46, .3 + Math.sin(time / 31) * .06); c.save(); c.translate(px(x), px(y)); c.rotate(Math.sin(time / 29) * .1); this.stamp('sunk', 'toy'); c.restore(); } } i.flush(c);
   }

@@ -28,7 +28,7 @@ export class Crumble {
   private edge(w: World) { return Math.floor(w.ruin!.edge / STEP) * STEP; }
   private fallen(x: number, y: number, n: number, wide: number, front = false) {
     for (let i = 0; i < n; i++) { const big = i < n * .45; this.blocks.push({ pic: big ? ['s0', 's1', 's2', 's3'][Math.random() * 4 | 0] : ['s4', 's5', 's6', 's7'][Math.random() * 4 | 0], x: x + (Math.random() - .5) * wide, y: y + (Math.random() - .5) * 60, vx: (Math.random() - .5) * 1.1, vy: -Math.random() * .7, turn: Math.random() * 6.3, spin: (Math.random() - .5) * .07, age: 0, wait: Math.random() * 12 | 0, front }); }
-    for (let i = 0; i < n * 3; i++) this.v.bit(x + (Math.random() - .5) * wide, y + (Math.random() - .5) * 70, (Math.random() - .5) * 1.8, -Math.random() * 2.2, 30 + Math.random() * 20, ['#8a83a8', '#5d5678', '#cbb8ff'][i % 3], .13);
+    for (let i = 0; i < n * 3; i++) this.v.bit(x + (Math.random() - .5) * wide, y + (Math.random() - .5) * 70, (Math.random() - .5) * 1.8, -Math.random() * 2.2, 30 + Math.random() * 20, ['#8a83a8', '#5d5678', '#c6b9e5'][i % 3], .13);
   }
 
   tick(w: World) {
@@ -40,7 +40,7 @@ export class Crumble {
     for (const q of this.walls) if (q.gone < 0 && (q.x < e + 14 || r.holes.some(o => o.wait && o.t >= o.wait && o.z0 <= 0 && q.x > o.x0 - 24 && q.x < o.x1 + 24))) q.gone = 0; else if (q.gone >= 0) q.gone++;
     for (const b of this.blocks) { if (b.wait > 0) { b.wait--; continue; } b.age++; b.vy += .24; b.x += b.vx; b.y += b.vy; b.turn += b.spin; } this.blocks = this.blocks.filter(b => b.y < H + 60);
     // spray comes up out of whatever is open
-    if (this.v.time % 3 === 0 && !r.done) { const x = e - Math.random() * 200; if (x > w.cam - 20) this.v.bit(x, H + 4, (Math.random() - .3) * 1.4, -2.6 - Math.random() * 3.4, 46, Math.random() < .4 ? '#ddd0ff' : '#8f86c4', .1); }
+    if (this.v.time % 3 === 0 && !r.done) { const x = e - Math.random() * 200; if (x > w.cam - 20) this.v.bit(x, H + 4, (Math.random() - .3) * 1.4, -2.6 - Math.random() * 3.4, 46, Math.random() < .4 ? '#ddd0ff' : '#8d86ac', .1); }
     for (const c of r.tows) if (c.t > CHAIN_PULL.wait && this.v.time % 2 === 0) { const x = c.x + Math.random() * CHAIN_PULL.long; this.v.bit(x, TOP + c.z - 3, 2 + Math.random() * 3, -Math.random() * 1.6, 10, Math.random() < .5 ? '#ffd07a' : '#e2621e', .1); }
   }
 
@@ -71,14 +71,14 @@ export class Crumble {
   }
   /** Light along the broken edges, so that nobody can mistake where the ground ends. */
   private lips(shown: Hole[], cam: number, e: number) {
-    const i = this.v.ink, pale = i.color('#b6a8e0'), mid = i.color('#6f64a0'), black = i.color('#07060f');
+    const i = this.v.ink, pale = i.color('#b1a8cb'), mid = i.color('#6c6489'), black = i.color('#07060f');
     for (const q of shown) if (q.t >= q.wait) { this.rows(q, (y, a, b) => { i.dot(a - cam - 1, y, mid); i.dot(b - cam, y, pale); i.dot(b - cam + 1, y, mid); i.speck(a - cam + .5, y, black); }); if (q.z1 < 74) { const y = TOP + q.z1; for (let x = q.x0 + 8; x < q.x1 - 8; x++) i.dot(x - cam, y + Math.round(jag(Math.floor(x / 9), q.id, 1.2)), x % 9 < 7 ? pale : mid); } }
     if (e > cam - 40) for (let y = LINE; y < H; y += 2) { const x = e + 12 + jag(Math.floor(y / ROW), e, 13) + jag(y, e + 9, 1.6) - cam; i.dot(x, y, pale); i.dot(x + 1, y, mid); }
     i.flush(this.v.g);
   }
   /** Before it gives way it cracks: from the middle outwards, wider every moment. */
   private cracks(shown: Hole[], cam: number) {
-    const i = this.v.ink, black = i.color('#07060f'), lit = i.color('#9a8cc8'), hot = i.color('#ddd0ff');
+    const i = this.v.ink, black = i.color('#07060f'), lit = i.color('#968db1'), hot = i.color('#ddd0ff');
     for (const q of shown) {
       if (!q.wait || q.t >= q.wait) continue; const k = q.t / q.wait, mx = (q.x0 + q.x1) / 2, top = q.z0 <= 0 ? LINE + 4 : TOP + q.z0, end = q.z1 >= 74 ? H : TOP + q.z1, my = (top + end) / 2, shake = k > .55 ? (this.v.time % 4 < 2 ? .5 : -.5) : 0;
       this.rows(q, (y, a, b) => { if (grain(y * .21, q.id) < k * 1.8 + .06) { i.dot(a - cam + shake, y, black); if (k > .5) i.dot(a - cam - 1 + shake, y, lit); } if (grain(y * .23, q.id + 9) < k * 1.8 + .06) { i.dot(b - cam + shake, y, black); if (k > .5) i.dot(b - cam + 1 + shake, y, lit); } });

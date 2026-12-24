@@ -26,17 +26,17 @@ const ARROWS: Record<string, readonly number[]> = { right: [8, 12, 126, 127, 126
 const BUTTONS: Record<string, string> = { A: '#8fd06a', B: '#e2606a', X: '#6aa8e8', Y: '#f0c65a' };
 /** What stands for a thing he does, when a finger on glass does it. */
 const DOES: Record<Ask, string> = { attack: 'i_blade', jump: 'i_leap', guard: 'i_shield', rage: 'i_rage', swap: 'i_swap', left: 'i_left', right: 'i_right', up: 'i_up', down: 'i_down', skip: 'i_play' };
-const HELP: Record<Help, readonly [sign: string, light: string, deep: string]> = { guard: ['i_shield', '#f4ead2', '#8d9bab'], roll: ['i_roll', '#ff5a4a', '#7a1420'], jump: ['i_leap', '#7fd0ff', '#1d4a78'] };
+const HELP: Record<Help, readonly [sign: string, light: string, deep: string]> = { guard: ['i_shield', '#f4ead2', '#8d9bab'], roll: ['i_roll', '#e24c3a', '#6c1019'], jump: ['i_leap', '#9fc6e0', '#334763'] };
 /** The sign over whoever is about to strike, dot by dot: large enough to be seen out of the corner of an eye. */
 const ALARM = ['.#####.', '#######', '#######', '#######', '#######', '.#####.', '.#####.', '..###..', '..###..', '.......', '..###..', '.#####.', '..###..'];
 /** Three rows of colour for a bar: where the light falls on it, its body and its foot. */
 type Fill = readonly [string, string, string];
-const HP: Fill = ['#ff7a70', '#c4222e', '#74101d'], PALE: Fill = ['#fff3d6', '#e8d9b0', '#b39a6a'], EMBERS: Fill = ['#ffc873', '#d9702a', '#7f3416'], FULL: Fill = ['#fff6cc', '#ffb340', '#d9601e'], BREATH: Fill = ['#d6fbff', '#3f9fbb', '#1b5668'], OWED: Fill = ['#ffbe78', '#c8742c', '#6e3a18'];
+const HP: Fill = ['#dc4a3e', '#a11622', '#5a0a15'], PALE: Fill = ['#fff3d6', '#e8d9b0', '#b39a6a'], EMBERS: Fill = ['#e8ab5a', '#ad5722', '#602a13'], FULL: Fill = ['#fff6cc', '#ffb340', '#d9601e'], BREATH: Fill = ['#d6fbff', '#6a95a4', '#1b5668'], OWED: Fill = ['#ffbe78', '#c8742c', '#6e3a18'];
 const LORDS: Record<string, readonly [Fill, Fill]> = {
-  angler: [['#ffdf9a', '#c98532', '#5c3512'], ['#a8f5ee', '#2fa3a4', '#125257']], collector: [['#f0d6c6', '#a87866', '#583a36'], ['#ffe6b8', '#cf9250', '#6e4224']],
-  giant: [['#cfc28a', '#8a8258', '#4c4732'], ['#a8f5ee', '#2fa3a4', '#125257']], mender: [['#a4dcc0', '#4f8a78', '#274a42'], ['#a8f5ee', '#2fa3a4', '#125257']], morrow: [['#e0a06a', '#96542f', '#4f2817'], ['#ffc070', '#d04a1c', '#6a1d0c']], sevrin: [['#dcc2a2', '#8a7362', '#463a32'], ['#ffc070', '#d04a1c', '#6a1d0c']],
-  veyra: [['#c8b6f2', '#6c5a9c', '#3a2f58'], ['#dcbcff', '#8049d8', '#43237a']], child: [['#bcd4ea', '#53789a', '#294058'], ['#ffeab8', '#d09a48', '#7a5220']], twin: [['#9ae0ee', '#2f6a82', '#16384a'], ['#a8f5ee', '#2fa3a4', '#125257']], yoke: [['#c4c08c', '#74744c', '#3c3c26'], ['#c4c08c', '#74744c', '#3c3c26']],
-  ram: [['#cabcac', '#786e68', '#3c3634'], ['#ffc070', '#d04a1c', '#6a1d0c']], eel: [['#bcd094', '#5f764c', '#303e26'], ['#bcd094', '#5f764c', '#303e26']], stoker: [['#ccac98', '#7a6054', '#3e302a'], ['#ffc070', '#d04a1c', '#6a1d0c']],
+  angler: [['#ffdf9a', '#c98532', '#5c3512'], ['#a8f5ee', '#649797', '#125257']], collector: [['#f0d6c6', '#a87866', '#583a36'], ['#ffe6b8', '#cf9250', '#6e4224']],
+  giant: [['#cfc28a', '#8a8258', '#4c4732'], ['#a8f5ee', '#649797', '#125257']], mender: [['#a4dcc0', '#4f8a78', '#274a42'], ['#a8f5ee', '#649797', '#125257']], morrow: [['#e0a06a', '#96542f', '#4f2817'], ['#ffc070', '#d04a1c', '#6a1d0c']], sevrin: [['#dcc2a2', '#8a7362', '#463a32'], ['#ffc070', '#d04a1c', '#6a1d0c']],
+  veyra: [['#c2b7db', '#685c84', '#372f48'], ['#d2bee8', '#7955aa', '#3f2a5d']], child: [['#bcd4ea', '#53789a', '#294058'], ['#ffeab8', '#d09a48', '#7a5220']], twin: [['#9ae0ee', '#2f6a82', '#16384a'], ['#a8f5ee', '#649797', '#125257']], yoke: [['#c4c08c', '#74744c', '#3c3c26'], ['#c4c08c', '#74744c', '#3c3c26']],
+  ram: [['#cabcac', '#786e68', '#3c3634'], ['#ffc070', '#d04a1c', '#6a1d0c']], eel: [['#becaa5', '#637157', '#303e26'], ['#becaa5', '#637157', '#303e26']], stoker: [['#ccac98', '#7a6054', '#3e302a'], ['#ffc070', '#d04a1c', '#6a1d0c']],
 };
 const LONG = new Set(['yoke', 'stoker', 'mender']);
 type Box = readonly [x: number, y: number, w: number, h: number];

@@ -7,7 +7,7 @@ import { STREET, type Light, type World } from './world';
 
 const TOP = STREET.top, BONE = '#f3e6cf', half = (v: number) => Math.round(v * 2) / 2;
 /** The colour of each kind of thing. */
-const TONE: Record<Prize['k'], string> = { scar: '#ff6a55', more: '#ffd9a0', arm: '#c9d6e8', gift: '#7ff0ea', ulti: '#ff9a3c' };
+const TONE: Record<Prize['k'], string> = { scar: '#ff6a55', more: '#ffd9a0', arm: '#c9d6e8', gift: '#aae2de', ulti: '#ff9a3c' };
 /** Draws a sign of the interface with its middle at x, y, in units: in whole pixels, as it was drawn or twice as large. */
 export function glyph(v: View, n: Sign, x: number, y: number, times: 1 | 2 = 1) { const c = v.g, b = v.frames.ui[SIGNS[n]], w = b[2] * times / 2, h = b[3] * times / 2; c.imageSmoothingEnabled = false; c.drawImage(v.img.ui, b[0], b[1], b[2], b[3], half(x - w / 2), half(y - h / 2), w, h); }
 /** Something dark to put signs on, with cut corners and a rim one unit wide. */

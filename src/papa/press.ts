@@ -56,7 +56,7 @@ export class Press {
   /** A shadow that frays towards its edge, in the dots of everybody else. */
   private dusk(half: number, deep: number) {
     const key = half + ',' + deep, old = this.shades.get(key); if (old) return old; const w = half * 2 * FINE, h = deep * 2 * FINE, m = document.createElement('canvas'), g = (m.width = w, m.height = h, m.getContext('2d')!); g.fillStyle = '#040306';
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const in_ = Math.min(Math.min(x, w - 1 - x) / 34, Math.min(y, h - 1 - y) / 16), n = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5][(y & 3) * 4 + (x & 3)] / 16; if (Math.min(1, in_) * .92 + grain(x * .06, y * .11) * .3 > n + .08) g.fillRect(x, y, 1, 1); }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const in_ = Math.min(Math.min(x, w - 1 - x) / 34, Math.min(y, h - 1 - y) / 16); if (Math.min(1, in_) * .92 + grain(x * .06, y * .11) * .3 > .56) g.fillRect(x, y, 1, 1); }
     this.shades.set(key, m); return m;
   }
   private belt(gone: number, cam: number) {

@@ -12,7 +12,7 @@ const W = 640, H = 360, LINE = VEIN.line;
 /** A dot of the dark is two units wide. So many of them, one more than the picture is wide. */
 const DOT = 2, NX = W / DOT + 1, NY = H / DOT;
 /** Which dot of four by four gives way first. In how many steps it gets dark. */
-const EVEN = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16), STEPS = 5;
+const STEPS = 5;
 /** For how many ticks a place stays visible after a sound has passed it. */
 const STAYS: Readonly<Record<Kind, number>> = { forge: 86, door: 104, step: 34, blow: 64, iron: 58, fall: 70, drip: 52, cry: 58 };
 /** Along the ground it takes longer than up the walls. */
@@ -124,7 +124,7 @@ export class Vein implements Look {
     const s = w.stretch as Rules, v = this.v, c = v.g, cam = w.cam, ox = Math.floor(cam / DOT), off = ox * DOT - cam, h = w.hero; this.measure(w, s, ox);
     const dg = this.dark.getContext('2d')!, mg = this.mask.getContext('2d')!, og = this.glowing.getContext('2d')!, a = this.a ??= dg.createImageData(NX, NY), b = this.b ??= mg.createImageData(NX, NY), o = this.o ??= og.createImageData(NX, LINE / DOT), f = this.seen;
     const A = new Uint32Array(a.data.buffer), B = new Uint32Array(b.data.buffer), O = new Uint32Array(o.data.buffer), sl = this.slow, wall = sl.length;
-    for (let j = 0, q = 0; j < NY; j++) for (let i = 0; i < NX; i++, q++) { const t = EVEN[(j & 3) * 4 + (ox + i & 3)], n = Math.min(STEPS, f[q] * STEPS + t | 0); A[q] = HIDES[n]; B[q] = LETS[n]; if (q < wall) O[q] = LETS[Math.min(STEPS, sl[q] * STEPS + t | 0)]; }
+    for (let j = 0, q = 0; j < NY; j++) for (let i = 0; i < NX; i++, q++) { const n = Math.min(STEPS, f[q] * STEPS + .5 | 0); A[q] = HIDES[n]; B[q] = LETS[n]; if (q < wall) O[q] = LETS[Math.min(STEPS, sl[q] * STEPS + .5 | 0)]; }
     dg.putImageData(a, 0, 0); mg.putImageData(b, 0, 0); og.putImageData(o, 0, 0); c.imageSmoothingEnabled = false; const lines = v.img['vein-lines'], ore = v.img['vein-ore']; if (!lines || !ore) return;
     // lines: the wall goes by slower than the ground, and where there is a hole there are none
     const g = this.lines.getContext('2d')!; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W + DOT, H); g.imageSmoothingEnabled = false; const pan = Math.round(v.pan - off); g.drawImage(lines, 0, 0, 1080, LINE, pan, 0, 1080, LINE);

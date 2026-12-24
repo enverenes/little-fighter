@@ -386,7 +386,7 @@ export class World {
     this.enter(a); return a;
   }
   now(a: Actor): Step { return this.def(a).steps[a.step]; }
-  def(a: Actor): Move { return MOVES[a.who][this.hot > 0 && a.who === 'hero' && a.move === 'idle' ? 'smoulder' : a.move]; }
+  def(a: Actor): Move { return MOVES[a.who][a.move]; }
   /** Something new for Sevrin to count. A jump with several cuts is one thing, and so are two rounds with the short blade: they are over in half the time. */
   private begun(move: string) {
     const kind = DEED[move]; if (move === 'skim' && this.skims !== 1) return;

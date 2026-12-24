@@ -1,10 +1,10 @@
 // How it comes over him and leaves him again: what he has in front of his eyes goes out dot by dot, from where he stands to the edge of the world, and there it is evening. Going back it closes in on him, and the last of it to go is what he held in his arms.
 // And what one sees with one's eyes closed against a low sun (hide.ts). Which memories there are is in past.ts.
-import { FINE } from './ink';
+import { FINE, grain } from './ink';
 import type { View } from './view';
 
 /** One dot of it is four pixels wide. In which order the dots of every small square go. */
-const CELL = 4, W = 640 * FINE / CELL, H = 360 * FINE / CELL, ORDER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const CELL = 4, W = 640 * FINE / CELL, H = 360 * FINE / CELL;
 /** In how many ticks. How ragged the edge is, and how wide it glows: a part of the whole way. */
 const LONG = { opens: 84, closes: 128 } as const, RAGGED = .2, GLOWS = .035;
 /** Its light on the way there, on the way back, and where nothing is left of it. */
@@ -23,7 +23,7 @@ export class Recall {
     const sheet = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d')!; }, from = this.v.canvas;
     this.old ??= sheet(from.width, from.height); this.mask ??= sheet(W, H); this.glow ??= sheet(W, H); this.old.globalCompositeOperation = 'copy'; this.old.drawImage(from, 0, 0); this.old.imageSmoothingEnabled = false;
     const cx = x * FINE / CELL, cy = y * FINE / CELL, most = Math.max(Math.hypot(cx, cy), Math.hypot(W - cx, cy), Math.hypot(cx, H - cy), Math.hypot(W - cx, H - cy));
-    for (let j = 0, i = 0; j < H; j++) for (let k = 0; k < W; k++, i++) { const d = Math.hypot(k - cx, j - cy) / most; this.far[i] = (closes ? 1 - d : d) * (1 - RAGGED) + ORDER[(j & 3) * 4 + (k & 3)] / 16 * RAGGED; }
+    for (let j = 0, i = 0; j < H; j++) for (let k = 0; k < W; k++, i++) { const d = Math.hypot(k - cx, j - cy) / most; this.far[i] = (closes ? 1 - d : d) * (1 - RAGGED) + grain(k * .13, j * .17) * RAGGED; }
     this.t = 0; this.long = closes ? LONG.closes : LONG.opens; this.edge = lost ? EDGE.lost : closes ? EDGE.closes : EDGE.opens;
   }
   get melting() { return this.t >= 0; }
@@ -48,11 +48,11 @@ export class Recall {
     if (shut >= .96) { this.red ??= this.shines(); c.imageSmoothingEnabled = false; c.drawImage(this.red[Math.floor(this.v.time / 34) % 2], 0, 0, 640, 360); }
   }
   private red: HTMLCanvasElement[] | null = null;
-  /** The sun through his lids, dotted like everything else, and it beats a little. */
+  /** The sun through his lids, in a few flat rings, and it beats a little. */
   private shines() {
     return [1, 1.05].map(size => {
       const m = document.createElement('canvas'), g = (m.width = W, m.height = H, m.getContext('2d')!); g.fillStyle = LID[0]; g.fillRect(0, 0, W, H);
-      for (let j = 0; j < H; j++) for (let k = 0; k < W; k++) { const d = Math.hypot((k - W * .58) / 150, (j - H * .5) / 74) / size + (ORDER[(j & 3) * 4 + (k & 3)] / 16 - .5) * .17, s = SHINE.find(q => d < q[0]); if (s) { g.fillStyle = s[1]; g.fillRect(k, j, 1, 1); } }
+      for (let j = 0; j < H; j++) for (let k = 0; k < W; k++) { const d = Math.hypot((k - W * .58) / 150, (j - H * .5) / 74) / size + (grain(k * .045, j * .08) - .5) * .1, s = SHINE.find(q => d < q[0]); if (s) { g.fillStyle = s[1]; g.fillRect(k, j, 1, 1); } }
       return m;
     });
   }

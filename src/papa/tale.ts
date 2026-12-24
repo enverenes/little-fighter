@@ -110,7 +110,7 @@ export const TALES: Record<Panel, Tale> = {
       { at: 12.2, pic: 'cell', living: ['drip'], fade: .8, drift: -1 },
       { at: 16.4, pic: 'cell-heard', living: ['drip'], fade: .5, drift: -1 },
       { at: 20, pic: 'cell-dream', living: ['drip'], fade: 1, gleam: [860, 470, 340, 240, '#ffb45a'] },
-      { at: 25.6, pic: 'cell-awake', living: ['drip'], fade: .3, gleam: [180, 470, 820, 240, '#7fa8ff'] },
+      { at: 25.6, pic: 'cell-awake', living: ['drip'], fade: .3, gleam: [180, 470, 820, 240, '#92a5db'] },
       { at: 30.42, pic: 'cell-fury', living: ['drip'] },
       { at: 33.4, pic: 'cell', living: ['drip'], fade: 1.4, drift: 0 },
     ],
@@ -204,8 +204,8 @@ export const TALES: Record<Panel, Tale> = {
     len: 23,
     shots: [
       { at: 0, pic: 'gaol-draw', living: ['drip'], drift: -1 },
-      { at: 4.4, pic: 'gaol-wall', living: ['drip'], fade: 1.2, gleam: [20, 470, 520, 230, '#7fa8ff'] },
-      { at: 17.4, pic: 'gaol-wall', living: ['drip', 'drains'], fade: .2, drift: 0, gleam: [20, 470, 520, 230, '#7fa8ff'] },
+      { at: 4.4, pic: 'gaol-wall', living: ['drip'], fade: 1.2, gleam: [20, 470, 520, 230, '#92a5db'] },
+      { at: 17.4, pic: 'gaol-wall', living: ['drip', 'drains'], fade: .2, drift: 0, gleam: [20, 470, 520, 230, '#92a5db'] },
     ],
     notes: [
       { at: .05, space: .24, loop: 'gaol', level: .3, fade: .8 }, { at: .05, loop: 'sea', level: .4, fade: .8 }, { at: .1, loop: 'lap', level: .2, fade: 1 }, { at: .4, cue: 'under', level: .8 }, { at: 2.4, voice: 'girl_here', ghost: true },

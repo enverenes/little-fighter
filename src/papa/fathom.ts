@@ -21,7 +21,7 @@ const WERE: readonly (readonly (readonly [who: Who, pic: string, dx: number, fac
 ];
 const GOLD = '#ffe0a0', FAINT = '#c9a468';
 /** The light on him comes from his own blade and from above. */
-const RIM: readonly Lit[] = [{ color: '#ffd9a0', side: 1, a: .8 }, { color: '#ff8a3c', side: -1, a: .7 }], COLD: readonly Lit[] = [{ color: '#7fd0dc', side: 1, a: .6 }, { color: '#4a9fb0', side: -1, a: .4 }], WARM: readonly Lit[] = [{ color: '#ffc27a', side: 1, a: .95 }, { color: '#4a9fb0', side: -1, a: .45 }], PALE: readonly Lit[] = [{ color: '#d6fbff', side: 1, a: 1 }, { color: '#8fe0ea', side: -1, a: .9 }];
+const RIM: readonly Lit[] = [{ color: '#ffd9a0', side: 1, a: .8 }, { color: '#ff8a3c', side: -1, a: .7 }], COLD: readonly Lit[] = [{ color: '#7fd0dc', side: 1, a: .6 }, { color: '#6c959e', side: -1, a: .4 }], WARM: readonly Lit[] = [{ color: '#ffc27a', side: 1, a: .95 }, { color: '#6c959e', side: -1, a: .45 }], PALE: readonly Lit[] = [{ color: '#d6fbff', side: 1, a: 1 }, { color: '#8fe0ea', side: -1, a: .9 }];
 /** Its hand in one square of its sheet, in units: how wide the square is, where the middle of the palm lies, and the fingers that close over whoever lies in it. */
 const HAND = 340, PALM = [177, 156] as const;
 const FINGERS: readonly (readonly (readonly [number, number])[])[] = [

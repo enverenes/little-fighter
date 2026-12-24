@@ -82,7 +82,7 @@ export class Iron {
   }
   /** Lines of air behind something fast. */
   private speed(x: number, y: number, dir: number, t: number) {
-    const i = this.v.ink; for (const [o, long, c] of [[-7, 40, '#cfeaff'], [0, 28, '#68b2f4'], [6, 34, '#2c5fb8']] as const) for (let k = 0; k < long; k += .5) if (grain(k * .3, t * 2.7 + o) > k / long * .85) i.speck(x - dir * k, y + o, i.color(c)); i.flush(this.v.g);
+    const i = this.v.ink; for (const [o, long, c] of [[-7, 40, '#cfeaff'], [0, 28, '#87add5'], [6, 34, '#4c5d94']] as const) for (let k = 0; k < long; k += .5) if (grain(k * .3, t * 2.7 + o) > k / long * .85) i.speck(x - dir * k, y + o, i.color(c)); i.flush(this.v.g);
   }
   /** The shackle shoots out of the jailer's hand and is back before the arm comes down. */
   private lash(a: Actor, w: World) {

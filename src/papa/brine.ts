@@ -21,7 +21,7 @@ const CHEST = { pic: 'gb7', up: 104, long: 67, half: 31, wide: .86, steps: 15 } 
 /** Her pictures are so high, in units, how far their point lies below them, and how far behind the street she stands. */
 const TALL = 262, FOOT = 11.5, BEHIND = 5;
 /** What the light of the morning leaves on the water, near and far. */
-const SHEEN: Record<'sea' | 'deep', readonly string[]> = { sea: ['#40628f', '#2b456c', '#7d9cc2', '#c9a86a'], deep: ['#3b4470', '#2a2f54', '#7a7aa8', '#d58f78'] };
+const SHEEN: Record<'sea' | 'deep', readonly string[]> = { sea: ['#4e5e7a', '#2b456c', '#7d9cc2', '#c9a86a'], deep: ['#3f425d', '#2a2f54', '#7a7995', '#d58f78'] };
 /** The evening in the water: how clear it is, and how thick the strips are. The painting is the shore of the first evening, upside down. */
 const EVENING = { clear: .9, strip: 2 } as const;
 /** How deep the boat lies, how high in it he sits, and where his oar goes in on each of the two pictures. */

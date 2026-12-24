@@ -59,7 +59,7 @@ export class Sedge {
     const v = this.v, c = v.g, h = w.hero, x = q.x - w.cam, y = TOP + q.z, [pic, flip] = this.pic(q), f = v.frames.sedge[pic]; const before = !q.cut && q.z > h.z + 1 && Math.abs(q.x - h.x) < 50 && h.hp > 0; // he can be seen through them
     if (before) this.around(h.x - w.cam, TOP + h.z - h.y - THIN.up, thin => this.put(f, x, y, flip, thin, false)); else this.put(f, x, y, flip, false, q.cut > 15); if (q.cut) return; const s = w.reeds?.seeker;
     if (s?.part === 'in' && s.a.z === q.z && Math.abs(s.a.x - q.x) < 9) { const k = .5 + (grain(v.time * .13, 7) - .5) * .3; v.cold(x + 8, y - 21, 22, k); v.cold(x + 8, y - 21, 50, k * .5); }
-    if (q.by && q.stirs > 0 && v.time % 23 > 4) { c.fillStyle = '#c9f5e4'; for (const d of [-3.5, 2.5]) c.fillRect(half(x + d), half(y - 33), 1.5, 1); c.fillStyle = '#5fae9d'; for (const d of [-3.5, 2.5]) c.fillRect(half(x + d), half(y - 32), 1.5, .5); }
+    if (q.by && q.stirs > 0 && v.time % 23 > 4) { c.fillStyle = '#c9f5e4'; for (const d of [-3.5, 2.5]) c.fillRect(half(x + d), half(y - 33), 1.5, 1); c.fillStyle = '#7aa399'; for (const d of [-3.5, 2.5]) c.fillRect(half(x + d), half(y - 32), 1.5, .5); }
   }
   /** Draws something twice: thin inside a ragged spot around here, and as it is everywhere else. */
   private around(x: number, y: number, draw: (thin: boolean) => void) {

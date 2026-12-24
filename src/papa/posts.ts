@@ -1,7 +1,7 @@
 // The causeway out to the prison. What it looks like: fog, black water on both sides, iron lamps that have been dark for three years, and the prison, which is a little nearer after every light. The rules are in causeway.ts.
 import { BACK, CAUSE, TIDE, type Causeway as Rules } from './causeway';
 import { drift, haze, open, shed } from './glow';
-import { FINE, grain } from './ink';
+import { cut, FINE, grain } from './ink';
 import type { Look } from './stretch';
 import type { Beat, World } from './world';
 import type { View } from './view';
@@ -14,11 +14,11 @@ const FIRE = { x: -11, y: -71 } as const;
 /** Where his hand is while he holds it. */
 const HAND: Record<string, readonly [x: number, y: number]> = { idle: [12, 30], walk: [13, 30], guard: [-10, 25], hold: [-10, 25], block: [-10, 25], grasp: [21, 44], pick: [16, 25], land: [12, 26] };
 const px = (v: number) => Math.round(v * FINE) / FINE;
-/** Fire makes everything it falls on warm. Flat steps, and where they meet the dots of both. */
-const EVEN = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16), warmed = new Map<string, HTMLCanvasElement>();
+/** Fire makes everything it falls on warm, in flat steps. */
+const warmed = new Map<string, HTMLCanvasElement>();
 function warmth(rx: number, ry: number) {
   const key = rx + ',' + ry, had = warmed.get(key); if (had) return had; const m = document.createElement('canvas'); m.width = rx * 2; m.height = ry * 2; const g = m.getContext('2d')!, d = g.createImageData(m.width, m.height);
-  for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) { const far = Math.hypot((x + .5 - rx) / rx, (y + .5 - ry) / ry), v = Math.max(0, 1 - far) * 1.7 * 5, a = Math.min(5, Math.floor(v) + (v % 1 > EVEN[(y & 3) * 4 + (x & 3)] ? 1 : 0)) / 5; if (a <= 0) continue; const i = (y * m.width + x) * 4; d.data[i] = 255; d.data[i + 1] = 255 - 66 * a; d.data[i + 2] = 255 - 142 * a; d.data[i + 3] = 255; }
+  for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) { const far = Math.hypot((x + .5 - rx) / rx, (y + .5 - ry) / ry), v = Math.max(0, 1 - far) * 1.7 * 5, a = Math.min(5, Math.floor(v) + (v % 1 > cut(x, y) ? 1 : 0)) / 5; if (a <= 0) continue; const i = (y * m.width + x) * 4; d.data[i] = 255; d.data[i + 1] = 255 - 66 * a; d.data[i + 2] = 255 - 142 * a; d.data[i + 3] = 255; }
   g.putImageData(d, 0, 0); if (warmed.size > 60) warmed.clear(); warmed.set(key, m); return m;
 }
 
@@ -27,7 +27,7 @@ const dark = () => { const m = document.createElement('canvas'); m.width = W; m.
 
 export class Causeway implements Look {
   private still?: HTMLCanvasElement;
-  private fogs: HTMLCanvasElement[] = []; private thick: CanvasPattern[] = []; private stood = 0; private laid = false; private held = false; private swing = 0; private last = 0;
+  private fogs: HTMLCanvasElement[] = []; private thick: HTMLCanvasElement[] = []; private stood = 0; private laid = false; private held = false; private swing = 0; private last = 0;
   private embers: { x: number; y: number; vx: number; vy: number; t: number; long: number }[] = []; private spray: { x: number; y: number; vx: number; vy: number; t: number; big: boolean }[] = [];
   constructor(private v: View) {}
   fresh() { this.embers = []; this.spray = []; this.swing = 0; }
@@ -122,7 +122,7 @@ const t = r.tide, crest = t === null ? 0 : t < 0 ? LINE - 90 : TOP - 90 + t * 4.
     // a sheet of black water, thinner and thinner, and the foam on it in threads
     for (let y = Math.floor(from); y < Math.min(H, front); y++) for (let x = -(cam & 1); x < W; x += 2) {
       const u = x + cam, g = grain(u * .026 + this.time * .018, y * .13 - this.time * .05), e = Math.abs(g - .5), torn = e < thin ? grain(u * .11 - this.time * .02, y * .5) : 0;
-      for (let d = 0; d < 2; d++) { const n = EVEN[(y & 3) * 4 + (u + d & 3)]; if (torn > .52 && e < thin * .4) i.dot(x + d, y, tones[3]); else if (torn > .4 && n > .5) i.dot(x + d, y, tones[2]); else if (n < .62 - off * .72) i.dot(x + d, y, tones[g > .58 ? 0 : 1]); }
+      const tone = torn > .52 && e < thin * .4 ? tones[3] : torn > .46 ? tones[2] : grain(u * .045, y * .21) < .74 - off * .8 ? tones[g > .58 ? 0 : 1] : null; if (tone !== null) { i.dot(x, y, tone); i.dot(x + 1, y, tone); }
     }
     i.flush(c); if (run) { const tall = 148 - Math.min(1, t / TIDE.runs) * 74; this.crest(w, front + 4 - tall, tall); }
   }
@@ -136,11 +136,14 @@ const t = r.tide, crest = t === null ? 0 : t < 0 ? LINE - 90 : TOP - 90 + t * 4.
     CAUSE.posts.forEach((x, n) => { const s = r.since[n], sx = x + FIRE.x - w.cam; if (s >= 0) shed(c, 'fire', sx, TOP + CAUSE.foot + FIRE.y + 4, 90 * f, 74 * f, s < 20 ? .9 : .5); }); if (l) { shed(c, 'fire', l.x - w.cam, TOP + l.z - 14, l.r * .9 * f, l.r * .66 * f, .32 + r.glow * .18); }
     this.closes(r.fog(w));
   }
-  /** The fog closes, dot by dot. */
+  /** The fog closes: flat banks of it that grow until they meet. */
   private closes(k: number) {
-    const c = this.v.g, n = Math.round(k * 16); if (n <= 0) return; let p = this.thick[n];
-    if (!p) { const m = document.createElement('canvas'); m.width = m.height = 8; const g = m.getContext('2d')!; g.fillStyle = '#5b687e'; for (let q = 0; q < 16; q++) if (EVEN[q] * 16 < n) g.fillRect(q % 4 * 2, (q >> 2) * 2, 2, 2); p = this.thick[n] = c.createPattern(m, 'repeat')!; }
-    c.imageSmoothingEnabled = false; c.fillStyle = p; c.fillRect(0, 0, W, H);
+    const c = this.v.g, n = Math.round(k * 16); if (n <= 0) return; let m = this.thick[n];
+    if (!m) {
+      m = this.thick[n] = document.createElement('canvas'); m.width = W; m.height = H; const g = m.getContext('2d')!;
+      for (const [far, tone] of [[0, '#4a566b'], [.14, '#5b687e']] as const) { g.fillStyle = tone; for (let y = 0; y < H; y++) for (let x = 0, from = -1; x <= W; x++) { const in_ = x < W && grain(x * .013, y * .041) * .7 + grain(x * .045 + 9, y * .13) * .3 < n / 16 * 1.16 - far; if (in_ && from < 0) from = x; else if (!in_ && from >= 0) { g.fillRect(from, y, x - from, 1); from = -1; } } }
+    }
+    c.imageSmoothingEnabled = false; c.drawImage(m, 0, 0, W, H);
   }
   signs(w: World) {
     const r = this.rules(w), t = r.tide; if (w.scene || r.looks || r.done || w.hero.hp <= 0) return null; if (t !== null && t < TIDE.runs && r.at(w) >= 0) return { keys: ['shield'], now: t > -46, how: 'hold' as const };

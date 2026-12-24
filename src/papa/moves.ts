@@ -118,17 +118,18 @@ const OVER = film('a', [...span(26, 42), 44, 46, 48, 50], i => i > 42 ? 2 : 1, {
 const feat = (steps: Step[]): Move => ({ steps: steps.map((s, i) => ({ ...s, safe: true, ...(i === steps.length - 1 ? { free: true } : {}) })) });
 
 const hero: Record<string, Move> = {
-  idle: { loop: true, hum: 'breath', steps: run('idle', 0, 11, 7, { 0: { cue: ['cloth'] } }) },
-  walk: { loop: true, hum: 'drag', steps: run('walk', 0, 11, 6, { 1: { cue: ['step'] }, 6: { cue: ['step'] } }) },
-  run: { loop: true, steps: run('run', 0, 11, 4, { 0: { cue: ['runstep'] }, 3: { cue: ['cloth'] }, 6: { cue: ['runstep'] }, 9: { cue: ['cloth'] } }) },
+  /** He stands low, the sword behind him, and breathes. */
+  idle: { loop: true, hum: 'breath', steps: [0, 1, 2, 3, 3, 2, 1].map((i, k) => ({ pic: 'fi' + i, ticks: [16, 8, 8, 12, 8, 8, 8][k], ...(k ? {} : { cue: ['cloth'] }) })) },
+  walk: { loop: true, hum: 'drag', stride: 42, steps: film('fw', span(0, 9), i => [4, 4.5, 2, 4.2, 3.9][i % 5], { 0: { cue: ['step'] }, 5: { cue: ['step'] } }) },
+  /** Eleven drawings for each leg: he lands on 9 and on 20 and is in the air from 6 to 8 and from 17 to 19. */
+  run: { loop: true, stride: 102, steps: film('fr', span(0, 21), i => [.8, .8, 1.6, 2.2, 1.7, 1.5, 1.5, 2.5, 2.5, 2.2, 2.6][i % 11], { 4: { cue: ['cloth'] }, 9: { cue: ['runstep'] }, 15: { cue: ['cloth'] }, 20: { cue: ['runstep'] } }) },
   cut1: {
-    steps: film('c', [11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 25, 26, 27, 28], 2, {
-      11: { cue: ['effort'] }, 13: { blade: [-44, -9, -8, -16] },
-      14: { ticks: 1, move: 4, blade: [14, 6, 4, -12], cue: ['slash'], hit: { dmg: 8, from: -4, to: 56, depth: 17, push: 2.2, stop: 5, shake: 2 } },
-      15: { ticks: 1, move: 4, blade: [58, -20, 14, -26], hit: { dmg: 8, from: -4, to: 56, depth: 17, push: 2.2, stop: 5, shake: 2 } },
-      16: { move: 3, blade: [44, -84, 15, -57], hit: { dmg: 8, from: -4, to: 56, depth: 17, push: 2.2, stop: 5, shake: 2 } },
-      17: { blade: [39, -84, 9, -60] }, 18: { ticks: 4, free: true }, 20: { ticks: 4, free: true }, 22: { ticks: 4, free: true, cue: ['cloth'] },
-      25: { free: true }, 26: { free: true }, 27: { free: true }, 28: { free: true, ticks: 3 },
+    steps: film('fc', span(0, 10), 2, {
+      0: { ticks: 3, cue: ['effort'] }, 1: { ticks: 3, blade: [-42, -31, -27, -40] },
+      2: { ticks: 1, move: 4, blade: [55, -46, 38, -40], cue: ['slash'], hit: { dmg: 8, from: -4, to: 62, depth: 17, push: 2.2, stop: 5, shake: 2 } },
+      3: { ticks: 1, move: 4, blade: [62, -22, 43, -23], hit: { dmg: 8, from: -4, to: 62, depth: 17, push: 2.2, stop: 5, shake: 2 } },
+      4: { move: 3, blade: [54, -4, 42, -9], hit: { dmg: 8, from: -4, to: 62, depth: 17, push: 2.2, stop: 5, shake: 2 } },
+      5: { ticks: 2 }, 6: { ticks: 3, free: true }, 7: { ticks: 5, free: true }, 8: { ticks: 3, free: true, cue: ['cloth'] }, 9: { ticks: 3, free: true }, 10: { ticks: 3, free: true },
     }),
   },
   cut2: {

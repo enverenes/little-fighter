@@ -50,7 +50,7 @@ export class Burning {
   water(cam: number, pan: number) {
     const c = this.v.g, t = this.v.time; if (NIGHT.shore - cam > W + 30) return; const edge = (z: number, lag = 0) => NIGHT.shore - cam + 26 - z * .34 + Math.round(Math.sin((t - lag) / 38 + z * .05) * 5) + grain(Math.floor(z / 3), 7) * 7;
     for (let y = LINE; y < H; y += 1) { const z = y - STREET.top, x = half(edge(z)); c.fillStyle = '#07080d'; c.fillRect(x, y, W + 20 - x, 1); const d = y - LINE, from = LINE - 1 - d * 1.1; if (x < W) { const shift = Math.round(Math.sin(t / 15 + y * .9) * (.4 + d * .02) * FINE) / FINE; const sx = (x - pan - shift) * FINE, wide = Math.min(2160 - sx, (W + 20 - x) * FINE); if (wide > 0) { c.globalAlpha = .62 - d * .0024; c.drawImage(this.v.img['night-far'], sx, from * FINE, wide, FINE, x, y, wide / FINE, 1); c.globalAlpha = 1; } } c.fillStyle = '#3a1c14'; c.fillRect(x - 8, y, 8, 1); if (grain(y, Math.floor(t / 9)) > .3) { c.fillStyle = grain(y * 3, Math.floor(t / 14)) > .5 ? '#caa08a' : '#7a4a3a'; c.fillRect(x, y, 2.5, 1); } }
-    c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 90; i++) { const long = 40 + i * 7 % 50, at = t / long + i * .618, turn = Math.floor(at), y = LINE + 3 + grain(i * 9.1, turn * 3.3) * (H - LINE), x = edge(y - STREET.top) + 8 + grain(turn * 7.3 + i, i * 3.1) * 300; if (x > W) continue; c.globalAlpha = Math.sin((at - turn) * Math.PI) * .75; c.fillStyle = i % 6 ? '#d8602a' : '#4fd6d0'; c.fillRect(half(x), Math.round(y), 3 + i % 7, .5); }
+    c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 90; i++) { const long = 40 + i * 7 % 50, at = t / long + i * .618, turn = Math.floor(at), y = LINE + 3 + grain(i * 9.1, turn * 3.3) * (H - LINE), x = edge(y - STREET.top) + 8 + grain(turn * 7.3 + i, i * 3.1) * 300; if (x > W) continue; c.globalAlpha = Math.sin((at - turn) * Math.PI) * .75; c.fillStyle = i % 6 ? '#d8602a' : '#89c8c4'; c.fillRect(half(x), Math.round(y), 3 + i % 7, .5); }
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
 
@@ -109,7 +109,7 @@ export class Burning {
     if (t % 6 === 0) v.bit(cam + Math.random() * (W + 60), -4, -.3 - Math.random() * .3, .5 + Math.random() * .4, 420, Math.random() < .5 ? '#6a5a58' : '#4a3e42', 0);
     for (const f of n.fires) if (t % 7 === f.x % 7 && Math.abs(f.x - cam - 320) < 380) v.bit(f.x + (Math.random() - .5) * 40, STREET.top + f.z - 14, (Math.random() - .5) * .6, -1 - Math.random() * 1.3, 50 + Math.random() * 40, Math.random() < .5 ? '#ffb340' : '#ff7a2b', -.004);
     for (const b of n.beams) if (b.t >= 0 && b.t < b.wait) { const z = Math.random() * 74; v.bit(across(b, z) + (Math.random() - .5) * 14, 20 + Math.random() * 60, 0, 2 + Math.random() * 3, 60, Math.random() < .5 ? '#ffd98a' : '#ff8a2b', .12); }
-    for (const g of n.guards) if (g.state === 'claw' && g.a.move === 'rise' && t % 2 === 0) v.bit(g.a.x + (Math.random() - .5) * 26, STREET.top + g.a.z, (Math.random() - .5) * 1.4, -1.4 - Math.random() * 1.6, 34, Math.random() < .5 ? '#7fe3e6' : '#2c8f9c', .12);
+    for (const g of n.guards) if (g.state === 'claw' && g.a.move === 'rise' && t % 2 === 0) v.bit(g.a.x + (Math.random() - .5) * 26, STREET.top + g.a.z, (Math.random() - .5) * 1.4, -1.4 - Math.random() * 1.6, 34, Math.random() < .5 ? '#a4d6d8' : '#59858c', .12);
   }
   /** Which button helps, until he has used it once. */
   signs(w: World, n: Night): [readonly string[], string] | null {

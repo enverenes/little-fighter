@@ -5,8 +5,8 @@ import type { Ink } from './ink';
 
 /** What somebody has in him: blood, the sea, or fire. Light to dark; the lightest is only ever one dot on something large. */
 const INSIDE = {
-  blood: ['#ff9a94', '#ee3449', '#c41f35', '#861024', '#520a22'],
-  sea: ['#e8fffb', '#8fe9e8', '#3fb4bd', '#1d7481', '#124656'],
+  blood: ['#f08a78', '#d62a34', '#a81826', '#700d1a', '#430816'],
+  sea: ['#e6f2ec', '#a8ccc7', '#6b9799', '#3d6065', '#263f45'],
   fire: ['#fff0b4', '#ffb340', '#e2621e', '#8c3a1c', '#4a1c14'],
 } as const;
 export type Inside = keyof typeof INSIDE;

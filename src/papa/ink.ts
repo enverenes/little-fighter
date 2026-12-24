@@ -9,12 +9,12 @@ const PW = W * FINE, PH = H * FINE;
 const pack = (s: string) => { const n = parseInt(s.slice(1), 16); return (0xff000000 | (n & 255) << 16 | n & 0xff00 | n >> 16) >>> 0; };
 /** Five tones each, light to dark. */
 export const TONES = {
-  cold: ['#ffffff', '#cfeaff', '#68b2f4', '#2c5fb8', '#1a2a63'],
-  blood: ['#ffffff', '#ffb3b0', '#f0304a', '#a5132f', '#520a22'],
-  iron: ['#ffffff', '#ffeaa4', '#ffb340', '#e2621e', '#7a2414'],
-  sea: ['#ffffff', '#b6fff6', '#3ad8d6', '#148093', '#0c3f58'],
-  storm: ['#ffffff', '#ddd0ff', '#a07cf0', '#5a3fae', '#2a1e58'],
-  night: ['#4a6fae', '#22355c', '#141f38', '#0c1424', '#070c17'],
+  cold: ['#f4f7ee', '#d3dcd6', '#93a3a8', '#566473', '#2c3344'],
+  blood: ['#ffe9d8', '#f0563f', '#c01a26', '#7d0e1e', '#3d0815'],
+  iron: ['#fff6d8', '#ffd98a', '#e79a3c', '#b4501f', '#5e2018'],
+  sea: ['#eefbea', '#a9d9c8', '#5aa09c', '#2f5f68', '#1a3642'],
+  storm: ['#fbf4ff', '#d9c8ea', '#9686aa', '#574b6e', '#2c2444'],
+  night: ['#5b6c93', '#2b334b', '#141f38', '#0c1424', '#070c17'],
   smoke: ['#dfe5f2', '#aeb7ce', '#7a83a2', '#50587a', '#343a58'],
   soot: ['#77706e', '#575053', '#3d373c', '#2a252b', '#1b171d'],
   tide: ['#cfe0f0', '#a9c4dc', '#5f82a6', '#38537a', '#1d2f4d'],
@@ -34,6 +34,9 @@ export function grain(x: number, y: number) {
   const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), at = (a: number, b: number) => field[(b & N - 1) * N + (a & N - 1)];
   const p = at(xi, yi), q = at(xi, yi + 1); return p + (at(xi + 1, yi) - p) * u + (q + (at(xi + 1, yi + 1) - q) * u - p - (at(xi + 1, yi) - p) * u) * v;
 }
+
+/** Where one flat patch ends and the next begins: a hard edge that wanders a little, as if cut by hand. x and y in dots of the picture. */
+export const cut = (x: number, y: number) => .5 + (grain(x * .21, y * .33) - .5) * .5;
 
 /** The sheet is looked after in strips of so many pixels. */
 const STRIP = 64, STRIPS = Math.ceil(PW / STRIP);

@@ -1,7 +1,7 @@
 // The frozen sea: the snow and the thin ice, what cracks and what opens, those who have stopped there, the fires in the boats, and the cold that grows into the picture from its corners.
 // The rules are in frost.ts.
 import { DIP, FIELD, LAST, OPEN, RIME, type Field, type Frost as Rules, type Still } from './frost';
-import { FINE, grain } from './ink';
+import { cut, FINE, grain } from './ink';
 import { MOVES, type Who } from './moves';
 import type { Look } from './stretch';
 import type { View } from './view';
@@ -12,14 +12,13 @@ const TOP = STREET.top, W = 640, H = 360, LINE = 226, half = (v: number) => Math
 const FW = FIELD.w * FINE, FH = Math.round(FIELD.d * FINE), KINDS = 9;
 /** From the darkest to the brightest: ice around somebody, black water, and the light of a fire on snow. */
 const RIME_TONES = [[52, 82, 112], [92, 128, 158], [142, 178, 201], [196, 220, 233], [240, 248, 251]] as const, FLAME = ['#fff6d2', '#ffd57e', '#ff9f3c', '#e0601f', '#9a3a1c'] as const;
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(n => (n + .5) / 16), bayer = (x: number, y: number) => BAYER[(y & 3) * 4 + (x & 3)];
 /** Where the open hand of the last one is, from his feet. */
 const PALM = { x: -16, y: 29 } as const;
 
 type Draw = { z: number; paint: () => void };
 const sheet = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c.getContext('2d', { willReadFrequently: true })!; };
 /** A sheet painted dot by dot. */
-const dots = (w: number, h: number, f: (x: number, y: number) => readonly [number, number, number] | null) => { const g = sheet(w, h), d = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = f(x, y); if (c) { const i = (y * w + x) * 4; d.data[i] = c[0]; d.data[i + 1] = c[1]; d.data[i + 2] = c[2]; d.data[i + 3] = 255; } } g.putImageData(d, 0, 0); return g.canvas; };
+const dots = (w: number, h: number, f: (x: number, y: number) => readonly [number, number, number, number?] | null) => { const g = sheet(w, h), d = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = f(x, y); if (c) { const i = (y * w + x) * 4; d.data[i] = c[0]; d.data[i + 1] = c[1]; d.data[i + 2] = c[2]; d.data[i + 3] = c[3] ?? 255; } } g.putImageData(d, 0, 0); return g.canvas; };
 const tone = (k: number): readonly [number, number, number] => { const n = Math.max(0, Math.min(RIME_TONES.length - 1.001, k * (RIME_TONES.length - 1))), i = Math.floor(n), u = n - i, a = RIME_TONES[i], b = RIME_TONES[i + 1]; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]; };
 
 export class Frost implements Look {
@@ -49,12 +48,12 @@ export class Frost implements Look {
   private pond(col: number, row: number, mask: number, thin = 0) {
     return this.once(`pond${col},${row},${mask},${thin}`, () => dots(FW, FH, (x, y) => {
       const e = this.wet(col, row, mask, x, y), X = col * FW + x, Y = row * FH + y; if (e < .36) return thin || e < .3 ? null : grain(X * 1.3, Y * 3.1) > .3 ? [240, 249, 252] : [178, 208, 224];
-      if (thin === 1) return bayer(X, Y) < Math.min(.62, (e - .3) * 2) ? grain(Math.floor(X / 7), Math.floor(Y / 2)) > .6 ? [120, 164, 188] : [78, 124, 152] : null; if (thin) { const n = thin % 10 - 1, k = grain(Math.floor((X + Y * 2) / 26), Math.floor(Y / 4)) * .6 + grain(Math.floor(X / 6), Math.floor(Y / 2)) * .4; return bayer(X + 1, Y + 2) > n / 4 + (k - .5) * .5 && n < 4 ? null : thin > 9 ? k > .62 ? [58, 112, 138] : [30, 72, 98] : k > .6 ? n > 2 ? [232, 243, 248] : [176, 210, 224] : n > 2 ? [194, 220, 232] : [120, 168, 192]; }
-      const deep = 5 + grain(Math.floor(X / 3), 4) * 5; for (let d = 1; d < deep; d++) if (this.wet(col, row, mask, x, y - d) < .36) return d < 2 ? [240, 250, 253] : d < deep * .55 ? [152, 204, 220] : bayer(X, Y) < .6 ? [84, 146, 172] : [44, 98, 126];
-      const k = grain(Math.floor(X / 6), Math.floor(Y / 2)) * .5 + grain(X * .11, Y * .4) * .3; return k > .62 && bayer(X, Y) < (k - .62) * 3 ? [30, 66, 88] : [6, 17, 29];
+      if (thin === 1) return cut(X, Y) < Math.min(.62, (e - .3) * 2) ? grain(Math.floor(X / 7), Math.floor(Y / 2)) > .6 ? [120, 164, 188] : [78, 124, 152] : null; if (thin) { const n = thin % 10 - 1, k = grain(Math.floor((X + Y * 2) / 26), Math.floor(Y / 4)) * .6 + grain(Math.floor(X / 6), Math.floor(Y / 2)) * .4; return cut(X + 1, Y + 2) > n / 4 + (k - .5) * .5 && n < 4 ? null : thin > 9 ? k > .62 ? [58, 112, 138] : [30, 72, 98] : k > .6 ? n > 2 ? [232, 243, 248] : [176, 210, 224] : n > 2 ? [194, 220, 232] : [120, 168, 192]; }
+      const deep = 5 + grain(Math.floor(X / 3), 4) * 5; for (let d = 1; d < deep; d++) if (this.wet(col, row, mask, x, y - d) < .36) return d < 2 ? [240, 250, 253] : d < deep * .55 ? [152, 204, 220] : cut(X, Y) < .6 ? [84, 146, 172] : [44, 98, 126];
+      const k = grain(Math.floor(X / 6), Math.floor(Y / 2)) * .5 + grain(X * .11, Y * .4) * .3; return k > .62 && cut(X, Y) < (k - .62) * 3 ? [30, 66, 88] : [6, 17, 29];
     }));
   }
-  private piece(kind: number) { const w = 14 + Math.floor(grain(kind, 1) * 20), h = 7 + Math.floor(grain(kind, 2) * 5); return this.once(`floe${kind}`, () => dots(w, h + 3, (x, y) => { const u = (x - w / 2) / (w / 2), v = (y - h / 2) / (h / 2), r = Math.abs(u) * .8 + Math.abs(v) * .75 + (grain(Math.floor(x / 3) + kind * 7, Math.floor(y / 2)) - .5) * .3; if (r > .92) { const o = (y - 3 - h / 2) / (h / 2); return Math.abs(u) * .8 + Math.abs(o) * .75 < .86 ? [96, 150, 176] : null; } return v < -.2 || bayer(x, y) < .5 ? [246, 251, 253] : [208, 228, 238]; })); }
+  private piece(kind: number) { const w = 14 + Math.floor(grain(kind, 1) * 20), h = 7 + Math.floor(grain(kind, 2) * 5); return this.once(`floe${kind}`, () => dots(w, h + 3, (x, y) => { const u = (x - w / 2) / (w / 2), v = (y - h / 2) / (h / 2), r = Math.abs(u) * .8 + Math.abs(v) * .75 + (grain(Math.floor(x / 3) + kind * 7, Math.floor(y / 2)) - .5) * .3; if (r > .92) { const o = (y - 3 - h / 2) / (h / 2); return Math.abs(u) * .8 + Math.abs(o) * .75 < .86 ? [96, 150, 176] : null; } return v < -.2 || cut(x, y) < .5 ? [246, 251, 253] : [208, 228, 238]; })); }
   /** Somebody as he stands there now: his own drawing turned to ice, with snow on everything that looks up and with icicles under what hangs. `coat` 0: only the ice, for one who is still inside. */
   private iced(who: Who, pic: string, coat = 1): HTMLCanvasElement | null {
     const f = this.v.frames[who][pic]; if (!f) return null; return this.once(`ice${who}${pic}${coat}`, () => {
@@ -63,7 +62,7 @@ export class Frost implements Look {
       for (let y = 0; y < h + 8; y++) for (let x = 0; x < w; x++) {
         const i = (y * w + x) * 4; if (!on[y * w + x]) { if (coat && y > h * .3 && grain(x * 5.7, who.length) > .72) { let up = 0; while (up < 6 && !at(x, y - up - 1)) up++; if (up < 2 + grain(x, 5) * 5 && at(x, y - up - 1) && !at(x, y + 9)) { d[i] = 206; d[i + 1] = 230; d[i + 2] = 240; d[i + 3] = 255; } } continue; }
         const L = (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) / 255 * (/^(dad|wife|pair)$/.test(who) ? .62 : 1), bare = !at(x, y - 1) ? 0 : !at(x, y - 2) ? 1 : !at(x, y - 3) ? 2 : !at(x, y - 4) ? 3 : 9, rim = !at(x - 1, y) || !at(x + 1, y) || !at(x, y + 1);
-        let c = tone(Math.min(1, .1 + L ** .62 * .84 + (bayer(x, y) - .5) * .12)); if (coat && bare < 2 + grain(Math.floor(x / 4), 3) * 2.4 && y < h * .86) c = bare < 1 ? [255, 255, 255] : [238, 246, 250]; else if (rim) c = [44, 74, 104]; else if (grain(x * .9 + 3, y * 1.7) > .965) c = [250, 254, 255]; else if ((x + y * 2 + 5) % 31 === 0 && L > .2) c = [232, 245, 250]; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
+        let c = tone(Math.min(1, .1 + L ** .62 * .84)); if (coat && bare < 2 + grain(Math.floor(x / 4), 3) * 2.4 && y < h * .86) c = bare < 1 ? [255, 255, 255] : [238, 246, 250]; else if (rim) c = [44, 74, 104]; else if (grain(x * .9 + 3, y * 1.7) > .965) c = [250, 254, 255]; else if ((x + y * 2 + 5) % 31 === 0 && L > .2) c = [232, 245, 250]; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
       }
       g.putImageData(s, 0, 0); return g.canvas;
     });
@@ -74,9 +73,9 @@ export class Frost implements Look {
       for (let x = 0; x < w; x++) for (let y = 0; y < f[3]; y++) { const i = (y * w + x) * 4; if (!on(x, y)) continue; const k = y - top[x], deep = 4 + grain(Math.floor(x / 5), 2) * 7; if (k < deep) { const c = k < deep - 2 ? [250, 252, 253] : [196, 216, 230]; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; } else { d[i] = d[i] * .7 + 44; d[i + 1] = d[i + 1] * .74 + 52; d[i + 2] = d[i + 2] * .8 + 62; } } g.putImageData(s, 0, 0); return g.canvas; });
   }
   /** Snow that has gathered around somebody's feet. */
-  private drift(kind: number, wide: number) { return this.once(`drift${kind}${wide}`, () => dots(wide * 2, 20, (x, y) => { const u = (x - wide) / wide, top = 20 - (1 - u * u) * (11 + grain(kind, 1) * 5) + (grain(Math.floor(x / 5) + kind * 3, 6) - .5) * 4; if (y < top || Math.abs(u) > .97) return null; return y < top + 2 ? [255, 255, 255] : y - top > 7 && bayer(x, y) < .5 ? [204, 221, 233] : [234, 242, 247]; })); }
+  private drift(kind: number, wide: number) { return this.once(`drift${kind}${wide}`, () => dots(wide * 2, 20, (x, y) => { const u = (x - wide) / wide, top = 20 - (1 - u * u) * (11 + grain(kind, 1) * 5) + (grain(Math.floor(x / 5) + kind * 3, 6) - .5) * 4; if (y < top || Math.abs(u) > .97) return null; return y < top + 2 ? [255, 255, 255] : y - top > 7 && cut(x, y) < .5 ? [204, 221, 233] : [234, 242, 247]; })); }
   /** What a fire does to the snow around it. */
-  private pool() { return this.once('pool', () => dots(300, 92, (x, y) => { const r = Math.hypot((x - 150) / 150, (y - 46) / 46); return bayer(x, y) < (1 - r) * .95 ? r < .3 ? [255, 226, 160] : [252, 208, 150] : null; })); }
+  private pool() { return this.once('pool', () => dots(300, 92, (x, y) => { const r = Math.hypot((x - 150) / 150, (y - 46) / 46); return cut(x, y) < (1 - r) * .95 ? r < .3 ? [255, 226, 160] : [252, 208, 150] : null; })); }
 
   /* ---------- the ground ---------- */
   street(w: World) {
@@ -153,10 +152,10 @@ export class Frost implements Look {
     else if (b.what === 'climbs') { throwUp(26, 24, 2.6, sea); } else if (b.what === 'dust') throwUp(b.n * 3, 20, .7, ice, .06); else if (b.what === 'out') { throwUp(24 * b.n, 26, 3.2, ice, .16); v.flares.add('shock', b.x, TOP + b.z, 1, 'cold'); } else if (b.what === 'fire') { v.flares.add('flame', b.x, y - 24, 1, 'iron'); throwUp(18, 10, 2.2, FLAME, .05); } else if (b.what === 'bites') throwUp(6, 12, .8, ice, .04); void w;
   }
   /** Now and then the storm out there lights up: only its own bright dots, fewer and fewer of them towards its edge. */
-  private flash() { return this.once('flash', () => { const g = sheet(600, 270); g.drawImage(this.v.img['frost-far'], 1500, 0, 600, 270, 0, 0, 600, 270); const p = g.getImageData(0, 0, 600, 270), d = p.data; for (let y = 0; y < 270; y++) for (let x = 0; x < 600; x++) { const i = (y * 600 + x) * 4, k = 1.3 - Math.hypot((x - 310) / 270, (y - 80) / 175) * 1.35 + (d[i] + d[i + 1] + d[i + 2] - 480) / 700; if (bayer(x, y) > k) d[i + 3] = 0; } g.putImageData(p, 0, 0); return g.canvas; }); }
+  private flash() { return this.once('flash', () => { const g = sheet(600, 270); g.drawImage(this.v.img['frost-far'], 1500, 0, 600, 270, 0, 0, 600, 270); const p = g.getImageData(0, 0, 600, 270), d = p.data; for (let y = 0; y < 270; y++) for (let x = 0; x < 600; x++) { const i = (y * 600 + x) * 4, k = 1.3 - Math.hypot((x - 310) / 270, (y - 80) / 175) * 1.35 + (d[i] + d[i + 1] + d[i + 2] - 480) / 700; if (cut(x, y) > k) d[i + 3] = 0; } g.putImageData(p, 0, 0); return g.canvas; }); }
   far(_w: World, pan: number) { if (!this.lit || this.lit % 4 === 0) return; const c = this.v.g; c.globalCompositeOperation = 'lighter'; c.globalAlpha = .3; c.drawImage(this.flash(), half(pan) + 750, 0, 300, 135); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
   /** The air is full of it. */
-  private veil(n: number) { return this.once(`veil${n}`, () => dots(W, H, (x, y) => { const flows = (at: number, many: number, row: number) => { const u = at % W / W * many, i = Math.floor(u), f = u - i, s = f * f * (3 - 2 * f); return grain(i, row) * (1 - s) + grain((i + 1) % many, row) * s; }, k = flows(x + y * 1.4, 14, Math.floor(y / 2)) * .62 + flows(x + y, 5, Math.floor(y / 11)) * .6; return bayer(x, y) < (k - .42) * n * .26 ? k > .8 ? [255, 255, 255] : [226, 237, 244] : null; })); }
+  private veil(n: number) { return this.once(`veil${n}`, () => dots(W, H, (x, y) => { const flows = (at: number, many: number, row: number) => { const u = at % W / W * many, i = Math.floor(u), f = u - i, s = f * f * (3 - 2 * f); return grain(i, row) * (1 - s) + grain((i + 1) % many, row) * s; }, k = flows(x + y * 1.4, 14, Math.floor(y / 2)) * .62 + flows(x + y, 5, Math.floor(y / 11)) * .6; const least = 1.04 - n * .076; return k > least + .1 ? [255, 255, 255, 215] : k > least ? [226, 237, 244, 130] : null; })); }
   over(w: World) {
     const i = this.v.ink, white = i.color('#ffffff'), blue = i.color('#9dbbd2'), cam = w.cam, b = this.blast, n0 = Math.round(b * 5); if (n0) { const c = this.v.g, im = this.veil(n0), at = Math.round(this.swept) % W; c.drawImage(im, -at, 0, W, H); c.drawImage(im, W - at, 0, W, H); } for (const [n, f] of this.flakes.entries()) { const x = ((f.x - cam * (.5 + f.d * .35)) % 700 + 700) % 700 - 30, c = n % 5 < 3 ? white : blue; if (b > .2) { const long = (2 + f.d * 4) * b; for (let q = 0; q < long; q++) i.speck(x + q * .5, f.y, c); if (f.d === 2) for (let q = 0; q < long; q++) i.speck(x + q * .5 + 1, f.y + .5, c); } else if (f.d === 2) i.dot(x, f.y, c); else { i.speck(x, f.y, c); if (f.d) i.speck(x + .5, f.y, c); } }
   }
@@ -166,7 +165,7 @@ export class Frost implements Look {
   private needles(n: number) {
     return this.once(`needles${n}`, () => {
       const g = sheet(W, H), k = n / 14, put = (x: number, y: number, c: string) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), 1, 1); }, far = k * 74;
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const e = Math.min(x, W - 1 - x, (y < H / 2 ? y : H - 1 - y) * 1.25), corner = Math.max(0, 1 - Math.hypot(Math.min(x, W - 1 - x) / 190, Math.min(y, H - 1 - y) / 120)), d = e - far * (.12 + corner * .75) + (grain(Math.floor(x / 5), Math.floor(y / 5)) - .5) * 9 * k; if (d < 0 && bayer(x, y) < Math.min(.95, -d / 13)) put(x, y, grain(x, y) > .55 ? '#ffffff' : '#d9ebf4'); }
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const e = Math.min(x, W - 1 - x, (y < H / 2 ? y : H - 1 - y) * 1.25), corner = Math.max(0, 1 - Math.hypot(Math.min(x, W - 1 - x) / 190, Math.min(y, H - 1 - y) / 120)), d = e - far * (.12 + corner * .75) + (grain(Math.floor(x / 5), Math.floor(y / 5)) - .5) * 9 * k; if (d < 0 && cut(x, y) < Math.min(.95, -d / 13)) put(x, y, grain(x, y) > .55 ? '#ffffff' : '#d9ebf4'); }
       const grow = (x: number, y: number, a: number, long: number, deep: number) => { for (let i = 0; i < long; i++) { x += Math.cos(a); y += Math.sin(a); if (x < 0 || y < 0 || x >= W || y >= H) return; put(x, y, deep ? '#cfe6f1' : '#ffffff'); if (deep < 2 && i % (deep ? 5 : 7) === 4 && i < long * .86) for (const s of [-1, 1]) grow(x, y, a + s * 1.05, (long - i) * (deep ? .3 : .42), deep + 1); } };
       for (let q = 0; q < 74; q++) { const u = grain(q, 1), side = q % 4, x = side === 0 ? u * W : side === 1 ? u * W : side === 2 ? 0 : W - 1, y = side === 0 ? 0 : side === 1 ? H - 1 : u * H, corner = Math.max(0, 1 - Math.hypot(Math.min(x, W - x) / 260, Math.min(y, H - y) / 170)), long = far * (.25 + corner * 1.1) * (.5 + grain(q, 2) * .8); if (long > 3) grow(x, y, side === 0 ? 1.57 + (u - .5) * -1.1 : side === 1 ? -1.57 + (u - .5) * 1.1 : side === 2 ? (y < H / 2 ? .5 : -.5) : y < H / 2 ? 2.64 : -2.64, long, 0); }
       return g.canvas;

@@ -12,7 +12,7 @@ const LONG = 1920, FRONT = LIFT.back + 89, BEAM = 530;
 /** One length of chain, the four places it hangs at, from where on the screen it holds the platform, and how high each of them breaks. */
 const LINK = 55.5, CHAINS = [[62, FRONT + 8, 128], [578, FRONT + 8, 92], [98, LIFT.back + 5, 150], [542, LIFT.back + 5, 116]] as const;
 /** What gives light on the wall, in units of the painting. The streams of iron at the end begin at `y` and go on to the bottom. */
-const LIGHTS = [{ x: 320, y: 90, color: '#a9ccff', reach: 420, power: .8 }, ...[[190, 541], [448, 541], [185, 740], [455, 740]].map(([x, y]) => ({ x, y, color: '#ffb45e', reach: 200, power: .9 })), ...[[163, 1028], [318, 1028], [477, 1028], [147, 1350], [321, 1350], [492, 1350]].map(([x, y]) => ({ x, y, color: '#ff8a34', reach: 230, power: .95 })), ...[149, 320, 491].map(x => ({ x, y: 1480, color: '#ff9a3c', reach: 230, power: 1, runs: true }))] as readonly { x: number; y: number; color: string; reach: number; power: number; runs?: boolean }[];
+const LIGHTS = [{ x: 320, y: 90, color: '#b5c8e8', reach: 420, power: .8 }, ...[[190, 541], [448, 541], [185, 740], [455, 740]].map(([x, y]) => ({ x, y, color: '#ffb45e', reach: 200, power: .9 })), ...[[163, 1028], [318, 1028], [477, 1028], [147, 1350], [321, 1350], [492, 1350]].map(([x, y]) => ({ x, y, color: '#ff8a34', reach: 230, power: .95 })), ...[149, 320, 491].map(x => ({ x, y: 1480, color: '#ff9a3c', reach: 230, power: 1, runs: true }))] as readonly { x: number; y: number; color: string; reach: number; power: number; runs?: boolean }[];
 /** The weight that keeps it in balance: how far down they are when it comes past, and how fast it falls when nothing holds it any more. */
 const WEIGHT = { at: 96, falls: 52, v: 11 } as const;
 /** Where the wheels run on the wall, on the left and on the right. */
@@ -51,7 +51,7 @@ export class Shaft {
   /** What throws light on everybody just now. */
   hung(w: World): { x: number; color: string; reach: number; power: number; fire?: boolean }[] {
     const all: { x: number; color: string; reach: number; power: number; fire?: boolean }[] = [];
-    for (const r of this.rows(w)) for (const q of LIGHTS) { if (q.y < r.from || q.y >= r.to) continue; let y = r.flip ? r.y + r.to - q.y : r.y + q.y - r.from; if (q.runs) y = Math.max(y, Math.min(190, r.y + r.to - r.from)); const near = 1 - Math.abs(y - 190) / 230; if (near > .08) all.push({ x: q.x, color: q.color, reach: q.reach, power: q.power * Math.min(1, near * 1.7), fire: q.color !== '#a9ccff' }); }
+    for (const r of this.rows(w)) for (const q of LIGHTS) { if (q.y < r.from || q.y >= r.to) continue; let y = r.flip ? r.y + r.to - q.y : r.y + q.y - r.from; if (q.runs) y = Math.max(y, Math.min(190, r.y + r.to - r.from)); const near = 1 - Math.abs(y - 190) / 230; if (near > .08) all.push({ x: q.x, color: q.color, reach: q.reach, power: q.power * Math.min(1, near * 1.7), fire: q.color !== '#b5c8e8' }); }
     return all;
   }
 

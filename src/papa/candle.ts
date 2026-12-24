@@ -1,13 +1,13 @@
 // Her cell and his, side by side, with the wall between them (wait.ts). What there is to see of it is what the light falls on: a candle that gets shorter, and a patch of moon that goes over the wall from night to night until it has left.
 // The same room is there three times, in the dark, by the candle and by the moon (hers-cold, hers-warm, hers-moon), and once as he finds it in the end (hers-after). Which of them one sees is decided dot by dot; nothing is blurred.
 import { open, shed } from './glow';
+import { cut } from './ink';
 import type { View } from './view';
 import { DRAWN } from './wait';
 import { STREET, type World } from './world';
 
 const W = 640, H = 360, ROOM = 280;
 /** Which dot of four by four gives way first. */
-const EVEN = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
 /** Where the candle stands. How high it still is and how far it shines, by how long it is. */
 const CANDLE = { x: 475, y: 243, high: [0, 2, 4, 6, 9, 12], far: [0, 66, 92, 118, 146, 172] } as const;
 /** The three heights of its flame, how far each of them reaches, and which comes after which. */
@@ -19,7 +19,7 @@ const CHALK = { father: { x: 0, y: 0, w: 36, h: 72, at: [403, 186] }, child: { x
 const CUT = { wide: 196, high: 720, at: [231, 597] } as const;
 const board = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 /** Is this dot lit, if the light here is as strong as this? */
-const lit = (v: number, x: number, y: number) => v > EVEN[(y & 3) * 4 + (x & 3)];
+const lit = (v: number, x: number, y: number) => v > cut(x >> 1, y >> 1);
 
 export class Candle {
   /** What the light falls on, and the dark that is left around it, for everybody who stands in it. Once for every height of the flame, and painted again only when something else has changed. */

@@ -2,7 +2,7 @@
 // so for two or three seconds the fight is a painting: the hand of the deep, one cut on pale paper, the shadow behind him.
 import { shed } from './glow';
 import { Colossus } from './colossus';
-import { FINE, grain, TONES } from './ink';
+import { cut, FINE, grain, TONES } from './ink';
 import { isSmall } from './moves';
 import { TIMES, type Feat } from './ulti';
 import type { View } from './view';
@@ -17,7 +17,6 @@ const WAVE = { ticks: [3, 3, 4, 5, 5, 6, 7, 9], w: 160, h: 173 } as const, WAVES
 const big = (a: Actor) => a.who === 'giant' || a.who === 'morrow' || a.who === 'sevrin' || a.who === 'stoker';
 const part = (t: number, a: number, b: number) => Math.max(0, Math.min(1, (t - a) / (b - a)));
 const soft = (k: number) => 1 - (1 - k) ** 3;
-const DITHER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const NIGHT = ['#060a14', '#0a1120', '#0f1a2e', '#16253d', '#1f3450', '#2b4866'], DUSK = ['#0b0f1a', '#151d2e', '#232f47', '#374862', '#536885', '#7b92ab'], PAPER = ['#aab6c1', '#b6c1ca', '#c3ccd4', '#d0d8de', '#dde3e6', '#e9edec'];
 
 export class Feats {
@@ -36,18 +35,18 @@ export class Feats {
     const v = this.v, x = f.x, h = w.hero;
     if (f.kind === 'hand') {
       const T = TIMES.hand;
-      if (f.t === T.up) { v.spray(x, SEA - 8, 70, ['#d8ecff', '#7fa9d8', '#eaf6ff'], 0, SEA); this.splash(x, 30); }
-      if (f.t > T.up && f.t < T.shut && f.t % 3 === 0) v.spray(x + (Math.random() - .5) * 190, 60 + Math.random() * 120, 3, ['#9fc4ea', '#5d86b8'], 0, SEA);
+      if (f.t === T.up) { v.spray(x, SEA - 8, 70, ['#d8ecff', '#8ea5c2', '#eaf6ff'], 0, SEA); this.splash(x, 30); }
+      if (f.t > T.up && f.t < T.shut && f.t % 3 === 0) v.spray(x + (Math.random() - .5) * 190, 60 + Math.random() * 120, 3, ['#9fc4ea', '#6d82a1'], 0, SEA);
       if (f.t === T.shut || (T.squeeze as readonly number[]).includes(f.t)) { for (const s of [1, -1] as const) for (const [o, y] of [[14, 134], [40, 122]]) v.gore.burst('blood', x + s * o, y, SEA, s, f.t === T.shut ? 4 : 3, false); }
-      if (f.t === T.sink) this.splash(x, 0); if (f.t === T.sink + 14) { this.splash(x, 46); v.spray(x, SEA - 8, 60, ['#d8ecff', '#7fa9d8', '#eaf6ff'], 0, SEA); }
+      if (f.t === T.sink) this.splash(x, 0); if (f.t === T.sink + 14) { this.splash(x, 46); v.spray(x, SEA - 8, 60, ['#d8ecff', '#8ea5c2', '#eaf6ff'], 0, SEA); }
     }
     if (f.kind === 'line' && f.t === TIMES.line.fall) for (const a of w.actors) if (a !== h && a.move !== 'dying') {
       const y = TOP + a.z - (big(a) ? 62 : 27); v.gore.burst('blood', a.x + h.face * 8, y, TOP + a.z, h.face, big(a) ? 4 : 3);
     }
     if (f.kind === 'shade') {
       const [gx, gy, face] = this.place(w), [a, b, c] = TIMES.shade.blows; this.giant.tick(f.t, gx, gy, face); if (f.t % 4 === 0 && f.t < 160) for (const d of [-96, 88]) v.puff(gx + d + (Math.random() - .5) * 50, gy - 2, 24 + Math.random() * 12, 9 + Math.random() * 6, 'night', Math.random() * 40, -face * .6, -.5);
-      if (f.t < 34 && f.t % 2) v.spray(gx + (Math.random() - .5) * 190, gy - 4, 3, ['#d8ecff', '#7fa9d8', '#1a2a63'], 0, gy);
-      if (f.t === c) { for (let i = 0; i < 4; i++) this.waves.push({ x: x + h.face * (i * 78 - 60), y: TOP + 48, age: -i * 4, dir: h.face }); v.spray(x, TOP + 40, 70, ['#d8ecff', '#7fa9d8', '#5b6478'], 0, TOP + 44); v.flares.add('crown', x, TOP + 44, 4, 'cold'); v.flares.add('land', x, TOP + 46, 4, 'night'); }
+      if (f.t < 34 && f.t % 2) v.spray(gx + (Math.random() - .5) * 190, gy - 4, 3, ['#d8ecff', '#8ea5c2', '#26294c'], 0, gy);
+      if (f.t === c) { for (let i = 0; i < 4; i++) this.waves.push({ x: x + h.face * (i * 78 - 60), y: TOP + 48, age: -i * 4, dir: h.face }); v.spray(x, TOP + 40, 70, ['#d8ecff', '#8ea5c2', '#5b6478'], 0, TOP + 44); v.flares.add('crown', x, TOP + 44, 4, 'cold'); v.flares.add('land', x, TOP + 46, 4, 'night'); }
       if (f.t === a || f.t === b) v.flares.add('crush', x, TOP - 4, 4, 'cold');
     }
   }
@@ -56,13 +55,13 @@ export class Feats {
 
   /* ---------- shared brushes ---------- */
   private washes = new Map<string, HTMLCanvasElement>();
-  /** Few flat tones from the top of the picture to the horizon and a second set below it, broken into each other pixel by pixel. */
+  /** Few flat tones from the top of the picture to the horizon and a second set below it, with torn edges. */
   private wash(name: string, line: number, up: readonly string[], down: readonly string[], see: number) {
     const c = this.v.g, key = name + line; let q = this.washes.get(key);
     if (!q) {
       const w = (W + 24) * FINE, h = (H + 24) * FINE; q = document.createElement('canvas'); q.width = w; q.height = h; const g = q.getContext('2d')!, d = g.createImageData(w, h), px = new Uint32Array(d.data.buffer), tones = [up, down].map(l => l.map(s => this.v.ink.color(s)));
       for (let j = 0; j < h; j++) { const y = j / FINE, sky = y - 12 < line, t = tones[sky ? 0 : 1], k = sky ? Math.max(0, (y - 12) / line) ** 1.35 : ((y - 12 - line) / (H + 12 - line)) ** .7;
-        for (let i = 0; i < w; i++) { const x = i / FINE, u = k * (t.length - 1) + (sky ? (grain(x * .017, y * .075) - .5) * 1.7 * (1 - k * .8) : (grain(x * .02, y * .3) - .5) * .7) + (DITHER[(j & 3) * 4 + (i & 3)] / 16 - .5) * .85; px[j * w + i] = t[Math.max(0, Math.min(t.length - 1, Math.round(u)))]; } }
+        for (let i = 0; i < w; i++) { const x = i / FINE, u = k * (t.length - 1) + (sky ? (grain(x * .017, y * .075) - .5) * 1.7 * (1 - k * .8) : (grain(x * .02, y * .3) - .5) * .7); px[j * w + i] = t[Math.max(0, Math.min(t.length - 1, Math.round(u)))]; } }
       g.putImageData(d, 0, 0); this.washes.set(key, q);
     }
     c.save(); c.globalAlpha *= see; c.drawImage(q, -12, -12, W + 24, H + 24); c.restore();
@@ -75,11 +74,11 @@ export class Feats {
   /** And there it whitens: a torn bright line close to the arm, small crests that climb it, rings that run out and fall apart. */
   private foam(x: number, wide: number, see: number) {
     const i = this.v.ink, t = this.v.time; for (let n = 3; n >= 0; n--) {
-      const k = n ? (t * .009 + n / 3) % 1 : 0, r = wide * (1.02 + k * .8), ry = DIP * (1.02 + k * 1.6), gap = n ? .4 + k * .45 : .16, near = i.color(k < .35 ? '#a8c4e8' : k < .7 ? '#5f82b4' : '#2c4470');
-      for (let a = -.42, last = -1e4; a <= Math.PI + .42; a += .3 / r) { const px = half(x + Math.cos(a) * r); if (px === last) continue; last = px; const g = grain(a * (n ? 6 : 11) + n * 7.1, t * (n ? .01 : .05)); if (g < gap || !n && see < .4) continue; const py = half(SEA + Math.sin(a) * ry + (n ? 0 : (grain(a * 23, t * .07) - .5) * 2)); i.speck(px, py, n ? near : i.color(g > .45 ? '#f2faff' : '#a8c4e8')); if (!n) { i.speck(px, py + .5, i.color(g > .55 ? '#a8c4e8' : '#4f6ea4')); if (g > .62) i.speck(px, py - .5, i.color('#dcebfa')); } }
+      const k = n ? (t * .009 + n / 3) % 1 : 0, r = wide * (1.02 + k * .8), ry = DIP * (1.02 + k * 1.6), gap = n ? .4 + k * .45 : .16, near = i.color(k < .35 ? '#a8c4e8' : k < .7 ? '#6c7f9d' : '#37415c');
+      for (let a = -.42, last = -1e4; a <= Math.PI + .42; a += .3 / r) { const px = half(x + Math.cos(a) * r); if (px === last) continue; last = px; const g = grain(a * (n ? 6 : 11) + n * 7.1, t * (n ? .01 : .05)); if (g < gap || !n && see < .4) continue; const py = half(SEA + Math.sin(a) * ry + (n ? 0 : (grain(a * 23, t * .07) - .5) * 2)); i.speck(px, py, n ? near : i.color(g > .45 ? '#f2faff' : '#a8c4e8')); if (!n) { i.speck(px, py + .5, i.color(g > .55 ? '#a8c4e8' : '#5c6b8c')); if (g > .62) i.speck(px, py - .5, i.color('#dcebfa')); } }
     }
     for (let m = 0; m < 23; m++) { const a = -.12 + (m + grain(m * 5.3, 2.1) * .8) / 23 * (Math.PI + .24), s = (t * .021 + grain(m * 1.9, 7.7) * 3) % 1, h = Math.sin(s * Math.PI) * (3 + grain(m * 3.7, 5.5) * 13) * see, bx = x + Math.cos(a) * wide * 1.02, by = SEA + Math.sin(a) * DIP + 1.5, lean = Math.cos(a) * .55 + (grain(m * 8.1, 3.3) - .5) * .5; if (h < 1.5) continue;
-      for (let up = 0; up <= h; up += .5) { const u = up / h, hw = (1 - u) ** 1.4 * (1.2 + h * .2), mx = bx + lean * up * (.5 + u * .8); for (let q = -hw; q <= hw; q += .5) { const rim = Math.abs(q) > hw - .75 || u > .8; if (rim || grain(q * 1.9 + m, up * 1.1 - t * .05) > .62) i.speck(half(mx + q), half(by - up), i.color(rim ? u > .45 ? '#f2faff' : '#a8c4e8' : '#5f82b4')); else i.speck(half(mx + q), half(by - up), i.color('#101d36')); } }
+      for (let up = 0; up <= h; up += .5) { const u = up / h, hw = (1 - u) ** 1.4 * (1.2 + h * .2), mx = bx + lean * up * (.5 + u * .8); for (let q = -hw; q <= hw; q += .5) { const rim = Math.abs(q) > hw - .75 || u > .8; if (rim || grain(q * 1.9 + m, up * 1.1 - t * .05) > .62) i.speck(half(mx + q), half(by - up), i.color(rim ? u > .45 ? '#f2faff' : '#a8c4e8' : '#6c7f9d')); else i.speck(half(mx + q), half(by - up), i.color('#101d36')); } }
       if (s > .45 && s < .9) i.speck(half(bx + lean * h * 1.6), half(by - h - 2 - (s - .45) * 9), i.color('#dcebfa')); }
     i.flush(this.v.g);
   }
@@ -129,11 +128,11 @@ export class Feats {
     v.ink.flush(c); c.fillStyle = '#20242c'; for (let i = 0; i < 26; i++) { const slow = f.t > T.cut && f.t < T.fall ? T.cut + (f.t - T.cut) * .12 : f.t, x = ((i * 97.3 - slow * (.5 + i % 3 * .3)) % 680 + 680) % 680 - 20, y = (i * 53.7 + slow * (.6 + i % 4 * .22)) % 380 - 10; c.fillRect(Math.round(x), Math.round(y), i % 3 ? 1 : 2, 1); } // ash
     c.restore();
   }
-  /** The moon that stands behind it, broken into the sky pixel by pixel, so the black body always has something bright at its back. */
+  /** The moon that stands behind it, in a ring or two of haze, so the black body always has something bright at its back. */
   private moon(x: number, y: number, see: number) {
     const R = 128; if (!this.disc) {
       const D = R * 2 * FINE, q = this.disc = document.createElement('canvas'); q.width = q.height = D; const g = q.getContext('2d')!, d = g.createImageData(D, D), px = new Uint32Array(d.data.buffer), tones = ['#d3dde6', '#b9c8d6', '#93a9c0', '#6f88a5'].map(s => this.v.ink.color(s));
-      for (let j = 0; j < D; j++) for (let i = 0; i < D; i++) { const x = i / FINE, y = j / FINE, r = Math.hypot(x - R, y - R), n = grain(x * .05, y * .05), u = r < 82 ? (n > .56 ? 1 : 0) + (r > 78 ? 1 : 0) : 2 + (r - 82) / 22; if (u + DITHER[(j & 3) * 4 + (i & 3)] / 16 * (r < 82 ? .4 : 1.3) < 4) px[j * D + i] = tones[Math.min(3, Math.floor(u + DITHER[(j & 3) * 4 + (i & 3)] / 16 * (r < 82 ? .4 : 1.3)))]; }
+      for (let j = 0; j < D; j++) for (let i = 0; i < D; i++) { const x = i / FINE, y = j / FINE, r = Math.hypot(x - R, y - R), n = grain(x * .05, y * .05), u = r < 82 ? (n > .56 ? 1 : 0) + (r > 78 ? 1 : 0) : 2 + (r - 82) / 22; if (r < R - 1) px[j * D + i] = tones[Math.min(3, Math.floor(u + (r < 82 ? 0 : cut(i >> 1, j >> 1))))]; }
       g.putImageData(d, 0, 0);
     }
     const c = this.v.g; c.save(); c.globalAlpha *= see; c.drawImage(this.disc, Math.round(x - R), Math.round(y - R), R * 2, R * 2); c.restore();
