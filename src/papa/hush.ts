@@ -63,7 +63,7 @@ export class Vein implements Look {
     }
     if (!s.fall && h.hp > 0) spot(h.x, STREET.top + h.z, 44, .42 * this.him); // so much he always knows of the ground: his blade is there
     for (const b of w.slag.blobs) if (b.t >= 0) spot(b.x, STREET.top + b.z - b.y * .5, 78, .85); for (const p of w.slag.pools) spot(p.x, STREET.top + p.z, 70, .8 * Math.min(1, (p.life - p.t) / 60)); for (const a of w.actors) if (a.who === 'ladler' && a.move === 'scoop') spot(a.x + a.face * 20, STREET.top + a.z - 20, 62, .7);
-    if (s.intro && s.t < UP) { const y = 196 - s.t * s.t * .034; spot(26, y, 128, .95); }
+    if (s.intro && s.t < UP) spot(30, LINE - 36 - s.t * s.t * .034, 120, .95);
     if (this.flood > .02) for (let q = 0; q < f.length; q++) if (f[q] < this.flood) f[q] = this.flood; // a blow like that is seen everywhere
     if (this.door > 0) for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const x = (ox + i) * DOT + 1, y = j * DOT + 1, d = Math.hypot((x - DOOR) * .8, y > LINE ? (y - LINE) * 1.2 : (y - 190) * .9); const b = this.door * (.9 - Math.max(0, d - 60) / 260); if (b > f[j * NX + i]) f[j * NX + i] = b; }
   }
@@ -76,7 +76,7 @@ export class Vein implements Look {
   }
   react(b: Beat, w: World) {
     if (b.k !== 'own') return; const s = w.stretch as Rules, y = STREET.top + b.z;
-    if (b.what === 'iron') { const i = s.irons.find(q => q.x === b.x); if (i) this.hung.set(i, 1); this.v.flares.add('clash', b.x, y - 56, 1, 'cold'); if (b.n > 1 && i?.ore) for (let n = 0; n < 26; n++) this.specks.push({ x: b.x + (Math.random() - .5) * 104, y: -14 - Math.random() * 40, vx: (Math.random() - .5) * .5, vy: 5 + Math.random() * 3, t: -20 - Math.random() * 12, life: 420 + Math.random() * 200, to: STREET.top + 6 + Math.random() * 66, stone: 3 + Math.random() * 8 }); }
+    if (b.what === 'iron') { const i = s.irons.find(q => q.x === b.x); if (i) this.hung.set(i, 1); this.v.flares.add('clash', b.x, y - 56, 1, 'cold'); if (b.n > 1 && i?.ore) for (let n = 0; n < 26; n++) this.specks.push({ x: b.x + (Math.random() - .5) * 104, y: -14 - Math.random() * 40, vx: (Math.random() - .5) * .5, vy: 5 + Math.random() * 3, t: -20 - Math.random() * 12, life: 60 + Math.random() * 20, to: STREET.top + 6 + Math.random() * 66, stone: 3 + Math.random() * 8 }); }
     if (b.what === 'dust') for (let n = 0; n < b.n; n++) this.specks.push({ x: b.x + (Math.random() - .5) * 96, y: 8 + Math.random() * 30, vx: (Math.random() - .5) * .3, vy: .6 + Math.random(), t: -Math.random() * 14, life: 46 + Math.random() * 30, to: 400, stone: 0 });
     if (b.what === 'roof') { this.v.flares.add('crush', b.x, y - 6, 2, 'smoke'); this.v.flares.add('land', b.x, STREET.top + 40, 2, 'soot'); for (let n = 0; n < 40; n++) this.specks.push({ x: b.x + (Math.random() - .5) * 90, y: STREET.top + 10 + Math.random() * 40, vx: (Math.random() - .5) * 5, vy: -1.5 - Math.random() * 3.4, t: 0, life: 40 + Math.random() * 30, to: STREET.top + 14 + Math.random() * 60, stone: 1 }); }
     if (b.what === 'falls') for (let n = 0; n < 9; n++) this.specks.push({ x: b.x + (Math.random() - .5) * 30, y: y - 2, vx: (Math.random() - .5) * 2, vy: -1.4 - Math.random() * 1.4, t: 0, life: 26 + Math.random() * 14, to: 420, stone: 1 });
@@ -90,7 +90,8 @@ export class Vein implements Look {
     let e = this.edges.get(p); if (e) return e; const top: [number, number][] = [], low: [number, number][] = [], n = Math.ceil(p.half / 4); for (let i = -n; i <= n; i++) { const x = i * p.half / n, round = Math.max(0, Math.abs(i) - n + 2) * 5; top.push([x, p.z0 + round + (grain(p.x + i * 7, 3) - .5) * 5]); low.unshift([x, p.z1 - round + (grain(p.x + i * 5, 9) - .5) * 5]); } e = [...top, ...low]; this.edges.set(p, e); return e;
   }
   private hole(c: CanvasRenderingContext2D, p: Pit, x: number, cut = 0) { c.beginPath(); this.rim(p).forEach(([dx, z], i) => { const X = Math.round(x + dx), Y = Math.round(STREET.top + Math.min(z, cut || 999)); if (i) c.lineTo(X, Y); else c.moveTo(X, Y); }); c.closePath(); }
-  under(w: World) { const c = this.v.g; for (const p of PITS) { const x = p.x - w.cam; if (x < -90 || x > W + 90) continue; c.fillStyle = '#010203'; this.hole(c, p, x); c.fill(); } }
+  under(w: World) { const c = this.v.g; for (const p of PITS) { const x = p.x - w.cam; if (x < -90 || x > W + 90) continue; c.fillStyle = '#010203'; this.hole(c, p, x); c.fill(); }
+    for (const i of (w.stretch as Rules).irons) if (i.falls > 60 && Math.abs(i.x - w.cam - W / 2) < W / 2 + 90) for (let k = 0; k < 17; k++) { c.fillStyle = k % 3 ? FAINT : COLD; this.stone(c, i.x - w.cam + (grain(k + i.x, 4) - .5) * 116, STREET.top + 8 + grain(k, i.x) * 62, 2 + grain(k * 7, 5) * 5, k + i.x); } }
   /** Whoever falls into one is behind its front rim. */
   over(w: World) {
     const s = w.stretch as Rules, c = this.v.g, floor = this.v.ground('vein'); for (const [p, a] of [...(s.fall ? [[s.fall.pit, w.hero] as const] : []), ...[...s.sinks].map(([id, q]) => [q.pit, w.actors.find(o => o.id === id)] as const)]) {
@@ -130,10 +131,10 @@ export class Vein implements Look {
     g.globalCompositeOperation = 'destination-out'; for (const q of w.actors) if (Math.abs(q.x - cam - W / 2) < W / 2 + 60) this.cuts(g, q, w, ox * DOT);
     g.globalCompositeOperation = 'destination-in'; g.drawImage(this.mask, 0, 0, NX * DOT, H); const k = this.veins.getContext('2d')!; k.globalCompositeOperation = 'source-over'; k.clearRect(0, 0, W + DOT, LINE); k.imageSmoothingEnabled = false; k.drawImage(ore, pan, 0); k.globalCompositeOperation = 'destination-in'; k.drawImage(this.glowing, 0, 0, NX * DOT, LINE);
     c.save(); c.drawImage(this.dark, off, 0, NX * DOT, H); c.drawImage(this.lines, off, 0); if (s.end < END.still) { c.globalAlpha = s.end > 0 ? Math.max(0, Math.round((1 - s.end / 60) * 5) / 5) : 1; c.drawImage(this.veins, off, 0); c.globalAlpha = 1; }
-    if (s.intro && s.t < UP) { const y = 196 - s.t * s.t * .034, k = 1 - s.t / UP; shed(c, 'warm', 20 - cam, y, 96, 96, .9 * k + .2); shed(c, 'warm', 34 - cam, LINE + 30, 110 * k + 30, 22 * k + 6, .8 * k); c.fillStyle = '#ffe2b0'; for (let q = 0; q < 34; q += 2) { c.fillRect(px(-cam), Math.round(y - 34 + q), 9, 1); } }
+    if (s.intro && s.t < UP) this.cage(px(-cam), Math.round(LINE - 1 - s.t * s.t * .034), 1 - s.t / UP);
     this.waves(w, s); this.gate(w, s); for (const p of PITS) this.near(w, p); for (const i of s.irons) this.iron(w, s, i); this.traps(w, s);
     for (const q of [...w.actors].sort((m, n) => m.z - n.z)) if (q !== h && q.hp > 0 && s.minds.has(q.id)) { const m = s.minds.get(q.id)!, y = STREET.top + q.z - 30, lit = this.lit(w, s, q.x, y), wakes = m.s === 'hunts' || m.s === 'roams', breath = .5 + .5 * Math.sin((m.t % 118) / 118 * Math.PI * 2); this.piece(q, w, 'line', wakes ? EMBER : ASH, Math.max(lit * 1.1, this.door)); this.piece(q, w, 'ember', EMBER, m.s === 'sleeps' ? .2 + breath * .3 : m.s === 'stirs' ? (v.time >> 2 & 1 ? 1 : .7) : 1); }
-    if (h.hp > 0 || h.move !== 'dying') { const on = s.fall ? Math.max(0, 1 - s.fall.t / 16) : 1; this.piece(h, w, 'line', this.door > .3 ? EMBER : COLD, Math.max(.7 * this.him, this.lit(w, s, h.x, STREET.top + h.z - 26), this.door * .7) * on); this.piece(h, w, 'blade', PALE, .9 * Math.max(.25, this.him) * on); }
+    { const on = s.fall ? Math.max(0, 1 - s.fall.t / 16) : 1; this.piece(h, w, 'line', this.door > .3 ? EMBER : COLD, Math.max(.7 * this.him, this.lit(w, s, h.x, STREET.top + h.z - 26), this.door * .7) * on); this.piece(h, w, 'blade', PALE, .9 * Math.max(.25, this.him) * on); }
     for (const p of this.specks) { if (p.t < 0) continue; const y = Math.round(p.y), x = Math.round(p.x - cam), lit = Math.max(p.stone < 0 ? .8 * (1 - p.t / p.life) + .1 : p.stone > 1 ? .5 : .35, this.lit(w, s, p.x, p.y)); if (p.life - p.t < 14 && p.t % 2) continue; c.globalAlpha = Math.round(lit * 5) / 5; c.fillStyle = p.stone < 0 ? EMBER : p.stone > 1 ? COLD : p.stone ? FAINT : COLD; if (p.stone > 1) this.stone(c, x, y, p.stone * .62, p.vy === 0 || p.to - p.y < 1 ? p.to : p.life); else c.fillRect(x, y, 1, p.stone ? 1 : 2); }
     c.globalAlpha = 1; c.restore();
   }
@@ -166,6 +167,12 @@ export class Vein implements Look {
   }
   private traps(w: World, s: Rules) { const c = this.v.g; for (const [cx, z] of CHAINS) { const x = cx - w.cam; if (x < -20 || x > W + 20) continue; const end = STREET.top + z - 12, near = Math.abs(w.hero.x - cx) < 60 ? .3 : 0; c.globalAlpha = Math.round(Math.max(near * this.him, this.lit(w, s, cx, 180)) * 5) / 5; if (!c.globalAlpha) continue; for (let y = 0; y < end; y += 2) { const m = this.shakes && Math.abs(w.hero.x - cx) < 90 ? Math.sin(y * .06 + this.v.time * .5) * this.shakes * .05 : 0; c.fillStyle = y % 6 < 4 ? COLD : FAINT; c.fillRect(Math.round(x + m) + (y % 6 < 2 ? 1 : 0), y, 1, 2); } } c.globalAlpha = 1; }
 
+  /** What he has come down with goes up again and takes the last light along. */
+  private cage(x: number, y: number, k: number) {
+    const c = this.v.g, top = y - 66; shed(c, 'warm', x + 30, y - 34, 92, 80, .8 * k + .2); if (y > LINE - 40) shed(c, 'warm', x + 34, LINE + 26, 96 * k + 24, 20 * k + 6, .8 * k);
+    c.fillStyle = '#5a3a1c'; c.fillRect(x + 8, top + 3, 44, 60); c.fillStyle = '#8a5a2a'; c.fillRect(x + 10, top + 24, 40, 36); c.fillStyle = '#ffce7a'; c.fillRect(x + 27, top + 12, 6, 8); c.fillStyle = '#fff3d6'; c.fillRect(x + 28, top + 13, 4, 6); c.fillStyle = '#1a120a';
+    for (const q of [8, 19, 40, 51]) c.fillRect(x + q, top, 2, 64); c.fillRect(x + 5, top, 50, 3); c.fillRect(x + 5, y - 4, 50, 4); c.fillRect(x + 8, top + 34, 44, 2); c.fillStyle = '#ffce7a'; c.fillRect(x + 5, top, 50, 1); c.fillRect(x + 5, y - 4, 50, 1); for (let q = top - 2; q > 0; q -= 4) { c.fillStyle = '#c98a48'; c.fillRect(x + 29, q, 2, 2); }
+  }
   /** The end: a door, his fire behind it, and he doesn't turn round. */
   private gate(w: World, s: Rules) {
     if (this.door <= 0) return; const v = this.v, c = v.g, t = (s.end - END.open + END.beat * 4) % END.beat, open = s.end >= END.open + 10, n = !open ? 0 : t < 12 ? 0 : t < 26 ? 1 : t < 37 ? 2 : t < 41 ? 3 : t < 50 ? 4 : t < 72 ? 5 : 0, f = v.frames.vein?.['door' + n]; if (!f) return;

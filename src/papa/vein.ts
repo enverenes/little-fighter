@@ -24,14 +24,14 @@ const FALL = { costs: 9, out: 46 } as const;
 /** Iron that hangs from the roof. `ore`: the roof above it is loose. */
 export interface Iron { x: number; z: number; ore: boolean; t: number; hits: number; falls: number }
 const IRONS: readonly (readonly [x: number, z: number, ore: boolean])[] = [[884, 12, false], [1648, 26, true], [2262, 14, true]];
-/** How often it rings on by itself, and in how many ticks the roof comes down after the second blow. How wide. */
-const SWINGS = { n: 5, gap: 38 } as const, ROOF = { wait: 46, wide: 60 } as const;
+/** How often it rings on by itself. In how many ticks the roof comes down after the second blow, how wide, and how long after the first one a blow counts as a second. */
+const SWINGS = { n: 5, gap: 38 } as const, ROOF = { wait: 46, wide: 60, apart: 64 } as const;
 /** Chains nobody sees until he walks into them. */
 export const CHAINS: readonly (readonly [x: number, z: number])[] = [[1252, 52], [1330, 14], [2010, 24]];
 /** Who sleeps where. The last one doesn't. */
 const SLEEP: readonly (readonly [x: number, z: number, who: Small, roams?: boolean])[] = [[716, 10, 'ladler'], [1010, 50, 'husk'], [1236, 14, 'ladler'], [1396, 46, 'husk'], [1812, 40, 'husk', true], [2062, 58, 'ladler']];
 /** So long one of them stirs until it has settled again; from then on a second sound wakes it. So long it listens where it has found nothing. */
-const STIRS = 210, AGAIN = 16, LISTENS = 116;
+const STIRS = 150, AGAIN = 16, LISTENS = 116;
 /** How near he can be touched even if he makes no sound. */
 const TOUCH = { x: 32, z: 11 } as const;
 /** After the last blow: how long nothing at all is to be heard, and when the door has opened. */
@@ -43,7 +43,7 @@ const NEVER = 1e9;
 export const VEIN: Plan = {
   wide: 2860, starts: [60, 830, 1520, 2160], mood: 'hope', line: 240, air: ['#04060a', 0], echo: .46, beds: { shaft: .26 }, far: [['mdrip', 1.1], ['creak', .5]], wet: .3, art: ['vein-lines', 'vein-ore'], pieces: true,
   waves: [...[0, 1, 2].map(() => ({ at: NEVER, foes: [[0, 36, 0, 'husk'] as const] })), { at: 2236, foes: [[214, 26, 0, 'ladler'], [-236, 52, 40, 'husk'], [236, 22, 300, 'ladler'], [-214, 58, 470, 'ladler'], [222, 40, 700, 'husk', true], [-230, 50, 960, 'husk'], [226, 20, 1060, 'ladler']] }],
-  thumb: { pan: -210, put: [['husk', 'ua10', 236, 296, -1]] }, parts: 4, begins: (w, part, intro) => new Vein(w, part, intro),
+  thumb: { pan: -372, over: ['vein-lines', 'vein-ore'], put: [['husk', 'ua10', 236, 296, -1]] }, parts: 4, begins: (w, part, intro) => new Vein(w, part, intro),
 };
 
 type State = 'sleeps' | 'stirs' | 'hunts' | 'listens' | 'roams';
@@ -89,7 +89,7 @@ export class Vein implements Stretch {
   enters(_w: World, a: Actor) { this.minds.set(a.id, { s: 'listens', t: LISTENS - 20, at: null, home: { x: a.x, z: a.z }, goes: 1 }); }
   /** One tick of thought. They go where it came from, not where he is, and while the hammer rings they know nothing. */
   mind(w: World, a: Actor) {
-    const m = this.minds.get(a.id), h = w.hero; if (!m) return false; m.t++; if (a.who === 'husk' && a.hp <= CORE || this.sinks.has(a.id)) return a.hp > CORE;
+    const m = this.minds.get(a.id), h = w.hero; if (!m) return false; if (m.s !== 'sleeps' && m.s !== 'stirs') m.t++; if (a.who === 'husk' && a.hp <= CORE || this.sinks.has(a.id)) return a.hp > CORE;
     if (/^(swing|smash|jab|scoop)$/.test(a.move) && !a.step) { if (m.at && a.t < 16) { a.face = m.at.x > a.x ? 1 : -1; a.z += within(m.at.z - a.z, .5); } return true; } if (a.move !== 'walk' && a.move !== 'stand') return true;
     if (m.s === 'sleeps' || m.s === 'stirs') return true; if (this.loud(a.x) > .08 || h.hp <= 0) { w.set(a, 'stand'); return true; }
     if (Math.abs(h.x - a.x) < TOUCH.x && Math.abs(h.z - a.z) < TOUCH.z && h.y < 30 && !this.fall) { m.s = 'hunts'; m.at = { x: h.x, z: h.z }; m.t = Math.min(m.t, 20); }
@@ -117,11 +117,11 @@ export class Vein implements Stretch {
   }
 
   /* ---------- iron on chains, and the roof over it ---------- */
-  private strikes(w: World, i: Iron) { if (i.t >= 0 && i.t < 12 || i.falls > 0) return; i.t = 0; i.hits++; w.cue('uclank', i.x, .56); w.cue('gring', i.x, .7); w.say({ k: 'own', what: 'iron', x: i.x, z: i.z, y: 56, n: i.hits }); if (i.ore && i.hits > 1) { i.falls = 0; w.cue('rcrack', i.x, .8); } }
+  private strikes(w: World, i: Iron) { if (i.t >= 0 && i.t < ROOF.apart || i.falls > 0 && i.falls < ROOF.wait + 30) return; i.t = 0; i.hits++; w.cue('uclank', i.x, .56); w.cue('gring', i.x, .7); w.say({ k: 'own', what: 'iron', x: i.x, z: i.z, y: 56, n: i.hits }); if (i.ore && i.hits > 1 && i.falls < 0) { i.falls = 0; w.cue('rcrack', i.x, .8); } }
   private hangs(w: World) {
     for (const a of w.actors) { const s = w.now(a), hero = a === w.hero; if (!s.hit || a.y > 40) continue; for (const i of this.irons) { const d = (i.x - a.x) * a.face; if (d > s.hit.from - 14 && d < s.hit.to + 10 && Math.abs(i.z - a.z) < s.hit.depth + (hero ? 14 : 26)) this.strikes(w, i); } }
     for (const i of this.irons) {
-      if (i.t >= 0 && i.falls < 0) { if (i.t % SWINGS.gap === 0 && i.t < SWINGS.n * SWINGS.gap) { const n = 1 - i.t / SWINGS.gap / (SWINGS.n + 1); this.sounds('iron', i.x, i.z, FAR.iron, n); if (i.t) w.say({ k: 'cue', name: 'uclank', x: i.x, pitch: .56, level: n * .7 }); if (i.ore) w.say({ k: 'own', what: 'dust', x: i.x, z: i.z, y: 170, n: 6 }); } i.t++; }
+      if (i.t >= 0 && (i.falls < 0 || i.falls > ROOF.wait)) { if (i.t % SWINGS.gap === 0 && i.t < SWINGS.n * SWINGS.gap) { const n = 1 - i.t / SWINGS.gap / (SWINGS.n + 1); this.sounds('iron', i.x, i.z, FAR.iron, n); if (i.t) w.say({ k: 'cue', name: 'uclank', x: i.x, pitch: .56, level: n * .7 }); if (i.ore && i.falls < 0) w.say({ k: 'own', what: 'dust', x: i.x, z: i.z, y: 170, n: 6 }); } i.t++; }
       if (i.falls >= 0 && i.falls < 400) { i.falls++; if (i.falls % 6 === 1 && i.falls < ROOF.wait) w.say({ k: 'own', what: 'dust', x: i.x, z: i.z, y: 170, n: 14 }); if (i.falls === ROOF.wait) this.roof(w, i); }
     }
     const h = w.hero; if (this.rang > 0) this.rang--; else if (h.y < 40 && Math.abs(h.x - (h.px ?? h.x)) > .6) for (const [x, z] of CHAINS) if (Math.abs(h.x - x) < 9 && Math.abs(h.z - z) < 12) { this.rang = 70; w.cue('gchain', x, 1.2); w.say({ k: 'own', what: 'chain', x, z, y: 40, n: 1 }); this.sounds('iron', x, z, 190, .8); }
@@ -137,14 +137,14 @@ export class Vein implements Stretch {
     for (const b of w.slag.blobs) if (b.t <= 1 && b.by) { const m = this.minds.get(b.by.id); if (m?.at) { b.to = [m.at.x, m.at.z]; this.done(m); } } // thrown at the sound, not at him
     if (this.intro) { if (this.t === 6) w.cue('gwheel', 0, .9); if (this.t === 20) w.cue('gchain', 0, .8); } // the lift goes up again, and takes the last light with it
     this.down(w); this.noise(w); this.hangs(w); this.reaches(w); if (w.scene) return;
-    if (--this.drips <= 0) { this.drips = 64 + Math.floor(w.rand() * 90); const x = h.x + (w.rand() - .5) * 420, z = 6 + w.rand() * 60; this.sounds('drip', x, z, FAR.drip, .7, true); w.say({ k: 'cue', name: 'mdrip', x, pitch: .8 + w.rand() * .5, level: .5 }); }
+    if ((this.end < 0 || this.end > END.open) && --this.drips <= 0) { this.drips = 64 + Math.floor(w.rand() * 90); const x = h.x + (w.rand() - .5) * 420, z = 6 + w.rand() * 60; this.sounds('drip', x, z, FAR.drip, .7, true); w.say({ k: 'cue', name: 'mdrip', x, pitch: .8 + w.rand() * .5, level: .5 }); }
     for (const a of w.actors) { const m = this.minds.get(a.id); if (!m || a.hp <= 0) continue; if (m.s === 'sleeps' || m.s === 'stirs') this.rests(w, a, m); }
     if (!w.locked && w.wave < 2) { const part = VEIN.starts.filter(x => h.x > x - 20).length - 1; if (part > w.wave && part > 0) w.wave = Math.min(2, part); }
     if (w.locked && this.end < 0) for (const a of w.actors) if (this.minds.has(a.id) && a.x < w.cam - 40 && a.hp > 0) { a.gone = true; this.minds.delete(a.id); }
     if (this.end >= 0) this.over(w);
   }
   private rests(w: World, a: Actor, m: Mind) {
-    const h = w.hero, s = w.now(h); if (a.freeze > 0 || a.daze > 0) return; if (m.s === 'stirs' && ++m.t > STIRS) { m.s = 'sleeps'; m.t = 0; } if (m.s === 'sleeps' && ++m.t % 118 === 0 && Math.abs(a.x - h.x) < 420) { w.say({ k: 'cue', name: 'ugroan', x: a.x, pitch: a.who === 'husk' ? .7 : 1.1, level: .22 }); w.say({ k: 'own', what: 'breath', x: a.x + a.face * 10, z: a.z, y: a.who === 'husk' ? 34 : 44, n: 3 }); }
+    const h = w.hero, s = w.now(h); if (a.freeze > 0 || a.daze > 0) return; if (m.s === 'stirs' && ++m.t > STIRS) { m.s = 'sleeps'; m.t = 0; } if (m.s === 'sleeps' && ++m.t % 92 === 0 && Math.abs(a.x - h.x) < 420) { w.say({ k: 'cue', name: 'ugroan', x: a.x, pitch: a.who === 'husk' ? .7 : 1.1, level: .22 }); w.say({ k: 'own', what: 'breath', x: a.x + a.face * 10, z: a.z, y: a.who === 'husk' ? 34 : 44, n: 3 }); }
     if (a.move !== 'open' && a.move !== 'stand' && a.move !== 'walk') { m.s = 'hunts'; m.at = { x: h.x, z: h.z }; m.t = 0; return; }
     // a blow it hasn't heard coming goes all the way in
     if (s.hit && h.y < 50 && !h.struck.includes(a.id)) { const d = (a.x - h.x) * h.face; if (d > s.hit.from - 12 && d < s.hit.to + 12 && Math.abs(a.z - h.z) < s.hit.depth + 4) { this.silent++; a.hp = a.who === 'husk' ? CORE + 1 : 1; m.s = 'hunts'; m.at = { x: h.x, z: h.z }; m.t = 0; w.say({ k: 'own', what: 'deep', x: a.x, z: a.z, y: 34, n: 1 }); return; } }
@@ -159,7 +159,7 @@ export class Vein implements Stretch {
   /* ---------- the end ---------- */
   won() { this.end = 0; this.next = NEVER; this.rings = this.rings.filter(r => r.k !== 'forge' || r.x - r.t * 13 < 2500); }
   private over(w: World) {
-    const e = ++this.end; if (e === 1) { w.quiet = true; } if (e === END.still) w.cue('tdoor', DOOR, .7); if (e === END.open) { w.yard!.edge = true; }
+    const e = ++this.end; if (e === 1) { w.quiet = true; for (const p of w.slag.pools) p.life = Math.min(p.life, p.t + 40); } if (e === END.still) w.cue('tdoor', DOOR, .7); if (e === END.open) { w.yard!.edge = true; }
     if (e >= END.open && (e - END.open) % END.beat === 40) { w.say({ k: 'cue', name: 'anvil', x: DOOR, pitch: .82, level: 1 }); w.cue('vslam', DOOR, .7); this.rings.push({ k: 'door', x: DOOR + 60, z: 0, t: 0, far: NEVER, mute: true, n: 1 }); w.say({ k: 'own', what: 'forge', x: DOOR, z: 0, y: 40, n: 1 }); w.shake(3); }
   }
   eye(w: World) { return this.end > END.still - 40 ? Math.max(0, Math.min(VEIN.wide - 640, w.hero.x - 70)) : null; }
