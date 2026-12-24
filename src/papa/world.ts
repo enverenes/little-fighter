@@ -622,7 +622,7 @@ export class World {
     for (const b of this.actors) {
       if ((a.who === 'hero') === (b.who === 'hero') || a.struck.includes(b.id) || b.hp <= 0) continue;
       const ahead = (b.x - a.x) * a.face, half = BODY[b.who].half;
-      if (ahead < hit.from - half || ahead > hit.to + half || Math.abs(b.z - a.z) > hit.depth + (b.who === 'giant' || b.who === 'morrow' || b.who === 'sevrin' || b.who === 'child' || b.who === 'angler' ? 22 : b.who === 'stoker' || b.who === 'ram' ? 8 : b.who === 'mender' || b.who === 'veyra' || b.who === 'yoke' ? 5 : 0)) continue;
+      if (ahead < hit.from - half || ahead > hit.to + half || Math.abs(b.z - a.z) > hit.depth + (b.who === 'angler' ? 22 : b.who === 'giant' || b.who === 'morrow' || b.who === 'sevrin' || b.who === 'child' || b.who === 'stoker' || b.who === 'ram' ? 8 : b.who === 'mender' || b.who === 'veyra' || b.who === 'yoke' ? 5 : 0)) continue;
       if (hit.up ? b.y > hit.up : Math.abs(b.y - a.y) > 46) continue;
       a.struck.push(b.id); this.hurt(b, hit, a, a.x < b.x ? 1 : a.x > b.x ? -1 : a.face);
     }
