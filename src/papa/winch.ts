@@ -65,7 +65,7 @@ export class Gate implements Look {
     }
     if (this.jolt > 0) this.jolt--;
     // whoever goes for the boy: his way is marked on the stones in front of him
-    for (const a of w.foes()) if (g.hunts.has(a.id) && g.by !== a.id && a.move !== 'rise') { const to = YARD.wheel - 24, d = Math.sign(to - a.x), far = Math.min(96, Math.abs(to - a.x) - 10); for (let i = 14 + (t * .6) % 8; i < far; i += 8) { const k = i / 104; c.fillStyle = AMBER[k < .4 ? 1 : k < .75 ? 2 : 3]; c.fillRect(px(a.x - w.cam + d * i) - 1, px(TOP + a.z + (Math.abs(to - a.x) < 92 ? (7 - a.z) * i / Math.max(30, Math.abs(to - a.x)) : 0)), 2.5, 1); } }
+    for (const a of w.foes()) if (g.hunts.has(a.id) && g.by !== a.id && a.move !== 'rise') { const to = YARD.wheel - 24, d = Math.sign(to - a.x), far = Math.min(96, Math.abs(to - a.x) - 10); for (let i = 14 + (t * .6) % 8; i < far; i += 8) { const k = i / 104, dx = px(a.x - w.cam + d * i), dy = px(TOP + a.z + (Math.abs(to - a.x) < 92 ? (7 - a.z) * i / Math.max(30, Math.abs(to - a.x)) : 0)); c.fillStyle = '#12060a'; c.fillRect(dx - 2, dy - .5, 4.5, 2.5); c.fillStyle = AMBER[k < .35 ? 0 : k < .75 ? 1 : 2]; c.fillRect(dx - 1.5, dy, 3.5, 1.5); } }
   }
   private shade(x: number, y: number, rx: number, ry: number) { const c = this.v.g; c.fillStyle = 'rgba(0,0,0,.45)'; for (let v = -ry; v <= ry; v++) { const e = Math.round(rx * Math.sqrt(1 - v * v / (ry * ry + ry))); c.fillRect(px(x) - e, Math.round(y) + v, e * 2, 1); } }
 
@@ -73,7 +73,8 @@ export class Gate implements Look {
   over(w: World) {
     const g = this.rules(w), v = this.v, cam = w.cam, t = v.time, b = w.lad?.a; if (this.pours.t < 999) this.pours.t++; if (this.seen < 1e6) this.seen++; if (this.gone(w)) return;
     if (b && g.part !== 'comes' && !w.now(b).gone) { const alarm = g.hands === 'gripped' && t % 10 < 5; v.lined(b, v.shows(b, w), b.x - cam, TOP + b.z - b.y, alarm ? '#ff7a3a' : '#e9b071'); }
-    for (const a of w.foes()) if (g.hunts.has(a.id) && a.move !== 'rise') this.mark(a.x - cam, TOP + a.z - a.y - (a.who === 'hound' ? 36 : a.who === 'jailer' ? 66 : 58) - (t % 24 < 12 ? 1 : 0), g.by === a.id && t % 10 < 5 ? 0 : 1);
+    for (const a of w.foes()) if (g.hunts.has(a.id) && a.move !== 'rise' && !w.now(a).gone) v.lined(a, v.shows(a, w), a.x - cam, TOP + a.z - a.y, t % 24 < 12 ? '#ff5a2c' : '#ffa040');
+    for (const a of w.foes()) if (g.hunts.has(a.id) && a.move !== 'rise') this.mark(a.x - cam, TOP + a.z - a.y - (a.who === 'hound' ? 36 : a.who === 'jailer' ? 66 : 58) - (t % 24 < 12 ? 1 : 0), g.by === a.id ? t % 10 < 5 ? 0 : 1 : t % 24 < 12 ? 0 : 1);
   }
   /** A dark little point of fire, downwards, over whoever goes for the boy. */
   private mark(x: number, y: number, tone: 0 | 1) { const c = this.v.g; x = Math.round(x); y = Math.round(y); c.fillStyle = '#12060a'; for (let i = 0; i < 8; i++) c.fillRect(x - 8 + i, y + i - 1, 16 - i * 2, 3); c.fillStyle = AMBER[tone]; for (let i = 0; i < 7; i++) c.fillRect(x - 7 + i, y + i, 14 - i * 2, 1); c.fillStyle = AMBER[tone + 1]; for (let i = 0; i < 6; i++) c.fillRect(x + 1, y + i + 1, 6 - i, 1); }
