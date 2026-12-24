@@ -21,8 +21,8 @@ const under = (x = 5500, bands = 3, hard: 0 | 1 | 2 = 1): { w: World; r: Ram; a:
 };
 const cut = (w: World, a: Actor) => w.hurt(a, { dmg: 6, from: 0, to: 60, push: 1, stop: 3 }, w.hero, 1);
 
-test('the hall lies between the smith\'s brother and the smith', () => {
-  const i = POINTS.indexOf('mill'); assert.equal(POINTS[i - 1], 'foundry'); assert.equal(POINTS[i + 1], 'crucible');
+test('the hall lies between the smith\'s brother and the way down to the smith', () => {
+  const i = POINTS.indexOf('mill'); assert.equal(POINTS[i - 1], 'foundry'); assert.equal(POINTS[i + 1], 'lift'); assert.equal(POINTS[i + 2], 'crucible');
 });
 test('every hammer falls on its own count, again and again, and the count never slips', () => {
   for (const hard of [0, 1, 2] as const) {

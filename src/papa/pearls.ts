@@ -52,7 +52,7 @@ export class Pearls {
       const k = 1 - r.r / r.far, n = Math.max(24, Math.round(r.r * 1.15)), col = i.color(r.loud ? k > .5 ? '#ffe9cf' : '#b39a92' : k > .5 ? '#cdb9b4' : '#7d6c72'); if (k <= .04) continue;
       for (let q = 0; q < n; q++) { if (grain(q * 1.7, r.x * .01 + (v.time >> 2)) > k * 1.1 + .12) continue; const a = q / n * Math.PI * 2, x = r.x - cam + Math.cos(a) * r.r, y = TOP + r.z + Math.sin(a) * r.r * FLAT; if (y < TOP - 18 || y > 356) continue; if (r.loud) i.dot(half(x), half(y), col); else i.speck(half(x), half(y), col); }
     }
-    const h = w.market?.hoard; if (h) for (const s of h.shells) { if (s.t < 0) continue; const k = s.t / s.long, x = s.x - cam, y = TOP + s.z, r = 9 + k * 9; c.fillStyle = `rgba(6,4,10,${.2 + k * .4})`; const n = Math.round(r * .3); for (let u = -n; u <= n; u++) { const e = half(r * Math.sqrt(1 - u * u / (n * n + n))); c.fillRect(half(x) - e, half(y) + u, e * 2, 1); } const near = k > .55 && v.time % 6 < 3, col = i.color(near ? '#fff3dc' : '#ffb48c'), ro = 21 + (1 - k) * (1 - k) * 30; for (let q = 0; q < 96; q++) if ((q + (v.time >> 1)) % 8 > 1) { const a = q / 96 * Math.PI * 2; for (const e of near ? [0, 1, 2] : [0, 1]) i.dot(half(x + Math.cos(a) * (ro - e)), half(y + Math.sin(a) * (ro - e) * .42), col); } }
+    const h = w.market?.hoard; if (h) for (const s of h.shells) { if (s.t < 0) continue; v.lands(s.x - cam, TOP + s.z, s.t / s.long); }
     i.flush(c); const g = w.market?.her; if (g) { v.warmth(g.x - cam, TOP + g.z + 3, 26, .34); this.mote(g.x - cam, TOP + g.z + 6 + g.y * .16, 1, .3); }
     if (w.yard && w.market) for (const t of w.yard.things) if (t.pic === 'conch' && Math.abs(t.x - cam - 320) < 400) v.warmth(t.x - cam + 18, TOP + t.z - 2, 30, t.gone ? .14 : .3 + t.part * .4);
   }
