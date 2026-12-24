@@ -5,7 +5,7 @@ import { CHAINS, type Vein } from '../../src/papa/vein';
 const NONE: Pad = { x: 0, z: 0, attack: false, jump: false, guard: false, rage: false };
 export const play = (rnd: () => number, skill: number) => { let lane = 40, hit = 0, late = 0; return (w: World): Pad | null => {
   const s = w.stretch as Vein, h = w.hero; if (w.scene) return NONE; if (s.fall) return NONE;
-  if (w.locked) { const q = s.pit(h.x, h.z, 22); return q && h.y <= 0 ? { ...NONE, x: h.x < q.x ? -1 : 1, z: h.z < (q.z0 + q.z1) / 2 ? -1 : 1 } : null; } if (s.end >= 0) return s.end < 210 ? NONE : { ...NONE, x: 1, z: Math.sign(40 - h.z) * (Math.abs(40 - h.z) > 6 ? 1 : 0) };
+  if (w.locked) { const q = s.pit(h.x, h.z, 22); return q && h.y <= 0 ? { ...NONE, x: h.x < q.x ? -1 : 1, z: h.z < (q.z0 + q.z1) / 2 ? -1 : 1 } : null; } if (s.end >= 0) return s.end < 210 ? NONE : { ...NONE, x: s.pit(h.x + 30, h.z, 14) ? 0 : 1, z: h.x < 2170 ? 1 : Math.sign(40 - h.z) * (Math.abs(40 - h.z) > 6 ? 1 : 0) };
   if (hit > 0) { hit--; return { ...NONE, attack: hit % 14 === 7 }; }
   const loud = s.loud(h.x), awake = w.actors.find(a => { const m = s.minds.get(a.id); return !!m && a.hp > 0 && m.s === 'hunts' && Math.abs(a.x - h.x) < 170; }); if (awake && awake.hp > 0) return null;
   // somebody who sleeps within reach: one good blow
