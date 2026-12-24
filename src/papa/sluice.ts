@@ -29,7 +29,7 @@ const BODY = { x: 15, z: 9, up: 12 } as const, SPARED = 80, FALLS = [4, 3, 3] as
 /** The mouths in the gutter: where, from which part on, and every how many ticks. So long it glows there before it runs over, so long the drop falls, and so long it burns on the ground. */
 export const MOUTHS: readonly (readonly [x: number, part: number, every: number])[] = [[842, 1, 230], [1204, 1, 260], [1586, 2, 250], [1850, 2, 270]], DROP = { warns: 56, falls: 26, burns: 80, wide: 15 } as const;
 /** Who stands there, and since when he has been waiting for somebody to call him. */
-const STAND: readonly (readonly [part: number, who: Small, x: number, z: number, face: 1 | -1])[] = [[0, 'bearer', 520, 24, 1], [1, 'husk', 1236, 34, -1], [2, 'ladler', 1470, 20, 1], [2, 'husk', 1924, 44, 1], [2, 'husk', 2108, 30, -1]];
+const STAND: readonly (readonly [part: number, who: Small, x: number, z: number, face: 1 | -1])[] = [[0, 'bearer', 540, 24, 1], [1, 'husk', 1236, 34, -1], [2, 'ladler', 1470, 20, 1], [2, 'husk', 1924, 44, 1], [2, 'husk', 2108, 30, -1]];
 /** The hammer falls three times more, and then no more. */
 const BEGINS = [34, 124, 214] as const, HUSH = 300;
 /** After the scale has gone down: the sluice rises, the water is there, the fires go out one by one, he whistles once more, and nobody answers. */

@@ -71,8 +71,8 @@ export class Leak implements Look {
   }
   /** The water runs out over the street, to both sides. */
   private sea(w: World, s: Rules) {
-    const c = this.v.g, t = this.v.time, n = s.end - LAST.breaks, x0 = GATE.x + this.v.pan, half = Math.min(700, 50 + n * 7); for (let z = 0; z < 122; z += 1) { const far = Math.min(700, Math.max(0, half - z * 1.7 + Math.round(grain(z * .3, t >> 3) * 14))); if (far <= 0) continue; const l = Math.max(-4, x0 - far), r = Math.min(W + 4, x0 + far); c.fillStyle = z % 4 === 1 ? 'rgba(13,42,58,.93)' : 'rgba(8,26,38,.93)'; c.fillRect(px(l), TOP - 22 + z, r - l, 1); c.fillStyle = FOAM[z % 3 ? 1 : 0]; if (l > 0) c.fillRect(px(l), TOP - 22 + z, 5 + grain(z, t >> 2) * 14, 1); if (r < W) c.fillRect(px(r - 6 - grain(z, 4 + (t >> 2)) * 14), TOP - 22 + z, 6 + grain(z, 4 + (t >> 2)) * 14, 1); }
-    for (let i = 0; i < 180; i++) { const z = Math.floor(grain(i, 1) * 120), way = grain(i, 2) < .5 ? -1 : 1, k = ((t * (1.3 + grain(i, 3)) + grain(i, 4) * 700) % 700), x = x0 + way * k; if (k > half - z * 1.7 || x < -20 || x > W + 20) continue; c.fillStyle = FOAM[k < 90 ? 1 : k < 220 ? 2 : 3]; c.fillRect(px(x), TOP - 22 + z, 5 + Math.floor(grain(i, 6) * 14) * (1 + z / 90), 1); } this.put('foam' + Math.floor(t / 4) % 8, x0, LINE + 12); shed(c, 'cold', x0, TOP + 10, 150, 60, .5);
+    const c = this.v.g, t = this.v.time, n = s.end - LAST.breaks, x0 = GATE.x + this.v.pan, half = Math.min(700, 50 + n * 7); for (let z = 0; z < 122; z += 1) { const deep = 24 + n * 5, far = z > deep ? 0 : Math.min(700, Math.round(half * Math.sqrt(1 - (z / deep) ** 2) + grain(z * .3, t >> 3) * 14)); if (far <= 0) continue; const l = Math.max(-4, x0 - far), r = Math.min(W + 4, x0 + far); c.fillStyle = z % 4 === 1 ? 'rgba(13,42,58,.93)' : 'rgba(8,26,38,.93)'; c.fillRect(px(l), TOP - 22 + z, r - l, 1); c.fillStyle = FOAM[z % 3 ? 1 : 0]; if (l > 0) c.fillRect(px(l), TOP - 22 + z, 5 + grain(z, t >> 2) * 14, 1); if (r < W) c.fillRect(px(r - 6 - grain(z, 4 + (t >> 2)) * 14), TOP - 22 + z, 6 + grain(z, 4 + (t >> 2)) * 14, 1); }
+    for (let i = 0; i < 180; i++) { const z = Math.floor(grain(i, 1) * 120), way = grain(i, 2) < .5 ? -1 : 1, k = ((t * (1.3 + grain(i, 3)) + grain(i, 4) * 700) % 700), x = x0 + way * k; if (k > half * Math.sqrt(Math.max(0, 1 - (z / (24 + n * 5)) ** 2)) - 6 || x < -20 || x > W + 20) continue; c.fillStyle = FOAM[k < 90 ? 1 : k < 220 ? 2 : 3]; c.fillRect(px(x), TOP - 22 + z, 5 + Math.floor(grain(i, 6) * 14) * (1 + z / 90), 1); } this.put('foam' + Math.floor(t / 4) % 8, x0, LINE + 12); shed(c, 'cold', x0, TOP + 10, 150, 60, .5);
   }
 
   /* ---------- what crosses the street ---------- */
@@ -97,14 +97,18 @@ export class Leak implements Look {
     for (const d of s.drops) { const x = d.x - cam, k = d.t - DROP.warns; if (k < 0 || k >= DROP.falls) continue; const to = TOP + d.z, y = 30 + (to - 30) * (k / DROP.falls) ** 1.7; shed(c, 'fire', x, y, 34, 40, .8); for (let i = 0; i < 9; i++) { c.fillStyle = AMBER[i < 2 ? 0 : i < 5 ? 1 : i < 7 ? 2 : 3]; const r = i < 2 ? 3 : i < 5 ? 2 : 1; c.fillRect(px(x) - r, px(y - i * 4), r * 2, 4); } }
     // whoever has heard it, and how long he still stands there
     for (const b of s.bigs) if (b.a.hp > 0 && b.s !== 'lies') { const x = b.a.x - cam, y = TOP + b.a.z - b.a.y - (b.a.who === 'bearer' ? 78 : 70); if (x < -20 || x > W + 20) continue; if (b.s === 'hears' || b.s === 'goes' || b.s === 'lines') { const up = b.s === 'hears' ? Math.min(3, b.t >> 2) : 3; for (let i = 0; i < up; i++) { c.fillStyle = '#071018'; c.fillRect(px(x) - 6 - i * 2.5, y - i * 4 - .5, 13 + i * 5, 2.5); c.fillStyle = (t >> 3) % 3 === i ? FOAM[0] : FOAM[2]; c.fillRect(px(x) - 5 - i * 2.5, y - i * 4, 11 + i * 5, 1.5); } } if (b.s === 'listens') { const left = Math.ceil((1 - b.t / EARS.stays) * 5); for (let i = 0; i < 5; i++) { c.fillStyle = '#071018'; c.fillRect(px(x) - 12.5 + i * 5, y - .5, 4, 3); c.fillStyle = i < left ? left < 2 && t % 16 < 8 ? AMBER[1] : FOAM[1] : '#22323a'; c.fillRect(px(x) - 12 + i * 5, y, 3, 2); } } if (b.s === 'charges' || b.s === 'lines') { if (t % 10 < 6) v.lined(b.a, v.shows(b.a, w), x, TOP + b.a.z - b.a.y, '#ffb340'); } }
-    // the whistle, as far as it carries, and the hall that answers
+    if (s.end < 0) this.calls(w, s);
+  }
+  /** The whistle, as far as it carries. In the end it goes out over the water, in the dark. */
+  private calls(w: World, s: Rules) {
+    const c = this.v.g, cam = w.cam;
     for (const q of s.calls) for (const [late, most, tone] of [[0, REACH, 0], [7, REACH, 1], [14, REACH, 2]] as const) { const k = (q.t - late) / 44; if (k <= 0 || k >= 1) continue; const r = most * (1 - (1 - k) ** 1.8), x = q.x - cam, y = TOP + q.z - 34 - (s.end >= 0 ? 25 : 0), dots = Math.round(24 + r * .5); for (let i = 0; i < dots; i++) { if (grain(i, late) < k * k * .9) continue; const a = i / dots * Math.PI * 2, dx = px(x + Math.cos(a) * r), dy = px(y + Math.sin(a) * r * .5); c.fillStyle = FOAM[Math.min(3, tone + (k > .6 ? 1 : 0))]; c.fillRect(dx, dy, k < .4 ? 2 : 1.5, 1); } }
   }
   /** It gets dark, one fire after the other. In the end only what comes through the sluice gives light. */
   light(w: World) {
     const s = this.rules(w), c = this.v.g, n = s.end; const dark = n < 0 ? s.falls * .13 : Math.min(.86, s.out * .17); const g = this.night.getContext('2d')!; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, W, H); g.fillStyle = '#03060d'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'destination-out'; const h = w.hero, x = h.x - w.cam, y = TOP + h.z - h.y - 18;
     open(g, x, y, n >= 0 ? 60 : 150, 1); if (n < 0) { open(g, WAY.run[0] + 46 - w.cam, TOP + 30, 150); for (const b of s.bigs) if (b.s !== 'lies') open(g, b.a.x - w.cam, TOP + b.a.z - 34, 80, .8); } else for (let i = s.out; i < FIRES.length; i++) open(g, FIRES[i][0] - 440, FIRES[i][1] + 30, 130, .9); const gx = GATE.x + this.v.pan; open(g, gx, 176, 120 + (n >= 0 ? 60 : 0), 1); if (n >= LAST.breaks) open(g, gx, TOP + 26, 260, .75, 70);
-    c.save(); c.globalAlpha = dark; c.drawImage(this.night, 0, 0); c.restore();
+    c.save(); c.globalAlpha = dark; c.drawImage(this.night, 0, 0); c.restore(); if (n >= 0) this.calls(w, s);
   }
 
   react(b: Beat, w: World) {

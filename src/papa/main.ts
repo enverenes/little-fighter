@@ -294,7 +294,7 @@ function tick(pad: Pad) {
     if (cut === 1 && line === 0 && opened.length && t > 1.9) { line = 1; sound.cue('eglow', 0, .9); sound.cue('under', 0, .7); } if (t > wait && !menu.page) { cut = 1; menu.open('wall'); }
   } else if (mode === 'ways') { dark = Math.max(0, dark - .03); if (t > wait && !menu.page) menu.open('ways'); }
   else if (mode === 'fall') {
-    const short = !!world?.night; dark = Math.min(1, dark + (short ? .016 : .01));
+    const short = !!world?.night || !!world?.stretch?.leads; dark = Math.min(1, dark + (short ? .016 : .01));
     if (t > 1 && line === 0) { line = 1; const l = short ? null : pact.fallen(); if (l) say(l); else sound.cue('under', 0, 1); }
     if (t > (short ? 3 : 5.2) || t > 1.6 && (pad.attack || pad.jump)) again(); // whoever wants to go on doesn't have to wait
   } else if (mode === 'pass') { dark = Math.min(1, dark + .02); if (t > 1.6) onward(); }
