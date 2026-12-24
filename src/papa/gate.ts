@@ -54,7 +54,7 @@ export const GATE: Plan = {
   wide: YARD.wide, starts: [60, 1110, 1110], waves: [0, 1, 2].map(() => ({ at: 1e6, foes: [[0, 30, 0, 'fisher']] })), mood: 'hope', boy: true, line: 236, air: ['#2a1410', .15], back: ['#ffb27c', .8, 'top'], wet: .28,
   lamps: [{ x: 60, color: '#ffb468', reach: 430, power: .95 }, { x: FAR.gate, color: '#ff9a3c', reach: 330, power: 1, fire: true }, { x: FAR.wheel + 60, color: '#ffc070', reach: 200, power: .7, fire: true }, { x: 528, color: '#ff9a3c', reach: 170, power: .55, fire: true }],
   glints: [{ on: 'far', at: [6, 146, 380, 60], n: 34, color: '#ffe0a0' }, { on: 'floor', at: [958, 240, 118, 90], n: 34, color: '#ffae5a' }, { on: 'floor', at: [60, 240, 220, 60], n: 16, color: '#ffc27c' }], echo: .2, beds: { sea: .4, wind: .45, forge: .3 }, far: [['gchain', .3], ['creak', .5], ['toll', .12]],
-  thumb: { pan: -330, put: [] }, parts: 3, pieces: true, begins: (w, part, intro) => new Gate(w, part, intro),
+  thumb: { pan: -380, put: [['husk', 'ua8', 298, 262, 1], ['fisher', 'fw1', 404, 296, 1], ['hero', 'q9', 236, 306, 1], ['boy', 'ba6', 372, 300, -1]] }, parts: 3, pieces: true, begins: (w, part, intro) => new Gate(w, part, intro),
 };
 
 export class Gate implements Stretch {
@@ -77,7 +77,7 @@ export class Gate implements Stretch {
   cool = 200;
   /** Which spout runs over next, and in how many ticks. */
   spout = 1; runs: number = RUNS[1];
-  /** What he should have an eye on: her light waits there. */
+  /** What he should have an eye on: her light waits there, and it goes out once he is there. */
   private readonly here: Thing;
   private calls: Call[] = []; private wait = 0; private first = true; private side = 1; private way: Call['from'] | '' = '';
 
@@ -85,7 +85,7 @@ export class Gate implements Stretch {
     void intro; const y = w.yard!; this.stage = part; if (part) { this.best = this.up = NOTCH[part - 1]; this.part = 'rests'; this.wedge = true; this.jam = part > 1 ? 'out' : 'no'; }
     y.put({ name: 'bolt', pic: '', x: JAM.x, z: 5, how: 'strike', need: JAM.blows, near: 22, stays: true, waits: () => this.jam !== 'stuck', each: (q, _t, n) => this.gives(q, n), done: q => this.loose(q) });
     y.put({ name: 'gate', pic: '', x: YARD.gate, far: FAR.gate, back: true, how: 'go', near: 34, stays: true, waits: () => this.part !== 'open', done: q => { this.to('goes'); q.say({ k: 'quiet' }); } });
-    this.here = y.put({ name: 'here', pic: '', x: YARD.wheel, z: 30, near: 0, stays: true, waits: q => q.locked || this.part === 'goes' || this.part === 'shut' }); w.quiet = true;
+    this.here = y.put({ name: 'here', pic: '', x: YARD.wheel, z: 30, near: 0, stays: true, waits: q => q.locked }); w.quiet = true;
     this.stands(); for (const i of this.inside) i.x = i.at;
   }
   private to(p: Leg) { this.part = p; this.t = 0; }
@@ -111,7 +111,7 @@ export class Gate implements Stretch {
     if (this.part === 'rests') this.rests(w);
     if (this.part === 'both') this.both(w);
     if (this.part === 'breaks') this.breaks(w);
-    if (this.part === 'back' && this.up >= TEETH - .01 && this.hands === 'turns') { this.does('hangs'); this.to('open'); this.here.gone = 1; w.cue('creak', YARD.wheel, .7); }
+    if (this.part === 'back' && this.up >= TEETH - .01 && this.hands === 'turns') { this.does('hangs'); this.to('open'); this.here.x = YARD.gate; w.cue('creak', YARD.wheel, .7); }
     if (this.part === 'open' && this.t % 210 === 90) { w.cue('creak', YARD.wheel, .74); w.cue('cpant', YARD.wheel, 1.7); }
     if (this.part === 'goes') this.goes(w);
     if (this.part === 'shut') this.shut(w);
