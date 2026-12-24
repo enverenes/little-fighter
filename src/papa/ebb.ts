@@ -99,7 +99,7 @@ export class Ebb implements Stretch {
   /** Backwards, step by step, with both hands. The boy takes the other arm. */
   private hauls(w: World, h: Actor, q: Left) {
     const helps = !!w.lad && Math.abs(w.lad.a.x - q.x) < 44 && w.lad.a.move === 'pull'; if (!q.held) { q.held = true; q.t = 0; w.cue('tmoan', q.x, 1.2); } w.set(h, 'drag'); h.face = -1; h.vx = 0; q.x += helps ? HAUL.fast : HAUL.slow; h.x += (q.x + 24 - h.x) * .2; h.z += (q.z - h.z) * .2; if (q.t % 26 === 0) w.cue('gdrag', q.x, 1.3); if (q.t % 58 === 30) w.cue('step', h.x, .8);
-    if (q.x < q.pool) return; q.home = 1; q.held = false; this.friends++; w.set(h, 'idle'); w.cue('wade', q.x); w.cue('lap', q.x); w.cue('tcold', q.x, 1.3); w.say({ k: 'own', what: 'home', x: q.x, z: q.z, y: 0, n: 1 }); if (h.hp < h.max) { h.hp = Math.min(h.max, h.hp + 12 * LEVELS[w.hard].heal); w.say({ k: 'mend', x: h.x, z: h.z }); }
+    if (q.x < q.pool) return; q.home = 1; q.held = false; this.friends++; w.set(h, 'idle'); w.cue('wade', q.x); w.cue('plop', q.x, .8); w.cue('tcold', q.x, 1.3); w.say({ k: 'own', what: 'home', x: q.x, z: q.z, y: 0, n: 1 }); if (h.hp < h.max) { h.hp = Math.min(h.max, h.hp + 12 * LEVELS[w.hard].heal); w.say({ k: 'mend', x: h.x, z: h.z }); }
   }
   /** Not a sound any more. The birds go first, then the pools begin to shake. */
   private stills(w: World) {
@@ -149,7 +149,7 @@ export class Ebb implements Stretch {
   holds(w: World, a: Actor) {
     const h = w.hero; if (a !== h) return; if (this.part === 'run') {
       if (this.fallen >= 0 && !this.led) a.x = Math.min(a.x, SHORE.trips + 60); if (a.y <= 0 && a.move === 'run' && this.pool(a.x, a.z)) { a.x -= (a.x - this.was) * .34; if (this.t % 17 === 0) w.cue('wade', a.x, 1.05); } if (this.led && a.move === 'run') a.x -= (a.x - this.was) * .05;
-      for (const q of WAY) if (q.k === 'block' && Math.abs(a.z - q.z) < 15 && a.y < 34 && this.was <= q.x - 13 && a.x > q.x - 14) { a.x = q.x - 14; if (a.vx > 0) a.vx = 0; }
+      for (const q of WAY) if (q.k === 'block' && Math.abs(a.z - q.z) < 15 && a.y < 34 && !this.carried && a.move !== 'thrown' && this.was <= q.x - 13 && a.x > q.x - 14) { a.x = q.x - 14; if (a.vx > 0) a.vx = 0; a.z += a.z < q.z && q.z > 16 ? -1.1 : 1.1; } // he slides around it
     } else if (this.part === 'boat' || this.part === 'under') { a.x += (SHORE.boat + 2 - a.x) * .22; a.z += (34 - a.z) * .2; a.vx = 0; a.y = Math.min(BOAT.deck, a.y < 1 ? 2 : a.y * 1.5); a.vy = 0; }
   }
   eye(w: World) { return this.part === 'run' ? Math.max(0, Math.min(SHORE.wide - 640, w.hero.x - 282)) : this.part === 'boat' || this.part === 'under' ? SHORE.boat - 350 : null; }
