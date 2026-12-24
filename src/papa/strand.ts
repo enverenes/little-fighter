@@ -11,7 +11,7 @@ const W = 640, H = 360, TOP = STREET.top, LINE = 222, half = (n: number) => Math
 /** Where the sky ends in the painting, and where the sun has gone down, both in units. */
 const EDGE = 143, SUN = 565;
 /** Who has lost it, and who stands there with them. */
-const WITH: Record<string, readonly [own: string, at: number, who: Who, pic: string, dx: number, face: 1 | -1]> = { mender: ['nc0', -106, 'dad', 'da0', 42, -1], collector: ['xf2', -168, 'wife', 'wa0', 102, -1], veyra: ['yc1', -86, 'boy', 'ba0', 32, -1], sevrin: ['sc3', -112, 'boy', 'ba0', 0, 1] };
+const WITH: Record<string, readonly [own: string, at: number, who: Who, pic: string, dx: number, face: 1 | -1]> = { mender: ['nc0', -152, 'searcher', 'xa16', 58, -1], collector: ['xf2', -190, 'wife', 'wb9', 100, 1], veyra: ['yc1', -114, 'boy', 'ba1', 34, -1], sevrin: ['sd0', -112, 'boy', 'ba1', 118, -1] };
 /** From the darkest dot of a drawing to the lightest, once it is nothing but light. */
 const GOLD = [[58, 30, 34], [122, 66, 44], [190, 116, 62], [240, 176, 98], [255, 222, 154], [255, 246, 214]] as const;
 /** The same for whoever is under water. */
@@ -150,7 +150,7 @@ export class Ebb implements Look {
   private kept(of: string, x: number, seen: number) {
     if (x < -150 || x > W + 150) return; const c = this.v.g, y = TOP + (of === 'sevrin' ? 0 : 6), k = seen ? Math.round(Math.max(0, Math.min(1, seen / 16, (SEEN - seen) / 40)) * 6) / 6 : 0; this.put(ITEM[of as keyof typeof ITEM], x, y); const t = this.v.time; if (!seen && t % 140 < 34) this.v.flares.put(c, 'glint', Math.min(5, Math.floor(t % 140 / 6)), x + (of === 'collector' ? 22 : of === 'sevrin' ? 4 : 0), y - (of === 'sevrin' ? 128 : of === 'mender' ? 30 : 26), 1, 'amber');
     if (k <= 0) return; const [own, by, who, pic, dx, face] = WITH[of], gold = (a: Who, p: string, ax: number, ay: number, f: 1 | -1) => { const im = this.gild(a, p), q = this.v.frames[a]?.[p]; if (!im || !q) return; c.save(); c.translate(half(ax), half(ay)); if ((this.v as unknown as { flipped(who: Who, face: number): boolean }).flipped(a, f)) c.scale(-1, 1); c.drawImage(im, -q[4] / FINE, -q[5] / FINE, im.width / FINE, im.height / FINE); c.restore(); };
-    shed(c, 'warm', x + by / 2, y - 34, 120, 70, k * .5); c.globalAlpha = k * .9; gold(of as Who, own, x + by, y + 2, 1); if (of === 'sevrin') this.put('child', x, y); else gold(who, pic, x + by + dx, y + 3, face); c.globalAlpha = 1; if (seen > SEEN - 70) for (let n = 0; n < 5; n++) if (seen % 3 === 0) this.v.bit(x + this.v.cam + by * Math.random() + 20, y - Math.random() * 70, 1.6 + Math.random() * 1.6, -.2 - Math.random() * .3, 60, ['#ffe0a0', '#ffc070', '#d89a60'][n % 3], 0);
+    shed(c, 'warm', x + by / 2, y - 34, 120, 70, k * .5); c.globalAlpha = k * .9; gold(of as Who, own, x + by, y + 2, 1); gold(who, pic, x + by + dx, of === 'sevrin' ? y - 34 : y + 3, face); c.globalAlpha = 1; if (seen > SEEN - 70) for (let n = 0; n < 5; n++) if (seen % 3 === 0) this.v.bit(x + this.v.cam + by * Math.random() + 20, y - Math.random() * 70, 1.6 + Math.random() * 1.6, -.2 - Math.random() * .3, 60, ['#ffe0a0', '#ffc070', '#d89a60'][n % 3], 0);
   }
   /** From an iron at the back to one in front of the picture, as high as his shins. */
   private chain(x: number, from: number, to: number, seed: number) {

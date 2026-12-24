@@ -65,3 +65,9 @@ test('everything one hears and sees out there exists', () => {
   const list = JSON.parse(readFileSync('public/papa/sound/list.json', 'utf8')) as { takes: Record<string, number>; loops: Record<string, number> }, frames = JSON.parse(readFileSync('public/papa/art/frames.json', 'utf8')) as Record<string, Record<string, number[]>>, code = ['frost', 'floe'].map(f => readFileSync(`src/papa/${f}.ts`, 'utf8')).join('');
   for (const m of code.matchAll(/\bcue\('(\w+)'/g)) assert.ok(list.takes[m[1]] !== undefined, m[1]); for (const [n] of FROST.far!) assert.ok(list.takes[n] !== undefined, n); for (const s of at(200).r.still) if (s.pic) assert.ok(frames[s.who][s.pic], `${s.who} ${s.pic}`); else assert.ok(frames[s.who], s.who); for (const f of ['frost-far', 'frost-way', 'frost-floor']) assert.ok(existsSync(`public/papa/art/${f}.webp`), f);
 });
+test('the cold bites only so often, also somebody who runs', () => {
+  const { w, r, h } = at(300, 40), had = h.hp; run(w, COLD.every * 4 + 2, i => { r.cold = 103; return { x: i % 60 < 30 ? 1 : -1 }; }); assert.ok(h.hp < had, 'it bites'); assert.ok(had - h.hp <= COLD.dmg * 1.6 * 5, String(had - h.hp));
+});
+test('the last heavy one runs after him and not away from him, and there is always a way on over the ice', () => {
+  for (const hard of [0, 1, 2] as const) { const q = at(FROST.starts[3], 11, { wave: 3, hard }), play = player(5, {}); let ran = 0; run(q.w, 60 * 60, () => play(q.w), () => { const a = q.w.actors.find(o => o.who === 'bearer'); if (a && a.move === 'charge' && a.step === 1 && a.t === 0) { ran++; assert.equal(a.face, q.h.x > a.x ? 1 : -1, 'towards him'); } for (let c = 0; c < FIELD.cols; c++) assert.ok([0, 1, 2].some(n => q.r.fields[n * FIELD.cols + c].s < 4), hard + ' at ' + c); return !!q.r.rime; }); assert.ok(ran >= 1, 'he has run on ' + hard); assert.ok(q.r.rime, 'he gets there'); }
+});

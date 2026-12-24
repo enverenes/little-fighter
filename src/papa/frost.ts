@@ -29,6 +29,10 @@ export const BOATS = [[330, 5], [1392, 5], [2092, 5]] as const;
 export const RIME = { grow: 1 / 240, begins: 60, sign: .3, alone: .03, both: .12, pulls: 7, comes: 170 } as const;
 /** The wind out of the storm: from where to where it reaches them, how long it holds its breath, how long it is to be heard before it is there, how long it lasts, what it takes a tick, how hard it pushes, and how near one has to stand behind somebody. */
 export const GUST = { at: [[420, 770], [2190, 3050]], first: 70, rests: 330, heard: 64, lasts: 190, cold: .46, pushes: 1.25, lee: 34, deep: 17 } as const;
+/** How much harder all of this is where he wanted it to be: how fast the cold bites, how short the wind rests, and how early the last one hears them. */
+const BITES = [1, 1.35, 1.8] as const, RESTS = [1, .78, .56] as const, NEARS = [56, 84, 104] as const;
+/** The last one doesn't stop after one rush: so many in a row on each level, while the ice goes down behind him. */
+export const RUSHES = [1, 2, 3] as const;
 /** The two who hold hands. The boy stands there for a moment. */
 const PAIR = { x: 1322, from: 1216, to: 1400, long: 150 } as const;
 /** Who is too heavy. */
@@ -70,9 +74,9 @@ export class Frost implements Stretch {
   /** The ice on himself: how far up, how often he has pulled, and since when. */
   rime: { t: number; k: number; n: number; hit: number } | null = null; free = 0; drowned = 0;
   /** The last one of those who can still move is after them. */
-  late = false; private pressed = false;
+  late = false; /** How often he has come on again. */ rushes = 0; /** For so many ticks he couldn't get any colder. */ numb = 0; private pressed = false;
   /** Ticks since the wind could first be heard, and how long it still rests. */
-  gust = -1; private rests: number = GUST.first; private stays = 0;
+  gust = -1; private rests: number = GUST.first; private stays = 0; private blew = false; private second = false;
   private readonly feet = new Map<number, { i: number; t: number }>(); private readonly was = new Map<number, [number, number]>(); private at = { x: 0, z: 0 };
 
   constructor(w: World, readonly part: number) {
@@ -114,8 +118,8 @@ export class Frost implements Stretch {
       if (s.hit && a.t === 0) this.strain(w, this.index(a.x + a.face * 34, a.z));
     }
   }
-  /** So far out not even the good ice holds one of them. It breaks behind him, step by step, until it is faster than he is. */
-  private sinks(w: World, i: number) { const f = this.fields[i]; if (f.hid >= 0) { this.steps(w, f.hid); return; } this.thins[i] = 1; if (f.s < 3) { f.s = 3; f.t = 0; w.cue('rcrack', (i % FIELD.cols + .5) * FIELD.w, .9); w.shake(3); } }
+  /** So far out not even the good ice holds one of them. It breaks behind him, step by step, until it is faster than he is. Never all the way across: somebody has to be able to go on. */
+  private sinks(w: World, i: number) { const f = this.fields[i]; if (f.hid >= 0) { this.steps(w, f.hid); return; } const c = i % FIELD.cols; let holds = 0; for (let r = 0; r < FIELD.rows; r++) { const o = this.fields[r * FIELD.cols + c]; if (o !== f && o.s < 3 && o.hid < 0) holds++; } if (!holds) return; this.thins[i] = 1; if (f.s < 3) { f.s = 3; f.t = 0; w.cue('rcrack', (i % FIELD.cols + .5) * FIELD.w, .9); w.shake(3); } }
 
   /** Nobody walks into the water by himself. Whoever is thrown does, and whoever stands there when it opens. */
   holds(w: World, a: Actor) {
@@ -131,7 +135,8 @@ export class Frost implements Stretch {
   /** He goes in, it is dark and loud, and he comes out where it holds. */
   private under(w: World, h: Actor) {
     let to = h.x, at = h.z; const good = (x: number, z: number) => { const i = this.index(x, z); return x > 24 && x < FROST.wide - 40 && i >= 0 && this.fields[i].s < 3 && !(this.fields[i].hid >= 0); };
-    out: for (let d = 1; d < 20; d++) for (const s of [h.face, -h.face]) for (const r of [h.z, 12, 37, 62]) if (good(h.x + s * d * 24, r)) { to = h.x + s * (d * 24 + 8); at = r; break out; }
+    const ahead = (z: number) => { let n = 0; for (let k = 0; k < 5; k++) if (good(h.x + 24 + k * FIELD.w, z)) n++; return n; }, rows = [h.z, 12, 37, 62]; if (!w.locked) rows.sort((p, q) => ahead(q) - ahead(p)); // on the way he comes out where it goes on
+    out: for (let d = 1; d < 20; d++) for (const s of [h.face, -h.face]) for (const r of rows) if (good(h.x + s * d * 24, r)) { to = h.x + s * (d * 24 + 8); at = r; break out; }
     this.dip = { t: 0, x: h.x, z: h.z, to: good(to, at) ? to : h.x + h.face * (Math.abs(to - h.x)), at, hp: h.hp }; h.vx = h.vy = 0; h.freeze = 0; h.move = ''; w.set(h, 'thrown'); w.cue('seaplunge', h.x, .9); w.shake(8); w.say({ k: 'own', what: 'splash', x: h.x, z: h.z, y: 0, n: 3 });
   }
   private dives(w: World, d: NonNullable<Frost['dip']>) {
@@ -149,15 +154,17 @@ export class Frost implements Stretch {
   /** How hard it blows, 0 to 1. */
   get blast() { const t = this.gust - GUST.heard; return this.gust < 0 || t < 0 ? 0 : Math.max(0, Math.min(1, t / 16, (GUST.lasts - t) / 34)); }
   private blows(w: World) {
-    const h = w.hero; if (this.gust < 0) { if (GUST.at.some(([a, b]) => h.x > a && h.x < b) && !w.locked && !this.dip && !w.scene && this.bids < 1 && --this.rests <= 0) { this.gust = 0; w.cue('wail', h.x + 240, .8); w.cue('creak', h.x + 160, 1.2); } return; }
-    this.gust++; if (this.gust === GUST.heard - 6) w.cue('waim', h.x + 200, .55); if (this.gust > GUST.heard + GUST.lasts) { this.gust = -1; this.rests = GUST.rests; return; } const k = this.blast; if (!k || this.dip || h.hp <= 0) return;
-    if (!this.lee(h.x, h.z)) { this.cold = Math.min(100, this.cold + GUST.cold * k); if (h.move !== 'roll') h.x = Math.max(24, h.x - GUST.pushes * k); } for (const a of w.foes()) if (!HEAVY.has(a.who)) a.x -= k * .6;
+    const h = w.hero; if (this.gust < 0) { if (GUST.at.some(([a, b]) => h.x > a && h.x < b) && !w.locked && !this.dip && !w.scene && this.bids < 1 && --this.rests <= 0 || this.squall(w)) { this.gust = 0; w.cue('wail', h.x + 240, .8); w.cue('creak', h.x + 160, 1.2); } return; }
+    this.gust++; if (this.gust === GUST.heard - 6) w.cue('waim', h.x + 200, .55); if (this.gust > GUST.heard + GUST.lasts) { this.gust = -1; this.rests = GUST.rests * RESTS[w.hard]; return; } const k = this.blast; if (!k || this.dip || h.hp <= 0) return;
+    if (!this.lee(h.x, h.z)) { this.cold = Math.min(100, this.cold + GUST.cold * k * BITES[w.hard]); if (h.move !== 'roll') h.x = Math.max(24, h.x - GUST.pushes * k); } for (const a of w.foes()) if (!HEAVY.has(a.who)) a.x -= k * .6;
   }
+  /** Once it comes in the middle of the second fight. */
+  private squall(w: World) { if (this.blew || !w.hard || !w.locked || w.wave !== 2 || this.dip || w.foes().length < 3) return false; return this.blew = true; }
   private freezes(w: World) {
     const h = w.hero, moved = Math.hypot(h.x - this.at.x, h.z - this.at.z) > .2; this.at = { x: h.x, z: h.z }; if (this.wet > 0) this.wet--; this.stood = moved || !CALM.test(h.move) ? 0 : this.stood + 1; if (this.dip || h.hp <= 0 || w.scene) return;
     const near = this.warm(h.x, h.z); let d = near > .08 ? -COLD.fire * Math.min(1, near * 1.8) : this.gust >= 0 && this.lee(h.x, h.z) ? -COLD.moves : this.stood > COLD.after ? COLD.stands : !CALM.test(h.move) ? -COLD.works : this.wet > 0 ? COLD.wet : -COLD.moves; if (near > .08) this.wet = 0;
-    if (d < 0 && near <= .08 && this.cold < COLD.least) d = .05; this.cold = Math.max(near > .08 ? 0 : Math.min(this.cold, COLD.least), Math.min(100, this.cold + d)); if (this.cold > COLD.weak) w.rage = Math.max(0, w.rage - .07);
-    if (this.cold >= 100 && this.stood % COLD.every === 0) { w.cue('tshiver', h.x, .8); if (h.hp > COLD.leaves) { h.hp = Math.max(COLD.leaves, h.hp - COLD.dmg * LEVELS[w.hard].wound); w.say({ k: 'own', what: 'bites', x: h.x, z: h.z, y: 30, n: 1 }); } }
+    if (d > 0) d *= BITES[w.hard]; if (d < 0 && near <= .08 && this.cold < COLD.least) d = .05; this.cold = Math.max(near > .08 ? 0 : Math.min(this.cold, COLD.least), Math.min(100, this.cold + d)); if (this.cold > COLD.weak) w.rage = Math.max(0, w.rage - .07);
+    if (this.cold < 100) this.numb = 0; else if (++this.numb % COLD.every === 0) { w.cue('tshiver', h.x, .8); if (h.hp > COLD.leaves) { h.hp = Math.max(COLD.leaves, h.hp - COLD.dmg * LEVELS[w.hard].wound); w.say({ k: 'own', what: 'bites', x: h.x, z: h.z, y: 30, n: 1 }); } }
   }
   /** A blow of his next to it, and the flint in the basket does the rest. */
   private lights(w: World) {
@@ -167,9 +174,10 @@ export class Frost implements Stretch {
   /* ---------- those who stopped ---------- */
   /** First it cracks on them, and only then they move. */
   private wakes(w: World) {
+    if (w.hard === 2 && !this.second && w.locked && w.wave === 1 && w.foes().length > 0 && w.foes().length < 4 && this.still.every(s => s.wakes !== 1 || s.gone)) { this.second = true; w.cue('creak', w.hero.x + 200, .7); w.drown(w.hero.x + 230, 34, undefined, 'bearer'); }
     for (const s of this.still) {
       if (s.gone || s.wakes === undefined) continue;
-      if (s.wakes === 3) { if (s.t < 0 && w.wave >= 2 && !w.locked && w.hero.x > s.x - 24 && !this.dip) s.t = 0; if (s.t >= 64) { s.gone = this.late = true; w.drown(s.x, s.z, 60, 'bearer'); } }
+      if (s.wakes === 3) { if (s.t < 0 && w.wave >= 2 && !w.locked && w.hero.x > s.x - NEARS[w.hard] && !this.dip) s.t = 0; if (s.t >= 64 && (w.hero.x > s.x + 22 || s.t > 150)) { s.gone = this.late = true; w.drown(s.x, s.z, 60, 'bearer'); } }
       else if (s.t < 0 && w.locked && w.wave === s.wakes) s.t = 0;
       if (s.t < 0) continue; s.t++; if (s.t % 24 === 10) { w.cue(s.t > 40 ? 'glass' : 'creak', s.x, 1.5 + s.t % 5 * .1); w.say({ k: 'own', what: 'dust', x: s.x, z: s.z, y: 40, n: 3 }); }
     }
@@ -179,6 +187,13 @@ export class Frost implements Stretch {
     if (this.late) { const s = this.still.find(q => q.wakes === 3)!; this.out(w, a, s); a.face = w.hero.x > a.x ? 1 : -1; a.freeze = 0; a.move = ''; w.set(a, 'charge'); return; } let best: Still | null = null; for (const s of this.still) if (!s.gone && s.wakes === w.wave && s.who === a.who && (!best || Math.abs(s.x - a.x) < Math.abs(best.x - a.x))) best = s; if (best) { best.gone = true; this.out(w, a, best); }
   }
   private out(w: World, a: Actor, s: Still) { a.x = s.x; a.z = s.z; a.y = 0; a.face = s.face; a.wait = 24; a.move = ''; w.set(a, 'walk'); a.freeze = 24; this.was.set(a.id, [a.x, a.z]); w.cue('glass', s.x, .8); w.cue('shellbreak', s.x, 1.2); w.shake(4); w.say({ k: 'own', what: 'out', x: s.x, z: s.z, y: 30, n: HEAVY.has(a.who) ? 3 : 2 }); }
+
+  /** The last one, once he runs, runs on. He turns a little towards him at the start of every rush and then no more. */
+  mind(w: World, a: Actor) {
+    if (!this.late || a.who !== 'bearer' || a.hp <= 0 || a.move !== 'charge') return false; const h = w.hero; if (!this.rushes) this.rushes = 1; if (!a.step) a.face = h.x > a.x ? 1 : -1;
+    if (a.step === 13 && this.rushes < RUSHES[w.hard] && h.hp > 0 && !this.dip && h.x > a.x + 14) { this.rushes++; a.move = ''; w.set(a, 'charge'); a.step = 1; a.t = 0; w.cue('dcharge', a.x, 1.1); w.shake(3); }
+    if (this.rushes > 1 && a.step >= 1 && a.step < 5) a.z += Math.max(-.7, Math.min(.7, h.z - a.z)); return a.step > 0;
+  }
 
   /* ---------- the boy ---------- */
   boy(w: World, l: Lad): boolean {

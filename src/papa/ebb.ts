@@ -35,9 +35,11 @@ export const CHAIN = { high: 13, dmg: 5 } as const;
 /** From how far a mast gives, how many ticks it takes, how long and how thick it is, and what it does. */
 export const MAST = { near: 178, wait: 54, half: 62, deep: 15, dmg: 14 } as const;
 /** What the foam does to somebody it reaches: on each level, and how many times he gets up again. For how long it is spent afterwards. */
-export const FOAM = { dmg: [10, 16, 24], most: 3, spent: [170, 145, 112], thrown: 4.9 } as const;
-/** How far behind him the sea keeps when he runs well, and how fast it is: far away, near, and right behind him. On each level. */
-export const TIDE = { far: 300, near: [200, 160, 122], fast: 3.7, runs: 2.72, close: [1.9, 2.24, 2.42], hand: 2.42 } as const;
+export const FOAM = { dmg: [14, 24, 30], most: [3, 1, 1], spent: [150, 120, 108], thrown: 4.9 } as const;
+/** How far behind him the sea keeps when he runs well, so that it is always to be seen, and how fast it is: far away, near, and right behind him. On each level. When he stumbles it makes a leap: for so many ticks, so fast. */
+export const TIDE = { far: 250, near: [170, 110, 100], fast: 3.9, runs: 2.8, close: [2.3, 2.62, 2.7], hand: 2.56, led: .9, rush: [24, 60, 70], rushes: 3.7 } as const;
+/** Whoever begins again on the run hasn't gone empty handed: so many of them are back in the water, on each level. */
+export const AGAIN = [3, 1, 1] as const;
 /** How long he has to hold the boy's hand until he is on his feet. */
 export const HAND = { near: 42, need: 34 } as const;
 /** At the boat: how long until the sea is there, how long it is over them, how long it takes to be still, and how high they sit in it. */
@@ -51,7 +53,7 @@ export class Ebb implements Stretch {
   /** A quiet walk, the moment before, the run, the boat, the wave over them, and after it. */
   part: 'calm' | 'still' | 'run' | 'boat' | 'under' | 'after' = 'calm'; t = 0;
   /** Where the foam is, how fast it was just now, for how long it is spent, and how often it has reached him. */
-  front = -900; pace = 0; spent = 0; reached = 0;
+  front = -900; pace = 0; spent = 0; reached = 0; rush = 0;
   /** Those who are back in the water, and how many of them have held it off already. For so many ticks they carry him. */
   friends = 0; thanked = 0; carried = 0;
   readonly left: Left[] = LEFT.map(q => ({ ...q, home: 0, held: false, t: 0 }));
@@ -68,7 +70,7 @@ export class Ebb implements Stretch {
 
   constructor(w: World, part: number, intro: boolean) {
     for (const [i, q] of KEPT.entries()) w.yard!.put({ name: 'kept' + i, x: q.x, z: 8, how: 'press', near: 44, pose: 'touch', stays: true, waits: () => this.part !== 'calm', done: v => { this.seen[i] = 1; v.cue('harp', q.x, note([0, 1, 4, 2][i])); v.cue('nglow', q.x, 1.3); } });
-    this.was = w.hero.x; if (part) { this.friends = LEFT.length; this.runs(w); if (part > 1) { this.fallen = 200; this.led = true; this.front = SHORE.trips - 330; } }
+    this.was = w.hero.x; if (part) { this.friends = AGAIN[w.hard]; this.runs(w); if (part > 1) { this.fallen = 200; this.led = true; this.front = SHORE.trips - 330; } }
     else if (intro) w.play({ len: 150, beats: [{ at: 14, act: q => q.lad!.go(170, 30, 'start', 1.12) }, { at: 58, act: q => q.cue('toll', q.cam + 620, .8) }, { at: 104, act: q => q.lad!.does(q, 'point', 1) }], done: q => { q.set(q.hero, 'idle'); q.lad!.free(); q.weary(70); } });
   }
   /** Is there water around his feet? */
@@ -117,23 +119,25 @@ export class Ebb implements Stretch {
   }
   private chases(w: World, h: Actor) {
     const lv = w.hard, gap = h.x - this.front, waits = this.fallen >= 0 && !this.led; if (this.spent > 0) this.spent--; if (this.carried > 0) { this.carried--; h.x += 1.5; }
-    const want = h.hp <= 0 ? 1.4 : this.spent > 0 ? .7 : waits ? gap < 120 ? .25 : gap < 240 ? .8 : 2.4 : gap > TIDE.far ? TIDE.fast : gap > TIDE.near[lv] ? this.led ? TIDE.hand : TIDE.runs : TIDE.close[lv] * (this.led ? .9 : 1); this.pace += (want - this.pace) * .08; this.front += this.pace;
+    const want = h.hp <= 0 ? 1.4 : this.spent > 0 ? .7 : waits ? gap < 120 ? .25 : gap < 240 ? .8 : 2.4 : gap > TIDE.far ? TIDE.fast : gap > TIDE.near[lv] ? this.led ? TIDE.hand : TIDE.runs : TIDE.close[lv] * (this.led ? TIDE.led : 1); if (this.rush > 0) this.rush--; this.pace += ((this.rush > 0 && want > .7 && !waits ? Math.max(want, TIDE.rushes) : want) - this.pace) * .08; this.front += this.pace;
     if (this.t % 46 === 0) { w.shake(gap < 170 ? 4 : 2); w.cue('rfall', this.front, .55 + w.rand() * .1); } if (h.hp > 0 && this.spent <= 0 && !this.carried && h.x < this.front + 16) this.breaks(w, h);
     for (; this.next < WAY.length; this.next++) { const t = WAY[this.next]; if (h.x < t.x - (t.k === 'mast' ? MAST.near : -30)) break; if (t.k === 'mast') { this.masts.push({ x: t.x, z: t.z, t: 0 }); w.cue('creak', t.x, .8); w.cue('rcrack', t.x, .8); } }
     for (const q of WAY) if (q.k === 'chain' && !this.jumped.has(q.x) && h.hp > 0 && this.was < q.x && h.x >= q.x) { this.jumped.add(q.x); if (h.y < CHAIN.high && !this.carried && !/^(thrown|floor|getup|flit)$/.test(h.move)) this.stumbles(w, h, q.x); }
     if (this.fallen >= 0) this.fallen++; if (h.x > SHORE.boat - 34 && this.led && h.y <= 0 && h.hp > 0) this.arrives(w, h);
   }
   private wound(w: World, h: Actor, n: number) { h.hp -= n; h.flash = 5; if (h.hp <= 0) { h.hp = 0; h.y = 0; h.vy = 0; w.set(h, 'dying'); } return h.hp > 0; }
+  /** He is down, and the sea makes a leap. */
+  private leaps(w: World) { this.rush = TIDE.rush[w.hard]; if (this.rush && this.spent <= 0) w.cue('seasurge', this.front, .9); }
   /** His foot finds a chain. */
-  private stumbles(w: World, h: Actor, x: number) { this.trips++; w.cue('hchain', x); w.cue('ptrip', x); w.shake(4); w.say({ k: 'own', what: 'trip', x, z: h.z, y: 6, n: 1 }); if (this.wound(w, h, CHAIN.dmg * LEVELS[w.hard].wound)) { h.y = 0; h.vy = 0; w.set(h, 'hurt'); } }
+  private stumbles(w: World, h: Actor, x: number) { this.trips++; w.cue('hchain', x); w.cue('ptrip', x); w.shake(4); w.say({ k: 'own', what: 'trip', x, z: h.z, y: 6, n: 1 }); if (this.wound(w, h, CHAIN.dmg * LEVELS[w.hard].wound)) { h.y = 0; h.vy = 0; w.set(h, 'hurt'); this.leaps(w); } }
   /** The foam has caught up with him. It throws him forward and then runs out of breath for a while. Those he has carried back to the water carry him instead. */
   private breaks(w: World, h: Actor) {
     this.spent = FOAM.spent[w.hard]; this.pace = 1; w.shake(11); w.cue('seasurge', h.x, 1.1); w.say({ k: 'own', what: 'foam', x: h.x, z: h.z, y: 0, n: this.thanked < this.friends ? 2 : 1 });
     if (this.thanked < this.friends) { this.thanked++; this.carried = 44; w.cue('plift', h.x, .9); w.cue('seachoir', h.x, 1.1); return; }
-    this.reached++; if (this.led) this.pull = HAND.need; w.cue('seahurt', h.x); if (!this.wound(w, h, this.reached > FOAM.most ? 999 : FOAM.dmg[w.hard])) return; w.set(h, 'thrown'); h.y = .1; h.vy = 3.3; h.vx = FOAM.thrown; h.face = 1;
+    this.reached++; if (this.led) this.pull = HAND.need; w.cue('seahurt', h.x); if (!this.wound(w, h, this.reached > FOAM.most[w.hard] ? 999 : FOAM.dmg[w.hard])) return; w.set(h, 'thrown'); h.y = .1; h.vy = 3.3; h.vx = FOAM.thrown; h.face = 1;
   }
   private crashes(w: World, h: Actor, m: Fall) {
-    w.cue('dbreak', m.x); w.cue('body', m.x, .6); w.shake(8); w.say({ k: 'own', what: 'mast', x: m.x, z: m.z, y: 0, n: 1 }); if (h.hp > 0 && Math.abs(h.x - m.x) < MAST.half && Math.abs(h.z - m.z) < MAST.deep && h.y < 30 && !w.now(h).safe && this.wound(w, h, MAST.dmg * LEVELS[w.hard].wound)) { w.set(h, 'thrown'); h.y = .1; h.vy = 2.6; h.vx = 3; }
+    w.cue('dbreak', m.x); w.cue('body', m.x, .6); w.shake(8); w.say({ k: 'own', what: 'mast', x: m.x, z: m.z, y: 0, n: 1 }); if (h.hp > 0 && Math.abs(h.x - m.x) < MAST.half && Math.abs(h.z - m.z) < MAST.deep && h.y < 30 && !w.now(h).safe && this.wound(w, h, MAST.dmg * LEVELS[w.hard].wound)) { w.set(h, 'thrown'); h.y = .1; h.vy = 2.6; h.vx = 3; this.leaps(w); }
   }
 
   /* ---------- his keys ---------- */

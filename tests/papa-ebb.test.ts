@@ -41,9 +41,16 @@ test('a mast creaks and throws its shadow long before it comes down, and next to
   assert.ok(MAST.wait >= 44); const m = WAY.find(q => q.k === 'mast')! as { x: number; z: number }, go = (z: number) => { const q = flees(m.x - MAST.near - 90, z, 400), h = q.h; q.e.spent = 400; let warned = -1, fell = -1, i = 0; run(q.w, 260, () => ({ x: h.x < m.x - 20 ? 1 : 0 }), () => { i++; if (warned < 0 && q.e.masts.length) warned = i; if (fell < 0 && q.e.masts[0]?.t >= MAST.wait) fell = i; return fell > 0; }); return { wait: fell - warned, hurt: h.max - h.hp }; };
   const under = go(m.z), beside = go(m.z + 34); assert.ok(under.wait >= 44, String(under.wait)); assert.ok(under.hurt > 0); assert.equal(beside.hurt, 0);
 });
-test('the foam throws him forward and hurts, three times; the fourth time it keeps him', () => {
-  const { w, e, h } = flees(3100, 38, 60, 1); let l: Beat[] = []; const x = h.x; l = run(w, 200, () => ({}), () => e.reached === 1); run(w, 60); assert.equal(e.reached, 1); assert.ok(h.x > x + 60, 'he is carried along'); assert.equal(h.hp, h.max - FOAM.dmg[1]);
-  for (let n = 2; n <= FOAM.most; n++) { h.hp = h.max; run(w, 700, () => ({}), () => e.reached === n); assert.equal(e.reached, n); run(w, 60); assert.ok(h.hp > 0, 'time ' + n); } h.hp = h.max; l = run(w, 1500); assert.ok(lost(l));
+test('the foam throws him forward and hurts, as often as the level allows; one time more and it keeps him', () => {
+  for (const hard of [0, 1, 2] as const) { const { w, e, h } = flees(3100, 38, 60, hard); let l: Beat[] = []; const x = h.x; l = run(w, 200, () => ({}), () => e.reached === 1); run(w, 60); assert.equal(e.reached, 1); assert.ok(h.x > x + 60, 'he is carried along'); assert.equal(h.hp, h.max - FOAM.dmg[hard]);
+  for (let n = 2; n <= FOAM.most[hard]; n++) { h.hp = h.max; run(w, 700, () => ({}), () => e.reached === n); assert.equal(e.reached, n); run(w, 60); assert.ok(h.hp > 0, 'time ' + n); } h.hp = h.max; l = run(w, 1500); assert.ok(lost(l), String(hard)); }
+});
+test('whoever stumbles is made to pay for it: the sea makes a leap towards him', () => {
+  const c = WAY.find(q => q.k === 'chain')!, go = (jumps: boolean) => { const { w, e, h } = flees(c.x - 120, 38, 100, 2); run(w, 200, () => ({ x: 1, jump: jumps && h.x > c.x - 34 && h.y <= 0 && h.x < c.x }), () => h.x > c.x + 190); return { gap: h.x - e.front, reached: e.reached }; }, clean = go(true), falls = go(false);
+  assert.equal(clean.reached, 0); assert.ok(clean.gap > falls.gap + 60 || falls.reached > 0, clean.gap + ' ' + falls.gap);
+});
+test('the sea never falls out of sight for long while he runs', () => {
+  for (const hard of [0, 1, 2] as const) { const { w, e, h } = flees(3100, 38, 300, hard); let far = 0, all = 0; run(w, 1500, i => ({ x: 1, jump: WAY.some(q => q.k === 'chain' && q.x > h.x && q.x - h.x < 34) && h.y <= 0, z: 0, guard: i < 0 }), () => { all++; if (h.x - e.front > 300) far++; return h.x > 5000 || h.hp <= 0; }); assert.ok(far < all / 5, hard + ' ' + far + '/' + all); }
 });
 test('after it has reached him it is out of breath for a while, on every level', () => {
   for (const hard of [0, 1, 2] as const) { const { w, e, h } = flees(3100, 38, 60, hard); run(w, 200, () => ({}), () => e.reached === 1); run(w, 70); const gap = h.x - e.front; run(w, 60, () => ({ x: 1 })); assert.ok(h.x - e.front > gap, 'he gets away'); assert.ok(gap > 40, String(gap)); }
@@ -64,7 +71,7 @@ test('in the boat he can only hold on, and the sea never kills him there', () =>
   const holds = go(true), slips = go(false); assert.equal(holds.e.slipped, false); assert.equal(slips.e.slipped, true); assert.ok(slips.h.hp > 0); assert.ok(holds.h.hp >= slips.h.hp); assert.ok(run(holds.w, 900, () => ({ x: 1 })).some(b => b.k === 'cleared'), 'and then he walks out onto the still water');
 });
 test('from every part of it he can begin again and get through, and on the hardest level mostly too', () => {
-  for (const wave of [0, 1, 2]) assert.equal(fight('ebb', 3, { gifts: ['bell'], hard: 1, ...(wave ? { wave } : {}) }).how, 'cleared', 'from ' + wave); const wild = [1, 2, 3, 4].map(s => fight('ebb', s, { gifts: ['bell'], hard: 2, wave: 1 }).how).filter(q => q === 'cleared').length; assert.ok(wild >= 2, String(wild));
+  for (const wave of [0, 1, 2]) { const got = [1, 2, 3].filter(s => fight('ebb', s, { gifts: ['bell'], hard: 1, ...(wave ? { wave } : {}) }).how === 'cleared').length; assert.ok(got >= 2, 'from ' + wave + ': ' + got); } const wild = [1, 2, 3, 4].map(s => fight('ebb', s, { gifts: ['bell'], hard: 2, wave: 1 }).how).filter(q => q === 'cleared').length; assert.ok(wild >= 2, String(wild));
 });
 test('everything that is to be heard there has been recorded', () => {
   const src = readFileSync('src/papa/ebb.ts', 'utf8'); for (const m of src.matchAll(/\.cue\('([a-z0-9]+)'/g)) assert.ok(m[1] in list.takes, m[1]); const { w, e } = flees(3200); for (const k of Object.keys(e.hum(w))) assert.ok(k in list.loops, k); assert.equal(player(1, { skill: .7 }).length, 1);

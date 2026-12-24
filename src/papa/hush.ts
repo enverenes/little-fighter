@@ -14,7 +14,7 @@ const DOT = 2, NX = W / DOT + 1, NY = H / DOT;
 /** Which dot of four by four gives way first. In how many steps it gets dark. */
 const EVEN = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16), STEPS = 5;
 /** For how many ticks a place stays visible after a sound has passed it. */
-const STAYS: Readonly<Record<Kind, number>> = { forge: 86, door: 104, step: 34, blow: 64, iron: 58, fall: 70, drip: 52 };
+const STAYS: Readonly<Record<Kind, number>> = { forge: 86, door: 104, step: 34, blow: 64, iron: 58, fall: 70, drip: 52, cry: 58 };
 /** Along the ground it takes longer than up the walls. */
 const FLAT = 2.2;
 /** How bright a place is so many ticks after a sound has passed it; and the ore, which keeps it longer. */
@@ -81,7 +81,7 @@ export class Vein implements Look {
     if (b.what === 'roof') { this.v.flares.add('crush', b.x, y - 6, 2, 'smoke'); this.v.flares.add('land', b.x, STREET.top + 40, 2, 'soot'); for (let n = 0; n < 40; n++) this.specks.push({ x: b.x + (Math.random() - .5) * 90, y: STREET.top + 10 + Math.random() * 40, vx: (Math.random() - .5) * 5, vy: -1.5 - Math.random() * 3.4, t: 0, life: 40 + Math.random() * 30, to: STREET.top + 14 + Math.random() * 60, stone: 1 }); }
     if (b.what === 'falls') for (let n = 0; n < 9; n++) this.specks.push({ x: b.x + (Math.random() - .5) * 30, y: y - 2, vx: (Math.random() - .5) * 2, vy: -1.4 - Math.random() * 1.4, t: 0, life: 26 + Math.random() * 14, to: 420, stone: 1 });
     if (b.what === 'breath') for (let n = 0; n < b.n + 2; n++) this.specks.push({ x: b.x + (Math.random() - .5) * 8, y: y - b.y, vx: (Math.random() - .5) * .3, vy: -.5 - Math.random() * .3, t: -Math.random() * 26, life: 40 + Math.random() * 20, to: 999, stone: -1 });
-    if (b.what === 'deep') this.v.flares.add('crush', b.x, y - 32, 2, 'iron'); if (b.what === 'chain') this.shakes = 60; if (b.what === 'forge') this.struck = 9;
+    if (b.what === 'deep') this.v.flares.add('crush', b.x, y - 32, 2, 'iron'); if (b.what === 'turned') this.v.flares.add('clash', b.x, y - b.y, 1, 'iron'); if (b.what === 'chain') this.shakes = 60; if (b.what === 'forge') this.struck = 9;
   }
 
   /* ---------- holes ---------- */
@@ -135,10 +135,15 @@ export class Vein implements Look {
     c.save(); c.drawImage(this.dark, off, 0, NX * DOT, H); c.drawImage(this.lines, off, 0); if (s.end < END.still) { c.globalAlpha = s.end > 0 ? Math.max(0, Math.round((1 - s.end / 60) * 5) / 5) : 1; c.drawImage(this.veins, off, 0); c.globalAlpha = 1; }
     if (s.intro && s.t < UP) this.cage(px(-cam), Math.round(LINE - 1 - s.t * s.t * .034), 1 - s.t / UP);
     this.waves(w, s); this.gate(w, s); for (const p of PITS) this.near(w, p); for (const i of s.irons) this.iron(w, s, i); this.traps(w, s);
-    for (const q of [...w.actors].sort((m, n) => m.z - n.z)) if (q !== h && q.hp > 0 && s.minds.has(q.id)) { const m = s.minds.get(q.id)!, y = STREET.top + q.z - 30, lit = this.lit(w, s, q.x, y), wakes = m.s === 'hunts' || m.s === 'roams', breath = .5 + .5 * Math.sin((m.t % BREATH) / BREATH * Math.PI * 2); this.piece(q, w, 'line', wakes ? EMBER : ASH, Math.max(lit * 1.1, this.door)); this.piece(q, w, 'ember', EMBER, m.s === 'sleeps' ? .2 + breath * .3 : m.s === 'stirs' ? (v.time >> 2 & 1 ? 1 : .7) : 1); }
+    for (const q of [...w.actors].sort((m, n) => m.z - n.z)) if (q !== h && q.hp > 0 && s.minds.has(q.id)) { const m = s.minds.get(q.id)!, y = STREET.top + q.z - 30, lit = this.lit(w, s, q.x, y), hears = m.s === 'stirs' || m.s === 'hunts' && m.t < 40, wakes = hears || m.s === 'hunts' || m.s === 'roams', breath = .5 + .5 * Math.sin((m.t % BREATH) / BREATH * Math.PI * 2); this.piece(q, w, 'line', wakes ? EMBER : ASH, Math.max(lit * 1.1, this.door, hears ? .8 : 0)); this.piece(q, w, 'ember', EMBER, m.s === 'sleeps' ? .2 + breath * .3 : m.s === 'stirs' ? (v.time >> 2 & 1 ? 1 : .7) : 1); if (hears) this.ear(w, q, m.at); }
     { const on = s.fall ? Math.max(0, 1 - s.fall.t / 16) : 1 - v.props.dim(w); this.piece(h, w, 'line', this.door > .3 ? EMBER : COLD, Math.max(.7 * this.him, this.lit(w, s, h.x, STREET.top + h.z - 26), this.door * .7) * on); this.piece(h, w, 'blade', PALE, .9 * Math.max(.25, this.him) * on); }
     for (const p of this.specks) { if (p.t < 0) continue; const y = Math.round(p.y), x = Math.round(p.x - cam), lit = Math.max(p.stone < 0 ? .8 * (1 - p.t / p.life) + .1 : p.stone > 1 ? .5 : .35, this.lit(w, s, p.x, p.y)); if (p.life - p.t < 14 && p.t % 2) continue; c.globalAlpha = Math.round(lit * 5) / 5; c.fillStyle = p.stone < 0 ? EMBER : p.stone > 1 ? COLD : p.stone ? FAINT : COLD; if (p.stone > 1) this.stone(c, x, y, p.stone * .62, p.vy === 0 || p.to - p.y < 1 ? p.to : p.life); else c.fillRect(x, y, 1, p.stone ? 1 : 2); }
     c.globalAlpha = 1; c.restore();
+  }
+  /** It has heard something over there. */
+  private ear(w: World, a: Actor, at: { x: number; z: number } | null) {
+    if (!at) return; const c = this.v.g, way = at.x > a.x ? 1 : -1, x = Math.round(a.x - w.cam) + way * 9, y = Math.round(STREET.top + a.z - a.y) - (a.who === 'husk' ? 58 : 45), n = this.v.time % 24 >> 3; c.fillStyle = GLOW; c.globalAlpha = 1;
+    for (let q = 0; q <= n; q++) { const r = 5 + q * 4; for (let i = -r; i <= r; i++) { const an = i / r * .95; c.fillRect(Math.round(x + way * Math.cos(an) * r), Math.round(y + Math.sin(an) * r), 1, 1); } }
   }
   /** A broken piece of the roof: black, with a light edge and one crack. */
   private stone(c: CanvasRenderingContext2D, x: number, y: number, r: number, seed: number) {
@@ -156,8 +161,8 @@ export class Vein implements Look {
   private waves(w: World, s: Rules) {
     const c = this.v.g, cam = w.cam; for (const r of s.rings) {
       const R = r.t * speed(r.k); if (r.k === 'forge' || r.k === 'door') { const way = r.k === 'door' || r.x > cam + W ? -1 : 1; for (let y = 1; y < H; y += 2) { const x = Math.round(r.x + way * (R - Vein.lean(y)) - cam); if (x < -8 || x > W + 8) continue; const n = grain(y, r.t); c.fillStyle = r.k === 'door' ? GLOW : PALE; c.globalAlpha = n > .3 ? 1 : .4; c.fillRect(x, y, 1, 2); if (n > .55) { c.fillStyle = r.k === 'door' ? EMBER : COLD; c.globalAlpha = .6; c.fillRect(x - way * (2 + Math.floor(n * 7)), y, 2, 1); } } c.globalAlpha = 1; continue; }
-      if (R > r.far) continue; const y0 = STREET.top + r.z, k = (1 - R / r.far) * r.n; c.fillStyle = r.k === 'fall' ? EMBER : r.k === 'iron' || r.k === 'blow' ? PALE : COLD; c.globalAlpha = Math.max(.2, Math.round(k * 5) / 5); const step = r.k === 'drip' || r.k === 'step' ? 5 : 3, n = Math.max(6, Math.round(R * 6.28 / step));
-      for (let i = 0; i < n; i++) { const an = i / n * Math.PI * 2, x = r.x + Math.cos(an) * R, y = y0 + Math.sin(an) * R / FLAT; if (y >= LINE && y < H) c.fillRect(Math.round(x - cam), Math.round(y), 1, 1); } const base = (y0 - LINE) * FLAT; if (R > base) for (let y = LINE - 1; y > 0; y -= step) { const d = base + LINE - y; if (d >= R) break; const dx = Math.sqrt(R * R - d * d); c.fillRect(Math.round(r.x - dx - cam), y, 1, 1); c.fillRect(Math.round(r.x + dx - cam), y, 1, 1); } c.globalAlpha = 1;
+      if (R > r.far) continue; const y0 = STREET.top + r.z, k = (1 - R / r.far) * r.n, caught = r.k === 'cry' || !r.mute && r.k !== 'drip' && w.actors.some(a => { const m = s.minds.get(a.id); return !!m && a.hp > 0 && Math.hypot(a.x - r.x, (a.z - r.z) * 1.2) < r.far && s.loud(a.x) <= .08; }); c.fillStyle = r.k === 'fall' || caught ? EMBER : r.k === 'iron' || r.k === 'blow' ? PALE : COLD; c.globalAlpha = Math.max(caught ? .8 : .2, Math.round(k * 5) / 5); const wide = caught ? 2 : 1, step = r.k === 'drip' || r.k === 'step' && !caught ? 5 : 3, n = Math.max(6, Math.round(R * 6.28 / step));
+      for (let i = 0; i < n; i++) { const an = i / n * Math.PI * 2, x = r.x + Math.cos(an) * R, y = y0 + Math.sin(an) * R / FLAT; if (y >= LINE && y < H) c.fillRect(Math.round(x - cam), Math.round(y), wide, 1); } const base = (y0 - LINE) * FLAT; if (R > base) for (let y = LINE - 1; y > 0; y -= step) { const d = base + LINE - y; if (d >= R) break; const dx = Math.sqrt(R * R - d * d); c.fillRect(Math.round(r.x - dx - cam), y, 1, 1); c.fillRect(Math.round(r.x + dx - cam), y, 1, 1); } c.globalAlpha = 1;
     }
   }
   /** A piece of rail on a chain. The roof above some of them has cracks. */
