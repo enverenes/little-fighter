@@ -1,5 +1,6 @@
-// What a stone looks like on its way over the water: its shadow under it, a ring that closes where it is going to touch, and the rings it leaves behind. And what is left of somebody he has given away. The rules are in cove.ts.
+// What a stone looks like on its way over the water: its shadow under it, a ring that closes where it is going to touch, and the rings it leaves behind. The rules are in cove.ts.
 import type { Ring, Stone } from './cove';
+import { Hole } from './hole';
 import { FINE, grain } from './ink';
 import { COVE } from './kin';
 import type { View } from './view';
@@ -10,15 +11,14 @@ const half = (v: number) => Math.round(v * FINE) / FINE;
 const STONE = [['..oooo..', '.######.', '########', '.######.'], ['.ooo.', '#####', '.###.'], ['oo.', '###']] as const, TINT = { o: '#d99a6a', '#': '#2c2430' } as Record<string, string>;
 /** What the water is when something breaks it: where the sun lies on it, where the sky does, and in the hollow. */
 const LIGHT = '#ffe6ac', WARM = '#f0a868', COLD = '#3c6a70', DEEP = '#24464e';
-/** Nothing at all, with a cold edge, and something that sinks in it. */
-const VOID = ['#090b12', '#34505c', '#1b2a36', '#2c4452'] as const;
 /** From how far away the ring closes, and for how many ticks. How long the ones it leaves can be seen. */
 const CLOSES = { from: 30, last: 34 } as const, FADES = 118;
 
 export class Stones {
-  private hole: HTMLCanvasElement | null = null; private drawn = -1; private before = 0; private far = 0;
-  constructor(private v: View) {}
-  fresh() { this.drawn = -1; this.before = this.far = 0; }
+  /** Somebody stood there. Now there is only where she stood. */
+  private missing: Hole; private before = 0; private far = 0;
+  constructor(private v: View) { this.missing = new Hole(v, 'wife', 'wa0'); }
+  fresh() { this.before = this.far = 0; }
   /** How much smaller something is out there. */
   private near(y: number) { return Math.max(.3, (y - 158) / 90); }
   private dash(x: number, y: number, color: string) { const c = this.v.g; c.fillStyle = color; c.fillRect(half(x), half(y), 1, .5); }
@@ -36,7 +36,7 @@ export class Stones {
 
   /** On the water and on the sand, under everybody. */
   under(w: World) {
-    const m = w.cove; if (!m) return; const cam = w.cam; for (const q of m.rings) this.ring(q, cam); this.missing(w);
+    const m = w.cove; if (!m) return; const cam = w.cam; for (const q of m.rings) this.ring(q, cam); this.missing.draw(COVE.wife - cam, STREET.top + 14, 1);
     const s = m.stone; if (s) this.one(s, m.at(s), cam, s.whose === 'his' && s.hit === null);
   }
   private ring(q: Ring, cam: number) {
@@ -48,15 +48,5 @@ export class Stones {
     const left = s.long - s.t; if (asks && left <= CLOSES.last) { const k = this.near(s.to[1]), r = (4 + Math.max(0, left) / CLOSES.last * CLOSES.from) * k; this.round(s.to[0] - cam, s.to[1], r, left < 12 ? LIGHT : WARM, left < 12 ? '#fffbe6' : LIGHT, left > 24 ? .5 : 0); if (left < 12) this.round(s.to[0] - cam, s.to[1], r + .5, LIGHT, LIGHT); }
     const p = STONE[big], up = y - high - p.length / 4; p.forEach((row, j) => [...row].forEach((q, i) => { if (q !== '.') { c.fillStyle = TINT[q]; c.fillRect(half(sx - row.length / 4 + i / 2), half(up + j / 2), .5, .5); } }));
     if (s.t % 6 < 3 && high > 2) this.dash(sx, up, LIGHT);
-  }
-  /** Somebody stood there. Now there is only where she stood. */
-  private missing(w: World) {
-    const v = this.v, f = v.frames.wife.wa0, k = Math.floor(v.time / 5); if (!f) return;
-    if (this.drawn !== k) {
-      this.drawn = k; const c = this.hole ??= document.createElement('canvas'); c.width = f[2] + 2; c.height = f[3] + 2; const g = c.getContext('2d')!, rim = v.shine.over('wife', 'wa0', VOID[1]), dark = v.shine.over('wife', 'wa0', VOID[0]); if (!rim || !dark) return;
-      for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]]) g.drawImage(rim, x, y); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 60; i++) g.fillRect(Math.floor(grain(i, 3) * c.width), Math.floor(grain(i, 8 + Math.floor(k / 3)) * c.height), 2, 1); g.globalCompositeOperation = 'source-over'; g.drawImage(dark, 1, 1);
-      g.globalCompositeOperation = 'source-atop'; for (let i = 0; i < 26; i++) { const y = (grain(i, 5) * c.height + k * (.35 + grain(i, 9) * .5)) % c.height; g.fillStyle = VOID[i % 3 ? 2 : 3]; g.fillRect(Math.floor(grain(i, 2) * c.width), Math.floor(y), i % 4 ? 1 : 2, 1); } g.globalCompositeOperation = 'source-over';
-    }
-    const c = v.g, x = COVE.wife - w.cam, y = STREET.top + 14; c.save(); c.translate(half(x), half(y)); c.scale(-1, 1); c.drawImage(this.hole!, -(f[4] + 1) / FINE, -(f[5] + 1) / FINE, this.hole!.width / FINE, this.hole!.height / FINE); c.restore();
   }
 }

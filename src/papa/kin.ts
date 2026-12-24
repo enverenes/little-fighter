@@ -70,6 +70,13 @@ export const wife: Record<string, Move> = {
   idle: { loop: true, steps: [{ pic: 'wa0', ticks: 96, cue: ['cloth'] }, { pic: 'wa1', ticks: 120 }] },
   laugh: { steps: [{ pic: 'wa2', ticks: 14, cue: ['cloth'] }, { pic: 'wa3', ticks: 40 }, { pic: 'wa2', ticks: 20 }] },
   call: { steps: [{ pic: 'wa4', ticks: 16, cue: ['cloth'] }, { pic: 'wa5', ticks: 16 }, { pic: 'wa4', ticks: 16 }, { pic: 'wa5', ticks: 16 }, { pic: 'wa4', ticks: 24 }] },
+  walk: { loop: true, steps: pace(['wb0', 'wb1', 'wb2', 'wb3'], 9, 'cloth', [0, 2]) },
+  /** Over the hair of somebody who is asleep (carry.ts). Then she makes room, looks after them into the house, and turns round once more with her hand on the door. */
+  strokes: { steps: [{ pic: 'wb4', ticks: 26, cue: ['cloth'] }, { pic: 'wb5', ticks: 100 }, { pic: 'wb4', ticks: 18, cue: ['cloth'] }] },
+  turns: { steps: [{ pic: 'wb6', ticks: 24, cue: ['cloth'] }] },
+  watches: { loop: true, steps: [{ pic: 'wb8', ticks: 200, cue: ['cloth'] }] },
+  holds: { loop: true, steps: [{ pic: 'wb7', ticks: 200, cue: ['cloth'] }] },
+  within: { loop: true, steps: [{ pic: 'wa0', ticks: 200, gone: true, cue: ['cloth'] }] },
 };
 
 /** He lives behind the second wall. Nobody has ever asked him how old he is. Eight, perhaps (lad.ts). */
@@ -111,6 +118,8 @@ export const LIGHTS = { from: 18, each: 11, his: 44, step: 15, hers: 118, stay: 
 export const COVE = { cam: 250, he: 404, wife: 706, sun: 540, far: [0, .43, .7, .87, .96, 1], rows: [246, 229, 214, 202, 192, 184] } as const;
 /** The end of the way through the reeds, years earlier: which of them stand there in both times, where her mother stands, and from where one sees all of it. */
 export const HIDE = { rows: [[2398, 8, 62], [2474, 35], [2790, 10, 39, 66], [2866, 23, 57]], wife: 2548, cam: 2312 } as const;
+/** The same street when he carries her home (carry.ts): from where, and from where the first time, where she asks him something, from where her mother sees them, how near he has to be to go up to the door, and where he stands on the step. Where she stands, in the door and then in the room, in the picture behind the street, and how high that lies. From where on nobody sees him any more in the house. */
+export const BEAR = { from: 560, again: 760, asks: 884, sees: 1090, near: 1262, he: 1310, she: 914, room: 918, sill: 54, gone: 1374, cam: 860, ahead: 260 } as const;
 /** How long it is, where they come from, where the evening bell reaches them, where she lets go of his hand, and where the two sticks lie. `door`: where it is in the picture behind the street. */
 export const HOME = { wide: 1500, from: 96, boat: 262, bell: 470, lets: 985, stick: 1012, twig: 1128, wife: 1284, door: 908, cam: 860 } as const;
 /** The raft in the sea, from one end to the other, and where it breaks when something bites off an end. The mast, how deep one can stand on it, where he sits down to talk, and where a light comes to rest behind it, and how high. `begins`: where he stands. */

@@ -51,7 +51,7 @@ test('what she carried goes under, and she is left. The way to her is his own, a
 });
 test('what he paid with comes back in the order in which it went, the hand holds this time, and the song has an end', () => {
   assert.deepEqual(TALES.back.shots.map(s => s.pic), ['yard3', 'yard2', 'yard1', 'yard']); assert.equal(TALES.sink.stops!.length, 1); assert.equal(TALES.dawn.stops![0].voice, 'boy_last'); assert.ok(TALES.dawn.notes.some(n => n.voice === 'boy_most'));
-  const code = readFileSync('src/papa/main.ts', 'utf8'); for (const [a, b] of [['hold', 'sink'], ['sink', 'dawn']]) assert.match(code, new RegExp(`${a}: \\(\\) => (go|tell)\\('${b}'\\)`), `${a} ${b}`);
+  const code = readFileSync('src/papa/main.ts', 'utf8'); assert.match(code, /hold: \(\) => go\('sink'\)/); assert.match(code, /sink: \(\) => remember\('carry', \(\) => go\('dawn'\)\)/, 'and before the morning he carries her home once more');
 });
 test('a fair player gets there, and it takes him between half a minute and two', () => {
   const r = [1, 2, 3, 4, 5, 6].map(s => fight('deep', s, { half: 'song', gifts: ALL })); assert.ok(r.every(x => x.how === 'end' && x.sec > 25 && x.sec < 120), JSON.stringify(r.map(x => [x.how, x.sec])));

@@ -349,13 +349,13 @@ export const TALES: Record<Panel, Tale> = {
       { at: 9.4 + GROWN, space: .42, cue: 'seaplunge', level: .9, quake: 7 }, { at: 9.5 + GROWN, loop: 'abyss', level: .8, fade: .5 }, { at: 9.9 + GROWN, voice: 'demon_mine' }, { at: 9.4 + GROWN + CLAIM.at, cue: 'seagrab', level: 1, quake: 13, flash: .3 }, { at: 9.5 + GROWN + CLAIM.at, cue: 'oclaw', level: .8 }, { at: 9.9 + GROWN + CLAIM.at, voice: 'girl_papa' },
     ],
   },
-  // As on that night somebody pulls at her. As on that night her hand is in his, and as on that night he presses it. This time it doesn't slip. So it has to let go, and gets neither of them; and nobody has anything left that would carry them up. Two hearts, and after a while it is one.
+  // As on that night somebody pulls at her. As on that night her hand is in his, and as on that night he presses it. This time it doesn't slip. So it has to let go, and gets neither of them; and nobody has anything left that would carry them up. Two hearts, and after a while it is one. What she said when his stone had gone down after hers (cove.ts) he hears once more.
   sink: {
     len: 25,
     shots: [{ at: 0, pic: 'sea-grip', fade: .5, drift: 0, living: ['clasp', 'bubbles'] }, { at: 7.4, pic: 'sea-sink', fade: 1.6, drift: -1, living: ['lets'], gleam: [420, 0, 440, 420, '#bfe6ff'] }],
     notes: [
       { at: .05, space: .42, loop: 'abyss', level: .8, fade: .4 }, { at: .05, loop: 'void', level: .7, fade: .4 }, { at: .6, cue: 'gurgle', level: .7 }, { at: 2.4, cue: 'seagrab', level: .6, quake: 4 },
-      { at: 4.3, loop: 'void', level: .3, fade: .5 }, { at: 7.4 + LETS.from, cue: 'under', level: .9, quake: 4 }, { at: 7.4 + LETS.open, loop: 'void', level: 0, fade: 1.6 }, { at: 8.6, loop: 'abyss', level: .5, fade: 2 }, ...hearts(6.6), { at: 17, loop: 'abyss', level: .16, fade: 4 }, { at: 22.4, loop: 'abyss', level: 0, fade: 2 },
+      { at: 4.3, loop: 'void', level: .3, fade: .5 }, { at: 7.4 + LETS.from, cue: 'under', level: .9, quake: 4 }, { at: 7.4 + LETS.open, loop: 'void', level: 0, fade: 1.6 }, { at: 8.6, loop: 'abyss', level: .5, fade: 2 }, ...hearts(6.6), { at: 17, loop: 'abyss', level: .16, fade: 4 }, { at: 19.95, voice: 'girl_alone', ghost: true }, { at: 22.4, loop: 'abyss', level: 0, fade: 2 },
     ],
     stops: [{ at: CLASP.at, cue: 'phuddle', quake: 5, flash: .25, while: { every: 1.1, notes: [{ at: .05, cue: 'beat', level: .9 }, { at: .6, cue: 'cloth', level: .5, quake: 2 }] } }],
   },

@@ -6,10 +6,11 @@ import type { Place } from './world';
 
 /** Where a light hangs in the painting of the place (in units from its left edge), what colour it is, how far it reaches, and whether it is a fire. */
 interface Lamp { x: number; color: string; reach: number; power: number; fire?: boolean }
-/** What light and air go by: the place, or the village in the night, hours after he has left it. */
-export type Sky = Place | 'late';
+/** What light and air go by: the place, or the village in the night, hours after he has left it. The street in front of his house when the sun has gone down, and when all its colour has gone. */
+export type Sky = Place | 'late' | 'dusk' | 'lost';
 const LAMPS: Record<Sky, readonly Lamp[]> = {
   home: [{ x: 118, color: '#ffb45e', reach: 2000, power: .55 }, { x: 850, color: '#ffc070', reach: 130, power: .3, fire: true }, { x: 908, color: '#ffb050', reach: 110, power: .3 }],
+  dusk: [{ x: 118, color: '#9a86c4', reach: 2000, power: .4 }, { x: 851, color: '#ffb050', reach: 96, power: .7, fire: true }, { x: 922, color: '#ffa844', reach: 120, power: 1, fire: true }, { x: 1010, color: '#ffb45e', reach: 80, power: .5, fire: true }], lost: [{ x: 118, color: '#aab4b6', reach: 2000, power: .34 }, { x: 922, color: '#c4cecf', reach: 90, power: .5 }],
   village: [{ x: 842, color: '#ff9a4e', reach: 2000, power: .82 }], late: [{ x: 842, color: '#cdeee6', reach: 2000, power: .74 }],
   wreck: [{ x: 600, color: '#bcd6ff', reach: 420, power: .7 }, { x: 60, color: '#7ff0ea', reach: 170, power: .66 }, { x: 510, color: '#7ff0ea', reach: 150, power: .6 }, { x: 1010, color: '#7ff0ea', reach: 170, power: .66 }],
   church: [{ x: 616, color: '#9ff5e2', reach: 2000, power: .78 }],
@@ -31,11 +32,12 @@ const LAMPS: Record<Sky, readonly Lamp[]> = {
   sea: [{ x: 540, color: '#ffd08a', reach: 1100, power: .8 }], deep: [{ x: 540, color: '#ff9f7a', reach: 1300, power: .92 }],
 };
 /** The colour of the air in a place, and how much of it lies on everybody in it. */
-export const AIR: Record<Sky, readonly [color: string, thick: number]> = { late: ['#12283a', .14], reeds: ['#26382e', .13], home: ['#7a3a1e', .1], hide: ['#7a4a1e', .08], cove: ['#7a3420', .12], village: ['#5c1a2a', .2], wreck: ['#15263c', .1], church: ['#0f3340', .14], cells: ['#142436', .12], sunk: ['#0b2a2e', .26], den: ['#142436', .12], raft: ['#101c34', .14], shells: ['#2a1c2c', .13], lift: ['#241410', .15], wheel: ['#2a1614', .14], foundry: ['#34140c', .16], mill: ['#32120c', .16], crucible: ['#30160c', .15], night: ['#3a120c', .14], flooded: ['#10222e', .16], bridge: ['#1a1434', .15], pier: ['#1c1238', .14], sea: ['#14284c', .2], deep: ['#241a3c', .17] };
+export const AIR: Record<Sky, readonly [color: string, thick: number]> = { late: ['#12283a', .14], reeds: ['#26382e', .13], home: ['#7a3a1e', .1], dusk: ['#1a2146', .3], lost: ['#33393b', .56], hide: ['#7a4a1e', .08], cove: ['#7a3420', .12], village: ['#5c1a2a', .2], wreck: ['#15263c', .1], church: ['#0f3340', .14], cells: ['#142436', .12], sunk: ['#0b2a2e', .26], den: ['#142436', .12], raft: ['#101c34', .14], shells: ['#2a1c2c', .13], lift: ['#241410', .15], wheel: ['#2a1614', .14], foundry: ['#34140c', .16], mill: ['#32120c', .16], crucible: ['#30160c', .15], night: ['#3a120c', .14], flooded: ['#10222e', .16], bridge: ['#1a1434', .15], pier: ['#1c1238', .14], sea: ['#14284c', .2], deep: ['#241a3c', .17] };
 /** Where water and wet stone catch the light: x, y, width and height in the painting, in units, and how many glints come and go there. */
 interface Glint { on: 'far' | 'floor'; at: readonly [x: number, y: number, w: number, h: number]; n: number; color: string }
 const GLINTS: Record<Sky, readonly Glint[]> = {
   home: [{ on: 'far', at: [88, 140, 64, 78], n: 34, color: '#ffe2a0' }, { on: 'far', at: [0, 160, 300, 58], n: 26, color: '#ffb870' }, { on: 'floor', at: [88, 230, 60, 126], n: 14, color: '#ffc47a' }, { on: 'floor', at: [872, 230, 60, 126], n: 14, color: '#ffc47a' }],
+  dusk: [{ on: 'far', at: [88, 146, 64, 72], n: 14, color: '#d8b0c0' }, { on: 'far', at: [0, 160, 300, 58], n: 18, color: '#8c86b4' }, { on: 'floor', at: [872, 230, 60, 90], n: 10, color: '#ffc47a' }], lost: [],
   village: [{ on: 'far', at: [812, 150, 62, 68], n: 26, color: '#ffc27a' }, { on: 'far', at: [560, 176, 250, 44], n: 16, color: '#d8603c' }, { on: 'floor', at: [92, 226, 46, 130], n: 12, color: '#ffa65c' }, { on: 'floor', at: [508, 226, 48, 130], n: 14, color: '#ffa65c' }, { on: 'floor', at: [872, 226, 52, 130], n: 14, color: '#ffa65c' }],
   late: [{ on: 'far', at: [812, 150, 62, 68], n: 26, color: '#dff4ea' }, { on: 'far', at: [560, 176, 250, 44], n: 16, color: '#7fa9bc' }, { on: 'floor', at: [92, 226, 46, 130], n: 12, color: '#a9d2d6' }, { on: 'floor', at: [508, 226, 48, 130], n: 14, color: '#a9d2d6' }, { on: 'floor', at: [872, 226, 52, 130], n: 14, color: '#a9d2d6' }],
   wreck: [{ on: 'far', at: [560, 118, 110, 26], n: 12, color: '#cfe2ff' }, { on: 'floor', at: [0, 230, 1080, 120], n: 18, color: '#8fb8d6' }],
@@ -61,7 +63,7 @@ const GLINTS: Record<Sky, readonly Glint[]> = {
   deep: [{ on: 'floor', at: [476, 239, 130, 118], n: 60, color: '#ffc0a0' }, { on: 'floor', at: [0, 242, 1080, 112], n: 36, color: '#8a90c8' }],
 };
 /** How much of a figure the wet ground gives back. */
-const WET: Record<Sky, number> = { late: .22, reeds: .2, home: .13, hide: .16, cove: .08, village: .2, wreck: .15, church: .34, cells: .25, sunk: 0, den: .25, raft: .1, shells: .24, lift: .16, wheel: .28, foundry: .16, mill: .18, crucible: .2, night: .3, flooded: .42, bridge: .36, pier: .38, sea: .52, deep: .5 };
+const WET: Record<Sky, number> = { late: .22, dusk: .16, lost: .1, reeds: .2, home: .13, hide: .16, cove: .08, village: .2, wreck: .15, church: .34, cells: .25, sunk: 0, den: .25, raft: .1, shells: .24, lift: .16, wheel: .28, foundry: .16, mill: .18, crucible: .2, night: .3, flooded: .42, bridge: .36, pier: .38, sea: .52, deep: .5 };
 /** The lit edge in layers: how many pixels wide and how strong. */
 const EDGE: readonly (readonly [number, number])[] = [[5, .2], [3, .36], [1, .9]];
 const STRIP = 3;
@@ -92,7 +94,7 @@ export class Shine {
     const grim = as.endsWith('!'), who = grim ? as.slice(0, -1) : as, key = as + pic + place + lit.map(l => l.color + l.side + l.a).join(), old = this.seen(key); if (old) return old; const f = this.frame(who, pic); if (!f) return null;
     const [w, h] = [f[2] + 2, f[3] + 2], line = sheet(w, h), out = sheet(w, h), [air, thick] = AIR[place]; for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]]) this.put(line, who, f, x, y);
     const water = who === 'echo' || who === 'twin'; line.globalCompositeOperation = 'source-in'; line.fillStyle = grim ? '#e23a2c' : water ? '#2f7f96' : '#05060b'; line.fillRect(0, 0, w, h); out.globalAlpha = grim ? 1 : .8; out.drawImage(line.canvas, 0, 0); out.globalAlpha = 1; this.put(out, who, f, 1, 1);
-    out.globalCompositeOperation = 'source-atop'; out.globalAlpha = water ? .84 : grim ? .34 : thick * (who === 'hero' || who === 'blaze' || who === 'diver' ? .5 : 1); out.fillStyle = water ? '#06141f' : grim ? '#3a0408' : air; // he is made of what he stands on
+    out.globalCompositeOperation = 'source-atop'; out.globalAlpha = water ? .84 : grim ? .34 : thick * (who === 'hero' || who === 'blaze' || who === 'diver' ? .5 : place === 'lost' && who === 'pair' ? 0 : 1); out.fillStyle = water ? '#06141f' : grim ? '#3a0408' : air; // he is made of what he stands on
     out.fillRect(0, 0, w, h); out.globalCompositeOperation = 'source-over';
     for (const l of lit) for (const [wide, a] of EDGE) { // bright on the very edge, weaker further in
       const g = sheet(w, h); this.put(g, who, f, 1, 1); g.globalCompositeOperation = 'destination-out'; this.put(g, who, f, 1 - l.side * wide, 1 + Math.ceil(wide * .6)); g.globalCompositeOperation = 'source-in'; g.fillStyle = l.color; g.fillRect(0, 0, w, h); out.globalAlpha = l.a * a; out.drawImage(g.canvas, 0, 0);

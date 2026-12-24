@@ -31,6 +31,14 @@ export const pair: Record<string, Move> = {
   carry: { loop: true, steps: pace(['pb4', 'pb5', 'pb6', 'pb7', 'pb8', 'pb9'], 5, 'prun', [0, 3]) },
   /** The same on an evening when nobody is after them (eve.ts). */
   bring: { loop: true, steps: pace(['pb4', 'pb5', 'pb6', 'pb7', 'pb8', 'pb9'], 8, 'pstep', [0, 3]) },
+  /** Home, when she has fallen asleep (carry.ts). And the same when there is nobody in his arms, until he notices, or no longer does. */
+  bears: { loop: true, steps: pace(['pc0', 'pc1', 'pc2', 'pc3', 'pc4', 'pc5'], 10, 'pstep', [0, 3]) },
+  rests: { loop: true, steps: [{ pic: 'pc16', ticks: 150, cue: ['cloth'] }] },
+  lacks: { loop: true, steps: pace(['pc6', 'pc7', 'pc8', 'pc9', 'pc10', 'pc11'], 10, 'pstep', [0, 3]) },
+  misses: { loop: true, steps: [{ pic: 'pc12', ticks: 150, cue: ['cloth'] }] },
+  loses: { steps: [{ pic: 'pc14', ticks: 15, cue: ['ashen'] }, { pic: 'pc15', ticks: 15 }, { pic: 'pc13', ticks: 30 }] },
+  hollow: { loop: true, steps: [{ pic: 'pc13', ticks: 200, cue: ['cloth'] }] },
+  within: { loop: true, steps: [{ pic: 'pc16', ticks: 200, gone: true, cue: ['cloth'] }] },
   /** He puts her down. */
   sets: { steps: [{ pic: 'pb11', ticks: 6, cue: ['cloth'] }, { pic: 'pb10', ticks: 10 }, { pic: 'pa15', ticks: 14, cue: ['patter'] }] },
   /** With her in his arms he goes down on one knee and gets up again. */

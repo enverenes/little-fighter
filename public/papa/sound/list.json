@@ -527,7 +527,12 @@
 "skip": 2,
 "plop": 2,
 "pebble": 2,
-"harp": 0
+"harp": 0,
+"voice_girl_mama": 0,
+"voice_wife_here": 0,
+"latch": 0,
+"candle": 0,
+"ashen": 2
 },
 "loops": {
 "sea": 18.5,
@@ -577,6 +582,7 @@
 "market": 38.4293,
 "lift": 43.04,
 "hope": 68.617,
-"cove": 23.68
+"cove": 23.68,
+"homeward": 32
 }
 }

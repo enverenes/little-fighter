@@ -6,6 +6,7 @@ import { doors, Grip } from './cells';
 import { Chain, CHAIN } from './chain';
 import { Den } from './den';
 import { Eve } from './eve';
+import { Carry } from './carry';
 import { Cove } from './cove';
 import { Hide } from './hide';
 import type { From, Memory, Past } from './past';
@@ -265,7 +266,7 @@ export class World {
   /** The last evening, and nobody knows it yet. */
   readonly eve: Eve | null = null;
   /** That evening, or any other one he remembers (past.ts). */
-  readonly past: Past | null = null; readonly hide: Hide | null = null; readonly cove: Cove | null = null;
+  readonly past: Past | null = null; readonly hide: Hide | null = null; readonly cove: Cove | null = null; readonly carry: Carry | null = null;
   /** The night they came. He has no blade in it, and nobody falls: it has rules of its own. */
   readonly night: Night | null = null;
   /** The cellar under the cells. He swims in it, and it has rules of its own as well. */
@@ -347,7 +348,7 @@ export class World {
     }
     if (this.run) { this.mother.mercy = 0; const k = this.boss; if (k && this.run.lair) { k.max = k.hp = Math.round(k.max * FORCE[this.run.layer] * (this.run.way!.other ? FIRM : SOFT[this.run.way!.land] ?? 1)); } this.play(stepsIn(this.yoke ? 110 : this.stoker ? 68 : 0)); }
     else if (!opts.intro && !opts.empty && opts.half !== 'plea' && !this.night && !this.sunk && !/^(home|hide|cove)$/.test(place)) this.set(this.hero, 'wake');
-    if (!this.run) { this.finds = opts.finds ?? []; this.yard = new Yard(); if (place === 'home') this.past = this.eve = new Eve(this); else if (place === 'hide') this.past = this.stand = this.hide = new Hide(this, opts.from ?? { x: 2640, z: 20, cam: HIDE.cam }); else if (place === 'cove') this.past = this.cove = new Cove(this); else if (place === 'den') this.den = new Den(this, opts.wave ?? 0, !!opts.intro); else if (place === 'raft') this.raft = new Raft(this, opts.wave ?? 0); else if (place === 'shells') this.market = new Market(this, opts.wave ?? 0); else if (place === 'reeds') { this.stand = this.reeds = new Reeds(this, opts.wave ?? 0); if (opts.intro) this.play(intoReeds()); } else if (place === 'lift') this.lift = new Lift(this, this.waves, opts.wave ?? 0); else furnish(this, opts); if (begins) meanwhile(this, begins); if (opts.flood && opts.intro) strikesIt(this, () => floodComes(true)); if (along(this)) this.lad = new Lad(this, this.hero.x + (place === 'sea' ? 130 : place === 'deep' ? -190 : -44), 10); }
+    if (!this.run) { this.finds = opts.finds ?? []; this.yard = new Yard(); if (place === 'home') { if (opts.past === 'lost' || opts.past === 'carry') this.past = this.carry = new Carry(this, opts.past === 'lost'); else this.past = this.eve = new Eve(this); } else if (place === 'hide') this.past = this.stand = this.hide = new Hide(this, opts.from ?? { x: 2640, z: 20, cam: HIDE.cam }); else if (place === 'cove') this.past = this.cove = new Cove(this); else if (place === 'den') this.den = new Den(this, opts.wave ?? 0, !!opts.intro); else if (place === 'raft') this.raft = new Raft(this, opts.wave ?? 0); else if (place === 'shells') this.market = new Market(this, opts.wave ?? 0); else if (place === 'reeds') { this.stand = this.reeds = new Reeds(this, opts.wave ?? 0); if (opts.intro) this.play(intoReeds()); } else if (place === 'lift') this.lift = new Lift(this, this.waves, opts.wave ?? 0); else furnish(this, opts); if (begins) meanwhile(this, begins); if (opts.flood && opts.intro) strikesIt(this, () => floodComes(true)); if (along(this)) this.lad = new Lad(this, this.hero.x + (place === 'sea' ? 130 : place === 'deep' ? -190 : -44), 10); }
     if (this.ruin?.arch) { this.gather(); this.lad!.a.x = this.hero.x + 30; }
     this.cam = this.camGoal();
   }
