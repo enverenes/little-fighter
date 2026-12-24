@@ -50,7 +50,7 @@ const STILL: readonly Omit<Still, 't'>[] = [
 export const FROST: Plan = {
   wide: 3360, starts: [60, 1296, 1440, 2170], mood: 'hope', rage: 30, boy: true, art: ['frost-way'], line: 226, air: ['#cfe0ec', .1], back: ['#eaf6ff', .5, 'top'], wet: .12, echo: .07, beds: { wind: .7 },
   waves: [{ at: 900, foes: [[-234, 20, 74, 'fisher'], [236, 56, 96, 'fisher'], [264, 14, 230, 'whaler']] }, { at: 1660, foes: [[172, 34, 80, 'bearer'], [-280, 58, 170, 'fisher'], [216, 62, 260, 'fisher'], [-296, 20, 460, 'fisher'], [300, 14, 620, 'whaler']] }, { at: 1790, foes: [[-270, 12, 76, 'bearer'], [220, 48, 210, 'bearer'], [246, 18, 330, 'whaler'], [-300, 60, 470, 'fisher'], [304, 66, 640, 'fisher']] }],
-  far: [['creak', .7], ['wail', .4], ['glass', .2], ['thunder', .16]], lamps: [], thumb: { pan: -250, put: [['dad', 'dw8', 250, 18, 1], ['boy', 'ba0', 352, 40, 1], ['hero', 'r0', 392, 46, 1]] }, parts: 4, begins: (w, part) => new Frost(w, part),
+  far: [['creak', .7], ['wail', .4], ['glass', .2], ['thunder', .16]], lamps: [], thumb: { pan: -520, put: [['boy', 'ba0', 262, 292, 1], ['hero', 'idle0', 214, 304, 1]] }, parts: 4, begins: (w, part) => new Frost(w, part),
 };
 
 export class Frost implements Stretch {
@@ -182,13 +182,13 @@ export class Frost implements Stretch {
 
   /* ---------- the boy ---------- */
   boy(w: World, l: Lad): boolean {
-    const a = l.a, h = w.hero; if (this.warned > 0) this.warned--; if (this.gust > 14 && !w.locked && h.hp > 0) { const s = this.still.reduce<Still | null>((b, q) => q.gone || q.low || q.t >= 0 || Math.abs(q.x - a.x) > 110 || b && Math.abs(b.x - a.x) < Math.abs(q.x - a.x) ? b : q, null); if (!s || l.step(w, s.x - 15, s.z + 2, 3)) { a.face = 1; w.set(a, 'duck'); } return true; } if (a.move === 'duck' && !w.locked) w.set(a, 'idle');
+    const a = l.a, h = w.hero; if (this.warned > 0) this.warned--; if (this.gust > 14 && !w.locked && h.hp > 0) { const far = (q: Still) => Math.abs(q.x - Math.max(a.x, h.x + 20)), s = this.still.reduce<Still | null>((b, q) => q.gone || q.low || q.t >= 0 || far(q) > 130 || b && far(b) < far(q) ? b : q, null); if (!s || l.step(w, s.x - 13, s.z - 2, 3.6)) { a.face = 1; w.set(a, 'duck'); } return true; } if (a.move === 'duck' && !w.locked) w.set(a, 'idle');
     if (!w.locked && h.hp > 0 && h.x > PAIR.from && h.x < PAIR.to && this.stays < PAIR.long && this.part < 2) { if (l.step(w, PAIR.x - 27, 12, 2.4)) { this.stays++; a.face = 1; w.set(a, 'idle'); } return true; }
     if (w.locked || h.hp <= 0 || h.x < LAST.lead && !this.prints.length || /^(whistle|give|start|call)$/.test(a.move)) return false; const [px, pz] = [a.x, a.z];
     while (this.leg < TRAIL.length - 1 && TRAIL[this.leg][0] < a.x - 60) this.leg++;
     if (this.leg < TRAIL.length - 1 || this.bids < 1) {
       const [x, z] = TRAIL[this.leg], late = this.leg >= TRAIL.length - 1; if (a.x > h.x + LAST.ahead && !late) { if (/^(walk|run)$/.test(a.move)) w.set(a, 'idle'); a.face = -1; return true; }
-      if (l.step(w, x, z, a.x < h.x + 74 ? 3 : 2.1)) { if (!late) this.leg++; else if (h.x > LAST.watch) { this.bids = 1; this.bt = 0; w.set(a, 'idle'); a.face = 1; } else { w.set(a, 'idle'); a.face = 1; } } this.treads(px, pz, a); return true;
+      if (l.step(w, x, z, a.x < h.x + 20 ? 3.9 : a.x < h.x + 74 ? 3.2 : 2.1)) { if (!late) this.leg++; else if (h.x > LAST.watch) { this.bids = 1; this.bt = 0; w.set(a, 'idle'); a.face = 1; } else { w.set(a, 'idle'); a.face = 1; } } this.treads(px, pz, a); return true;
     }
     this.bt++;
     if (this.bids === 1) { a.face = 1; if (this.bt < 92) w.set(a, 'idle'); else if (this.bt === 92) { a.move = ''; w.set(a, 'give'); w.cue('cloth', a.x); this.bids = 2; this.bt = 0; w.say({ k: 'own', what: 'given', x: LAST.x, z: LAST.z, y: 30, n: 1 }); } return true; }
