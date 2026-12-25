@@ -2,6 +2,7 @@
 // The wet ground shows everybody a second time, upside down.
 import { each, NAMES, STRETCHES } from './stretches';
 import { FINE, grain } from './ink';
+import { bleed, type Wound } from './wound';
 import type { Frame } from './view';
 import type { Place } from './world';
 
@@ -91,11 +92,14 @@ export class Shine {
     const key = who + pic + color, old = this.seen(key); if (old) return old; const f = this.frame(who, pic); if (!f) return null;
     const g = sheet(f[2], f[3]); this.put(g, who, f, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, f[2], f[3]); return this.keep(key, g.canvas);
   }
-  /** A picture the way it looks in a place: a dark line around it, the colour of the air on it and the lights on its edges. It is one pixel larger on every side. */
+  private hurt(who: string, f: Frame, how: Wound) {
+    const c = document.createElement('canvas'), [, , w, h, x, y] = f; c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true })!; this.put(g, who, f, 0, 0); const d = g.getImageData(0, 0, w, h); bleed(d.data, w, h, x & 1, y & 1, how); g.putImageData(d, 0, 0); return c;
+  }
+  /** A picture the way it looks in a place: a dark line around it, the colour of the air on it and the lights on its edges. `as`: who it is, with `!` behind him who is grim, or `~` and how badly he is hurt. It is one pixel larger on every side. */
   dressed(as: string, pic: string, place: Sky, lit: readonly Lit[], back = 0): HTMLCanvasElement | null {
-    const grim = as.endsWith('!'), who = grim ? as.slice(0, -1) : as, key = as + pic + place + lit.map(l => l.color + l.side + l.a).join() + back, old = this.seen(key); if (old) return old; const f = this.frame(who, pic); if (!f) return null;
+    const grim = as.endsWith('!'), [who, hurt] = (grim ? as.slice(0, -1) : as).split('~'), key = as + pic + place + lit.map(l => l.color + l.side + l.a).join() + back, old = this.seen(key); if (old) return old; const f = this.frame(who, pic); if (!f) return null;
     const [w, h] = [f[2] + 2, f[3] + 2], line = sheet(w, h), out = sheet(w, h), [air, thick] = AIR[place]; for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]]) this.put(line, who, f, x, y);
-    const water = who === 'echo' || who === 'twin'; line.globalCompositeOperation = 'source-in'; line.fillStyle = grim ? '#e23a2c' : water ? '#2f7f96' : '#05060b'; line.fillRect(0, 0, w, h); out.globalAlpha = grim ? 1 : 0; out.drawImage(line.canvas, 0, 0); out.globalAlpha = 1; this.put(out, who, f, 1, 1);
+    const water = who === 'echo' || who === 'twin'; line.globalCompositeOperation = 'source-in'; line.fillStyle = grim ? '#e23a2c' : water ? '#2f7f96' : '#05060b'; line.fillRect(0, 0, w, h); out.globalAlpha = grim ? 1 : 0; out.drawImage(line.canvas, 0, 0); out.globalAlpha = 1; if (hurt) out.drawImage(this.hurt(who, f, +hurt as Wound), 1, 1); else this.put(out, who, f, 1, 1);
     out.globalCompositeOperation = 'source-atop'; out.globalAlpha = water ? .84 : grim ? .34 : thick * (who === 'hero' || who === 'blaze' || who === 'diver' ? .5 : place === 'lost' && who === 'pair' ? 0 : 1); out.fillStyle = water ? '#06141f' : grim ? '#3a0408' : air; // he is made of what he stands on
     out.fillRect(0, 0, w, h); out.globalCompositeOperation = 'source-over'; const [glow, k, from] = BACK[place] ?? ['', 0], behind = 0 * k * back;
     if (behind > 0) {
