@@ -40,7 +40,7 @@ export class Casks {
   react(b: Beat) {
     if (b.k !== 'own') return; const v = this.v, y = TOP + b.z - b.y;
     if (b.what === 'snaps') { v.spray(b.x - b.n * 14, TOP + b.z - 30, 9, ROPE, -b.n * 1.2, TOP + b.z); v.flares.add('dust', b.x - b.n * 8, TOP + b.z, 1, 'smoke', b.n > 0 ? 1 : -1); }
-    if (b.what === 'sent') { v.flares.add('clash', b.x - b.n * 12, y - 4, 2, 'iron', b.n > 0 ? 1 : -1); v.spray(b.x - b.n * 12, y - 4, 10, SPLIT, b.n * 1.4, TOP + b.z); v.hit(.18, 3); }
+    if (b.what === 'sent') { v.flares.add('clash', b.x - b.n * 12, y - 4, 2, 'iron', b.n > 0 ? 1 : -1); v.spray(b.x - b.n * 12, y - 4, 10, SPLIT, b.n * 1.4, TOP + b.z); v.hit(3); }
     if (b.what === 'bursts') {
       v.flares.add('hit', b.x, y - 3, 2, 'smoke'); v.flares.add('dust', b.x, TOP + b.z, 2, 'smoke'); v.spray(b.x, y - 6, 26, SPLIT, b.n * .9, TOP + b.z); v.spray(b.x, y, 12, [PALE, TEAL, DARK], b.n * .7, TOP + b.z);
       for (let i = 0; i < 9; i++) this.staves.push({ x: b.x + (Math.random() - .5) * 20, y: y - 14 + Math.random() * 22, vx: (Math.random() - .5) * 5 + b.n * 1.1, vy: -1.6 - Math.random() * 3.6, floor: TOP + b.z + 3 - Math.random() * 9, a: Math.random() * 8, spin: (Math.random() - .5) * .7, t: 0, long: 150 + Math.random() * 120 });

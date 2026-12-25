@@ -92,7 +92,7 @@ function play(n: Note) {
   if (n.loop) sound.loop(n.loop, n.level ?? 1, n.fade);
   if (n.cue) sound.cue(n.cue, n.pan, n.level, n.pitch);
   if (n.voice) say(n.voice, n.ghost);
-  if (n.flash || n.quake) view.hit(n.flash ?? 0, n.quake ?? 0, n.red);
+  if (n.quake) view.hit(n.quake);
 }
 
 /* ---------- the way through the chapter ---------- */
@@ -273,8 +273,8 @@ function rising(w: World, r: Rise) {
 /** Her hand is in his, and nothing he does is enough. */
 function cling(on: boolean) {
   if (gone) { gone += 1 / 60; view.held(0, gone); if (gone > 3.2) { sound.hush(); AFTER.slip(); } return; }
-  grip = Math.max(t < GRIP.least ? .14 : 0, grip - GRIP.loss - GRIP.more * t); if (on && !pressed) { grip = Math.min(1, grip + GRIP.pull * Math.max(0, 1 - t / GRIP.end)); sound.cue('cloth', 0, 1.2); view.hit(0, 3); } pressed = on;
-  view.held(grip, 0); if (grip <= 0) { gone = 1 / 60; line = 80; sound.hush(); sound.voice('girl_scream'); sound.cue('pgasp', .2); view.hit(.5, 8); }
+  grip = Math.max(t < GRIP.least ? .14 : 0, grip - GRIP.loss - GRIP.more * t); if (on && !pressed) { grip = Math.min(1, grip + GRIP.pull * Math.max(0, 1 - t / GRIP.end)); sound.cue('cloth', 0, 1.2); view.hit(3); } pressed = on;
+  view.held(grip, 0); if (grip <= 0) { gone = 1 / 60; line = 80; sound.hush(); sound.voice('girl_scream'); sound.cue('pgasp', .2); view.hit(8); }
 }
 /** The picture stands still until he does it himself. */
 function byHand(p: Panel, on: boolean) {
@@ -308,9 +308,9 @@ function draw() {
   const p = panel(); view.hud.asked = []; if (p) root.classList.remove('scene');
   root.classList.toggle('skippable', skippable()); root.classList.toggle('fight', (mode === 'play' || mode === 'slip' || !!p && !!TALES[p].stops) && !menu.page);
   if (mode === 'load' || mode === 'begin') { view.title(.8); view.begin((loaded[0] + loaded[1]) / 2, mode === 'begin'); }
-  else if (mode === 'title') view.title(1 - dark); else if (mode === 'hub') view.wall(save.tries, save.wins[0] + save.wins[1] + save.wins[2], cut, 1 - dark); else if (mode === 'ways') view.still('sea-boat', (1 - dark) * .34);
+  else if (mode === 'title') view.title(1 - dark); else if (mode === 'hub') view.wall(save.tries, save.wins[0] + save.wins[1] + save.wins[2], cut, 1 - dark); else if (mode === 'ways') view.still('gaol-far', (1 - dark) * .34);
   else if (p === 'slip') { view.panel(p, t, Math.min(1, t / .5) * Math.max(0, Math.min(1, (3.6 - gone) / 1.2))); if (!gone) view.press(); }
-  else if (p) view.panel(p, t, Math.min(1, t / (p === 'raid' ? .12 : p === 'yard' ? .35 : 1.2), (TALES[p].len - t) / .9));
+  else if (p) view.panel(p, t, Math.min(1, t / (p === 'raid' ? .12 : p === 'loose' ? .24 : p === 'yard' ? .35 : 1.2), (TALES[p].len - t) / .9));
   else if (world) { view.draw(world); view.dark(menu.page ? .62 : dark); }
   if (p && waits && !menu.page) { const s = TALES[p].stops!, next = s[stop + 1], mash = !!next && next.at - s[stop].at < .8 || stop > 0 && s[stop].at - s[stop - 1].at < .8; view.hud.want(view.g, { keys: ['attack'], how: mash ? 'mash' : 'press' }, 640, 640); }
   view.recall.over(); if (p && menu.page) view.dark(.62); if (skippable() && remind > 0 && !menu.page && hands.held !== 'glass') view.hud.want(view.g, { keys: ['skip'], how: 'hold', part: holding }, 1236, 702);
