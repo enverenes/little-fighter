@@ -31,7 +31,7 @@ import { Rise } from './rise';
 import type { Name as StretchName, Stretch } from './stretch';
 import { each, stretchOf } from './stretches';
 import { isSmall, MOVES, type Hit, type Move, type Small, type Step, type Who } from './moves';
-import { FLIT, Flash, away, flies } from './flash';
+import { FLIT, Flash, flies } from './flash';
 import { Quills } from './quill';
 import { Lift } from './lift';
 import { Market } from './market';

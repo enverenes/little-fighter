@@ -120,6 +120,6 @@ export class Bolts {
   }
   /** Small ones run over somebody: over him until there is nothing left of it, and over whoever it holds still until it thunders. */
   private crackles(x: number, y: number, face: number, tall: number, n: number, seed = 0) {
-    const i = this.v.ink, q = this.since >> 1, k0 = tall / 48; for (let k = 0; k < n; k++) { const s = (q * 5.9 + k * 13.1 + seed * 3.7) % 63, ax = x - face * (grain(s, 1.3) * 34 - 8) * Math.min(1.6, k0), ay = y - 4 - grain(1.7, s) * 38 * k0, turn = grain(s, s) * 6.3, far = 9 + grain(s, 8.1) * 11; this.trace(this.way([ax, ay], [ax + Math.cos(turn) * far, ay + Math.sin(turn) * far * .7], s, 5, 5), 0, 1, false, STORM[k ? 1 : 0], 0, s); }
+    const q = this.since >> 1, k0 = tall / 48; for (let k = 0; k < n; k++) { const s = (q * 5.9 + k * 13.1 + seed * 3.7) % 63, ax = x - face * (grain(s, 1.3) * 34 - 8) * Math.min(1.6, k0), ay = y - 4 - grain(1.7, s) * 38 * k0, turn = grain(s, s) * 6.3, far = 9 + grain(s, 8.1) * 11; this.trace(this.way([ax, ay], [ax + Math.cos(turn) * far, ay + Math.sin(turn) * far * .7], s, 5, 5), 0, 1, false, STORM[k ? 1 : 0], 0, s); }
   }
 }

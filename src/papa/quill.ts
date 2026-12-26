@@ -1,6 +1,6 @@
 // The iron feathers of the drowned birds, thrown by whoever has them: the birds at him, and he at everybody else once he has picked them up.
 // They stay where they stick, and he can call his back to him, straight through whoever stands in between. His moves with them are here too.
-import { beats, cels, safe, swings } from './cels';
+import { beats, cels, swings } from './cels';
 import { isSmall, type Hit, type Move } from './moves';
 import type { Actor, World } from './world';
 
