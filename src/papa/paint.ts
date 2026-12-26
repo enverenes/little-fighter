@@ -41,14 +41,14 @@ const STONE = [171, 86] as const, FIVE = .3;
 
 export class Painter {
   private specks: Speck[] = []; private time = 0;
-  /** 0 to 1 while the being speaks: its light burns brighter, and any other light goes low. */
+  /** 0 to 1 while the being speaks: its light burns brighter, and where there is none the dark comes closer. */
   loud = 0;
   /** Her hand in his, 1 to 0, and for how many seconds she has been gone. */
   grip = 1; lost = 0;
   constructor(private c: Ink2, private img: Record<string, HTMLImageElement>) {}
   fresh() { this.specks = []; this.strip = null; }
   /** The sheet on which a picture is put together before it goes to the screen. */
-  private g: Ink2 | null = null; private squares: Ink2 | null = null; private patches: Float32Array | null = null; private inward: Record<string, Float32Array> = {};
+  private g: Ink2 | null = null; private squares: Ink2 | null = null; private patches: Float32Array | null = null; private inward: Record<string, Float32Array> = {}; private close: Record<string, Float32Array> = {};
   /** The squares that have gone when `k` of the picture has, in black. */
   private gone(by: Float32Array, k: number): HTMLCanvasElement {
     const g = this.squares ??= board(COLS, ROWS), d = g.createImageData(COLS, ROWS); for (let i = 0; i < by.length; i++) if (by[i] < k) d.data[i * 4 + 3] = 255; g.putImageData(d, 0, 0); return g.canvas;
@@ -103,7 +103,7 @@ export class Painter {
     if (has('drains')) g.drawImage(this.gone(this.inward[s.pic] ??= order(HERS[s.pic]), (t - s.at - .7) / (long - 2.4)), 0, 0, WIDE, HIGH);
     if (has('rain')) for (let i = 0; i < 70; i++) { const near = i % 3 === 0, v = near ? 5.5 : 3.6, x = ((i * 48.7 - k * 1.2) % 340 + 340) % 340, u = (i * 26.9 + k * v) % 200 - 12, n = near ? 6 : 3; g.fillStyle = near ? '#8494a3' : '#414961'; for (let j = 0; j < n; j++) g.fillRect(Math.round(x - j / 3), Math.round(u) + j, 1, 1); }
     if (top) for (const b of this.specks) { g.fillStyle = b.color; g.fillRect(Math.round(b.x), Math.round(b.y), b.size, b.size); }
-    if (this.loud > .06 && !has('lure')) g.drawImage(sieve(Math.round(this.loud * 6)), 0, 0);
+    if (this.loud > .06 && NEAR[s.pic]) g.drawImage(this.gone(this.close[s.pic] ??= order(NEAR[s.pic]), this.loud * (.34 + [0, 1, 2, 1][k >> 3 & 3] * .008)), 0, 0, WIDE, HIGH); // while it speaks the dark comes in from all sides, and it breathes
     if (seen < 1) { g.globalCompositeOperation = 'destination-in'; g.drawImage(s.melts ? this.gone(this.patches ??= order(), seen) : sieve(Math.round(seen * 16)), 0, 0, WIDE, HIGH); g.globalCompositeOperation = 'source-over'; }
     this.c.drawImage(g.canvas, 0, y, W, H); g.clearRect(0, 0, WIDE, HIGH);
   }
@@ -116,5 +116,7 @@ export function scratched(c: Ink2, img: Record<string, HTMLImageElement>, n: num
 let wall: Ink2 | null = null;
 /** Where she is in the pictures the dark eats up, as a square of them: what goes last. */
 const HERS: Record<string, readonly [x: number, y: number]> = { home: [124, 41], 'gaol-wall': [106, 54] };
+/** Who hears it in the pictures it speaks over, as a square of them: up to there the dark doesn't come. Where its light burns there is no other dark. */
+const NEAR: Record<string, readonly [x: number, y: number]> = { 'cell-heard': [80, 45], 'gaol-mirror': [80, 46], 'deep-being': [80, 58], 'sea-claim': [80, 34] };
 /** The being's small warm light, in dots of each picture. `swing`: how far to the side it hangs in each of the drawings. */
 const LURE: Record<string, readonly [x: number, y: number, size: number, swing?: readonly number[]]> = { 'cell-deep': [214, 126, 1.2], 'deal-light': [160, 85, 3, [0, 1, 1, 2, 2, 2, 1, 1, 0, -1, -1, -2, -2, -2, -1, -1]], 'deal-hand': [223, 21, 1.2] };
