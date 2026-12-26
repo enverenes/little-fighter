@@ -26,7 +26,7 @@ export interface Strip { at: number; of: readonly number[]; rate?: number; round
 /** What goes on all the time: fire, water, breath. And what happens once. */
 const goes = (at: number, of: readonly number[], rate = 6): Strip => ({ at, of, rate, round: true }), once = (at: number, of: readonly number[], rate = 12): Strip => ({ at, of, rate });
 /** The evening in the yard: the light goes on living, and at these moments the two sticks meet. */
-const evening = (pic: 'yard' | 'yard1' | 'yard2' | 'yard3', from: number, meet: readonly number[] = []): Strip[] => { const l = S[pic]; return [goes(from, l.glows), ...meet.flatMap(at => 'meets' in l ? [once(at - .2, l.meets, 14), goes(at, l.glows)] : [])]; };
+const evening = (pic: 'yard' | 'yard1' | 'yard2' | 'yard3', from: number, meet: readonly number[] = []): Strip[] => { const l = S[pic]; return [goes(from, l.glows), ...meet.flatMap((at, i) => 'meets' in l ? [once(at - .21, l.meets, 14), ...(meet[i + 1] ?? 99) - at < .5 ? [] : [goes(at + .29, l.glows)]] : [])]; };
 /** He pulls. The left chain goes, the right one goes, and then all the water in the cell. */
 const tears = (from: number, left: number, right: number, all: number): Strip[] => { const l = S['cell-free']; return [goes(from, l.strains, 14), once(left, l.first, 14), ...left + .58 < right ? [goes(left + .58, l.pulls, 14)] : [], once(right, l.second, 14), goes(right + .43, l.gathers, 10), once(all, l.third, 14), goes(all + .64, l.stands, 8)]; };
 export interface Note {
