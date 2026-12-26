@@ -19,7 +19,7 @@ export class Surf {
   }
   private takes(w: World) {
     const y = w.yard!, h = w.hero; this.taken = true; y.bag.add('sword'); h.face = 1; w.say({ k: 'quiet' }); w.shake(6); w.flash(.5); w.two.takes(w, 'sword'); w.say({ k: 'won', arm: 'sword' });
-    y.later(76, q => { q.quiet = false; q.mood = 'hope'; q.weary(300); });
+    y.later(16, q => q.say({ k: 'strikes', part: 'free' })); y.later(76, q => { q.quiet = false; q.mood = 'hope'; q.weary(300); });
   }
   /** Until then he can walk, and nothing else. */
   lead(w: World, h: Actor, p: Pad) {

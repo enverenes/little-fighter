@@ -1,7 +1,8 @@
 // Plays the story mode's audio. Every cue has several takes; the same take never plays twice in a row.
+import { Score, type Song, type Want } from './score';
 const BASE = 'papa/sound/';
 interface List {
-  takes: Record<string, number>; loops: Record<string, number>;
+  takes: Record<string, number>; loops: Record<string, number>; songs: Record<string, number>;
   /** In a finished build all files are joined into all0.mp3, all1.mp3 and so on (tools/pack-sound.mjs): where each one starts, how long it is and which of them it is in, and how large they are. */
   pack?: Record<string, [start: number, length: number, part: number]>; sizes?: number[];
 }
@@ -17,20 +18,20 @@ export const ROUND = {
 const BEDS = .7;
 /** Up to which pitch he hears, in Hertz: always, and while his ears are shut. */
 const EAR = { open: 20000, shut: 330 } as const;
-/** Pieces of music. Once they have died away they start from their beginning again; the sea just goes on. */
-const MUSIC = new Set(['theme', 'fight', 'boss', 'mourn', 'shore', 'cage', 'march', 'ember', 'lament', 'blind', 'mirror', 'giant', 'hush', 'brothers', 'stove', 'chase', 'evening', 'maw', 'market', 'lift', 'hope', 'cove', 'homeward']);
-/** Except what he walks to. A fight comes in between, and then it goes on where it had stopped, or he would hear the same few notes all evening. */
-const WALKS = new Set(['theme', 'hope']);
+/** What belongs to the lullaby. It is music, and it isn't in the two songs (score.ts). Once such a piece has died away it starts from its beginning again; the sea just goes on. */
+const OWN = new Set(['evening', 'cove', 'homeward', 'hush']);
 
 export class Sound {
   private ctx: AudioContext | null = null;
   private raw = new Map<string, ArrayBuffer>();
   private ready = new Map<string, AudioBuffer>();
-  private list: List = { takes: {}, loops: {} };
+  private list: List = { takes: {}, loops: {}, songs: {} };
+  /** The two songs. */
+  readonly score = new Score();
   private out!: GainNode; private beds!: GainNode; private still!: GainNode; private echo!: ConvolverNode; private room!: GainNode;
   /** The player's own three volumes. */
   private tunes!: GainNode; private talk!: GainNode; private far!: GainNode; private fx!: GainNode; private air!: GainNode; private set = { music: .8, voice: .8, fx: .8 };
-  private running = new Map<string, { gain?: GainNode; from?: AudioBufferSourceNode; level: number; since?: number }>(); /** Where a piece had stopped, in seconds. */ private left = new Map<string, number>(); // no gain yet: asked for before it could be heard
+  private running = new Map<string, { gain?: GainNode; from?: AudioBufferSourceNode; level: number }>(); // no gain yet: asked for before it could be heard
   private last = new Map<string, { take: number; at: number }>();
   private lines = new Map<AudioBufferSourceNode, GainNode>(); private held = false; private ear!: BiquadFilterNode; private deaf = false;
   /** The very last thing before the speakers, for measuring. */
@@ -47,7 +48,7 @@ export class Sound {
       }));
       for (const [n, [at, size, i]] of Object.entries(this.list.pack)) this.raw.set(n, parts[i].buffer.slice(at, at + size)); return;
     }
-    const files = Object.entries(this.list.takes).flatMap(([n, c]) => c ? Array.from({ length: c }, (_, i) => `${n}_${i + 1}`) : [n]).concat(Object.keys(this.list.loops).map(n => 'loop_' + n));
+    const files = Object.entries(this.list.takes).flatMap(([n, c]) => c ? Array.from({ length: c }, (_, i) => `${n}_${i + 1}`) : [n]).concat(Object.keys(this.list.loops).map(n => 'loop_' + n), Object.keys(this.list.songs ?? {}).map(n => 'song_' + n));
     let done = 0;
     await Promise.all(files.map(async f => {
       try { const r = await fetch(`${BASE}${f}.mp3`); if (r.ok) this.raw.set(f, await r.arrayBuffer()); } catch { /* a missing sound must not stop the game */ }
@@ -68,9 +69,10 @@ export class Sound {
     this.echo = c.createConvolver(); this.echo.buffer = this.hall(c, 2.6);
     this.room = c.createGain(); this.room.gain.value = .1; this.room.connect(this.echo).connect(this.out);
     this.fx = c.createGain(); this.fx.connect(this.out); this.fx.connect(this.room); this.air = c.createGain(); this.air.connect(this.beds); this.tunes = c.createGain(); this.tunes.connect(this.beds);
-    this.talk = c.createGain(); this.talk.connect(this.out); this.far = c.createGain(); this.far.connect(this.echo); this.levels(this.set, 0);
+    this.talk = c.createGain(); this.talk.connect(this.out); this.far = c.createGain(); this.far.connect(this.echo); this.levels(this.set, 0); this.score.opens(c, this.tunes, this.echo);
     await c.resume();
-    await Promise.all([...this.raw].map(async ([n, b]) => { try { this.ready.set(n, await c.decodeAudioData(b)); } catch { /* skip a broken file */ } }));
+    const songs = Object.keys(this.list.songs ?? {}).reverse(); // the menu has been waiting for one of them
+    await Promise.all([...songs.map(async n => { try { this.score.songs[n as Song] = await c.decodeAudioData(this.raw.get('song_' + n)!); } catch { /* then it is quiet */ } }), ...[...this.raw].map(async ([n, b]) => { if (n.startsWith('song_')) return; try { this.ready.set(n, await c.decodeAudioData(b)); } catch { /* skip a broken file */ } })]);
     this.raw.clear();
     for (const [n, r] of [...this.running]) { this.running.delete(n); this.loop(n, r.level, 1); }
   }
@@ -123,21 +125,22 @@ export class Sound {
   /** As if his head were under water: he hears his own blood, and everything else only from very far away. */
   deafen(v: boolean) { if (!this.ctx || v === this.deaf) return; this.deaf = v; this.ear.frequency.setTargetAtTime(v ? EAR.shut : EAR.open, this.ctx.currentTime, v ? .05 : .4); }
   /** The world holds its breath: only blows and voices are left. */
-  hold(v: boolean) { if (!this.ctx || v === this.held) return; this.held = v; this.still.gain.setTargetAtTime(v ? .04 : BEDS, this.ctx.currentTime, v ? .12 : .5); }
+  hold(v: boolean, soft = v ? .12 : .5) { if (!this.ctx || v === this.held) return; this.held = v; this.still.gain.setTargetAtTime(v ? .04 : BEDS, this.ctx.currentTime, soft); }
+
+  /** The one piece that plays: a part of the two songs, or one that belongs to the lullaby. Nothing else does. */
+  tune(w: Want) { const own = OWN.has(w.name); for (const n of OWN) this.loop(n, n === w.name ? w.level : 0, n === w.name ? w.fade : w.out); this.score.want(own ? { ...w, name: '' } : w); }
 
   loop(name: string, level: number, fade = .25) {
     const r = this.running.get(name), c = this.ctx, b = this.ready.get('loop_' + name);
     if (!c || !b) { if (level > 0) this.running.set(name, { level }); else this.running.delete(name); return; } // open() starts it once it can be heard
     if (r) {
       if (r.level !== level) { r.level = level; r.gain?.gain.setTargetAtTime(level, c.currentTime, fade / 2); }
-      if (level <= 0 && MUSIC.has(name)) { r.from?.stop(c.currentTime + fade * 4); this.running.delete(name); if (WALKS.has(name)) this.left.set(name, (c.currentTime - (r.since ?? c.currentTime)) % this.list.loops[name]); }
+      if (level <= 0 && OWN.has(name)) { r.from?.stop(c.currentTime + fade * 4); this.running.delete(name); }
       return;
     }
     if (level <= 0) return;
     const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = .2; s.loopEnd = .2 + this.list.loops[name];
-    g.gain.value = 0; g.gain.setTargetAtTime(level, c.currentTime, fade / 2); s.connect(g).connect(MUSIC.has(name) ? this.tunes : this.air); const from = this.left.get(name) ?? 0; s.start(0, from); this.running.set(name, { gain: g, from: s, level, since: c.currentTime - from });
+    g.gain.value = 0; g.gain.setTargetAtTime(level, c.currentTime, fade / 2); s.connect(g).connect(OWN.has(name) ? this.tunes : this.air); s.start(); this.running.set(name, { gain: g, from: s, level });
   }
-  /** Whatever he walked to begins from its beginning again. */
-  anew() { this.left.clear(); }
   playing() { return [...this.running].filter(([, r]) => r.level > 0).map(([n]) => n); }
 }

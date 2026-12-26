@@ -230,7 +230,7 @@ export class Frost implements Stretch {
     if (w.over) return; if (this.free) this.free++; if (this.dip) this.dives(w, this.dip); else this.weighs(w); this.lasts(w); this.breaks(w); this.falls(w); this.lights(w); this.blows(w); if (!this.rime && !this.free) this.freezes(w); this.wakes(w);
   }
   won(w: World) { w.wave = 3; }
-  tune(w: World): [string, number, number] { return w.locked ? ['fight', .8, .8] : ['', .8, 2.5]; }
+  tune(w: World): [string, number, number] { return [w.locked ? 'fight' : '', 1, 0]; }
   /** The further out they come the nearer the storm is. At the end nothing is to be heard any more. */
   hum(w: World) { const x = w.hero.x / FROST.wide, k = this.rime ? Math.max(0, 1 - this.rime.k * 1.15) : 1; const b = this.blast; return { wind: (this.dip ? .1 : .7 + b * .5) * k, gale: Math.max(b * .8, x > .5 ? (x - .5) * .5 * k : 0), breath: this.cold > 40 && !this.dip ? (this.cold - 40) / 60 * .55 * k : 0, hearth: this.warm(w.hero.x) * .8, heart: this.rime ? .35 * (1 - k) : 0, void: this.dip ? .7 : 0 }; }
 }

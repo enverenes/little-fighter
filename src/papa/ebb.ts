@@ -80,7 +80,7 @@ export class Ebb implements Stretch {
   get near() { return this.part === 'calm' ? 0 : this.part === 'still' ? Math.max(0, this.t - 70) / 320 : 1; }
 
   /* ---------- what is heard ---------- */
-  tune(w: World): readonly [string, number, number] { return this.part === 'run' && w.hero.hp > 0 && !(this.fallen >= 0 && !this.led) ? ['chase', .8, .5] : this.part === 'after' && this.t > 60 ? ['shore', .4, 4] : ['', 0, this.part === 'boat' ? 1.4 : .3]; }
+  tune(w: World): readonly [string, number, number] { return this.part === 'run' && w.hero.hp > 0 && !(this.fallen >= 0 && !this.led) ? ['chase', 1, 0] : this.part === 'after' && this.t > 60 ? ['shore', 1, 4] : ['', 1, 1]; }
   hum(w: World) {
     const gap = Math.max(0, Math.min(1, 1 - (w.hero.x - this.front - 60) / 420)), p = this.part, k = p === 'run' || p === 'boat' ? 1 : 0; return {
       wind: p === 'calm' ? .55 : p === 'after' ? .12 : p === 'still' ? .05 : .25, sea: p === 'still' ? this.near * .8 : k ? .5 + gap * .5 : p === 'after' ? .12 : .03, gale: k * (.15 + gap * .6), ruin: p === 'still' ? this.near * .6 : k * (.35 + gap * .65), lap: p === 'after' ? .4 : 0, void: p === 'under' ? .7 : 0, heart: p === 'under' ? .8 : this.fallen >= 0 && !this.led && p === 'run' ? .7 : 0,

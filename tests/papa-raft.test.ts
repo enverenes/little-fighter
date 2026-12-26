@@ -84,6 +84,6 @@ test('it lies between the prison and the tower, and old saves find their place',
   assert.equal(POINTS[POINTS.indexOf('out') + 1], 'raft'); assert.equal(POINTS[POINTS.indexOf('raft') + 1], 'gate'); const s = mend({}); reached(s, 'raft', 3); assert.equal(s.at, 'raft'); assert.equal(s.wave, 3); assert.equal(mend(JSON.parse(JSON.stringify(s))).at, 'raft');
 });
 test('everything on it is painted, and everything can be heard', () => {
-  for (const n of ['left', 'mid', 'right', 'sl', 'sr', 'mast', 'lamp']) assert.equal(frames.raft[n]?.length, 6, n); for (const n of ['maw', 'raft', 'evening']) assert.ok(list.loops[n] > 5, n); for (const n of ['raftbump', 'spurt', 'plank', 'mawopen', 'mawsnap', 'mawcry', 'mawhurt', 'mawtear', 'mawslap', 'mawsigh']) assert.ok(n in list.takes, n);
+  for (const n of ['left', 'mid', 'right', 'sl', 'sr', 'mast', 'lamp']) assert.equal(frames.raft[n]?.length, 6, n); for (const n of ['raft', 'evening']) assert.ok(list.loops[n] > 5, n); for (const n of ['raftbump', 'spurt', 'plank', 'mawopen', 'mawsnap', 'mawcry', 'mawhurt', 'mawtear', 'mawslap', 'mawsigh']) assert.ok(n in list.takes, n);
   for (const [name, m] of Object.entries(MOVES.angler)) for (const s of m.steps) if (!s.gone) assert.ok(frames.angler[s.pic], `${name} ${s.pic}`); for (const pic of Object.keys(GLOWS)) assert.ok(frames.angler[pic], pic);
 });

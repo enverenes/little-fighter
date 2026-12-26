@@ -68,7 +68,7 @@ test('he tries again from where he was', () => {
 });
 test('everything there has a picture and a sound', () => {
   for (const n of ['beam', 'chain', 'rail0l', 'rail0r', 'rail1l', 'rail1r']) assert.ok(frames.lift[n], n); for (const n of ['mould', 'brake', 'lever', 'iron', 'iron1']) assert.ok(frames.props[n], n);
-  for (const n of ['clift', 'gchain', 'gstep', 'toll', 'jkeys', 'uslam', 'land', 'lscoop', 'chainsnap', 'weight', 'liftbrake', 'liftstop', 'creak', 'under', 'flit', 'body', 'cgate', 'effort']) assert.ok(n in list.takes, n); for (const n of ['lift', 'shaft', 'plunge', 'forge']) assert.ok(n in list.loops, n);
+  for (const n of ['clift', 'gchain', 'gstep', 'toll', 'jkeys', 'uslam', 'land', 'lscoop', 'chainsnap', 'weight', 'liftbrake', 'liftstop', 'creak', 'under', 'flit', 'body', 'cgate', 'effort']) assert.ok(n in list.takes, n); for (const n of ['shaft', 'plunge', 'forge']) assert.ok(n in list.loops, n);
 });
 test('all the way down with somebody who plays it', () => {
   let won = 0; for (const seed of [11, 12, 13, 14]) { const w = lift({ seed, intro: true, rung: true, roped: true, arm: 'shard' }), play = player(seed, { skill: .9 }), h = run(w, 14000, q => play(q), q => q.over || q.hero.hp <= 0); if (h.some(b => b.k === 'cleared')) won++; } assert.ok(won >= 3, String(won));

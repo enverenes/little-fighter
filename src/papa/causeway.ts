@@ -155,6 +155,6 @@ export class Causeway implements Stretch {
   /** How thick the fog is, 0 to 1. It closes twice: before the picture changes, and before it is with him again. */
   fog(w: World) { const t = w.scene?.t ?? 0, near = (at: number) => 1 - Math.abs(t - at - BACK.fades) / BACK.fades; return this.looks ? Math.max(0, near(BACK.turns), near(BACK.ends)) : 0; }
   eye(w: World) { const h = w.hero; return Math.max(0, Math.min(w.wide - 640, this.seen(w) !== null ? h.x - BACK.x : h.x - 320 + h.face * 26 + (this.hand ? h.face * 20 : 0))); }
-  tune(w: World): readonly [string, number, number] { return w.foes().length && !w.scene && w.hero.hp > 0 ? ['fight', .7, 1] : ['', 0, 2.6]; }
+  tune(w: World): readonly [string, number, number] { return w.foes().length && !w.scene && w.hero.hp > 0 ? ['fight', 1, 0] : ['', 1, 1]; }
   hum(w: World) { const t = this.tide, k = t === null ? 0 : t < 0 ? (t + TIDE.breath) / TIDE.breath * .7 : t < TIDE.runs ? 1 : Math.max(0, 1 - (t - TIDE.runs) / TIDE.off) * .8, l = this.light(w) ?? CAUSE.posts.map((x, i) => ({ x, r: this.since[i] })).find(p => p.r >= 0 && Math.abs(p.x - w.cam - 320) < 200); return { flood: k, blaze: l ? .12 : 0 }; }
 }

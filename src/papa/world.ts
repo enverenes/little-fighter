@@ -47,6 +47,7 @@ import type { Script } from './scenes';
 import { furnish, GRAVE, meanwhile, rest, strikesIt } from './ends';
 import { Yard } from './yard';
 import { theyCame, bellFalls, bridgeFalls, bridgeIntro, cellsIntro, childIntro, churchIntro, finishIt, floodComes, foundryIntro, galeComes, goesDown, heHums, heRang, hisChain, intoReeds, leavesIt, lightsOut, letsFind, millIntro, morrowIntro, notHer, onlyANet, onlyDown, openDoors, openWater, pastHerWatch, roused, seaGoesBack, seaIntro, sevrinIntro, stepsIn, tooCold, veyraIntro, villageIntro, whatIsLeft, hisHouse, whoLiesThere, wreckIntro } from './scenes';
+import type { PartName } from './score';
 import { Smith } from './smith';
 import { hangs, hidden, Snare } from './snare';
 import { aloft, Storm } from './storm';
@@ -101,6 +102,8 @@ export type Beat =
   | { k: 'mend'; x: number; z: number } | { k: 'took'; prize: Prize; x: number; z: number }
   /** Whoever was speaking or singing falls silent. */
   | { k: 'quiet' }
+  /** Something so great that the music strikes with it (score.ts). */
+  | { k: 'strikes'; part: PartName }
   /** For a few seconds everything stands still, and he will want to remember how it looked. */
   | { k: 'seen'; pic: 'yard' | 'wall' }
   /** Something comes back to him, and he is there again for a while. And then he isn't any more. */
@@ -262,6 +265,8 @@ export class World {
   tick = 0; cam = 0; actors: Actor[] = []; rings: Ring[] = []; beats: Beat[] = []; bolts: Bolt[] = []; peals: Peal[] = [];
   /** The powers he has won. */
   gifts = new Set<string>(); private waves: readonly Wave[] = [];
+  /** Behind the next corner there are more of them. */
+  get more() { return this.wave < this.waves.length - 1; }
   /** The sea has come into the church after the bell fell. */
   readonly flood: boolean;
   /** He walks back through the village, and nobody is there any more. */

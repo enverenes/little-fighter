@@ -11,7 +11,7 @@ import { TIMES, ULTIS } from '../src/papa/ulti';
 import { REST, World, type Actor, type Arm, type Beat, type Pad } from '../src/papa/world';
 import { fight, hands, walksOut } from './papa-player';
 
-const list = JSON.parse(readFileSync('public/papa/sound/list.json', 'utf8')) as { takes: Record<string, number>; loops: Record<string, number> };
+const list = JSON.parse(readFileSync('public/papa/sound/list.json', 'utf8')) as { takes: Record<string, number>; loops: Record<string, number>; songs: Record<string, number> };
 const frames = JSON.parse(readFileSync('public/papa/art/frames.json', 'utf8')) as Record<string, Record<string, number[]>>;
 const press = (p: Partial<Pad>): Pad => ({ ...REST, ...p });
 const all = Object.entries(MOVES).flatMap(([who, moves]) => Object.entries(moves).map(([name, move]) => ({ who, name, move })));
@@ -26,7 +26,7 @@ test('every sound a move asks for exists, in every take', () => {
   for (const { move } of all) if (move.hum) assert.ok(list.loops[move.hum] > 0 && existsSync(`public/papa/sound/loop_${move.hum}.mp3`));
 });
 test('whatever has been recorded is loaded, and nothing else lies around', () => {
-  const want = [...Object.entries(list.takes).flatMap(([n, c]) => c ? Array.from({ length: c }, (_, i) => `${n}_${i + 1}`) : [n]), ...Object.keys(list.loops).map(n => `loop_${n}`)].sort(), have = readdirSync('public/papa/sound').filter(f => f.endsWith('.mp3')).map(f => f.slice(0, -4)).sort();
+  const want = [...Object.entries(list.takes).flatMap(([n, c]) => c ? Array.from({ length: c }, (_, i) => `${n}_${i + 1}`) : [n]), ...Object.keys(list.loops).map(n => `loop_${n}`), ...Object.keys(list.songs).map(n => `song_${n}`)].sort(), have = readdirSync('public/papa/sound').filter(f => f.endsWith('.mp3')).map(f => f.slice(0, -4)).sort();
   assert.deepEqual(have.filter(f => !want.includes(f)), [], 'nobody would ever hear these'); assert.deepEqual(want.filter(f => !have.includes(f)), []);
 });
 test('every spoken line and picture exists', () => {
@@ -399,9 +399,9 @@ test('music asked for while the sounds are still being unpacked starts as soon a
   // Just enough of a sound card: everything can be connected to everything, and started loops are counted.
   const node = (more = {}): object => new Proxy(more, { get: (o: Record<string, unknown>, k: string) => k in o ? o[k] : o[k] = /^(connect)$/.test(k) ? (to: unknown) => to : k === 'start' ? () => { started++; } : Object.assign(() => {}, { value: 0, setTargetAtTime() {}, cancelScheduledValues() {} }) });
   const kind = (_: object, k: string) => k === 'currentTime' ? 0 : k === 'sampleRate' ? 100 : k === 'state' ? 'running' : k === 'resume' ? async () => {} : k === 'decodeAudioData' ? async () => ({ duration: 1 }) : k === 'createBuffer' ? (_: number, n: number) => ({ getChannelData: () => new Float32Array(n), length: n, numberOfChannels: 2 }) : k === 'then' ? undefined : () => node();
-  g.AudioContext = function () { return new Proxy({}, { get: kind }); }; g.fetch = async (url: string) => ({ ok: true, json: async () => ({ takes: {}, loops: { theme: 4, sea: 4 } }), arrayBuffer: async () => new ArrayBuffer(8), url });
+  g.AudioContext = function () { return new Proxy({}, { get: kind }); }; g.fetch = async (url: string) => ({ ok: true, json: async () => ({ takes: {}, loops: { gale: 4, sea: 4 } }), arrayBuffer: async () => new ArrayBuffer(8), url });
   try {
-    const s = new Sound(); await s.load(() => {}); const up = s.wake(); s.loop('theme', 1); s.loop('sea', 1); s.loop('sea', 0); assert.deepEqual(s.playing(), ['theme']); assert.equal(started, 0);
-    await up; assert.deepEqual(s.playing(), ['theme']); assert.equal(started, 1);
+    const s = new Sound(); await s.load(() => {}); const up = s.wake(); s.loop('gale', 1); s.loop('sea', 1); s.loop('sea', 0); assert.deepEqual(s.playing(), ['gale']); assert.equal(started, 0);
+    await up; assert.deepEqual(s.playing(), ['gale']); assert.equal(started, 1);
   } finally { [g.AudioContext, g.fetch] = was; }
 });

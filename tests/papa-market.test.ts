@@ -93,6 +93,6 @@ test('it lies between the flooded cellar and the bridge, and old saves find thei
   assert.equal(POINTS[POINTS.indexOf('risen') + 1], 'shells'); assert.equal(POINTS[POINTS.indexOf('shells') + 1], 'frost'); const s = mend({}); reached(s, 'shells', STALLS.length); assert.equal(s.at, 'shells'); assert.equal(s.wave, 2); assert.equal(mend(JSON.parse(JSON.stringify(s))).at, 'shells');
 });
 test('everything in it is painted, and everything can be heard', () => {
-  for (const n of ['strings', 'strings1', 'conch', 'conch1', 'shell', 'heap']) assert.equal(frames.props[n]?.length, 4, n); for (const n of ['market', 'hope', 'shellwind']) assert.ok(list.loops[n] > 5, n); for (const n of ['chime', 'shellbreak', 'hoardwake', 'hoardroll', 'hoardlaugh', 'hoardburst', 'conchscream', 'conchhark', 'murmur']) assert.ok(n in list.takes, n);
+  for (const n of ['strings', 'strings1', 'conch', 'conch1', 'shell', 'heap']) assert.equal(frames.props[n]?.length, 4, n); assert.ok(list.loops.shellwind > 5); for (const n of ['chime', 'shellbreak', 'hoardwake', 'hoardroll', 'hoardlaugh', 'hoardburst', 'conchscream', 'conchhark', 'murmur']) assert.ok(n in list.takes, n);
   for (const who of ['listener', 'collector'] as const) for (const [name, m] of Object.entries(MOVES[who])) for (const s of m.steps) if (!s.gone) assert.ok(frames[who][s.pic], `${who} ${name} ${s.pic}`);
 });

@@ -25,7 +25,7 @@ test('whenever a picture waits for his hands, what they do is drawn', () => {
   }
 });
 test('a blow or a press never lights up the whole screen: nothing in a story picture could even ask for it', () => {
-  for (const t of Object.values(TALES)) for (const n of [...t.notes, ...(t.stops ?? [])]) for (const k of Object.keys(n)) assert.match(k, /^(at|cue|voice|loop|level|pan|pitch|fade|ghost|hush|space|deaf|quake|while)$/);
+  for (const t of Object.values(TALES)) for (const n of [...t.notes, ...(t.stops ?? [])]) for (const k of Object.keys(n)) assert.match(k, /^(at|cue|voice|loop|tune|level|pan|pitch|fade|ghost|hush|space|deaf|quake|while)$/);
 });
 test('a body moves in as many drawings as a film has: nothing hops from one pose into the next', () => {
   for (const { name, s, end } of shots) for (const [i, p] of (s.play ?? []).entries()) { const long = (s.play![i + 1]?.at ?? end) - p.at, rate = p.rate ?? FILM; assert.ok(new Set(p.of).size / Math.min(long, p.of.length / rate) >= 5, `${name} ${s.pic} ${p.at}`); if (p.rest) assert.ok(new Set(p.rest).size > 5, `${name} ${s.pic}: it freezes`); }

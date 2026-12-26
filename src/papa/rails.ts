@@ -221,7 +221,7 @@ export class Rails implements Stretch {
   private there(w: World) {
     const t = this.t; this.v *= .86; if (this.v < .05) this.v = 0; this.brink -= this.v; this.end -= this.v; if (t < 26) w.hero.vx = 0; if (t === 40) this.lost = []; for (const [at, level] of [[34, .5], [60, .3], [84, .16]]) if (t === at) w.say({ k: 'cue', name: 'dclang', x: 120, pitch: .9 - at * .002, level }); if (t === END.falls) { w.cue('uslam', 60, .5); w.cue('under', 60, .7); w.shake(3); this.own(w, 'below', this.brink); } if (t === END.falls + 60) w.yard!.edge = true; // nobody gets out before he has heard it
   }
-  tune(w: World): readonly [string, number, number] { const loud = this.rides && w.hero.hp > 0 && (this.leg === 'fight' || this.leg === 'again' || this.leg === 'ends' || this.leg === 'lull' && this.next !== 2 || this.carts.length > 0); return [loud && !this.fell ? 'chase' : '', this.leg === 'lull' ? .55 : .78, loud ? .8 : this.fell ? .12 : 1.6]; }
+  tune(w: World): readonly [string, number, number] { const loud = this.rides && w.hero.hp > 0 && (this.leg === 'fight' || this.leg === 'again' || this.leg === 'ends' || this.leg === 'lull' && this.next !== 2 || this.carts.length > 0); return [loud && !this.fell ? 'chase' : '', this.leg === 'lull' ? .7 : 1, 0]; }
   /** The wheels on the rails, the wind, and the fires they pass. In the air only the wind is left. */
   hum(): Readonly<Record<string, number>> { const k = Math.min(1, this.v / 11); return { mill: this.runs ? .2 + k * .55 : 0, plunge: this.air || this.leg === 'leaps' ? .9 : k * k * .4, forge: this.dark > .5 || this.leg === 'there' ? 0 : .35, shaft: this.leg === 'there' ? .7 : 0 }; }
 }

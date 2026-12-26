@@ -214,6 +214,6 @@ export class Gate implements Stretch {
   eye() { return this.part === 'comes' ? null : YARD.cam; }
   /** The gate is a wall as long as it is shut, and nobody walks through the wheel. */
   holds(w: World, a: Actor) { if (this.part !== 'comes' && a === w.hero && a.x < YARD.cam + 18) a.x = YARD.cam + 18; }
-  tune(w: World): readonly [string, number, number] { return this.part === 'turns' ? ['fight', .8, 1.2] : w.hero.hp <= 0 ? ['', .8, 1] : ['', .8, 1.6]; }
+  tune(): readonly [string, number, number] { return [this.part === 'turns' ? 'fight' : '', 1, 0]; }
   hum() { return { forge: .25 + this.high / 400 }; }
 }
