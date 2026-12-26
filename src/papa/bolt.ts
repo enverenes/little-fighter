@@ -64,8 +64,8 @@ export class Bolts {
   /** On the ground and behind whoever stands there. */
   under(w: World) {
     const v = this.v, cam = w.cam;
-    for (const b of this.all) { const k = 1 - b.age / LIFE, x = (b.a[0] + b.b[0]) / 2 - cam, far = Math.abs(b.b[0] - b.a[0]) / 2; for (const [rx, ry, p] of [[far + 46, 25, .5], [far + 10, 13, .75]]) shed(v.g, b.tone === STORM ? 'violet' : 'cold', x, b.foot, rx, ry, k * p * (b.thin ? .6 : 1)); }
-    for (const f of this.falls) { const k = 1 - f.age / 20; for (const [rx, ry, p] of [[88, 24, .5], [44, 13, .8]]) shed(v.g, 'cold', f.x - cam, f.y, rx, ry, k * p); }
+    for (const b of this.all) { const k = 1 - b.age / LIFE, x = (b.a[0] + b.b[0]) / 2 - cam, far = Math.abs(b.b[0] - b.a[0]) / 2; for (const [rx, ry, p] of b.drawn ? [[far + 36, 20, .5], [far + 8, 10, .75]] : [[far + 46, 25, .5], [far + 10, 13, .75]]) shed(v.g, b.tone === STORM ? 'violet' : 'cold', x, b.foot, rx, ry, k * p * (b.thin ? .6 : 1)); }
+    for (const f of this.falls) { const k = 1 - f.age / 20; for (const [rx, ry, p] of [[68, 19, .5], [34, 10, .8]]) shed(v.g, 'cold', f.x - cam, f.y, rx, ry, k * p); }
     for (const s of this.rips) this.rip(s, cam);
   }
   /** In front of them all. */

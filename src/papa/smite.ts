@@ -6,9 +6,9 @@ type Spot = readonly [x: number, y: number];
 /** Light to dark, the tones of the sheet itself: for the rim of whoever stands against it, and for what is left of him. */
 export const SKY = ['#ffffff', '#c4f7ff', '#6be6f7', '#4a62d8', '#26356f'] as const;
 /** Where each lies on the sheet, how wide and high it is, and where in it the ground is struck. */
-export const STANDS = [[0, 0, 24, 58, 10, 103], [25, 0, 36, 320, 20, 341], [62, 0, 42, 343, 22, 341], [105, 0, 52, 348, 28, 341], [158, 0, 42, 341, 21, 341], [201, 0, 38, 340, 19, 341], [240, 0, 34, 87, 17, 91], [275, 0, 21, 35, 9, 36]] as const;
+export const STANDS = [[0, 0, 17, 41, 8, 81], [18, 0, 26, 327, 12, 344], [45, 0, 32, 346, 17, 344], [78, 0, 40, 349, 19, 344], [119, 0, 33, 340, 17, 342], [153, 0, 29, 343, 15, 344], [183, 0, 27, 66, 14, 72], [211, 0, 16, 14, 7, 15]] as const;
 /** On its side, from the second to the sixth: the same, and where in it he comes out. */
-export const LIES = [[0, 349, 579, 40, 600, 15], [0, 390, 602, 46, 600, 19], [0, 437, 607, 57, 600, 23], [0, 495, 600, 42, 600, 20], [0, 538, 599, 38, 600, 18]] as const;
+export const LIES = [[0, 350, 583, 28, 600, 13], [0, 379, 602, 36, 600, 14], [0, 416, 605, 46, 600, 20], [0, 463, 598, 33, 600, 15], [0, 497, 599, 29, 600, 13]] as const;
 /** Which picture, and for how many ticks. The way he goes: it is there at once, flickers, and falls to pieces. From the sky: into whoever he has been through once, and into whoever has been cut more often. */
 export const ROWS = { way: [[1, 1], [2, 3], [1, 1], [2, 2], [3, 5], [4, 6]], once: [[1, 1], [2, 4], [4, 4], [5, 5], [6, 6], [7, 6]], more: [[2, 1], [3, 5], [2, 1], [4, 5], [5, 5], [6, 6], [7, 6]] } as const;
 type Row = readonly (readonly [pic: number, ticks: number])[];
