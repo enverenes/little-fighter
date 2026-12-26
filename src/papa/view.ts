@@ -46,7 +46,7 @@ import { Flow } from './flow';
 import { Gore } from './gore';
 import { Bolts } from './bolt';
 import { drift, haze, open, rim, shed, wisp, streak } from './glow';
-import { EARTH, FLAME, GROUND, Strokes, WATER, shines, type Glow, type Ground } from './strokes';
+import { EARTH, FLAME, GROUND, Strokes, VIOLET, WATER, shines, type Glow, type Ground } from './strokes';
 import { Struck, type Cut } from './struck';
 import { Outcry } from './outcry';
 import { wounded } from './wound';
@@ -133,10 +133,10 @@ export class View {
   readonly flow = new Flow(who => this.frames[who]);
   private kindles() { const { hero, blaze } = this.frames; for (const n in hero) if (!blaze[n]) { const f = hero[n], own: Frame = [0, 0, f[2], f[3], f[4], f[5]]; this.fires.set(own, f); blaze[n] = own; } }
   private ember(f: Frame, of: Frame) { let c = this.embers.get(f); if (c) return c; this.embers.set(f, c = this.heat2.kindled(this.leaf('hero', of), of)); if (this.embers.size > 200) this.embers.delete(this.embers.keys().next().value!); return c; }
-  /** A drawing of light as it is to be seen here: the dust and the stone in it have the colour of the ground, and the rest burns if his blade does. `wet`: it is the light of one of his doubles. */
-  private lit(pic: string, f: Frame, on: Ground, hot: boolean, wet = false) {
-    const key = pic + on + hot + wet, old = this.glowing.get(key); if (old) return old; const [x, y, w, h] = f; let c: HTMLCanvasElement; if (hot) c = this.heat2.kindled(this.img.glow, f); else { c = this.sheet(w, h); c.getContext('2d')!.drawImage(this.img.glow, x, y, w, h, 0, 0, w, h); }
-    if (wet || /^[BKDAR]/.test(pic)) { const g = c.getContext('2d', { willReadFrequently: true })!, d = g.getImageData(0, 0, w, h), p = new Uint32Array(d.data.buffer), to = new Map([...EARTH.map((e, i) => [e, GROUND[on][i]] as const), ...(wet ? FLAME.map((e, i) => [e, WATER[i]] as const) : [])].map(([e, q]) => [this.ink.color(e), this.ink.color(q)])); for (let i = 0; i < p.length; i++) p[i] = to.get(p[i]) ?? p[i]; g.putImageData(d, 0, 0); }
+  /** A drawing of light as it is to be seen here: the dust and the stone in it have the colour of the ground, and the rest burns if his blade does. `made`: the tones it has instead, for the light of his doubles and for that of a flash. */
+  private lit(pic: string, f: Frame, on: Ground, hot: boolean, made?: readonly string[]) {
+    const key = pic + on + hot + (made?.[0] ?? ''), old = this.glowing.get(key); if (old) return old; const [x, y, w, h] = f; let c: HTMLCanvasElement; if (hot) c = this.heat2.kindled(this.img.glow, f); else { c = this.sheet(w, h); c.getContext('2d')!.drawImage(this.img.glow, x, y, w, h, 0, 0, w, h); }
+    if (made || /^[BKDAR]/.test(pic)) { const g = c.getContext('2d', { willReadFrequently: true })!, d = g.getImageData(0, 0, w, h), p = new Uint32Array(d.data.buffer), to = new Map([...EARTH.map((e, i) => [e, GROUND[on][i]] as const), ...(made ? FLAME.map((e, i) => [e, made[i]] as const) : [])].map(([e, q]) => [this.ink.color(e), this.ink.color(q)])); for (let i = 0; i < p.length; i++) p[i] = to.get(p[i]) ?? p[i]; g.putImageData(d, 0, 0); }
     this.glowing.set(key, c); if (this.glowing.size > 160) this.glowing.delete(this.glowing.keys().next().value!); return c;
   }
   private readonly glowing = new Map<string, HTMLCanvasElement>();
@@ -468,8 +468,8 @@ export class View {
   /** Somebody who is only down there: he stands in the water with his feet at y, and nobody stands on them. */
   below(who: Who, pic: string, x: number, y: number, up: number, face: number, seen: number) { this.g.globalAlpha = seen; this.shine.mirror(this.g, 'deep', who, pic, half(x), half(y), up, this.flipped(who, face), this.time, 24, .96, .2, '#ffdf9c'); this.g.globalAlpha = 1; }
   /** One figure on any sheet, with its feet at x, y, and the light that this drawing of him has. */
-  figure(c: CanvasRenderingContext2D, who: Who, pic: string, x: number, y: number, face: 1 | -1 = 1) {
-    this.sprite(who, pic, x, y, face, '', c); const f = who === 'hero' && shines(pic) ? this.frames.glow[pic] : null, im = f && this.lit(pic, f, 'stone', false); if (!f || !im) return;
+  figure(c: CanvasRenderingContext2D, who: Who, pic: string, x: number, y: number, face: 1 | -1 = 1, made?: readonly string[]) {
+    this.sprite(who, pic, x, y, face, '', c); const f = who === 'hero' && shines(pic) ? this.frames.glow[pic] : null, im = f && this.lit(pic, f, 'stone', false, made); if (!f || !im) return;
     c.save(); c.translate(x, y); c.scale(face, 1); c.drawImage(im, -f[4], .5 - f[5], f[2], f[3]); c.restore();
   }
   actor(a: Actor, w: World, cam: number, dusk = 0) {
@@ -484,7 +484,7 @@ export class View {
   /** The light of his blows, in front of everybody, or the dust from under his boots, behind them. `over`: as one flat shape. */
   private glows(cam: number, low: boolean, hot: boolean, over = '') {
     const c = this.g, put = (g: Glow, of: Strokes) => {
-      const pic = g.of.l[g.i], f = this.frames.glow[pic]; if (!f || g.t < 0) return; const im = over ? this.shine.over('glow', pic, over) : this.lit(pic, f, this.soil, hot && of === this.strokes, of !== this.strokes); if (!im) return;
+      const pic = g.of.l[g.i], f = this.frames.glow[pic]; if (!f || g.t < 0) return; const im = over ? this.shine.over('glow', pic, over) : this.lit(pic, f, this.soil, hot && of === this.strokes, of !== this.strokes ? WATER : g.flash ? VIOLET : undefined); if (!im) return;
       c.save(); c.translate(half(g.x - cam), half(STREET.top + g.z - g.y)); if (g.face < 0) c.scale(-1, 1); const blade = g !== of.own && g.of.own, part = (u: number, v: number, w: number, h: number) => { if (w > 0 && h > 0) c.drawImage(im, u, v, w, h, u - f[4], v + .5 - f[5], w, h); };
       if (blade) { const v = Math.max(0, Math.min(f[3], f[5] - blade[1])), u = Math.max(0, Math.min(f[2], f[4] + blade[0])); part(0, 0, f[2], v); part(u, v, f[2] - u, f[3] - v); } else part(0, 0, f[2], f[3]); c.restore();
     };

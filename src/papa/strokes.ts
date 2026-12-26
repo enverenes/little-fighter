@@ -1,6 +1,7 @@
 // The light of his blows, and the dust under his feet. It is drawn apart from him, on a sheet of its own: while he strikes it belongs to his blade,
 // and from the moment he does something else it hangs in the air where it was and falls to pieces by itself, drawing by drawing.
 import { cels } from './cels';
+import { flies } from './flash';
 import type { Move } from './moves';
 import type { Actor, World } from './world';
 
@@ -27,8 +28,8 @@ export const LIGHTS: readonly Light[] = [
 /** The four colours in which dust and stone are drawn, light to dark, and what becomes of them: they have the colour of the ground he stands on. */
 export const EARTH = ['#ddd0c2', '#ab9d93', '#867970', '#6b5c52'], GROUND = { stone: ['#a0959a', '#746a72', '#50494f', '#352f3a'], soot: ['#77706e', '#575053', '#3d373c', '#2a252b'], sea: ['#c8d8e4', '#8aa5bd', '#506f8c', '#2a425c'] } as const;
 export type Ground = keyof typeof GROUND;
-/** The six tones of his light, and those the light of his doubles has: they are made of water. */
-export const FLAME = ['#fff0e6', '#f8b0a0', '#ec6252', '#c6262a', '#76101a', '#540b15'], WATER = ['#eafcf6', '#9fe3dc', '#4fb0b6', '#24798c', '#134a60', '#0b3040'] as const;
+/** The six tones of his light, those the light of his doubles has, who are made of water, and what is left of it where he comes out of a flash. */
+export const FLAME = ['#fff0e6', '#f8b0a0', '#ec6252', '#c6262a', '#76101a', '#540b15'], WATER = ['#eafcf6', '#9fe3dc', '#4fb0b6', '#24798c', '#134a60', '#0b3040'] as const, VIOLET = ['#fffaff', '#e2d2ff', '#a884f4', '#8a66da', '#6a49bd', '#2b2060'] as const;
 /** Every drawing of light there is. */
 export const LIT: readonly string[] = [...new Set([...LIGHTS.flatMap(s => s.l), ...cels('Gb1-7')])];
 /** Only the blade that stands in the ground burns, on and on: the first four go round, and then come those in which he pulls it out again. */
@@ -38,7 +39,7 @@ const PUFF = LIGHTS[LIGHTS.length - 1], AT = new Map(LIGHTS.filter(s => !s.rises
 /** Whether there is light around him in this drawing. */
 export const shines = (pic: string): boolean => AT.has(pic);
 /** A light in the world: which one, which drawing of it, and where he stood. */
-export interface Glow { of: Light; i: number; x: number; y: number; z: number; face: 1 | -1; t: number }
+export interface Glow { of: Light; i: number; x: number; y: number; z: number; face: 1 | -1; t: number; flash?: boolean }
 
 export class Strokes {
   /** What has been let go. */
@@ -55,7 +56,7 @@ export class Strokes {
   outlives(): boolean { if (this.own) this.loose.push(this.own); this.own = null; this.falls(); return this.loose.length > 0; }
   /** One tick. `shown`: the drawing in which he is to be seen just now. While a blow holds him the light stands still as well. */
   tick(w: World, h: Actor, shown: string, move: Move) {
-    const s = w.now(h), own = this.own, here = { x: h.x, y: h.y, z: h.z, face: h.face, t: 0 }; if (s.gone) shown = '';
+    const s = w.now(h), own = this.own, here = { x: h.x, y: h.y, z: h.z, face: h.face, t: 0, flash: flies(h) }; if (s.gone) shown = '';
     if (!h.freeze) this.falls();
     const lit = AT.get(shown), only = s.light === 'blade' || own?.of === BURNS && !!lit?.[0].own, late = OUT.indexOf(shown), at = s.light === 'none' ? undefined : only ? [BURNS, late < 0 ? (w.tick >> 2) % 4 : late + 4] as const : lit;
     if (own && (!at || at[0] !== own.of || !only && at[1] < own.i && !move.steps.some(q => q.pic === own.of.l[own.i]))) { this.own = null; if (own.of !== BURNS && own.i + 1 < own.of.l.length && own.i >= own.of.alone) this.loose.push({ ...own, i: own.i + 1 }); }

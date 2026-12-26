@@ -174,7 +174,7 @@ function title(after = .5) { world = null; sound.anew(); view.dawn = over(save);
 /* ---------- the menu ---------- */
 let sample = 0;
 const host: Host = {
-  save, pictures: view.img, pieces: on => view.pieces(on), figure: (...a) => view.figure(...a), cue: n => sound.cue(n),
+  save, pictures: view.img, pieces: on => view.pieces(on), figure: (...a) => view.figure(...a), flash: (...a) => view.levin.small(...a), cue: n => sound.cue(n),
   taste(what) { const now = performance.now(); if (what === 'music' || now - sample < (what === 'voice' ? 1400 : 120)) return; sample = now; if (what === 'voice') sound.voice('girl_papa'); else sound.cue('chainbreak', 0, .6); },
   begin(at) { menu.close(); hands.calm(); if (at) begin(at); else begin(save.at, save.wave); },
   resume() { menu.close(); hands.calm(); sound.resume(); sound.hold(false); last = performance.now(); }, fighting: () => mode === 'play' && !!world && !world.scene, lay: () => { hands.lay(save.keys); }, catch: on => hands.catch(on), held: () => hands.held, cap: (ask, on, small) => view.hud.drawn(ask, on, hands.written(on), small),

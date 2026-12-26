@@ -3,6 +3,7 @@
 import { flies } from './flash';
 import { shed } from './glow';
 import { grain } from './ink';
+import { VIOLET } from './strokes';
 import type { View } from './view';
 import { STREET, type Beat, type World } from './world';
 
@@ -70,6 +71,14 @@ export class Bolts {
     if (t < 13) v.lined(h, pic, x, y, STORM[t < 7 ? 1 : t < 10 ? 2 : 3]); if (t < 28 && !(t > 18 && t % 6 > 3)) { this.crackles(x, y, h.face, 48, t < 14 ? 2 : 1); i.flush(v.g); }
   }
 
+  /** The same on a small sheet, for the page that shows what he can do. `t`: for how long he has been gone; before that it is less than nothing. The place goes after him as it does in the game. */
+  small(c: CanvasRenderingContext2D, pic: string, t: number) {
+    const v = this.v, far = 112, y = 76, seed = 4.4, x = 51 - Math.round(t < 0 ? 0 : far * (1 - Math.pow(1 - Math.min(1, t / 13), 2))), to = x + far, rent = t - 24, he = t < 0 ? x : to;
+    if (t >= 0 && t < LEFT.length) this.rip({ x, y, face: 1, dir: 1, age: t, seed }, 0, c); if (t < 0 || t > 5) v.figure(c, 'hero', pic, he, y, 1, VIOLET); if (t < 0) return;
+    if (t < LIFE) this.bolt({ a: [x, y - 26], b: [to - 6, y - 26], foot: y, seed, age: t, tone: STORM, thin: false }, 0); if (rent < 11) this.line({ a: [x + 8, y - 33], b: [to - 8, y - 21], age: t, rent: Math.max(-1, rent), seed }, 0); v.ink.flush(c);
+    if (t > 2 && t < 6) v.sprite('hero', pic, he, y, 1, STORM[t < 5 ? 0 : 1], c);
+  }
+
   /** A crooked way from one end to the other: broken somewhere in the middle, and both halves again, each time by less. */
   private way(a: Spot, b: Spot, seed: number, wild: number, short = 13): Spot[] {
     const l: Spot[] = [a]; const breaks = (p: Spot, q: Spot, by: number, s: number) => {
@@ -101,9 +110,9 @@ export class Bolts {
     }
   }
   /** His own shape, in strips, each as fast as it likes. */
-  private rip(s: Rip, cam: number) {
-    const v = this.v, c = v.g, f = v.box('hero', 'D30'), high = f[3] / 2, top = Math.round(s.y - f[5] / 2), tone = STORM[LEFT[s.age]], t = Math.max(0, s.age - 1); if (s.x - cam < -120 || s.x - cam > 760) return;
-    for (let k = 0; k * STRIP < high; k++) { if (grain(k * 1.37, s.seed + 9.1) * 1.15 < (s.age - 4) / 9) continue; const off = s.dir * Math.round(Math.pow(t, 1.35) * (.25 + grain(k * 2.71, s.seed) * 2.6)); c.save(); c.beginPath(); c.rect(-40, top + k * STRIP, 720, STRIP); c.clip(); v.sprite('hero', 'D30', Math.round(s.x - cam) + off, Math.round(s.y), s.face, tone); c.restore(); }
+  private rip(s: Rip, cam: number, c = this.v.g) {
+    const v = this.v, f = v.box('hero', 'D30'), high = f[3] / 2, top = Math.round(s.y - f[5] / 2), tone = STORM[LEFT[s.age]], t = Math.max(0, s.age - 1); if (s.x - cam < -120 || s.x - cam > 760) return;
+    for (let k = 0; k * STRIP < high; k++) { if (grain(k * 1.37, s.seed + 9.1) * 1.15 < (s.age - 4) / 9) continue; const off = s.dir * Math.round(Math.pow(t, 1.35) * (.25 + grain(k * 2.71, s.seed) * 2.6)); c.save(); c.beginPath(); c.rect(-40, top + k * STRIP, 720, STRIP); c.clip(); v.sprite('hero', 'D30', Math.round(s.x - cam) + off, Math.round(s.y), s.face, tone, c); c.restore(); }
   }
   /** Where the blade went: straight as nothing else here is, thick in the middle and sharp at both ends. It runs after him, a light goes along it, and then it waits. Torn, its pieces drift apart. */
   private line(l: Line, cam: number) {

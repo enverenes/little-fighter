@@ -19,6 +19,8 @@ export interface Host {
   /** Where things stand on a picture that holds many. */
   pieces(on: 'mill' | 'raft' | 'lift' | 'sedge' | 'causeway' | 'rails'): Record<string, readonly number[]>;
   figure(c: CanvasRenderingContext2D, who: Who, pic: string, x: number, y: number, face?: 1 | -1): void;
+  /** He on a small sheet as he goes in a flash, so long after he has gone. */
+  flash(c: CanvasRenderingContext2D, pic: string, t: number): void;
   cue(name: string): void; taste(what: 'music' | 'voice' | 'fx'): void;
   /** Begin at a point of the story, or go on where he stood. */
   begin(at?: Point): void; resume(): void; restart(): void; leave(): void;
@@ -206,8 +208,8 @@ export class Menu {
     for (const t of TRICKS) {
       if (t.gift && !s.gifts.includes(t.gift) || t.two && !s.spare) continue; const d = document.createElement('div'); d.className = 'trick'; d.setAttribute('aria-label', t.name); const c = document.createElement('canvas'); c.width = 132 * FINE; c.height = 84 * FINE; d.append(c);
       const r = this.row('', d), put = () => { r.replaceChildren(...t.keys.map(k => host.cap(k, host.held() === 'pad' ? 'pad' : 'keys', true))); }; told.push(put); put(); tricks.append(d);
-      const steps = (t.two ? [FIRSTS[s.arm], FOLLOWS[s.spare!]] : s.arm === 'shard' && t.short || s.arm === 'quill' && t.quill || s.arm === 'anchor' && t.anchor || t.moves).flatMap(m => MOVES.hero[m].steps), rings = steps.findIndex(q => q.cue?.includes('knell')), long = steps.reduce((a, q) => a + Math.min(q.ticks, 14), 0) + 50, g = c.getContext('2d')!; g.scale(FINE, FINE); g.imageSmoothingEnabled = false;
-      this.alive.push(now => { let k = Math.floor(now / 1000 * 50) % long, i = 0; while (i < steps.length && k >= Math.min(steps[i].ticks, 14)) k -= Math.min(steps[i++].ticks, 14); g.clearRect(0, 0, 132, 84); host.figure(g, 'hero', i < steps.length ? steps[i].pic : MOVES.hero.idle.steps[0].pic, 58, 76); if (t.gift === 'bell' && i > rings) g.drawImage(host.pictures.knell, 74, 20, 55, 56); });
+      const steps = (t.two ? [FIRSTS[s.arm], FOLLOWS[s.spare!]] : s.arm === 'shard' && t.short || s.arm === 'quill' && t.quill || s.arm === 'anchor' && t.anchor || t.moves).flatMap(m => MOVES.hero[m].steps), rings = steps.findIndex(q => q.cue?.includes('knell')), all = (l: typeof steps) => l.reduce((a, q) => a + Math.min(q.ticks, 14), 0), long = all(steps) + 50, off = steps.findIndex(q => q.gone), gone = all(steps.slice(0, Math.max(0, off))), g = c.getContext('2d')!; g.scale(FINE, FINE); g.imageSmoothingEnabled = false;
+      this.alive.push(now => { const at = Math.floor(now / 1000 * 50) % long; let k = at, i = 0; while (i < steps.length && k >= Math.min(steps[i].ticks, 14)) k -= Math.min(steps[i++].ticks, 14); g.clearRect(0, 0, 132, 84); const pic = i < steps.length ? steps[i].pic : MOVES.hero.idle.steps[0].pic; if (off < 0) host.figure(g, 'hero', pic, 58, 76); else host.flash(g, pic, at - gone); if (t.gift === 'bell' && i > rings) g.drawImage(host.pictures.knell, 74, 20, 55, 56); });
     }
     this.button(this.row('tools'), 'back', 'Back', () => this.back());
   }
