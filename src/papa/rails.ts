@@ -115,7 +115,7 @@ export class Rails implements Stretch {
     for (const i of this.irons) {
       const was = i.x; i.x -= this.v * IRON.pace; if (was > WAGON.to && i.x <= WAGON.to) w.cue('gchain', WAGON.to, 1.3);
       for (const a of w.actors) {
-        if (i.met.includes(a.id) || a.hp <= 0 || a.x < i.x - IRON.half || a.x > was + IRON.half || Math.abs(a.z - WAGON.lanes[i.lane]) > WAGON.half || /^(roll|floor|dying|flit|kneel|wake)$/.test(a.move) || w.great) continue; i.met.push(a.id);
+        if (i.met.includes(a.id) || a.hp <= 0 || a.x < i.x - IRON.half || a.x > was + IRON.half || Math.abs(a.z - WAGON.lanes[i.lane]) > WAGON.half || /^(roll|floor|dying|flit\w*|kneel|wake)$/.test(a.move) || w.great) continue; i.met.push(a.id);
         const hero = a.who === 'hero', by = { ...a, id: -1, who: 'ram', move: 'idle', x: i.x + 30, struck: [] } as Actor; if (!w.hurt(a, hero ? { ...STRUCK, dmg: i.bare ? 1 : TEARS[w.hard] / LEVELS[w.hard].wound } : SWEPT, by, -1)) continue; w.cue('cslam', a.x, 1.35); this.own(w, 'struck', a.x, a.z, 40);
       }
     }

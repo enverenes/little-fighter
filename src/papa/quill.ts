@@ -17,10 +17,6 @@ export const quills: Record<string, Move> = {
   /** For as long as he holds his hand out they all come back, and then he closes it. */
   recall: { steps: beats([20, 'Qu62-84/2', { cue: ['xcall'] }], [14, 'Qu85-97/2', { cue: ['xcatch'], free: true }]) },
 };
-/** What he does with the storm he took from her: gone, and behind somebody before the thunder is over. */
-export const flit: Record<string, Move> = {
-  flit: { steps: [...safe(beats([3, 'D29-31', { cue: ['flit'] }], [4, 'D31-34'], [4, 'D72', { act: 'appears' }], [6, 'D73-75', { move: 7, cue: ['fcut', 'effort'], hit: { dmg: 15, from: -14, to: 60, depth: 22, up: 110, push: 2.6, stop: 7, shake: 4 } }])), ...beats([5, 'D77-81/2'], [12, 'D83-88', { free: true, cue: ['cloth'] }]).map(s => ({ ...s, beat: s.beat! + 4 }))] },
-};
 /** Against the wind that is her. */
 export const windward: Record<string, Move> = {
   /** Step by step, bent low. */
@@ -87,4 +83,3 @@ export class Quills {
 }
 
 /** What passing behind somebody costs, what it costs to do it again right away, how often, and from how far away. */
-export const FLIT = { price: 20, again: 9, most: 3, reach: 300 } as const;

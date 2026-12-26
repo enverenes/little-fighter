@@ -1,5 +1,5 @@
-// What he has won in the foundry, beat by beat: the short blade in his left hand, the sword that burns, and how he goes down and comes back up.
-// The rules for the first two are in world.ts, for the rest in smith.ts.
+// What he has won, beat by beat: the short blade in his left hand, the sword that burns, how he goes down and comes back up, and the lightning.
+// The rules for the first two are in world.ts, for the way down in smith.ts, for the lightning in flash.ts.
 import { beats, round, safe } from './cels';
 import type { Hit, Move, Step } from './moves';
 
@@ -25,6 +25,17 @@ export const ember: Record<string, Move> = {
   /** How he stands for as long as it burns. */
   smoulder: { loop: true, hum: 'breath', steps: round('I1-95/2', 5, { 0: { cue: ['cloth'] }, 16: { cue: ['cloth'] }, 32: { cue: ['cloth'] } }) },
 };
+/** He leans into it, and then he isn't there. */
+const goes = safe(beats([2, 'D30', { light: 'none' }], [3, 'D30', { gone: true, act: 'appears' }]));
+/** There he is again. Until the thunder nothing can touch him, and from its second beat on he may already be gone again. */
+const comes = (first: string, slides: string, move: number, rests: string, light?: 'none'): Step[] => [...safe(beats([2, first, { cue: ['fskid'], light: 'none' }], [9, slides, { move, light }])), ...beats([12, rests, { free: true, cue: ['cloth'] }]).map(s => ({ ...s, beat: 2 }))].map(s => ({ ...s, beat: s.beat! + 2 }));
+/** Three in a row, and no two of them end alike: the blade far ahead of him, after an arc that nobody has seen, and at last with his boots in the stones, the sword behind him. Out of the air he comes down on one hand. */
+export const flit: Record<string, Move> = {
+  flit: { steps: [...goes, ...comes('D75-76', 'D77-85', 15, 'D86-91')] }, flit2: { steps: [...goes, ...comes('Rc21-22', 'Rc23-39/2', 11, 'Rc41-61/4', 'none')] }, flit3: { steps: [...goes, ...comes('B12', 'B13-29/2', 18, 'B31-43/2')] },
+  flitdown: { steps: [...goes, ...comes('J57', 'J58-66', 0, 'J68-78/2')] },
+  /** From one end of the air to the other. */
+  flitover: { steps: [...goes, ...safe(beats([2, 'D54-55', { light: 'none' }], [8, 'D56-63', { move: 8, light: 'none' }], [6, 'D64-69', { light: 'none', cue: ['cloth'] }])).map(s => ({ ...s, beat: s.beat! + 2 }))] },
+};
 /** Every beat of it ends in a drawing that stays until the next beat is called for. */
 const stays = (steps: Step[]): Step[] => steps.map((s, i) => steps[i + 1]?.beat === s.beat ? s : { ...s, ticks: 999 });
 /** Down and up again. */
@@ -46,7 +57,7 @@ export const deep: Record<string, Move> = {
 export const DEED: Record<string, string> = {
   cut1: 'string', cut2: 'string', cut3: 'string', cut4: 'string', slam: 'string', quick1: 'string', quick2: 'string', quick3: 'string', quick4: 'string',
   dash: 'roll', stab: 'roll', dive: 'air', plunge: 'air', crash: 'air', skim: 'air', toss: 'chain', reach: 'chain', reel: 'chain', ride: 'chain', touch: 'chain', knell: 'bell',
-  throw1: 'string', throw2: 'string', throw3: 'string', recall: 'string', graze: 'roll', flit: 'roll', hail: 'air', haul1: 'string', haul2: 'string', haul3: 'string', yank: 'roll', heave: 'air',
+  throw1: 'string', throw2: 'string', throw3: 'string', recall: 'string', graze: 'roll', flit: 'roll', flit2: 'roll', flit3: 'roll', flitdown: 'air', flitover: 'air', hail: 'air', haul1: 'string', haul2: 'string', haul3: 'string', yank: 'roll', heave: 'air',
 };
 /** The moves that begin a new one. */
-export const BEGINS = new Set(['cut1', 'quick1', 'dash', 'stab', 'dive', 'skim', 'toss', 'knell', 'throw1', 'graze', 'flit', 'hail', 'haul1', 'yank', 'heave']);
+export const BEGINS = new Set(['cut1', 'quick1', 'dash', 'stab', 'dive', 'skim', 'toss', 'knell', 'throw1', 'graze', 'flit', 'flitdown', 'hail', 'haul1', 'yank', 'heave']);

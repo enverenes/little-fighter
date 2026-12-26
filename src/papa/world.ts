@@ -31,7 +31,8 @@ import { Rise } from './rise';
 import type { Name as StretchName, Stretch } from './stretch';
 import { each, stretchOf } from './stretches';
 import { isSmall, MOVES, type Hit, type Move, type Small, type Step, type Who } from './moves';
-import { FLIT, Quills } from './quill';
+import { FLIT, Flash, away, flies } from './flash';
+import { Quills } from './quill';
 import { Lift } from './lift';
 import { Market } from './market';
 import { Reeds } from './reeds';
@@ -79,7 +80,11 @@ export type Beat =
   /** Reeds fall there, and so many birds fly up. */
   | { k: 'reeds'; x: number; z: number; dir: 1 | -1; n: number }
   /** Like lightning from here to there. */
-  | { k: 'flit'; x: number; z: number; y: number; to: number }
+  | { k: 'flit'; x: number; z: number; y: number; to: number; toZ?: number; toY?: number; /** He himself: which time in a row, and whether he went through somebody. */ n?: number; face?: 1 | -1; met?: boolean; /** Somebody in the air he went through on his way. */ over?: { x: number; y: number; z: number } }
+  /** He has no lightning left. */
+  | { k: 'fizz'; x: number; z: number; y: number }
+  /** It thunders: every line he has left tears. Somebody he went through comes apart there, the first, the second or the third time. */
+  | { k: 'rends' } | { k: 'opens'; x: number; z: number; y: number; dir: 1 | -1; n: number; big: boolean }
   /** He has turned his back on her and walked home. */
   | { k: 'home' }
   /** Knuckles on a wall, and a wall that comes down. */
@@ -275,7 +280,7 @@ export class World {
   /** The smith who counts, what he and his people throw, and how long the sword still burns. */
   sevrin: Actor | null = null; readonly smith = new Smith(); readonly slag = new Slag(); hot = 0;
   /** Lightning and the rods that call it, the feathers that fly, and she who keeps the bridge. `flown`: he has passed behind somebody once. */
-  veyra: Actor | null = null; readonly mother = new Nest(); readonly storm = new Storm(); readonly quills = new Quills(); flown = false; private flits = 0; private mark: Actor | null = null;
+  veyra: Actor | null = null; readonly mother = new Nest(); readonly storm = new Storm(); readonly quills = new Quills(); readonly flight = new Flash(); flown = false;
   /** Her storm has nobody left who holds it, and it takes the bridge. */
   readonly ruin: Ruin | null;
   /** The last evening, and nobody knows it yet. */
@@ -423,7 +428,7 @@ export class World {
   }
   /** What a drawing of his sets off besides a blow. What it does to whoever he hangs on is in mount.ts. */
   private acts(a: Actor, what: NonNullable<Step['act']>) {
-    if (what === 'throws') this.chain.throw(a); else if (what === 'looses') this.quills.act(this, a); else if (what === 'appears') this.appear(a); else if (what === 'burns') { this.hot = EMBER.burns; this.flash(.35); }
+    if (what === 'throws') this.chain.throw(a); else if (what === 'looses') this.quills.act(this, a); else if (what === 'appears') this.flight.comes(this, a); else if (what === 'burns') { this.hot = EMBER.burns; this.flash(.35); }
   }
   /** They fight on the last arch. */
   get gale() { return !!this.ruin?.arch; }
@@ -473,7 +478,7 @@ export class World {
       this.advance(a); this.travel(a); if (a.burn > 0) this.sear(a);
     }
     if (!still) { this.owed.tick(this); this.two.tick(); this.mount.tick(); this.lad?.tick(this); this.den?.fly(this); this.raft?.fly(this); this.lift?.fly(this); this.market?.fly(this); this.stand?.fly(this); this.stretch?.fly(this); this.heel?.fly(this); this.ears.tick(this); }
-    if (!still) { for (const a of this.actors) if (a.freeze === 0 && a.daze === 0) this.strike(a); this.ripple(); fly(this); this.snare.fly(this); this.gaol.fly(this); this.chain.fly(this); this.slag.fly(this); this.storm.fly(this); this.quills.fly(this); this.mother.fly(this); this.waif.fly(this); this.bond.fly(this); this.furnace.fly(this); this.ruin?.fly(this); this.mill?.fly(this); this.smith.drag(this, this.want.attack === 0 || this.want.jump === 0 || this.want.guard === 0); this.crowd(); this.stage(); this.scars?.watch(this); }
+    if (!still) { for (const a of this.actors) if (a.freeze === 0 && a.daze === 0) this.strike(a); this.ripple(); fly(this); this.snare.fly(this); this.gaol.fly(this); this.chain.fly(this); this.slag.fly(this); this.storm.fly(this); this.quills.fly(this); this.flight.fly(this); this.mother.fly(this); this.waif.fly(this); this.bond.fly(this); this.furnace.fly(this); this.ruin?.fly(this); this.mill?.fly(this); this.smith.drag(this, this.want.attack === 0 || this.want.jump === 0 || this.want.guard === 0); this.crowd(); this.stage(); this.scars?.watch(this); }
     this.actors = this.actors.filter(a => !a.gone);
     if (!this.great) this.cam += (this.camGoal() - this.cam) * (this.locked ? .05 : .09);
   }
@@ -608,7 +613,7 @@ export class World {
     if (AIR.has(a.move)) {
       a.vx += (dx * 2.3 - a.vx) * .12; a.z += dz * .9;
       if (dx) a.face = dx > 0 ? 1 : -1;
-      if (this.gifts.has('storm') && !this.flits && this.want.jump <= BUFFER && this.rage >= FLIT.price) { this.take('jump'); this.vanish(a, dx); a.vy = 1.6; return; }
+      if (this.gifts.has('storm') && !this.flight.n && this.want.jump <= BUFFER) { if (this.rage >= FLIT.price) { this.take('jump'); this.flight.goes(this, a, dx); a.vy = 1.6; return; } if (!this.want.jump) this.fails(a); }
       if (this.arm === 'shard' && this.want.attack <= BUFFER && this.skims < 3) { this.take('attack'); this.skims++; this.set(a, 'skim'); a.vy = Math.max(a.vy, 2.5); return; }
       if (this.arm === 'quill' && this.want.attack <= BUFFER && this.skims < 2) { this.take('attack'); this.skims++; this.set(a, 'hail'); a.vy = Math.max(a.vy, 2.2); return; }
       if (this.arm === 'anchor' && this.want.attack <= BUFFER) { this.take('attack'); this.set(a, 'heave'); a.vy = Math.max(a.vy, 3); return; }
@@ -617,9 +622,9 @@ export class World {
       if (want !== a.move) this.set(a, want);
       return;
     }
-    if (a.move === 'flit' && a.y > 4) { if (this.beat(a) > 3) { this.set(a, 'drop'); a.vx = a.face * 2; } return; }
-    const calm = NEUTRAL.has(a.move); if (this.yard?.handle(this, a, p, calm || !!s.free)) return; if (a.y <= 0) this.skims = 0; if (calm) this.flits = 0;
-    if (this.gifts.has('storm') && (a.move === 'roll' || a.move === 'flit' && this.beat(a) > 2 && this.flits < FLIT.most) && this.want.jump <= BUFFER && this.rage >= (this.flits ? FLIT.again : FLIT.price)) { this.take('jump'); this.vanish(a, dx); return; }
+    if (flies(a) && a.y > 4) { if (this.beat(a) > 3) { this.set(a, 'drop'); a.vx = a.face * 2; } return; }
+    const calm = NEUTRAL.has(a.move); if (this.yard?.handle(this, a, p, calm || !!s.free)) return; if (a.y <= 0) this.skims = 0; if (calm) this.flight.n = 0;
+    if (this.gifts.has('storm') && (a.move === 'roll' || flies(a) && this.beat(a) > 2 && this.flight.n < FLIT.most) && this.want.jump <= BUFFER) { if (this.rage >= (this.flight.n ? FLIT.again : FLIT.price)) { this.take('jump'); this.flight.goes(this, a, dx); return; } if (!this.want.jump) this.fails(a); }
     // no blow of his is worth dying for: he rolls out of the middle of it
     if (!calm && !s.free && BLOWS.test(a.move) && a.y <= 0 && this.want.guard <= BUFFER && (Math.abs(p.x) > .3 || Math.abs(p.z) > .3)) { this.tumble(a, p, dz); return; }
     if (!calm && !s.free) {
@@ -640,6 +645,7 @@ export class World {
     if (p.guard && this.gifts.has('bell') && this.rage >= PEAL.price && this.take('attack')) { face(); this.rage -= PEAL.price; this.rung = true; a.vx = 0; this.set(a, 'knell'); return; }
     if (p.guard && this.gifts.has('chain') && this.rage >= CHAIN.price && this.take('jump')) { face(); this.rage -= CHAIN.price; this.roped = true; a.vx = 0; this.set(a, 'toss'); return; }
     if (this.want.attack <= BUFFER) { const b = this.mount.ready(this); if (b) { this.take('attack'); this.mount.begin(this, b); return; } }
+    if (flies(a) && this.want.attack <= BUFFER && Math.abs(p.x) <= .2 && !this.foes().some(f => (f.x - a.x) * a.face > 0 && Math.abs(f.x - a.x) < 120)) { const f = this.near(a, 130, true); if (f) a.face = f.x > a.x ? 1 : -1; } // and so does whoever comes out of the lightning
     if (this.arm === 'shard' && this.take('attack')) { face(); this.set(a, a.move === 'roll' ? 'stab' : a.move === 'quick1' ? 'quick2' : a.move === 'quick2' ? 'quick3' : a.move === 'quick3' ? 'quick4' : 'quick1'); a.vx *= .5; return; }
     if (this.arm === 'anchor' && this.take('attack')) { face(); this.set(a, a.move === 'roll' ? 'yank' : a.move === 'haul1' ? 'haul2' : a.move === 'haul2' ? 'haul3' : 'haul1'); a.vx *= .5; return; }
     if (this.arm === 'quill' && this.take('attack')) { face(); this.set(a, a.move === 'roll' ? 'graze' : a.move === 'throw1' ? 'throw2' : a.move === 'throw2' ? 'throw3' : a.move === 'throw3' && this.quills.ready(this) ? 'recall' : 'throw1'); a.vx *= .5; return; }
@@ -664,16 +670,10 @@ export class World {
   private tumble(a: Actor, p: Pad, dz: number) { this.take('guard'); if (Math.abs(p.x) > .2) a.face = p.x > 0 ? 1 : -1; this.set(a, 'roll'); a.aim = Math.max(0, Math.min(STREET.depth, a.z + dz * 40)); a.vx = 0; }
   /** His full bar, from the player's hand or from the story. */
   begin() { if (this.child) this.waif.drawn(this, this.child); const h = this.hero, f = this.near(h, 999, true); this.rage = 0; if (f) h.face = f.x > h.x ? 1 : -1; this.rings = []; h.vx = 0; h.y = 0; h.vy = 0; this.great = { kind: this.ulti, t: 0, x: h.x }; this.set(h, this.ulti); }
-  /** Behind the next one, or straight on if there is nobody. While he is on the way nothing can touch him. */
-  private vanish(a: Actor, dx: number) {
-    this.rage -= this.flits ? FLIT.again : FLIT.price; this.flown = true; if (Math.abs(dx) > .3) a.face = dx > 0 ? 1 : -1; const last = this.flits++ ? this.mark : null, far = (f: Actor) => Math.abs(f.x - a.x) + ((f.x - a.x) * a.face < -10 ? 140 : 0) + (f === last ? 400 : 0);
-    this.mark = this.foes().filter(f => Math.abs(f.x - a.x) < FLIT.reach && f.x > this.cam + 8 && f.x < this.cam + VIEW - 8 && !this.now(f).safe).sort((p, q) => far(p) - far(q))[0] ?? null; a.vx = 0; a.vy = 0; this.set(a, 'flit');
-  }
-  private appear(a: Actor) {
-    const f = this.ruin && !this.ruin.arch ? null : this.mark, was = a.x; let to = a.x + a.face * 150; if (this.ruin && !f) for (let i = 0; i < 20 && this.ruin.over(to, a.z, -10); i++) to += a.face * 6; // from stone to stone
-    if (f) { const side = f.face > 0 ? -1 : 1, room = BODY[f.who].half + 22, x = f.x + side * room, ok = x > this.cam + 24 && x < this.cam + VIEW - 24; to = ok ? x : f.x - side * room; a.z = Math.max(0, Math.min(STREET.depth, f.z + .5)); a.face = f.x > to ? 1 : -1; }
-    const lo = this.locked ? this.cam + 18 : 18, hi = this.locked ? this.cam + VIEW - 18 : this.wide - 18; a.x = Math.max(lo, Math.min(hi, to)); this.say({ k: 'flit', x: was, z: a.z, y: 26, to: a.x }); this.shake(3);
-  }
+  /** He reaches for the storm, and there isn't enough of it left. */
+  private fails(a: Actor) { this.cue('fizz', a.x); this.say({ k: 'fizz', x: a.x, z: a.z, y: a.y + 26 }); }
+  /** How far he can go to the one side or the other. */
+  edge(dir: number) { return dir > 0 ? this.locked ? this.cam + VIEW - 18 : this.wide - 18 : this.locked ? this.cam + 18 : 18; }
   /** Somebody stands before him on the same ground, and no further away than this. */
   private meets(a: Actor, way: number) { return this.foes().some(f => { const d = (f.x - a.x) * a.face; return d > -20 && d < way + BODY[f.who].half && Math.abs(f.z - a.z) < 34; }); }
   private near(a: Actor, reach: number, behind = false) {
@@ -817,6 +817,7 @@ export class World {
     if (this.hot > 0) { b.burn = EMBER.after; this.cue('ehit', b.x); } b.hp = Math.min(b.hp, Math.max(1, least, b.hp - force)); b.flash = 6; this.rage = Math.min(100, this.rage + force * .42); this.home(b, this.hero, force);
   }
   half(a: Actor) { return BODY[a.who].half; }
+  tall(a: Actor) { return BODY[a.who].tall; }
   /** A blow of his has gone home: something comes back to him, and his other blade may follow. */
   private home(b: Actor, by: Actor, dmg: number) { if (by.who !== 'hero' || this.great) return; this.owed.lands(this, b, dmg); this.two.hit = 0; }
   /** What his sword has left in somebody goes on burning for a while. It never makes them flinch. */
@@ -841,7 +842,7 @@ export class World {
   /* ---------- keeping bodies apart, waves, camera ---------- */
   private crowd() {
     if (this.quiet) return; // he may step around whoever is no danger to him any more
-    const huge = (a: Actor) => a.who === 'giant' || a.who === 'morrow' || a.who === 'sevrin' || a.who === 'stoker' || a.who === 'collector', through = (a: Actor) => a.who === 'ram' || a.who === 'angler' || hidden(a) || sunken(a) || a.who === 'twin' && /^(sink|rise|pounce|away|charge)$/.test(a.move) || a.who === 'child' && /^(idle|rake|snatch|tremble|stay|offer|leave)$/.test(a.move) || /^(cling|ride|dragged|seized|sink|gone|under|burst|crumble|fade|glide|flit|kin|felled|crawl|shut|dead|lurk)$/.test(a.move) || a.move === 'roll' || (a.move === 'dash' && !this.now(a).free);
+    const huge = (a: Actor) => a.who === 'giant' || a.who === 'morrow' || a.who === 'sevrin' || a.who === 'stoker' || a.who === 'collector', through = (a: Actor) => a.who === 'ram' || a.who === 'angler' || hidden(a) || sunken(a) || a.who === 'twin' && /^(sink|rise|pounce|away|charge)$/.test(a.move) || a.who === 'child' && /^(idle|rake|snatch|tremble|stay|offer|leave)$/.test(a.move) || /^(cling|ride|dragged|seized|sink|gone|under|burst|crumble|fade|glide|flit\w*|kin|felled|crawl|shut|dead|lurk)$/.test(a.move) || a.move === 'roll' || (a.move === 'dash' && !this.now(a).free);
     const h = this.hero, r = h.move === 'roll' ? h.aim : null;
     if (r !== null) { h.z += (r - h.z) * .12; this.raft?.holds(this, h); }
     for (let i = 0; i < this.actors.length; i++) for (let j = i + 1; j < this.actors.length; j++) {

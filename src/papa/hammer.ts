@@ -47,7 +47,7 @@ const iron = (a: Actor): Actor => ({ ...a, id: -1, who: 'ram', move: 'idle', x: 
 /** It has come down. It makes no difference to it who stands there. */
 export function crush(w: World, p: Hammer) {
   const hit: string[] = []; for (const a of w.actors) {
-    if (a.who === 'ram' || a.hp <= 0 || a.y > DROP.clear || a.move === 'dying' || a.move === 'flit' || !covers(p, a.x, a.z, 4)) continue; const dir = a.x < p.x ? -1 : 1;
+    if (a.who === 'ram' || a.hp <= 0 || a.y > DROP.clear || a.move === 'dying' || a.move.startsWith('flit') || !covers(p, a.x, a.z, 4)) continue; const dir = a.x < p.x ? -1 : 1;
     if (a.who !== 'hero') { const had = a.hp; a.daze = 0; a.hp = 1; if (w.hurt(a, { ...SLAM, dmg: FLAT }, iron(a), dir)) hit.push(a.who); else a.hp = had; continue; }
     if (w.great || w.scene) continue; if (a.move === 'roll') w.set(a, 'idle'); if (!w.hurt(a, SLAM, iron(a), dir)) continue; hit.push(a.who); a.vx = dir * Math.max(3, (p.half + 16 - Math.abs(a.x - p.x)) / 17); // thrown out from under it
   }
@@ -55,5 +55,5 @@ export function crush(w: World, p: Hammer) {
 }
 /** As long as it is down it is a wall. */
 export function bar(w: World, p: Hammer) {
-  for (const a of w.actors) if (a.who !== 'ram' && a.y < DROP.clear && covers(p, a.x, a.z, 9) && !/^(thrown|floor|flung|dying|flit)$/.test(a.move)) a.x = p.x + (a.x < p.x ? -1 : 1) * (p.half + 9);
+  for (const a of w.actors) if (a.who !== 'ram' && a.y < DROP.clear && covers(p, a.x, a.z, 9) && !/^(thrown|floor|flung|dying|flit\w*)$/.test(a.move)) a.x = p.x + (a.x < p.x ? -1 : 1) * (p.half + 9);
 }

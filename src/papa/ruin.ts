@@ -2,7 +2,7 @@
 // Half way the stones give under the boy, and once again he holds a hand he can't hold. This time something offers to help.
 // What it looks like is in crumble.ts.
 import { LEVELS } from './hard';
-import { FLIT } from './quill';
+import { FLIT, away } from './flash';
 import type { Hit } from './moves';
 import { aloft } from './storm';
 import type { Actor, World } from './world';
@@ -88,12 +88,12 @@ export class Ruin {
     if (w.gifts.has('storm')) w.rage = Math.max(w.rage, FLIT.price); // out here there is enough of it for everybody
     this.follow(w, h); this.holes = this.holes.filter(q => q.x1 > this.edge - 40);
     for (const a of w.actors) if (a !== h && a.y <= 0 && !aloft(a) && this.over(a.x, a.z)) a.gone = true;
-    if (!this.down && h.y <= 0 && h.hp > 0 && !(h.move === 'flit' && w.beat(h) < 3) && this.over(h.x, h.z)) this.fall(w, h); else if (h.y > 20 && this.holes.some(q => q.t >= q.wait && h.x > q.x0 && h.x < q.x1)) this.leapt = true;
+    if (!this.down && h.y <= 0 && h.hp > 0 && !away(w, h) && this.over(h.x, h.z)) this.fall(w, h); else if (h.y > 20 && this.holes.some(q => q.t >= q.wait && h.x > q.x0 && h.x < q.x1)) this.leapt = true;
   }
   /** The last arch doesn't fall. But whoever is thrown off it does, and so does he if he steps back too far. */
   private stands(w: World, h: Actor) {
     const off = (a: Actor) => a.y <= 0 && this.over(a.x, a.z, 4); for (const a of w.actors) if (a !== h && !aloft(a) && a.move !== 'rise' && off(a)) { a.gone = true; w.cue('rfall', a.x, 1.2); w.say({ k: 'spark', x: a.x, z: a.z, y: 10, dir: 0, kind: 'water', big: true }); }
-    if (!this.down && h.hp > 0 && !w.scene && !(h.move === 'flit' && w.beat(h) < 3) && off(h)) this.fall(w, h);
+    if (!this.down && h.hp > 0 && !w.scene && !away(w, h) && off(h)) this.fall(w, h);
   }
 
   /* ---------- the boy ---------- */

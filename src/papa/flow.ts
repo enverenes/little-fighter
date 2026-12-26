@@ -24,7 +24,7 @@ export const BRIDGES: Readonly<Record<string, Bridge>> = {
   'cut1>idle': quick('E24-34', 'E35 E36-60/2'), 'cut2>idle': quick('L14-26/6 L27-34', 'L35-38 L42-60/6'), 'cut3>idle': over('C83-88', 2), 'cut4>idle': over('G54-70/2', 2), 'slam>idle': over('G54-70/2', 3), 'dash>idle': over('Rc58-60/2 Rc63-65 Rc67-72', 2), 'crash>idle': over('A79-97', 2),
   'guard>idle': lowers, 'hold>idle': lowers, 'block>idle': lowers, 'block>hold': over('U57-67/2', 2),
   'quick1>idle': over('Ho93-97/2', 2), 'quick2>idle': over('Sa37-40 Ho93-97/2', 2), 'quick3>idle': over('Sa47-45 Sa43 Sa41 Ho93-97/2', 2), 'quick4>idle': over('Sa86-89 Sa91-97/2', 2), 'stab>idle': over('Sb79-90 Sb92-96/2', 2),
-  'throw1>idle': rises, 'throw2>idle': over('W70-96/2', 2), 'throw3>idle': over('Qu71-76 B56-70/2', 2), 'graze>idle': over('Qu71-76 B56-70/2', 2), 'recall>idle': rises, 'flit>idle': over('D89-97', 2),
+  'throw1>idle': rises, 'throw2>idle': over('W70-96/2', 2), 'throw3>idle': over('Qu71-76 B56-70/2', 2), 'graze>idle': over('Qu71-76 B56-70/2', 2), 'recall>idle': rises, 'flit>idle': over('D92-97', 3), 'flit2>idle': over('Rc58-60/2 Rc63-65 Rc67-72', 2), 'flit3>idle': over('B44-70/3', 2), 'flitdown>idle': over('J80-96/2', 2),
   'haul1>idle': hauls, 'haul2>idle': hauls, 'haul3>idle': hauls, 'yank>idle': over('Aa89-97/2', 2), 'quake>idle': over('Ab89-97/2', 2),
   'reel>idle': pulled, 'drag>idle': pulled, 'alight>idle': lands, 'touch>idle': lands, 'howl>idle': over('Ho89-97/2', 2), 'kindle>idle': lowers, 'knell>idle': over('L14-26/6 L27-38 L42-60/6', 2), 'hand>idle': over('G54-70/2', 3),
   ...Object.fromEntries(['pick', 'grasp', 'weighs', 'drives', 'rap', 'stay', 'catch', 'hark', 'climb', 'dig', 'lower'].map(m => [m + '>idle', rises])),
@@ -33,7 +33,7 @@ export const BRIDGES: Readonly<Record<string, Bridge>> = {
 /** While his sword burns he stands there as he always does. */
 const calm = (move: string): string => move === 'smoulder' ? 'idle' : move;
 /** Into these he goes straight on: he is on his way already. */
-const GOING = new Set(['walk>run', 'roll>run', 'dash>run', 'roll>walk', 'run>walk', 'flit>run', 'flit>walk']);
+const GOING = new Set(['walk>run', 'roll>run', 'dash>run', 'roll>walk', 'run>walk', 'flit>run', 'flit>walk', 'flit2>run', 'flit3>run', 'flitdown>run']);
 const between = (was: string, move: string): Bridge | null => GOING.has(was + '>' + move) ? null : BRIDGES[was + '>' + calm(move)] ?? BRIDGES['*>' + move] ?? null;
 
 /** The drawings on the way from one to another, as far as somebody has drawn them. The way back is the same way. */

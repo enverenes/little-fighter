@@ -4,7 +4,7 @@ import { CHAIN } from './chain';
 import { FINE } from './ink';
 import type { Ask, Held } from './hands';
 import { isSmall } from './moves';
-import { FLIT } from './quill';
+import { FLIT } from './flash';
 import type { View } from './view';
 import { threat, type Help } from './warn';
 import { ARMED, TURN } from './two';

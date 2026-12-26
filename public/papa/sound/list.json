@@ -531,7 +531,13 @@
 "voice_papa_like": 0,
 "voice_papa_vow": 0,
 "voice_papa_vow2": 0,
-"voice_papa_vow3": 0
+"voice_papa_vow3": 0,
+"zap": 3,
+"fskid": 2,
+"fcrack": 2,
+"fthunder": 2,
+"fboom": 2,
+"fizz": 2
 },
 "loops": {
 "sea": 18.5,

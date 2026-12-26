@@ -9,7 +9,7 @@ import type { View } from './view';
 import { STREET, type Actor, type World } from './world';
 
 const TOP = STREET.top, W = 640, [WHITE, PALE, VIOLET, DEEP, LAST] = TONES.storm;
-/** One streak of lightning along the ground, from where he was to where he is. */
+/** Where he has just been lightning (bolt.ts): in the dark one sees by it. */
 interface Streak { x: number; y: number; to: number; age: number }
 /** Drops that burst on her in the dark. Nothing else shows where she stands. */
 interface Drop { x: number; y: number; age: number }
@@ -63,7 +63,6 @@ export class Dusk {
     const v = this.v, i = v.ink, cam = w.cam, c = v.g;
     for (const r of w.storm.rods) { const x = r.x - cam, y = TOP + r.z; if (r.state === 'stand' && r.z > w.hero.z) this.rod(x, y, r.t); if (r.state === 'fly') this.rod(x - Math.sign(r.vx) * 24, y - r.y + 6, 0, Math.sign(r.vx) * 1.45); if (r.state === 'stuck') this.rod(x, y - r.y + 8, r.t, .5); }
     for (const q of w.quills.all) if (q.state !== 'stone') this.feather(q, cam);
-    for (const s of this.streaks) this.across(s, cam);
     for (const f of w.storm.falls) if (f.t > f.wait - 5) this.fall(f.x - cam, TOP + f.z, f.t - f.wait, f.all, Math.floor(f.x + f.wait) % 2);
     i.flush(c); if (this.wind > .05) this.gusts(w, cam);
     for (const f of w.storm.falls) if (f.t >= f.wait) { const k = 1 - (f.t - f.wait) / GLOW, r = 90 * (f.all ? 1.3 : 1); shed(c, 'violet', f.x - cam, TOP + f.z, r, r * .5, k * .8); shed(c, 'violet', f.x - cam, TOP + f.z - 95, 40, 115, k * .8); }
@@ -71,10 +70,6 @@ export class Dusk {
   /** Lightning from the clouds to the stones: first a thin line that feels its way down, then the bolt, and in the end only crumbs of it. */
   private fall(x: number, y: number, age: number, all: boolean, other: number) {
     const pic = age < 0 ? 0 : 1 + [2, 5, 9].findIndex(n => age < n); if (pic < 1 && age >= 0) return; const f = this.v.flares, c = this.v.g; f.put(c, 'bolt', pic + other * 4, x, y + 3, 3, 'storm', other ? -1 : 1); if (all) f.put(c, 'bolt', pic + (1 - other) * 4, x + 34, y + 2, 3, 'storm');
-  }
-  /** What is left in the air where he went through it: the same spark, piece after piece, as far as he came. */
-  private across(s: Streak, cam: number) {
-    const f = this.v.flares, long = f.wide('spark', 0, 2), dir = s.to < s.x ? -1 : 1, n = Math.max(1, Math.round(Math.abs(s.to - s.x) / long)); for (let i = 0; i < n; i++) { const pic = s.age < 8 ? (i + (s.age >> 1)) % 4 : s.age < 11 ? 4 : 5; f.put(this.v.g, 'spark', pic, s.x + dir * long * i, s.y + (i % 2 ? 2 : -1), 2, 'storm', dir); }
   }
   /** One iron feather: on its way it is a thin dark blade with light on it, in somebody's body only the end of it is seen. */
   private feather(q: Quill, cam: number) {
