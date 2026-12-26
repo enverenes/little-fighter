@@ -27,7 +27,7 @@ export const ember: Record<string, Move> = {
 /** Down and up again. Which picture of `sink` shows is decided by how deep he is. */
 export const deep: Record<string, Move> = {
   /** In somebody's fist, off the ground. */
-  seized: { loop: true, steps: [{ pic: 'roll10', ticks: 9, cue: ['hurt'] }, { pic: 'roll9', ticks: 9 }] },
+  seized: { loop: true, steps: [{ pic: 'T16', ticks: 9, cue: ['hurt'] }, { pic: 'T13', ticks: 9 }] },
   sink: { loop: true, steps: run('k', 0, 5, 999, { 0: { cue: ['ghands'] }, 1: { cue: ['ggrab'], shake: 4 }, 2: { cue: ['gdrag'] }, 3: { cue: ['ggrab'], shake: 3 }, 4: { cue: ['gdrag'] }, 5: { cue: ['cloth'] } }).map(s => ({ ...s, safe: true })) },
   /** Only the sword is still there. */
   gone: { loop: true, steps: [{ pic: 'k6', ticks: 999, cue: ['sworddrop'], safe: true }] },

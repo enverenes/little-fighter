@@ -32,7 +32,7 @@ export class Ears {
 
   /** One tick, after everybody has moved. */
   tick(w: World) {
-    for (const m of [this.known, this.strolls]) for (const k of m.values()) k.t++; const h = w.hero, s = w.now(h), key = h.move + h.step, all = w.actors.filter(LISTENS);
+    for (const m of [this.known, this.strolls]) for (const k of m.values()) k.t++; const h = w.hero, s = w.now(h), key = h.move + w.beat(h), all = w.actors.filter(LISTENS);
     if (all.length && !w.scene && !w.quiet && h.hp > 0 && !w.great) {
       if (h.move === 'run') { if (++this.steps % GAP === 1) this.sounds(h.x, h.z, STEP); } else this.steps = 0;
       if (key !== this.was) { if (s.hit) this.sounds(h.x + h.face * 20, h.z, BLOW, true); else if (key === 'roll0' || key === 'land0') this.sounds(h.x, h.z, LAND); }

@@ -20,9 +20,9 @@ const KIND: Record<string, string> = { string: 'i_blade', roll: 'i_roll', air: '
 
 export class Heat {
   constructor(private v: View) {}
-  /** The father with his sword on fire: the same pictures, only the light in the blade is another one. */
-  kindled(im: HTMLImageElement | ImageBitmap): HTMLCanvasElement {
-    const w = im.width, h = im.height, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, w, h), p = d.data, seen = new Uint8Array(w * h);
+  /** The father with his sword on fire: the same pictures, only the light in the blade is another one. `x0`, `y0`, `w`, `h`: which part of a sheet. */
+  kindled(im: CanvasImageSource, [x0, y0, w, h]: readonly number[]): HTMLCanvasElement {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(im, x0, y0, w, h, 0, 0, w, h); const d = g.getImageData(0, 0, w, h), p = d.data, seen = new Uint8Array(w * h);
     const ramp = (of: Record<string, string>) => new Map(Object.entries(of).map(([k, v]) => { const [r, q, b] = k.split(',').map(Number); return [r << 16 | q << 8 | b, [1, 3, 5].map(i => parseInt(v.slice(i, i + 2), 16))] as const; })), light = ramp(LIGHT), steel = ramp(STEEL), glow = ramp(GLOW);
     const heat = (i: number, by: typeof light) => { const o = i * 4, to = p[o + 3] > 200 && by.get(p[o] << 16 | p[o + 1] << 8 | p[o + 2]); if (!to) return false; p[o] = to[0]; p[o + 1] = to[1]; p[o + 2] = to[2]; seen[i] = 1; return true; };
     const air = (x: number, y: number, dx: number, dy: number) => { for (let k = 1; k <= THIN; k++) { const X = x + dx * k, Y = y + dy * k; if (X < 0 || Y < 0 || X >= w || Y >= h || p[(Y * w + X) * 4 + 3] < 200) return true; } return false; }, open = (x: number, y: number) => ([[1, 0], [0, 1], [1, 1], [1, -1]] as const).some(([dx, dy]) => air(x, y, dx, dy) && air(x, y, -dx, -dy));

@@ -3,6 +3,7 @@
 // Rule from the owner: no move without its own sound (tests/papa.test.ts checks it).
 
 import { diver, eel } from './breath';
+import { cels } from './cels';
 import { child, father } from './child';
 import { TAKES } from './surf';
 import { collector, listener } from './conch';
@@ -74,6 +75,8 @@ export interface Step {
   gone?: boolean;
   /** Instead of `blade` in a whirl: how many turns the blade has made around him (0 points forward). */
   spin?: number;
+  /** Where one beat of a move has several drawings: which beat this one belongs to. */
+  beat?: number;
 }
 
 export interface Move {
@@ -85,11 +88,20 @@ export interface Move {
   stride?: number;
   /** The drawings of such a loop in which both feet are next to each other: here somebody who waits comes to a stand. */
   rest?: readonly number[];
+  /** The drawing it begins with, if that isn't the first one. */
+  first?: number;
 }
 
 /** Pictures that come from one filmed attack: `list` names them, everything else is given per picture. */
 const film = (sheet: string, list: number[], ticks: number | ((i: number) => number), extra: Record<number, Partial<Step>> = {}): Step[] =>
   list.map(i => ({ pic: sheet + i, ticks: typeof ticks === 'number' ? ticks : ticks(i), ...extra[i] }));
+/** A move told beat by beat: how long each one lasts, which drawings it has, and what it does. The rules see the beat, the eye sees every drawing: a blow lasts as long, comes as far and lands on the same tick however many there are. */
+const beats = (...list: (readonly [ticks: number, pics: string, more?: Omit<Partial<Step>, 'pic' | 'ticks'>])[]): Step[] => list.flatMap(([ticks, pics, { cue, shake, move, ...rest } = {}], beat) => {
+  const l = cels(pics), at = (i: number) => Math.round(ticks * i / l.length);
+  return l.map((pic, i) => ({ pic, ticks: at(i + 1) - at(i), beat, ...rest, ...(move ? { move: move * (at(i + 1) - at(i)) / ticks } : {}), ...(!i && cue ? { cue } : {}), ...(!i && shake ? { shake } : {}) }));
+});
+/** The same drawings again and again, each so many ticks. */
+const round = (pics: string, ticks: number, extra: Record<number, Partial<Step>> = {}): Step[] => cels(pics).map((pic, i) => ({ pic, ticks, ...extra[i] }));
 const span = (from: number, to: number, by = 1): number[] => Array.from({ length: Math.floor((to - from) / by) + 1 }, (_, i) => from + i * by);
 
 /** Where the blade is while he brings it down from over his head. */
@@ -104,65 +116,55 @@ const OVER = film('a', [...span(26, 42), 44, 46, 48, 50], i => i > 42 ? 2 : 1, {
 const feat = (steps: Step[]): Move => ({ steps: steps.map((s, i) => ({ ...s, safe: true, ...(i === steps.length - 1 ? { free: true } : {}) })) });
 
 /** What each of his blows does, and how far its light reaches. */
-const SLASH: Hit = { dmg: 8, from: -4, to: 56, depth: 17, push: 2.2, stop: 5, shake: 2 }, RISING: Hit = { dmg: 10, from: -4, to: 54, depth: 18, push: 2.6, stop: 6, shake: 3 }, ROUND: Hit = { dmg: 5, from: -50, to: 52, depth: 26, push: 1.4, stop: 3, shake: 2 };
-const CRUSH: Hit = { dmg: 28, from: -6, to: 62, depth: 22, push: 5.5, lift: 3.6, stop: 11, shake: 7, breaks: true }, THROUGH: Hit = { dmg: 9, from: -40, to: 46, depth: 22, push: 2.4, stop: 4, shake: 3 }, POINT: Hit = { dmg: 9, from: -6, to: 60, depth: 22, push: 4, stop: 7, shake: 4 };
+const SLASH: Hit = { dmg: 8, from: -4, to: 56, depth: 17, push: 2.2, stop: 5, shake: 2 }, RISING: Hit = { dmg: 10, from: -4, to: 54, depth: 18, push: 2.6, stop: 6, shake: 3 }, ROUND: Hit = { dmg: 5, from: -76, to: 68, depth: 26, push: 1.4, stop: 3, shake: 2 };
+const CRUSH: Hit = { dmg: 28, from: -6, to: 72, depth: 22, push: 5.5, lift: 3.6, stop: 11, shake: 7, breaks: true }, THROUGH: Hit = { dmg: 9, from: -40, to: 60, depth: 22, push: 2.4, stop: 4, shake: 3 }, POINT: Hit = { dmg: 9, from: -6, to: 76, depth: 22, push: 4, stop: 7, shake: 4 };
 
 const hero: Record<string, Move> = {
   /** He stands low, the sword behind him, and breathes. */
-  idle: { loop: true, hum: 'breath', steps: [0, 1, 2, 3, 3, 2, 1].map((i, k) => ({ pic: 'fi' + i, ticks: [16, 8, 8, 12, 8, 8, 8][k], ...(k ? {} : { cue: ['cloth'] }) })) },
-  walk: { loop: true, hum: 'drag', stride: 42, steps: film('fw', span(0, 9), i => [4, 4.5, 2, 4.2, 3.9][i % 5], { 0: { cue: ['step'] }, 5: { cue: ['step'] } }) },
-  /** Eleven drawings for each leg: he lands on 9 and on 20 and is in the air from 6 to 8 and from 17 to 19. */
-  run: { loop: true, stride: 102, steps: film('fr', span(0, 21), i => [.8, .8, 1.6, 2.2, 1.7, 1.5, 1.5, 2.5, 2.5, 2.2, 2.6][i % 11], { 4: { cue: ['cloth'] }, 9: { cue: ['runstep'] }, 15: { cue: ['cloth'] }, 20: { cue: ['runstep'] } }) },
-  /* His blows. The light of the blade is part of these drawings, so no white trail follows them, and while it dies the bare steel comes out from under it. */
+  idle: { loop: true, hum: 'breath', steps: round('I1-95/2', 5, { 0: { cue: ['cloth'] }, 16: { cue: ['cloth'] }, 32: { cue: ['cloth'] } }) },
+  /** He begins with the foot that is in front (flow.ts has the first step). A foot lands on 15 and on 31. */
+  walk: { loop: true, hum: 'drag', stride: 72, first: 15, steps: round('W18-49', 1, { 15: { cue: ['step'] }, 31: { cue: ['step'] } }) },
+  /** Fifteen drawings for each leg: a foot lands on 0 and on 15. */
+  run: { loop: true, stride: 119, steps: round('R23-52', 1, { 0: { cue: ['runstep'] }, 7: { cue: ['cloth'] }, 15: { cue: ['runstep'] }, 22: { cue: ['cloth'] } }) },
+  /* His blows. Their light is drawn apart from him (strokes.ts): it stays in the air where he has struck, and he goes on. */
+  /** From the ground up into the air, all the way over his head. There the sword stays, in case there is a second one. */
   cut1: {
-    steps: [
-      ...film('sa', [0, 1, 2, 3, 4, 5], 2, { 0: { ticks: 3, cue: ['effort'] }, 2: { ticks: 1, move: 5 }, 3: { move: 6, cue: ['slash'], hit: SLASH }, 4: { ticks: 3, move: 4, hit: SLASH }, 5: { ticks: 1 } }),
-      ...film('sa', [5, 6, 7, 8], 2, { 5: { ticks: 1, free: true }, 6: { free: true }, 7: { free: true }, 8: { ticks: 3, free: true } }),
-      ...film('fc', [6, 8, 9, 10], 3, { 6: { free: true }, 8: { free: true, cue: ['cloth'] }, 9: { free: true }, 10: { free: true } }),
-    ],
+    steps: beats([3, 'C9 C10', { cue: ['effort'] }], [2, 'C11'], [1, 'C12', { move: 5 }], [2, 'C13-14', { move: 6, cue: ['slash'], hit: SLASH }], [3, 'C15-17', { move: 4, hit: SLASH }], [1, 'C18'],
+      [3, 'C19-20', { free: true }], [5, 'E2-6/4', { free: true }], [6, 'E8-10/2', { free: true, cue: ['cloth'] }], [6, 'E12-14/2', { free: true }]),
   },
-  /** The point stands in the ground in front of him, light gathers in it, and he tears it up and over his head. */
+  /** And from up there down into the stones in front of him. */
   cut2: {
-    steps: film('sb', [0, 8, 9, 1, 2, 3, 4, 5, 6, 7], i => i ? 3 : 4, {
-      0: { move: 3, cue: ['cloth'] }, 8: { move: 5 }, 9: { move: 9, cue: ['effort', 'wide'] }, 1: { ticks: 4, move: 22, hit: RISING }, 2: { ticks: 2, move: 6 }, 3: { move: 3 },
-      4: { ticks: 2, free: true }, 5: { free: true }, 6: { ticks: 4, free: true, cue: ['cloth'] }, 7: { ticks: 4, free: true },
-    }),
+    steps: beats([4, 'C22-25/3', { move: 3, cue: ['cloth'] }], [3, 'C27-28', { move: 5 }], [3, 'C29-31', { move: 9, cue: ['effort', 'wide'] }], [4, 'C32-34', { move: 22, hit: RISING }], [2, 'C35-36', { move: 6 }], [3, 'C37-39', { move: 3 }],
+      [2, 'C40', { free: true }], [3, 'C41-42', { free: true }], [4, 'C43-44', { free: true, cue: ['cloth'] }], [4, 'L2-5/3', { free: true }]),
   },
-  /** Round and round, low at first and then over his head. Each turn of the blade is a new blow. */
+  /** Round and round, the blade as far out as his arms are long. Every other beat is a new blow. */
   cut3: {
-    steps: [
-      { pic: 'sc0', ticks: 4, cue: ['effort', 'whirl'] }, ...[1, 2, 1, 2, 3, 4, 3, 4, 1, 2].map((i, k) => ({ pic: 'sc' + i, ticks: 3, move: 3.6, ...(k % 2 ? {} : { hit: ROUND }), ...(k === 5 ? { cue: ['cloth'] } : {}) })),
-      ...film('sc', [5, 6, 7, 8], 3, { 5: { ticks: 2 }, 6: { free: true, cue: ['step'] }, 7: { free: true }, 8: { ticks: 4, free: true } }),
-    ],
+    steps: beats([4, 'C46-49', { cue: ['effort', 'whirl'] }], ...['C51-52', 'C53-54', 'C55-56', 'C57-58', 'C59-60', 'C61-62', 'C63-64', 'C65-66', 'C55-56', 'C57-58'].map((pics, k) => [3, pics, { move: 3.6, ...(k % 2 ? {} : { hit: ROUND }), ...(k === 5 ? { cue: ['cloth'] } : {}) }] as const),
+      [2, 'C66-67'], [3, 'C68-69', { free: true, cue: ['step'] }], [3, 'C70-71', { free: true }], [4, 'C72-74/2', { free: true }]),
   },
+  /** He takes it back over his shoulder, and it catches light on the way. Then all of him goes into it. */
   slam: {
-    steps: [
-      { pic: 'sb6', ticks: 4, cue: ['cloth'] }, ...[0, 1, 2, 0, 2, 1, 0].map((i, k) => ({ pic: 'sd' + i, ticks: 3, ...(k === 0 ? { cue: ['yspark'] } : k === 4 ? { cue: ['effort'] } : {}) })),
-      { pic: 'sd3', ticks: 4, move: 16, cue: ['heavy'] }, { pic: 'sd4', ticks: 3, move: 6, hit: CRUSH }, { pic: 'sd5', ticks: 6, hit: CRUSH, cue: ['ground'], shake: 6 },
-      { pic: 'sd6', ticks: 5 }, { pic: 'sd7', ticks: 5 }, { pic: 'sd8', ticks: 4 }, { pic: 'sb0', ticks: 6, free: true }, { pic: 'sc8', ticks: 5, free: true, cue: ['cloth'] }, { pic: 'fc10', ticks: 4, free: true },
-    ],
+    steps: beats([4, 'H5-7/2', { cue: ['cloth'] }], [3, 'H9-11'], [3, 'H12-14'], [3, 'H15-17'], [3, 'H18-22/2', { cue: ['yspark'] }], [3, 'H25-31/3', { cue: ['effort'] }], [3, 'H34-40/3'], [3, 'H42-46/2'],
+      [4, 'G7-8', { move: 16, cue: ['heavy'] }], [3, 'G9-10', { move: 6, hit: CRUSH }], [6, 'G11-13', { hit: CRUSH, cue: ['ground'], shake: 6 }], [5, 'G14-16/2'], [5, 'G18-20/2'], [4, 'G22-24/2'],
+      [6, 'G28-36/4', { free: true }], [5, 'G40-44/4', { free: true, cue: ['cloth'] }], [4, 'G48-52/4', { free: true }]),
   },
   /** Out of a roll: the point first, through all of them, and at the end of it one thrust. */
   dash: {
-    steps: [
-      { pic: 'sf9', ticks: 3, move: 6, cue: ['dash'] }, ...Array.from({ length: 12 }, (_, k) => ({ pic: 'se' + (k >> 1) % 2, ticks: 2, move: 15, ...(k % 3 ? { hit: THROUGH } : {}), ...(k === 5 ? { cue: ['runstep'] } : {}) })),
-      { pic: 'se2', ticks: 1, move: 6 }, { pic: 'se2', ticks: 4, move: 18, cue: ['effort', 'thrust'], hit: POINT }, { pic: 'se3', ticks: 4, move: 12, cue: ['step'] }, { pic: 'se4', ticks: 4, move: 6 },
-      { pic: 'se5', ticks: 5, move: 2, free: true }, ...film('fc', [6, 8, 9, 10], 3, { 6: { free: true }, 8: { free: true, cue: ['cloth'] }, 9: { free: true }, 10: { free: true } }),
-    ],
+    steps: beats([3, 'D25 D28 D30', { move: 6, cue: ['dash'] }], ...cels('D31-34 D54-61').map((pic, k) => [2, pic, { move: 15, ...(k % 3 ? { hit: THROUGH } : {}), ...(k === 5 ? { cue: ['runstep'] } : {}) }] as const),
+      [1, 'D72', { move: 6 }], [4, 'D73-74', { move: 18, cue: ['effort', 'thrust'], hit: POINT }], [4, 'D75-77/2', { move: 12, cue: ['step'] }], [4, 'D79-81/2', { move: 6 }],
+      [5, 'D83-85/2', { move: 2, free: true }], [3, 'D87', { free: true }], [3, 'D88', { free: true, cue: ['cloth'] }], [6, 'D89-90', { free: true }]),
   },
-  crouch: { steps: [{ pic: 'fc7', ticks: 4, cue: ['effort', 'jump'] }] },
-  rise: { loop: true, steps: [{ pic: 'fr6', ticks: 9, cue: ['cloth'] }, { pic: 'fr7', ticks: 99 }] },
-  float: { loop: true, steps: [{ pic: 'fr8', ticks: 99, cue: ['cloth'] }] },
-  drop: { loop: true, steps: [{ pic: 'fr18', ticks: 99, cue: ['cloth'] }] },
-  land: { steps: [{ pic: 'fc7', ticks: 6, cue: ['land'], free: true }] },
-  /** The blade goes up over his head and catches light, and he drops with it, the point first. */
-  dive: { steps: [0, 0, 1, 0, 1, 0, 1, 0].map((i, k) => ({ pic: 'sf' + i, ticks: k ? 3 : 4, ...(k === 0 ? { cue: ['effort', 'cloth'] } : k === 2 ? { cue: ['yspark'] } : k === 7 ? { cue: ['heavy'] } : {}) })) },
-  plunge: { loop: true, steps: Array.from({ length: 30 }, (_, k) => ({ pic: 'sf' + (2 + k % 2), ticks: 3, move: 0, ...(k ? {} : { cue: ['wide'] }), hit: { dmg: 10, from: -8, to: 54, depth: 20, up: 70, push: 3.4, stop: 8, shake: 4, breaks: true } })) },
+  crouch: { steps: beats([4, 'J5-13/4 J15', { cue: ['effort', 'jump'] }]) },
+  rise: { loop: true, steps: beats([9, 'J16-19', { cue: ['cloth'] }], [12, 'J20-24/2 J26-30/2'], [99, 'J32']) },
+  float: { loop: true, steps: beats([10, 'J32-40/2', { cue: ['cloth'] }], [99, 'J42']) },
+  drop: { loop: true, steps: beats([14, 'J42-48/2 J50-52', { cue: ['cloth'] }], [4, 'J53'], [99, 'J54']) },
+  land: { steps: beats([6, 'J57-61/2', { cue: ['land'], free: true }]) },
+  /** The blade goes up over his head and draws one ring of light around him, he turns the point down, and he drops with it. */
+  dive: { steps: beats([4, 'A1-3/2', { cue: ['effort', 'cloth'] }], [3, 'A6-10/2'], [3, 'A12-14', { cue: ['yspark'] }], [3, 'A16-20/2'], [3, 'A22-24/2 A25'], [3, 'P11-13'], [3, 'P14-16'], [3, 'P17-19', { cue: ['heavy'] }]) },
+  plunge: { loop: true, steps: [0, 1, 2].flatMap(k => round('P38-49', 3, k ? {} : { 0: { cue: ['wide'] } })).map(s => ({ ...s, move: 0, hit: { dmg: 10, from: -8, to: 54, depth: 20, up: 70, push: 3.4, stop: 8, shake: 4, breaks: true } })) },
   crash: {
-    steps: [
-      { pic: 'sf4', ticks: 7, cue: ['ground'], shake: 5, hit: { dmg: 19, from: -24, to: 58, depth: 24, push: 4.4, lift: 2.8, stop: 9, shake: 5, breaks: true } },
-      { pic: 'sf5', ticks: 4 }, { pic: 'sf6', ticks: 4 }, { pic: 'sf7', ticks: 4, free: true }, { pic: 'sf8', ticks: 5, free: true }, { pic: 'sf9', ticks: 5, free: true, cue: ['cloth'] }, { pic: 'fc10', ticks: 3, free: true },
-    ],
+    steps: beats([7, 'A35-37 A41-42', { cue: ['ground'], shake: 5, hit: { dmg: 19, from: -50, to: 58, depth: 24, push: 4.4, lift: 2.8, stop: 9, shake: 5, breaks: true } }],
+      [4, 'A44-46/2'], [4, 'A48-51/3'], [4, 'A54-57/3', { free: true }], [5, 'A60-64/2', { free: true }], [5, 'A67-71/2', { free: true, cue: ['cloth'] }], [3, 'A74-77/3', { free: true }]),
   },
   /* onto whoever staggers: mount.ts says where he is and when each of these begins */
   mount: { steps: [{ pic: 'jump0', ticks: 4, cue: ['jump'] }, ...OVER.slice(0, 19).map(s => ({ pic: s.pic, ticks: 1, cue: s.cue })), { pic: 't0', ticks: 9, cue: ['cloth'] }, { pic: 't1', ticks: 99, cue: ['wide'] }].map(s => ({ ...s, safe: true })) },
@@ -172,25 +174,18 @@ const hero: Record<string, Move> = {
   vault: { steps: [{ pic: 't7', ticks: 7, cue: ['flip', 'cloth'], safe: true }, { pic: 't8', ticks: 7, safe: true }, { pic: 't9', ticks: 99, safe: true }] },
   alight: { steps: [{ pic: 't10', ticks: 9, cue: ['land'], safe: true }, { pic: 't11', ticks: 9, cue: ['cloth'], free: true }] },
   roll: {
-    steps: [
-      { pic: 'roll0', ticks: 3, move: 9, cue: ['roll'], safe: true },
-      { pic: 'roll1', ticks: 4, move: 19, safe: true },
-      { pic: 'roll2', ticks: 4, move: 21, safe: true },
-      { pic: 'roll3', ticks: 4, move: 19, safe: true },
-      { pic: 'roll4', ticks: 4, move: 9, safe: true, cue: ['step'] },
-      { pic: 'roll5', ticks: 5, move: 3, free: true },
-    ],
+    steps: beats([3, 'O8 O11 O13', { move: 9, cue: ['roll'], safe: true }], [4, 'O16-19/3', { move: 19, safe: true }], [4, 'O22-25/3', { move: 21, safe: true }], [4, 'O28-31/3', { move: 19, safe: true }], [4, 'O34-37/3', { move: 9, safe: true, cue: ['step'] }], [5, 'O40 O43 O45', { move: 3, free: true }]),
   },
-  guard: { steps: [{ pic: 'roll6', ticks: 3, cue: ['guard'] }] },
-  hold: { loop: true, hum: 'breath', steps: [{ pic: 'roll7', ticks: 60 }] },
-  block: { steps: [{ pic: 'roll8', ticks: 9, cue: ['block'], move: -8 }, { pic: 'roll7', ticks: 6, free: true, cue: ['cloth'] }] },
-  hurt: { steps: [{ pic: 'roll9', ticks: 6, cue: ['hurt'], move: -8 }, { pic: 'roll10', ticks: 7, move: -5 }, { pic: 'roll11', ticks: 8, free: true, cue: ['step'] }] },
+  guard: { steps: beats([3, 'U4 U6 U7', { cue: ['guard'] }]) },
+  hold: { loop: true, hum: 'breath', steps: round('U17-35/2', 6) },
+  block: { steps: beats([9, 'U42-50', { cue: ['block'], move: -8 }], [6, 'U53-57/2', { free: true, cue: ['cloth'] }]) },
+  hurt: { steps: beats([6, 'T10-14/2', { cue: ['hurt'], move: -8 }], [7, 'T16-20/2', { move: -5 }], [8, 'T22 T25 T28', { free: true, cue: ['step'] }]) },
   /** A net has closed around him. He stays on his feet and tears at it. */
-  caught: { loop: true, steps: [{ pic: 'roll9', ticks: 9, cue: ['cloth'] }, { pic: 'roll10', ticks: 12 }, { pic: 'roll11', ticks: 10 }, { pic: 'roll10', ticks: 12 }] },
+  caught: { loop: true, steps: beats([9, 'T10-13/3', { cue: ['cloth'] }], [12, 'T16-19/3'], [10, 'T22-25/3'], [12, 'T19 T16']) },
   /** Arms around his legs: he can't take a step and has to shake them off. */
-  gripped: { loop: true, steps: [{ pic: 'roll10', ticks: 11, cue: ['cloth'] }, { pic: 'roll9', ticks: 9 }, { pic: 'roll10', ticks: 11 }, { pic: 'roll11', ticks: 12, cue: ['step'] }] },
+  gripped: { loop: true, steps: beats([11, 'T19-22/3', { cue: ['cloth'] }], [9, 'T16 T13'], [11, 'T16-19/3'], [12, 'T22-25/3', { cue: ['step'] }]) },
   /** An iron hook in his coat takes him along, heels in the stones. */
-  dragged: { loop: true, steps: [{ pic: 'roll9', ticks: 12, cue: ['skid'] }, { pic: 'roll10', ticks: 12 }] },
+  dragged: { loop: true, steps: beats([12, 'T12-15/3', { cue: ['skid'] }], [12, 'T18 T15']) },
   /* won from Morrow: his chain (chain.ts). What is small comes to him, and he flies to what is not. */
   toss: { steps: [{ pic: 'h0', ticks: 3, cue: ['cloth'] }, { pic: 'h1', ticks: 4, cue: ['effort'] }, { pic: 'h2', ticks: 4 }, { pic: 'h3', ticks: 3, cue: ['hchain'] }] },
   reach: { loop: true, steps: [{ pic: 'h4', ticks: 60, cue: ['cloth'] }] },
@@ -214,16 +209,9 @@ const hero: Record<string, Move> = {
   dig: { loop: true, hum: 'breath', steps: [{ pic: 'h10', ticks: 26, cue: ['cloth'] }, { pic: 'h11', ticks: 12 }] },
   drag: { loop: true, hum: 'breath', steps: [{ pic: 'h5', ticks: 14, cue: ['cloth'] }, { pic: 'h6', ticks: 20 }, { pic: 'h5', ticks: 8 }] },
   touch: { steps: [{ pic: 'h10', ticks: 7, cue: ['land'], safe: true }, { pic: 'h11', ticks: 9, free: true, cue: ['cloth'] }] },
-  thrown: { loop: true, steps: [{ pic: 'jump5', ticks: 99, cue: ['hurt'], safe: true }] },
+  thrown: { loop: true, steps: beats([24, 'F10-17', { cue: ['hurt'], safe: true }], [99, 'F18', { safe: true }]) },
   floor: {
-    steps: [
-      { pic: 'jump6', ticks: 7, cue: ['fall'], shake: 3, safe: true },
-      { pic: 'jump7', ticks: 20, safe: true },
-      { pic: 'jump8', ticks: 8, safe: true, cue: ['getup'] },
-      { pic: 'jump9', ticks: 8, safe: true },
-      { pic: 'jump10', ticks: 8, safe: true, cue: ['effort'] },
-      { pic: 'jump11', ticks: 8, safe: true },
-    ],
+    steps: beats([7, 'F19-22', { cue: ['fall'], shake: 3, safe: true }], [20, 'F23-31 F40', { safe: true }], [8, 'F52-58/2', { safe: true, cue: ['getup'] }], [8, 'F60-66/2', { safe: true }], [8, 'F68-72/2 F76', { safe: true, cue: ['effort'] }], [8, 'F80-86/2', { safe: true }]),
   },
   /** Only the story uses it: he hears her suffer and screams the whole church down. */
   howl: {
@@ -263,13 +251,9 @@ const hero: Record<string, Move> = {
       ...film('s', [44, 52, 56, 58, 59, 60, 61, 62, 63], i => i < 57 ? 5 : 2, Object.fromEntries([56, 58, 59, 60, 61, 62, 63].map(i => [i, { free: true, ...(i === 58 ? { cue: ['cloth'] } : {}) }]))),
     ],
   },
-  dying: {
-    steps: [
-      { pic: 'air6', ticks: 12, cue: ['hurt'] }, { pic: 'air7', ticks: 12, cue: ['body'] }, { pic: 'air8', ticks: 22, cue: ['sworddrop'] },
-      { pic: 'air9', ticks: 26, cue: ['cloth'] }, { pic: 'air10', ticks: 9, cue: ['body'] }, { pic: 'air11', ticks: 60 },
-    ],
-  },
-  wake: { steps: run('jump', 8, 11, 13, { 8: { cue: ['getup'] }, 10: { cue: ['effort'] }, 11: { cue: ['step'] } }) },
+  /** He is still on his feet when the sword falls out of his hand. Then he sinks down, and then forward. */
+  dying: { steps: beats([12, 'Y9-15/2', { cue: ['hurt'] }], [12, 'Y17-25/2'], [22, 'Y27-39/2', { cue: ['sworddrop'] }], [14, 'Y43-51/2', { cue: ['cloth'] }], [12, 'Y53-65/4', { cue: ['body'] }], [9, 'Y69-75/2'], [8, 'Y77-83/2', { cue: ['body'] }], [52, 'Y97']) },
+  wake: { steps: beats([13, 'F49 F52 F54 F58', { cue: ['getup'] }], [13, 'F60-66/2'], [13, 'F68-76/2', { cue: ['effort'] }], [13, 'F78-88/2', { cue: ['step'] }]) },
   ...shard, ...ember, ...deep, ...quills, ...flit, ...windward, ...anchor, ...father, takes: TAKES,
 };
 

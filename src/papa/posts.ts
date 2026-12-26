@@ -102,7 +102,7 @@ const t = r.tide, crest = t === null ? 0 : t < 0 ? LINE - 90 : TOP - 90 + t * 4.
     if (r.out && r.out.t < 40 && z > r.out.z && z < 900 !== (r.out.z > h.z)) { /* only smoke is left: over() */ }
   }
   private flame(r: Rules) { return r.glow < .3 && this.time % 8 < 4 ? 'hand2' : 'hand' + (this.time >> 3) % 3; }
-  private palm(w: World): [number, number] { const h = w.hero, [x, y] = HAND[h.move] ?? HAND.idle, bob = h.move === 'walk' ? Math.round(Math.sin(h.step / 12 * Math.PI * 4)) : 0; return [h.x + h.face * x - w.cam + this.swing * .4, TOP + h.z - h.y - y + bob]; }
+  private palm(w: World): [number, number] { const h = w.hero, [x, y] = HAND[h.move] ?? HAND.idle, bob = h.move === 'walk' ? Math.round(Math.sin(h.step / w.def(h).steps.length * Math.PI * 4)) : 0; return [h.x + h.face * x - w.cam + this.swing * .4, TOP + h.z - h.y - y + bob]; }
 
   /* ---------- in front of everybody ---------- */
   over(w: World) {

@@ -1,4 +1,5 @@
 // What the eye sees between two drawings. The rules know nothing of it: a blow lands when it always did, with the drawing that lands it.
+import { cels } from './cels';
 import { MOVES, type Move, type Who } from './moves';
 import type { Frame, Spot } from './view';
 import type { Actor } from './world';
@@ -8,6 +9,21 @@ export const PARTS = [25, 50, 75] as const;
 /** Whoever is struck is struck at once: into these nobody glides. */
 const SNAPS = /^(hurt|thrown|floor|dying|stuck|gasp|crash|shiver|kneel|held|caught|gripped)$/;
 type Drawn = Readonly<Record<string, unknown>>;
+
+/** What lies between two things he does, filmed in one piece: out of a run he brakes, into one he pushes himself off, after a blow the sword sinks. It is only to be looked at. He can do the next thing at any moment, and then it is over.
+ *  `each`: how many ticks for one drawing; 0: one drawing for every step of the loop that comes, so his feet go as fast as the ground. */
+interface Bridge { readonly l: readonly string[]; readonly each: number }
+const over = (list: string, each: number): Bridge => ({ l: cels(list), each }), lowers = over('U86-96', 2), pushes = over('K31-35/2 K38-46/4 K51-71/5 K77-95/6', 0), steps = over('W1-17', 0);
+/** From which move (or from whichever) into which. */
+export const BRIDGES: Readonly<Record<string, Bridge>> = {
+  'run>idle': over('B11-41/2 B44-70/3', 2), 'walk>idle': over('W50-96/2', 3), 'land>idle': over('J62-96/2', 2), 'roll>idle': over('O46-72/2', 2), 'hurt>idle': over('T31-40', 2), 'floor>idle': over('F88-96/2', 3), 'wake>idle': over('F90-96/2', 4),
+  'cut1>idle': over('E16-24/4 E26-36 E38-60/2', 2), 'cut2>idle': over('L8-26/6 L27-38 L42-60/6', 2), 'cut3>idle': over('C76-88/2', 3), 'slam>idle': over('G54-70/2', 3), 'dash>idle': over('D91-97', 2), 'crash>idle': over('A79-97', 2),
+  'guard>idle': lowers, 'hold>idle': lowers, 'block>idle': lowers, 'block>hold': over('U57-67/2', 2),
+  '*>run': pushes, '*>walk': steps,
+};
+/** Into these he goes straight on: he is on his way already. */
+const GOING = new Set(['walk>run', 'roll>run', 'dash>run', 'roll>walk', 'run>walk', 'flit>run', 'flit>walk']);
+const between = (was: string, move: string): Bridge | null => GOING.has(was + '>' + move) ? null : BRIDGES[was + '>' + move] ?? BRIDGES['*>' + move] ?? null;
 
 /** The drawings on the way from one to another, as far as somebody has drawn them. The way back is the same way. */
 export function way(drawn: Drawn, from: string, to: string): string[] {
@@ -26,8 +42,11 @@ const OPEN = 34e6;
 /** The one in the water and the one out of it are drawn as he is. */
 const alike = (who: Who): Who => who === 'echo' || who === 'twin' ? 'hero' : who;
 
+/** What was last to be seen of somebody. `over`: the bridge he is on, since when, and on which step it began; `ago`: so many steps later than the rules his loop has begun. */
+interface Seen { move: string; step: number; pic: string; from: string; was: string; over: Bridge | null; since: number; at: number; ago: number; seen: number }
+
 export class Flow {
-  private readonly last = new WeakMap<Actor, { move: string; step: number; pic: string; from: string; was: string }>();
+  private readonly last = new WeakMap<Actor, Seen>(); private now = 0;
   private readonly ways = new Map<string, readonly string[]>(); private all: Ways = {}; private art = '';
   /** 0: on its way. */
   private readonly sheets = new Map<Who, ImageBitmap | 0>();
@@ -48,11 +67,19 @@ export class Flow {
   private way(who: Who, from: string, to: string): readonly string[] {
     const key = who + '|' + from + '|' + to; let w = this.ways.get(key); if (!w) this.ways.set(key, w = from === to ? [] : way(this.drawn(who), from, to)); return w;
   }
+  /** One more tick to look at. */
+  tick() { this.now++; }
+  /** The drawing of the bridge he is on, or none. */
+  private crosses(a: Actor, d: Move, step: number, l: Seen): string | null {
+    const b = l.over, n = d.steps.length; if (!b) return null; if (a.freeze > 0) l.since += this.now - l.seen; l.seen = this.now;
+    const i = b.each ? Math.floor((this.now - l.since) / b.each) : (step - l.at + n) % n; if (i < b.l.length) return b.l[i]; l.over = null; if (b.each && d.loop && !d.stride) l.ago = step; return null;
+  }
   /** The drawing of this moment. */
   pic(a: Actor, d: Move): string {
     let move = a.move, step = a.step, t = a.t; const halt = d.stride && a.still ? MOVES[a.who].stand ?? MOVES[a.who].idle : null; if (halt) { d = halt; move = 'halt'; [step, t] = at(halt, a.still! - 1); } // whoever has stopped in the middle of a walk stands there
     const s = d.steps[step]; let l = this.last.get(a);
-    if (!l) { this.need(alike(a.who)); this.last.set(a, l = { move, step, pic: s.pic, from: s.pic, was: move }); } else if (l.move !== move || l.step !== step) { l.from = l.pic; l.was = l.move; l.move = move; l.step = step; l.pic = s.pic; }
+    if (!l) { this.need(alike(a.who)); this.last.set(a, l = { move, step, pic: s.pic, from: s.pic, was: move, over: null, since: 0, at: 0, ago: 0, seen: 0 }); } else if (l.move !== move || l.step !== step) { if (l.move !== move) { l.over = a.who === 'hero' ? between(l.move, move) : null; l.since = l.seen = this.now; l.at = step; l.ago = 0; } l.from = l.pic; l.was = l.move; l.move = move; l.step = step; l.pic = s.pic; }
+    const crossing = this.crosses(a, d, step, l); if (crossing) return crossing; if (l.ago) return d.steps[(step - l.ago + d.steps.length) % d.steps.length].pic;
     if (s.hit && !(s.ticks > 8 && d.steps[step - 1]?.hit)) return s.pic; // this one has to be seen
     const next = d.steps[step + 1], on = next?.hit && !s.hit ? this.way(a.who, s.pic, next.pic) : [], quick = s.ticks > 9 ? 2 : 1, before = s.ticks > on.length * quick + 2 ? on.length * quick : 0;
     if (s.ticks - t <= before) return on[on.length - Math.ceil((s.ticks - t) / quick)]; // the blow starts while he still seems to wait

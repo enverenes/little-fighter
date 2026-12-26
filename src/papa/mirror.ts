@@ -13,7 +13,7 @@ export function echo(w: World, a: Actor) {
   if ((a.move === 'cut' || a.move === 'smash' || a.move === 'charge') && a.step === 0) { turnTo(a, h); a.z += within(dz, .7); return; }
   if (a.move === 'smash' && a.step < 6) { a.z += within(dz, .5); return; }
   if (a.move !== 'walk') return; turnTo(a, h);
-  if (gap < 104 && Math.abs(dz) < 20 && COMING.test(h.move) && h.step < 3 && a.aim !== w.deed.n) { a.aim = w.deed.n; if (w.rand() < .42) { w.set(a, 'ward'); return; } } // once for each thing he begins
+  if (gap < 104 && Math.abs(dz) < 20 && COMING.test(h.move) && w.beat(h) < 3 && a.aim !== w.deed.n) { a.aim = w.deed.n; if (w.rand() < .42) { w.set(a, 'ward'); return; } } // once for each thing he begins
   if (a.wait <= 0 && Math.abs(dz) < 13 && busy(w) < 2) {
     if (gap < 62) { w.set(a, w.rand() < .62 ? 'cut' : 'smash'); return; }
     if (gap > 96 && gap < 210 && w.rand() < .045) { w.set(a, 'charge'); return; }

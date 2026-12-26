@@ -177,7 +177,7 @@ export class Vein implements Stretch {
   }
   /** Everything that happens there is heard, his own steps too. */
   private noise(w: World) {
-    const h = w.hero, s = w.now(h), key = h.move + h.step; if (h.hp > 0 && !w.scene && !this.fall) { if (h.move === 'run') { if (++this.steps % GAP === 1 && this.loud(h.x) <= .08) this.sounds('step', h.x, h.z, FAR.step, .6); } else this.steps = 0; if (key !== this.was) { if (s.hit) this.sounds('blow', h.x + h.face * 26, h.z, FAR.blow); else if (key === 'roll0' || key === 'land0') this.sounds('step', h.x, h.z, FAR.land, .8); } } this.was = key;
+    const h = w.hero, s = w.now(h), key = h.move + w.beat(h); if (h.hp > 0 && !w.scene && !this.fall) { if (h.move === 'run') { if (++this.steps % GAP === 1 && this.loud(h.x) <= .08) this.sounds('step', h.x, h.z, FAR.step, .6); } else this.steps = 0; if (key !== this.was) { if (s.hit) this.sounds('blow', h.x + h.face * 26, h.z, FAR.blow); else if (key === 'roll0' || key === 'land0') this.sounds('step', h.x, h.z, FAR.land, .8); } } this.was = key;
     for (const a of w.actors) { if (a === h || !this.minds.has(a.id)) continue; const k = a.move + a.step; if (k !== this.acts.get(a.id)) { this.acts.set(a.id, k); if (w.now(a).hit) this.sounds('blow', a.x + a.face * 30, a.z, 200, .9, true); } if (a.move === 'walk' && this.minds.get(a.id)!.s !== 'roams' && this.t % 26 === a.id % 26) this.sounds('step', a.x, a.z, 40, .5, true); }
   }
 

@@ -74,7 +74,7 @@ export class Himself {
     if (/^(cut|smash|charge|flurry|haul|crush|yank|volley|fan)$/.test(a.move) && a.step === 0) { face(); a.z += within(dz, .85); return; }
     if (a.move === 'smash' && a.step < 6) { a.z += within(dz, .6); return; }
     if (!/^(idle|walk|run)$/.test(a.move)) return; if (h.hp <= 0) { w.set(a, 'idle'); return; }
-    face(); if (gap < 100 && Math.abs(dz) < 20 && COMING.test(h.move) && h.step < 3 && this.deed !== w.deed.n) { this.deed = w.deed.n; if (w.rand() < .3) { w.set(a, 'ward'); return; } }
+    face(); if (gap < 100 && Math.abs(dz) < 20 && COMING.test(h.move) && w.beat(h) < 3 && this.deed !== w.deed.n) { this.deed = w.deed.n; if (w.rand() < .3) { w.set(a, 'ward'); return; } }
     const go = (x: number, z: number, v: number) => { const ax = Math.max(w.cam + 30, Math.min(w.cam + 610, x)) - a.x, az = Math.max(6, Math.min(68, z)) - a.z; if (Math.abs(ax) > 4) a.x += within(ax, v); if (Math.abs(az) > 2) a.z += within(az, v * .7); w.set(a, Math.abs(ax) > 4 || Math.abs(az) > 2 ? v > 1.6 ? 'run' : 'walk' : 'idle'); };
     if (a.wait > 0) { a.wait--; go(h.x - a.face * (this.arm === 'quill' ? 210 : 112), h.z + (a.id % 2 ? 18 : -18), 1.15); return; }
     if (!this.want) { const l = WAYS[this.arm][gap > 170 ? 0 : gap > 84 ? 1 : 2], ok = l.filter(q => q !== this.last); this.want = ok[Math.floor(w.rand() * ok.length)] ?? l[0]; this.since = 0; }

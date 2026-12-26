@@ -95,6 +95,6 @@ test('three levels: how deep their blows go, how many come, and nothing else abo
   const n = ([0, 1, 2] as Hard[]).map(h => crowds(WAVES, h).reduce((a, w) => a + w.foes.length, 0)); assert.ok(n[0] < n[1] && n[1] < n[2]); assert.equal(crowds(WAVES, 1), WAVES); assert.ok(([0, 2] as Hard[]).every(h => crowds(WAVES, h).length === WAVES.length));
 });
 test('a fair player wins every run on a calm sea, some on a rough one, few on a wild one, and none of them ever gets stuck', () => {
-  const won = ([0, 1, 2] as Hard[]).map(hard => { let n = 0; for (let s = 1; s <= 14; s++) { const g = goThrough(s, { hard, marks: s % 2 * 200, arm: (['sword', 'shard', 'quill', 'anchor'] as const)[s % 2 ? s % 4 : 0] }); assert.ok(!g.how.startsWith('stuck'), `${hard} ${s} ${g.how}`); if (g.won) n++; } return n; });
-  assert.ok(won[0] >= 13 && won[1] >= 3 && won[1] < won[0] && won[2] < won[1], won.join());
+  const TRIES = [14, 28, 14], won = ([0, 1, 2] as Hard[]).map(hard => { let n = 0; for (let s = 1; s <= TRIES[hard]; s++) { const g = goThrough(s, { hard, marks: s % 2 * 200, arm: (['sword', 'shard', 'quill', 'anchor'] as const)[s % 2 ? s % 4 : 0] }); assert.ok(!g.how.startsWith('stuck'), `${hard} ${s} ${g.how}`); if (g.won) n++; } return n / TRIES[hard]; });
+  assert.ok(won[0] > .9 && won[1] > .2 && won[1] < won[0] && won[2] < won[1], won.join());
 });

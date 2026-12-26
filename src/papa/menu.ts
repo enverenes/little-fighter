@@ -223,37 +223,37 @@ export class Menu {
     for (const [who, pic, x, y, face] of stretchOf(p)?.thumb.put ?? []) put(who, pic, x, y, face);
     if (p === 'village') { put('whaler', 'ww1', 395, 288); put('hero', MOVES.hero.idle.steps[0].pic, 230, 300, 1); put('fisher', 'fw1', 320, 304); }
     if (p === 'reeds') this.hidden(c);
-    if (p === 'wreck') { put('mender', 'nc6', 365, 300); put('hero', MOVES.hero.guard.steps[0].pic, 215, 306, 1); }
+    if (p === 'wreck') { put('mender', 'nc6', 365, 300); put('hero', MOVES.hero.hold.steps[0].pic, 215, 306, 1); }
     if (p === 'church') { put('giant', 'gw0', 350, 304); put('hero', MOVES.hero.idle.steps[0].pic, 215, 306, 1); }
-    if (p === 'flood') { put('bearer', 'bw1', 385, 292); put('fisher', 'fw7', 340, 302); put('hound', 'hha1', 180, 298, 1); c.fillStyle = 'rgba(20,130,140,.28)'; c.fillRect(0, 0, 640, 400); put('hero', MOVES.hero.guard.steps[0].pic, 262, 306, 1); c.globalAlpha = .8; c.drawImage(I.knell, 215, 135, 147, 150); }
-    if (p === 'cells') { put('jailer', 'ja7', 372, 292); put('wretch', 'ta3', 300, 306); put('hero', MOVES.hero.guard.steps[0].pic, 205, 304, 1); }
+    if (p === 'flood') { put('bearer', 'bw1', 385, 292); put('fisher', 'fw7', 340, 302); put('hound', 'hha1', 180, 298, 1); c.fillStyle = 'rgba(20,130,140,.28)'; c.fillRect(0, 0, 640, 400); put('hero', MOVES.hero.hold.steps[0].pic, 262, 306, 1); c.globalAlpha = .8; c.drawImage(I.knell, 215, 135, 147, 150); }
+    if (p === 'cells') { put('jailer', 'ja7', 372, 292); put('wretch', 'ta3', 300, 306); put('hero', MOVES.hero.hold.steps[0].pic, 205, 304, 1); }
     if (p === 'sunk') { c.fillStyle = 'rgba(2,14,18,.34)'; c.fillRect(0, 0, 640, 400); for (let i = 30; i >= 1; i--) put('eel', i < 8 ? `ea${i - 1}` : i < 15 ? `eb${i - 8}` : `ec${(i - 15) % 7}`, 338 + i * 8, 236 + Math.sin(i / 5) * 9); put('eel', 'eh2', 338, 238); put('diver', 'dv9', 226, 240, 1); }
     if (p === 'den') { put('boy', 'bb6', 300, 300, -1); put('hero', 'o0', 236, 306, 1); }
-    if (p === 'raft') { const m = this.host.pieces('raft'), piece = (n: string, x: number, y: number) => { const q = m[n]; c.drawImage(I.raft, q[0], q[1], q[2], q[3], x - q[4] / FINE, y - q[5] / FINE, q[2] / FINE, q[3] / FINE); }; for (const n of ['left', 'mid', 'right']) piece(n, -10, 254); piece('mast', 226, 270); piece('lamp', 258, 197); put('angler', 'xd2', 452, 304); put('hero', MOVES.hero.guard.steps[0].pic, 322, 306, 1); put('boy', 'ba10', 246, 272, 1); }
+    if (p === 'raft') { const m = this.host.pieces('raft'), piece = (n: string, x: number, y: number) => { const q = m[n]; c.drawImage(I.raft, q[0], q[1], q[2], q[3], x - q[4] / FINE, y - q[5] / FINE, q[2] / FINE, q[3] / FINE); }; for (const n of ['left', 'mid', 'right']) piece(n, -10, 254); piece('mast', 226, 270); piece('lamp', 258, 197); put('angler', 'xd2', 452, 304); put('hero', MOVES.hero.hold.steps[0].pic, 322, 306, 1); put('boy', 'ba10', 246, 272, 1); }
     if (p === 'causeway') { const m = this.host.pieces('causeway'), piece = (n: string, x: number, y: number) => { const q = m[n]; if (q) c.drawImage(I.causeway, q[0], q[1], q[2], q[3], x - q[4] / FINE, y - q[5] / FINE, q[2] / FINE, q[3] / FINE); }; piece('lit', 236, 284); piece('fire0', 236, 284); put('hero', MOVES.hero.walk.steps[0].pic, 326, 306, 1); piece('hand0', 339, 276); }
     if (p === 'wheel') { if (other) put('yoke', 'qa9', 340, 304); else put('morrow', 'oa7', 352, 304); put('hero', MOVES.hero.idle.steps[0].pic, 205, 308, 1); }
     if (p === 'out') { put('jailer', 'jb4', 372, 296, -1); put('hero', 'h4', 222, 304, 1); }
-    if (p === 'foundry') { put('husk', 'ua8', 340, 304); put('ladler', 'la7', 400, 290); put('hero', MOVES.hero.guard.steps[0].pic, 212, 306, 1); }
+    if (p === 'foundry') { put('husk', 'ua8', 340, 304); put('ladler', 'la7', 400, 290); put('hero', MOVES.hero.hold.steps[0].pic, 212, 306, 1); }
     if (p === 'mill') { const f = I.mill, m = this.host.pieces('mill'), piece = (n: string, x: number, y: number) => { const q = m[n]; c.drawImage(f, q[0], q[1], q[2], q[3], x - q[4] / FINE, y - q[5] / FINE, q[2] / FINE, q[3] / FINE); }; piece('rod', 366, 170); piece('head', 366, 276); piece('small', 452, 300); put('hero', 'roll7', 240, 312, 1); }
     if (p === 'rails') { const m = this.host.pieces('rails'), piece = (n: string, x: number, y: number) => { const q = m[n]; c.drawImage(I.rails, q[0], q[1], q[2], q[3], x - q[4] / FINE, y - q[5] / FINE, q[2] / FINE, q[3] / FINE); }; piece('deck', 318, 262); piece('side', 318, 337); for (const x of [134, 184, 452, 502]) piece('wheel1', x, 351); put('ladler', 'la7', 396, 286); const l = this.host.pieces('lift').chain; c.drawImage(I.lift, l[0], l[1], l[2], l[3], 318 - l[2] / 4, 182 - l[3] / FINE, l[2] / FINE, l[3] / FINE); piece('cup', 318, 176); put('hero', 'roll7', 236, 300, 1); }
-    if (p === 'lift') { put('husk', 'ua8', 372, 304); put('hero', MOVES.hero.guard.steps[0].pic, 236, 308, 1); }
+    if (p === 'lift') { put('husk', 'ua8', 372, 304); put('hero', MOVES.hero.hold.steps[0].pic, 236, 308, 1); }
     if (p === 'crucible') { if (other) put('stoker', 'fb7', 352, 304); else put('sevrin', 'sa7', 352, 304); put('hero', 'q9', 205, 308, 1); }
     if (p === 'night') { const f = I.night; c.drawImage(f, 583, 296, 299, 83, 236, 262, 149.5, 41.5); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(40,120,116,.4)'; c.beginPath(); c.ellipse(372, 294, 60, 17, 0, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over'; put('fisher', 'fs0', 424, 286); c.drawImage(f, 937, 296, 22, 37, 398, 246, 11, 18.5); put('pair', 'pa14', 300, 312, 1); }
     if (p === 'risen') { put('sevrin', 'sd5', 352, 304); put('hero', 'e8', 196, 308, 1); }
-    if (p === 'shells') { put('listener', 'xc4', 210, 284, 1); put('collector', 'xe4', 366, 302, -1); put('hero', MOVES.hero.guard.steps[0].pic, 226, 308, 1); }
-    if (p === 'bridge') { put('warden', 'za8', 372, 296); put('shrike', 'ka7', 300, 246); put('hero', MOVES.hero.guard.steps[0].pic, 208, 306, 1); }
+    if (p === 'shells') { put('listener', 'xc4', 210, 284, 1); put('collector', 'xe4', 366, 302, -1); put('hero', MOVES.hero.hold.steps[0].pic, 226, 308, 1); }
+    if (p === 'bridge') { put('warden', 'za8', 372, 296); put('shrike', 'ka7', 300, 246); put('hero', MOVES.hero.hold.steps[0].pic, 208, 306, 1); }
     if (p === 'pier') { put('veyra', 'yc10', 350, 302); put('hero', MOVES.hero.idle.steps[0].pic, 205, 308, 1); }
     if (p === 'plea') { put('veyra', 'yd3', 372, 302); c.fillStyle = 'rgba(6,5,20,.62)'; c.fillRect(0, 0, 640, 400); put('hero', 'm6', 222, 308, 1); }
     if (p === 'gale') { put('shrike', 'ka8', 372, 262); put('shrike', 'ka2', 196, 232, 1); put('hero', 'm3', 286, 306, 1); }
     if (p === 'sea') { put('lurer', 'ia1', 392, 306); put('hero', 'v0', 230, 304, 1); }
-    if (p === 'child') { put('child', 'ga3', 345, 262); put('child', 'gh2', 292, 300); put('hero', MOVES.hero.guard.steps[0].pic, 205, 306, 1); }
+    if (p === 'child') { put('child', 'ga3', 345, 262); put('child', 'gh2', 292, 300); put('hero', MOVES.hero.hold.steps[0].pic, 205, 306, 1); }
     if (p === 'song') { put('child', 'gb6', 330, 262); put('hero', 'o3', 232, 306, 1); }
     return this.thumbs[key] = o;
   }
   /** In the reeds: one jumps out of them, and the other half of them already lies there. */
   private hidden(c: CanvasRenderingContext2D) {
     const I = this.host.pictures.sedge, m = this.host.pieces('sedge'), piece = (n: string, x: number, y: number) => { const q = m[n]; c.drawImage(I, q[0], q[1], q[2], q[3], x - q[4] / FINE, y - q[5] / FINE, q[2] / FINE, q[3] / FINE); }, put = (who: Who, pic: string, x: number, y: number, face: 1 | -1) => this.host.figure(c, who, pic, x, y, face);
-    for (const [n, x, y] of [['r0', 172, 268], ['r2', 306, 266], ['r1', 372, 270], ['r9', 262, 292], ['r5', 404, 294]] as const) piece(n, x, y); put('mower', 'xb6', 346, 262, -1); put('hero', MOVES.hero.guard.steps[0].pic, 226, 304, 1); piece('r3', 416, 330); piece('r10', 160, 326);
+    for (const [n, x, y] of [['r0', 172, 268], ['r2', 306, 266], ['r1', 372, 270], ['r9', 262, 292], ['r5', 404, 294]] as const) piece(n, x, y); put('mower', 'xb6', 346, 262, -1); put('hero', MOVES.hero.hold.steps[0].pic, 226, 304, 1); piece('r3', 416, 330); piece('r10', 160, 326);
   }
   /** He swims, the hand comes up under him, and what he has cut loose goes with him. */
   private drawn(c: CanvasRenderingContext2D) {

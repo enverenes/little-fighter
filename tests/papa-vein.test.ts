@@ -87,5 +87,5 @@ test('one who hears it coming takes half of it and stands; while the hammer ring
   assert.ok(loud.lost > 0 && dark.lost > 0); assert.ok(Math.abs(dark.lost - loud.lost / 2) < 1.5, dark.lost + ' ' + loud.lost); assert.equal(dark.moved === 'hurt', false);
 });
 test('whoever goes with the hammer comes through more often than somebody who doesn\'t listen', () => {
-  const wins = (deaf: boolean) => { way.deaf = deaf; try { return Array.from({ length: 12 }, (_, i) => i + 1).filter(q => /won|cleared/.test(fight('vein', q, { gifts: ['bell'], hard: 2 }).how)).length; } finally { way.deaf = false; } }, listens = wins(false), deaf = wins(true); assert.ok(listens >= 6, String(listens)); assert.ok(deaf * 2 <= listens, deaf + ' ' + listens); // a handful of fights can't tell them apart
+  const wins = (deaf: boolean) => { way.deaf = deaf; try { return Array.from({ length: 36 }, (_, i) => i + 1).filter(q => /won|cleared/.test(fight('vein', q, { gifts: ['bell'], hard: 2 }).how)).length; } finally { way.deaf = false; } }, listens = wins(false), deaf = wins(true); assert.ok(listens >= 18, String(listens)); assert.ok(deaf * 2 <= listens, deaf + ' ' + listens); // a handful of fights can't tell them apart
 });

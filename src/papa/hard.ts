@@ -7,8 +7,10 @@ interface Level {
   wound: number; rest: number; heal: number; parry: number; owed: number;
   /** How fast the bridge falls behind him. */
   chase: number;
+  /** On a run he finds things that help him. So much deeper go their blows there. */
+  run: number;
 }
-export const LEVELS: readonly [Level, Level, Level] = [{ wound: .6, rest: 1.35, heal: 1.4, parry: 13, owed: .65, chase: .88 }, { wound: 1, rest: 1, heal: 1, parry: 9, owed: .45, chase: 1 }, { wound: 1.35, rest: .7, heal: .65, parry: 7, owed: .3, chase: 1.07 }];
+export const LEVELS: readonly [Level, Level, Level] = [{ wound: .6, rest: 1.35, heal: 1.4, parry: 13, owed: .65, chase: .88, run: 1 }, { wound: 1, rest: 1, heal: 1, parry: 9, owed: .45, chase: 1, run: 1.4 }, { wound: 1.35, rest: .7, heal: .65, parry: 7, owed: .3, chase: 1.07, run: 1.15 }];
 /** On the lowest level the last of a large crowd stays away, on the highest one more comes, from the other side. */
 export function crowds(waves: readonly Wave[], hard: Hard): readonly Wave[] {
   if (hard === 1) return waves;

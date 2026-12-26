@@ -54,7 +54,7 @@ const STILL: readonly Omit<Still, 't'>[] = [
 export const FROST: Plan = {
   wide: 3360, starts: [60, 1296, 1440, 2170], mood: 'hope', rage: 30, boy: true, art: ['frost-way'], line: 226, air: ['#cfe0ec', .1], back: ['#eaf6ff', .5, 'top'], wet: .12, echo: .07, beds: { wind: .7 },
   waves: [{ at: 900, foes: [[-234, 20, 74, 'fisher'], [236, 56, 96, 'fisher'], [264, 14, 230, 'whaler']] }, { at: 1660, foes: [[172, 34, 80, 'bearer'], [-280, 58, 170, 'fisher'], [216, 62, 260, 'fisher'], [-296, 20, 460, 'fisher'], [300, 14, 620, 'whaler']] }, { at: 1790, foes: [[-270, 12, 76, 'bearer'], [220, 48, 210, 'bearer'], [246, 18, 330, 'whaler'], [-300, 60, 470, 'fisher'], [304, 66, 640, 'fisher']] }],
-  far: [['creak', .7], ['wail', .4], ['glass', .2], ['thunder', .16]], lamps: [], thumb: { pan: -520, put: [['boy', 'ba0', 262, 292, 1], ['hero', 'idle0', 214, 304, 1]] }, parts: 4, begins: (w, part) => new Frost(w, part),
+  far: [['creak', .7], ['wail', .4], ['glass', .2], ['thunder', .16]], lamps: [], thumb: { pan: -520, put: [['boy', 'ba0', 262, 292, 1], ['hero', 'I1', 214, 304, 1]] }, parts: 4, begins: (w, part) => new Frost(w, part),
 };
 
 export class Frost implements Stretch {

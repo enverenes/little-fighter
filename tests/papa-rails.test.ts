@@ -76,7 +76,7 @@ test('every place he remembers begins on the wagon while it rolls, and can be wo
   assert.equal(RAILS.starts.length, RAILS.parts); for (const wave of [1, 2, 3]) { const w = track({ wave }), r = w.stretch as Rails; assert.equal(r.leg, 'again'); assert.ok(r.v > 6); assert.ok(Math.abs(w.hero.x - RAILS.starts[wave]) < 1); const f = [1, 2, 3].map(s => fight('rails', s, { gifts: ['bell'], wave })); assert.ok(f.filter(q => q.how === 'cleared').length >= 2, JSON.stringify(f)); assert.ok(f.every(q => q.how !== 'stuck')); }
 });
 test('a fair player gets through all of it on every level, and whoever only strikes about does not', () => {
-  for (const [hard, least] of [[0, 5], [1, 4], [2, 2]] as const) { const f = [1, 2, 3, 4, 5].map(s => fight('rails', s, { gifts: ['bell'], hard })); assert.ok(f.filter(q => q.how === 'cleared').length >= least, `${hard} ${JSON.stringify(f)}`); }
+  for (const [hard, least] of [[0, 12], [1, 10], [2, 4]] as const) { const f = Array.from({ length: 12 }, (_, i) => i + 1).map(s => fight('rails', s, { gifts: ['bell'], hard })); assert.ok(f.filter(q => q.how === 'cleared').length >= least, `${hard} ${JSON.stringify(f)}`); }
   const mash = [1, 2, 3, 4].filter(seed => { const w = track({ seed, wave: 1, hard: 2 }); return run(w, 7000, i => ({ x: i % 200 < 100 ? 1 : -1, attack: i % 14 < 5 })).some(b => b.k === 'cleared'); }).length; assert.ok(mash <= 2, String(mash));
 });
 test('everything one hears and sees there exists', () => {

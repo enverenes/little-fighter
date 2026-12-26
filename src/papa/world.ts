@@ -387,6 +387,9 @@ export class World {
   }
   now(a: Actor): Step { return this.def(a).steps[a.step]; }
   def(a: Actor): Move { return MOVES[a.who][a.move]; }
+  /** Which beat of a move somebody is in, however many drawings it has, and for how long already. */
+  beat(a: Actor): number { return this.now(a).beat ?? a.step; }
+  private into(a: Actor): number { const l = this.def(a).steps, b = l[a.step].beat; let t = a.t; if (b !== undefined) for (let i = a.step - 1; i >= 0 && l[i].beat === b; i--) t += l[i].ticks; return t; }
   /** Something new for Sevrin to count. A jump with several cuts is one thing, and so are two rounds with the short blade: they are over in half the time. */
   private begun(move: string) {
     const kind = DEED[move]; if (move === 'skim' && this.skims !== 1) return;
@@ -395,7 +398,7 @@ export class World {
   set(a: Actor, move: string) {
     if (a.move === move && this.def(a).loop) return;
     const m = MOVES[a.who][move], feet = m?.stride && m.rest?.[0] || 0; // a walk begins with both feet next to each other
-    a.move = move; a.step = feet; a.t = 0; a.still = feet ? 1 : 0; a.struck = []; if (a.who === 'hero' && BEGINS.has(move)) this.begun(move); this.enter(a);
+    a.move = move; a.step = m?.first ?? feet; a.t = 0; a.still = feet ? 1 : 0; a.struck = []; if (a.who === 'hero' && BEGINS.has(move)) this.begun(move); this.enter(a);
   }
   /** Shows a certain picture of the move somebody is in. */
   stepTo(a: Actor, step: number) { a.step = step; a.t = 0; this.enter(a); }
@@ -635,7 +638,7 @@ export class World {
     if (this.take('jump')) { face(); this.set(a, 'crouch'); return; }
     if (p.guard) { if (a.move !== 'guard' && a.move !== 'hold' && a.move !== 'block') { this.take('guard'); this.set(a, 'guard'); } a.vx = 0; return; }
     if (len > .2) {
-      if (!calm && a.t < 3) return;
+      if (!calm && this.into(a) < 3) return;
       const slow = this.heavyFeet > 0 || len < .6, v = (slow ? WALK : RUN) * (this.scars?.wing ?? 1);
       face(); this.set(a, slow ? 'walk' : 'run'); a.vx = 0; a.x += dx * v; a.z += dz * v * .62; return;
     }
@@ -761,7 +764,7 @@ export class World {
         this.set(b, 'block'); b.hp = Math.max(1, b.hp - 1); this.rage = Math.min(100, this.rage + 4); freeze(6); this.shake(2);
         this.say({ k: 'spark', ...at, x: b.x + b.face * 18, dir, kind: 'iron', big: false }); return true;
       }
-      const had = b.hp; b.hp -= hit.dmg * LEVELS[this.hard].wound * (this.run ? (by.grim ? 1.25 : isSmall(by.who) ? 1 : TAME[this.run.layer]) * this.scars!.hide : 1); if (this.waif.known) b.hp = Math.max(SPARE, b.hp); this.owed.struck(this, had - Math.max(0, b.hp)); this.rage = Math.min(100, this.rage + hit.dmg * 1.1); this.cue('body', b.x);
+      const had = b.hp; b.hp -= hit.dmg * LEVELS[this.hard].wound * (this.run ? LEVELS[this.hard].run * (by.grim ? 1.25 : isSmall(by.who) ? 1 : TAME[this.run.layer]) * this.scars!.hide : 1); if (this.waif.known) b.hp = Math.max(SPARE, b.hp); this.owed.struck(this, had - Math.max(0, b.hp)); this.rage = Math.min(100, this.rage + hit.dmg * 1.1); this.cue('body', b.x);
       this.say({ k: 'spark', ...at, dir, kind: 'blood', big: hit.dmg > 14 });
       if (this.run) { if (b.hp <= 0 && this.run.more.breath > 0) { this.run.more.breath--; b.hp = MORE.breath; this.flash(.9); this.shake(9); this.cue('eburst', b.x); this.voice('girl_papa', true); this.say({ k: 'mend', x: b.x, z: b.z }); } this.scars!.on(this, 'hurt', by.x, by.z); }
     } else {

@@ -35,7 +35,7 @@ interface Bubble { x: number; high: number; r: number; t: number; seed: number }
 export class Fathom {
   private bubbles: Bubble[] = []; private breath = 40; private hot: HTMLCanvasElement | null = null; private cuts: { x: number; high: number; t: number }[] = []; private trails = new Map<number, [number, number][]>(); private up = 0; private dusk = 0; private kick = 0;
   /** The same diver, but his blade burns. */
-  private readonly lit = new Shine(() => this.hot ??= new Heat(this.v).kindled(this.v.img.diver), (_, pic) => this.v.frames.diver[pic]);
+  private readonly lit = new Shine(() => this.hot ??= new Heat(this.v).kindled(this.v.img.diver, [0, 0, this.v.img.diver.width, this.v.img.diver.height]), (_, pic) => this.v.frames.diver[pic]);
   constructor(private v: View) {}
   fresh() { this.bubbles = []; this.breath = 40; this.cuts = []; this.trails.clear(); this.up = 0; this.dusk = this.kick = 0; }
   private y(high: number) { return LINE - high + this.up; }
