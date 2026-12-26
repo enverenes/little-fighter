@@ -3,11 +3,12 @@
 // Here too everything stands on whole dots, in flat colours, and falls to pieces instead of fading.
 import { onWater } from './brine';
 import { grain } from './ink';
-import { FLAME, GROUND, LIGHTS, type Glow, type Ground } from './strokes';
+import { FLAME, GROUND, LIGHTS, type Glow } from './strokes';
 import type { View } from './view';
 import { STREET, type Actor, type Beat, type World } from './world';
 
 const TOP = STREET.top;
+const SAND = ['#f0d493', '#cf9f56', '#93663a'] as const;
 /** Light to dark: lightning, blood, and what is left when it is over. */
 export const FROST = ['#ffffff', '#dcebf5', '#a9c3d6', '#6f8ba3', '#3f5468'] as const, SMOKE = ['#8a8790', '#5e5c66', '#3d3c45'] as const;
 /** His own light in the third way, in the place of the six tones of the flame: white steel with a rim of blood. Where the blade goes round there is much of the fifth, and it has to be darker. */
@@ -103,15 +104,15 @@ export class Trials {
   }
   /** The point of the sword on the stones: sand and pebbles fly up behind it, a low wall of them stays for a moment, and a scratch for a while. */
   private drags(w: World, h: Actor) {
-    const x = h.x + h.face * DRAGS[0], y = TOP + h.z + DRAGS[1], wet = onWater(w.place), of: Ground = wet ? 'sea' : this.v.earth, r = Math.random; this.heaps.push({ x, y, age: 0, high: wet ? 2 + r() * 2 : 4 + r() * 5 });
-    for (let k = this.time % 2 ? 2 : 3 + r() * 3; k > 0; k--) this.crumbs.push({ x: x - h.face * r() * 6, y: y - 1, vx: -h.face * (.2 + r() * 1.9), vy: -.7 - r() * r() * 2.7, floor: y + r() * 3 - 1, age: 0, life: 18 + r() * 20, big: r() < .4, tone: GROUND[of][r() < .3 ? 0 : r() < .6 ? 1 : 2] });
+    const x = h.x + h.face * DRAGS[0], y = TOP + h.z + DRAGS[1], wet = onWater(w.place), r = Math.random; this.heaps.push({ x, y, age: 0, high: wet ? 2 + r() * 2 : 4 + r() * 5 });
+    for (let k = this.time % 2 ? 2 : 3 + r() * 3; k > 0; k--) this.crumbs.push({ x: x - h.face * r() * 6, y: y - 1, vx: -h.face * (.2 + r() * 1.9), vy: -.7 - r() * r() * 2.7, floor: y + r() * 3 - 1, age: 0, life: 18 + r() * 20, big: r() < .4, tone: (wet ? GROUND.sea : SAND)[r() < .3 ? 0 : r() < .6 ? 1 : 2] });
     if (!wet && this.time % 7 === 0) for (let k = 0; k < 3; k++) this.crumbs.push({ x, y: y - 1, vx: -h.face * (.8 + r() * 1.8), vy: -.6 - r() * 1.6, floor: 999, age: 0, life: 7 + r() * 7, big: false, tone: r() < .5 ? '#ffe2a4' : '#ff9a3c' });
   }
 
   /** On the ground and behind whoever stands there. */
   under(w: World) {
     if (!this.set) return; const cam = w.cam, i = this.v.ink;
-    for (const p of this.heaps) { const x = Math.round(p.x - cam), y = Math.round(p.y), g = GROUND[onWater(w.place) ? 'sea' : this.v.earth]; if (x < -2 || x > 642) continue; if (g !== GROUND.sea && grain(p.x * .31, 4.4) > p.age / SCAR * 1.05 - .1) { i.dot(x, y, i.color(g[3])); i.dot(x + 1, y, i.color(g[3])); } if (p.age >= HEAP) continue; const high = Math.round(p.high * (1 - p.age / HEAP)); for (let v = 0; v < high; v++) for (let u = 0; u < 2; u++) i.dot(x + u, y - v, i.color(g[v >= high - 1 ? 0 : v > 0 ? 1 : 2])); }
+    for (const p of this.heaps) { const x = Math.round(p.x - cam), y = Math.round(p.y), sea = onWater(w.place), g = sea ? GROUND.sea : SAND, deep = GROUND[this.v.earth][3]; if (x < -2 || x > 642) continue; if (!sea && grain(p.x * .31, 4.4) > p.age / SCAR * 1.05 - .1) { i.dot(x, y, i.color(deep)); i.dot(x + 1, y, i.color(deep)); } if (p.age >= HEAP) continue; const high = Math.round(p.high * (1 - p.age / HEAP)); for (let v = 0; v < high; v++) for (let u = 0; u < 2; u++) i.dot(x + u, y - v, i.color(g[v >= high - 1 ? 0 : v > 0 ? 1 : 2])); }
     for (const f of this.fans) this.fan(f, cam, true); for (const s of this.shapes) this.shape(s, cam); i.flush(this.v.g); for (const b of this.bursts) if (b.low) this.burst(b, cam);
   }
   /** In front of them all. */
