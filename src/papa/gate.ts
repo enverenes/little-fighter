@@ -32,7 +32,7 @@ const CRUSH: Hit = { dmg: 60, from: 0, to: 0, depth: 0, push: 4, lift: 3.2, stop
 export const SPOUTS = [902, 1112, 1300] as const;
 const RUNS = [0, 330, 260] as const;
 /** The chain jams at this tooth, and so many blows it takes until the bolt is out. */
-export const JAM = { at: 12, blows: 5, x: YARD.wheel + 2 } as const;
+export const JAM = { at: 12, blows: 4, x: YARD.wheel + 2 } as const;
 
 /** Somebody who comes: how long after the one before him, who, from where, and whether he goes for the boy. */
 export interface Call { in: number; who: Small; from: 'west' | 'east' | 'gate'; boy?: true; grim?: true }

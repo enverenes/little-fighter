@@ -58,17 +58,18 @@ const duel = () => { const w = new World('church', { seed: 3 }); w.set(w.hero, '
 test('four quick presses run through four different cuts', () => {
   const w = duel(), seen: string[] = [];
   for (let i = 0; i < 190; i++) { w.step(press({ attack: i % 8 === 0 })); if (seen[seen.length - 1] !== w.hero.move) seen.push(w.hero.move); }
-  assert.deepEqual(seen.slice(0, 4), ['cut1', 'cut2', 'cut3', 'slam']); assert.ok(w.giant!.hp < w.giant!.max - 50);
+  assert.deepEqual(seen.slice(0, 4), ['cut1', 'cut2', 'cut3', 'cut4']); assert.ok(w.giant!.hp < w.giant!.max - 50);
 });
 test('he rolls out of the middle of a cut, and stands in one place if no way is pressed', () => {
   const w = duel(); w.step(press({ attack: true })); for (let i = 0; i < 6; i++) w.step(REST); assert.equal(w.hero.move, 'cut1'); const x = w.hero.x;
   w.step(press({ guard: true })); for (let i = 0; i < 3; i++) w.step(press({ guard: true })); assert.equal(w.hero.move, 'cut1'); w.step(press({ guard: true, x: -1 })); while (w.hero.freeze > 0) w.step(press({ guard: true, x: -1 }));
   assert.equal(w.hero.move, 'roll'); assert.equal(w.hero.face, -1); for (let i = 0; i < 18; i++) w.step(REST); assert.ok(w.hero.x < x - 50);
 });
-test('attacking out of a roll carries him through his enemy, attacking in the air brings him down with the point first', () => {
-  const w = duel(), from = w.hero.x, before = w.giant!.hp, seen = new Set<string>(); w.step(press({ guard: true, x: 1 }));
-  for (let i = 0; i < 110; i++) { w.step(press({ attack: i === 8 })); seen.add(w.hero.move); }
-  assert.ok(seen.has('dash')); assert.ok(w.hero.x - from > 120, 'passed through'); assert.ok(w.giant!.hp <= before - 18, 'two cuts');
+test('attacking out of a roll takes him up to his enemy and no further, so that the great arc falls on him; attacking in the air brings him down with the point first', () => {
+  const w = duel(), g = w.giant!, before = g.hp, seen = new Set<string>(); w.hero.x = g.x - 200; w.step(press({ guard: true, x: 1 }));
+  for (let i = 0; i < 70; i++) { w.step(press({ attack: i === 8 })); seen.add(w.hero.move); }
+  const way = g.x - w.hero.x; assert.ok(seen.has('dash')); assert.ok(way > 54 && way < 80, `as long as his blade: ${way}`); assert.equal(g.hp, before - 27, 'the great arc');
+  const o = duel(), from = o.hero.x = o.giant!.x + 60; o.step(press({ guard: true, x: 1 })); for (let i = 0; i < 70; i++) o.step(press({ attack: i === 8, x: 1 })); assert.ok(o.hero.x - from > 200, `and with nobody before him he runs: ${o.hero.x - from}`);
   const v = duel(), air: string[] = []; v.step(press({ jump: true }));
   for (let i = 0; i < 120; i++) { v.step(press({ attack: i === 8 })); if (air[air.length - 1] !== v.hero.move) air.push(v.hero.move); }
   assert.deepEqual(air.slice(-4), ['dive', 'plunge', 'crash', 'idle']);

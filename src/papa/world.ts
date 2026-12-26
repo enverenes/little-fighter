@@ -245,7 +245,11 @@ const AIR = new Set(['rise', 'float', 'drop']);
 /** What he can break off with a roll, any time. What he paid for with rage he sees through. */
 const BLOWS = /^(cut\d|slam|dash|quick\d|stab|throw\d|haul\d|yank|graze|recall|crash)$/;
 /** Sounds of the sword on its way: while it burns there is fire in them. */
-const SWINGS = new Set(['slash', 'wide', 'thrust', 'whirl', 'heavy', 'dash', 'qcut', 'qstab']);
+const SWINGS = new Set(['slash', 'wide', 'thrust', 'round', 'heavy', 'dash', 'qcut', 'qstab']);
+/** Out of the first blow the heavy one begins here: he has the sword over his head already. */
+const RAISED = MOVES.hero.slam.steps.findIndex(s => s.pic === 'H15');
+/** Here he slams his boot down in his run: it is only as long as the way to the first one in front of him. */
+const SLAMS = MOVES.hero.dash.steps.findIndex(s => s.pic === 'Rc11');
 
 export interface Scene { len: number; beats: { at: number; act: (w: World) => void }[]; t: number; next: number; done: (w: World) => void }
 
@@ -514,7 +518,7 @@ export class World {
   private advance(a: Actor) {
     const m = this.def(a), s = m.steps[a.step], way = this.came(a);
     if (m.stride) { this.strides(a, m, way); return; }
-    if (s.move) a.x += a.face * s.move / s.ticks;
+    if (s.move && !(a.who === 'hero' && a.move === 'dash' && this.meets(a, 34))) a.x += a.face * s.move / s.ticks; // he comes no closer than his blade is long, so that it falls on whoever stands there and not behind him
     if (++a.t < s.ticks) return;
     a.t = 0;
     if (a.step + 1 < m.steps.length) { a.step++; this.enter(a); return; }
@@ -619,6 +623,7 @@ export class World {
     // no blow of his is worth dying for: he rolls out of the middle of it
     if (!calm && !s.free && BLOWS.test(a.move) && a.y <= 0 && this.want.guard <= BUFFER && (Math.abs(p.x) > .3 || Math.abs(p.z) > .3)) { this.tumble(a, p, dz); return; }
     if (!calm && !s.free) {
+      if (a.move === 'dash' && a.step > 1 && a.step < SLAMS && this.meets(a, 94)) { a.step = SLAMS; a.t = 0; this.enter(a); }
       // small pull down the street toward the body in front, so a good cut is not lost by a few pixels
       if (/^(cut|slam|dash|quick|stab|throw|haul|yank)/.test(a.move)) { const f = this.near(a, 95); if (f && Math.abs(f.z - a.z) < 34) a.z += Math.sign(f.z - a.z) * Math.min(1.3, Math.abs(f.z - a.z)); }
       return;
@@ -631,14 +636,16 @@ export class World {
       this.tumble(a, p, dz); return;
     }
     if (this.arm === 'quill' && /^throw/.test(a.move) && this.holdA > 15) { face(); this.set(a, this.quills.ready(this) ? 'recall' : 'slam'); return; }
-    if ((a.move === 'cut1' || a.move === 'quick1') && this.holdA > 15) { face(); this.set(a, 'slam'); return; }
+    if ((a.move === 'cut1' || a.move === 'quick1') && this.holdA > 15) { const up = a.move === 'cut1'; face(); this.set(a, 'slam'); if (up) a.step = RAISED; return; }
     if (p.guard && this.gifts.has('bell') && this.rage >= PEAL.price && this.take('attack')) { face(); this.rage -= PEAL.price; this.rung = true; a.vx = 0; this.set(a, 'knell'); return; }
     if (p.guard && this.gifts.has('chain') && this.rage >= CHAIN.price && this.take('jump')) { face(); this.rage -= CHAIN.price; this.roped = true; a.vx = 0; this.set(a, 'toss'); return; }
     if (this.want.attack <= BUFFER) { const b = this.mount.ready(this); if (b) { this.take('attack'); this.mount.begin(this, b); return; } }
     if (this.arm === 'shard' && this.take('attack')) { face(); this.set(a, a.move === 'roll' ? 'stab' : a.move === 'quick1' ? 'quick2' : a.move === 'quick2' ? 'quick3' : a.move === 'quick3' ? 'quick4' : 'quick1'); a.vx *= .5; return; }
     if (this.arm === 'anchor' && this.take('attack')) { face(); this.set(a, a.move === 'roll' ? 'yank' : a.move === 'haul1' ? 'haul2' : a.move === 'haul2' ? 'haul3' : 'haul1'); a.vx *= .5; return; }
     if (this.arm === 'quill' && this.take('attack')) { face(); this.set(a, a.move === 'roll' ? 'graze' : a.move === 'throw1' ? 'throw2' : a.move === 'throw2' ? 'throw3' : a.move === 'throw3' && this.quills.ready(this) ? 'recall' : 'throw1'); a.vx *= .5; return; }
-    if (this.take('attack')) { face(); this.set(a, a.move === 'cut1' ? 'cut2' : a.move === 'cut2' ? 'cut3' : a.move === 'cut3' ? 'slam' : a.move === 'roll' ? 'dash' : 'cut1'); a.vx *= .5; return; }
+    // whoever has rolled through somebody and strikes without saying where to turns round to him
+    if (a.move === 'roll' && this.want.attack <= BUFFER && Math.abs(p.x) <= .2 && !this.foes().some(f => (f.x - a.x) * a.face > 0 && Math.abs(f.x - a.x) < 150)) { const f = this.near(a, 110, true); if (f) a.face = f.x > a.x ? 1 : -1; }
+    if (this.take('attack')) { face(); this.set(a, a.move === 'cut1' ? 'cut2' : a.move === 'cut2' ? 'cut3' : a.move === 'cut3' ? 'cut4' : a.move === 'roll' ? 'dash' : 'cut1'); a.vx *= .5; return; }
     if (this.take('jump')) { face(); this.set(a, 'crouch'); return; }
     if (p.guard) { if (a.move !== 'guard' && a.move !== 'hold' && a.move !== 'block') { this.take('guard'); this.set(a, 'guard'); } a.vx = 0; return; }
     if (len > .2) {
@@ -667,6 +674,8 @@ export class World {
     if (f) { const side = f.face > 0 ? -1 : 1, room = BODY[f.who].half + 22, x = f.x + side * room, ok = x > this.cam + 24 && x < this.cam + VIEW - 24; to = ok ? x : f.x - side * room; a.z = Math.max(0, Math.min(STREET.depth, f.z + .5)); a.face = f.x > to ? 1 : -1; }
     const lo = this.locked ? this.cam + 18 : 18, hi = this.locked ? this.cam + VIEW - 18 : this.wide - 18; a.x = Math.max(lo, Math.min(hi, to)); this.say({ k: 'flit', x: was, z: a.z, y: 26, to: a.x }); this.shake(3);
   }
+  /** Somebody stands before him on the same ground, and no further away than this. */
+  private meets(a: Actor, way: number) { return this.foes().some(f => { const d = (f.x - a.x) * a.face; return d > -20 && d < way + BODY[f.who].half && Math.abs(f.z - a.z) < 34; }); }
   private near(a: Actor, reach: number, behind = false) {
     let best: Actor | null = null, d = reach;
     for (const f of this.foes()) { const q = Math.abs(f.x - a.x); if (q < d && (behind || (f.x - a.x) * a.face > -20)) { d = q; best = f; } }
@@ -842,7 +851,7 @@ export class World {
       if (Math.abs(d) >= need) continue;
       const wall = huge(a) || huge(b), push = Math.min(4, (need - Math.abs(d)) * (wall ? .7 : .3)) * (d >= 0 ? 1 : -1), firm = (o: Actor) => huge(o) || o.who === 'mender' || o.who === 'veyra' || o.who === 'child' || o.who === 'yoke';
       if (!firm(a)) a.x -= push; if (!firm(b)) b.x += push;
-      if (isSmall(a.who) && isSmall(b.who)) { const lane = b.z >= a.z ? .35 : -.35; a.z -= lane; b.z += lane; }
+      if (isSmall(a.who) && isSmall(b.who)) { const lane = b.z >= a.z ? .35 : -.35; a.z -= lane; b.z += lane; for (const o of [a, b]) (this.raft ?? this.lift)?.holds(this, o); } // and nobody is crowded over an edge
     }
   }
   drown(x: number, z: number, hp?: number, who: Small = 'fisher', grim = false) {

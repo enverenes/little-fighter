@@ -6,7 +6,7 @@ import { EMBER, type Actor, type World } from './world';
 /** How much one time is worth, the rarer the more, and how many ticks have to pass until it counts again. */
 const WORTH: Record<When, readonly [worth: number, pause: number]> = { fall: [1, 0], last: [.7, 40], hurt: [1.5, 80], parry: [2, 0], roll: [.6, 100] };
 /** The last cut of a string, whatever he fights with. */
-const LAST = /^(slam|quick4|recall|haul3)$/;
+const LAST = /^(cut4|slam|quick4|recall|haul3)$/;
 /** One scar in three depths. */
 const DEEP = [0, 1, 1.6, 2.2] as const;
 /** What each of the plain things is worth, for every time he took it. */

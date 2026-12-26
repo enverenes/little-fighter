@@ -44,7 +44,7 @@ export const deep: Record<string, Move> = {
 };
 /** Which deed a move belongs to. Sevrin counts deeds, not blows: a whole string is one of them. */
 export const DEED: Record<string, string> = {
-  cut1: 'string', cut2: 'string', cut3: 'string', slam: 'string', quick1: 'string', quick2: 'string', quick3: 'string', quick4: 'string',
+  cut1: 'string', cut2: 'string', cut3: 'string', cut4: 'string', slam: 'string', quick1: 'string', quick2: 'string', quick3: 'string', quick4: 'string',
   dash: 'roll', stab: 'roll', dive: 'air', plunge: 'air', crash: 'air', skim: 'air', toss: 'chain', reach: 'chain', reel: 'chain', ride: 'chain', touch: 'chain', knell: 'bell',
   throw1: 'string', throw2: 'string', throw3: 'string', recall: 'string', graze: 'roll', flit: 'roll', hail: 'air', haul1: 'string', haul2: 'string', haul3: 'string', yank: 'roll', heave: 'air',
 };

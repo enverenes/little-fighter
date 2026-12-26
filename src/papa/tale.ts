@@ -55,12 +55,14 @@ export interface Tale { len: number; shots: Shot[]; notes: Note[]; stops?: Stop[
 /** The wall: 36 groups of strokes. The first ones he cuts himself, then they come faster and faster, like years do. */
 export const TALLY = { from: 6, by: 6, every: .34, to: 13, groups: 36 };
 export const tallyAt = (i: number) => { const own = TALLY.from + TALLY.by * TALLY.every; return i < TALLY.by ? TALLY.from + i * TALLY.every : own + (TALLY.to - own) * Math.pow((i - TALLY.by + 1) / (TALLY.groups - TALLY.by), .62); };
-/** So long one still sees the door shut that evening, with the fire behind it. */
-const BREAKS = .92;
+/** That evening: they strike the door, and strike it again, and he can press it shut once more. Then it breaks. When she comes, when it strikes her, and when the two of them lie on the shore, he and the hands that hold him down. */
+const RAID = { first: .9, again: 2, push: 2.25, breaks: 3, down: 5.52, comes: 5.84, struck: 10.1, shore: 13.7 } as const, SHORE = RAID.shore - 6.4;
 /** One round of the game with the sticks, in seconds, and what one hears of it: they meet, they meet again, and then she has hit him. Without the sticks it is her hand against his. */
 const ROUND = S.yard.plays.length / FILM, game = (at: number, level = 1): Note[] => [{ at: at + .32, cue: 'clack', level: .9 * level }, { at: at + .61, cue: 'clack', level, pitch: 1.06 }, { at: at + 1.6, cue: 'cloth', level: 1.1 * level }], hands = (at: number): Note[] => [{ at: at + .74, cue: 'cloth', level: .7 }, { at: at + 1.4, cue: 'cloth' }];
 /** When he has sunk so far that he sees that door break once more (sinks). */
 export const FALLS = 5;
+/** So long after the door it was that she came running. */
+export const NOBODY = RAID.comes - RAID.breaks;
 /** The hands under the sea drift apart, and then he gets hold of hers: when, in seconds. */
 export const CLASP = { at: 4.2 } as const;
 /** What comes up under the two of them, in seconds of its picture: when it is there, when it closes, and when it has closed. */
@@ -96,26 +98,31 @@ export const TALES: Record<Panel, Tale> = {
   },
   // They take his wife's life and his daughter, and all he can do is watch. One sees him shout and hears nothing of it: only his own blood, the water at his ear, and somebody very far away. How he lost her he sees, and hears, only later, when he has nothing left to look away with (slip).
   raid: {
-    len: 20.4,
+    len: 20.4 + SHORE,
     shots: [
-      { at: 0, pic: 'raid-door', fade: .12, drift: 0, play: [once(0, S['raid-door'].breaks)] }, // the bell has stopped, and somebody stands on the other side. Then she stands in the door
-      { at: 3.5, pic: 'raid-strike', drift: 0, play: [once(3.5, S['raid-strike'].strikes)] },
-      { at: 6.4, pic: 'raid-pinned', drift: 0, play: [goes(6.4, S['raid-pinned'].cries)] },
-      { at: 9.32, pic: 'raid-heaves', drift: 0, play: [once(9.32, S['raid-heaves'].heaves, S['raid-heaves'].held)] },
-      { at: 12.32, pic: 'raid-pinned', drift: 0, play: [once(12.32, S['raid-pinned'].reaches, S['raid-pinned'].strains), once(13.9, S['raid-pinned'].slammed, S['raid-pinned'].lies, FILM, 8)] },
-      { at: 16, pic: 'raid-shawl', fade: 1.2, play: [once(16, S['raid-shawl'].sinks, S['raid-shawl'].lies, 20, 8)] },
+      { at: 0, pic: 'raid-door', fade: .12, drift: 0, play: [ // the bell has stopped, and somebody stands on the other side. He holds the door with all his weight
+        goes(0, S['raid-door'].holds), once(RAID.first, S['raid-door'].blow, S['raid-door'].holds), once(RAID.again, S['raid-door'].bulges, S['raid-door'].strains, FILM, 16), once(RAID.push, S['raid-door'].pushes, S['raid-door'].holds), once(RAID.breaks, S['raid-door'].breaks), once(RAID.down, S['raid-door'].falls)] },
+      { at: RAID.comes, pic: 'raid-lifts', drift: 0, play: [once(RAID.comes, S['raid-lifts'].comes, S['raid-lifts'].strains)] }, // she wants to lift it off him, and doesn't see what comes in behind her
+      { at: RAID.struck, pic: 'raid-strike', drift: 0, play: [once(RAID.struck, S['raid-strike'].strikes, S['raid-strike'].lies, FILM, 8)] },
+      { at: 6.4 + SHORE, pic: 'raid-pinned', drift: 0, play: [goes(6.4 + SHORE, S['raid-pinned'].cries)] },
+      { at: 9.32 + SHORE, pic: 'raid-heaves', drift: 0, play: [once(9.32 + SHORE, S['raid-heaves'].heaves, S['raid-heaves'].held)] },
+      { at: 12.32 + SHORE, pic: 'raid-pinned', drift: 0, play: [once(12.32 + SHORE, S['raid-pinned'].reaches, S['raid-pinned'].strains), once(13.9 + SHORE, S['raid-pinned'].slammed, S['raid-pinned'].lies, FILM, 8)] },
+      { at: 16 + SHORE, pic: 'raid-shawl', fade: 1.2, play: [once(16 + SHORE, S['raid-shawl'].sinks, S['raid-shawl'].lies, 20, 8)] },
     ],
     notes: [
       { at: .05, space: .12, loop: 'hearth', level: .35, fade: .1 }, { at: .05, loop: 'sea', level: .2, fade: .3 }, { at: .1, loop: 'wind', level: 0, fade: .4 }, { at: .25, cue: 'creak', level: .9, pan: -.2 },
-      { at: BREAKS, cue: 'doorbreak', quake: 11 }, { at: BREAKS, loop: 'hearth', level: 1, fade: .1 },
-      { at: 1.8, cue: 'gurgle', pan: .3 }, { at: 2.7, cue: 'wife', quake: 2 }, { at: 4.15, cue: 'gchain', level: .5 }, { at: 4.86, cue: 'bswing', level: .7 }, { at: 5.03, cue: 'flesh', level: .8, quake: 6 },
-      { at: 6.4, cue: 'chains', quake: 8 }, { at: 6.6, deaf: true }, { at: 6.6, loop: 'heart', level: 1, fade: .2 }, { at: 6.6, loop: 'sea', level: .8, fade: .4 }, { at: 6.6, loop: 'lap', level: 1, fade: .4 }, { at: 8, voice: 'girl_scream' }, { at: 9.7, cue: 'cloth', level: .9 }, { at: 11.15, cue: 'body', level: .9, quake: 8 }, { at: 12.85, cue: 'cloth', level: .9 }, { at: 14, cue: 'body', level: 1.2, quake: 12 }, // every time they press him down again
-      { at: 15, cue: 'toll', level: 1, pan: .4 }, { at: 15.8, loop: 'heart', level: 0, fade: .9 },
-      { at: 16, deaf: false }, { at: 16, loop: 'hearth', level: .12, fade: 1.6 }, { at: 16, loop: 'sea', level: 0, fade: 1.6 }, { at: 16, loop: 'lap', level: .9, fade: 1.6 }, { at: 16.4, cue: 'under', level: .8 },
-      { at: 19.4, loop: 'lap', level: 0, fade: .9 }, { at: 19.4, loop: 'hearth', level: 0, fade: .8 },
+      { at: RAID.first + .06, cue: 'body', pitch: .8, quake: 5 }, { at: RAID.first + .06, cue: 'plank', level: .9 }, { at: RAID.first + .35, cue: 'cloth', level: .9 }, { at: RAID.again + .06, cue: 'body', level: 1.15, pitch: .74, quake: 7 }, { at: RAID.again + .06, cue: 'plank', pitch: .9 },
+      { at: RAID.breaks + .1, cue: 'doorbreak', quake: 11 }, { at: RAID.breaks + .1, loop: 'hearth', level: 1, fade: .1 }, { at: RAID.breaks + .5, cue: 'body', quake: 8 }, { at: RAID.breaks + .62, cue: 'plank', level: .9, pitch: .8 }, { at: RAID.breaks + .8, cue: 'splint', level: .5, pan: -.4 },
+      { at: RAID.breaks + 1.1, cue: 'gurgle', pan: .3 }, { at: RAID.down + .3, cue: 'body', level: .9, quake: 5 }, { at: RAID.down + .3, cue: 'wood', level: 1.2 },
+      { at: RAID.comes + .1, cue: 'wife', pan: .3 }, ...[.12, .24, .36].map((d, i): Note => ({ at: RAID.comes + d, cue: 'bare', pan: .5 - i * .1 })), { at: RAID.comes + .46, cue: 'cloth', level: 1.2, pan: .2 }, { at: RAID.comes + 1.9, cue: 'creak', level: .9 }, ...[1.45, 2, 2.6].map((d): Note => ({ at: RAID.comes + d, cue: 'gstep', level: .5, pan: .2 })), { at: RAID.comes + 3.4, cue: 'gchain', level: .5 },
+      { at: RAID.struck, cue: 'bswing', level: .8 }, { at: RAID.struck + .09, cue: 'flesh', level: .9, quake: 7 }, { at: RAID.struck + .16, cue: 'plank', level: .9, pitch: .8 }, { at: RAID.struck + .3, deaf: true }, { at: RAID.struck + .3, loop: 'heart', level: 1, fade: .2 }, { at: RAID.struck + 1.2, cue: 'body', level: 1.2, quake: 3 }, { at: RAID.struck + 2.35, voice: 'girl_mama' },
+      { at: 6.4 + SHORE, cue: 'chains', quake: 8 }, { at: 6.6 + SHORE, loop: 'sea', level: .8, fade: .4 }, { at: 6.6 + SHORE, loop: 'lap', level: 1, fade: .4 }, { at: 8 + SHORE, voice: 'girl_scream' }, { at: 9.7 + SHORE, cue: 'cloth', level: .9 }, { at: 11.15 + SHORE, cue: 'body', level: .9, quake: 8 }, { at: 12.85 + SHORE, cue: 'cloth', level: .9 }, { at: 14 + SHORE, cue: 'body', level: 1.2, quake: 12 }, // every time they press him down again
+      { at: 15 + SHORE, cue: 'toll', level: 1, pan: .4 }, { at: 15.8 + SHORE, loop: 'heart', level: 0, fade: .9 },
+      { at: 16 + SHORE, deaf: false }, { at: 16 + SHORE, loop: 'hearth', level: .12, fade: 1.6 }, { at: 16 + SHORE, loop: 'sea', level: 0, fade: 1.6 }, { at: 16 + SHORE, loop: 'lap', level: .9, fade: 1.6 }, { at: 16.4 + SHORE, cue: 'under', level: .8 },
+      { at: 19.4 + SHORE, loop: 'lap', level: 0, fade: .9 }, { at: 19.4 + SHORE, loop: 'hearth', level: 0, fade: .8 },
     ],
-    // They hold him down. He heaves himself up, and they press him back; he stretches out his hand; and then his face is in the mud.
-    stops: [{ at: 9.3, cue: 'effort', quake: 3 }, { at: 12.3, cue: 'effort', quake: 3 }, { at: 13.9, cue: 'effort', quake: 3 }],
+    // He presses the door shut, and it is no use. Out there they hold him down. He heaves himself up, and they press him back; he stretches out his hand; and then his face is in the mud.
+    stops: [{ at: RAID.push, cue: 'effort', quake: 3, while: { every: 19 / 16, notes: [{ at: .4, cue: 'creak', level: .6 }, { at: .92, cue: 'body', level: 1.1, pitch: .76, quake: 5 }, { at: .92, cue: 'plank', level: .8, pitch: .9 }] } }, { at: 9.3 + SHORE, cue: 'effort', quake: 3 }, { at: 12.3 + SHORE, cue: 'effort', quake: 3 }, { at: 13.9 + SHORE, cue: 'effort', quake: 3 }],
   },
   // Three years: rage, counting. Then something knocks in the wall, always the same seven knocks. He looks up, he dreams, he can't bear it any more. He makes it stop, and it never comes back.
   cell: {
@@ -152,30 +159,30 @@ export const TALES: Record<Panel, Tale> = {
   },
   // Something has lain under his cell all along, and it has listened. It says what it costs, and he takes it. The first thing it takes is the end of a song: the harp of that evening breaks off before it. He doesn't even notice.
   deal: {
-    len: 42.2,
+    len: 43.7,
     shots: [
       { at: 0, pic: 'cell-deep', drift: 0, play: [once(0, S['cell-deep'].rises, S['cell-deep'].lies)] },
       { at: 5.6, pic: 'cell-heard', drift: -1, fade: .8, play: [once(5.6, S['cell-heard'].lifts, S['cell-heard'].looks)] },
       { at: 8.8, pic: 'deal-hand', fade: 1, drift: 0, play: [once(8.8, S['deal-hand'].opens, S['deal-hand'].open)] },
       { at: 13.4, pic: 'deal-light', fade: .7, drift: 0, play: [goes(13.4, S['deal-light'].hangs, FILM)] },
-      { at: 20.72, pic: 'deal-take', drift: 0, play: [once(20.72, S['deal-take'].takes)] },
-      { at: 23, pic: 'deal-grip', drift: 0, play: [once(23, S['deal-grip'].burns)] },
-      { at: 26.6, pic: 'home-hums', living: ['drains'], fade: .5, drift: 0, play: [goes(26.6, S['home-hums'].hums, 14)] },
-      { at: 32.9, pic: 'cell-free', drift: 0, play: [goes(32.9, S['cell-free'].strains, 14), once(33.2, S['cell-free'].first, S['cell-free'].pulls)] },
-      { at: 35.82, pic: 'cell-free2', drift: 0, play: [once(35.82, S['cell-free2'].second, S['cell-free2'].raised), once(37.2, S['cell-free2'].third)] },
-      { at: 38.8, pic: 'cell-dive', drift: 0, play: [once(38.8, S['cell-dive'].dives)] },
+      { at: 20.72, pic: 'deal-reach', drift: 0, play: [once(20.72, S['deal-reach'].takes)] },
+      { at: 24.6, pic: 'deal-grip', drift: 0, play: [once(24.6, S['deal-grip'].burns)] },
+      { at: 28.1, pic: 'home-hums', living: ['drains'], fade: .5, drift: 0, play: [goes(28.1, S['home-hums'].hums, 14)] },
+      { at: 34.4, pic: 'cell-free', drift: 0, play: [goes(34.4, S['cell-free'].strains, 14), once(34.7, S['cell-free'].first, S['cell-free'].pulls)] },
+      { at: 37.32, pic: 'cell-free2', drift: 0, play: [once(37.32, S['cell-free2'].second, S['cell-free2'].raised), once(38.7, S['cell-free2'].third)] },
+      { at: 40.3, pic: 'cell-dive', drift: 0, play: [once(40.3, S['cell-dive'].dives)] },
     ],
     notes: [
       { at: .05, space: .22, loop: 'void', level: .9, fade: 1.8 }, { at: .05, loop: 'theme', level: 0, fade: .4 }, { at: .05, loop: 'evening', level: 0, fade: .2 }, { at: .05, loop: 'hearth', level: 0, fade: .5 }, { at: .05, loop: 'lap', level: 0, fade: .5 }, { at: .1, loop: 'sea', level: .1, fade: 1 }, { at: .2, cue: 'deep' }, { at: .9, quake: 4 }, { at: 1.4, cue: 'gurgle', level: .5 },
       { at: 1.8, cue: 'lure' }, { at: 2.4, voice: 'demon_lives' }, { at: 5.6, loop: 'void', level: .5, fade: 1 }, { at: 5.7, loop: 'lap', level: .3, fade: 1 }, { at: 5.8, loop: 'heart', level: .8, fade: .3 }, { at: 6, cue: 'under', level: .9 },
       { at: 8.8, loop: 'void', level: 1, fade: 1 }, { at: 9.3, cue: 'emerge' }, { at: 9.6, quake: 5 }, { at: 14, voice: 'demon_memory' },
-      { at: 20.4, loop: 'void', level: .15, fade: .5 }, { at: 20.4, loop: 'lap', level: .15, fade: .5 }, { at: 20.74, voice: 'papa_take' },
-      { at: 23.65, cue: 'pact', quake: 15 }, { at: 23.65, loop: 'heart', level: 0, fade: .1 }, { at: 23.65, loop: 'lap', level: 0, fade: .2 }, { at: 23.75, loop: 'void', level: 1, fade: .3 }, { at: 24.1, cue: 'creak', level: .5 },
-      { at: 26.6, loop: 'void', level: 0, fade: .5 }, { at: 26.6, loop: 'hearth', level: .7, fade: .5 }, { at: 26.6, loop: 'evening', level: .8, fade: .1 }, { at: 27.1, voice: 'girl_lost' }, { at: 29.8, loop: 'evening', level: 0, fade: .9 }, { at: 29.2, loop: 'hearth', level: 0, fade: 1.6 }, { at: 32.4, loop: 'heart', level: .9, fade: .6 },
-      { at: 32.9, loop: 'lap', level: .3, fade: .3 }, { at: 35.4, cue: 'gchain', level: .6 }, { at: 38, loop: 'heart', level: 0, fade: .3 }, { at: 38.8, cue: 'seaplunge', quake: 5 }, { at: 38.8, loop: 'lap', level: 0, fade: .2 }, { at: 38.8, loop: 'abyss', level: .8, fade: .4 }, { at: 39.7, cue: 'gurgle', level: .6 }, { at: 41, loop: 'abyss', level: 0, fade: 1 },
+      { at: 20.4, loop: 'void', level: .15, fade: .5 }, { at: 20.4, loop: 'lap', level: .15, fade: .5 }, { at: 21.3, cue: 'gchain', level: .5, pan: -.3 }, { at: 21.4, voice: 'papa_take' }, // his hand stops before it, and he says it
+      { at: 22.9, cue: 'pact', quake: 15 }, { at: 22.97, loop: 'heart', level: 0, fade: .1 }, { at: 22.97, loop: 'lap', level: 0, fade: .2 }, { at: 23.07, loop: 'void', level: 1, fade: .3 }, { at: 23.6, cue: 'creak', level: .5 }, { at: 25.7, loop: 'hearth', level: .35, fade: .8 }, // what burns on his arm is already the fire at home
+      { at: 28.1, loop: 'void', level: 0, fade: .5 }, { at: 28.1, loop: 'hearth', level: .7, fade: .5 }, { at: 28.1, loop: 'evening', level: .8, fade: .1 }, { at: 28.6, voice: 'girl_lost' }, { at: 31.3, loop: 'evening', level: 0, fade: .9 }, { at: 30.7, loop: 'hearth', level: 0, fade: 1.6 }, { at: 33.9, loop: 'heart', level: .9, fade: .6 },
+      { at: 34.4, loop: 'lap', level: .3, fade: .3 }, { at: 36.9, cue: 'gchain', level: .6 }, { at: 39.5, loop: 'heart', level: 0, fade: .3 }, { at: 40.3, cue: 'seaplunge', quake: 5 }, { at: 40.3, loop: 'lap', level: 0, fade: .2 }, { at: 40.3, loop: 'abyss', level: .8, fade: .4 }, { at: 41.2, cue: 'gurgle', level: .6 }, { at: 42.5, loop: 'abyss', level: 0, fade: 1 },
     ],
     // He takes the hand himself. Then the chains, one after the other. The way out is the way it came in: down, through the floor. He never sees what is behind his wall.
-    stops: [{ at: 20.7, cue: 'chains', quake: 3 }, { at: 33.2, cue: 'snap', quake: 12 }, { at: 35.8, cue: 'chainbreak', quake: 10 }, { at: 37.2, cue: 'burst', quake: 15 }],
+    stops: [{ at: 20.7, cue: 'chains', quake: 3 }, { at: 34.7, cue: 'snap', quake: 12 }, { at: 37.3, cue: 'chainbreak', quake: 10 }, { at: 38.7, cue: 'burst', quake: 15 }],
   },
   // A run begins: he tears himself off the wall once more, and he knows by now how it is done.
   loose: {
@@ -220,21 +227,18 @@ export const TALES: Record<Panel, Tale> = {
       { at: 5.6, loop: 'sea', level: .8, fade: .8 }, { at: 5.6, loop: 'wind', level: .5, fade: .8 },
     ],
   },
-  // "I was here the whole time!" She had said that to him once before (hide.ts). The other side of his wall, on the day he made it stop. She has knocked their song for him, and he has lifted his head; and what comes back through the stone is his own voice. After that nobody answered her any more, until somebody did.
+  // "I was here the whole time!" She had said that to him once before (hide.ts). Through the hole he sees where he hung: two chains, and nobody in them. From in here it sounded like this, the knocking and the voice that made it stop, and the voice is his own. Neither of them knew who was on the other side.
   wall: {
-    len: 23,
+    len: 17.8,
     shots: [
       { at: 0, pic: 'gaol-draw', drift: 0, play: [goes(0, S['gaol-draw'].waits), once(1.8, S['gaol-draw'].lays, S['gaol-draw'].lies)] },
-      { at: 4.4, pic: 'gaol-wall', fade: 1.2, drift: 0, play: [once(4.4, S['gaol-wall'].knocks)] },
-      { at: 9.2, pic: 'gaol-cry', drift: 0, play: [once(9.2, S['gaol-cry'].cries)] },
-      { at: 11.48, pic: 'gaol-hides', drift: 0, play: [once(11.48, S['gaol-hides'].hides, S['gaol-hides'].hidden, FILM, 8)] },
-      { at: 17.4, pic: 'gaol-hides', living: ['drains'], drift: 0, play: [goes(17.4, S['gaol-hides'].hidden, 8)] },
+      { at: 5.4, pic: 'gaol-gap', fade: 1.2, drift: 0, play: [goes(5.4, S['gaol-gap'].hangs, FILM)] },
+      { at: 11.9, pic: 'gaol-bows', fade: .6, drift: 0, play: [once(11.9, S['gaol-bows'].bows, S['gaol-bows'].stays, 20, 8)] },
     ],
     notes: [
       { at: .05, space: .24, loop: 'gaol', level: .3, fade: .8 }, { at: .05, loop: 'sea', level: .4, fade: .8 }, { at: .1, loop: 'lap', level: .2, fade: 1 }, { at: .4, cue: 'under', level: .8 }, { at: 2.4, voice: 'girl_here', ghost: true },
-      { at: 4.4, loop: 'gaol', level: 0, fade: 1.2 }, { at: 4.4, loop: 'sea', level: .1, fade: 1.2 }, { at: 4.6, loop: 'lap', level: .4, fade: 1 }, ...knocks(6.2, { cue: 'tap', to: 5, level: 1, pan: .2 }), { at: 9.2, voice: 'papa_quiet2', quake: 3 },
-      { at: 9.3, loop: 'lap', level: .12, fade: .5 }, { at: 9.3, loop: 'sea', level: 0, fade: .6 }, { at: 12.5, cue: 'cloth', level: .5, pan: .3 }, { at: 13.2, cue: 'mdrip', level: 1, pan: -.3 }, { at: 14.4, voice: 'girl_papa' },
-      { at: 17.4, cue: 'deep', level: .7 }, { at: 17.5, loop: 'void', level: .8, fade: 1.6 }, { at: 18.9, cue: 'gurgle', level: .8, pan: .25 }, { at: 20.2, cue: 'lure', level: .5 }, { at: 21.6, loop: 'void', level: 0, fade: 1.2 }, { at: 21.6, loop: 'lap', level: 0, fade: 1 },
+      { at: 5.4, loop: 'gaol', level: 0, fade: 1.2 }, { at: 5.4, loop: 'sea', level: .1, fade: 1.2 }, { at: 5.6, loop: 'lap', level: .4, fade: 1 }, ...knocks(6.9, { cue: 'tap', to: 5, level: 1, pan: -.2 }), { at: 10, voice: 'papa_quiet2', quake: 3 },
+      { at: 10.1, loop: 'sea', level: 0, fade: .6 }, { at: 11.7, loop: 'lap', level: .12, fade: .6 }, { at: 13.6, cue: 'cloth', level: .5 }, { at: 15.6, cue: 'mdrip', level: 1, pan: .3 }, { at: 16.6, loop: 'lap', level: 0, fade: 1 },
     ],
     // He lays his hand on the small one she has drawn.
     stops: [{ at: 1.8, cue: 'cloth' }],
@@ -264,15 +268,19 @@ export const TALES: Record<Panel, Tale> = {
     ],
   },
   // Down there it is quiet. He could stay. Something bends over him, and it has other plans.
-  // The door breaks again as it did then (raid), at the same moment and with the same sounds. Only where somebody stood and cried out there is a hole now, and it is quiet in it.
+  // The door breaks again as it did then (raid), and with the same sounds. He lies under it and waits, and where somebody came running and cried out there is a hole now, and it is quiet in it. Nobody comes.
   sinks: {
-    len: 9.8,
-    shots: [{ at: 0, pic: 'deep-sink', drift: -1, play: [once(0, S['deep-sink'].sinks, undefined, 20)] }, { at: FALLS, pic: 'raid-gone', drift: 0, play: [once(FALLS, S['raid-gone'].breaks, S['raid-gone'].reaches)] }],
+    len: FALLS + 8.4,
+    shots: [
+      { at: 0, pic: 'deep-sink', drift: -1, play: [once(0, S['deep-sink'].sinks, undefined, 20)] }, { at: FALLS, pic: 'raid-door', drift: 0, play: [once(FALLS, S['raid-door'].breaks), once(FALLS + RAID.down - RAID.breaks, S['raid-door'].falls)] },
+      { at: FALLS + NOBODY, pic: 'raid-alone', drift: 0, play: [goes(FALLS + NOBODY, S['raid-alone'].lies, 10)] }, { at: FALLS + NOBODY + 1.4, pic: 'raid-alone', living: ['drains'], drift: 0, play: [goes(FALLS + NOBODY + 1.4, S['raid-alone'].lies, 10)] },
+    ],
     notes: [
       { at: .05, space: .3, loop: 'flood', level: 0, fade: .4 }, { at: .05, loop: 'forge', level: 0, fade: .4 }, { at: .05, loop: 'abyss', level: 1.1, fade: 1.5 }, { at: .4, cue: 'under', level: 1.1 }, { at: 1.2, loop: 'heart', level: .7, fade: .5 },
       { at: FALLS - .6, cue: 'toll', level: .4, pan: .3 }, { at: FALLS, loop: 'abyss', level: .12, fade: .2 },
-      { at: FALLS + .05, space: .12, cue: 'doorbreak', quake: 10 }, { at: FALLS + .05, loop: 'blaze', level: .9, fade: .1 }, { at: FALLS + .8, cue: 'gurgle', pan: .3 }, { at: FALLS + 1.6, loop: 'blaze', level: 0, fade: .12 }, { at: FALLS + 1.7, cue: 'lure', level: .8 }, { at: FALLS + 1.7, loop: 'abyss', level: .9, fade: .2 },
-      { at: FALLS + 3.5, loop: 'abyss', level: 0, fade: .8 }, { at: FALLS + 3.5, loop: 'blaze', level: .5, fade: .9 },
+      { at: FALLS + .1, space: .12, cue: 'doorbreak', quake: 10 }, { at: FALLS + .1, loop: 'blaze', level: .9, fade: .1 }, { at: FALLS + .5, cue: 'body', quake: 7 }, { at: FALLS + .62, cue: 'plank', level: .8, pitch: .8 }, { at: FALLS + 1.1, cue: 'gurgle', pan: .3 }, { at: FALLS + NOBODY - .02, cue: 'body', level: .8, quake: 4 },
+      { at: FALLS + NOBODY + .1, loop: 'blaze', level: 0, fade: .12 }, { at: FALLS + NOBODY + 1.3, cue: 'lure', level: .8 }, { at: FALLS + NOBODY + 1.3, loop: 'abyss', level: .9, fade: .4 },
+      { at: FALLS + 7.2, loop: 'abyss', level: 0, fade: .8 }, { at: FALLS + 7.2, loop: 'blaze', level: .5, fade: .9 },
     ],
   },
   // And with it that night, up to the last thing he felt of her. Every press holds on a little longer (main.ts, GRIP). He never holds on for good.

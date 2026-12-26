@@ -13,13 +13,15 @@ type Drawn = Readonly<Record<string, unknown>>;
 /** What lies between two things he does, filmed in one piece: out of a run he brakes, into one he pushes himself off, after a blow the sword sinks. It is only to be looked at. He can do the next thing at any moment, and then it is over.
  *  `each`: how many ticks for one drawing; 0: one drawing for every step of the loop that comes, so his feet go as fast as the ground. */
 interface Bridge { readonly l: readonly string[]; readonly each: number }
-const over = (list: string, each: number): Bridge => ({ l: cels(list), each }), lowers = over('U86-96', 2), lands = over('J72-96/2', 2), hauls = over('Aa93-97', 2), pulled = over('Ch55 T36-40', 2),
+const over = (list: string, each: number): Bridge => ({ l: cels(list), each }),
+  /** The sword comes back at once, one drawing for every tick, and only his cloak takes its time. */
+  quick = (sword: string, cloak: string): Bridge => ({ l: [...cels(sword), ...cels(cloak).flatMap(pic => [pic, pic])], each: 1 }), lowers = over('U86-96', 2), lands = over('J72-96/2', 2), hauls = over('Aa93-97', 2), pulled = over('Ch55 T36-40', 2),
   /** Whoever stands upright goes back down into his stance. */
   rises = over('T38-40', 2), pushes = over('K31-35/2 K38-46/4 K51-71/5 K77-95/6', 0), steps = over('W1-17', 0);
 /** From which move (or from whichever) into which. */
 export const BRIDGES: Readonly<Record<string, Bridge>> = {
   'run>idle': over('B11-41/2 B44-70/3', 2), 'walk>idle': over('W50-96/2', 3), 'land>idle': over('J62-96/2', 2), 'roll>idle': over('O46-72/2', 2), 'hurt>idle': over('T31-40', 2), 'floor>idle': over('F88-96/2', 3), 'wake>idle': over('F90-96/2', 4),
-  'cut1>idle': over('E16-24/4 E26-36 E38-60/2', 2), 'cut2>idle': over('L8-26/6 L27-38 L42-60/6', 2), 'cut3>idle': over('C76-88/2', 3), 'slam>idle': over('G54-70/2', 3), 'dash>idle': over('D91-97', 2), 'crash>idle': over('A79-97', 2),
+  'cut1>idle': quick('E24-34', 'E35 E36-60/2'), 'cut2>idle': quick('L14-26/6 L27-34', 'L35-38 L42-60/6'), 'cut3>idle': over('C83-88', 2), 'cut4>idle': over('G54-70/2', 2), 'slam>idle': over('G54-70/2', 3), 'dash>idle': over('Rc58-60/2 Rc63-65 Rc67-72', 2), 'crash>idle': over('A79-97', 2),
   'guard>idle': lowers, 'hold>idle': lowers, 'block>idle': lowers, 'block>hold': over('U57-67/2', 2),
   'quick1>idle': over('Ho93-97/2', 2), 'quick2>idle': over('Sa37-40 Ho93-97/2', 2), 'quick3>idle': over('Sa47-45 Sa43 Sa41 Ho93-97/2', 2), 'quick4>idle': over('Sa86-89 Sa91-97/2', 2), 'stab>idle': over('Sb79-90 Sb92-96/2', 2),
   'throw1>idle': rises, 'throw2>idle': over('W70-96/2', 2), 'throw3>idle': over('Qu71-76 B56-70/2', 2), 'graze>idle': over('Qu71-76 B56-70/2', 2), 'recall>idle': rises, 'flit>idle': over('D89-97', 2),

@@ -45,7 +45,7 @@ test('the boy sees who stands under the points: he whistles, and then he lets go
   const one = turning(); one.g.up = one.g.best = 8; one.bare.cool = 0; const a = send(one.w, one.g, YARD.gate, false, 6); a.daze = 400; one.h.x = YARD.gate - 10; one.h.z = 8; run(one.w, 90, () => { a.x = YARD.gate; a.z = 6; one.h.x = YARD.gate - 10; one.h.z = 8; one.h.hp = 100; return {}; }); assert.notEqual(one.g.hands, 'lets'); assert.ok(one.g.up >= 7.9);
   one.h.x = YARD.cam + 60; one.h.z = 60; let warned = 0; const l = run(one.w, 200, () => { a.x = YARD.gate; a.z = 6; if (one.g.hands === 'lets') warned++; return {}; }, () => one.g.crash < 3); assert.equal(own(l, 'lets'), 1); assert.ok(warned >= 38, String(warned)); assert.ok(a.hp <= 0); assert.ok(one.g.best >= 7, 'that costs him next to nothing');
 });
-test('the second time something sits across in the chain, too high for the boy: five blows', () => {
+test('the second time something sits across in the chain, too high for the boy: four blows, one row of his', () => {
   const { w, g, h } = turning(1); g.up = g.best = JAM.at - .1; const l = run(w, 300, () => ({}), () => g.jam === 'stuck'); assert.equal(own(l, 'jam'), 1); run(w, 200); assert.ok(g.up < JAM.at + .3, 'nothing goes up any more'); assert.equal(w.lad!.a.move, 'point'); assert.ok(w.locked);
   h.x = JAM.x - 34; h.z = 8; h.face = 1; const t = run(w, 600, i => ({ attack: i % 16 < 5 }), () => g.jam === 'out'); assert.equal(g.jam, 'out'); assert.equal(own(t, 'loose'), 1); assert.ok(cues(t, 'dclang').length >= JAM.blows); h.x = YARD.cam + 60; run(w, 200); assert.ok(g.up > JAM.at + .3);
 });

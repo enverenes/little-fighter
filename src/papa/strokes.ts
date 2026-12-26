@@ -20,6 +20,7 @@ export const LIGHTS: readonly Light[] = [
   light('A4-25', 'A22'), light('P13-20 P38-49', 'P49'), light('A35-37 A41-82'), light('U42-51'),
   light('Sa16-26'), light('Sa27-36'), light('Sa47-50'), light('Sa66-96', 'Sa67'), light('Sb22-33'), light('Sb55-86', 'Sb56'), // the short blade
   light('Aa23-29 Af1-16'), light('Aa30-46 Ag1-18'), light('Aa47-60'), light('Aa61-90'), light('Ah1-2 Ai1-14'), light('Ab53-82'), // and the anchor
+  light('Rc11-22 Rl23-25 Rl27-54/3 Rl57-72/3', 'Rc22'), // the great arc at the end of his run
   light('B13-33/2', '', { rises: 'B13' }), light('K34-97/3', '', { rises: 'K33' }),
 ];
 /** Some films begin with the end of the blow before: there every blow has a light of its own that falls to pieces by itself (Af, Ag, Ai). */

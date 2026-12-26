@@ -102,6 +102,6 @@ export function scratched(c: Ink2, img: Record<string, HTMLImageElement>, n: num
 }
 let wall: Ink2 | null = null;
 /** Where she is in the pictures the dark eats up, as a square of them: what goes last. */
-const HERS: Record<string, readonly [x: number, y: number]> = { 'home-hums': [97, 40], 'gaol-hides': [103, 50] };
+const HERS: Record<string, readonly [x: number, y: number]> = { 'home-hums': [97, 40], 'raid-alone': [268, 158] };
 /** Who hears it in the pictures it speaks over, as a square of them: up to there the dark doesn't come. Where its own light burns there is no other dark. */
 const NEAR: Record<string, readonly [x: number, y: number]> = { 'cell-heard': [80, 45], 'gaol-mirror': [80, 46], 'deep-being': [80, 58], 'sea-claim': [80, 34] };
