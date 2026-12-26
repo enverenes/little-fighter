@@ -27,7 +27,7 @@ export const BRIDGES: Readonly<Record<string, Bridge>> = {
   'throw1>idle': rises, 'throw2>idle': over('W70-96/2', 2), 'throw3>idle': over('Qu71-76 B56-70/2', 2), 'graze>idle': over('Qu71-76 B56-70/2', 2), 'recall>idle': rises, 'flit>idle': over('D92-97', 3), 'flit2>idle': over('Rc58-60/2 Rc63-65 Rc67-72', 2), 'flit3>idle': over('B44-70/3', 2), 'flitdown>idle': over('J80-96/2', 2),
   'haul1>idle': hauls, 'haul2>idle': hauls, 'haul3>idle': hauls, 'yank>idle': over('Aa89-97/2', 2), 'quake>idle': over('Ab89-97/2', 2),
   'reel>idle': pulled, 'drag>idle': pulled, 'alight>idle': lands, 'touch>idle': lands, 'howl>idle': over('Ho89-97/2', 2), 'kindle>idle': lowers, 'knell>idle': over('L14-26/6 L27-38 L42-60/6', 2), 'hand>idle': over('G54-70/2', 3),
-  ...Object.fromEntries(['pick', 'grasp', 'weighs', 'drives', 'rap', 'stay', 'catch', 'hark', 'climb', 'dig', 'lower'].map(m => [m + '>idle', rises])),
+  ...Object.fromEntries(['pick', 'grasp', 'weighs', 'drives', 'stay', 'catch', 'hark', 'climb', 'dig', 'lower'].map(m => [m + '>idle', rises])),
   '*>run': pushes, '*>walk': steps, '*>lower': over('T40-38 Ki56-72/2', 2), '*>lays': over('Y9-13/2', 3), 'bare>wade': over('Ba9-18', 0), 'wade>bare': over('Ba39-49/2', 3),
 };
 /** While his sword burns he stands there as he always does. */

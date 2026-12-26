@@ -115,7 +115,7 @@ test('he stays on his feet: after his blows, after what his full bar does, and a
 });
 test('the being makes its offer and says what it wants, and he takes it before the chains break', () => {
   const said = TALES.deal.notes.filter(n => n.voice).map(n => n.voice), free = TALES.deal.shots.find(s => s.pic === 'cell-free')!;
-  assert.deepEqual(said, ['demon_lives', 'demon_memory', 'papa_take', 'girl_lost'], 'and nobody says a word when it has taken what it wanted');
+  assert.deepEqual(said, ['demon_lives', 'demon_memory', 'papa_take'], 'and nobody says a word when it has taken what it wanted');
   assert.ok(TALES.deal.notes.every(n => !n.voice || n.at < free.at)); assert.ok(TALES.deal.notes.some(n => n.cue === 'pact'));
 });
 test('the being whispers rarely: once in the village, never over a fight or a scene, and not at every fall', () => {

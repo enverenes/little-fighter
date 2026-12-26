@@ -19,7 +19,7 @@ const BEDS = .7;
 /** Up to which pitch he hears, in Hertz: always, and while his ears are shut. */
 const EAR = { open: 20000, shut: 330 } as const;
 /** What belongs to the lullaby. It is music, and it isn't in the two songs (score.ts). Once such a piece has died away it starts from its beginning again; the sea just goes on. */
-const OWN = new Set(['evening', 'cove', 'homeward', 'hush']);
+const OWN = new Set(['evening', 'homeward', 'hush']);
 
 export class Sound {
   private ctx: AudioContext | null = null;

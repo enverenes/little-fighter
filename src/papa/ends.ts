@@ -1,8 +1,7 @@
 // What stands in each place, and what is left to do there when the fight is over (yard.ts has the rules).
 // Whatever can be done in the street is done in the street: tale.ts only has what a street can't show.
-import { heLied, nobodyHolds, overHer, stayHere, type Script } from './scenes';
+import { smallHand, nobodyHolds, overHer, stayHere, type Script } from './scenes';
 import { Stand } from './stand';
-import { hers } from './tune';
 import type { Thing } from './yard';
 import type { World } from './world';
 
@@ -11,10 +10,10 @@ export const FINDS = ['shoe', 'slate', 'shackles', 'toy', 'doll', 'ribbon'] as c
 export type Find = typeof FINDS[number];
 /** What one of them is worth: so much more he can take. */
 export const WORTH = 5;
-/** He has picked up something that was hers. The end of the song is what he gave away first (tale.ts, deal). Every one of these things gives him one more note of it back, and each time he hears it as far as he has it. */
+/** He has picked up something that was hers, and for a moment nothing hurts. */
 export function found(w: World, name: Find) {
   const h = w.hero; h.max += WORTH; h.hp = Math.min(h.max, h.hp + 30); w.finds = [...new Set([...w.finds, name])]; w.say({ k: 'found', name }); w.say({ k: 'mend', x: h.x, z: h.z }); w.cue('under', h.x, .7);
-  for (const n of hers(w.finds.length)) w.yard!.later(16 + n.after, q => q.say({ k: 'cue', name: 'harp', x: q.hero.x, level: .8, pitch: n.pitch }));
+  w.yard!.later(16, q => q.cue('chime', q.hero.x, .8, 2));
 }
 const lies = (w: World, name: Find, x: number, z: number, more: Partial<Thing> = {}) => { if (!w.finds.includes(name)) w.yard!.put({ name, pic: name, x, z, near: 20, done: q => found(q, name), ...more }); };
 /** It only stands there. */
@@ -116,7 +115,7 @@ function theSmith(w: World) { const l = w.lad, h = w.hero; if (!l) return; l.go(
 /** On his knees he holds out a plate of iron with the hand of a child in it. Then the iron is stronger than he was. */
 export function sevrinEnds(w: World) {
   rest(w); w.hot = 0; const s = w.sevrin!, y = w.yard!, h = w.hero, side = s.face;
-  y.put({ name: 'plate', pic: 'plate', x: s.x + side * 34, z: s.z + 1, y: 22, near: 34, done: q => { y.bag.add('plate'); q.cue('vcrack', h.x); q.cue('hchain', h.x); q.play(heLied()); } });
+  y.put({ name: 'plate', pic: 'plate', x: s.x + side * 34, z: s.z + 1, y: 22, near: 34, done: q => { y.bag.add('plate'); q.cue('vcrack', h.x); q.cue('hchain', h.x); q.play(smallHand()); } });
   way(w, { far: 1036, near: 34, needs: () => y.bag.has('plate') ? '' : 'i_hand' });
 }
 /** Her hand lies on his blade and presses it down. He lets her. She has nothing to give him but this: he will know it again. */

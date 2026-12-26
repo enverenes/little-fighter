@@ -1,13 +1,12 @@
-// Flat stones on a still evening. Whoever hits the moment sends one on over the water, and every touch is a note of their song; she counts as well as she can.
+// Flat stones on a still evening. Whoever hits the moment sends one on over the water, and she counts as well as she can.
 // He remembers it on the raft, when the boy asks what she was like (raft.ts). By then somebody is missing in it: further up the beach there is only a hole in the shape of her mother, for that was the price of the bell. Nobody there wonders, only she waits for an answer.
 // Then it is her turn, and hers goes down. He throws a second one after it. He will do that once more, at the end (tale.ts, sink). What it looks like is in stones.ts.
 import { COVE } from './kin';
 import { within } from './pace';
 import { way, type Past, type Shows } from './past';
-import { note, NOTES } from './tune';
 import type { Actor, Pad, World } from './world';
 
-/** So long a stone is on its way from one touch to the next: a beat of the song. How high it goes in between. */
+/** So long a stone is on its way from one touch to the next. How high it goes in between. */
 const BEAT = { first: 40, hop: 44 } as const, HIGH = [16, 24, 17, 12, 8, 6] as const;
 /** So many ticks off the moment he may be, before it and after it. Every stone that sinks makes it easier. */
 const OFF = [12, 12, 11, 10, 9, 9] as const, LATE = 7, EASIER = { each: 3, most: 12 } as const;
@@ -78,12 +77,12 @@ export class Cove implements Past {
     s.t++; const late = s.whose === 'his' ? Math.min(LATE, this.off(s.i)) : 0; if (s.t < s.long || s.hit === null && s.t < s.long + late) return; const [x, y] = s.to;
     if (s.whose === 'his' && s.hit) { this.touches(w, s, x, y); return; }
     this.stone = null; this.ring(x, y, 2); w.say({ k: 'cue', name: 'plop', x, level: s.whose === 'last' ? 1.25 : 1, pitch: s.whose === 'last' ? .78 : s.whose === 'hers' ? 1.1 : 1 });
-    if (s.whose === 'hers') { this.down = [x, y]; this.to('dark'); return; } if (s.whose === 'last') { w.say({ k: 'cue', name: 'harp', x, level: .9, pitch: note(NOTES - 1) }); this.to('alone'); return; }
+    if (s.whose === 'hers') { this.down = [x, y]; this.to('dark'); return; } if (s.whose === 'last') { this.to('alone'); return; }
     this.sunk++; this.to('asks'); if (this.sunk % 2) w.say({ k: 'cue', name: 'titter', x: this.girl.x, level: .7 });
   }
   /** Once more! */
   private touches(w: World, s: Stone, x: number, y: number) {
-    const i = s.i; this.count = i + 1; this.ring(x, y, 1 - i * .13); w.say({ k: 'cue', name: 'skip', x, level: 1 - i * .1, pitch: 1 + i * .07 }); w.say({ k: 'cue', name: 'harp', x, level: .72, pitch: note(i) }); w.voice(`girl_n${i + 1}`); w.set(this.girl, 'cheer'); this.girl.t = 0;
+    const i = s.i; this.count = i + 1; this.ring(x, y, 1 - i * .13); w.say({ k: 'cue', name: 'skip', x, level: 1 - i * .1, pitch: 1 + i * .07 }); w.voice(`girl_n${i + 1}`); w.set(this.girl, 'cheer'); this.girl.t = 0;
     if (i + 1 >= COVE.far.length) { this.stone = null; this.to('far'); return; }
     this.stone = { i: i + 1, t: 0, long: BEAT.hop, from: [x, y, 0], to: this.spot(this.thrown, i + 1), high: HIGH[i + 1], hit: null, whose: 'his' };
   }
@@ -103,6 +102,6 @@ export class Cove implements Past {
   rests(w: World): readonly [number, number] { return [w.hero.x - w.cam, 262 + w.hero.z - 26]; }
   /** The nearer he comes to where she isn't, the quieter it gets. When their girl has called her, it stops. */
   tune(w: World): readonly [string, number, number] {
-    if (/^(waits|comes|hers|dark|last)$/.test(this.part)) return ['cove', 0, 1.2]; const far = Math.abs(w.hero.x - COVE.wife); return ['cove', (this.part === 'alone' || this.part === 'over' ? .4 : .6) * Math.max(0, Math.min(1, (far - QUIET[0]) / (QUIET[1] - QUIET[0]))), 1.2];
+    if (/^(waits|comes|hers|dark|last)$/.test(this.part)) return ['', 1, 1.2]; const far = Math.abs(w.hero.x - COVE.wife); return ['hope', (this.part === 'alone' || this.part === 'over' ? .6 : 1) * Math.max(0, Math.min(1, (far - QUIET[0]) / (QUIET[1] - QUIET[0]))), 1.2];
   }
 }

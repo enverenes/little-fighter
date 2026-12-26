@@ -13,7 +13,7 @@ const LANDS = { hand: TIMES.hand.shut, line: TIMES.line.fall, shade: TIMES.shade
 /** So many ticks after the first blow of the drum it is only as loud as his rage. */
 const DRAWS = 420;
 /** In these scenes somebody screams on this tick, and that begins the second half. */
-const SCREAMS = { morrow: 412, roused: 34, stoker: 176, dark: 62 } as const;
+const SCREAMS = { morrow: 136, roused: 34, stoker: 176, dark: 62 } as const;
 
 export class Music {
   /** He has been fighting here. Until the next ones come he is alone. */
@@ -41,7 +41,7 @@ export class Music {
     const sc = w.scene, alive = w.hero.hp > 0, fight = w.locked ? 'fight' : '', at = (t: number) => !!sc && sc.t > t, half = w.phase === 2 ? 1 : 0;
     if (w.past) return w.past.tune(w);
     if (w.stretch) return w.stretch.tune?.(w) ?? [fight, 1, 1];
-    if (w.raft) { const r = w.raft, p = r.part; if (p === 'maw') return [alive ? 'maw' : '', 1, 0]; if (p === 'light' || r.shine !== null) return ['evening', .16 + (r.shine ?? 0) * .4, 3]; return [p === 'board' ? fight : /^(drift|loose|lands|free)$/.test(p) || p === 'won' && r.lamp ? 'drift' : '', 1, 3]; } // the light brings the evening at home with it, and takes it away again
+    if (w.raft) { const r = w.raft, p = r.part; if (p === 'maw') return [alive ? 'maw' : '', 1, 0]; if (p === 'light' || r.shine !== null) return ['hope', .4 + (r.shine ?? 0) * .6, 3]; return [p === 'board' ? fight : /^(drift|loose|lands|free)$/.test(p) || p === 'won' && r.lamp ? 'drift' : '', 1, 3]; } // the light brings something warm with it, and takes it away again
     if (w.market) { const p = w.market.part; return [p === 'hoard' ? alive && !sc ? 'market' : '' : p === 'fight' ? 'fight' : p === 'stalls' && !w.market.woken ? 'hope' : '', 1, 2.4]; } // as soon as the first of them turns its head it is quiet
     if (w.reeds) { const r = w.reeds; if (w.locked) return [r.runs || r.part === 'path' && w.wave === 1 ? '' : 'fight', 1, 0]; return [r.part === 'post' || r.part === 'free' && w.mood !== 'hope' ? '' : 'hope', /^(looks|shows)$/.test(r.seeker.part) ? .35 : 1, 2.2]; } // while the other one calls its name nobody plays over it, and what runs towards him through the reeds one has to hear
     if (w.lift) { const p = w.lift.part; return [alive && /^(down|stop|ride)$/.test(p) ? 'lift' : '', p === 'down' ? .7 : 1, 0]; } // when the chain breaks nobody plays any more

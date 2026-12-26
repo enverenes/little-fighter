@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LATE, type Eve, type Part } from '../src/papa/eve';
-import { DEN, HOME, POST } from '../src/papa/kin';
+import { HOME, POST } from '../src/papa/kin';
 import { MOVES } from '../src/papa/moves';
 import { TALES } from '../src/papa/tale';
 import { REST, World, type Beat, type Pad } from '../src/papa/world';
@@ -48,8 +48,8 @@ test('before they go in she wants to know whether she has grown, and it is the p
   const m = run(w, 60, i => ({ attack: i === 0 })); assert.equal(e.mark, 1); assert.equal(cues(m, 'scratch'), 1, 'the sound he will hear so often in his cell'); assert.equal(e.part, 'look');
   const end = run(w, 600); assert.equal(said(end, 'papa_much'), 1, 'the same answer as at the very end'); assert.equal(end.filter(b => b.k === 'voice').length, 1); assert.equal(cues([...m, ...end], 'chime'), POST.marks.length, 'one light for every year'); assert.equal(end.filter(b => b.k === 'cleared').length, 1, 'then they go in'); assert.equal(w.hero.who, 'pair');
 });
-test('every mark is higher than the last, and in her cell she went on where he had stopped', () => {
-  const all = [...POST.marks, ...DEN.grown]; for (let i = 1; i < all.length; i++) assert.ok(all[i] - all[i - 1] >= 3, `${all[i]} is not above ${all[i - 1]}`); assert.equal(DEN.grown.length, 3, 'three years');
+test('every mark is higher than the last, and at the very end she asks him once more', () => {
+  for (let i = 1; i < POST.marks.length; i++) assert.ok(POST.marks[i] - POST.marks[i - 1] >= 3, `${POST.marks[i]} is not above ${POST.marks[i - 1]}`);
   const hold = TALES.hold.notes.filter(n => n.voice).map(n => n.voice); assert.deepEqual(hold.slice(0, 4), ['papa_here', 'girl_grow2', 'papa_much2', 'demon_mine'], 'once more, in his arms');
 });
 test('whoever presses everything at once gets home as well', () => {

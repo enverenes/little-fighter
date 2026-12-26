@@ -52,9 +52,9 @@ test('somebody who holds her lets go when he fights, and takes her when he does 
   const a = held(); assert.equal(a.w.hero.move, 'seized'); run(a.w, 60, i => ({ attack: i % 6 === 0 })); assert.notEqual(a.w.hero.move, 'seized'); assert.equal(a.g.state, 'down'); assert.equal(a.w.over, false);
   const b = held(), l = run(b.w, 240); assert.ok(b.w.over); assert.ok(l.some(q => q.k === 'lost')); assert.equal(b.w.hero.move, 'empty'); const once = held(); run(once.w, 60, () => ({ attack: true })); assert.equal(once.w.hero.move, 'seized', 'holding the button is not enough');
 });
-test('when the march goes by she sings out of fear, and he has to hush her every time', () => {
-  const at = (hush: boolean) => { const w = night({ wave: 2 }), n = w.night!, c = COVERS[COVERS.length - 1]; w.hero.x = c.x; w.hero.z = c.z + 13; const l = run(w, 1500, i => n.past ? {} : { guard: true, attack: hush && n.song > 20 && i % 2 === 0 }); return { n, l }; };
-  const good = at(true); assert.equal(good.n.songs, 3); assert.equal(said(good.l, 'girl_hum'), 3); assert.equal(said(good.l, 'papa_hush'), 1, 'he says it only once'); assert.equal(good.n.seen, 0); assert.ok(good.n.past, 'they are gone'); const bad = at(false); assert.ok(bad.n.seen > 0 && cues(bad.l, 'palarm') > 0);
+test('when the march goes by she cries out of fear, and he has to hush her every time', () => {
+  const at = (hush: boolean) => { const w = night({ wave: 2 }), n = w.night!, c = COVERS[COVERS.length - 1]; w.hero.x = c.x; w.hero.z = c.z + 13; const l = run(w, 1500, i => n.past ? {} : { guard: true, attack: hush && n.cries > 20 && i % 2 === 0 }); return { n, l }; };
+  const good = at(true); assert.equal(good.n.cried, 3); assert.equal(cues(good.l, 'sob'), 3); assert.equal(said(good.l, 'papa_hush'), 1, 'he says it only once'); assert.equal(good.n.seen, 0); assert.ok(good.n.past, 'they are gone'); const bad = at(false); assert.ok(bad.n.seen > 0 && cues(bad.l, 'palarm') > 0);
 });
 test('then the last house falls, he takes her up, and all of them turn round', () => {
   const w = night({ wave: 2 }), n = w.night!; n.past = true; n.march = 1; w.hero.x = NIGHT.fall - 4; const l = run(w, 230, () => ({ x: 1 })); assert.ok(n.arms && n.loose); assert.equal(w.wave, 3); assert.ok(cues(l, 'pcrash') >= 1); assert.ok(/held|carry/.test(w.hero.move)); assert.ok(w.hero.x - n.edge > 200, 'with a head start');
@@ -77,7 +77,7 @@ test('somebody who plays fairly gets her to the shore, from every place he remem
   const all = [0, 1, 2, 3, 4].map(wave => Array.from({ length: 8 }, (_, i) => fight('night', i + 1, { wave }))); for (const [i, l] of all.entries()) assert.ok(l.filter(r => r.how === 'end').length >= 7, `${i}: ${l.map(r => r.how).join()}`); assert.ok(all[0].every(r => r.sec > 70 && r.sec < 200), 'about two minutes');
 });
 test('on the calm level everybody gets through, on the wild one nearly everybody does', () => {
-  const won = (hard: 0 | 2) => Array.from({ length: 10 }, (_, i) => fight('night', i + 1, { hard })).filter(r => r.how === 'end').length; assert.equal(won(0), 10); assert.ok(won(2) >= 7); const p = [0, 1, 2].map(h => patience(h as 0 | 1 | 2)); assert.ok(p[0].song > p[1].song && p[1].song > p[2].song && p[2].hold > p[0].hold);
+  const won = (hard: 0 | 2) => Array.from({ length: 10 }, (_, i) => fight('night', i + 1, { hard })).filter(r => r.how === 'end').length; assert.equal(won(0), 10); assert.ok(won(2) >= 7); const p = [0, 1, 2].map(h => patience(h as 0 | 1 | 2)); assert.ok(p[0].cries > p[1].cries && p[1].cries > p[2].cries && p[2].hold > p[0].hold);
 });
 test('where the boat lay there is only water, they come out of it, and he reaches for her', () => {
   const { w, n } = bare(NIGHT.shore - 100), seen = new Set<string>(), l: Beat[] = []; for (let i = 0; i < 700 && !w.over; i++) { w.step({ ...REST, x: 1 }); seen.add(w.hero.move); l.push(...w.beats); w.beats = []; }

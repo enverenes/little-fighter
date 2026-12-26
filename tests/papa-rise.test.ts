@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { ARMS, CLAW, EMBER, LIGHTS, LOOSE, REACH, RISE, SLAG, type Rise } from '../src/papa/rise';
 import { mend, POINTS, reached } from '../src/papa/save';
-import { hers, note } from '../src/papa/tune';
 import { REST, World, type Actor, type Beat, type Pad } from '../src/papa/world';
 import { fight, player } from './papa-player';
 
@@ -29,10 +28,10 @@ test('the arrows carry him in every direction, and let go he sinks a little', ()
   const go = (p: Partial<Pad>) => { const { w, r, h } = at(400), from = r.high(h); run(w, 50, () => p); return [Math.round(h.x - 320), Math.round(r.high(h) - from)]; };
   assert.ok(go({ x: 1 })[0] > 60); assert.ok(go({ x: -1 })[0] < -60); assert.ok(go({ z: -1 })[1] > 40); assert.ok(go({ z: 1 })[1] < -40); const [x, y] = go({}); assert.equal(x, 0); assert.ok(y < 0 && y > -30, String(y));
 });
-test('every light he cuts is the next note of his half, burns in his blade and does him good', () => {
+test('every light he cuts rings higher than the one before, burns in his blade and does him good', () => {
   const { w, r, h } = water(), heard: number[] = []; let i = 0; run(w, 40, push); h.hp = 50; const had = w.rage; assert.equal(had, EMBER.first);
-  for (const [x, high, iron] of LIGHTS) { if (iron) continue; const up = Math.min(RISE.up, high - RISE.eye); r.up = up; h.x = x - 30; h.y = high - 30 - up; h.face = 1; h.vx = h.vy = 0; r.claw.s = 'rests'; (r as unknown as { next: number }).next = 9e9; w.set(h, 'idle'); const l = run(w, 40, k => ({ attack: k === 2 })), n = cues(l, 'harp').map(b => b.pitch); assert.equal(n.length, 1, `light ${i}`); assert.equal(cues(l, 'thread').length, 1); heard.push(n[0]!); i++; }
-  assert.deepEqual(heard, Array.from({ length: LOOSE }, (_, n) => note(n))); assert.equal(w.rage, Math.min(100, EMBER.first + EMBER.each * LOOSE)); assert.ok(h.hp > 70, String(h.hp)); assert.equal(r.own.length, LOOSE);
+  for (const [x, high, iron] of LIGHTS) { if (iron) continue; const up = Math.min(RISE.up, high - RISE.eye); r.up = up; h.x = x - 30; h.y = high - 30 - up; h.face = 1; h.vx = h.vy = 0; r.claw.s = 'rests'; (r as unknown as { next: number }).next = 9e9; w.set(h, 'idle'); const l = run(w, 40, k => ({ attack: k === 2 })), n = cues(l, 'chime').map(b => b.pitch); assert.equal(n.length, 1, `light ${i}`); assert.equal(cues(l, 'thread').length, 1); heard.push(n[0]!); i++; }
+  assert.equal(heard.length, LOOSE); assert.ok(heard.every((p, k) => !k || p > heard[k - 1]), heard.join()); assert.equal(w.rage, Math.min(100, EMBER.first + EMBER.each * LOOSE)); assert.ok(h.hp > 70, String(h.hp)); assert.equal(r.own.length, LOOSE);
 });
 test('the hand feels it: one sees and hears it gather, on every level long enough to get out of its way', () => {
   for (const hard of [0, 1, 2] as const) { const { w, r, h } = at(900, 262, hard); h.x = 232; h.y -= 60; h.face = 1; run(w, 20, k => ({ attack: k === 1 })); assert.equal(r.own.length >= 4, true); const l = run(w, 200, () => ({}), () => r.claw.s === 'gathers'); assert.equal(cues(l, 'clawrise').length, 1); let t = 0; run(w, 200, i => ({ x: 1, guard: hard === 2 && i === 44 }), () => { t++; return r.claw.s === 'open'; }); assert.ok(t >= CLAW.gathers[hard] + CLAW.shoots - 1 && t > 60, String(t)); const hp = h.hp; run(w, 60, () => ({ x: 1 })); assert.equal(h.hp, hp); assert.equal(r.caught, 0); assert.ok(r.missed > 0); }
@@ -59,7 +58,7 @@ test('hands reach out of the ruins for whoever keeps too near, a cut or a few pu
   assert.equal(REACH.pushes.length, 3);
 });
 test('his own hangs on iron: it plays her half, no blade gets through, and it goes back down', () => {
-  const iron = LIGHTS.findIndex(l => l[2]), [x, high] = LIGHTS[iron], { w, r, h } = at(high - 40, x - 32); h.face = 1; let l = run(w, 420, i => ({ attack: i > 200 && i % 40 === 0, z: r.high(h) < high - 40 ? -.6 : 0 }), () => r.bereft >= 0); assert.ok(cues(l, 'harp').some(b => hers(4).some(n => n.pitch === b.pitch))); assert.ok(cues(l, 'block').length > 0); assert.ok(r.bereft >= 0); assert.equal(r.own.some(q => q.iron), false); l = run(w, 200); assert.equal(cues(l, 'harp').length, 0);
+  const iron = LIGHTS.findIndex(l => l[2]), [x, high] = LIGHTS[iron], { w, r, h } = at(high - 40, x - 32); h.face = 1; let l = run(w, 420, i => ({ attack: i > 200 && i % 40 === 0, z: r.high(h) < high - 40 ? -.6 : 0 }), () => r.bereft >= 0); assert.ok(cues(l, 'chime').length > 0, 'it calls him'); assert.ok(cues(l, 'block').length > 0); assert.ok(r.bereft >= 0); assert.equal(r.own.some(q => q.iron), false); l = run(w, 200); assert.equal(cues(l, 'chime').length, 0);
   const by = at(high - 150, 470); (by.r as unknown as { next: number }).next = 9e9; run(by.w, 900, () => ({ z: -1 }), () => by.r.bereft >= 0); assert.ok(by.r.bereft >= 0, 'also when he only swims past');
 });
 test('iron drips only near the smith, glows before it falls and can be cut out of the way', () => {
@@ -69,7 +68,7 @@ test('under the hole the hand closes for the last time, and from that one nobody
   const { w, r, h } = at(RISE.shuts - 60); (r as unknown as { next: number }).next = 9e9; r.bereft = 10; const l = run(w, 400, i => ({ z: -1, x: i % 80 < 40 ? 1 : -1, guard: i % 30 === 0 }), () => r.shut > 100); assert.ok(r.shut > 100); assert.equal(h.move, 'held'); assert.equal(cues(l, 'clawshut').length, 1); assert.equal(h.hp, h.max); assert.equal(r.pushing, false); run(w, 60, push); assert.equal(r.force, 0, 'first it says what it has to say');
 });
 test('it says it once, then every push lights one of his, note by note, and those left behind are missing', () => {
-  for (const left of [0, 3]) { const { w, r, h } = last(left), l = run(w, 900, push, () => r.out >= 0); assert.equal(l.filter(b => b.k === 'voice' && b.name === 'demon_letgo').length, 1); assert.equal(r.force, LOOSE - left + left * 2); const n = cues(l, 'harp').map(b => b.pitch); assert.deepEqual(n, r.own.map(q => note(q.n))); assert.equal(n.length, LOOSE - left); assert.equal(w.rage, 100); const more = run(w, 400); assert.ok(more.some(b => b.k === 'cleared')); assert.ok(h.hp > 0); }
+  for (const left of [0, 3]) { const { w, r, h } = last(left), l = run(w, 900, push, () => r.out >= 0); assert.equal(l.filter(b => b.k === 'voice' && b.name === 'demon_letgo').length, 1); assert.equal(r.force, LOOSE - left + left * 2); const n = cues(l, 'chime').map(b => b.pitch!); assert.equal(n.length, LOOSE - left); assert.ok(n.every((p, k) => !k || p > n[k - 1]), n.join()); assert.equal(w.rage, 100); const more = run(w, 400); assert.ok(more.some(b => b.k === 'cleared')); assert.ok(h.hp > 0); }
 });
 test('from the ground and from both later points the test player gets through on every level, and the same way every time', () => {
   for (const hard of [0, 1, 2] as const) for (const wave of [0, 1, 2]) { const all = [1, 2, 3, 4, 5, 6].map(s => fight('rise', s, { hard, wave, gifts: ['bell'] })); assert.ok(all.filter(q => q.how === 'cleared').length >= [6, 5, 2][hard], `${hard} ${wave}: ${all.map(q => q.how)}`); assert.ok(all.every(q => q.how !== 'stuck')); }

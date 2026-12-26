@@ -17,7 +17,7 @@ export const pair: Record<string, Move> = {
   run: { loop: true, stride: 69, steps: pace('pr', 10, 3, 'prun') },
   /** Down on his knees around her. */
   hide: { loop: true, steps: [{ pic: 'pa14', ticks: 400, cue: ['phuddle'] }] },
-  /** She has begun to sing. A finger on his lips. */
+  /** She has begun to cry. A finger on his lips. */
   hush: { steps: [{ pic: 'pa15', ticks: 58, cue: ['cloth'] }] },
   shove: { steps: [{ pic: 'pi0', ticks: 4 }, { pic: 'pb12', ticks: 19, cue: ['pshove'], move: 7 }, { pic: 'pi0', ticks: 9 }] },
   /** Her legs give way, and he pulls her up again. */
@@ -60,8 +60,8 @@ export const NIGHT = { wide: 7900, from: [110, 1000, 1945, 2600, 4980], turn: 19
 export const PACE = { walk: 1.35, run: 2.3, carry: 2.45, breath: 130 } as const;
 /** The light of a lantern: how far it reaches ahead of whoever carries it, and how far to either side. */
 export const LIGHT = { long: 168, back: 12, wide: 46 } as const;
-/** How long he may stand in it, how long her song lasts before somebody hears it, and how hard a hand holds. Calm, rough, wild. */
-const EYES = [58, 40, 28] as const, SONG = [112, 88, 66] as const, HOLD = [5, 7, 8] as const, LIES = [220, 176, 128] as const, TORN = 150;
+/** How long he may stand in it, how long she may cry before somebody hears it, and how hard a hand holds. Calm, rough, wild. */
+const EYES = [58, 40, 28] as const, CRIES = [112, 88, 66] as const, HOLD = [5, 7, 8] as const, LIES = [220, 176, 128] as const, TORN = 150;
 export type Shape = 'boat' | 'cart' | 'kegs' | 'rack' | 'chest' | 'wall';
 /** Something large enough for two to crouch in front of. Those who search walk behind it. */
 export interface Cover { x: number; z: number; shape: Shape }
@@ -111,8 +111,8 @@ export class Night {
   guards: Guard[] = []; beams: Beam[] = []; fires: Fire[] = [];
   /** What the two of them crouch behind, and whether nobody can see them there. */
   cover: Cover | null = null; breath: number = PACE.breath;
-  /** The march through the burning street: how long ago it began. Her song: how long she has been singing, and how often she has. */
-  march = -1; song = -1; songs = 0; hushed = false;
+  /** The march through the burning street: how long ago it began. How long she has been crying, and how often she has. */
+  march = -1; cries = -1; cried = 0; hushed = false;
   /** He carries her, they are behind him, up to `edge`. */
   arms = false; loose = false; edge = -999; done = false; past = false;
   /** How often they were seen, held, and how often he fell. */
@@ -166,12 +166,12 @@ export class Night {
     if (this.march >= 0 && !this.past) this.passing(w, h);
     if (this.past && !this.loose && h.x > NIGHT.fall && h.y <= 0 && !w.scene && h.move !== 'seized') { this.loose = true; this.guards = []; w.actors.forEach(a => { if (a !== h) a.gone = true; }); w.play(sheIsLight()); }
   }
-  /** Those with the lanterns walk by, and out of fear she begins to sing, three times. */
+  /** Those with the lanterns walk by, and out of fear she begins to cry, three times. */
   private passing(w: World, h: Actor) {
-    const row = this.guards.filter(g => g.state === 'march'); if (!row.length && !this.guards.some(g => /^(spot|hunt|hold|down)$/.test(g.state) && g.lane !== 9)) { this.past = true; this.song = -1; return; }
+    const row = this.guards.filter(g => g.state === 'march'); if (!row.length && !this.guards.some(g => /^(spot|hunt|hold|down)$/.test(g.state) && g.lane !== 9)) { this.past = true; this.cries = -1; return; }
     const first = row[0]?.a.x ?? 9999; this.march++; if (this.march % 38 === 0) w.cue('plamp', row[this.march / 38 % Math.max(1, row.length) | 0]?.a.x ?? h.x, .9 + this.march % 5 * .04);
-    if (this.song < 0 && this.songs < 3 && this.hidden(h) && h.move === 'hide' && first < h.x + 150 - this.songs * 130) { this.song = 0; this.songs++; w.voice('girl_hum'); }
-    if (this.song >= 0 && ++this.song > SONG[w.hard]) { this.song = -1; w.cue('palarm', h.x); w.shake(4); this.seen++; this.cover = null; for (const g of this.guards) { this.to(g, 'hunt'); g.a.face = h.x > g.a.x ? 1 : -1; } }
+    if (this.cries < 0 && this.cried < 3 && this.hidden(h) && h.move === 'hide' && first < h.x + 150 - this.cried * 130) { this.cries = 0; this.cried++; w.say({ k: 'cue', name: 'sob', x: h.x, level: 1.1, pitch: 1.12 }); }
+    if (this.cries >= 0 && ++this.cries > CRIES[w.hard]) { this.cries = -1; w.cue('palarm', h.x); w.shake(4); this.seen++; this.cover = null; for (const g of this.guards) { this.to(g, 'hunt'); g.a.face = h.x > g.a.x ? 1 : -1; } }
   }
   /** Out of the sea they come as well. There is nowhere left to go. */
   rise(w: World) { for (const [x, z, who] of [[96, 20, 'fisher'], [128, 54, 'whaler'], [70, 66, 'fisher'], [150, 34, 'jailer']] as const) { const g = this.watch(w.spawn(who, w.hero.x + x, z, -1, 999), 0, 0, 'hold', z); w.set(g.a, 'rise'); } }
@@ -204,7 +204,7 @@ export class Night {
     const a = g.a; if (Math.abs(h.x - a.x) > 20 || Math.abs(h.z - a.z) > 13 || h.y > 14 || w.scene || this.grace > 0 || this.done) return false;
     if (this.arms) { if (h.move === 'stumble' || this.hot > 0) return false; this.hot = 70; this.falls++; w.cue('hcatch', h.x); w.shake(5); w.set(h, 'stumble'); return true; }
     if (h.move === 'seized') { if (g.state !== 'hold') { this.to(g, 'hold'); this.torn -= 26; } return true; }
-    this.to(g, 'hold'); this.pull = 0; this.torn = TORN; this.grabs++; this.song = -1; h.vx = 0; h.y = 0; h.vy = 0; w.say({ k: 'quiet' }); w.cue('hcatch', h.x); w.shake(6); w.set(h, 'seized'); return true;
+    this.to(g, 'hold'); this.pull = 0; this.torn = TORN; this.grabs++; this.cries = -1; h.vx = 0; h.y = 0; h.vy = 0; w.say({ k: 'quiet' }); w.cue('hcatch', h.x); w.shake(6); w.set(h, 'seized'); return true;
   }
   /** They hold her arm, and he tears her loose, or he doesn't. */
   private struggle(w: World, h: Actor, press: boolean) {
@@ -240,7 +240,7 @@ export class Night {
     if (a.move === 'seized') { this.struggle(w, a, w.take('attack') || w.take('jump') || w.take('guard')); return; }
     const len = Math.hypot(p.x, p.z), dx = len > 1 ? p.x / len : p.x, dz = len > 1 ? p.z / len : p.z, go = len > .2;
     if (a.y > 0) { a.vx += (dx * (this.arms ? 2.5 : 1.9) - a.vx) * .1; a.z += dz * .9; return; }
-    if (this.song >= 0 && w.take('attack')) { const first = !this.hushed; this.song = -1; this.hushed = true; w.say({ k: 'quiet' }); w.set(a, 'hush'); if (first) w.voice('papa_hush'); return; }
+    if (this.cries >= 0 && w.take('attack')) { const first = !this.hushed; this.cries = -1; this.hushed = true; w.say({ k: 'quiet' }); w.set(a, 'hush'); if (first) w.voice('papa_hush'); return; }
     if (FIXED.has(a.move)) return; this.breath = Math.min(PACE.breath, this.breath + (a.move === 'run' ? 0 : a.move === 'hide' ? 1.2 : .55));
     const face = () => { if (Math.abs(p.x) > .2) a.face = p.x > 0 ? 1 : -1; };
     if (w.take('jump')) { face(); this.push = a.vx = this.arms ? dx * 2.5 : dx * 1.9; this.cover = null; w.set(a, 'lift'); return; }
@@ -267,5 +267,5 @@ export class Night {
   /** What has to be in the picture: more of what lies ahead than of what is behind him. When they are after him, them too. */
   eye(w: World) { const h = w.hero; return Math.max(0, Math.min(NIGHT.wide - 640, h.x - (this.arms ? this.done ? 330 : 240 : 290 - (h.face > 0 ? 20 : -40)))); }
 }
-/** For the tests and the odds: how many ticks he may stand in a light, and how many she may sing. */
-export const patience = (hard: Hard) => ({ eyes: EYES[hard], song: SONG[hard], hold: HOLD[hard] });
+/** For the tests and the odds: how many ticks he may stand in a light, and how many she may cry. */
+export const patience = (hard: Hard) => ({ eyes: EYES[hard], cries: CRIES[hard], hold: HOLD[hard] });

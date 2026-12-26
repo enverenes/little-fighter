@@ -30,10 +30,6 @@ export const dad: Record<string, Move> = {
   parts: { steps: [{ pic: 'dd8', ticks: 6, cue: ['cloth'] }, { pic: 'dd9', ticks: 24, cue: ['reedrush'] }, { pic: 'dd11', ticks: 8 }] },
   /** A flat stone has to be found, and then it has to be thrown low. */
   picks: { steps: [{ pic: 'dd12', ticks: 24, cue: ['cloth', 'pebble'] }] },
-  /** In his cell, seen from the other side (wait.ts): how he sits, how he lifts his head, and how he pulls at what holds him. */
-  crouches: { loop: true, steps: [{ pic: 'dd12', ticks: 200, cue: ['cloth'] }] },
-  hears: { loop: true, steps: [{ pic: 'de0', ticks: 200, cue: ['cloth'] }] },
-  strains: { loop: true, steps: [{ pic: 'db11', ticks: 200, cue: ['cloth'] }] },
   aims: { loop: true, steps: [{ pic: 'dd8', ticks: 200, cue: ['cloth'] }] },
   throws: { steps: [{ pic: 'dd10', ticks: 6, cue: ['twig'] }, { pic: 'dd9', ticks: 14 }, { pic: 'dd11', ticks: 16 }] },
 };
@@ -67,14 +63,6 @@ export const girl: Record<string, Move> = {
   /** On tiptoe, and with both hands out so that she doesn't fall over for laughing. In the reeds nobody sees her at all. */
   sneak: { loop: true, stride: 26, steps: pace(row('gt', 8), 3, 'cloth', [0]) },
   hid: { loop: true, steps: [{ pic: 'gb0', ticks: 200, gone: true, cue: ['cloth'] }] },
-  /** Years later, in her cell (wait.ts). Knuckles against the wall, and the ear. A figure out of chalk. And how she sits there: with her head up, with her head down, and as small as she can make herself. */
-  knocks: { steps: [{ pic: 'gb1', ticks: 7, cue: ['cloth'] }, { pic: 'gb0', ticks: 9 }] },
-  listens: { loop: true, steps: [{ pic: 'gb10', ticks: 200, cue: ['cloth'] }] },
-  draws: { steps: [{ pic: 'gb1', ticks: 9, cue: ['cloth'] }, { pic: 'gb0', ticks: 6 }, { pic: 'gb1', ticks: 11 }] },
-  sits: { loop: true, steps: [{ pic: 'gw0', ticks: 200, cue: ['cloth'] }] },
-  bows: { loop: true, steps: [{ pic: 'gw1', ticks: 200, cue: ['cloth'] }] },
-  small: { loop: true, steps: [{ pic: 'gw2', ticks: 200, cue: ['cloth'] }] },
-  hop: { steps: [{ pic: 'gb11', ticks: 13, cue: ['patter'] }, { pic: 'gb10', ticks: 15 }] },
   /** Her own stone, with all her strength. */
   lobs: { steps: [{ pic: 'gb1', ticks: 16, cue: ['cloth'] }, { pic: 'gb0', ticks: 22, cue: ['twig'] }] },
 };
@@ -92,7 +80,7 @@ export const wife: Record<string, Move> = {
   within: { loop: true, steps: [{ pic: 'wa0', ticks: 200, gone: true, cue: ['cloth'] }] },
 };
 
-/** He lives behind the second wall. Nobody has ever asked him how old he is. Eight, perhaps (lad.ts). */
+/** He lives behind the first wall. Nobody has ever asked him how old he is. Eight, perhaps (lad.ts). */
 export const boy: Record<string, Move> = {
   idle: { loop: true, steps: [{ pic: 'ba0', ticks: 66, cue: ['cloth'] }, { pic: 'ba1', ticks: 54 }] },
   walk: { loop: true, stride: 28, steps: pace(row('bb', 6), 4, 'bare', [0, 3]) },
@@ -105,9 +93,8 @@ export const boy: Record<string, Move> = {
   whistle: { steps: [{ pic: 'ba2', ticks: 30, cue: ['whistle'] }] },
   call: { steps: [{ pic: 'ba3', ticks: 54, cue: ['cloth'] }] },
   point: { loop: true, steps: [{ pic: 'ba3', ticks: 200, cue: ['cloth'] }] },
-  /** With his ear at a wall, and with his knuckles. */
+  /** With his ear at something. */
   listen: { loop: true, steps: [{ pic: 'bb6', ticks: 200, cue: ['cloth'] }] },
-  knock: { steps: [{ pic: 'bb7', ticks: 9, cue: ['tap'] }, { pic: 'ba1', ticks: 9 }, { pic: 'bb7', ticks: 9, cue: ['tap'] }, { pic: 'ba1', ticks: 16 }] },
   give: { steps: [{ pic: 'bb7', ticks: 26, cue: ['cloth'] }] },
   sad: { loop: true, steps: [{ pic: 'bb8', ticks: 200, cue: ['cloth'] }] },
   smile: { loop: true, steps: [{ pic: 'ba15', ticks: 200, cue: ['cloth'] }] },
@@ -127,8 +114,8 @@ export const boy: Record<string, Move> = {
 
 /** The stones beside the door where they scratch in how tall she is: where that is in the picture behind the street, how high the step in front of the house lies, and how high the marks are over it, hers of this evening last. */
 export const POST = { at: 938, step: 42, marks: [25, 29, 33, 37.5] } as const;
-/** When they light up one after another: on that evening, and in her cell first his and then hers. How long his stay. */
-export const LIGHTS = { from: 18, each: 11, his: 44, step: 15, hers: 118, stay: 186 } as const;
+/** When they light up one after another on that evening. */
+export const LIGHTS = { from: 18, each: 11 } as const;
 /** The cove: where they stand and where her mother isn't, over which spot of the horizon the sun hangs, how far along the way there every touch of a stone lies, and how high up in the picture. */
 export const COVE = { cam: 250, he: 404, wife: 706, sun: 540, far: [0, .43, .7, .87, .96, 1], rows: [246, 229, 214, 202, 192, 184] } as const;
 /** The end of the way through the reeds, years earlier: which of them stand there in both times, where her mother stands, and from where one sees all of it. */
@@ -139,8 +126,8 @@ export const BEAR = { from: 560, again: 760, asks: 884, sees: 1090, near: 1262, 
 export const HOME = { wide: 1500, from: 96, boat: 262, bell: 470, lets: 985, stick: 1012, twig: 1128, wife: 1284, door: 908, cam: 860 } as const;
 /** The raft in the sea, from one end to the other, and where it breaks when something bites off an end. The mast, how deep one can stand on it, where he sits down to talk, and where a light comes to rest behind it, and how high. `begins`: where he stands. */
 export const RAFT = { wide: 1000, from: 200, to: 800, left: 326, right: 674, mast: 500, back: 4, front: 56, begins: 452, light: 690, high: 46 } as const;
-/** Three cells: the hole in the floor he comes out of, the two walls between them and half of their thickness, what she has drawn, the bunk the boy hides behind, and the door. `again`: where he stands when he tries the fight there once more. */
-export const DEN = { wide: 1080, hole: 98, walls: [356, 722], thick: 47, draws: 487, tall: 539, grown: [41, 44.5, 48], boy: 902, bunk: 936, door: 1026, again: 800 } as const;
+/** Three cells: the hole in the floor he comes out of, the two walls between them and half of their thickness, the bed the boy hides beside, the gap in the wall over which one sees the sea, the bunk he hides behind when they come, and the door. `again`: where he stands when he tries the fight there once more. */
+export const DEN = { wide: 1080, hole: 98, walls: [356, 722], thick: 47, bed: 648, gap: 530, bunk: 936, door: 1026, again: 800 } as const;
 /** The lift: its two ends, how far one can go on it, the row on the screen where it ends at the back, the lever that starts it and the brake nobody has touched for years. How far down the two gangways lie, where it gets hot, where the chains give and where the bottom is, and which length of the wall comes past again and again while it falls. What stands down there: the mould and the door. */
 export const LIFT = { wide: 640, from: 56, to: 584, lo: 70, hi: 570, back: 252, begins: 132, lever: 470, brake: 146, stops: [308, 521], hot: 800, snaps: 1056, deep: 1560, loop: [900, 1340], mould: 322, door: 512 } as const;
 /** The market under the ribs. The shells one can put a hand on, and the last of them, which is hers. The racks with voices on cords, the heap that isn't one, how far he may go before he has heard her, where they fight it out, and where a light stops following him. `boy`: where he fell asleep. `slips`: the rack he is too curious for. */

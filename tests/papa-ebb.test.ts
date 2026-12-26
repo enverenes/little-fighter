@@ -25,7 +25,7 @@ test('he can simply walk on: nothing of the quiet part has to be done', () => {
   const { w, e, h } = calm(60); const l = run(w, 2400, () => ({ x: 1 }), () => e.part === 'run'); assert.equal(e.part, 'run'); assert.equal(h.hp, h.max); assert.equal(e.friends, 0); assert.ok(e.seen.every(t => t === 0)); assert.equal(own(l, 'gulls'), 1, 'the birds go first'); assert.equal(w.wave, 1, 'and from here he begins again');
 });
 test('what lies there shows once whose it was, each with a note of its own', () => {
-  const heard: number[] = []; for (const [i, q] of KEPT.entries()) { const { w, e } = calm(q.x, 12); const l = run(w, 60, n => ({ attack: n === 20 })); assert.ok(e.seen[i] > 0, q.of); assert.equal(cues(l, 'harp'), 1); heard.push(l.find(b => b.k === 'cue' && b.name === 'harp')!.pitch!); assert.equal(cues(run(w, 80, n => ({ attack: n === 20 })), 'harp'), 0, 'only once'); } assert.equal(new Set(heard).size, 4);
+  const heard: number[] = []; for (const [i, q] of KEPT.entries()) { const { w, e } = calm(q.x, 12); const l = run(w, 60, n => ({ attack: n === 20 })); assert.ok(e.seen[i] > 0, q.of); assert.equal(cues(l, 'chime'), 1); heard.push(l.find(b => b.k === 'cue' && b.name === 'chime')!.pitch!); assert.equal(cues(run(w, 80, n => ({ attack: n === 20 })), 'chime'), 0, 'only once'); } assert.equal(new Set(heard).size, 4);
 });
 test('one of the drowned lies on the dry sand: held, he and the boy drag him back to the water', () => {
   const q = LEFT[0], { w, e, h } = calm(q.x + 20, q.z); h.hp = 60; const l = run(w, 500, () => ({ attack: true }), () => e.friends > 0); assert.equal(e.friends, 1); assert.ok(e.left[0].x >= q.pool); assert.equal(own(l, 'home'), 1); assert.ok(cues(l, 'gdrag') > 1); assert.ok(h.hp > 60);

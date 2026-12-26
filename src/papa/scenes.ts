@@ -5,7 +5,6 @@ import { DEN, MART, RAFT, REED } from './kin';
 import { GRAVE, meanwhile, morrowEnds, rest, sevrinEnds, underTheBell, veyraEnds } from './ends';
 import { Lad } from './lad';
 import { Surf } from './surf';
-import { note, until } from './tune';
 import type { Scene, World } from './world';
 
 export type Script = Omit<Scene, 't' | 'next'>;
@@ -23,12 +22,12 @@ export function hisHouse(): Script {
     len: 130, beats: [{ at: 0, act: w => { w.mood = 'cold'; w.hero.vx = 0; w.set(w.hero, 'lower'); } }, { at: 24, act: w => w.cue('creak', w.hero.x + 160, .7) }], done: w => { w.mood = 'cold'; w.set(w.hero, 'idle'); },
   };
 }
-/** There is nothing left of her to bury but her shawl. He hums what he hummed every evening, and he doesn't get any further than the middle. Then the bell rings again, as it did that night, and he goes where it rings. */
+/** There is nothing left of her to bury but her shawl. He stands there with his blade in the ground. Then the bell rings again, as it did that night, and he goes where it rings. */
 export function overHer(): Script {
   return {
-    len: 700, beats: [
-      { at: 0, act: w => { w.mood = 'cold'; w.lead = GRAVE - 58; } }, { at: 74, act: w => { w.lead = null; w.hero.vx = 0; w.hero.face = 1; w.set(w.hero, 'lower'); } }, { at: 124, act: w => w.voice('papa_hum') },
-      { at: 616, act: w => { w.cue('toll', w.cam + 760, .8); w.shake(3); } }, { at: 660, act: w => { w.set(w.hero, 'idle'); w.mood = 'rage'; } },
+    len: 360, beats: [
+      { at: 0, act: w => { w.mood = 'cold'; w.lead = GRAVE - 58; } }, { at: 74, act: w => { w.lead = null; w.hero.vx = 0; w.hero.face = 1; w.set(w.hero, 'lower'); } }, { at: 150, act: w => w.cue('wail', w.cam + 200, .9) },
+      { at: 276, act: w => { w.cue('toll', w.cam + 760, .8); w.shake(3); } }, { at: 320, act: w => { w.set(w.hero, 'idle'); w.mood = 'rage'; } },
     ], done: w => { w.lead = null; w.set(w.hero, 'idle'); w.hero.face = 1; w.mood = 'rage'; w.yard!.later(90, q => { q.mood = 'hope'; }); },
   };
 }
@@ -50,14 +49,15 @@ export function wreckIntro(): Script {
     len: 230, beats: [], done: w => { w.mood = 'hope'; w.set(w.hero, 'idle'); w.weary(150); },
   };
 }
-/** A child with a lantern sits in the dark and calls him. He walks up to her. The second time it is no child any more. */
-export function notHer(): Script {
+/** Somebody small with a lantern sits in the dark and cries. He walks up to her. The second time it is no child that cries. */
+export function notAChild(): Script {
+  const cries = (w: World, pitch: number, level: number) => w.say({ k: 'cue', name: 'sob', x: w.mender!.x, pitch, level });
   return {
     len: 560, beats: [
       { at: 4, act: w => { w.mood = 'hope'; w.lead = w.mender!.x - 84; } },
-      { at: 40, act: w => w.voice('girl_papa') },
+      { at: 40, act: w => cries(w, 1.06, 1) },
       { at: 230, act: w => { w.mood = 'cold'; } },
-      { at: 270, act: w => w.voice('false_papa') },
+      { at: 256, act: w => cries(w, .5, 1.3) },
       { at: 380, act: w => w.set(w.mender!, 'rise') },
       { at: 460, act: w => w.shove() },
       { at: 520, act: w => w.set(w.hero, 'idle') },
@@ -163,12 +163,11 @@ export function cellsIntro(): Script {
     ], done: w => { w.mood = 'cold'; w.set(w.hero, 'idle'); w.weary(140); },
   };
 }
-/** Quiet at last. And then he hears it again, from below, from under the water: somebody knocks, the way somebody knocked on his wall for three years. This time he doesn't tell anybody to be quiet. */
+/** Quiet at last. Every door here is shut, and under the grating at his feet stands black water. He knows it, and he knows where it leads. */
 export function onlyDown(): Script {
   return {
-    len: 480, beats: [
-      { at: 50, act: w => w.cue('jdoor', w.cam + 700, .8) }, ...Array.from({ length: 5 }, (_, i) => ({ at: 140 + Math.round(until(i) * 60), act: (w: World) => w.say({ k: 'cue', name: 'tapwall', x: w.cam + 560, pitch: note(i), level: .55 }) })),
-      { at: 230, act: w => { w.set(w.hero, 'idle'); w.hero.face = 1; w.mood = 'hope'; } },
+    len: 240, beats: [
+      { at: 40, act: w => w.cue('jdoor', w.cam + 700, .8) }, { at: 130, act: w => { w.set(w.hero, 'idle'); w.hero.face = 1; w.cue('gurgle', w.cam + 520); } },
     ], done: w => { w.mood = 'hope'; },
   };
 }
@@ -178,26 +177,25 @@ export function climbsOut(): Script {
     len: 120, beats: [{ at: 0, act: w => { w.set(w.hero, 'climb'); w.cue('gurgle', w.hero.x); w.wet(w.hero.x, 0, 4); } }, { at: 30, act: w => w.wet(w.hero.x + 8, 0, 10) }], done: w => { w.set(w.hero, 'idle'); w.weary(150); },
   };
 }
-/** It isn't her. It is a boy, and he is just as frightened. He tells him who knocked, and what she taught him, and where it stopped. */
-export function whoKnocked(): Script {
+/** It isn't her. It is a boy, and he is just as frightened. He lets the blade sink, and then the boy comes. He asks him only one thing. The boy points out at the sea, and something cries there. */
+export function someoneSmall(): Script {
   const lad = (w: World) => w.lad!;
   return {
-    len: 1150, beats: [
-      { at: 0, act: w => { w.lead = DEN.walls[1] + 82; } }, { at: 44, act: w => lad(w).go(DEN.bunk, 0, 'hide', 2.95) }, { at: 156, act: w => { w.lead = null; w.hero.vx = 0; w.hero.face = 1; w.set(w.hero, 'idle'); } }, { at: 196, act: w => w.set(w.hero, 'lower') },
-      { at: 236, act: w => lad(w).go(DEN.walls[1] + 150, 12) }, { at: 316, act: w => w.voice('boy_knock') }, { at: 330, act: w => lad(w).does(w, 'knock', -1) },
-      { at: 556, act: w => lad(w).does(w, 'listen', -1) }, { at: 580, act: w => w.voice('boy_hum') }, { at: 858, act: w => lad(w).does(w, 'idle', -1) }, { at: 866, act: w => w.voice('boy_end') }, { at: 1010, act: w => lad(w).does(w, 'sad', -1) },
-    ], done: w => { w.lead = null; w.hero.face = 1; w.set(w.hero, 'idle'); lad(w).a.x = DEN.walls[1] + 150; lad(w).a.z = 12; lad(w).does(w, 'idle', -1); w.mood = 'hope'; w.den!.sings(w); },
+    len: 860, beats: [
+      { at: 0, act: w => { w.lead = DEN.walls[0] + 76; } }, { at: 112, act: w => { w.lead = null; w.hero.vx = 0; w.hero.face = 1; w.set(w.hero, 'idle'); w.mood = 'cold'; } }, { at: 130, act: w => lad(w).does(w, 'hide', -1) }, { at: 176, act: w => w.set(w.hero, 'lower') },
+      { at: 236, act: w => lad(w).go(DEN.walls[0] + 138, 8) }, { at: 372, act: w => w.voice('papa_where') }, { at: 610, act: w => lad(w).does(w, 'point', 1) },
+      { at: 676, act: w => farCry(w, DEN.gap) }, { at: 696, act: w => lad(w).does(w, 'start', 1) }, { at: 730, act: w => { w.set(w.hero, 'idle'); lad(w).go(w.hero.x - 36, w.hero.z + 3, 'hide', 2.95); } },
+    ], done: w => { w.lead = null; w.hero.face = 1; w.set(w.hero, 'idle'); w.mood = 'hope'; lad(w).go(DEN.bed - 8, 6, 'point', 2.95); w.den!.leads(w); },
   };
 }
-/** He hums it, and he stops at the same note. The boy looks at him. Then he says when it was, and that nobody has let her out: she was taken. And through the hole in her wall comes what he believes to be the one who took her. */
-export function theSame(): Script {
+/** The last wall lies there, and behind it is a door. On the other side of it somebody looks for the right key. */
+export function somebodyComes(): Script {
   const lad = (w: World) => w.lad!;
   return {
-    len: 1190, beats: [
-      { at: 0, act: w => { w.hero.face = lad(w).a.x > w.hero.x ? 1 : -1; w.set(w.hero, 'lower'); } }, { at: 20, act: w => w.voice('papa_hum0') }, { at: 346, act: w => { const h = w.hero, a = lad(w).a; lad(w).go(h.x + (a.x > h.x ? 38 : -38), Math.max(4, h.z - 4)); } }, { at: 384, act: w => w.voice('boy_stop') },
-      { at: 520, act: w => lad(w).does(w, 'point', -1) }, { at: 540, act: w => w.voice('boy_night') }, { at: 640, act: w => { w.mood = 'cold'; w.set(w.hero, 'idle'); w.hero.face = -1; } }, { at: 800, act: w => farCry(w, w.cam - 60) }, { at: 824, act: w => lad(w).does(w, 'start', -1) }, { at: 852, act: w => lad(w).go(w.hero.x + 47, w.hero.z + 3, 'hide', 2.95) },
-      { at: 1080, act: w => w.cue('jkeys', DEN.door) }, { at: 1110, act: w => w.cue('jstep', DEN.door) }, { at: 1122, act: w => { lad(w).does(w, 'start', 1); w.hero.face = 1; w.set(w.hero, 'idle'); } }, { at: 1146, act: w => w.cue('jstep', DEN.door) },
-    ], done: w => { w.hero.face = 1; w.set(w.hero, 'idle'); lad(w).free(); w.den!.comes(w); },
+    len: 236, beats: [
+      { at: 0, act: w => { w.lead = DEN.walls[1] + 74; } }, { at: 30, act: w => lad(w).go(DEN.walls[1] + 20, 6, 'idle', 2.95) }, { at: 104, act: w => { w.lead = null; w.hero.vx = 0; w.hero.face = 1; w.set(w.hero, 'idle'); } },
+      { at: 120, act: w => w.cue('jkeys', DEN.door) }, { at: 158, act: w => w.cue('jstep', DEN.door) }, { at: 170, act: w => lad(w).does(w, 'start', 1) }, { at: 196, act: w => w.cue('jstep', DEN.door) }, { at: 206, act: w => lad(w).go(DEN.walls[1] - 60, 2, 'hide', 2.95) },
+    ], done: w => { w.lead = null; w.hero.face = 1; w.set(w.hero, 'idle'); lad(w).free(); w.den!.comes(w); },
   };
 }
 /** He knows him. For three years there was nobody else. */
@@ -211,15 +209,14 @@ export function morrowIntro(): Script {
     ], done: w => { w.lead = null; w.set(w.hero, 'idle'); w.set(w.morrow!, 'idle'); w.morrow!.wait = 34; w.mood = 'cold'; },
   };
 }
-/** He knows who let her down, and it wasn't him. */
-export function notMe(): Script {
+/** By now both of them have lost more blood than anybody has to spare. He howls, and the old man howls back. */
+export function bothHowl(): Script {
   return {
-    len: 610, beats: [
+    len: 330, beats: [
       { at: 14, act: w => w.shove() },
       { at: 100, act: w => { w.set(w.hero, 'idle'); w.mood = 'cold'; } },
-      { at: 126, act: w => w.voice('morrow_quiet') },
-      { at: 412, act: w => { w.mood = 'rage'; w.flash(.8, true); w.set(w.hero, 'howl'); } },
-      { at: 506, act: w => { w.set(w.hero, 'idle'); w.set(w.morrow!, 'roar'); } },
+      { at: 136, act: w => { w.mood = 'rage'; w.flash(.8, true); w.set(w.hero, 'howl'); } },
+      { at: 230, act: w => { w.set(w.hero, 'idle'); w.set(w.morrow!, 'roar'); } },
     ], done: w => { w.mood = 'rage'; w.rage = 100; w.hero.hp = Math.min(w.hero.max, w.hero.hp + 40); w.set(w.hero, 'idle'); w.morrow!.poise = 0; w.set(w.morrow!, 'idle'); w.morrow!.wait = 24; },
   };
 }
@@ -348,13 +345,13 @@ export function counted(): Script {
     ], done: w => { w.mood = 'rage'; w.hot = 480; w.rage = Math.max(w.rage, 60); w.hero.y = 0; w.hero.vy = 0; w.set(w.hero, 'idle'); w.set(w.sevrin!, 'idle'); w.sevrin!.face = -1; w.sevrin!.wait = 20; },
   };
 }
-/** He takes the plate with the small hand out of a hand that can't close any more. He has lied, says the smith: he had her here, in iron, and she broke it like glass. Then there is nothing left of him, and from outside comes what the iron couldn't hold. */
-export function heLied(): Script {
+/** He takes the plate with the small hand out of a hand that can't close any more. Then nothing is left of the smith but slag, and from outside comes what no iron could hold. */
+export function smallHand(): Script {
   return {
-    len: 940, beats: [
-      { at: 0, act: w => { const h = w.hero; h.vx = 0; h.face = w.sevrin!.x > h.x ? 1 : -1; } }, { at: 12, act: w => w.set(w.hero, 'lower') }, { at: 24, act: w => w.voice('sevrin_lied') }, { at: 396, act: w => w.set(w.sevrin!, 'crumble') },
-      { at: 616, act: w => farCry(w, w.cam + 760) }, { at: 642, act: w => { w.mood = 'cold'; w.set(w.hero, 'idle'); w.hero.face = 1; } },
-      { at: 724, act: w => w.cue('whistle', w.cam + 20) }, { at: 758, act: w => { const h = w.hero; h.face = -1; w.mood = 'hope'; w.lad = new Lad(w, Math.max(20, w.cam - 20), 40); w.lad.go(h.x - 42, 40, 'smile', 2.95); } }, // he has waited long enough
+    len: 640, beats: [
+      { at: 0, act: w => { const h = w.hero; h.vx = 0; h.face = w.sevrin!.x > h.x ? 1 : -1; } }, { at: 12, act: w => w.set(w.hero, 'lower') }, { at: 96, act: w => w.set(w.sevrin!, 'crumble') },
+      { at: 316, act: w => farCry(w, w.cam + 760) }, { at: 342, act: w => { w.mood = 'cold'; w.set(w.hero, 'idle'); w.hero.face = 1; } },
+      { at: 424, act: w => w.cue('whistle', w.cam + 20) }, { at: 458, act: w => { const h = w.hero; h.face = -1; w.mood = 'hope'; w.lad = new Lad(w, Math.max(20, w.cam - 20), 40); w.lad.go(h.x - 42, 40, 'smile', 2.95); } }, // he has waited long enough
     ], done: w => { w.set(w.hero, 'idle'); w.lad!.free(); },
   };
 }
@@ -458,17 +455,16 @@ export function bridgeFalls(): Script {
     ], done: w => { w.set(w.hero, 'idle'); w.ruin!.loose = true; },
   };
 }
-/** The storm has nothing left to take, and lies down. The boy says what he has been waiting to say all along. And it is true: he doesn't know whom he means. The boy tries it with the song. Nothing.
+/** The storm has nothing left to take, and lies down. The boy says what he has been waiting to say all along. And it is true: he doesn't know whom he means.
  * Then it cries out there, and he lifts his head and goes. He has forgotten why he hunts it, only that he does. There is somebody else now who remembers it for him, and runs ahead. */
 export function letsFind(): Script {
   const side = (w: World) => w.hero.x > w.lad!.a.x ? 1 : -1;
   return {
-    len: 1560, beats: [
+    len: 1240, beats: [
       { at: 10, act: w => { w.set(w.hero, 'idle'); w.hero.vx = 0; w.storm.still(); } }, { at: 60, act: w => { w.mood = 'hope'; } }, { at: 110, act: w => w.cue('rfall', w.cam + 20, .7) },
       { at: 150, act: w => { const h = w.hero, l = w.lad!; l.go(h.x + (l.a.x < h.x ? -44 : 44), Math.max(4, h.z - 4), 'smile', 2.4); } }, { at: 300, act: w => { const h = w.hero, l = w.lad!; l.does(w, 'smile', h.x > l.a.x ? 1 : -1); w.voice('boy_find'); } },
       { at: 330, act: w => { w.hero.face = w.lad!.a.x > w.hero.x ? 1 : -1; } }, { at: 566, act: w => w.voice('papa_who') }, { at: 640, act: w => w.lad!.does(w, 'start', side(w)) }, { at: 700, act: w => w.lad!.does(w, 'sad') },
-      { at: 850, act: w => { w.lad!.does(w, 'idle', side(w)); w.voice('boy_hum'); } }, { at: 1130, act: w => w.lad!.does(w, 'sad', side(w)) },
-      { at: 1200, act: w => farCry(w, w.cam + 760) }, { at: 1224, act: w => { w.mood = 'cold'; w.hero.face = 1; w.lad!.does(w, 'start', 1); } }, { at: 1330, act: w => { w.lead = w.hero.x + 150; } }, { at: 1376, act: w => w.lad!.go(w.hero.x + 210, Math.max(4, w.hero.z - 6), 'point', 2.95) },
+      { at: 880, act: w => farCry(w, w.cam + 760) }, { at: 904, act: w => { w.mood = 'cold'; w.hero.face = 1; w.lad!.does(w, 'start', 1); } }, { at: 1010, act: w => { w.lead = w.hero.x + 150; } }, { at: 1056, act: w => w.lad!.go(w.hero.x + 210, Math.max(4, w.hero.z - 6), 'point', 2.95) },
     ], done: w => { w.lead = null; w.over = true; w.beats.push({ k: 'end' }); },
   };
 }

@@ -19,7 +19,7 @@ export class Rooms {
   private hit = [99, 99];
   constructor(private v: View) {}
   tick() { this.hit = this.hit.map(n => n + 1); }
-  /** How much of each lamp is to be seen: the one in his cell, the hole in hers, the boy's. */
+  /** How much of each lamp is to be seen: the one in his cell, the hole over the boy's bed, the one at the way out. */
   lamps(w: World) { return w.den!.lit; }
 
   /** Dust runs down where somebody knocks, on whichever side of it he is. */

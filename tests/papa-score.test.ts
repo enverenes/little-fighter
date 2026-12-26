@@ -10,7 +10,7 @@ import { REST, World, type Place } from '../src/papa/world';
 import { player } from './papa-player';
 
 const list = JSON.parse(readFileSync('public/papa/sound/list.json', 'utf8')) as { loops: Record<string, number>; songs: Record<Song, number> };
-const parts = Object.entries(PARTS) as [PartName, Part][], OWN = ['evening', 'cove', 'homeward', 'hush'], known = (n: string) => n === '' || n in PARTS || OWN.includes(n);
+const parts = Object.entries(PARTS) as [PartName, Part][], OWN = ['evening', 'homeward', 'hush'], known = (n: string) => n === '' || n in PARTS || OWN.includes(n);
 /** Just enough of a sound card: it writes down which second of which song plays when, and how loud. */
 class Param { value: number; to: number[] = []; constructor(v = 0) { this.value = v; } setTargetAtTime(v: number) { this.to.push(v); } setValueAtTime(v: number) { this.to.push(v); } linearRampToValueAtTime(v: number) { this.to.push(v); } exponentialRampToValueAtTime(v: number) { this.to.push(v); } cancelScheduledValues() { /* nothing is heard here */ } }
 interface Play { of: Song; at: number; from: number; stop: number; rate: Param; loud: Param }
@@ -39,7 +39,7 @@ test('nobody is taken from the middle of a bar', () => {
 });
 test('no story picture asks for a piece that nobody can play', () => { for (const [name, t] of Object.entries(TALES)) for (const n of t.notes) assert.ok(known(n.tune ?? ''), `${name} ${n.tune}`); });
 
-const PLACES: Place[] = ['home', 'village', 'wreck', 'church', 'cells', 'sunk', 'den', 'wheel', 'foundry', 'mill', 'crucible', 'night', 'rise', 'flooded', 'bridge', 'pier', 'sea', 'deep', 'raft', 'shells', 'lift', 'reeds', 'hide', 'cove', 'hers', 'rails', 'gate', 'ebb', 'causeway', 'frost', 'vein', 'sluice'];
+const PLACES: Place[] = ['home', 'village', 'wreck', 'church', 'cells', 'sunk', 'den', 'wheel', 'foundry', 'mill', 'crucible', 'night', 'rise', 'flooded', 'bridge', 'pier', 'sea', 'deep', 'raft', 'shells', 'lift', 'reeds', 'hide', 'cove', 'rails', 'gate', 'ebb', 'causeway', 'frost', 'vein', 'sluice'];
 test('in every place whatever is wanted can be played, at a loudness there is', () => {
   const heard = new Set<string>();
   for (const place of PLACES) { const w = new World(place, { seed: 3 }), m = new Music(), play = player(3); m.enters(); for (let i = 0; i < 1500; i++) { w.step(play(w)); w.beats = []; m.breath(w); const q = m.plays(w); assert.ok(known(q.name), `${place} ${q.name}`); assert.ok(q.level >= 0 && q.level <= 1 && q.fade >= 0 && q.out > 0, `${place} ${JSON.stringify(q)}`); heard.add(q.name); } }

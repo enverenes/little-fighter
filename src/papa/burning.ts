@@ -113,7 +113,7 @@ export class Burning {
   }
   /** Which button helps, until he has used it once. */
   signs(w: World, n: Night): [readonly string[], string] | null {
-    const h = w.hero; if (w.scene || w.over || h.move === 'seized') return null; if (n.song >= 0) return [['blade'], ''];
+    const h = w.hero; if (w.scene || w.over || h.move === 'seized') return null; if (n.cries >= 0) return [['blade'], ''];
     if (n.arms) { const b = n.beams.find(q => across(q, h.z) > h.x); if (b && !this.leapt && across(b, h.z) - h.x < 170) return [['leap'], across(b, h.z) - h.x < 46 ? '#ffffff' : '']; if (h.y > 20) this.leapt = true; return null; }
     if (h.move === 'run') this.ran = true; if (n.hidden(h)) { this.hid = n.march < 0; return null; }
     const near = COVERS.some(q => Math.abs(q.x - h.x) < 56), look = n.guards.some(g => Math.abs(g.a.x - h.x) < 420 && (h.x - g.a.x) * g.a.face > 0 && g.state !== 'down'); if (near && look && (!this.hid || n.march >= 0)) return [['shield'], ''];

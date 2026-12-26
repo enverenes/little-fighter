@@ -81,7 +81,7 @@ test('on a run the keepers have nothing left to tell: they fight, fall, and leav
   for (const land of ['shore', 'ship', 'gaol', 'forge', 'span'] as const) {
     const w = at({ land, gives: 'scar', grim: false }, 0, true), k = w.boss!, said: string[] = []; assert.equal(k.who, LANDS[land].keeper); assert.ok(k.max < new World(LANDS[land].lair, land === 'ship' ? { wave: HOLD.length } : {}).boss!.max);
     for (let i = 0; i < 4000 && !w.lights.length; i++) { w.step(REST); w.hero.hp = 100; for (const b of w.beats) if (b.k === 'voice') said.push(b.name); w.beats = []; if (i % 40 === 0 && !w.scene && k.hp > 0) w.hurt(k, HIT, w.hero, 1); }
-    assert.ok(k.hp <= 0 && w.lights.length === 3, land); assert.deepEqual(said.filter(v => !/^(girl_hum|papa_)/.test(v)), [], `${land}: ${said}`);
+    assert.ok(k.hp <= 0 && w.lights.length === 3, land); assert.deepEqual(said.filter(v => !/^papa_/.test(v)), [], `${land}: ${said}`);
     gather(w, 40); const l = w.lights[0]; w.hero.x = l.x; w.hero.z = l.z; const out = gather(w, 200, i => press({ attack: i === 30 })); assert.ok(out.some(b => b.k === 'cleared'), land); if (LANDS[land].gift) assert.deepEqual(w.run!.gifts, [LANDS[land].gift]);
   }
 });

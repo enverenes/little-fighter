@@ -1,4 +1,4 @@
-// The boy from the last cell. He goes where the father goes. When there is fighting he makes himself small, and from down there he sees what comes from behind, and calls.
+// The boy from the next cell. He goes where the father goes. When there is fighting he makes himself small, and from down there he sees what comes from behind, and calls.
 // Nobody looks at him: those who drowned have never learned to. On the open sea he has a boat (brine.ts draws it). How he looks is in kin.ts.
 import { stretchOf } from './stretches';
 import { LEVELS } from './hard';
@@ -72,7 +72,7 @@ export class Lad {
   }
   private led(w: World) { const g = this.aim; if (!g || !this.step(w, g.x, g.z, g.v)) return; this.aim = null; this.a.move = ''; w.set(this.a, g.then); }
   private follows(w: World) {
-    const a = this.a, h = w.hero; if (/^(give|whistle|call|knock|pull|start)$/.test(a.move)) return; const dx = h.x - a.x, gap = Math.abs(dx), z = Math.max(4, h.z - 12);
+    const a = this.a, h = w.hero; if (/^(give|whistle|call|pull|start)$/.test(a.move)) return; const dx = h.x - a.x, gap = Math.abs(dx), z = Math.max(4, h.z - 12);
     if (w.yard?.through) { this.step(w, w.yard.through.at.x + (dx > 0 ? -16 : 16), 2, PACE.walk); return; }
     const wide = this.shy ? 1.9 : 1; if (gap > FAR * wide) this.goes = true; else if (gap < NEAR * wide) this.goes = false;
     this.side = 0; if (this.goes) { this.still = 0; this.step(w, h.x - Math.sign(dx) * (NEAR * wide - 8), z, gap > 120 * wide || h.move === 'run' ? PACE.run : PACE.walk); return; }

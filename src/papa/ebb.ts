@@ -4,7 +4,6 @@
 import { LEVELS } from './hard';
 import type { Lad } from './lad';
 import type { Plan, Stretch } from './stretch';
-import { note } from './tune';
 import type { Actor, Pad, World } from './world';
 
 /** How long the way is, where it goes silent, from where they run, where the boy falls, and where a boat lies. */
@@ -69,7 +68,7 @@ export class Ebb implements Stretch {
   private hop: { from: number; to: number; t: number } | null = null; private was = 0; private heard = 0;
 
   constructor(w: World, part: number, intro: boolean) {
-    for (const [i, q] of KEPT.entries()) w.yard!.put({ name: 'kept' + i, x: q.x, z: 8, how: 'press', near: 44, pose: 'touch', stays: true, waits: () => this.part !== 'calm', done: v => { this.seen[i] = 1; v.cue('harp', q.x, note([0, 1, 4, 2][i])); v.cue('nglow', q.x, 1.3); } });
+    for (const [i, q] of KEPT.entries()) w.yard!.put({ name: 'kept' + i, x: q.x, z: 8, how: 'press', near: 44, pose: 'touch', stays: true, waits: () => this.part !== 'calm', done: v => { this.seen[i] = 1; v.cue('chime', q.x, [1, .84, .94, .75][i], 1.6); v.cue('nglow', q.x, 1.3); } });
     this.was = w.hero.x; if (part) { this.friends = AGAIN[w.hard]; this.runs(w); if (part > 1) { this.fallen = 200; this.led = true; this.front = SHORE.trips - 330; } }
     else if (intro) w.play({ len: 150, beats: [{ at: 14, act: q => q.lad!.go(170, 30, 'start', 1.12) }, { at: 58, act: q => q.cue('toll', q.cam + 620, .8) }, { at: 104, act: q => q.lad!.does(q, 'point', 1) }], done: q => { q.set(q.hero, 'idle'); q.lad!.free(); q.weary(70); } });
   }

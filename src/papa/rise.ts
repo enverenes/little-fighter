@@ -1,18 +1,17 @@
 // The way back up. Nobody pulls him. Whatever the being has taken from anybody hangs down there on a thread, every thread runs into the dark, and it feels each of them.
-// He cuts them loose. Every one is a note of his half of the song and a little more light around him, and every time the hand comes for what has been cut. One of them hangs on iron: that is his own.
+// He cuts them loose. Every one is a little more light around him, and every time the hand comes for what has been cut. One of them hangs on iron: that is his own.
 // Only the rules: what all of this looks like is in fathom.ts.
 import { STROKE } from './breath';
 import { LEVELS } from './hard';
 import { within } from './pace';
 import { goesUp } from './scenes';
-import { hers, note } from './tune';
 import type { Actor, Pad, World } from './world';
 
 /** Heights over the ground he wakes on: the three places he remembers, where the hand closes for the last time, how far the picture goes up, how high he is in it, and the hole he has once fallen through. */
 export const RISE = { from: [30, 800, 1230], shuts: 1800, up: 1900, eye: 132, hole: { x: 336, high: 2200 } } as const;
 /** What hangs there, from below. The one on iron is the evening it took from him first. */
 export const LIGHTS: readonly (readonly [x: number, high: number, iron?: boolean])[] = [[318, 300], [196, 480], [528, 636], [262, 860], [396, 935], [118, 1095], [330, 1310, true], [470, 1560]];
-/** How many of them he can cut: as many as his half of the song has notes. */
+/** How many of them he can cut. */
 export const LOOSE = LIGHTS.filter(l => !l[2]).length;
 /** Those who hang in the ruins on both sides and reach for whatever comes near. */
 export const ARMS: readonly (readonly [side: -1 | 1, high: number])[] = [[-1, 560], [1, 664], [-1, 950], [1, 1010], [-1, 1110], [1, 1400], [-1, 1500], [1, 1590], [-1, 1730]];
@@ -24,8 +23,10 @@ export const REACH = { feels: 200, holds: 84, slow: [58, 48, 38], pushes: [3, 4,
 export const SLAG = { from: 1380, to: 1770, every: [62, 48, 38], glows: 36, falls: 3.1, dmg: [7, 10, 13] } as const;
 /** What burns in his blade when he wakes, and what each of the lights adds. */
 export const EMBER = { first: 16, each: 12 } as const;
+/** How high each of them rings when he cuts it. */
+const TONES = [1, 1.122, 1.26, 1.335, 1.498, 1.682, 2] as const;
 
-/** `n`: which note of the song it is. */
+/** `n`: which of those it is that he can cut. */
 export interface Light { id: number; n: number; x: number; high: number; iron: boolean; s: 'hangs' | 'loose' | 'near' | 'gone'; t: number; hits: number; sings: number }
 export interface Arm { side: -1 | 1; high: number; s: 'waits' | 'holds' | 'burnt'; out: number; t: number; seed: number }
 export interface Drop { x: number; high: number; t: number; spent: number }
@@ -81,15 +82,15 @@ export class Rise {
       const all = this.own, a = w.tick / 58 + all.indexOf(l) / all.length * Math.PI * 2, r = this.out >= 0 ? 46 : 30 + l.id % 3 * 7; l.x += (h.x + Math.cos(a) * r - l.x) * .08; l.high += (e + 8 + Math.sin(a * 1.31 + l.id) * r * .7 - l.high) * .1;
     } else if (l.s === 'gone') l.high -= Math.min(11, l.t * .16); else if (l.iron) this.keeps(w, h, l, e);
   }
-  /** It begins to play what only she knows. But this one the being doesn't let go of. */
+  /** It shines so that he comes. But this one the being doesn't let go of. */
   private keeps(w: World, h: Actor, l: Light, e: number) {
     if (l.sings < 0 && Math.hypot(h.x - l.x, e - l.high) < 176) l.sings = 0;
-    if (l.sings >= 0 && !l.hits) { const n = hers(4).find(n => n.after * 1.7 === l.sings); if (n) w.cue('harp', l.x, n.pitch); l.sings++; }
+    if (l.sings >= 0 && !l.hits) { if (l.sings % 90 === 0 && l.sings < 270) w.cue('chime', l.x, .6 + l.sings / 900, 2); l.sings++; }
     if (l.hits && ++l.sings > 1000 + (l.hits > 1 ? 34 : 120) || e > l.high + 104) { l.s = 'gone'; l.t = 0; this.bereft = 0; w.cue('ochain', l.x, .8); w.cue('clawrise', l.x, .8); w.shake(7); this.next = 150; this.owes = 0; }
   }
   /** What he has done to a thread runs down it, and something answers. */
   private loosens(w: World, l: Light) {
-    l.s = 'loose'; l.t = 0; w.cue('thread', l.x); w.cue('harp', l.x, note(l.n)); w.flash(.1); w.rage = Math.min(100, w.rage + EMBER.each); this.owes++;
+    l.s = 'loose'; l.t = 0; w.cue('thread', l.x); w.cue('chime', l.x, TONES[l.n % TONES.length], 2.2); w.flash(.1); w.rage = Math.min(100, w.rage + EMBER.each); this.owes++;
     const h = w.hero; if (h.hp < h.max) { h.hp = Math.min(h.max, h.hp + 6 * LEVELS[w.hard].heal); w.say({ k: 'mend', x: h.x, z: 0 }); }
   }
 
@@ -149,9 +150,9 @@ export class Rise {
   get pushing() { return this.shut > 200 && this.out < 0; }
   /** How many of his lights burn between its fingers. */
   get lit() { return Math.max(0, this.force - (this.need - this.own.length)); }
-  /** Without a light a push is only a push. With one it is a note, and those he has left behind are missing. */
+  /** Without a light a push is only a push. With one it rings, and higher every time. */
   private presses(w: World) {
-    if (!this.pushing) return; this.force++; const n = this.lit, h = w.hero; w.shake(3 + this.force); if (!n) { w.cue('body', h.x, .7); w.cue('cloth', h.x); } else { w.cue('harp', h.x, note(this.own[n - 1].n)); w.cue('eglow', h.x, .8 + n * .06); w.flash(.03 + n * .012); }
+    if (!this.pushing) return; this.force++; const n = this.lit, h = w.hero; w.shake(3 + this.force); if (!n) { w.cue('body', h.x, .7); w.cue('cloth', h.x); } else { w.cue('chime', h.x, TONES[Math.min(n, TONES.length) - 1], 2.4); w.cue('eglow', h.x, .8 + n * .06); w.flash(.03 + n * .012); }
     if (this.force >= this.need) { this.out = 0; this.turns('struck'); w.rage = 100; w.flash(.95); w.shake(18); w.cue('clawcry', h.x); w.cue('eburst', h.x); w.play(goesUp()); }
   }
 

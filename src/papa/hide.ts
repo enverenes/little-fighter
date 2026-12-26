@@ -117,6 +117,6 @@ export class Hide extends Stand implements Past {
   /** At first everything is where it was. Then the eye goes back until every one of her hiding places is in the picture. */
   eye() { return this.part === 'asks' && this.n < 100 ? this.from.cam : HIDE.cam; }
   rests(w: World): readonly [number, number] { return [w.hero.x + 6 * w.hero.face - w.cam, 262 + w.hero.z - 32]; }
-  /** With his eyes closed he hears her better than any harp. */
-  tune(): readonly [string, number, number] { return this.shut > .5 ? ['evening', .22, .5] : ['evening', this.part === 'over' ? 0 : .62, 1.6]; }
+  /** With his eyes closed he has to hear her, and not the harpsichord. */
+  tune(): readonly [string, number, number] { return this.part === 'over' ? ['', 1, 1.6] : ['hope', this.shut > .5 ? .35 : 1, this.shut > .5 ? .5 : 1.6]; }
 }

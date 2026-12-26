@@ -5,7 +5,6 @@
 import { BEAR, POST } from './kin';
 import { within } from './pace';
 import { way, type Past, type Shows } from './past';
-import { note, NOTES } from './tune';
 import type { Actor, Pad, World } from './world';
 import { stands } from './yard';
 
@@ -19,6 +18,9 @@ const MEETS = { calls: 24, strokes: 66, here: 104, room: 226, open: 268 } as con
 const LOSES = { hers: 46, long: 44, his: 112, arms: 262, turns: 330, far: 462 } as const;
 /** They are in. When she turns round and how long she looks out. When each drawing of the door comes: she shuts it slowly, somebody is asleep. When the last note of their song comes, when it gets dark behind the window, and when it is over. */
 const SHUTS = { turns: 30, looks: 136, door: [0, 9, 18, 27, 37, 47, 58, 69], last: 40, dark: 116, over: 250 } as const;
+
+/** The last note of their song, as a pitch of the harp. */
+const LAST = 2 ** (-7.3 / 12);
 
 type Part = 'way' | 'asks' | 'on' | 'step' | 'meets' | 'in' | 'looks' | 'shuts' | 'night' | 'over';
 
@@ -76,7 +78,7 @@ export class Carry implements Past {
     if (this.part === 'looks') { if (n === SHUTS.turns) w.set(her!, 'holds'); if (n > SHUTS.looks) { this.to('shuts'); w.cue('latch', BEAR.he); } return; }
     if (this.part === 'shuts') { this.leaf = SHUTS.door.filter(t => t <= n).length; if (this.leaf < 8) return; w.set(her!, 'within'); this.to('night'); return; }
     if (this.part === 'night') { // whoever plays has stayed outside
-      if (n === SHUTS.last) w.say({ k: 'cue', name: 'harp', x: BEAR.he, level: .85, pitch: note(NOTES - 1) }); if (n === SHUTS.dark - 12) w.cue('candle', BEAR.he + 60); if (n === SHUTS.dark) { this.light = false; this.leaf = 9; } if (n > SHUTS.over) { this.to('over'); w.say({ k: 'woke' }); }
+      if (n === SHUTS.last) w.say({ k: 'cue', name: 'harp', x: BEAR.he, level: .85, pitch: LAST }); if (n === SHUTS.dark - 12) w.cue('candle', BEAR.he + 60); if (n === SHUTS.dark) { this.light = false; this.leaf = 9; } if (n > SHUTS.over) { this.to('over'); w.say({ k: 'woke' }); }
     }
   }
   /** Three of them, on a step. */

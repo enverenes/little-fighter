@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { HOME } from '../src/papa/kin';
 import { MOVES } from '../src/papa/moves';
-import { bellFalls, heLied, letsFind, theSame } from '../src/papa/scenes';
+import { bellFalls, letsFind, smallHand, someoneSmall } from '../src/papa/scenes';
 import { SURF } from '../src/papa/surf';
 import { STRIPS } from '../src/papa/strips';
 import { CLAIM, CLASP, FALLS, FILM, LETS, TALES } from '../src/papa/tale';
@@ -37,9 +37,8 @@ test('a player finds it in a few seconds', () => {
 });
 test('from the church to the last sea something calls from out there, and every time somebody hears it', () => {
   const src = readFileSync('src/papa/market.ts', 'utf8'); assert.match(src, /farCry\(w/); assert.ok(list.takes.farcry >= 2);
-  for (const s of [bellFalls(), theSame(), heLied(), letsFind()]) { const w = new World('foundry', { seed: 1 }), heard: number[] = []; for (const b of s.beats) { try { b.act(w); } catch { /* the place isn't there */ } if (w.beats.some(q => q.k === 'cue' && q.name === 'farcry')) heard.push(b.at); w.beats = []; } assert.equal(heard.length, 1); assert.ok(heard[0] < s.len - 100, 'and there is time after it'); }
+  for (const s of [bellFalls(), someoneSmall(), smallHand(), letsFind()]) { const w = new World('foundry', { seed: 1 }), heard: number[] = []; for (const b of s.beats) { try { b.act(w); } catch { /* the place isn't there */ } if (w.beats.some(q => q.k === 'cue' && q.name === 'farcry')) heard.push(b.at); w.beats = []; } assert.equal(heard.length, 1); assert.ok(heard[0] < s.len - 100, 'and there is time after it'); }
 });
-// She took the bargain because nobody was there any more. That is played now: papa-wait.test.ts.
 test('what took her comes for her once more, and this time the hand doesn\'t open', () => {
   assert.ok(CLAIM.there < CLAIM.at && CLAIM.at < CLAIM.shut); assert.ok(LETS.from < LETS.open && LETS.open < LETS.gone); const [first, last] = TALES.sink.shots, of = TALES.hold.shots[1]; assert.equal(of.pic, 'sea-claim'); const comes = of.play!.find(p => p.of === STRIPS['sea-claim'].comes)!; assert.equal(comes.at, of.at); assert.ok(CLAIM.shut * FILM < comes.of.length, 'it closes around the two of them'); const grabs = TALES.hold.notes.find(n => n.cue === 'seagrab')!.at - of.at; assert.ok(grabs >= CLAIM.there && grabs <= CLAIM.shut, 'and one hears it close'); assert.equal(first.pic, 'sea-clasp'); assert.ok(first.play!.some(p => p.of === STRIPS['sea-clasp'].closes && p.at === CLASP.at)); assert.ok(last.play!.some(p => p.of === STRIPS['sea-sink'].opens && Math.abs(p.at - last.at - LETS.from) < 1e-9), 'and it has to open again'); assert.equal(TALES.sink.stops!.length, 1); assert.equal(TALES.sink.stops![0].at, CLASP.at);
 });

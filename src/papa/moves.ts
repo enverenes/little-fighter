@@ -190,7 +190,6 @@ const hero: Record<string, Move> = {
     steps: beats([8, 'Ha4-10/2'], [18, 'Ha12-28/2', { cue: ['cloth'] }], [14, 'Ha38-46/2', { cue: ['effort'] }], [14, 'Ha42 Ha38 Ha30-34/2'], [15, 'Ha38-46/2', { cue: ['effort'] }], [30, 'Ha42 Ha38 Ha30-37'], [16, 'Ha38-48/2', { cue: ['cloth'] }], [20, 'Ha50-58/2']),
   },
   /** With his knuckles on a wall: one press, one note (den.ts). And out of the water, over the edge of a hole in the floor. */
-  rap: { steps: beats([5, 'Ha76-80/2', { cue: ['cloth'], free: true }], [16, 'Ha82-97/4', { free: true }]) },
   /** An arm between somebody and what lies ahead. */
   stay: { steps: beats([10, 'Ha75-79', { cue: ['cloth'] }], [62, 'Ha80-97'], [12, 'Ha79-75']) },
   /** Down over the edge of a stone, with somebody's hand in his. */

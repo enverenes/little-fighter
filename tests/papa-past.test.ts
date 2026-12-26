@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BEAR, COVE, HIDE } from '../src/papa/kin';
 import { TALES } from '../src/papa/tale';
-import { note, NOTES } from '../src/papa/tune';
 import { REST, World, type Beat, type Pad } from '../src/papa/world';
 import { dreamer } from './papa-player';
 
@@ -36,13 +35,11 @@ test('he finds her twice, the third time she has been behind him the whole time'
 test('when he opens the wrong reeds her mother shows him the right ones', () => {
   const { w, m } = hide(), bot = dreamer(); run(w, 3000, (q, i) => bot(q, i), () => m.part === 'seeks' && m.round === 2 && m.girl.move === 'hid'); const at = m.clumps.find(c => Math.hypot(c.x - 2398, c.z - 8) < 12)!; w.hero.x = at.x + 30; w.hero.z = at.z; w.hero.face = -1; const h = run(w, 60, (_, i) => ({ attack: i === 2 })); assert.ok(says(h).includes('papa_nothere')); assert.equal(m.wife.move, 'call'); assert.ok(m.wife.x === HIDE.wife && m.wife.face === -1);
 });
-test('what she says there he hears once more on the other side of the wall', () => { const n = TALES.wall.notes.find(q => q.voice === 'girl_here')!; assert.ok(n && n.ghost); assert.ok(n.at > TALES.wall.stops![0].at && n.at < TALES.wall.shots[1].at); });
 
 /* ---------- flat stones ---------- */
-test('every touch is the next note of their song, and she counts as well as she can', () => {
+test('she counts every touch as well as she can, and every one is a little higher and softer', () => {
   const { w, m } = cove(), bot = dreamer(), h = run(w, 1200, (q, i) => bot(q, i), () => m.part === 'far'); assert.equal(m.part, 'far'); assert.deepEqual(says(h), ['girl_n1', 'girl_n2', 'girl_n3', 'girl_n4', 'girl_n5', 'girl_n6']);
-  const harp = h.flatMap(b => b.k === 'cue' && b.name === 'harp' ? [b.pitch] : []); assert.deepEqual(harp, COVE.far.map((_, i) => note(i))); assert.equal(harp.length, NOTES - 1, 'the last one is missing');
-  const rest = run(w, 4000, (q, i) => bot(q, i), () => m.part === 'alone'); assert.deepEqual(rest.flatMap(b => b.k === 'cue' && b.name === 'harp' ? [b.pitch] : []), [note(NOTES - 1)], 'until he throws one after hers');
+  const skips = h.flatMap(b => b.k === 'cue' && b.name === 'skip' ? [b] : []); assert.equal(skips.length, COVE.far.length); for (let i = 1; i < skips.length; i++) assert.ok(skips[i].pitch! > skips[i - 1].pitch! && skips[i].level! < skips[i - 1].level!);
 });
 test('too early or not at all, and the stone goes down; every one makes it easier', () => {
   const { w, m } = cove(); const once = (press: (left: number) => boolean) => { run(w, 400, () => ({}), () => m.part === 'asks' && !/picks|throws/.test(w.hero.move)); run(w, 20); run(w, 80, (_, i) => ({ attack: i === 1 }), () => !!m.stone); let got = 0; run(w, 200, () => { const s = m.stone; const p = !!s && s.hit === null && press(s.long - s.t); if (p) got++; return { attack: p }; }, () => !m.stone); return m.count; };
@@ -50,7 +47,7 @@ test('too early or not at all, and the stone goes down; every one makes it easie
   for (let k = 0; k < 3; k++) once(() => false); assert.equal(m.part, 'asks'); assert.ok(cove().m.part === 'asks');
 });
 test('she calls her mother, and nobody answers', () => {
-  const { w, m } = cove(), bot = dreamer(); assert.ok(!w.actors.some(a => a.who === 'wife'), 'there is only a hole'); run(w, 1500, (q, i) => bot(q, i), () => m.part === 'calls'); const h = run(w, 2000, () => ({}), () => m.part === 'hers'); assert.deepEqual(says(h), ['girl_look']); assert.ok(h.length < 40); assert.equal(m.tune(w)[1], 0, 'and nobody plays');
+  const { w, m } = cove(), bot = dreamer(); assert.ok(!w.actors.some(a => a.who === 'wife'), 'there is only a hole'); run(w, 1500, (q, i) => bot(q, i), () => m.part === 'calls'); const h = run(w, 2000, () => ({}), () => m.part === 'hers'); assert.deepEqual(says(h), ['girl_look']); assert.ok(h.length < 40); assert.equal(m.tune(w)[0], '', 'and nobody plays');
   const d = run(w, 700); assert.deepEqual(says(d), ['girl_where', 'papa_down', 'girl_dark']); assert.equal(m.part, 'dark', 'she waits for him'); assert.deepEqual(m.shows(w)!.keys, ['blade']); assert.deepEqual(says(run(w, 600)), [], 'as long as it takes');
   const l = run(w, 900, (_, i) => ({ attack: i === 4 }), () => m.part === 'over'); assert.deepEqual(says(l), ['girl_alone']); assert.equal(w.hero.who, 'pair'); assert.ok(m.girl.gone, 'she has taken his hand');
 });
@@ -63,7 +60,7 @@ test('when both of them sink he hears once more what she said about the two ston
 
 /* ---------- the way home ---------- */
 test('she asks and he answers, she calls and her mother answers', () => {
-  const { w, m } = home('carry'), h = through(w); assert.deepEqual(says(h), ['girl_home', 'papa_almost', 'wife_in', 'girl_mama', 'wife_here']); assert.equal(m.part, 'over'); assert.ok(w.now(w.hero).gone && w.now(m.wife!).gone, 'they are all in there'); assert.ok(h.some(b => b.k === 'cue' && b.name === 'harp' && b.pitch === note(NOTES - 1)), 'and the song has its last note');
+  const { w, m } = home('carry'), h = through(w); assert.deepEqual(says(h), ['girl_home', 'papa_almost', 'wife_in', 'girl_mama', 'wife_here']); assert.equal(m.part, 'over'); assert.ok(w.now(w.hero).gone && w.now(m.wife!).gone, 'they are all in there'); assert.ok(h.some(b => b.k === 'cue' && b.name === 'harp'), 'and the song has its last note');
 });
 test('he goes in when whoever plays wants to, not before', () => {
   const { w, m } = home('carry'), bot = dreamer(); run(w, 3000, (q, i) => bot(q, i), () => m.part === 'meets'); assert.equal(m.part, 'meets'); const h = run(w, 1500); assert.deepEqual(says(h), ['girl_mama', 'wife_here']); assert.equal(m.part, 'meets'); assert.equal(m.leaf, 0); assert.deepEqual(m.shows(w)!.keys, ['up']); assert.equal(m.wife!.move, 'idle'); assert.ok(m.back, 'her mother has made room for them');
