@@ -32,7 +32,7 @@ import { each, stretchOf } from './stretches';
 import { isSmall, MOVES, type Hit, type Move, type Small, type Step, type Who } from './moves';
 import { FLIT, Flash, flies } from './flash';
 import { Quills } from './quill';
-import type { Lens, Spot } from './lens';
+import { aside, NEAR, type Lens, type Spot } from './lens';
 import { Lift } from './lift';
 import { Market } from './market';
 import { Reeds } from './reeds';
@@ -459,7 +459,10 @@ export class World {
   play(s: Omit<Scene, 't' | 'next'>) { this.scene = { ...s, t: 0, next: 0 }; }
   private end(s: Scene) { this.scene = null; this.lead = null; this.whole(); s.done(this); }
   /** A cut to twice as near, on whoever stands there: so high above his feet, so far beside him, and where to it goes on from there. The street stands still meanwhile. */
-  closer(of: Spot, up: number, on = 0, to?: Lens['to']) { this.cam = Math.round(this.cam); this.lens = { of, up, on, to, t: 0 }; }
+  closer(of: Spot, up: number, on = 0, to?: Lens['to']) {
+    this.cam = Math.round(this.cam); const low = this.cam, high = low + NEAR.w, left = Math.max(low, Math.min(high, of.x + on - NEAR.w / 2)), by = of === this.hero ? 0 : aside(this.lead ?? this.hero.x, left, low, high);
+    const now = by ? left + by + NEAR.w / 2 - of.x : on; this.lens = { of, up, on: now, to: to && [to[0], to[1] + now - on, to[2]], t: 0 };
+  }
   /** And a cut back to all of it. */
   whole() { if (!this.lens) return; this.lens = null; this.cam = this.camGoal(); }
   /** Jump to the end of a scene: everything it changes still happens, silently. */

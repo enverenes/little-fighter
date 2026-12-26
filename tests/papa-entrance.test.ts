@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Forty, CREW } from '../src/papa/forty';
 import { Flow } from '../src/papa/flow';
-import { corner, NEAR } from '../src/papa/lens';
+import { aside, BODY, corner, NEAR } from '../src/papa/lens';
 import { MOVES, type Who } from '../src/papa/moves';
 import * as scenes from '../src/papa/scenes';
 import { INK, LASTS, Stark, tone } from '../src/papa/stark';
@@ -26,6 +26,14 @@ test('so near that a dot is as large as in the pictures: twice, never beyond the
   const of = { x: 500, z: 40, y: 0 }; assert.deepEqual(NEAR, { w: 320, h: 180 }); assert.deepEqual(corner({ of, up: 40, on: 0, t: 0 }, 200, 262), [140, 172]);
   assert.deepEqual(corner({ of: { x: 210, z: 0, y: 200 }, up: 90, on: -60, t: 0 }, 200, 262), [0, 0]); assert.deepEqual(corner({ of: { x: 900, z: 70, y: 0 }, up: 0, on: 0, t: 0 }, 200, 262), [320, 180]);
   const l = { of, up: 60, on: -10, to: [100, 30, 50] as const, t: 0 }; let was = corner(l, 200, 262); const first = was; for (; l.t < 60; l.t++) { const c = corner(l, 200, 262); for (const k of [0, 1] as const) { assert.ok(Number.isInteger(c[k])); assert.ok(Math.abs(c[k] - was[k]) <= 2, 'it glides'); } was = c; } assert.deepEqual([was[0] - first[0], was[1] - first[1]], [40, -40]);
+});
+test('nobody stands half in a close picture: he is all in it, or not in it at all', () => {
+  const half = (x: number, left: number) => Math.min(Math.abs(x - left), Math.abs(left + NEAR.w - x)) < BODY; for (let x = 0; x <= 640; x += 3) for (const left of [0, 90, 160, 320]) { const by = aside(x, left, 0, 320); if (!half(x, left)) assert.equal(by, 0); else { assert.ok(!half(x, left + by) && left + by >= 0 && left + by <= 320 && Math.abs(by) <= BODY * 2, `${x} ${left} ${by}`); } }
+  const at: readonly (readonly [string, () => World, () => Script])[] = [['mender', WITH.mender, () => scenes.theFortieth()], ['giant', WITH.giant, hearsTheSea], ['giant', WITH.giant, () => scenes.bellFalls()], ['morrow', WITH.morrow, everyChain], ['morrow', WITH.morrow, () => scenes.heldOut()], ['stoker', WITH.stoker, () => scenes.fireGoesOut(false)], ['collector', () => new World('shells', { seed: 1, wave: 2 }), () => scenes.hisOwn()]];
+  for (const [who, make, script] of at) for (let d = -210; d <= 210; d += 42) {
+    const w = make(); for (let i = 0; i < 30; i++) { if (w.boss) w.boss.wait = 99; w.step(REST); } const b = w.boss ?? w.actors.find(a => a !== w.hero)!, h = w.hero; h.hp = h.max; if (b.x + d < 60 || b.x + d > w.wide - 60 || !d) continue; h.x = b.x + d; h.face = d > 0 ? -1 : 1; w.set(h, 'idle'); w.cam = w.camGoal(); w.beats = []; w.play(script());
+    let was = h.x, cut = 0, near = 0; for (let i = 0; i < 900 && w.scene; i++) { w.step(REST); w.beats = []; if (w.lens && w.lens.of !== h && Math.abs(h.x - was) < .3) { near++; if (Math.min(Math.abs(h.x - w.cam - corner(w.lens, w.cam, 262)[0]), Math.abs(corner(w.lens, w.cam, 262)[0] + NEAR.w - h.x + w.cam)) < BODY - 6) cut++; } was = h.x; } assert.equal(cut, 0, `${who} from ${d}: ${cut} of ${near}`);
+  }
 });
 test('whoever is met first is seen from near, and before he may strike the whole street is seen again', () => {
   for (const [who, name, script] of [...ENTRANCES, ...HALVES]) {

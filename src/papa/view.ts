@@ -511,7 +511,7 @@ export class View {
   private cut(w: World, cut: Cut) {
     const c = this.g, cam = w.cam, hit = w.everybody.filter(a => a.freeze > 0 && a.flash > 0 && !w.now(a).gone).sort((a, b) => (a === w.hero ? 1 : 0) - (b === w.hero ? 1 : 0))[0]; c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.fillStyle = cut.air; c.fillRect(0, 0, W, H); c.save(); if (w.raft) c.translate(0, half(this.boards.bob));
     this.only = cut; for (const a of [...w.everybody].sort((a, b) => depth(a) - depth(b))) if (!veiled(w, a) && !hidden(a)) this.actor(a, w, cam); this.only = null; c.globalAlpha = 1;
-    for (const l of this.arcs) this.ink.stroke(l, cam, 'cold'); this.ink.flush(c); this.glows(cam, false, false, cut.line); if (hit) this.struck.through(c, hit.x - cam, STREET.top + hit.z - hit.y - 34, cut); c.restore();
+    for (const l of this.arcs) this.ink.stroke(l, cam, 'cold'); this.ink.flush(c); this.glows(cam, false, false, cut.line); if (hit) this.struck.through(c, hit.x - cam, STREET.top + hit.z - hit.y - 34, cut); c.restore(); if (w.lens) this.closer(w.lens, cam);
     if (!w.run && !w.night && !w.past) this.hud.gauges(w, this.hpShown, this.bossShown, (1 - this.bars) * (1 - this.unarmed)); this.lids();
   }
   /** It has struck beside them (stark.ts): the place in two, three, four colours, and whoever stands in it. */

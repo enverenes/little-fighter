@@ -22,6 +22,8 @@ export interface Thing {
   stays: boolean; then: string; still: boolean;
   /** How he holds himself while a key is down, and what he does it with. */
   pose: string; with?: string;
+  /** What he turns to meanwhile, if it isn't the thing itself. */
+  looks?: number;
   /** Not yet. With `needs` he is shown what is missing. */
   waits?: (w: World) => boolean; needs?: (w: World) => string;
   /** Every blow or press, and every tenth tick while a key is down. */
@@ -77,7 +79,7 @@ export class Yard {
   handle(w: World, a: Actor, p: Pad, free: boolean): boolean {
     if (w.scene) return false;
     const t = this.at(w), busy = /^(drag|dig|hark)$/.test(a.move) || a.move === 'lower' && !w.waif.known; if (!t || t.needs?.(w) || !(free || busy)) { if (busy && !w.stretch?.busy?.()) w.set(a, 'idle'); return false; }
-    const face = () => { if (Math.abs(t.x - a.x) > 3) a.face = t.x > a.x ? 1 : -1; };
+    const face = () => { const x = t.looks ?? t.x; if (Math.abs(x - a.x) > 3) a.face = x > a.x ? 1 : -1; };
     if (t.how === 'go') { if (p.z < -.3 && a.z <= 1.5) { this.through = { t: 0, at: t }; a.vx = 0; t.done?.(w, t); w.set(a, 'walk'); return true; } return false; }
     if (t.how === 'press' || t.how === 'mash') { if (!w.take('attack')) return false; face(); a.vx = 0; const pose = t.pose !== 'drag' ? t.pose : t.y > 20 ? 'grasp' : 'pick'; if (a.move === pose) a.move = ''; w.set(a, pose); t.hit = 0; t.part = Math.min(1, t.part + 1 / t.need); t.each?.(w, t, Math.round(t.part * t.need)); if (t.part > .999) this.finish(w, t); return true; }
     if (t.how === 'strike') return false; // his blade does that: struck()

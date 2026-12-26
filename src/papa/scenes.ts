@@ -742,9 +742,11 @@ export function notHis(): Script {
 export function hisOwn(): Script {
   const he = (w: World) => w.market!.hoard.a, does = (m: string) => (w: World) => w.set(he(w), m);
   return {
-    len: 584, beats: [
+    len: 652, beats: [
       { at: 10, act: w => w.shove() }, { at: 74, act: w => { w.set(w.hero, 'lower'); w.mood = 'cold'; } }, { at: 96, act: w => { w.closer(he(w), 38, he(w).face * 46); w.set(he(w), 'seeks'); } }, { at: 168, act: does('keeps') }, { at: 214, act: does('heeds') },
-      { at: 236, act: w => w.voice('lost_whistle', true) }, { at: 402, act: does('keeps') }, { at: 424, act: w => w.say({ k: 'cue', name: 'whistle', x: he(w).x, pitch: .58, level: 1.5 }) }, { at: 520, act: w => w.lad?.does(w, 'whistle') },
+      { at: 236, act: w => w.voice('lost_whistle', true) }, { at: 402, act: does('keeps') }, { at: 424, act: w => w.say({ k: 'cue', name: 'whistle', x: he(w).x, pitch: .58, level: 1.5 }) },
+      { at: 500, act: w => { const l = w.lad, a = l?.a; if (!l || !a || l.away) return; l.does(w, 'idle', he(w).x > a.x ? 1 : -1); if (a.x > w.cam + 20 && a.x < w.cam + 620) w.closer(a, 22, a.face * -30); } }, { at: 526, act: w => w.lad?.does(w, 'whistle') },
+      { at: 576, act: w => { w.closer(he(w), 38, he(w).face * 46); w.set(he(w), 'heeds'); } },
     ], done: w => { w.set(w.hero, 'idle'); w.market!.wins(w); },
   };
 }

@@ -17,8 +17,8 @@ export const RATTLE = 62; const AIM = 46, RACE = 11.5;
 const GRAB: Hit = { dmg: 9, from: 0, to: 0, depth: 0, push: 0, stop: 8, shake: 6 }, RUN: Hit = { dmg: 12, from: 0, to: 0, depth: 0, push: 5, lift: 2.8, stop: 7, shake: 6, breaks: true };
 /** On his knees: blows until it is over, ticks between two that count, how long the blade has to rest before he lays the key down, and how long the father needs to take it. */
 export const PLEA = { blows: 5, apart: 26, mercy: 480, takes: 64 } as const;
-/** So far from his feet is what he holds out, and so high. */
-export const HOLDS = { x: 50, y: 26 } as const;
+/** So far from his feet is what he holds out, and so high. And where one stands to take it, give or take. */
+export const HOLDS = { x: 50, y: 26, stand: 76, near: 28 } as const;
 type Want = 'hook' | 'whip' | 'slam' | 'heave';
 
 export class Gaoler {
@@ -128,7 +128,7 @@ export class Gaoler {
     if (p.blows % 2) w.cue('sob', a.x); a.move = ''; w.set(a, 'struck');
   }
   /** There it is, in his hand. */
-  holds(w: World) { const a = w.morrow!; if (!w.yard?.get('offer')) w.yard?.put({ name: 'offer', x: a.x + a.face * HOLDS.x, z: a.z + 2, how: 'guard', need: PLEA.takes, near: 44, done: q => this.taken(q) }); w.set(a, 'holds'); }
+  holds(w: World) { const a = w.morrow!; if (!w.yard?.get('offer')) w.yard?.put({ name: 'offer', x: a.x + a.face * HOLDS.stand, z: a.z + 2, how: 'guard', need: PLEA.takes, near: HOLDS.near, looks: a.x, done: q => this.taken(q) }); w.set(a, 'holds'); }
   /** He takes it out of his hand: with the blade lowered, or, if he only stands there, when the other one has waited long enough and lays it down. */
   private offers(w: World, a: Actor) { const p = this.plea!; p.since++; if (this.mercy !== null || a.move === 'kneel' || w.hero.hp <= 0) return; if (++p.still === 110) w.mood = 'cold'; if (p.still >= PLEA.mercy && a.move === 'holds') { this.taken(w, false); } }
   private taken(w: World, his = true) { const a = w.morrow!; this.mercy = true; w.yard?.drop('offer'); w.play(theKey(his)); if (his) { w.yard?.bag.add('key'); w.cue('gkey', a.x); w.cue('mpick', w.hero.x); w.say({ k: 'taken', pic: 'key', x: a.x + a.face * HOLDS.x, z: a.z, y: HOLDS.y - 14 }); } }
