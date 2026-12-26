@@ -7,7 +7,7 @@ import { MOVES } from '../src/papa/moves';
 import { bellFalls, heLied, letsFind, theSame } from '../src/papa/scenes';
 import { SURF } from '../src/papa/surf';
 import { STRIPS } from '../src/papa/strips';
-import { CLAIM, CLASP, FALLS, LETS, TALES } from '../src/papa/tale';
+import { CLAIM, CLASP, FALLS, FILM, LETS, TALES } from '../src/papa/tale';
 import { WAY } from '../src/papa/waif';
 import { REST, World, type Beat, type Pad } from '../src/papa/world';
 import { player } from './papa-player';
@@ -41,7 +41,7 @@ test('from the church to the last sea something calls from out there, and every 
 });
 // She took the bargain because nobody was there any more. That is played now: papa-wait.test.ts.
 test('what took her comes for her once more, and this time the hand doesn\'t open', () => {
-  assert.ok(CLAIM.there < CLAIM.at && CLAIM.at < CLAIM.shut); assert.ok(LETS.from < LETS.open && LETS.open < LETS.gone); const [first, last] = TALES.sink.shots, of = TALES.hold.shots[1]; assert.equal(of.pic, 'sea-claim'); assert.ok(of.play!.some(p => p.of === STRIPS['sea-claim'].shuts && Math.abs(p.at - of.at - CLAIM.at) < 1e-9), 'it closes around the two of them'); assert.equal(first.pic, 'sea-clasp'); assert.ok(first.play!.some(p => p.of === STRIPS['sea-clasp'].closes && p.at === CLASP.at)); assert.ok(last.play!.some(p => p.of === STRIPS['sea-sink'].opens && Math.abs(p.at - last.at - LETS.from) < 1e-9), 'and it has to open again'); assert.equal(TALES.sink.stops!.length, 1); assert.equal(TALES.sink.stops![0].at, CLASP.at);
+  assert.ok(CLAIM.there < CLAIM.at && CLAIM.at < CLAIM.shut); assert.ok(LETS.from < LETS.open && LETS.open < LETS.gone); const [first, last] = TALES.sink.shots, of = TALES.hold.shots[1]; assert.equal(of.pic, 'sea-claim'); const comes = of.play!.find(p => p.of === STRIPS['sea-claim'].comes)!; assert.equal(comes.at, of.at); assert.ok(CLAIM.shut * FILM < comes.of.length, 'it closes around the two of them'); const grabs = TALES.hold.notes.find(n => n.cue === 'seagrab')!.at - of.at; assert.ok(grabs >= CLAIM.there && grabs <= CLAIM.shut, 'and one hears it close'); assert.equal(first.pic, 'sea-clasp'); assert.ok(first.play!.some(p => p.of === STRIPS['sea-clasp'].closes && p.at === CLASP.at)); assert.ok(last.play!.some(p => p.of === STRIPS['sea-sink'].opens && Math.abs(p.at - last.at - LETS.from) < 1e-9), 'and it has to open again'); assert.equal(TALES.sink.stops!.length, 1); assert.equal(TALES.sink.stops![0].at, CLASP.at);
 });
 test('when he falls into that night once more, there is a hole in it where she stood', () => {
   const t = TALES.sinks, [, door] = t.shots, crash = t.notes.find(n => n.cue === 'doorbreak')!; assert.equal(door.pic, 'raid-gone'); assert.equal(door.at, FALLS); assert.ok(Math.abs(crash.at - FALLS) < .2, 'it breaks as it did then'); assert.ok(!t.notes.some(n => n.voice), 'and where she cried out nobody does');

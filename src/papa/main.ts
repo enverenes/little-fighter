@@ -283,8 +283,8 @@ function byHand(p: Panel, on: boolean) {
   if (s.while) { const was = stood % s.while.every; for (const n of s.while.notes) if (n.at >= was && n.at < was + 1 / 60) play(n); } stood += 1 / 60;
 }
 function tick(pad: Pad) {
+  const p = panel(); if (p && !view.ready(p, t)) return; // the film of this moment is still being unpacked: the story waits for it
   t += 1 / 60;
-  const p = panel();
   if (p) {
     const s = TALES[p]; if (s.stops) byHand(p, pad.attack || pad.jump || pad.guard); while (line < s.notes.length && s.notes[line].at <= t) play(s.notes[line++]);
     if (p === 'slip') cling(pad.attack || pad.jump || pad.guard); if (mode === p && t >= s.len) AFTER[p]();
@@ -308,9 +308,9 @@ function draw() {
   const p = panel(); view.hud.asked = []; if (p) root.classList.remove('scene');
   root.classList.toggle('skippable', skippable()); root.classList.toggle('fight', (mode === 'play' || mode === 'slip' || !!p && !!TALES[p].stops) && !menu.page);
   if (mode === 'load' || mode === 'begin') { view.title(.8); view.begin((loaded[0] + loaded[1]) / 2, mode === 'begin'); }
-  else if (mode === 'title') view.title(1 - dark); else if (mode === 'hub') view.wall(save.tries, save.wins[0] + save.wins[1] + save.wins[2], cut, 1 - dark); else if (mode === 'ways') view.still('gaol-far', (1 - dark) * .34);
+  else if (mode === 'title') view.title(1 - dark); else if (mode === 'hub') view.wall(save.tries, save.wins[0] + save.wins[1] + save.wins[2], cut, 1 - dark); else if (mode === 'ways') view.behind('gaol-far', (1 - dark) * .34);
   else if (p === 'slip') { view.panel(p, t, Math.min(1, t / .5) * Math.max(0, Math.min(1, (3.6 - gone) / 1.2))); if (!gone) view.press(); }
-  else if (p) view.panel(p, t, Math.min(1, t / (p === 'raid' ? .12 : p === 'loose' ? .24 : p === 'yard' ? .35 : 1.2), (TALES[p].len - t) / .9));
+  else if (p) view.panel(p, t, Math.min(1, t / (TALES[p].shots[0].fade ?? 1.2), (TALES[p].len - t) / .9));
   else if (world) { view.draw(world); view.dark(menu.page ? .62 : dark); }
   if (p && waits && !menu.page) { const s = TALES[p].stops!, next = s[stop + 1], mash = !!next && next.at - s[stop].at < .8 || stop > 0 && s[stop].at - s[stop - 1].at < .8; view.hud.want(view.g, { keys: ['attack'], how: mash ? 'mash' : 'press' }, 640, 640); }
   view.recall.over(); if (p && menu.page) view.dark(.62); if (skippable() && remind > 0 && !menu.page && hands.held !== 'glass') view.hud.want(view.g, { keys: ['skip'], how: 'hold', part: holding }, 1236, 702);
@@ -333,5 +333,5 @@ view.dawn = over(save); void Promise.all([sound.load(p => { loaded[0] = p; }), v
 
 // For automated play-throughs: stop the clock and turn it by hand.
 (window as unknown as { __papa: unknown }).__papa = {
-  hold: (v: boolean) => { still = v; }, tick, draw, enter, remember, go, begin, title, toWall, newRun, stage, save, menu, sound, view, get world() { return world; }, get mode() { return mode; }, get t() { return t; }, get waits() { return waits; },
+  hold: (v: boolean) => { still = v; }, /** Unpacks every film of a tale at once, so that its clock can be turned without waiting. */ films: async (p: Panel | null) => { const l = view.reels; l.keep = false; l.want([]); if (p) { await l.all(TALES[p].shots.map(s => s.pic).filter(n => !view.img[n])); l.keep = true; } }, tick, draw, enter, remember, go, begin, title, toWall, newRun, stage, save, menu, sound, view, get world() { return world; }, get mode() { return mode; }, get t() { return t; }, get waits() { return waits; },
 };

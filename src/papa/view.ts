@@ -50,10 +50,12 @@ import { Struck, type Cut } from './struck';
 import { Outcry } from './outcry';
 import { wounded } from './wound';
 import { isSmall, MOVES, type Who } from './moves';
-import { HIGH, Painter, scratched, WIDE } from './paint';
-import { PICTURES, type Panel } from './tale';
+import { HIGH, Painter, ROW, scratched, WIDE } from './paint';
+import { Reels } from './reels';
+import { STRIPS } from './strips';
+import { FILM, FILMS, type Panel } from './tale';
 import { Shine, type Sky } from './shine';
-import { shore } from './title';
+import { SHORE, shore } from './title';
 import { PLEA } from './nest';
 import { FLIT } from './quill';
 import { HANG, RUIN } from './ruin';
@@ -140,22 +142,22 @@ export class View {
   dawn = false;
   /** Her needle on its way down, and how dark it is in the ship just now. */
   private arcs: Slice[][] = []; private quick: Slice[][] = []; private night = 0; private wraps = new Map<string, HTMLCanvasElement>(); private shade2!: CanvasRenderingContext2D;
-  private paint: Painter; private feats: Feats; private bells: HTMLCanvasElement[] = []; private ringing: { x: number; y: number; age: number; face: number }[] = [];
+  private paint: Painter; /** The films of the story. */ readonly reels = new Reels(ART); private feats: Feats; private bells: HTMLCanvasElement[] = []; private ringing: { x: number; y: number; age: number; face: number }[] = [];
 
   private iron = new Iron(this); readonly post = new Post(this); private stones = new Stones(this); private doorway = new Doorway(this); private candle = new Candle(this); private heat2 = new Heat(this); private dusk = new Dusk(this); private brine = new Brine(this); readonly lights = new Lights(this); readonly props = new Props(this); private lone = new Lone(this); private crumble = new Crumble(this); private burning = new Burning(this); private stamps = new Press(this); private silt = new Silt(this); private fathom = new Fathom(this); private readonly looks: Record<Name, Look> = looks(this); private rooms = new Rooms(this); private boards = new Boards(this); private casks = new Casks(this); private cradle = new Shaft(this); private pearls = new Pearls(this); private sedge = new Sedge(this); private through = new Through(this); readonly jolts = new Jolts(); readonly recall = new Recall(this); cam = 0;
 
   constructor(public canvas: HTMLCanvasElement) {
     canvas.width = W * FINE; canvas.height = H * FINE; this.ctx = this.g = canvas.getContext('2d', { alpha: false })!;
-    this.paint = new Painter(this.ctx, this.img); this.shade2 = this.sheet(W, H).getContext('2d')!; this.feats = new Feats(this);
+    this.paint = new Painter(this.ctx, this.img, this.reels); this.shade2 = this.sheet(W, H).getContext('2d')!; this.feats = new Feats(this);
   }
   async load(progress: (part: number) => void) {
-    const names = ['logo', 'hero', 'giant', 'mender', 'fisher', 'hound', 'whaler', 'bearer', 'jailer', 'wretch', 'morrow', 'sevrin', 'ladler', 'husk', 'veyra', 'shrike', 'warden', 'hands', 'front', 'iron', 'knell', 'village-far', 'village-floor', 'late-far', 'late-floor', 'dusk-far', 'dusk-floor', 'lost-far', 'lost-floor', 'latch', 'hide-far', 'hide-floor', 'cove-far', 'cove-floor', 'sedge-gold', 'wreck-far', 'wreck-floor', 'church-far', 'church-floor', 'cells-far', 'cells-floor', 'wheel-far', 'wheel-floor', 'foundry-far', 'foundry-floor', 'crucible-far', 'crucible-floor', 'flooded-far', 'flooded-floor', 'bridge-far', 'bridge-floor', 'pier-far', 'pier-floor', 'sea-far', 'sea-floor', 'deep-far', 'deep-floor', 'child', 'lurer', 'yoke', 'stoker', 'raft-far', 'raft-floor', 'raft', 'angler', 'shells-far', 'shells-floor', 'lift-far', 'lift', 'listener', 'collector', 'reeds-far', 'reeds-floor', 'sedge', 'searcher', 'mower', 'title-dawn', 'claw', 'shade', 'ruin', 'fall-far', 'night-far', 'night-floor', 'night', 'pair', 'home-far', 'home-floor', 'home-deep', 'dad', 'girl', 'wife', 'boy', 'den-far', 'den-floor', 'den-gaps', 'den-wall', 'hers-cold', 'hers-warm', 'hers-moon', 'hers-after', 'hers-chalk', 'mill-far', 'mill-floor', 'mill', 'ram', 'rise-far', 'claw-sea', ...NAMES.flatMap(n => [n + '-far', n + '-floor', ...STRETCHES[n].art ?? [], ...(STRETCHES[n].pieces ? [n] : [])]), 'heel', 'heel-hull', 'heel-out', 'sunk-far', 'sunk-dark', 'sunk', 'diver', 'eel', 'fx', 'ui', 'props', ...PICTURES]; let done = 0;
+    const names = ['logo', 'hero', 'giant', 'mender', 'fisher', 'hound', 'whaler', 'bearer', 'jailer', 'wretch', 'morrow', 'sevrin', 'ladler', 'husk', 'veyra', 'shrike', 'warden', 'hands', 'front', 'iron', 'knell', 'village-far', 'village-floor', 'late-far', 'late-floor', 'dusk-far', 'dusk-floor', 'lost-far', 'lost-floor', 'latch', 'hide-far', 'hide-floor', 'cove-far', 'cove-floor', 'sedge-gold', 'wreck-far', 'wreck-floor', 'church-far', 'church-floor', 'cells-far', 'cells-floor', 'wheel-far', 'wheel-floor', 'foundry-far', 'foundry-floor', 'crucible-far', 'crucible-floor', 'flooded-far', 'flooded-floor', 'bridge-far', 'bridge-floor', 'pier-far', 'pier-floor', 'sea-far', 'sea-floor', 'deep-far', 'deep-floor', 'child', 'lurer', 'yoke', 'stoker', 'raft-far', 'raft-floor', 'raft', 'angler', 'shells-far', 'shells-floor', 'lift-far', 'lift', 'listener', 'collector', 'reeds-far', 'reeds-floor', 'sedge', 'searcher', 'mower', 'claw', 'shade', 'ruin', 'fall-far', 'night-far', 'night-floor', 'night', 'pair', 'home-far', 'home-floor', 'home-deep', 'dad', 'girl', 'wife', 'boy', 'den-far', 'den-floor', 'den-gaps', 'den-wall', 'hers-cold', 'hers-warm', 'hers-moon', 'hers-after', 'hers-chalk', 'mill-far', 'mill-floor', 'mill', 'ram', 'rise-far', 'claw-sea', ...NAMES.flatMap(n => [n + '-far', n + '-floor', ...STRETCHES[n].art ?? [], ...(STRETCHES[n].pieces ? [n] : [])]), 'heel', 'heel-hull', 'heel-out', 'sunk-far', 'sunk-dark', 'sunk', 'diver', 'eel', 'fx', 'ui', 'props', 'cell-wall', 'cell-hand', 'home-bed', 'wave']; let done = 0;
     this.frames = await (await fetch(ART + 'frames.json')).json(); await Promise.all(NAMES.filter(n => STRETCHES[n].pieces).map(async n => { this.frames[n] = await (await fetch(`${ART}${n}.json`)).json(); }));
     this.frames.heel = await (await fetch(ART + 'heel.json')).json();
     const one = (n: string) => new Promise<void>((ok, no) => {
       const i = new Image(); i.onload = () => { this.img[n] = i; progress(++done / names.length); ok(); }; i.onerror = () => no(new Error('picture missing: ' + n)); i.src = `${ART}${n}.webp`;
     });
-    await one('title'); await Promise.all(names.map(one)); void this.flow.open(ART); // something to look at first
+    await this.reels.all([this.dawn ? SHORE.dawn : SHORE.night]); await Promise.all(names.map(one)); void this.flow.open(ART); void this.reels.fetch(FILMS); // something to look at first, and what is seen last comes last
     this.feats.prepare(); this.burning.prepare(); this.blaze = this.heat2.kindled(this.img.hero); this.frames.blaze = this.frames.echo = this.frames.twin = this.frames.hero; this.img.echo = this.img.twin = this.img.hero;
     const bell = this.img.knell; this.bells = Array.from({ length: TOLL.stages }, (_, i) => { // it is eaten away from the rim up, pixel by pixel
       const c = this.sheet(bell.width, bell.height), g = c.getContext('2d')!; g.drawImage(bell, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), k = i / (TOLL.stages - 1);
@@ -390,7 +392,7 @@ export class View {
   private look(w: World) { return w.stretch ? this.looks[w.place as Name] : undefined; }
   /* ---------- one picture ---------- */
   draw(w: World) {
-    if (w.sunk) { this.under(w, w.sunk); return; } if (w.rise) { this.ascent(w, w.rise); return; } const cut = this.struck.now; if (cut) { this.cut(w, cut); return; }
+    this.reels.want([]); if (w.sunk) { this.under(w, w.sunk); return; } if (w.rise) { this.ascent(w, w.rise); return; } const cut = this.struck.now; if (cut) { this.cut(w, cut); return; }
     if (this.calm) this.quake = 0; const c = this.g, q = this.quake, sx = (Math.random() - .5) * q, sy = (Math.random() - .5) * q * .8, cam = w.cam, line = HORIZON[w.place], sky = this.sky = w.carry ? w.carry.lost ? 'lost' : 'dusk' : w.wait ? 'den' : w.empty ? 'late' : w.place;
     c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.fillStyle = '#05070c'; c.fillRect(0, 0, W, H);
     c.save(); c.translate(half(sx), half(sy));
@@ -684,6 +686,8 @@ export class View {
   hear(seconds: number) { this.words = Math.round(seconds * 60); }
   /** Her hand in his, 1 to 0, and for how many seconds it has been gone. */
   held(grip: number, lost: number) { this.paint.grip = grip; this.paint.lost = lost; }
+  /** Whether the film of this moment has come yet. */
+  ready(name: Panel, t: number) { return this.paint.ready(name, t); }
   /** `t` in seconds from the start of the tale, `seen` 0 to 1. */
   panel(name: Panel, t: number, seen: number) {
     if (this.calm) this.quake = 0; const c = this.ctx; this.paint.draw(name, t, this.quake);
@@ -693,17 +697,17 @@ export class View {
   press() { const c = this.ctx; c.setTransform(FINE, 0, 0, FINE, 0, 0); this.hud.want(c, { keys: ['attack'], how: 'mash' }, 640, 640); }
   /** The shore behind the menu, `seen` 0 to 1. */
   title(seen: number) {
-    shore(this.ctx, this.img, this.time, this.dawn); this.dark(1 - seen);
+    const film = this.dawn ? SHORE.dawn : SHORE.night; this.reels.want([film]); shore(this.ctx, this.reels.film(film), this.time, this.dawn); this.dark(1 - seen);
   }
   /** The wall in his cell: a stroke for every run, and the drawing of his family is the warmer the more of them he won. `k`: how far the newest stroke has got. */
   wall(n: number, wins: number, k: number, seen: number) {
-    const c = this.ctx, t = this.time; c.setTransform(FINE, 0, 0, FINE, 0, 0); c.imageSmoothingEnabled = false; scratched(c, this.img, n, k);
+    this.reels.want([]); const c = this.ctx, t = this.time; c.setTransform(FINE, 0, 0, FINE, 0, 0); c.imageSmoothingEnabled = false; scratched(c, this.img, n, k);
     if (wins) { const p = Math.min(1, .45 + wins * .12) * (.86 + Math.sin(t / 31) * .07 + Math.sin(t / 73) * .07); this.warmth(238, 118, 170, p * .8); this.warmth(232, 112, 96, p * .8); }
     for (let i = 0; i < 7; i++) { const long = 170 + i * 37 % 90, at = (t + i * 61) % long / long, x = [54, 121, 366, 414, 451, 534, 587][i], y = 40 + i * 53 % 120; c.globalAlpha = Math.min(1, at * 6) * .8; c.fillStyle = '#a8d4e0'; if (at < .55) c.fillRect(x, y, 1, 1 + at * 3); else c.fillRect(x, half(y + (at - .55) ** 2 * 1500), 1, 2.5); } c.globalAlpha = 1; // water beads, and falls
     c.drawImage(this.edge, 0, 0, W, H); this.dark(1 - seen);
   }
-  /** One painting, standing still behind something else. */
-  still(pic: string, seen: number) { const c = this.ctx; c.setTransform(FINE, 0, 0, FINE, 0, 0); c.imageSmoothingEnabled = false; c.drawImage(this.img[pic], 0, 0, WIDE, HIGH, 0, 0, W, H); this.dark(1 - seen); }
+  /** One film going on behind something else. */
+  behind(pic: keyof typeof STRIPS, seen: number) { this.reels.want([pic]); const c = this.ctx, film = this.reels.film(pic), l: readonly number[] = Object.values(STRIPS[pic])[0], i = l[Math.floor(this.time * FILM / 60) % l.length]; c.setTransform(FINE, 0, 0, FINE, 0, 0); c.imageSmoothingEnabled = false; if (film) c.drawImage(film, i % ROW * WIDE, Math.floor(i / ROW) * HIGH, WIDE, HIGH, 0, 0, W, H); this.dark(1 - seen); }
   /** Shakes everything. */
   hit(quake: number) { this.quake = Math.max(this.quake, quake); }
   dark(a: number) { if (a <= 0) return; const c = this.ctx; c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = Math.min(1, a); c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }

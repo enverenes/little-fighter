@@ -5,7 +5,8 @@ import { MOMENT_CUES, MOVES, type Small } from '../src/papa/moves';
 import { LINES, Pact } from '../src/papa/pact';
 import { FRESH, POINTS, mend, over, reached, win } from '../src/papa/save';
 import { ROUND, Sound } from '../src/papa/sound';
-import { PICTURES, TALES } from '../src/papa/tale';
+import { FILMS, TALES } from '../src/papa/tale';
+import { SHORE } from '../src/papa/title';
 import { TIMES, ULTIS } from '../src/papa/ulti';
 import { REST, World, type Actor, type Arm, type Beat, type Pad } from '../src/papa/world';
 import { fight, hands, walksOut } from './papa-player';
@@ -35,7 +36,7 @@ test('every spoken line and picture exists', () => {
   for (const { who, name, move } of all) for (const s of move.steps) assert.ok(frames[who === 'echo' || who === 'twin' ? 'hero' : who][s.pic], `${who} ${name} ${s.pic}`);
 });
 test('every story picture and everything heard over it exists, in order and in time', () => {
-  for (const p of PICTURES) assert.ok(existsSync(`public/papa/art/${p}.webp`), p);
+  for (const p of [...FILMS, ...Object.values(SHORE), ...Object.values(TALES).flatMap(t => t.shots.map(s => s.pic)), 'home-bed']) assert.ok(existsSync(`public/papa/art/${p}.webp`), p);
   for (const [name, t] of Object.entries(TALES)) {
     t.notes.forEach((n, i) => {
       assert.ok(n.at < t.len && (!i || n.at >= t.notes[i - 1].at), `${name} ${n.at}`);

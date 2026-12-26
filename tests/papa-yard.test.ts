@@ -59,5 +59,5 @@ test('a run has no yard, and nothing in it waits to be taken', () => { const r =
 test('a picture waits for his hands in the right order, and what he does there is heard', () => {
   for (const [name, t] of Object.entries(TALES)) for (const [i, s] of (t.stops ?? []).entries()) { assert.ok(s.at > .2 && s.at < t.len && (!i || s.at > t.stops![i - 1].at), `${name} ${s.at}`); assert.ok(s.cue, name); }
   const d = TALES.deal, take = d.stops![0].at, said = d.notes.find(n => n.voice === 'papa_take')!.at, price = d.notes.find(n => n.voice === 'demon_memory')!.at; assert.ok(price < take && take < said, 'he hears the price, then he takes the hand, then he says so');
-  for (let i = 1; i < TALLY.groups; i++) assert.ok(tallyAt(i) > tallyAt(i - 1)); assert.ok(tallyAt(TALLY.groups - 1) < TALES.cell.shots[2].at);
+  for (let i = 1; i < TALLY.groups; i++) assert.ok(tallyAt(i) > tallyAt(i - 1)); assert.ok(tallyAt(TALLY.groups - 1) < TALES.cell.shots.find(s => s.pic === 'cell')!.at, 'the years are over before one sees what they did to him');
 });
