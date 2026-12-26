@@ -10,6 +10,8 @@ import { STREET, type Actor, type World } from './world';
 const TOP = STREET.top;
 /** The blues in the middle of his sword and the steel beside them, and what becomes of them in the fire. */
 const LIGHT: Record<string, string> = { '82,119,133': '#ee6a14', '117,172,190': '#ffb03a' }, STEEL: Record<string, string> = { '50,72,85': '#a83208', '82,79,80': '#8c2a0c', '107,92,82': '#a83208', '134,121,112': '#d2541a', '171,157,147': '#ffb03a', '221,208,194': '#fff0b4' };
+/** The red light his blows leave behind burns with the blade. */
+const GLOW: Record<string, string> = { '255,240,230': '#fff6d0', '248,176,160': '#ffd468', '236,98,82': '#ff9a2e', '198,38,42': '#e2621e', '118,16,26': '#8c2a0c' };
 /** So close to the light a piece of steel takes its colour. From there the glow runs on so far, through whatever is no thicker than a blade: that is how it gets to the tip. */
 const NEXT = 4, TIP = 18, THIN = 9;
 /** The hands: where each one stands around him, how long after the first it comes, and which way it leans. */
@@ -21,12 +23,13 @@ export class Heat {
   /** The father with his sword on fire: the same pictures, only the light in the blade is another one. */
   kindled(im: HTMLImageElement | ImageBitmap): HTMLCanvasElement {
     const w = im.width, h = im.height, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, w, h), p = d.data, seen = new Uint8Array(w * h);
-    const ramp = (of: Record<string, string>) => new Map(Object.entries(of).map(([k, v]) => { const [r, q, b] = k.split(',').map(Number); return [r << 16 | q << 8 | b, [1, 3, 5].map(i => parseInt(v.slice(i, i + 2), 16))] as const; })), light = ramp(LIGHT), steel = ramp(STEEL);
+    const ramp = (of: Record<string, string>) => new Map(Object.entries(of).map(([k, v]) => { const [r, q, b] = k.split(',').map(Number); return [r << 16 | q << 8 | b, [1, 3, 5].map(i => parseInt(v.slice(i, i + 2), 16))] as const; })), light = ramp(LIGHT), steel = ramp(STEEL), glow = ramp(GLOW);
     const heat = (i: number, by: typeof light) => { const o = i * 4, to = p[o + 3] > 200 && by.get(p[o] << 16 | p[o + 1] << 8 | p[o + 2]); if (!to) return false; p[o] = to[0]; p[o + 1] = to[1]; p[o + 2] = to[2]; seen[i] = 1; return true; };
     const air = (x: number, y: number, dx: number, dy: number) => { for (let k = 1; k <= THIN; k++) { const X = x + dx * k, Y = y + dy * k; if (X < 0 || Y < 0 || X >= w || Y >= h || p[(Y * w + X) * 4 + 3] < 200) return true; } return false; }, open = (x: number, y: number) => ([[1, 0], [0, 1], [1, 1], [1, -1]] as const).some(([dx, dy]) => air(x, y, dx, dy) && air(x, y, -dx, -dy));
     const lit: number[] = []; for (let i = 0; i < w * h; i++) if (heat(i, light)) lit.push(i);
     let edge: number[] = []; for (const i of lit) { const x0 = i % w, y0 = (i - x0) / w; for (let y = -NEXT; y <= NEXT; y++) for (let x = -NEXT; x <= NEXT; x++) { const X = x0 + x, Y = y0 + y, n = Y * w + X; if (Math.abs(x) + Math.abs(y) <= NEXT + 1 && X >= 0 && X < w && Y >= 0 && Y < h && !seen[n] && heat(n, steel)) edge.push(n); } }
     for (let k = 0; k < TIP && edge.length; k++) { const on: number[] = []; for (const i of edge) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i % w + dx, y = Math.floor(i / w) + dy, n = y * w + x; if (x >= 0 && x < w && y >= 0 && y < h && !seen[n] && open(x, y) && heat(n, steel)) on.push(n); } edge = on; }
+    for (let i = 0; i < w * h; i++) if (!seen[i]) heat(i, glow);
     g.putImageData(d, 0, 0); return c;
   }
 

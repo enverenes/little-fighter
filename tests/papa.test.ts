@@ -64,7 +64,7 @@ test('he rolls out of the middle of a cut, and stands in one place if no way is 
   w.step(press({ guard: true })); for (let i = 0; i < 3; i++) w.step(press({ guard: true })); assert.equal(w.hero.move, 'cut1'); w.step(press({ guard: true, x: -1 })); while (w.hero.freeze > 0) w.step(press({ guard: true, x: -1 }));
   assert.equal(w.hero.move, 'roll'); assert.equal(w.hero.face, -1); for (let i = 0; i < 18; i++) w.step(REST); assert.ok(w.hero.x < x - 50);
 });
-test('attacking out of a roll carries him through his enemy, attacking in the air turns him over once', () => {
+test('attacking out of a roll carries him through his enemy, attacking in the air brings him down with the point first', () => {
   const w = duel(), from = w.hero.x, before = w.giant!.hp, seen = new Set<string>(); w.step(press({ guard: true, x: 1 }));
   for (let i = 0; i < 110; i++) { w.step(press({ attack: i === 8 })); seen.add(w.hero.move); }
   assert.ok(seen.has('dash')); assert.ok(w.hero.x - from > 120, 'passed through'); assert.ok(w.giant!.hp <= before - 18, 'two cuts');
