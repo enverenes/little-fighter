@@ -22,6 +22,13 @@ npm run dev
 
 Then open http://localhost:5199.
 
+## Desktop app
+
+`npm run desktop:build` packs the story game (`papa.html`) for Windows into `desktop/out`; `node desktop/build.mjs linux` packs
+the last build for Linux instead. `node desktop/check.mjs <program>` starts a packed app and checks that it reaches the menu,
+plays music, runs a fight, saves and quits. GitHub does the same on a real Windows computer when something in `desktop/` changes.
+The saved game is `save.json` in the app's own folder for user data. F11 or Alt+Enter turns the full screen on and off.
+
 ## Modes
 
 Story is the main entry, with Online beside it. Choose what to play before choosing a fighter.

@@ -1,0 +1,65 @@
+// The light of his blows, and the dust under his feet. It is drawn apart from him, on a sheet of its own: while he strikes it belongs to his blade,
+// and from the moment he does something else it hangs in the air where it was and falls to pieces by itself, drawing by drawing.
+import { cels } from './cels';
+import type { Move } from './moves';
+import type { Actor, World } from './world';
+
+/** One light after the other, as the film shows it. */
+interface Light {
+  readonly l: readonly string[];
+  /** From this drawing on it lives without him. Before that it is only the glow of the blade in his hand, and goes out with it. */
+  readonly alone: number;
+  /** What lies closer to him than the first and lower than the second, in units, is his burning blade: it goes with him. */
+  readonly own?: readonly [front: number, up: number];
+  /** It is dust. It rises when he is seen like this, stays there, and he stands in front of it. */
+  readonly rises?: string;
+}
+const light = (list: string, alone = '', more: Partial<Light> = {}): Light => { const l = cels(list); return { l, alone: alone ? l.indexOf(alone) : 0, ...more }; };
+export const LIGHTS: readonly Light[] = [
+  light('C12-20 E1-28'), light('C32-45 L1-9'), light('C51-88'), light('H19-47 G7-60', 'G9', { own: [44, 15] }), light('D31-34 D54-65 D71-90', 'D71'),
+  light('A4-25', 'A22'), light('P13-20 P38-49', 'P49'), light('A35-37 A41-82'), light('U42-51'),
+  light('Sa16-26'), light('Sa27-36'), light('Sa47-50'), light('Sa66-96', 'Sa67'), light('Sb22-33'), light('Sb55-86', 'Sb56'), // the short blade
+  light('Aa23-29 Af1-16'), light('Aa30-46 Ag1-18'), light('Aa47-60'), light('Aa61-90'), light('Ah1-2 Ai1-14'), light('Ab53-82'), // and the anchor
+  light('Rc11-22 Rl23-25 Rl27-54/3 Rl57-72/3', 'Rc22'), // the great arc at the end of his run
+  light('B13-33/2', '', { rises: 'B13' }), light('K34-97/3', '', { rises: 'K33' }),
+];
+/** Some films begin with the end of the blow before: there every blow has a light of its own that falls to pieces by itself (Af, Ag, Ai). */
+/** The four colours in which dust and stone are drawn, light to dark, and what becomes of them: they have the colour of the ground he stands on. */
+export const EARTH = ['#ddd0c2', '#ab9d93', '#867970', '#6b5c52'], GROUND = { stone: ['#a0959a', '#746a72', '#50494f', '#352f3a'], soot: ['#77706e', '#575053', '#3d373c', '#2a252b'], sea: ['#c8d8e4', '#8aa5bd', '#506f8c', '#2a425c'] } as const;
+export type Ground = keyof typeof GROUND;
+/** The six tones of his light, and those the light of his doubles has: they are made of water. */
+export const FLAME = ['#fff0e6', '#f8b0a0', '#ec6252', '#c6262a', '#76101a', '#540b15'], WATER = ['#eafcf6', '#9fe3dc', '#4fb0b6', '#24798c', '#134a60', '#0b3040'] as const;
+/** Every drawing of light there is. */
+export const LIT: readonly string[] = [...new Set([...LIGHTS.flatMap(s => s.l), ...cels('Gb1-7')])];
+/** Only the blade that stands in the ground burns, on and on: the first four go round, and then come those in which he pulls it out again. */
+const BURNS = light('Gb1-7'), OUT = ['G56', 'G58', 'G60'];
+const PUFF = LIGHTS[LIGHTS.length - 1], AT = new Map(LIGHTS.filter(s => !s.rises).flatMap(s => s.l.map((pic, i) => [pic, [s, i]] as const))), DUST = new Map(LIGHTS.flatMap(s => s.rises ? [[s.rises, s] as const] : []));
+
+/** Whether there is light around him in this drawing. */
+export const shines = (pic: string): boolean => AT.has(pic);
+/** A light in the world: which one, which drawing of it, and where he stood. */
+export interface Glow { of: Light; i: number; x: number; y: number; z: number; face: 1 | -1; t: number }
+
+export class Strokes {
+  /** What has been let go. */
+  loose: Glow[] = [];
+  /** What still belongs to his blade. */
+  own: Glow | null = null;
+  private seen = '';
+  /** Dust that flies up beside him, as from under a boot, to the one side or the other. */
+  puff(x: number, z: number, face: 1 | -1, late = 0) { this.loose.push({ of: PUFF, i: 0, x, y: 0, z, face, t: -late }); }
+  fresh() { this.loose = []; this.own = null; this.seen = ''; }
+  /** What has been let go falls apart by itself. */
+  falls() { for (const g of this.loose) if (!g.of.rises || ++g.t > 0 && g.t % 2 === 0) g.i++; this.loose = this.loose.filter(g => g.i < g.of.l.length); }
+  /** Whoever struck it isn't there any more. */
+  outlives(): boolean { if (this.own) this.loose.push(this.own); this.own = null; this.falls(); return this.loose.length > 0; }
+  /** One tick. `shown`: the drawing in which he is to be seen just now. While a blow holds him the light stands still as well. */
+  tick(w: World, h: Actor, shown: string, move: Move) {
+    const s = w.now(h), own = this.own, here = { x: h.x, y: h.y, z: h.z, face: h.face, t: 0 }; if (s.gone) shown = '';
+    if (!h.freeze) this.falls();
+    const lit = AT.get(shown), only = s.light === 'blade' || own?.of === BURNS && !!lit?.[0].own, late = OUT.indexOf(shown), at = s.light === 'none' ? undefined : only ? [BURNS, late < 0 ? (w.tick >> 2) % 4 : late + 4] as const : lit;
+    if (own && (!at || at[0] !== own.of || !only && at[1] < own.i && !move.steps.some(q => q.pic === own.of.l[own.i]))) { this.own = null; if (own.of !== BURNS && own.i + 1 < own.of.l.length && own.i >= own.of.alone) this.loose.push({ ...own, i: own.i + 1 }); }
+    if (at) this.own = { of: at[0], i: at[1], ...here };
+    const dust = shown !== this.seen && DUST.get(shown); if (dust) this.loose.push({ of: dust, i: 0, ...here }); this.seen = shown;
+  }
+}

@@ -216,3 +216,11 @@ body.arcade-theme:is([data-story-phase="opening"],[data-story-phase="epilogue"])
 body.arcade-theme .result-details{margin:12px 0;border-top:1px solid var(--edge);padding-top:8px}
 body.arcade-theme .result-details summary{cursor:pointer;color:var(--ink-dim);font:600 12px/1.4 Arial,sans-serif;min-height:36px;padding:10px 0}
 body.arcade-theme .result-details .result-table-wrap{margin-top:8px}
+
+/* Controller: button hints and a visible focus ring while a pad is in use */
+.pad-hint, body.gamepad .key-hint { display: none; }
+body.gamepad .pad-hint { display: inline; }
+body.gamepad :focus {
+  outline: 3px solid #f2c46d !important;
+  outline-offset: 3px;
+}

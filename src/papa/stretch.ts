@@ -1,0 +1,84 @@
+// A stretch of his way that looks after itself: its rules stand in a file of their own, its pictures in another. The rules are listed in stretches.ts, the pictures in looks.ts.
+// The engine asks each of them for whatever is written here, at the right moment, and knows nothing else about any of them.
+import type { Lad } from './lad';
+import type { Who } from './moves';
+import type { Actor, Beat, Pad, Wave, World } from './world';
+
+export type Name = 'causeway' | 'gate' | 'rails' | 'vein' | 'sluice' | 'frost' | 'ebb';
+
+/** What happens there. Everything but `fly` may be missing. */
+export interface Stretch {
+  /** Once a tick, after everybody has moved. Not while a great blow holds everybody still. */
+  fly(w: World): void;
+  /** What his keys do here, before anybody moves. */
+  keys?(w: World, p: Pad): Pad;
+  /** Somebody else than the father goes here (Plan.who): what his keys do. Then nobody fights, everybody else has only a `mind`, and what he does when a move has run its course stands in `after`. */
+  leads?(w: World, a: Actor, p: Pad): void;
+  after?(w: World, a: Actor): void;
+  /** Where somebody can stand. Asked for everybody after each step he takes. */
+  holds?(w: World, a: Actor): void;
+  /** The boy, unless he has been told something (lad.ts, go and does). Says whether he has been looked after for this tick. */
+  boy?(w: World, lad: Lad): boolean;
+  /** One tick of thought for one of the drowned. Says whether that was all it thinks. */
+  mind?(w: World, a: Actor): boolean;
+  /** He has hold of something that belongs to this place, and keeps hold of it (yard.ts would let go). */
+  busy?(): boolean;
+  /** Somebody of a fight has just come in. */
+  enters?(w: World, a: Actor): void;
+  /** Where the picture looks: its left edge. Null: at him, as everywhere else. */
+  eye?(w: World): number | null;
+  /** The last one of the last fight has fallen. */
+  won?(w: World): void;
+  /** Who plays: which loop, how loud, and how many seconds until it is there. Without it the fight plays in a fight and nobody otherwise. */
+  tune?(w: World): readonly [loop: string, level: number, fade: number];
+  /** Other loops and how loud each is just now. All of them have to be named every time, also those that are silent. */
+  hum?(w: World): Readonly<Record<string, number>>;
+}
+
+/** What is known about it before he is there. */
+export interface Plan {
+  /** How long it is, and where he begins: at the beginning, or again at its second part, its third... */
+  wide: number; starts: readonly number[]; waves: readonly Wave[]; begins(w: World, part: number, intro: boolean): Stretch;
+  mood: World['mood']; rage?: number;
+  /** The boy is with him. Or it isn't him at all who goes there. */
+  boy?: boolean; who?: Who;
+  /** Pictures of its own besides `<name>-far` and `<name>-floor`, and whether `<name>.json` says where the pieces are in `<name>.webp`. */
+  art?: readonly string[]; pieces?: boolean;
+  /** Where the ground begins, in units from above, and how much darker the ground is than it was painted. */
+  line: number; dark?: number;
+  /** What passes close to the eye (view.ts, NEAR). */
+  near?: readonly (readonly [thing: string, x: number, deep: number])[];
+  /** Light, air, the line of light from behind, glints and how wet the stones are (shine.ts). */
+  lamps?: readonly { x: number; color: string; reach: number; power: number; fire?: boolean }[]; air: readonly [color: string, thick: number]; back?: readonly [color: string, a: number, from?: 'top' | 'ground'];
+  glints?: readonly { on: 'far' | 'floor'; at: readonly [x: number, y: number, w: number, h: number]; n: number; color: string }[]; wet?: number;
+  /** How large the room sounds, what is always heard there, and what now and then from far away. */
+  echo: number; beds: Readonly<Record<string, number>>; far: readonly (readonly [cue: string, level: number])[];
+  /** Its small picture in the menu: how far the backdrop is moved, what lies over it, and who stands in it. And how many dots it has there. */
+  thumb: { pan: number; over?: readonly string[]; put: readonly (readonly [who: Who, pic: string, x: number, y: number, face?: 1 | -1])[] }; parts: number;
+}
+
+/** What it looks like. All of it may be missing. Everything is painted on `v.g`, in units, from the left edge of the picture. */
+export interface Look {
+  fresh?(): void;
+  tick?(w: World): void;
+  /** What a beat of the rules looks like. */
+  react?(b: Beat, w: World): void;
+  /** Over the backdrop, behind the ground. `pan`: how far the backdrop is moved. */
+  far?(w: World, pan: number): void;
+  /** The ground, instead of the painted one. Says whether it has painted it. */
+  street?(w: World, line: number): boolean;
+  /** There is no ground at this point of the picture, or it doesn't stay there: no blood stays lying on it. */
+  bare?(w: World, x: number, y: number): boolean;
+  /** On the ground, under everybody. */
+  under?(w: World): void;
+  /** What stands in the street further back than `z`, as far as it isn't there yet. Asked before every figure, and at the end with 999. */
+  upto?(w: World, z: number): void;
+  /** In front of everybody. */
+  over?(w: World): void;
+  /** What throws light on everybody just now, besides the lamps that always hang there. */
+  hung?(w: World): { x: number; color: string; reach: number; power: number; fire?: boolean }[];
+  /** Over the whole picture, under his bars: how dark it is there. */
+  light?(w: World): void;
+  /** The keys over his head. */
+  signs?(w: World): { keys: readonly string[]; now?: boolean; how?: 'press' | 'hold' | 'mash'; part?: number; sign?: string } | null;
+}

@@ -1,0 +1,279 @@
+// Every move of the story mode: which picture shows, for how many ticks (60 a second),
+// when the blade can hit, and which sound plays on that exact picture.
+// Rule from the owner: no move without its own sound (tests/papa.test.ts checks it).
+
+import { diver, eel } from './breath';
+import { beats, cels, round, safe, swings } from './cels';
+import { child, father } from './child';
+import { TAKES } from './surf';
+import { collector, listener } from './conch';
+import { bearer, fisher, hound, run, whaler } from './drowned';
+import { husk, ladler } from './forge';
+import { shrike, warden } from './gale';
+import { jailer, wretch } from './gaol';
+import { boy, dad, girl, wife } from './kin';
+import { angler } from './angler';
+import { mender } from './mender';
+import { morrow } from './morrow';
+import { pair } from './night';
+import { flit, quills, windward } from './quill';
+import { sevrin } from './sevrin';
+import { ram } from './hammer';
+import { lurk, mower, searcher } from './straw';
+import { stoker } from './stoker';
+import { anchor, echo, lurer } from './tide';
+import { twin } from './twin';
+import { veyra } from './veyra';
+import { deep, ember, shard } from './won';
+import { yoke } from './yoke';
+
+export type Who = 'hero' | 'pair' | 'dad' | 'girl' | 'wife' | 'boy' | 'giant' | 'mender' | 'morrow' | 'sevrin' | 'veyra' | 'child' | 'twin' | 'yoke' | 'stoker' | 'ram' | 'diver' | 'eel' | 'angler' | 'collector' | 'searcher' | Small;
+/** The drowned that come in numbers. */
+export type Small = 'fisher' | 'hound' | 'whaler' | 'bearer' | 'jailer' | 'wretch' | 'ladler' | 'husk' | 'shrike' | 'warden' | 'echo' | 'lurer' | 'listener' | 'mower';
+const TALL = new Set<Who>(['hero', 'pair', 'dad', 'girl', 'wife', 'boy', 'giant', 'mender', 'morrow', 'sevrin', 'veyra', 'child', 'twin', 'yoke', 'stoker', 'ram', 'diver', 'eel', 'angler', 'collector', 'searcher']);
+export const isSmall = (who: Who): who is Small => !TALL.has(who);
+
+export interface Hit {
+  dmg: number;
+  /** Reach in front of the feet, from..to, in pixels of the 640x360 picture. */
+  from: number; to: number;
+  /** How far up or down the street it still connects. */
+  depth: number;
+  /** Height above the ground the target must stay under to be hit. */
+  up?: number;
+  push: number;
+  /** Instead of a push: how hard it drags the target toward whoever struck. */
+  pull?: number;
+  /** Throws the target into the air. */
+  lift?: number;
+  /** Ticks both sides freeze on contact. */
+  stop: number;
+  shake?: number;
+  /** Too small to make anybody stop what they are doing. */
+  soft?: boolean;
+  /** A low sweep can be jumped over; a heavy blow breaks through a guard. */
+  breaks?: boolean;
+}
+
+export interface Step {
+  /** Picture name in the atlas. */
+  pic: string;
+  ticks: number;
+  /** Sound families that start on this picture. */
+  cue?: string[];
+  hit?: Hit;
+  /** Pixels moved forward while this picture shows. */
+  move?: number;
+  /** Cannot be hurt during this picture. */
+  safe?: boolean;
+  /** From this picture on a new command may cut the move short. */
+  free?: boolean;
+  shake?: number;
+  /** He is not to be seen at all. */
+  gone?: boolean;
+  /** Where one beat of a move has several drawings: which beat this one belongs to. */
+  beat?: number;
+  /** Borrowed from a blow, but it is none: no light around him, or only the fire on his blade. */
+  light?: 'none' | 'blade';
+  /** What else happens when this drawing comes, apart from its sound (world.ts, `acts`; the last two: mount.ts). */
+  act?: 'throws' | 'burns' | 'appears' | 'looses' | 'cuts' | 'tears' | 'tolls';
+}
+
+export interface Move {
+  steps: Step[];
+  loop?: boolean;
+  /** Sound that keeps running while the move lasts. */
+  hum?: string;
+  /** So far somebody comes with one round of it. Then the loop goes on as they go on: a foot that stands stays where it stands, and backwards everything goes back. */
+  stride?: number;
+  /** The drawings of such a loop in which both feet are next to each other: here somebody who waits comes to a stand. */
+  rest?: readonly number[];
+  /** The drawing it begins with, if that isn't the first one. */
+  first?: number;
+}
+
+/** What his full bar lets loose: nobody can touch him, and with its last beat he is free again. */
+const feat = (steps: Step[]): Move => ({ steps: steps.map(s => ({ ...s, safe: true, ...(s.beat === steps[steps.length - 1].beat ? { free: true } : {}) })) });
+
+/** What each of his blows does, and how far its light reaches. */
+const SLASH: Hit = { dmg: 7, from: -4, to: 56, depth: 17, push: 2.2, stop: 5, shake: 2 }, FALLING: Hit = { dmg: 8, from: -4, to: 54, depth: 18, push: 2.6, stop: 6, shake: 3 }, ROUND: Hit = { dmg: 4, from: -76, to: 68, depth: 26, push: 1.4, stop: 3, shake: 2 };
+const CRUSH: Hit = { dmg: 28, from: -6, to: 72, depth: 22, push: 5.5, lift: 3.6, stop: 11, shake: 7, breaks: true }, FELL: Hit = { ...CRUSH, dmg: 18 },
+  /** The great arc at the end of his run: it begins behind him and ends in the ground before him. */
+  OVER: Hit = { dmg: 27, from: -86, to: 72, depth: 22, push: 3.4, stop: 8, shake: 5 };
+
+const hero: Record<string, Move> = {
+  /** He stands low, the sword behind him, and breathes. */
+  idle: { loop: true, hum: 'breath', steps: round('I1-95/2', 5, { 0: { cue: ['cloth'] }, 16: { cue: ['cloth'] }, 32: { cue: ['cloth'] } }) },
+  /** He begins with the foot that is in front (flow.ts has the first step). A foot lands on 15 and on 31. */
+  walk: { loop: true, hum: 'drag', stride: 72, first: 15, steps: round('W18-49', 1, { 15: { cue: ['step'] }, 31: { cue: ['step'] } }) },
+  /** Fifteen drawings for each leg: a foot lands on 0 and on 15. */
+  run: { loop: true, stride: 119, steps: round('R23-52', 1, { 0: { cue: ['runstep'] }, 7: { cue: ['cloth'] }, 15: { cue: ['runstep'] }, 22: { cue: ['cloth'] } }) },
+  /* His blows. Their light is drawn apart from him (strokes.ts): it stays in the air where he has struck, and he goes on.
+     Four of them in a row go like a drum: they land on 6, 17, 29 and 54 if nobody is in the way, and every sound is loudest when its blow lands, so it begins before it. */
+  /** From the ground up into the air, all the way over his head. There the sword stays, in case there is a second one. */
+  cut1: {
+    steps: beats([3, 'C9 C10', { cue: ['effort'] }], [2, 'C11'], [1, 'C12', { move: 5, cue: ['slash'] }], [2, 'C13-14', { move: 6, hit: SLASH }], [3, 'C15-17', { move: 4, hit: SLASH }], [1, 'C18'],
+      [3, 'C19-20 E2', { free: true }], [4, 'E4-10/2', { free: true, cue: ['cloth'] }], [6, 'E12-22/2', { free: true }]),
+  },
+  /** And from up there down into the stones in front of him. */
+  cut2: {
+    steps: beats([3, 'C29-31', { move: 6, cue: ['wide'] }], [2, 'C32', { move: 10 }], [2, 'C33', { move: 9, hit: FALLING, cue: ['bites'] }], [2, 'C34', { move: 5, hit: FALLING }], [2, 'C35-36', { move: 3 }], [3, 'C37-39', { move: 2 }],
+      [3, 'C40-42', { free: true }], [4, 'C43-45 L2', { free: true, cue: ['cloth'] }], [6, 'L3-13/2', { free: true }]),
+  },
+  /** Once round, the blade as far out as his arms are long: it meets whoever is in front of him, and then everybody. */
+  cut3: {
+    steps: beats([3, 'C47-49', { move: 4, cue: ['round'] }], [2, 'C51-52', { move: 5, hit: ROUND }], [4, 'C53-56', { move: 8 }], [4, 'C57-58 C66-67', { move: 6, hit: ROUND }], [2, 'C68', { cue: ['step'] }],
+      [3, 'C69-71', { free: true }], [5, 'C72-76', { free: true, cue: ['cloth'] }], [6, 'C77-82', { free: true }]),
+  },
+  /** Out of the turn over his shoulder, and all of him goes into it. */
+  cut4: {
+    steps: beats([2, 'H7 H9'], [3, 'H11-15/2'], [3, 'H17-23/3', { cue: ['heavy'] }], [3, 'H27 H33 H41', { cue: ['effort'] }], [2, 'G7-8', { move: 12 }], [2, 'G9-10', { move: 7, hit: FELL, cue: ['ground'], shake: 6 }], [5, 'G11-13', { hit: FELL }], [4, 'G14-16/2'], [4, 'G18-20/2'],
+      [4, 'G22-28/2', { free: true }], [4, 'G30-36/2', { free: true, cue: ['cloth'] }], [8, 'G38-52/2', { free: true }]),
+  },
+  /** He takes it back over his shoulder, and it catches light on the way. Then all of him goes into it. Out of the first blow the sword is up there already (world.ts). */
+  slam: {
+    steps: beats([4, 'H5-7/2', { cue: ['cloth'] }], [3, 'H9-11'], [3, 'H12-14'], [3, 'H15-17'], [3, 'H18-22/2', { cue: ['yspark'] }], [3, 'H25-31/3', { cue: ['effort'] }], [3, 'H34-40/3'], [3, 'H42-46/2', { cue: ['heavy'] }],
+      [4, 'G7-8', { move: 16 }], [3, 'G9-10', { move: 6, hit: CRUSH, cue: ['ground'], shake: 6 }], [6, 'G11-13', { hit: CRUSH }], [5, 'G14-16/2'], [5, 'G18-20/2'], [4, 'G22-24/2'],
+      [6, 'G28-36/4', { free: true }], [5, 'G40-44/4', { free: true, cue: ['cloth'] }], [4, 'G48-52/4', { free: true }]),
+  },
+  /** Out of a roll: he runs, the sword trailing behind him, slams his front boot down, turns his back on them, and the blade comes over in one great arc. Then he slides on. */
+  dash: {
+    steps: beats([2, 'K25 K29', { move: 10, cue: ['rush'] }], [2, 'Rc1-2', { move: 25 }], [5, 'Rc3-7', { move: 66, cue: ['runstep'] }], [1, 'Rc10', { move: 13 }],
+      [1, 'Rc11', { move: 11, cue: ['land', 'heavy'] }], [3, 'Rc13 Rc15 Rc18', { move: 21, cue: ['effort'] }], [2, 'Rc19-20', { move: 22 }],
+      [2, 'Rc21-22', { move: 12, hit: OVER, cue: ['ground'], shake: 6 }], [4, 'Rc23-26', { move: 20, hit: OVER }], [6, 'Rc27-31/2 Rc34-40/3', { move: 14, cue: ['skid'] }], [4, 'Rc43-46', { move: 4, free: true, cue: ['cloth'] }],
+      [10, 'Rc48-56/2', { free: true }]),
+  },
+  crouch: { steps: beats([4, 'J5-13/4 J15', { cue: ['effort', 'jump'] }]) },
+  rise: { loop: true, steps: beats([9, 'J16-19', { cue: ['cloth'] }], [12, 'J20-24/2 J26-30/2'], [99, 'J32']) },
+  float: { loop: true, steps: beats([10, 'J32-40/2', { cue: ['cloth'] }], [99, 'J42']) },
+  drop: { loop: true, steps: beats([14, 'J42-48/2 J50-52', { cue: ['cloth'] }], [4, 'J53'], [99, 'J54']) },
+  land: { steps: beats([6, 'J57-61/2', { cue: ['land'], free: true }]) },
+  /** The blade goes up over his head and draws one ring of light around him, he turns the point down, and he drops with it. */
+  dive: { steps: beats([4, 'A1-3/2', { cue: ['effort', 'cloth'] }], [3, 'A6-10/2'], [3, 'A12-14', { cue: ['yspark'] }], [3, 'A16-20/2'], [3, 'A22-24/2 A25'], [3, 'P11-13'], [3, 'P14-16'], [3, 'P17-19', { cue: ['heavy'] }]) },
+  plunge: { loop: true, steps: [0, 1, 2].flatMap(k => round('P38-49', 3, k ? {} : { 0: { cue: ['wide'] } })).map(s => ({ ...s, move: 0, hit: { dmg: 10, from: -8, to: 54, depth: 20, up: 70, push: 3.4, stop: 8, shake: 4, breaks: true } })) },
+  crash: {
+    steps: beats([7, 'A35-37 A41-42', { cue: ['ground'], shake: 5, hit: { dmg: 19, from: -50, to: 58, depth: 24, push: 4.4, lift: 2.8, stop: 9, shake: 5, breaks: true } }],
+      [4, 'A44-46/2'], [4, 'A48-51/3'], [4, 'A54-57/3', { free: true }], [5, 'A60-64/2', { free: true }], [5, 'A67-71/2', { free: true, cue: ['cloth'] }], [3, 'A74-77/3', { free: true }]),
+  },
+  /* onto whoever staggers: mount.ts says where he is and when each of these begins */
+  mount: { steps: safe(beats([4, 'J13 J15', { cue: ['jump'] }], [19, 'J16-28/2 A1-25/3', { cue: ['effort', 'flip'] }], [9, 'P11-19', { cue: ['cloth'] }], [8, 'P38-41', { cue: ['wide'] }], [99, 'P42'])) },
+  pierce: { steps: safe(beats([10, 'A35-37 A41-42', { cue: ['cloth'], light: 'none' }], [30, 'A60-72/2 A70-62/2', { light: 'none' }], [99, 'A60', { light: 'none' }])) },
+  deeper: { steps: safe(beats([6, 'A80 A77 A74', { cue: ['effort'], light: 'none' }], [30, 'A41-42 A60-72/2 A70-62/2', { light: 'none', act: 'cuts' }], [99, 'A60', { light: 'none' }])) },
+  /** Out of it again, with everything that comes along. */
+  wrest: { steps: safe(beats([10, 'A83-91/2', { cue: ['effort', 'wrench'], light: 'none' }], [4, 'C12-15'], [99, 'C17', { act: 'tears' }])) },
+  vault: { steps: safe(beats([7, 'O34-28/2', { cue: ['flip', 'cloth'] }], [7, 'O26-20/2'], [12, 'J42-52/2'], [99, 'J54'])) },
+  alight: { steps: beats([9, 'J57-61', { cue: ['land'], safe: true }], [9, 'J62-70/2', { cue: ['cloth'], free: true }]) },
+  roll: {
+    steps: beats([3, 'O8 O11 O13', { move: 9, cue: ['roll'], safe: true }], [4, 'O16-19/3', { move: 19, safe: true }], [4, 'O22-25/3', { move: 21, safe: true }], [4, 'O28-31/3', { move: 19, safe: true }], [4, 'O34-37/3', { move: 9, safe: true, cue: ['step'] }], [5, 'O40 O43 O45', { move: 3, free: true }]),
+  },
+  guard: { steps: beats([3, 'U4 U6 U7', { cue: ['guard'] }]) },
+  hold: { loop: true, hum: 'breath', steps: round('U17-35/2', 6) },
+  block: { steps: beats([9, 'U42-50', { cue: ['block'], move: -8 }], [6, 'U53-57/2', { free: true, cue: ['cloth'] }]) },
+  hurt: { steps: beats([6, 'T10-14/2', { cue: ['hurt'], move: -8 }], [7, 'T16-20/2', { move: -5 }], [8, 'T22 T25 T28', { free: true, cue: ['step'] }]) },
+  /** A net has closed around him. He stays on his feet and tears at it. */
+  caught: { loop: true, steps: beats([9, 'T10-13/3', { cue: ['cloth'] }], [12, 'T16-19/3'], [10, 'T22-25/3'], [12, 'T19 T16']) },
+  /** Arms around his legs: he can't take a step and has to shake them off. */
+  gripped: { loop: true, steps: beats([11, 'T19-22/3', { cue: ['cloth'] }], [9, 'T16 T13'], [11, 'T16-19/3'], [12, 'T22-25/3', { cue: ['step'] }]) },
+  /** An iron hook in his coat takes him along, heels in the stones. */
+  dragged: { loop: true, steps: beats([12, 'T12-15/3', { cue: ['skid'] }], [12, 'T18 T15']) },
+  /* won from Morrow: his chain (chain.ts). What is small comes to him, and he flies to what is not. */
+  toss: { steps: beats([3, 'Ch6-10/2', { cue: ['cloth'] }], [4, 'Ch12-15', { cue: ['effort'] }], [4, 'Ch16-19'], [3, 'Ch20-22', { cue: ['hchain'], act: 'throws' }]) },
+  reach: { loop: true, steps: beats([32, 'Ch23-38', { cue: ['cloth'] }], [42, 'Ch37-24']) },
+  reel: { loop: true, steps: beats([5, 'Ch48 Ch50-51', { cue: ['hpull'] }], [18, 'Ch53-70']) },
+  ride: { loop: true, steps: safe(beats([1, 'Ch82', { cue: ['hpull', 'flip'] }], [8, 'Ch83-84'], [39, 'Ch85-97'], [60, 'Ch97'])) },
+  /** Down to something that lies there, out to something that hangs, and pulling with his whole weight. */
+  pick: { steps: beats([11, 'Ha4-20/2', { cue: ['cloth'] }], [10, 'Ha28-46/3', { free: true }]) },
+  grasp: { steps: beats([6, 'Ha76-80/2', { cue: ['cloth'] }], [12, 'Ha82-93'], [10, 'Ha94-97', { free: true }]) },
+  /** A small thing in his hand, held up to a light. And down into a hole with it: one blow, and then another. */
+  weighs: { steps: beats([6, 'Ha56-60/2', { cue: ['cloth'] }], [7, 'Ha64-74/3'], [124, 'Ha76-97'], [9, 'Ha79-75', { cue: ['cloth'] }]) },
+  drives: {
+    steps: beats([8, 'Ha4-10/2'], [18, 'Ha12-28/2', { cue: ['cloth'] }], [14, 'Ha38-46/2', { cue: ['effort'] }], [14, 'Ha42 Ha38 Ha30-34/2'], [15, 'Ha38-46/2', { cue: ['effort'] }], [30, 'Ha42 Ha38 Ha30-37'], [16, 'Ha38-48/2', { cue: ['cloth'] }], [20, 'Ha50-58/2']),
+  },
+  /** With his knuckles on a wall: one press, one note (den.ts). And out of the water, over the edge of a hole in the floor. */
+  rap: { steps: beats([5, 'Ha76-80/2', { cue: ['cloth'], free: true }], [16, 'Ha82-97/4', { free: true }]) },
+  /** An arm between somebody and what lies ahead. */
+  stay: { steps: beats([10, 'Ha75-79', { cue: ['cloth'] }], [62, 'Ha80-97'], [12, 'Ha79-75']) },
+  /** Down over the edge of a stone, with somebody's hand in his. */
+  catch: swings('Ha23-36', 8, 'cloth', { hum: 'breath' }, { safe: true }),
+  /** His hand on a shell, and somebody talks in it. */
+  hark: swings('Ha88-97', 4, 'cloth', { hum: 'breath' }),
+  climb: { steps: beats([58, 'Ha20-37', { cue: ['wade', 'effort'] }], [18, 'Ha38-55', { cue: ['step', 'cloth'] }]) },
+  dig: { loop: true, hum: 'breath', steps: beats([26, 'Ha12-36/3', { cue: ['cloth'] }], [12, 'Ha38-42/2 Ha40-36/2']) },
+  drag: { loop: true, hum: 'breath', steps: beats([14, 'Ch52-58/2', { cue: ['cloth'] }], [20, 'Ch60-78/2'], [8, 'Ch58-52/2']) },
+  touch: { steps: beats([7, 'J57-61/2', { cue: ['land'], safe: true }], [9, 'J62-70/2', { free: true, cue: ['cloth'] }]) },
+  thrown: { loop: true, steps: beats([24, 'F10-17', { cue: ['hurt'], safe: true }], [99, 'F18', { safe: true }]) },
+  floor: {
+    steps: beats([7, 'F19-22', { cue: ['fall'], shake: 3, safe: true }], [20, 'F23-31 F40', { safe: true }], [8, 'F52-58/2', { safe: true, cue: ['getup'] }], [8, 'F60-66/2', { safe: true }], [8, 'F68-72/2 F76', { safe: true, cue: ['effort'] }], [8, 'F80-86/2', { safe: true }]),
+  },
+  /** Only the story uses it: he hears her suffer and screams the whole church down. */
+  howl: {
+    steps: safe(beats([16, 'Ho6-24/2', { cue: ['heavy'] }], [3, 'Ho27-28', { cue: ['scream', 'burst'], shake: 9, hit: { dmg: 10, from: -90, to: 90, depth: 60, push: 5, lift: 2.6, stop: 6, breaks: true } }], [15, 'Ho29-41/2'], [12, 'Ho43-53/2', { shake: 5 }], [12, 'Ho55-65/2', { shake: 4 }], [8, 'Ho79-88/2'])),
+  },
+  /* What his full bar lets loose, one move for each idea in ulti.ts. He never goes down in any of them. */
+  /** He lifts the blade over his head and drives it into the street. The rest is not his doing: he leans on it with all he has, and only his coat moves. */
+  hand: feat(beats([8, 'H5-12/2', { cue: ['cloth', 'suck'] }], [10, 'H14-22/2', { cue: ['effort'] }], [8, 'H25-34/3'], [8, 'H40-46/2 G7-10'], [10, 'G11-13', { cue: ['heavy', 'ground'], shake: 9 }],
+    [128, 'G14-34/2 G32-20/2 G22-34/2 G32-20/2 G22-34/2', { light: 'blade' }], [18, 'G32-46/3', { cue: ['cloth'], light: 'blade' }], [4, 'G49-52/3', { light: 'blade' }])),
+  /** The blade goes back and he waits. Then he is on the other side of them, with his back turned, and still nothing has happened. */
+  line: feat(beats([4, 'D23', { cue: ['cloth', 'suck'] }], [4, 'D25'], [62, 'D25-28 D27-26 D25-28 D27-26', { cue: ['guard'] }], [4, 'D31', { gone: true, cue: ['dash'] }],
+    [10, 'D73-77', { cue: ['skid'], move: 17 }], [6, 'D79-83/2', { cue: ['step'] }], [30, 'D84-87'], [46, 'D88-90', { cue: ['glass'] }], [14, 'D91-97/2', { cue: ['cloth'] }])),
+  /** Three slow, wide blows into empty air. What stands behind him lands them. */
+  shade: feat(beats([22, 'I1-9/2', { cue: ['cloth', 'suck', 'deep'] }], [6, 'C9-11', { cue: ['effort'] }], [6, 'C12-14', { cue: ['slash'] }], [5, 'C15-17'], [6, 'C19 C22 C25'], [6, 'C27-31/2', { cue: ['wide'] }], [4, 'C32-34', { cue: ['thrust'] }], [8, 'C35-42/2'],
+    [13, 'H7-14', { cue: ['effort'] }], [16, 'H15-36/3'], [10, 'H40-46/3 G7-10', { cue: ['heavy'] }], [10, 'G11-13'], [26, 'G14-30/2', { light: 'blade' }], [18, 'G32-52/4', { cue: ['cloth'], light: 'blade' }], [24, 'G54-68/2', { light: 'blade' }])),
+  /** Won from the bell: he lets it ring once through his own blade. */
+  knell: { steps: beats([6, 'H5-9/2', { cue: ['cloth'] }], [13, 'H11-17', { cue: ['effort'] }], [6, 'C29-34', { cue: ['heavy'] }], [15, 'C35-41', { cue: ['knell'], shake: 8 }], [10, 'C42-45'], [17, 'L2-12/2', { free: true, cue: ['cloth'] }]) },
+  /** He is still on his feet when the sword falls out of his hand. Then he sinks down, and then forward. */
+  dying: { steps: beats([12, 'Y9-15/2', { cue: ['hurt'] }], [12, 'Y17-25/2'], [22, 'Y27-39/2', { cue: ['sworddrop'] }], [14, 'Y43-51/2', { cue: ['cloth'] }], [12, 'Y53-65/4', { cue: ['body'] }], [9, 'Y69-75/2'], [8, 'Y77-83/2', { cue: ['body'] }], [52, 'Y97']) },
+  wake: { steps: beats([13, 'F49 F52 F54 F58', { cue: ['getup'] }], [13, 'F60-66/2'], [13, 'F68-76/2', { cue: ['effort'] }], [13, 'F78-88/2', { cue: ['step'] }]) },
+  ...shard, ...ember, ...deep, ...quills, ...flit, ...windward, ...anchor, ...father, takes: TAKES,
+};
+
+const SLAM: Hit = { dmg: 20, from: 42, to: 118, depth: 21, push: 5, lift: 3.6, stop: 10, shake: 9, breaks: true };
+const SWEEP: Hit = { dmg: 14, from: -66, to: 116, depth: 30, up: 12, push: 5, lift: 2.8, stop: 7, shake: 5, breaks: true };
+const slamTail: Step[] = [
+  { pic: 'b17', ticks: 11, cue: ['bslam'], shake: 10, hit: SLAM },
+  { pic: 'b18', ticks: 22 },
+];
+const giant: Record<string, Move> = {
+  idle: { loop: true, steps: run('b2', 0, 7, 10, { 1: { cue: ['bchain'] } }) },
+  walk: { loop: true, stride: 68, rest: [5, 13], steps: run('gw', 0, 15, 4, { 0: { cue: ['bstep'], shake: 2 }, 3: { cue: ['bdrag'] }, 8: { cue: ['bstep'], shake: 2 } }) },
+  slam: {
+    steps: [
+      { pic: 'b28', ticks: 9, cue: ['bchain'] }, { pic: 'b29', ticks: 8 }, { pic: 'b210', ticks: 7 }, { pic: 'b211', ticks: 7, cue: ['bswing'] },
+      { pic: 'b12', ticks: 7 }, { pic: 'b13', ticks: 13, cue: ['bstep'] }, { pic: 'b14', ticks: 7, move: 14 }, { pic: 'b15', ticks: 4, move: 8, cue: ['bswing'] },
+      { pic: 'b16', ticks: 3, move: 6 }, ...slamTail, { pic: 'b11', ticks: 14, cue: ['bdrag'] }, { pic: 'b10', ticks: 12 },
+    ],
+  },
+  /** Every further blow of a string: he heaves the clapper straight back up. */
+  again: {
+    steps: [
+      { pic: 'b11', ticks: 7, cue: ['bchain'] }, { pic: 'b12', ticks: 7, cue: ['bswing'] }, { pic: 'b13', ticks: 8 }, { pic: 'b14', ticks: 6, move: 18 },
+      { pic: 'b15', ticks: 4, move: 10, cue: ['bswing'] }, { pic: 'b16', ticks: 3, move: 6 }, ...slamTail, { pic: 'b11', ticks: 14, cue: ['bdrag'] }, { pic: 'b10', ticks: 12 },
+    ],
+  },
+  sweep: {
+    steps: [
+      { pic: 'b36', ticks: 21, cue: ['bdrag'] }, { pic: 'b37', ticks: 9, cue: ['bchain'] },
+      { pic: 'b38', ticks: 4, cue: ['bswing'], hit: { ...SWEEP, from: -66, to: 60 } }, { pic: 'b39', ticks: 5, hit: SWEEP }, { pic: 'b310', ticks: 5, hit: { ...SWEEP, from: 0, to: 80 } },
+      { pic: 'b311', ticks: 20, cue: ['bslam'], shake: 6 }, { pic: 'b10', ticks: 14 },
+    ],
+  },
+  toll: {
+    steps: [
+      { pic: 'b40', ticks: 15, cue: ['bchain'] }, { pic: 'b41', ticks: 14, cue: ['bswing'] },
+      { pic: 'b42', ticks: 14, cue: ['toll'], shake: 6 }, { pic: 'b43', ticks: 16 },
+    ],
+  },
+  hurt: { steps: [{ pic: 'b19', ticks: 13, cue: ['bhurt', 'bcrack'] }, { pic: 'b110', ticks: 40, move: -8 }, { pic: 'b111', ticks: 12, cue: ['bstep'] }] },
+  dying: {
+    steps: [
+      { pic: 'b44', ticks: 26, cue: ['bcrack', 'bhurt'], safe: true, shake: 8 }, { pic: 'b45', ticks: 26, safe: true, cue: ['broar'] },
+      { pic: 'b46', ticks: 22, safe: true, cue: ['bknees'], shake: 9 }, { pic: 'b47', ticks: 60, safe: true }, { pic: 'b48', ticks: 80, safe: true, cue: ['bchain'] },
+      { pic: 'b49', ticks: 60, safe: true, cue: ['bcrack'] }, { pic: 'b410', ticks: 24, safe: true, cue: ['bknees'] }, { pic: 'b411', ticks: 120, safe: true },
+    ],
+  },
+};
+
+export const MOVES: Record<Who, Record<string, Move>> = { hero, pair, dad, girl, wife, boy, giant, mender, morrow, sevrin, veyra, child, twin, yoke, stoker, ram, diver, eel, angler, collector, searcher, fisher: { ...fisher, lurk: lurk('fs0') }, hound: { ...hound, lurk: lurk('hha6') }, mower: { ...mower, lurk: lurk('xb4') }, whaler, bearer, jailer, wretch, ladler, husk, shrike, warden, echo, lurer, listener };
+
+/** Sounds of a moment rather than of a move (a landed blow, a parry that breaks). */
+export const MOMENT_CUES = ['farcry', 'skewer', 'deeper', 'seachain', 'seabreath', 'seaair', 'seachoke', 'seagrab', 'seagate', 'seachoir', 'seaeyes', 'seaplunge', 'eelbite', 'cslam', 'clift', 'chaul', 'cpant', 'crelief', 'cband', 'cgate', 'cpour', 'flesh', 'bellhit', 'body', 'chainbreak', 'rip', 'wstone', 'daze', 'mtug', 'mcatch', 'mrip', 'wood', 'gcatch', 'grattle', 'grace', 'hcatch', 'sob', 'gwheel', 'burnt', 'lsplash', 'uclank', 'ecut', 'ehit', 'eend', 'eglow', 'vcount', 'vcatch', 'vcrack', 'gdrag', 'swim', 'anvil', 'quench', 'obell', 'ochain', 'oiron', 'ostorm', 'ocry', 'osob'];

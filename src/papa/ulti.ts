@@ -1,0 +1,63 @@
+// What a full bar lets loose. The hand is his from the beginning, the other two are won from later enemies (save.ts keeps which).
+// Only the rules: what it looks like is in feats.ts. What the enemies suffer adds up to about the same each time.
+import { isSmall } from './moves';
+import type { Actor, World } from './world';
+
+export const ULTIS = ['hand', 'line', 'shade'] as const;
+export type Ulti = typeof ULTIS[number];
+/** `x` is the point of the street where the enemies are gathered. */
+export interface Feat { kind: Ulti; t: number; x: number }
+
+/** All in ticks from the start of the move. Until `free` nobody else on the street can move; at `over` it is done. */
+export const TIMES = {
+  hand: { plant: 34, call: 44, up: 78, shut: 118, squeeze: [130, 142], sink: 152, free: 172, over: 194 },
+  line: { cut: 70, back: 74, fall: 120, free: 166, over: 180 },
+  shade: { blows: [40, 63, 114], free: 40, over: 180 },
+} as const;
+const VIEW = 640, BLOW = { from: 0, to: 0, depth: 0, push: 0, stop: 0 };
+const mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length;
+const small = (a: Actor) => isSmall(a.who);
+
+/** One tick of it: what happens to everybody on the screen. */
+export function strike(w: World, f: Feat) {
+  const h = w.hero, foes = w.foes().filter(a => Math.abs(a.x - w.cam - VIEW / 2) < VIEW / 2 + 40), middle = foes.length ? mean(foes.map(a => a.x)) : h.x + h.face * 170;
+  const all = (dmg: number, lift = 0) => { for (const a of foes) w.hurt(a, { ...BLOW, dmg, ...(lift && small(a) ? { lift, push: 1.6 } : {}), shake: 4 }, h, a.x < h.x ? -1 : 1); };
+  ({ hand, line, shade })[f.kind]();
+
+  /** He drives the sword into the street, the street turns into black water, and what he made his deal with reaches up through it. */
+  function hand() {
+    const T = TIMES.hand;
+    if (f.t === 0) { let x = middle; if (Math.abs(x - h.x) < 165) x = h.x + h.face * 165; if (x < w.cam + 120 || x > w.cam + VIEW - 120) { x = h.x - h.face * 165; h.face = h.face > 0 ? -1 : 1; } f.x = Math.max(w.cam + 120, Math.min(w.cam + VIEW - 120, x)); }
+    if (f.t === T.call) w.cue('lure', h.x);
+    if (f.t > T.call && f.t < T.shut) for (const a of foes) { a.x += (f.x - a.x) * .045; a.z += (36 - a.z) * .045; } // the water carries them together
+    if (f.t === T.up) { w.cue('emerge', f.x); w.cue('burst', f.x); w.shake(10); for (const a of foes) if (small(a)) w.set(a, 'thrown'); else { a.move = ''; w.set(a, a.who === 'angler' ? w.raft!.maw.reels : 'hurt'); } }
+    if (f.t > T.up && f.t < T.shut) for (const a of foes) a.y += ((small(a) ? 92 + a.id % 3 * 14 : 58) - a.y) * .16; // the palm lifts them
+    if (f.t === T.shut) { w.cue('bslam', f.x); w.cue('snap', f.x); w.shake(15); all(26); for (const a of foes) if (small(a)) { a.hp = 0; a.gone = true; } }
+    if ((T.squeeze as readonly number[]).includes(f.t)) { w.cue('snap', f.x); w.shake(8); all(21); }
+    if (f.t === T.sink) { w.cue('under', f.x); w.cue('burst', f.x); w.shake(9); }
+    if (f.t > T.sink) for (const a of foes) if (a.y > 0) { a.y = Math.max(0, a.y - (f.t - T.sink) * .9); if (!a.y) { w.cue('bknees', a.x); w.shake(6); } }
+  }
+  /** One cut. For a long moment nothing happens. */
+  function line() {
+    const T = TIMES.line;
+    if (f.t === 0) f.x = middle;
+    if (f.t === T.cut) {
+      const xs = foes.map(a => a.x - w.cam), room = foes.some(a => !small(a)) ? 150 : 90, past = !xs.length ? h.x - w.cam + h.face * 240 : h.face > 0 ? Math.max(...xs) + room : Math.min(...xs) - room;
+      const seen = Math.max(56, Math.min(VIEW - 56, past)); for (const a of foes) a.x += seen - past; h.x = w.cam + seen; // the picture is black just now: whoever stands too close to its edge is moved in
+      w.cue('rip', h.x); w.shake(5);
+    }
+    if (f.t === T.fall) { w.cue('flesh', f.x); w.cue('burst', f.x); all(47); for (const a of foes) if (small(a)) { a.y = 0; a.vy = 0; a.hp = 0; a.move = 'idle'; w.set(a, 'hurt'); } }
+    if (f.t === T.fall + 14) all(21);
+    if (f.t === T.free - 2) for (const a of w.actors) if (small(a) && a.hp <= 0) a.gone = true;
+  }
+  /** A shadow many times his size gets up behind him and does what he does, a moment later. */
+  function shade() {
+    const [a, b, c] = TIMES.shade.blows;
+    if (f.t === 0) f.x = middle;
+    if (f.t === a) { w.cue('bswing', h.x); w.shake(8); all(16, 6.6); }
+    if (f.t === b) { w.cue('bswing', h.x, .85); w.shake(9); all(16, 2.2); }
+    if (f.t === c) { w.cue('bslam', f.x); w.cue('ground', f.x); w.shake(16); for (const o of foes) if (small(o)) { o.freeze = 0; o.y = Math.min(o.y, 20); o.vy = -4; } all(36, 4); }
+    // the blow holds them where it met them, in the air, until the last one comes down
+    if (f.t > a && f.t < c) for (const o of foes) if (!small(o) || f.t > b + 5) o.freeze = Math.max(o.freeze, 2);
+  }
+}
