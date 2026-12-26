@@ -1,39 +1,46 @@
-// What he has won in the foundry, picture by picture: the short blade in his left hand, the sword that burns, and how he goes down and comes back up.
+// What he has won in the foundry, beat by beat: the short blade in his left hand, the sword that burns, and how he goes down and comes back up.
 // The rules for the first two are in world.ts, for the rest in smith.ts.
-import { run } from './drowned';
+import { beats, round, safe } from './cels';
 import type { Hit, Move, Step } from './moves';
 
-const CUT: Hit = { dmg: 6, from: -6, to: 42, depth: 16, push: 1.1, stop: 3, shake: 1 };
-/** Three pictures: the arm goes back, the blade passes, and from there on he may do whatever he likes. */
-const quick = (from: number, hit: Hit, move: number): Move => ({ steps: [{ pic: 'q' + from, ticks: 3, cue: ['qcut'] }, { pic: 'q' + (from + 1), ticks: 3, move, hit }, { pic: 'q' + (from + 2), ticks: 3, move: 2, hit }, { pic: 'q' + (from + 2), ticks: 9, free: true }] });
+const CUT: Hit = { dmg: 6, from: -6, to: 44, depth: 16, push: 1.1, stop: 3, shake: 1 }, NEEDLE: Hit = { ...CUT, to: 76 }, CRESCENT: Hit = { ...CUT, dmg: 13, from: -72, to: 64, push: 4.4, stop: 6, shake: 3 };
+/** The arm goes back, the blade passes, and from there on he may do whatever he likes. */
+const quick = (back: string, cuts: string, through: string, rests: string, hit: Hit, move: number): Move => ({ steps: beats([3, back, { cue: ['qcut'] }], [3, cuts, { move, hit }], [3, through, { move: 2, hit }], [9, rests, { free: true }]) });
 
 /** The blade he beat out of his own shackle. Short and very fast, and it never leaves the left hand, so everything else he does stays the same. */
 export const shard: Record<string, Move> = {
-  quick1: quick(0, CUT, 6), quick2: quick(3, CUT, 6), quick3: quick(6, { ...CUT, to: 52 }, 9),
-  quick4: { steps: [{ pic: 'q9', ticks: 4, cue: ['effort', 'qcut'], move: 5 }, { pic: 'q10', ticks: 3, move: 7, hit: { ...CUT, dmg: 13, to: 54, push: 4.4, stop: 6, shake: 3 } }, { pic: 'q11', ticks: 4, hit: { ...CUT, dmg: 13, to: 54, push: 4.4, stop: 6, shake: 3 } }, { pic: 'q11', ticks: 12, free: true, cue: ['cloth'] }] },
+  /** Down in front of him, up again, straight ahead. */
+  quick1: quick('Sa6 Sa10 Sa15', 'Sa16-17', 'Sa18-19', 'Sa20-25', CUT, 6), quick2: quick('Sa25-26', 'Sa27-28', 'Sa29-30', 'Sa31-36', CUT, 6), quick3: quick('Sa40 Sa43 Sa45', 'Sa46-47', 'Sa48-49', 'Sa50-56/2', NEEDLE, 9),
+  /** Once around himself, on one leg, and down with it: a ring as high as he is. */
+  quick4: { steps: beats([4, 'Sa59-65/2', { cue: ['effort', 'qcut'], move: 5 }], [3, 'Sa66-67', { move: 7, hit: CRESCENT }], [4, 'Sa68-70', { hit: CRESCENT }], [12, 'Sa72-83/2', { free: true, cue: ['cloth'] }]) },
   /** In the air, without coming down for it. */
-  skim: { steps: [{ pic: 'e0', ticks: 3, cue: ['qcut'] }, { pic: 'e1', ticks: 5, hit: { ...CUT, dmg: 8, to: 48, depth: 19, up: 70, stop: 4, shake: 2 } }, { pic: 'e2', ticks: 6 }] },
+  skim: { steps: beats([3, 'Sb14 Sb18 Sb21', { cue: ['qcut'] }], [5, 'Sb22-26', { hit: { ...CUT, dmg: 8, from: -46, to: 48, depth: 19, up: 70, stop: 4, shake: 2 } }], [6, 'Sb27-33/2']) },
   /** Out of a roll, up from the ground: whatever is small goes up with it. */
-  stab: { steps: [{ pic: 'e3', ticks: 3, cue: ['qstab'], move: 5 }, { pic: 'e4', ticks: 3, move: 16 }, { pic: 'e5', ticks: 5, move: 8, cue: ['effort'], hit: { dmg: 16, from: -8, to: 50, depth: 19, push: 2.4, lift: 5, stop: 7, shake: 4 } }, { pic: 'e5', ticks: 13, free: true, cue: ['cloth'] }] },
+  stab: { steps: beats([3, 'Sb51-53', { cue: ['qstab'], move: 5 }], [3, 'Sb54', { move: 16 }], [5, 'Sb56-58', { move: 8, cue: ['effort'], hit: { dmg: 16, from: -12, to: 52, depth: 19, push: 2.4, lift: 5, stop: 7, shake: 4 } }], [13, 'Sb60-78/3', { free: true, cue: ['cloth'] }]) },
 };
 
-const safe = (steps: Step[]): Step[] => steps.map(s => ({ ...s, safe: true }));
 export const ember: Record<string, Move> = {
-  /** On `e7` the sword catches fire. */
-  kindle: { steps: safe([{ pic: 'e6', ticks: 6, cue: ['cloth'] }, { pic: 'e7', ticks: 6, cue: ['eglow'], shake: 3 }, { pic: 'e8', ticks: 15 }, { pic: 'e9', ticks: 6, free: true }]) },
+  /** His bare hand goes along the blade, and it catches fire under it. */
+  kindle: { steps: safe(beats([6, 'Ki6-14/2', { cue: ['cloth'] }], [6, 'Ki17-22', { cue: ['eglow'], shake: 3, act: 'burns' }], [15, 'Ki23-44/2'], [6, 'Ki46-56/2', { free: true }])) },
   /** How he stands for as long as it burns. */
-  smoulder: { loop: true, hum: 'breath', steps: [9, 10, 11, 10, 9, 10, 11, 10].map((i, n) => ({ pic: 'e' + i, ticks: 9, ...(n ? {} : { cue: ['cloth'] }) })) },
+  smoulder: { loop: true, hum: 'breath', steps: round('I1-95/2', 5, { 0: { cue: ['cloth'] }, 16: { cue: ['cloth'] }, 32: { cue: ['cloth'] } }) },
 };
-/** Down and up again. Which picture of `sink` shows is decided by how deep he is. */
+/** Every beat of it ends in a drawing that stays until the next beat is called for. */
+const stays = (steps: Step[]): Step[] => steps.map((s, i) => steps[i + 1]?.beat === s.beat ? s : { ...s, ticks: 999 });
+/** Down and up again. */
 export const deep: Record<string, Move> = {
   /** In somebody's fist, off the ground. */
   seized: { loop: true, steps: [{ pic: 'T16', ticks: 9, cue: ['hurt'] }, { pic: 'T13', ticks: 9 }] },
-  sink: { loop: true, steps: run('k', 0, 5, 999, { 0: { cue: ['ghands'] }, 1: { cue: ['ggrab'], shake: 4 }, 2: { cue: ['gdrag'] }, 3: { cue: ['ggrab'], shake: 3 }, 4: { cue: ['gdrag'] }, 5: { cue: ['cloth'] } }).map(s => ({ ...s, safe: true })) },
+  /** The floor has him by the feet. It has him on his knees, he reaches for whatever is there, it throws him on his face, and the sword stays where it falls. How deep he is decides which beat it is (smith.ts), and the last thing of him to be seen is his hand. */
+  sink: {
+    loop: true, steps: safe(stays(beats([25, 'Si9-13', { cue: ['ghands'] }], [64, 'Si14-29', { cue: ['ggrab'], shake: 4 }], [28, 'Si30-36', { cue: ['gdrag'] }], [85, 'Si37-53', { cue: ['ggrab'], shake: 3 }],
+      [54, 'Si54-57 Sm58-70', { cue: ['gdrag'] }], [81, 'Sm71-97', { cue: ['cloth'] }]))),
+  },
   /** Only the sword is still there. */
-  gone: { loop: true, steps: [{ pic: 'k6', ticks: 999, cue: ['sworddrop'], safe: true }] },
-  under: { loop: true, steps: [{ pic: 'k6', ticks: 999, cue: ['cloth'], safe: true, gone: true }] },
-  /** Through the floor. */
-  burst: { steps: safe([{ pic: 'k7', ticks: 16, cue: ['eburst'], shake: 14 }, { pic: 'k8', ticks: 16, cue: ['cloth'] }, { pic: 'k9', ticks: 24, cue: ['ground'], shake: 9 }, { pic: 'k10', ticks: 26 }, { pic: 'k11', ticks: 40, cue: ['step'], free: true }]) },
+  gone: { loop: true, steps: [{ pic: 'Sw1', ticks: 999, cue: ['sworddrop'], safe: true }] },
+  under: { loop: true, steps: [{ pic: 'Sw1', ticks: 999, cue: ['cloth'], safe: true, gone: true }] },
+  /** Through the floor, as high as he can jump, and down again with the point first. */
+  burst: { steps: safe(beats([16, 'J16-24', { cue: ['eburst'], shake: 14 }], [16, 'A1-13/2 P11-19', { cue: ['cloth'] }], [24, 'A35-37 A41-57/2', { cue: ['ground'], shake: 9 }], [26, 'A59-71/2'], [40, 'A74-97/2', { cue: ['step'], free: true }])) },
 };
 /** Which deed a move belongs to. Sevrin counts deeds, not blows: a whole string is one of them. */
 export const DEED: Record<string, string> = {

@@ -1,6 +1,7 @@
 // The moves of the last one. Of what stands behind the street only the hand comes up to him, so the hand is who he fights.
 // What stands there, and what it does with its hand, is in waif.ts. Below: what he does when he no longer wants to fight.
-import type { Hit, Move, Step } from './moves';
+import { beats, round, safe, swings } from './cels';
+import type { Hit, Move } from './moves';
 
 const GRASP: Hit = { dmg: 12, from: -30, to: 34, depth: 16, push: 3, lift: 4.4, stop: 9, shake: 8, breaks: true };
 const PALM: Hit = { dmg: 12, from: -34, to: 58, depth: 21, push: 5, lift: 3.4, stop: 10, shake: 10, breaks: true };
@@ -8,7 +9,6 @@ const FIST: Hit = { dmg: 11, from: -38, to: 40, depth: 20, push: 5, lift: 3.4, s
 const RAKE: Hit = { dmg: 11, from: -44, to: 56, depth: 60, up: 13, push: 6, lift: 3, stop: 7, shake: 6, breaks: true };
 /** What a stick can do, if it is held by somebody as big as that. A blade in its way is enough. */
 const PLAY: Hit = { dmg: 6, from: -24, to: 60, depth: 20, push: 3, stop: 5, shake: 3 };
-const safe = (steps: Step[]): Step[] => steps.map(s => ({ ...s, safe: true }));
 
 export const child: Record<string, Move> = {
   /** Somewhere under the mirror. Only a shadow shows where. */
@@ -45,18 +45,20 @@ export const child: Record<string, Move> = {
   leave: { steps: safe([{ pic: 'gh10', ticks: 30, cue: ['ohurt'] }, { pic: 'gh1', ticks: 14 }, { pic: 'gh0', ticks: 12, cue: ['osink'] }]) },
 };
 
-const WALK = [3, 4, 5, 6, 7, 8];
 /** Without the sword. */
 export const father: Record<string, Move> = {
-  /** The point of the blade sinks to the water. */
-  lower: { loop: true, hum: 'breath', steps: [{ pic: 'o0', ticks: 240, cue: ['cloth'], free: true }] },
-  /** His hand opens. */
-  yield: { steps: [{ pic: 'o0', ticks: 26, cue: ['cloth'], safe: true }, { pic: 'o1', ticks: 15, safe: true, cue: ['swordlost'] }, { pic: 'o2', ticks: 60, safe: true }] },
-  bare: { loop: true, hum: 'breath', steps: [{ pic: 'o2', ticks: 90, cue: ['cloth'], safe: true }] },
+  /** The point of the blade sinks to the ground before him. */
+  lower: { loop: true, hum: 'breath', steps: [0, 1].flatMap(k => round('Ki73-96', 5, k ? {} : { 0: { cue: ['cloth'] } })).map(s => ({ ...s, free: true })) },
+  /** The last time: it only hangs from his hand. */
+  lays: swings('Y15-23/2', 12, 'cloth', { hum: 'breath' }, { free: true }),
+  /** His hand opens. It lies on the water for a moment, and then the water closes over it. */
+  yield: { steps: safe(beats([26, 'Y23-25/2', { cue: ['cloth'] }], [15, 'Y27-29/2 Yw1', { cue: ['swordlost'] }], [16, 'Yw2-5'], [44, 'Ba1-6'])) },
+  bare: swings('Ba51-65', 5, 'cloth', { hum: 'breath' }, { safe: true }),
   /** To her, through the water, and through everything she throws at him. */
-  wade: { loop: true, steps: WALK.map((i, n) => ({ pic: 'o' + i, ticks: 11, ...(n % 3 ? {} : { cue: ['wade'] }) })) },
-  struck: { steps: [{ pic: 'o9', ticks: 24, cue: ['hurt', 'wade'], safe: true }, { pic: 'o10', ticks: 18, safe: true }, { pic: 'o2', ticks: 8, safe: true, cue: ['cloth'] }] },
+  wade: { loop: true, steps: round('Ba19-38', 3, { 0: { cue: ['wade'] }, 10: { cue: ['wade'] } }) },
+  struck: { steps: safe(beats([24, 'St10-24', { cue: ['hurt', 'wade'] }], [18, 'St25-31'], [8, 'St32-36', { cue: ['cloth'] }])) },
   /** His arms before his face, and not one step back. */
-  endure: { loop: true, steps: [{ pic: 'o10', ticks: 60, cue: ['cloth'] }] },
-  palm: { loop: true, steps: [{ pic: 'o11', ticks: 900, cue: ['cloth'], safe: true }] },
+  endure: swings('St31-39', 7, 'cloth'),
+  /** He holds out his hand. */
+  palm: { loop: true, steps: safe(beats([30, 'Ba67-81', { cue: ['cloth'] }], [900, 'Ba82-97'])) },
 };

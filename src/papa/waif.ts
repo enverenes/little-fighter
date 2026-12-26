@@ -120,9 +120,9 @@ export class Waif {
   get sees() { return this.healed >= SEES.hurt || (this.once?.met ?? 0) >= SEES.met; }
   /** He is somewhere between fighting and not fighting any more. */
   private lay(w: World, h: Actor) {
-    if (w.great) return; const calm = /^(idle|guard|hold|lower)$/.test(h.move) && h.y <= 0;
-    if (!calm || h.hp <= 0) { this.still = 0; this.laid = 0; return; } this.still += this.sees && h.move === 'hold' ? 4 : 1; if (this.still === 1 || h.move !== 'lower' && this.still < LAY.still) return;
-    if (h.move !== 'lower') { h.vx = 0; w.set(h, 'lower'); w.cue('adrag', h.x, .8); if (!this.drowns) { this.drowns = true; w.voice('demon_drown'); } }
+    if (w.great) return; const calm = /^(idle|guard|hold|lays)$/.test(h.move) && h.y <= 0;
+    if (!calm || h.hp <= 0) { this.still = 0; this.laid = 0; return; } this.still += this.sees && h.move === 'hold' ? 4 : 1; if (this.still === 1 || h.move !== 'lays' && this.still < LAY.still) return;
+    if (h.move !== 'lays') { h.vx = 0; w.set(h, 'lays'); w.cue('adrag', h.x, .8); if (!this.drowns) { this.drowns = true; w.voice('demon_drown'); } }
   }
   /** His hands while the sword is lowered: a blow raises it again, the guard opens his fingers. Says whether he has let go. */
   lowered(w: World, h: Actor, p: Pad): boolean {

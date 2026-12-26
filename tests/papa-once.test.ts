@@ -33,12 +33,12 @@ test('her hand comes down on whoever stands in its way, but it stops before it k
 });
 test('only who knows what she does can lay it down, and until the hand is open he may think better of it', () => {
   const { w, h, o } = start(); run(w, 300); assert.equal(h.move, 'idle', 'he stands there, and she waits for him to begin'); assert.equal(o.known, false);
-  for (let n = 0; n < 4; n++) run(w, 80, i => ({ attack: i === 0 })); assert.ok(o.known); const l = run(w, LAY.still + 60); assert.equal(h.move, 'lower'); assert.deepEqual(voices(l), ['demon_drown']);
-  run(w, 4, i => ({ attack: i === 0 })); assert.match(h.move, /^cut/); run(w, LAY.still + 120); assert.equal(h.move, 'lower'); run(w, LAY.open - 20, () => ({ guard: true })); assert.equal(w.scene, null); run(w, 40, () => ({ guard: true })); assert.ok(w.scene, 'and there it lies');
-  const s = start(); run(s.w, 1100); assert.equal(s.h.move, 'lower', 'whoever has never struck at her gets there too');
+  for (let n = 0; n < 4; n++) run(w, 80, i => ({ attack: i === 0 })); assert.ok(o.known); const l = run(w, LAY.still + 60); assert.equal(h.move, 'lays'); assert.deepEqual(voices(l), ['demon_drown']);
+  run(w, 4, i => ({ attack: i === 0 })); assert.match(h.move, /^cut/); run(w, LAY.still + 120); assert.equal(h.move, 'lays'); run(w, LAY.open - 20, () => ({ guard: true })); assert.equal(w.scene, null); run(w, 40, () => ({ guard: true })); assert.ok(w.scene, 'and there it lies');
+  const s = start(); run(s.w, 1100); assert.equal(s.h.move, 'lays', 'whoever has never struck at her gets there too');
 });
 test('he hums it as far as he knows it, nobody hums on for him, and then she does', () => {
-  const { w, h, o, g } = start(); for (let n = 0; n < 4; n++) run(w, 80, i => ({ attack: i === 0 })); run(w, 900, () => ({ guard: h.move === 'lower' }), () => w.waif.bare >= 0); assert.ok(w.waif.bare >= 0 && w.waif.beyond); assert.equal(h.move, 'bare'); assert.equal(w.boss, null);
+  const { w, h, o, g } = start(); for (let n = 0; n < 4; n++) run(w, 80, i => ({ attack: i === 0 })); run(w, 900, () => ({ guard: h.move === 'lays' }), () => w.waif.bare >= 0); assert.ok(w.waif.bare >= 0 && w.waif.beyond); assert.equal(h.move, 'bare'); assert.equal(w.boss, null);
   run(w, 200); assert.equal(o.lying.length, 2, 'both of them have laid it down'); const calm = run(w, 400); assert.deepEqual(voices(calm), [], 'it waits for him'); const l = run(w, 1400, i => ({ attack: i === 5 })); assert.deepEqual(voices(l), ['papa_hum2', 'child_sings']);
   const him = l.find(b => b.k === 'voice' && b.name === 'papa_hum2')!.at, her = l.find(b => b.k === 'voice' && b.name === 'child_sings')!.at; assert.ok(her - him > 8.23 * 60 + 120, 'long enough to believe that nobody will'); assert.ok(o.held > 0 && Math.abs(g.x - h.x) < 20); assert.equal(l.filter(b => b.k === 'end').length, 1);
 });

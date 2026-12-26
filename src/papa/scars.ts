@@ -26,7 +26,7 @@ export class Scars {
   /** Looks at the street once a tick: who has fallen, and whether the last cut of a string has found somebody. */
   watch(w: World) {
     for (const a of w.actors) if (a.who !== 'hero' && isSmall(a.who) && a.hp <= 0 && !this.down.has(a.id)) { this.down.add(a.id); this.on(w, 'fall', a.x, a.z); }
-    const h = w.hero; if (LAST.test(h.move) && (h.struck.length || h.move === 'recall' && h.step > 0) && this.last !== w.deed.n) { this.last = w.deed.n; this.on(w, 'last', h.x + h.face * 40, h.z); } else if (!LAST.test(h.move)) this.last = 0;
+    const h = w.hero; if (LAST.test(h.move) && (h.struck.length || h.move === 'recall' && w.beat(h) > 0) && this.last !== w.deed.n) { this.last = w.deed.n; this.on(w, 'last', h.x + h.face * 40, h.z); } else if (!LAST.test(h.move)) this.last = 0;
   }
   on(w: World, when: When, x: number, z: number) {
     const [worth, pause] = WORTH[when]; if (w.tick < (this.fresh[when] ?? 0) || w.scene && when !== 'fall') return; let any = false;

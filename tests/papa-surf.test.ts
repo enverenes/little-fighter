@@ -19,15 +19,15 @@ const run = (w: World, n: number, pad: (w: World, i: number) => Pad = () => REST
 test('he comes out of the sea with empty hands: he can walk, and nothing else, and nobody comes', () => {
   const w = new World('village', { seed: 2, intro: true }), h = w.hero; assert.ok(w.surf && !w.surf.taken); assert.ok(w.quiet); assert.equal(w.foes().length, 0); assert.ok(h.x < SURF.sword - 100);
   const moves = new Set<string>(); run(w, 200, (_, i) => press({ x: i % 50 < 25 ? 1 : -1, attack: i % 9 === 0, jump: i % 17 === 0, guard: i % 40 > 30, rage: i % 31 === 0 }), () => { moves.add(h.move); return h.y > 0; }); assert.deepEqual([...moves].sort(), ['bare', 'wade']); assert.equal(h.y, 0);
-  for (const m of ['bare', 'wade'] as const) for (const s of MOVES.hero[m].steps) assert.match(s.pic, /^o\d+$/, 'without a sword on his back');
+  for (const m of ['bare', 'wade'] as const) for (const s of MOVES.hero[m].steps) assert.match(s.pic, /^Ba\d+$/, 'without a sword on his back');
 });
 test('he doesn\'t get past it, and it is his when he puts his hand on it', () => {
   const w = new World('village', { seed: 2, intro: true }), h = w.hero, all = run(w, 400, () => press({ x: 1 })); assert.ok(h.x <= SURF.sword - SURF.arm); assert.ok(all.some(b => b.k === 'cue' && b.name === 'lure'), 'it hums when he comes near'); assert.equal(w.wave, -1); assert.ok(!all.some(b => b.k === 'won')); assert.equal(w.yard!.at(w)?.name, 'sword');
   const at = h.x, got = run(w, 12, (_, i) => press({ attack: i === 2 })); assert.ok(got.some(b => b.k === 'won' && b.arm === 'sword')); assert.equal(h.move, 'takes'); assert.equal(h.x, at, 'he stands where he stood'); assert.ok(w.surf!.taken); assert.equal(w.yard!.get('sword')?.pic ?? 'sword1', 'sword1'); assert.ok(w.quiet, 'he needs a moment');
   run(w, 90); assert.ok(!w.quiet); assert.equal(w.mood, 'hope'); run(w, 500, () => press({ x: 1 })); assert.ok(h.x > SURF.sword + 60); assert.equal(w.wave, 0, 'and there they come');
 });
-test('he takes it with the movement with which he lays it down at the very end', () => {
-  const pics = (m: string) => MOVES.hero[m].steps.map(s => s.pic); assert.deepEqual(pics('takes').slice().reverse().slice(0, 2), pics('yield').slice(0, 2)); assert.equal(pics('takes')[0], 'o11'); for (const s of MOVES.hero.takes.steps) for (const c of s.cue ?? []) assert.ok(c in list.takes, c);
+test('he reaches for it with the hand that he holds out to her at the very end', () => {
+  const pics = (m: string) => MOVES.hero[m].steps.map(s => s.pic); assert.deepEqual(pics('takes').slice(0, 10), pics('palm').slice(0, 10)); assert.ok(MOVES.hero.takes.steps.every(s => s.safe)); for (const s of MOVES.hero.takes.steps) for (const c of s.cue ?? []) assert.ok(c in list.takes, c);
 });
 test('whoever falls in the village has it already, and so has everybody in every other place', () => {
   for (const wave of [1, 2]) { const w = new World('village', { seed: 1, wave }); assert.equal(w.surf, null); assert.ok(!w.quiet); } assert.equal(new World('wreck', { intro: true }).surf, null); assert.equal(new World('village', { empty: true }).surf, null);

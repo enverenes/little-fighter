@@ -1,6 +1,7 @@
 // The raft, the sea it drifts on, and everything that belongs to neither of them: whoever climbs up out of it, what bites into the wood, and a light that comes nearer.
 // The rules are in raft.ts and maw.ts.
 import { facing, GLOWS } from './angler';
+import { hand } from './hand';
 import { FINE, grain, TONES } from './ink';
 import { RAFT } from './kin';
 import type { View } from './view';
@@ -13,8 +14,8 @@ const BACK = 254, LINE = 344;
 const MOON = 166, TOWER = 981, FAR = { way: 380, cam: 60 } as const;
 /** The mast stands a little behind everybody. Where its lantern hangs, seen from its foot. */
 const MAST = { y: 270, lamp: 32, high: 73 } as const;
-/** Where her wooden sword is: in his fist, seen from his feet, in front of the hole the mast stands in, and in the boy's hand. */
-const FIST = { x: 28.5, y: 38.5 } as const, HOLE = { x: 6, y: 2 } as const, HAND: Record<string, readonly [number, number]> = { bb8: [1, 8.5], ba0: [5, 9.5], ba1: [5, 9.5] };
+/** Where her wooden sword is: in front of the hole the mast stands in, and in the boy's hand. */
+const HOLE = { x: 6, y: 2 } as const, HAND: Record<string, readonly [number, number]> = { bb8: [1, 8.5], ba0: [5, 9.5], ba1: [5, 9.5] };
 /** So much of its picture is water that stands around it. Nothing of that belongs on the planks. */
 const WATER = 15;
 /** From how far below somebody who climbs up behind the raft is in front of its edge. */
@@ -149,7 +150,7 @@ export class Boards {
   }
   /** What is left of her wooden sword goes from hand to hand. */
   private hers(w: World) {
-    const v = this.v, r = w.raft!, h = w.hero, l = w.lad; if (r.wood === 'held') { const x = h.x - this.cam + h.face * FIST.x, y = TOP + h.z - FIST.y; v.warmth(x, y - 8, 17, .55); v.props.piece('twig4', x, y); } const lies = r.part === 'free' ? null : w.yard?.get('hilt'); if (lies && !r.kept) v.warmth(lies.x - this.cam, TOP + lies.z - lies.y - 3, 14, .45);
+    const v = this.v, r = w.raft!, h = w.hero, l = w.lad; if (r.wood === 'held') { const [ahead, up] = hand(v.shows(h, w)), x = h.x - this.cam + h.face * ahead, y = TOP + h.z - up; v.warmth(x, y - 8, 17, .55); v.props.piece('twig4', x, y); } const lies = r.part === 'free' ? null : w.yard?.get('hilt'); if (lies && !r.kept) v.warmth(lies.x - this.cam, TOP + lies.z - lies.y - 3, 14, .45);
     if (!r.kept || !l || !/^(asks|told)$/.test(r.part)) return; const at = HAND[w.now(l.a).pic]; if (at) v.warmth(l.a.x - this.cam + l.a.face * at[0], TOP + l.a.z - at[1] - 3, 11, .35); if (at) v.props.piece(l.a.face < 0 ? 'twig2' : 'twig6', l.a.x - this.cam + l.a.face * at[0], TOP + l.a.z - at[1]);
   }
   /** What throws light on whoever is on the raft, besides the moon and the fire far away. Where: in the painting, because the other lights hang there. */

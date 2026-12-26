@@ -6,7 +6,7 @@ import type { Actor, World } from './world';
 /** What a throw costs of his bar, and how far it carries. */
 export const CHAIN = { price: 15, reach: 236, daze: 58 } as const;
 /** Where it leaves his hand, ahead of his feet and above them. */
-export const FIST = { x: 31, y: 46 } as const;
+export const FIST = { x: 31, y: 37 } as const;
 const SPEED = 15, HAUL = 9.5, FLIGHT = 11.5, BITE: Hit = { dmg: 6, from: 0, to: 0, depth: 0, push: 0, stop: 5, shake: 4, breaks: true }, LANDING: Hit = { dmg: 15, from: 0, to: 0, depth: 0, push: 3, stop: 9, shake: 7, breaks: true };
 export interface Link { x: number; z: number; y: number; dir: 1 | -1; t: number; way: number; foe: Actor | null; state: 'out' | 'held' | 'ride' | 'back' }
 
@@ -33,7 +33,7 @@ export class Chain {
     } else if (k.state === 'ride') { // too heavy to be moved: he flies along his own chain
       const f = k.foe!, gap = f.x - h.x, stop = f.who === 'mender' ? 40 : 58; h.y = Math.max(h.y, .1) + (17 - h.y) * .3; h.vy = 0; h.z += within(f.z - h.z, 2.4); k.x = f.x - k.dir * 14; k.z = f.z;
       if (Math.abs(gap) > stop && k.t < 40) h.x += k.dir * FLIGHT; else { h.y = 0; h.vy = 0; this.link = null; w.set(h, 'touch'); if (f.hp > 0 && f.move !== 'bow') w.hurt(f, LANDING, h, k.dir); }
-    } else { const gap = h.x + h.face * FIST.x - k.x; k.x += within(gap, 19); k.z += (h.z - k.z) * .2; k.y += (FIST.y - 14 - k.y) * .12; if (Math.abs(gap) < 14) { this.link = null; w.set(h, 'idle'); } }
+    } else { const gap = h.x + h.face * FIST.x - k.x; k.x += within(gap, 19); k.z += (h.z - k.z) * .2; k.y += (FIST.y - k.y) * .12; if (Math.abs(gap) < 14) { this.link = null; w.set(h, 'idle'); } }
   }
   private home(w: World, k: Link) { k.state = 'back'; k.foe = null; w.set(w.hero, 'reel'); }
 }

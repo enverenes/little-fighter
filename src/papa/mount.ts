@@ -68,11 +68,11 @@ export class Mount {
     }
     h.x = x; h.y = y; h.z = z;
     if (m.part === 'in') {
-      if (h.move !== 'pierce' && h.move !== 'deeper') w.set(h, 'pierce'); if (h.move === 'deeper' && h.step === 1 && !h.t) { this.cuts(w, h, m, DRIVE.more, m.deep); return; }
+      if (h.move !== 'pierce' && h.move !== 'deeper') w.set(h, 'pierce'); if (h.move === 'deeper' && w.now(h).act === 'cuts' && !h.t) { this.cuts(w, h, m, DRIVE.more, m.deep); return; }
       if (m.deep < DRIVE.most && t > 7 && w.take('attack')) { m.deep++; m.t = 0; h.move = ''; w.set(h, 'deeper'); } else if (t > (m.deep < DRIVE.most ? DRIVE.waits : 15)) { m.part = 'out'; m.t = 0; w.set(h, 'wrest'); }
       return;
     }
-    if (h.move !== 'wrest') w.set(h, 'wrest'); if (h.step === w.def(h).steps.length - 1 && !h.t) this.tears(w, h, m);
+    if (h.move !== 'wrest') w.set(h, 'wrest'); if (w.now(h).act === 'tears' && !h.t) this.tears(w, h, m);
   }
   /** It goes into it from above. */
   private cuts(w: World, h: Actor, m: Ride, dmg: number, n: number) {

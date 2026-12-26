@@ -62,7 +62,7 @@ export class Den {
   fly(w: World) {
     this.t++; const h = w.hero; for (const i of [1, 2] as const) if (this.open[i - 1]) this.lit[i] = Math.min(1, this.lit[i] + DAWNS);
     for (const t of w.yard!.things) if (t.name === 'knock' || t.name === 'wall') t.z = h.z; // a wall is everywhere along the street
-    if (h.move === 'climb') { this.low = Math.max(0, h.step ? 5 - h.t : DEEP - h.t * 1.5); this.back = h.step ? HOLE.back * (1 - h.t / 18) : HOLE.back; } else this.low = this.back = 0;
+    if (h.move === 'climb') { const on = w.beat(h), t = w.into(h); this.low = Math.max(0, on ? 5 - t : DEEP - t * 1.5); this.back = on ? HOLE.back * (1 - t / 18) : HOLE.back; } else this.low = this.back = 0;
     if (this.part === 'up' && !w.scene) this.to('knock');
     if (this.part === 'hers' && !this.saw && h.x > DEN.walls[0] + 60 && this.t > 50) { this.saw = true; w.mood = 'cold'; }
     if (this.part === 'fight' && !w.locked) { if (++this.lull === LULL) { w.cue('jdoor', DEN.door); w.rush(w.wave + 1); } } else this.lull = 0;

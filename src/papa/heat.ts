@@ -11,7 +11,7 @@ const TOP = STREET.top;
 /** The blues in the middle of his sword and the steel beside them, and what becomes of them in the fire. */
 const LIGHT: Record<string, string> = { '82,119,133': '#ee6a14', '117,172,190': '#ffb03a' }, STEEL: Record<string, string> = { '50,72,85': '#a83208', '82,79,80': '#8c2a0c', '107,92,82': '#a83208', '134,121,112': '#d2541a', '171,157,147': '#ffb03a', '221,208,194': '#fff0b4' };
 /** The red light his blows leave behind burns with the blade. */
-const GLOW: Record<string, string> = { '255,240,230': '#fff6d0', '248,176,160': '#ffd468', '236,98,82': '#ff9a2e', '198,38,42': '#e2621e', '118,16,26': '#8c2a0c' };
+const GLOW: Record<string, string> = { '255,240,230': '#fff6d0', '248,176,160': '#ffd468', '236,98,82': '#ff9a2e', '198,38,42': '#e2621e', '118,16,26': '#8c2a0c', '84,11,21': '#5e1a08' };
 /** So close to the light a piece of steel takes its colour. From there the glow runs on so far, through whatever is no thicker than a blade: that is how it gets to the tip. */
 const NEXT = 4, TIP = 18, THIN = 9;
 /** The hands: where each one stands around him, how long after the first it comes, and which way it leans. */
@@ -81,6 +81,10 @@ export class Heat {
     i.flush(v.g); const sign = KIND[m.of]; if (sign && !(done && m.age % 8 < 4)) { const c = v.g; c.setTransform(1, 0, 0, 1, 0, 0); const by = done ? y * 2 - 50 : y * 2 - 8; v.hud.put(c, fresh || done ? 'box1' : 'box', x * 2 - 22, by); v.hud.icon(c, sign, x * 2, by + 21); c.setTransform(2, 0, 0, 2, 0, 0); }
   }
   /** Black water in the floor and the hands in it. */
+  /** How deep it has him, in units. On his feet hardly at all, on his knees up to the belt. It throws him on his face, and then he goes flat, and his hand last of all. */
+  has(a: Actor, w: World): number {
+    const d = w.smith.grasp?.depth ?? 0, beat = w.beat(a), flat = 5 + Math.max(0, d - .66) / .34 * 31; return beat < 2 ? d * 8 : beat < 4 ? 2.2 + Math.max(0, d - .28) / .38 * 9.8 : beat > 4 ? flat : Math.max(flat, 12 - w.into(a) * 1.5);
+  }
   private dark(w: World, behind: boolean) {
     const g = w.smith.grasp!, v = this.v, i = v.ink, age = g.t - DRAG.come; if (age < 0) return; const x = g.x - w.cam, y = TOP + g.z, shut = Math.max(0, g.after - 30) / 60, wide = Math.min(1, age / 26) * Math.max(0, 1 - shut); if (wide <= 0) return;
     if (behind) {

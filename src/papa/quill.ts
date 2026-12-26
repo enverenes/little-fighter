@@ -1,33 +1,34 @@
 // The iron feathers of the drowned birds, thrown by whoever has them: the birds at him, and he at everybody else once he has picked them up.
 // They stay where they stick, and he can call his back to him, straight through whoever stands in between. His moves with them are here too.
-import { isSmall, type Hit, type Move, type Step } from './moves';
+import { beats, cels, safe, swings } from './cels';
+import { isSmall, type Hit, type Move } from './moves';
 import type { Actor, World } from './world';
 
-const out = (from: number, ticks: readonly [number, number, number], cue: string): Move => ({ steps: [{ pic: 'x' + from, ticks: ticks[0], cue: [cue] }, { pic: 'x' + (from + 1), ticks: ticks[1], move: 3 }, { pic: 'x' + (from + 2), ticks: ticks[2] }, { pic: 'x' + (from + 2), ticks: 10, free: true }] });
-const safe = (steps: Step[]): Step[] => steps.map(s => ({ ...s, safe: true }));
+/** The hand goes back, lets go, and stays out there for a moment. */
+const out = (cue: string, ...[back, lets, after, rests]: readonly [ticks: number, pics: string][]): Move => ({ steps: beats([...back, { cue: [cue] }], [...lets, { move: 3, act: 'looses' }], [...after], [...rests, { free: true }]) });
 /** What he does with them. The sword stays in his right hand, so everything else is the same. */
 export const quills: Record<string, Move> = {
-  /** One, one backhand, and then three at once out of a full turn. */
-  throw1: out(0, [3, 3, 3], 'xthrow'), throw2: out(3, [3, 4, 3], 'xthrow'), throw3: out(6, [6, 4, 4], 'xfan'),
+  /** One out of the arm, one from over his head, and then three at once out of a full turn. */
+  throw1: out('xthrow', [3, 'Qu10 Qu14-15'], [3, 'Qu16-17'], [3, 'Qu17'], [10, 'Qu17 Qu84-85']), throw2: out('xthrow', [3, 'Qu21-27/3'], [4, 'Qu28-30'], [3, 'Qu31-32'], [10, 'Qu33-38']), throw3: out('xfan', [6, 'Qu43-53/2'], [4, 'Qu56-57'], [4, 'Qu58-60'], [10, 'Qu61-70/2']),
   /** Out of a roll, flat over the ground. */
-  graze: { steps: [{ pic: 'x7', ticks: 3, move: 8, cue: ['xthrow'] }, { pic: 'x8', ticks: 5, move: 10 }, { pic: 'x8', ticks: 11, free: true, cue: ['cloth'] }] },
+  graze: { steps: beats([3, 'Qu51 Qu53 Qu55', { move: 8, cue: ['xthrow'] }], [5, 'Qu56-58', { move: 10, act: 'looses' }], [11, 'Qu59-70/2', { free: true, cue: ['cloth'] }]) },
   /** Out of the air, down at their feet. */
-  hail: { steps: [{ pic: 'x9', ticks: 11, cue: ['xthrow'] }] },
-  /** For as long as he calls (`x10`) they all come back. */
-  recall: { steps: [{ pic: 'x10', ticks: 20, cue: ['xcall'] }, { pic: 'x11', ticks: 14, cue: ['xcatch'], free: true }] },
+  hail: { steps: beats([11, 'Qu55-62', { cue: ['xthrow'], act: 'looses' }]) },
+  /** For as long as he holds his hand out they all come back, and then he closes it. */
+  recall: { steps: beats([20, 'Qu62-84/2', { cue: ['xcall'] }], [14, 'Qu85-97/2', { cue: ['xcatch'], free: true }]) },
 };
-/** What he does with the storm he took from her: gone, and behind somebody before the thunder is over. On `m2` he is there. */
+/** What he does with the storm he took from her: gone, and behind somebody before the thunder is over. */
 export const flit: Record<string, Move> = {
-  flit: { steps: [...safe([{ pic: 'm0', ticks: 3, cue: ['flit'] }, { pic: 'm1', ticks: 4 }, { pic: 'm2', ticks: 4 }]), { pic: 'm3', ticks: 6, move: 7, cue: ['fcut', 'effort'], safe: true, hit: { dmg: 15, from: -14, to: 60, depth: 22, up: 110, push: 2.6, stop: 7, shake: 4 } }, { pic: 'm4', ticks: 5 }, { pic: 'm4', ticks: 12, free: true, cue: ['cloth'] }] },
+  flit: { steps: [...safe(beats([3, 'D29-31', { cue: ['flit'] }], [4, 'D31-34'], [4, 'D72', { act: 'appears' }], [6, 'D73-75', { move: 7, cue: ['fcut', 'effort'], hit: { dmg: 15, from: -14, to: 60, depth: 22, up: 110, push: 2.6, stop: 7, shake: 4 } }])), ...beats([5, 'D77-81/2'], [12, 'D83-88', { free: true, cue: ['cloth'] }]).map(s => ({ ...s, beat: s.beat! + 4 }))] },
 };
 /** Against the wind that is her. */
 export const windward: Record<string, Move> = {
-  /** Step by step, his arm before his eyes. */
-  breast: { loop: true, steps: [5, 6, 7, 8].map(i => ({ pic: 'm' + i, ticks: 13, ...(i % 2 ? { cue: ['step'] } : {}) })) },
-  blown: { loop: true, steps: [{ pic: 'm9', ticks: 16, cue: ['skid'] }] },
-  /** The sword in the ground, and he behind it. */
-  brace: { loop: true, steps: [{ pic: 'm10', ticks: 60, cue: ['guard'] }] },
-  bowed: { loop: true, steps: [{ pic: 'm11', ticks: 90, cue: ['cloth'] }] },
+  /** Step by step, bent low. */
+  breast: { loop: true, steps: cels('W18-49').map((pic, i) => ({ pic, ticks: i % 8 < 5 ? 2 : 1, ...(i % 16 === 15 ? { cue: ['step'] } : {}) })) },
+  blown: swings('T10-16', 2, 'skid'),
+  /** The sword before him, and he behind it. */
+  brace: swings('U47-54', 3, 'guard', {}, { light: 'none' }),
+  bowed: swings('Y15-23/2', 9, 'cloth'),
 };
 
 /** `state`: on its way, in the stones, in somebody, or on its way back to his hand. */
@@ -41,11 +42,11 @@ export class Quills {
   private put(w: World, a: Actor, y: number, vx: number, vy: number, vz: number, his: boolean) { this.all.push({ id: this.ids++, x: a.x + a.face * 24, z: a.z, y: a.y + y, vx: a.face * vx, vy, vz, his, t: 0, way: 0, state: 'fly', foe: null, ox: 0, oy: 0, struck: [] }); const l = this.all.filter(q => q.his); if (his && l.length > QUILL.most) this.all.splice(this.all.indexOf(l[0]), 1); }
   /** He leans a little toward whoever is in front of him, down the street and up into the air. */
   private lean(w: World, a: Actor) { const f = w.foes().filter(q => (q.x - a.x) * a.face > 0 && Math.abs(q.x - a.x) < QUILL.reach && Math.abs(q.z - a.z) < 34 && !w.now(q).safe).sort((p, q) => Math.abs(p.x - a.x) - Math.abs(q.x - a.x))[0]; if (!f) return [0, 0]; const n = Math.max(3, (Math.abs(f.x - a.x) - 20) / QUILL.speed), high = f.y + (f.who === 'hound' || f.who === 'wretch' ? 12 : f.y > 20 ? 20 : 34); return [(f.z - a.z) / n, Math.max(-2, Math.min(7, (high - 38) / n))]; }
-  /** What leaves his hand on certain pictures. */
-  act(w: World, a: Actor, pic: string) {
-    if (a.move === 'throw1' && pic === 'x1' || a.move === 'throw2' && pic === 'x5' && a.step === 2) { const [vz, vy] = this.lean(w, a); this.put(w, a, 38, QUILL.speed, vy, vz, true); }
-    if (a.move === 'throw3' && pic === 'x7') { const [vz, vy] = this.lean(w, a); for (const k of [-1, 0, 1]) this.put(w, a, 34 + k * 3, QUILL.speed, vy, vz + k * .85, true); }
-    if (a.move === 'graze' && pic === 'x8' && a.step === 1) { const [vz] = this.lean(w, a); for (const k of [-.5, .5]) this.put(w, a, 14, QUILL.speed * 1.1, 0, vz + k, true); }
+  /** What leaves his hand when it opens. */
+  act(w: World, a: Actor) {
+    if (a.move === 'throw1' || a.move === 'throw2') { const [vz, vy] = this.lean(w, a); this.put(w, a, 38, QUILL.speed, vy, vz, true); }
+    if (a.move === 'throw3') { const [vz, vy] = this.lean(w, a); for (const k of [-1, 0, 1]) this.put(w, a, 34 + k * 3, QUILL.speed, vy, vz + k * .85, true); }
+    if (a.move === 'graze') { const [vz] = this.lean(w, a); for (const k of [-.5, .5]) this.put(w, a, 14, QUILL.speed * 1.1, 0, vz + k, true); }
     if (a.move === 'hail') for (const k of [0, 1, 2]) this.put(w, a, 30, 6.5 + k * 1.6, -5.2 + k * .5, (k - 1) * .5, true);
   }
   /** Three out of the wings of a shrike, at the place where he stands. */
@@ -60,7 +61,7 @@ export class Quills {
   private call(w: World) { for (const q of this.all) if (this.lies(q)) { q.state = 'home'; q.t = -Math.floor(Math.abs(q.x - w.hero.x) / 90); q.struck = []; q.his = true; if (q.foe) { q.x = q.foe.x + q.ox; q.y = q.foe.y + q.oy; q.z = q.foe.z; } } }
 
   fly(w: World) {
-    const h = w.hero; if (h.move === 'recall' && h.step === 0) this.call(w); // whatever is still on its way out comes as soon as it has found something
+    const h = w.hero; if (h.move === 'recall' && !w.beat(h)) this.call(w); // whatever is still on its way out comes as soon as it has found something
     this.all = this.all.filter(q => {
       q.t++;
       if (q.state === 'stone') return q.t < (q.his ? QUILL.stays : 420);

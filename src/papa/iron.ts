@@ -2,6 +2,7 @@
 // Where they fly is decided in gaoler.ts and chain.ts.
 import { FIST } from './chain';
 import { HAND, RATTLE } from './gaoler';
+import { hand } from './hand';
 import { FINE, grain } from './ink';
 import type { View } from './view';
 import { STREET, type Actor, type World } from './world';
@@ -15,7 +16,7 @@ const RUST: Look = { a: '#c4743a', b: '#8c4526', c: '#552719', o: '#08060d' }, H
 const TURNS = 24;
 type Point = readonly [x: number, y: number];
 /** Where a figure's pictures hold the chain, ahead of the feet and above them. */
-const FISTS: Record<string, Point> = { oa8: [HAND.x, HAND.y + 2], oa9: [71, 83], oa10: [15, 47], oa11: [-24, 40], h3: [FIST.x, FIST.y], h4: [FIST.x + 1, FIST.y - 1], h5: [5, 32], h6: [2, 27], h7: [12, 28], h8: [35, 41], h9: [29, 39] };
+const FISTS: Record<string, Point> = { oa8: [HAND.x, HAND.y + 2], oa9: [71, 83], oa10: [15, 47], oa11: [-24, 40] };
 
 export class Iron {
   constructor(private v: View) {}
@@ -41,7 +42,7 @@ export class Iron {
   private hang(ax: number, ay: number, bx: number, by: number, sag: number, shake = 0, floor = 999): Point[] {
     const n = Math.max(2, Math.ceil(Math.hypot(bx - ax, by - ay) / 9)), t = this.v.time; return Array.from({ length: n + 1 }, (_, k): Point => { const u = k / n; return [ax + (bx - ax) * u, Math.min(floor, ay + (by - ay) * u + Math.sin(u * Math.PI) * sag + Math.sin(u * 15 - t * .8) * shake * Math.sin(u * Math.PI))]; });
   }
-  private fist(a: Actor, w: World): Point { const f = FISTS[w.now(a).pic] ?? [20, 40]; return [a.x - w.cam + a.face * f[0], STREET.top + a.z - a.y - f[1]]; }
+  private fist(a: Actor, w: World): Point { const f = a.who === 'hero' ? hand(w.now(a).pic) : FISTS[w.now(a).pic] ?? [20, 40]; return [a.x - w.cam + a.face * f[0], STREET.top + a.z - a.y - f[1]]; }
   /** The hook or the shackle, open to the side it flies to. `turn` tilts it. */
   private piece(name: 'hook' | 'ring', x: number, y: number, dir: number, turn = 0, seen = 1) {
     const f = this.v.irons[name], c = this.v.g, px = (n: number) => Math.round(n * FINE) / FINE; c.save(); c.globalAlpha = seen; c.translate(px(x), px(y)); if (dir > 0) c.scale(-1, 1); if (turn) c.rotate(turn);

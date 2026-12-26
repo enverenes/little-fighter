@@ -132,7 +132,7 @@ export class Vein implements Stretch {
     else if (this.minds.has(a.id) && !this.sinks.has(a.id)) { this.sinks.set(a.id, { t: 0, pit: p }); a.move = ''; w.set(a, 'thrown'); w.cue(a.who === 'husk' ? 'uhurt' : 'lhurt', a.x, .9); w.say({ k: 'own', what: 'falls', x: a.x, z: a.z, y: 0, n: 2 }); }
   }
   private down(w: World) {
-    const f = this.fall, h = w.hero; if (f) { f.t++; h.y = -Math.min(120, f.t * f.t * .14); if (f.t === 30) { w.cue('rfall', h.x, 1.1); w.shake(5); this.sounds('fall', f.x, f.z, FAR.fall, .8); } if (f.t >= FALL.out) { this.fall = null; h.x = this.safe.x; h.z = this.safe.z; h.y = 0; h.hp = Math.max(1, h.hp - FALL.costs); h.move = ''; w.set(h, 'floor'); h.step = 2; h.t = 0; w.cue('getup', h.x); } }
+    const f = this.fall, h = w.hero; if (f) { f.t++; h.y = -Math.min(120, f.t * f.t * .14); if (f.t === 30) { w.cue('rfall', h.x, 1.1); w.shake(5); this.sounds('fall', f.x, f.z, FAR.fall, .8); } if (f.t >= FALL.out) { this.fall = null; h.x = this.safe.x; h.z = this.safe.z; h.y = 0; h.hp = Math.max(1, h.hp - FALL.costs); h.move = ''; w.set(h, 'floor'); h.step = w.def(h).steps.findIndex(s => s.beat === 2); h.t = 0; w.cue('getup', h.x); } }
     for (const [id, s] of this.sinks) { const a = w.actors.find(q => q.id === id); if (!a) { this.sinks.delete(id); continue; } s.t++; a.vx = 0; a.vy = 0; a.y = -Math.min(140, s.t * s.t * .14); if (s.t === 34) { w.cue('rfall', a.x, .7); w.shake(7); this.sounds('fall', a.x, a.z, FAR.fall, 1); a.hp = 0; a.gone = true; this.sinks.delete(id); this.minds.delete(id); } }
   }
 

@@ -73,7 +73,7 @@ export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean
       v = w.veyra, comes = v?.move === 'glide' && v.step === 0 && v.t > 13 || v?.move === 'glide' && v.step === 1 && v.t < 5;
     const gift = w.lights.filter(l => !l.gone); if (!w.scene && gift.length && !w.foes().length) { const l = gift.find(q => q.prize.k === 'more' && q.prize.of === 'heart' && h.hp < h.max * .6) ?? gift.reduce((b, q) => worth(q.prize, w.run!) > worth(b.prize, w.run!) ? q : b), dx = l.x - h.x, dz = l.z - h.z; p.x = Math.abs(dx) > 14 ? Math.sign(dx) : 0; p.z = Math.abs(dz) > 9 ? Math.sign(dz) : 0; p.attack = !p.x && !p.z && i % 9 === 0; return p; }
     if (!w.scene && w.waif.way) { p.x = w.waif.way.dir; return p; }
-    if (!w.scene && w.waif.once) { if (w.waif.bare >= 0) p.attack = w.waif.bare > 90 && i % 9 === 0; else if (w.waif.sees && w.waif.once.known) p.guard = h.move === 'lower'; else p.attack = i % 26 === 0; return p; } // until he has seen what his sword does to her
+    if (!w.scene && w.waif.once) { if (w.waif.bare >= 0) p.attack = w.waif.bare > 90 && i % 9 === 0; else if (w.waif.sees && w.waif.once.known) p.guard = h.move === 'lays'; else p.attack = i % 26 === 0; return p; } // until he has seen what his sword does to her
     const cask = w.heel?.comes(w) && Math.abs(w.heel.comes(w)!.x - h.x) < 64; const claw = w.child, under = !!claw && w.waif.body === 'look' && w.waif.shade > .74 && Math.abs(claw.x - h.x) < 56 && Math.abs(claw.z - h.z) < 26, sweep = claw?.move === 'rake' && (h.x - claw.x) * claw.face > 0 && Math.abs(h.x - claw.x) < 150;
     if (!w.scene && w.mother.plea) { const at = w.mother.plea.t % (PLEA.calm + PLEA.warn + PLEA.blow); p.x = 1; p.guard = at > PLEA.calm + 20; return p; }
     if (!w.scene && !w.smith.grasp) {

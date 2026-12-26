@@ -1,6 +1,7 @@
 // The causeway out to the prison. What it looks like: fog, black water on both sides, iron lamps that have been dark for three years, and the prison, which is a little nearer after every light. The rules are in causeway.ts.
 import { BACK, CAUSE, TIDE, type Causeway as Rules } from './causeway';
 import { drift, haze, open, shed } from './glow';
+import { hand } from './hand';
 import { cut, FINE, grain } from './ink';
 import type { Look } from './stretch';
 import type { Beat, World } from './world';
@@ -11,8 +12,6 @@ const W = 640, H = 360, TOP = 262, LINE = 240;
 const NEARER = [[556, 118], [602, 123], [690, 131], [792, 144], [886, 161], [862, 184]] as const;
 /** Where the fire burns in the lamp, and how high the lantern hangs under it, seen from its foot. */
 const FIRE = { x: -11, y: -71 } as const;
-/** Where his hand is while he holds it. */
-const HAND: Record<string, readonly [x: number, y: number]> = { idle: [12, 30], walk: [13, 30], guard: [-10, 25], hold: [-10, 25], block: [-10, 25], grasp: [21, 44], pick: [16, 25], land: [12, 26] };
 const px = (v: number) => Math.round(v * FINE) / FINE;
 /** Fire makes everything it falls on warm, in flat steps. */
 const warmed = new Map<string, HTMLCanvasElement>();
@@ -102,7 +101,7 @@ const t = r.tide, crest = t === null ? 0 : t < 0 ? LINE - 90 : TOP - 90 + t * 4.
     if (r.out && r.out.t < 40 && z > r.out.z && z < 900 !== (r.out.z > h.z)) { /* only smoke is left: over() */ }
   }
   private flame(r: Rules) { return r.glow < .3 && this.time % 8 < 4 ? 'hand2' : 'hand' + (this.time >> 3) % 3; }
-  private palm(w: World): [number, number] { const h = w.hero, [x, y] = HAND[h.move] ?? HAND.idle, bob = h.move === 'walk' ? Math.round(Math.sin(h.step / w.def(h).steps.length * Math.PI * 4)) : 0; return [h.x + h.face * x - w.cam + this.swing * .4, TOP + h.z - h.y - y + bob]; }
+  private palm(w: World): [number, number] { const h = w.hero, [x, y] = hand(this.v.shows(h, w)); return [h.x + h.face * x - w.cam + this.swing * .4, TOP + h.z - h.y - y]; }
 
   /* ---------- in front of everybody ---------- */
   over(w: World) {

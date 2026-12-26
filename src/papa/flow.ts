@@ -13,17 +13,26 @@ type Drawn = Readonly<Record<string, unknown>>;
 /** What lies between two things he does, filmed in one piece: out of a run he brakes, into one he pushes himself off, after a blow the sword sinks. It is only to be looked at. He can do the next thing at any moment, and then it is over.
  *  `each`: how many ticks for one drawing; 0: one drawing for every step of the loop that comes, so his feet go as fast as the ground. */
 interface Bridge { readonly l: readonly string[]; readonly each: number }
-const over = (list: string, each: number): Bridge => ({ l: cels(list), each }), lowers = over('U86-96', 2), pushes = over('K31-35/2 K38-46/4 K51-71/5 K77-95/6', 0), steps = over('W1-17', 0);
+const over = (list: string, each: number): Bridge => ({ l: cels(list), each }), lowers = over('U86-96', 2), lands = over('J72-96/2', 2), hauls = over('Aa93-97', 2), pulled = over('Ch55 T36-40', 2),
+  /** Whoever stands upright goes back down into his stance. */
+  rises = over('T38-40', 2), pushes = over('K31-35/2 K38-46/4 K51-71/5 K77-95/6', 0), steps = over('W1-17', 0);
 /** From which move (or from whichever) into which. */
 export const BRIDGES: Readonly<Record<string, Bridge>> = {
   'run>idle': over('B11-41/2 B44-70/3', 2), 'walk>idle': over('W50-96/2', 3), 'land>idle': over('J62-96/2', 2), 'roll>idle': over('O46-72/2', 2), 'hurt>idle': over('T31-40', 2), 'floor>idle': over('F88-96/2', 3), 'wake>idle': over('F90-96/2', 4),
   'cut1>idle': over('E16-24/4 E26-36 E38-60/2', 2), 'cut2>idle': over('L8-26/6 L27-38 L42-60/6', 2), 'cut3>idle': over('C76-88/2', 3), 'slam>idle': over('G54-70/2', 3), 'dash>idle': over('D91-97', 2), 'crash>idle': over('A79-97', 2),
   'guard>idle': lowers, 'hold>idle': lowers, 'block>idle': lowers, 'block>hold': over('U57-67/2', 2),
-  '*>run': pushes, '*>walk': steps,
+  'quick1>idle': over('Ho93-97/2', 2), 'quick2>idle': over('Sa37-40 Ho93-97/2', 2), 'quick3>idle': over('Sa47-45 Sa43 Sa41 Ho93-97/2', 2), 'quick4>idle': over('Sa86-89 Sa91-97/2', 2), 'stab>idle': over('Sb79-90 Sb92-96/2', 2),
+  'throw1>idle': rises, 'throw2>idle': over('W70-96/2', 2), 'throw3>idle': over('Qu71-76 B56-70/2', 2), 'graze>idle': over('Qu71-76 B56-70/2', 2), 'recall>idle': rises, 'flit>idle': over('D89-97', 2),
+  'haul1>idle': hauls, 'haul2>idle': hauls, 'haul3>idle': hauls, 'yank>idle': over('Aa89-97/2', 2), 'quake>idle': over('Ab89-97/2', 2),
+  'reel>idle': pulled, 'drag>idle': pulled, 'alight>idle': lands, 'touch>idle': lands, 'howl>idle': over('Ho89-97/2', 2), 'kindle>idle': lowers, 'knell>idle': over('L14-26/6 L27-38 L42-60/6', 2), 'hand>idle': over('G54-70/2', 3),
+  ...Object.fromEntries(['pick', 'grasp', 'weighs', 'drives', 'rap', 'stay', 'catch', 'hark', 'climb', 'dig', 'lower'].map(m => [m + '>idle', rises])),
+  '*>run': pushes, '*>walk': steps, '*>lower': over('T40-38 Ki56-72/2', 2), '*>lays': over('Y9-13/2', 3), 'bare>wade': over('Ba9-18', 0), 'wade>bare': over('Ba39-49/2', 3),
 };
+/** While his sword burns he stands there as he always does. */
+const calm = (move: string): string => move === 'smoulder' ? 'idle' : move;
 /** Into these he goes straight on: he is on his way already. */
 const GOING = new Set(['walk>run', 'roll>run', 'dash>run', 'roll>walk', 'run>walk', 'flit>run', 'flit>walk']);
-const between = (was: string, move: string): Bridge | null => GOING.has(was + '>' + move) ? null : BRIDGES[was + '>' + move] ?? BRIDGES['*>' + move] ?? null;
+const between = (was: string, move: string): Bridge | null => GOING.has(was + '>' + move) ? null : BRIDGES[was + '>' + calm(move)] ?? BRIDGES['*>' + move] ?? null;
 
 /** The drawings on the way from one to another, as far as somebody has drawn them. The way back is the same way. */
 export function way(drawn: Drawn, from: string, to: string): string[] {
@@ -72,7 +81,7 @@ export class Flow {
   /** The drawing of the bridge he is on, or none. */
   private crosses(a: Actor, d: Move, step: number, l: Seen): string | null {
     const b = l.over, n = d.steps.length; if (!b) return null; if (a.freeze > 0) l.since += this.now - l.seen; l.seen = this.now;
-    const i = b.each ? Math.floor((this.now - l.since) / b.each) : (step - l.at + n) % n; if (i < b.l.length) return b.l[i]; l.over = null; if (b.each && d.loop && !d.stride) l.ago = step; return null;
+    const i = b.each ? Math.floor((this.now - l.since) / b.each) : (step - l.at + n) % n; if (i < b.l.length) return b.l[i]; l.over = null; if (d.loop && !d.stride) l.ago = step; return null;
   }
   /** The drawing of this moment. */
   pic(a: Actor, d: Move): string {

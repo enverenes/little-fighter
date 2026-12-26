@@ -389,7 +389,7 @@ export class World {
   def(a: Actor): Move { return MOVES[a.who][a.move]; }
   /** Which beat of a move somebody is in, however many drawings it has, and for how long already. */
   beat(a: Actor): number { return this.now(a).beat ?? a.step; }
-  private into(a: Actor): number { const l = this.def(a).steps, b = l[a.step].beat; let t = a.t; if (b !== undefined) for (let i = a.step - 1; i >= 0 && l[i].beat === b; i--) t += l[i].ticks; return t; }
+  into(a: Actor): number { const l = this.def(a).steps, b = l[a.step].beat; let t = a.t; if (b !== undefined) for (let i = a.step - 1; i >= 0 && l[i].beat === b; i--) t += l[i].ticks; return t; }
   /** Something new for Sevrin to count. A jump with several cuts is one thing, and so are two rounds with the short blade: they are over in half the time. */
   private begun(move: string) {
     const kind = DEED[move]; if (move === 'skim' && this.skims !== 1) return;
@@ -410,12 +410,16 @@ export class World {
     const before = this.def(a).steps[a.step - 1];
     if (s.hit && !before?.hit) a.struck = [];
     if (s.pic === 'wa8') this.bolts.push(loose(a)); if (s.pic === 'nb1') this.snare.throw(this, a);
-    if (s.pic === 'oa8') this.gaol.cast(a); if (s.pic === 'oc6') this.gaol.release(this); if (s.pic === 'ja11') doors(this, a); if (s.pic === 'h3' && a.move === 'toss') this.chain.throw(a);
+    if (s.pic === 'oa8') this.gaol.cast(a); if (s.pic === 'oc6') this.gaol.release(this); if (s.pic === 'ja11') doors(this, a); 
     if (s.pic === 'la8') this.slag.toss(this, a); if (s.pic === 'ua9') this.slag.burn(a.x + a.face * 40, a.z, 16, 120); if (a.who === 'sevrin') this.smith.act(this, a, s.pic); if (s.pic === 'fa10' && a.step === 1) this.furnace.fling(this, a);
-    if (s.pic === 'za7') this.storm.plant(a); if (s.pic === 'kb6') this.quills.shed(this, a); if (a.who === 'veyra') this.mother.act(this, a, s.pic); if (a.who === 'child') this.waif.act(this, a, s.pic); if (a.who === 'angler') this.raft?.maw.act(this, a, s.pic); if (a.who === 'collector') this.market?.hoard.act(this, a, s.pic); if (a.who === 'twin') this.himself.act(this, a, s.pic); if (a.who === 'hero') { if (a.move === 'roll' && !a.step) this.scars?.on(this, 'roll', a.x, a.z); this.quills.act(this, a, s.pic); if (s.pic === 'm2') this.appear(a); }
-    if (s.pic === 'e7') { this.hot = EMBER.burns; this.flash(.35); } if (this.hot > 0 && a.who === 'hero' && s.cue?.some(c => SWINGS.has(c))) this.cue('ecut', a.x);
+    if (s.pic === 'za7') this.storm.plant(a); if (s.pic === 'kb6') this.quills.shed(this, a); if (a.who === 'veyra') this.mother.act(this, a, s.pic); if (a.who === 'child') this.waif.act(this, a, s.pic); if (a.who === 'angler') this.raft?.maw.act(this, a, s.pic); if (a.who === 'collector') this.market?.hoard.act(this, a, s.pic); if (a.who === 'twin') this.himself.act(this, a, s.pic); if (a.who === 'hero') { if (a.move === 'roll' && !a.step) this.scars?.on(this, 'roll', a.x, a.z); if (s.act) this.acts(a, s.act); }
+    if (this.hot > 0 && a.who === 'hero' && s.cue?.some(c => SWINGS.has(c))) this.cue('ecut', a.x);
     if (a.move === 'knell' && s.cue?.includes('knell')) this.peal(a);
     if (a.who === 'giant' && a.move === 'toll' && s.cue?.includes('toll') && this.phase === 2 && !this.scene) this.rings.push({ x: a.x, z: a.z, r: 26, spent: false });
+  }
+  /** What a drawing of his sets off besides a blow. What it does to whoever he hangs on is in mount.ts. */
+  private acts(a: Actor, what: NonNullable<Step['act']>) {
+    if (what === 'throws') this.chain.throw(a); else if (what === 'looses') this.quills.act(this, a); else if (what === 'appears') this.appear(a); else if (what === 'burns') { this.hot = EMBER.burns; this.flash(.35); }
   }
   /** They fight on the last arch. */
   get gale() { return !!this.ruin?.arch; }
@@ -584,7 +588,7 @@ export class World {
   private steer(a: Actor, p: Pad) {
     if (this.surf && !this.surf.taken) { this.surf.lead(this, a, p); return; } if (this.mother.plea && !this.scene) { this.mother.lead(this, a, p); return; }
     if (this.waif.way && !this.scene) { this.waif.lead(this, a, p); return; } if (this.waif.beyond) { if (this.waif.bare > 60 && !this.scene && (this.take('attack') || this.take('jump') || this.take('guard'))) this.play(heHums()); return; } if (this.ruin?.hang && this.ruin.hang.held >= 0 && !this.scene) { this.ruin.holds(this, a); return; }
-    if (a.move === 'lower' && this.waif.known && (this.waif.lowered(this, a, p) || p.guard)) return;
+    if (a.move === 'lays' && this.waif.known && (this.waif.lowered(this, a, p) || p.guard)) return;
     this.guardAge = a.move === 'guard' || a.move === 'hold' ? this.guardAge + 1 : 0;
     if (this.heavyFeet > 0) this.heavyFeet--;
     if (a.move === 'caught') {
@@ -609,9 +613,9 @@ export class World {
       if (want !== a.move) this.set(a, want);
       return;
     }
-    if (a.move === 'flit' && a.y > 4) { if (a.step > 3) { this.set(a, 'drop'); a.vx = a.face * 2; } return; }
+    if (a.move === 'flit' && a.y > 4) { if (this.beat(a) > 3) { this.set(a, 'drop'); a.vx = a.face * 2; } return; }
     const calm = NEUTRAL.has(a.move); if (this.yard?.handle(this, a, p, calm || !!s.free)) return; if (a.y <= 0) this.skims = 0; if (calm) this.flits = 0;
-    if (this.gifts.has('storm') && (a.move === 'roll' || a.move === 'flit' && a.step > 2 && this.flits < FLIT.most) && this.want.jump <= BUFFER && this.rage >= (this.flits ? FLIT.again : FLIT.price)) { this.take('jump'); this.vanish(a, dx); return; }
+    if (this.gifts.has('storm') && (a.move === 'roll' || a.move === 'flit' && this.beat(a) > 2 && this.flits < FLIT.most) && this.want.jump <= BUFFER && this.rage >= (this.flits ? FLIT.again : FLIT.price)) { this.take('jump'); this.vanish(a, dx); return; }
     // no blow of his is worth dying for: he rolls out of the middle of it
     if (!calm && !s.free && BLOWS.test(a.move) && a.y <= 0 && this.want.guard <= BUFFER && (Math.abs(p.x) > .3 || Math.abs(p.z) > .3)) { this.tumble(a, p, dz); return; }
     if (!calm && !s.free) {

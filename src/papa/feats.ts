@@ -101,7 +101,7 @@ export class Feats {
   }
   /** Black water runs out from the blade over the whole street. Under it a small light swims to them. */
   private water(w: World, f: Feat, line: number, k: number) {
-    const T = TIMES.hand, v = this.v, c = v.g, h = w.hero, x0 = h.x + h.face * 72 - w.cam, y0 = TOP + h.z, r = (f.t - T.plant) * 17, gx = f.x - w.cam; if (r <= 0) return;
+    const T = TIMES.hand, v = this.v, c = v.g, h = w.hero, x0 = h.x + h.face * 50 - w.cam, y0 = TOP + h.z, r = (f.t - T.plant) * 17, gx = f.x - w.cam; if (r <= 0) return;
     c.save(); c.globalAlpha = k; c.beginPath(); c.rect(-12, line, W + 24, H - line + 12); c.clip(); c.beginPath(); c.ellipse(x0, y0, r, r * .3, 0, 0, Math.PI * 2); c.clip();
     c.fillStyle = '#03060d'; c.fillRect(-12, line, W + 24, H - line + 12);
     // what stands on it stands in it too, upside down
@@ -179,7 +179,7 @@ export class Feats {
     }
     if (f.kind === 'line') {
       const T = TIMES.line, since = f.t - T.cut, a = this.slope(h.face), y = TOP + 8;
-      if (f.t > T.cut - 14 && f.t <= T.cut) v.flares.put(c, 'glint', Math.min(5, Math.floor((f.t - T.cut + 14) / 2.4)), h.x - w.cam - h.face * 58, TOP + h.z - 42, 3, 'cold');
+      if (f.t > T.cut - 14 && f.t <= T.cut) v.flares.put(c, 'glint', Math.min(5, Math.floor((f.t - T.cut + 14) / 2.4)), h.x - w.cam - h.face * 56, TOP + h.z - 11, 3, 'cold');
       if (since > 0 && since < 3) { all('#04050a'); v.ink.needle(W / 2, y, a, 900, since === 1 ? 4 : 10, v.ink.color('#ffffff'), v.ink.color('#cfeaff')); }
       else if (since >= 3 && since < 5) all('#ffffff'); else if (since >= 5 && since < 29) { const s = v.ink.color(['#2a2e38', '#6b7683', '#9ba6b0'][(since - 5) / 8 | 0]); v.ink.needle(W / 2, y, a, 900, 1, s, s); }
     }

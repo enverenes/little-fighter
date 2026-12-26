@@ -1,9 +1,9 @@
 // The moves of those who live in the drowned village: himself, made of black water, and the fish whose small light hums like her.
 // And his fourth weapon, the anchor of his own boat. How they think is in mirror.ts.
+import { beats, safe } from './cels';
 import type { Hit, Move, Step } from './moves';
 
 const pics = (sheet: string, list: readonly number[], ticks: number, extra: Record<number, Partial<Step>> = {}): Step[] => list.map(i => ({ pic: sheet + i, ticks, ...extra[i] }));
-const safe = (steps: Step[]): Step[] => steps.map(s => ({ ...s, safe: true }));
 
 const CUT: Hit = { dmg: 10, from: -4, to: 56, depth: 15, push: 2.4, stop: 5, shake: 3 };
 const THRUST: Hit = { dmg: 12, from: 0, to: 82, depth: 14, push: 3, stop: 6, shake: 4 };
@@ -54,16 +54,17 @@ export const lurer: Record<string, Move> = {
 };
 
 /** Slow and wide. No door, no blade and no water stops it, and nothing small stops him while he swings it. */
-const SWING: Hit = { dmg: 16, from: -8, to: 74, depth: 22, push: 5, stop: 8, shake: 6, breaks: true };
-const TURN: Hit = { dmg: 16, from: -64, to: 68, depth: 28, push: 4, stop: 7, shake: 5, breaks: true };
-const FALL: Hit = { dmg: 36, from: -4, to: 78, depth: 24, push: 6, lift: 4, stop: 13, shake: 11, breaks: true };
+const SWING: Hit = { dmg: 16, from: -36, to: 76, depth: 22, push: 5, stop: 8, shake: 6, breaks: true }, TURN: Hit = { dmg: 16, from: -82, to: 74, depth: 28, push: 4, stop: 7, shake: 5, breaks: true }, FALL: Hit = { dmg: 36, from: -4, to: 78, depth: 24, push: 6, lift: 4, stop: 13, shake: 11, breaks: true }, OVER: Hit = { dmg: 12, from: -8, to: 50, depth: 20, up: 80, push: 3, stop: 6, shake: 4, breaks: true };
 export const anchor: Record<string, Move> = {
-  haul1: { steps: [{ pic: 'v0', ticks: 5, cue: ['adrag'] }, { pic: 'v1', ticks: 6, cue: ['effort'] }, { pic: 'v2', ticks: 5 }, { pic: 'v3', ticks: 6, move: 12, cue: ['aswing'], hit: SWING }, { pic: 'v3', ticks: 7 }, { pic: 'v7', ticks: 14, free: true, cue: ['adrag'] }] },
-  haul2: { steps: [{ pic: 'v2', ticks: 7, cue: ['effort'] }, { pic: 'v8', ticks: 7, move: 10, cue: ['aspin'], hit: TURN }, { pic: 'v3', ticks: 6, move: 8, hit: TURN }, { pic: 'v1', ticks: 8 }, { pic: 'v0', ticks: 14, free: true, cue: ['adrag'] }] },
-  haul3: { steps: [{ pic: 'v1', ticks: 6, cue: ['effort'] }, { pic: 'v4', ticks: 9, cue: ['aswing'] }, { pic: 'v5', ticks: 5, move: 8 }, { pic: 'v6', ticks: 7, move: 8, cue: ['asmash'], hit: FALL }, { pic: 'v6', ticks: 13 }, { pic: 'v7', ticks: 18, free: true, cue: ['adrag'] }] },
-  /** Out of a roll he throws it as far as the rope goes, and whoever it finds comes back with it. */
-  yank: { steps: [{ pic: 'v2', ticks: 5, move: 8, cue: ['aswing'] }, { pic: 'v11', ticks: 7, move: 6, hit: { dmg: 15, from: 0, to: 128, depth: 20, push: 0, pull: 7, stop: 8, shake: 5, breaks: true } }, { pic: 'v11', ticks: 8, cue: ['effort'] }, { pic: 'v7', ticks: 15, free: true, cue: ['adrag'] }] },
+  /** From far behind him all the way round in front. */
+  haul1: { steps: beats([5, 'Aa6-12/2', { cue: ['adrag'] }], [6, 'Aa13-21/2', { cue: ['effort'] }], [5, 'Aa22-24'], [6, 'Aa25-27', { move: 12, cue: ['aswing'], hit: SWING }], [7, 'Aa28-29'], [14, 'Aa80-92/2', { free: true, cue: ['adrag'] }]) },
+  /** It goes on by itself, and he goes with it: twice around him. */
+  haul2: { steps: beats([7, 'Aa28-31', { cue: ['effort'] }], [7, 'Aa32-36', { move: 10, cue: ['aspin'], hit: TURN }], [6, 'Aa37-41', { move: 8, hit: TURN }], [8, 'Aa42-46'], [14, 'Aa80-92/2', { free: true, cue: ['adrag'] }]) },
+  /** Up over his head, and down into the stones. */
+  haul3: { steps: beats([6, 'Aa46-48', { cue: ['effort'] }], [9, 'Aa49-56 Aa58', { cue: ['aswing'] }], [5, 'Aa60-62', { move: 8 }], [7, 'Aa63-65', { move: 8, cue: ['asmash'], hit: FALL }], [13, 'Aa66-78/2'], [18, 'Aa79-92', { free: true, cue: ['adrag'] }]) },
+  /** Out of a roll he throws it as far as the rope goes, puts his heels against the stones, and whoever it has found comes back with it. */
+  yank: { steps: beats([5, 'Ab8-9', { move: 8, cue: ['aswing'] }], [7, 'Ay1-5', { move: 6, hit: { dmg: 15, from: 0, to: 128, depth: 20, push: 0, pull: 7, stop: 8, shake: 5, breaks: true } }], [8, 'Ay6-10', { cue: ['effort'] }], [15, 'Ay11-18 Aa84-88/2', { free: true, cue: ['adrag'] }]) },
   /** In the air it pulls him down with it. */
-  heave: { steps: [{ pic: 'v9', ticks: 8, cue: ['effort', 'flip'] }, { pic: 'v10', ticks: 60, cue: ['aswing'], hit: { dmg: 12, from: -8, to: 50, depth: 20, up: 80, push: 3, stop: 6, shake: 4, breaks: true } }] },
-  quake: { steps: [{ pic: 'v6', ticks: 6, cue: ['asmash'], hit: { ...FALL, dmg: 28, from: -30, to: 74, depth: 28 } }, { pic: 'v6', ticks: 14 }, { pic: 'v7', ticks: 14, free: true, cue: ['adrag'] }] },
+  heave: { steps: beats([8, 'Ab39-47/2', { cue: ['effort', 'flip'] }], [9, 'Ab49 Ah1-2', { cue: ['aswing'], hit: OVER }], [51, 'Ah3', { hit: OVER }]) },
+  quake: { steps: beats([6, 'Ab52-55', { cue: ['asmash'], hit: { ...FALL, dmg: 28, from: -30, to: 78, depth: 28 } }], [14, 'Ab57-70/2'], [14, 'Ab72-88/2', { free: true, cue: ['adrag'] }]) },
 };

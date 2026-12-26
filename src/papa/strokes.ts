@@ -17,13 +17,19 @@ interface Light {
 const light = (list: string, alone = '', more: Partial<Light> = {}): Light => { const l = cels(list); return { l, alone: alone ? l.indexOf(alone) : 0, ...more }; };
 export const LIGHTS: readonly Light[] = [
   light('C12-20 E1-28'), light('C32-45 L1-9'), light('C51-88'), light('H19-47 G7-60', 'G9', { own: [44, 15] }), light('D31-34 D54-65 D71-90', 'D71'),
-  light('A4-25', 'A22'), light('P13-20 P38-49', 'P49'), light('A35-37 A41-82'), light('U42-51'), light('B13-33/2', '', { rises: 'B13' }), light('K34-97/3', '', { rises: 'K33' }),
+  light('A4-25', 'A22'), light('P13-20 P38-49', 'P49'), light('A35-37 A41-82'), light('U42-51'),
+  light('Sa16-26'), light('Sa27-36'), light('Sa47-50'), light('Sa66-96', 'Sa67'), light('Sb22-33'), light('Sb55-86', 'Sb56'), // the short blade
+  light('Aa23-29 Af1-16'), light('Aa30-46 Ag1-18'), light('Aa47-60'), light('Aa61-90'), light('Ah1-2 Ai1-14'), light('Ab53-82'), // and the anchor
+  light('B13-33/2', '', { rises: 'B13' }), light('K34-97/3', '', { rises: 'K33' }),
 ];
+/** Some films begin with the end of the blow before: there every blow has a light of its own that falls to pieces by itself (Af, Ag, Ai). */
 /** The four colours in which dust and stone are drawn, light to dark, and what becomes of them: they have the colour of the ground he stands on. */
-export const EARTH = ['#ddd0c2', '#ab9d93', '#867970', '#6b5c52'], GROUND = { stone: ['#a0959a', '#746a72', '#50494f', '#352f3a'], soot: ['#77706e', '#575053', '#3d373c', '#2a252b'], sea: ['#cfeee2', '#8cc4b6', '#4a8688', '#23505c'] } as const;
+export const EARTH = ['#ddd0c2', '#ab9d93', '#867970', '#6b5c52'], GROUND = { stone: ['#a0959a', '#746a72', '#50494f', '#352f3a'], soot: ['#77706e', '#575053', '#3d373c', '#2a252b'], sea: ['#c8d8e4', '#8aa5bd', '#506f8c', '#2a425c'] } as const;
 export type Ground = keyof typeof GROUND;
 /** Every drawing of light there is. */
-export const LIT: readonly string[] = [...new Set(LIGHTS.flatMap(s => s.l))];
+export const LIT: readonly string[] = [...new Set([...LIGHTS.flatMap(s => s.l), ...cels('Gb1-7')])];
+/** Only the blade that stands in the ground burns, on and on: the first four go round, and then come those in which he pulls it out again. */
+const BURNS = light('Gb1-7'), OUT = ['G56', 'G58', 'G60'];
 const PUFF = LIGHTS[LIGHTS.length - 1], AT = new Map(LIGHTS.filter(s => !s.rises).flatMap(s => s.l.map((pic, i) => [pic, [s, i]] as const))), DUST = new Map(LIGHTS.flatMap(s => s.rises ? [[s.rises, s] as const] : []));
 
 /** Whether there is light around him in this drawing. */
@@ -42,10 +48,10 @@ export class Strokes {
   fresh() { this.loose = []; this.own = null; this.seen = ''; }
   /** One tick. `shown`: the drawing in which he is to be seen just now. While a blow holds him the light stands still as well. */
   tick(w: World, h: Actor, shown: string, move: Move) {
-    if (w.now(h).gone) shown = ''; const here = { x: h.x, y: h.y, z: h.z, face: h.face, t: 0 };
+    const s = w.now(h), own = this.own, here = { x: h.x, y: h.y, z: h.z, face: h.face, t: 0 }; if (s.gone) shown = '';
     if (!h.freeze) { for (const g of this.loose) if (!g.of.rises || ++g.t > 0 && g.t % 2 === 0) g.i++; this.loose = this.loose.filter(g => g.i < g.of.l.length); }
-    const at = AT.get(shown), own = this.own;
-    if (own && (!at || at[0] !== own.of || at[1] < own.i && !move.steps.some(s => s.pic === own.of.l[own.i]))) { this.own = null; if (own.i + 1 < own.of.l.length && own.i >= own.of.alone) this.loose.push({ ...own, i: own.i + 1 }); }
+    const lit = AT.get(shown), only = s.light === 'blade' || own?.of === BURNS && !!lit?.[0].own, late = OUT.indexOf(shown), at = s.light === 'none' ? undefined : only ? [BURNS, late < 0 ? (w.tick >> 2) % 4 : late + 4] as const : lit;
+    if (own && (!at || at[0] !== own.of || !only && at[1] < own.i && !move.steps.some(q => q.pic === own.of.l[own.i]))) { this.own = null; if (own.of !== BURNS && own.i + 1 < own.of.l.length && own.i >= own.of.alone) this.loose.push({ ...own, i: own.i + 1 }); }
     if (at) this.own = { of: at[0], i: at[1], ...here };
     const dust = shown !== this.seen && DUST.get(shown); if (dust) this.loose.push({ of: dust, i: 0, ...here }); this.seen = shown;
   }

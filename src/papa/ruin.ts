@@ -88,12 +88,12 @@ export class Ruin {
     if (w.gifts.has('storm')) w.rage = Math.max(w.rage, FLIT.price); // out here there is enough of it for everybody
     this.follow(w, h); this.holes = this.holes.filter(q => q.x1 > this.edge - 40);
     for (const a of w.actors) if (a !== h && a.y <= 0 && !aloft(a) && this.over(a.x, a.z)) a.gone = true;
-    if (!this.down && h.y <= 0 && h.hp > 0 && !(h.move === 'flit' && h.step < 3) && this.over(h.x, h.z)) this.fall(w, h); else if (h.y > 20 && this.holes.some(q => q.t >= q.wait && h.x > q.x0 && h.x < q.x1)) this.leapt = true;
+    if (!this.down && h.y <= 0 && h.hp > 0 && !(h.move === 'flit' && w.beat(h) < 3) && this.over(h.x, h.z)) this.fall(w, h); else if (h.y > 20 && this.holes.some(q => q.t >= q.wait && h.x > q.x0 && h.x < q.x1)) this.leapt = true;
   }
   /** The last arch doesn't fall. But whoever is thrown off it does, and so does he if he steps back too far. */
   private stands(w: World, h: Actor) {
     const off = (a: Actor) => a.y <= 0 && this.over(a.x, a.z, 4); for (const a of w.actors) if (a !== h && !aloft(a) && a.move !== 'rise' && off(a)) { a.gone = true; w.cue('rfall', a.x, 1.2); w.say({ k: 'spark', x: a.x, z: a.z, y: 10, dir: 0, kind: 'water', big: true }); }
-    if (!this.down && h.hp > 0 && !w.scene && !(h.move === 'flit' && h.step < 3) && off(h)) this.fall(w, h);
+    if (!this.down && h.hp > 0 && !w.scene && !(h.move === 'flit' && w.beat(h) < 3) && off(h)) this.fall(w, h);
   }
 
   /* ---------- the boy ---------- */
@@ -116,7 +116,7 @@ export class Ruin {
   }
   /** Through the lightning, both of them. What it has cost he sees on the other side, or he doesn't. */
   private crosses(w: World, h: Actor, g: Hang) {
-    const l = w.lad!; g.took++; if (g.took === 6) w.set(h, 'flit'); if (g.took > 6 && h.move === 'flit' && h.step === 2 && l.a.y < 0) { l.a.x = h.x + 38; l.a.y = 0; l.a.z = h.z - 4; l.does(w, 'duck', -1); w.lead = null; }
+    const l = w.lad!; g.took++; if (g.took === 6) w.set(h, 'flit'); if (g.took > 6 && h.move === 'flit' && w.beat(h) === 2 && l.a.y < 0) { l.a.x = h.x + 38; l.a.y = 0; l.a.z = h.z - 4; l.does(w, 'duck', -1); w.lead = null; }
     if (g.took === 62) w.say({ k: 'mine', n: 3 }); if (g.took === 84) l.does(w, 'start', -1); if (g.took < 150) return;
     this.hang = null; l.free(); w.wave = 1; this.edge = h.x - 340; h.hp = Math.min(h.max, h.hp + 30 * LEVELS[w.hard].heal); w.say({ k: 'mend', x: h.x, z: h.z }); w.set(h, 'idle');
   }

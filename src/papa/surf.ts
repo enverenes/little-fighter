@@ -1,12 +1,13 @@
 // Where his way begins. He comes out of the sea with empty hands. What he has given his word to has put a sword between the stones for him, and he takes it himself.
-// It never leaves his hand again until the last evening, when he lays it down with the same movement the other way round (scenes.ts, letGo).
+// It never leaves his hand again until the last evening, when he lets it fall (scenes.ts, letGo).
+import { beats, safe } from './cels';
 import type { Move } from './moves';
 import type { Actor, Pad, World } from './world';
 
 /** Where it stands, from how near one hears it, how far his arm reaches, and how fast he walks with nothing in his hands. */
 export const SURF = { sword: 212, hums: 96, arm: 25, step: .82 } as const;
-/** How he takes it: what his hand does at the very end, backwards. */
-export const TAKES: Move = { steps: [{ pic: 'o11', ticks: 16, cue: ['cloth'], safe: true }, { pic: 'o1', ticks: 9, safe: true, cue: ['ydraw'] }, { pic: 'o0', ticks: 46, safe: true, cue: ['adrag'] }] };
+/** How he takes it: the same hand that he holds out to her at the very end. Then it is out of the stones, all the way up over his head, and he brings it down slowly. */
+export const TAKES: Move = { steps: safe(beats([16, 'Ba67-76', { cue: ['cloth'] }], [9, 'C12-17', { cue: ['ydraw'] }], [46, 'C18-20 E2-60/4', { cue: ['adrag'] }])) };
 
 export class Surf {
   /** It is his. */

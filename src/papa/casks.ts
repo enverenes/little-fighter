@@ -1,9 +1,13 @@
 // What it looks like when the stranded ship leans. The night outside rises on one side of the holes in her belly and sinks on the other, the lamps hang straight down while everything around them doesn't, the water that stands between the ribs runs over the planks to the lower side, and barrels roll.
 // Nothing is turned or bent here: every position of a barrel, a lamp and a stave is a drawing of its own (heel.webp), and the holes show another part of the night (heel-out.webp behind heel-hull.webp). The rules are in heel.ts.
+import { cels } from './cels';
 import { CASK, ROLL, type Cask } from './heel';
 import { FINE, grain, TONES } from './ink';
 import type { View } from './view';
 import { STREET, type Actor, type Beat, type World } from './world';
+
+/** Leaning back with both feet against the planks, and his coat goes to and fro. */
+const BRACED = cels('B19-29/2 B27-21/2');
 
 const TOP = STREET.top, W = 640, DEEP = STREET.depth, half = (v: number) => Math.round(v * FINE) / FINE, [WHITE, PALE, TEAL, DARK] = TONES.sea;
 /** The holes in her side, in dots of the painting, and how many dots the night moves in them where she leans most. */
@@ -36,7 +40,7 @@ export class Casks {
   /** What hangs close to the eye swings with it, as a whole. */
   hangs(thing: string) { return this.swing && /^(ropes|net|sail)$/.test(thing) ? half(this.swing * 11) : 0; }
   /** The planks go from under him: he gets low and slides, as he does at the end of a dash. */
-  braced(a: Actor, w: World) { const k = Math.abs(w.heel!.lean); return a === w.hero && a.move === 'idle' && a.y <= 0 && k > .34 && !w.scene ? k > .86 ? 'd48' : k > .6 ? 'd47' : 'd46' : null; }
+  braced(a: Actor, w: World): string | null { const k = Math.abs(w.heel!.lean); return a === w.hero && a.move === 'idle' && a.y <= 0 && k > .34 && !w.scene ? BRACED[(this.v.time >> 2) % BRACED.length] : null; }
   react(b: Beat) {
     if (b.k !== 'own') return; const v = this.v, y = TOP + b.z - b.y;
     if (b.what === 'snaps') { v.spray(b.x - b.n * 14, TOP + b.z - 30, 9, ROPE, -b.n * 1.2, TOP + b.z); v.flares.add('dust', b.x - b.n * 8, TOP + b.z, 1, 'smoke', b.n > 0 ? 1 : -1); }

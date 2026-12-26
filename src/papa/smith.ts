@@ -112,13 +112,13 @@ export class Smith {
     if (g.t < DRAG.come + DRAG.close) return;
     if (g.depth < 1) {
       if (pull && g.pulls < DRAG.most) { g.pulls += DRAG.pull; g.depth = Math.max(.04, g.depth - DRAG.pull); w.cue('mtug', h.x, .8 + g.depth * .3); w.shake(2); }
-      const was = this.level(g.depth); g.depth = Math.min(1, g.depth + 1 / DRAG.down); const now = Math.max(was, this.level(g.depth)); if (now !== h.step) w.stepTo(h, now);
+      const was = this.level(g.depth); g.depth = Math.min(1, g.depth + 1 / DRAG.down); const now = Math.max(was, this.level(g.depth)); if (now > w.beat(h)) w.stepTo(h, w.def(h).steps.findIndex(s => s.beat === now));
       if (now > 1 && a.move === 'bow') w.set(a, 'watch'); if (g.depth >= 1) { w.set(h, 'gone'); w.cue('gdrag', h.x); w.shake(3); }
       return;
     }
     g.after++; if (g.after === 90) w.voice('sevrin_sleep'); if (g.after === 230) w.set(a, 'away'); if (g.after === 350) { w.over = true; w.say({ k: 'end' }); }
   }
-  /** Which of the pictures of `sink` shows at a depth. */
+  /** Which beat of `sink` it is at a depth. He never gets back to an earlier one: pulling only lifts him. */
   private level(d: number) { return d < .1 ? 0 : d < .28 ? 1 : d < .46 ? 2 : d < .66 ? 3 : d < .86 ? 4 : 5; }
   /** He comes back up through the floor. */
   rise(w: World) { w.play(counted()); }
