@@ -13,6 +13,8 @@ interface Speck { x: number; y: number; vx: number; vy: number; age: number; lif
 const GROUPS: readonly Group[] = [[184,28,15,15],[184,47,15,15],[183,66,15,14],[213,36,15,14],[213,53,15,13],[232,39,14,14],[232,56,14,13],[251,42,14,15],[251,60,15,14],[174,114,18,17],[152,112,17,17],[130,110,18,17],[268,46,13,15],[108,109,18,17],[154,23,16,15],[268,64,13,14],[86,107,18,17],[134,20,16,15],[196,118,15,16],[64,104,18,17],[113,17,17,15],[64,84,17,16],[93,14,16,16],[164,134,17,14],[142,132,17,15],[62,42,18,17],[62,21,18,17],[118,130,18,15],[96,128,17,15],[41,38,17,18],[41,17,17,17],[290,50,13,15],[28,100,18,18],[24,78,17,18],[20,36,17,17],[6,98,17,18]];
 /** The two hands: so many drawings of the fire and the water for every bit they have slid. */
 const BEATS = 4;
+/** She is torn out of his hand: so many seconds, and so many dots. Only then does it open and reach after her. */
+const TORN = { for: .22, far: 42 } as const;
 /** Pictures come apart in squares of this many dots. */
 const SQUARE = 2, COLS = WIDE / SQUARE, ROWS = HIGH / SQUARE;
 /** In which order the squares go, 0 to 1: in patches, with a ragged edge. With `last` those around this square go last, and everything far from it goes first. */
@@ -56,7 +58,7 @@ export class Painter {
   private now(name: Panel, t: number) { const s = TALES[name].shots; let i = s.length - 1; while (i > 0 && s[i].at > t) i--; return i; }
   /** Which drawing is seen. What begins with a press hasn't begun as long as the tale stands still there. */
   private drawing(s: Shot, t: number, stood: number): number {
-    if (s.living?.includes('grip')) { const { slips, alone } = STRIPS['raid-shore'], beat = Math.floor(this.time / 9) % BEATS; return this.lost > 0 ? alone[beat] : slips[Math.round((1 - Math.max(0, Math.min(1, this.grip))) * (slips.length / BEATS - 1)) * BEATS + beat]; } // the looser he holds her, the further their hands have slid
+    if (s.living?.includes('grip')) { const { slips, alone } = STRIPS['raid-shore'], beat = Math.floor(this.time / 9) % BEATS; return this.lost > 0 ? alone[(this.lost < TORN.for ? 0 : BEATS) + beat] : slips[Math.round((1 - Math.max(0, Math.min(1, this.grip))) * (slips.length / BEATS - 1)) * BEATS + beat]; } // the looser he holds her, the further their hands have slid
     const l = s.play; if (!l) return 0; let i = l.length - 1; while (i > 0 && l[i].at >= t) i--; const p = l[i]; if (p !== this.strip) { this.strip = p; this.stood = stood = 0; }
     const n = Math.max(0, Math.floor((t - p.at + stood) * (p.rate ?? 12))); return p.of[p.round ? n % p.of.length : Math.min(p.of.length - 1, n)];
   }
@@ -66,7 +68,7 @@ export class Painter {
     if (t - s.at < 1 / 60) { this.specks = []; this.stood = 0; this.strip = null; }
     const put = (x: number, y: number, vx: number, vy: number, life: number, color: string, size = 1, fall = 0) => this.specks.push({ x, y, vx, vy, age: 0, life, size, color, fall });
     if (has('embers') && k % 3 === 0) put(Math.random() * 350, 165 + Math.random() * 20, -.3 - Math.random() * .5, -.5 - Math.random() * .8, 150, pick(['#e2783f', '#f6b565', '#b8483c']), Math.random() < .2 ? 2 : 1, -.002);
-    if (has('hearth') && k % 40 === 0) put(235 + Math.random() * 30, 118, -.05 - Math.random() * .1, -.2 - Math.random() * .2, 90, '#e0a35e', 1, -.001);
+    if (has('hearth') && k % 40 === 0) put(12 + Math.random() * 28, 100, -.05 + Math.random() * .1, -.2 - Math.random() * .2, 90, '#e0a35e', 1, -.001);
     if (has('drip') && k % 22 === 0) put(30 + Math.random() * 260, 10, 0, .5, 90, '#9fbabf', 1, .06);
     if (has('ash') && k % 6 === 0) put(Math.random() * 360, 5, -.12 - Math.random() * .15, .17 + Math.random() * .2, 420, pick(['#8d8a86', '#5d5a58', '#c56a3a']));
     if (has('bubbles') && k % 7 === 0) put(75 + Math.random() * 170, 165, (Math.random() - .5) * .1, -.25 - Math.random() * .45, 260, pick(['#9dbdc0', '#5f8199']), Math.random() < .25 ? 2 : 1);
@@ -95,9 +97,9 @@ export class Painter {
   private shot(s: Shot, end: number, t: number, sy: number, seen: number, pic: number, top = false) {
     const g = this.g ??= board(WIDE, HIGH), im = this.img[s.pic], has = (l: Living) => !!s.living?.includes(l), k = this.time, long = end - s.at, way = Math.min(LID * 1.7, long * 3.4), y = Math.round(Math.max(-LID, Math.min(LID, -(s.drift ?? 1) * ((t - s.at) / long - .5) * way + sy)) * 2) / 2;
     g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; if (!im?.complete) return; g.drawImage(im, pic % ROW * WIDE, Math.floor(pic / ROW) * HIGH, WIDE, HIGH, 0, 0, WIDE, HIGH);
-    if (has('grip') && this.lost > 0) { const away = Math.pow(Math.min(1.25, this.lost / 2.2), 1.7); g.drawImage(this.img['raid-hand-girl'], Math.round(away * 150), Math.round(away * 16)); } // and the sea takes her with it
+    if (has('grip') && this.lost > 0) { const late = this.lost - TORN.for, away = 2 + (late < 0 ? TORN.far * Math.pow(1 + late / TORN.for, 1.5) : TORN.far + 75 * late); g.drawImage(this.img['raid-hand-girl'], Math.round(away), Math.round(away * .1)); } // and the sea takes her with it
     if (has('tally')) { GROUPS.forEach((b, i) => { const part = Math.min(1, (t - tallyAt(i)) / FIVE) * 5; if (part > 0) strokes(g, b, Math.ceil(part), part - Math.ceil(part) + 1); }); this.hand(g, t); }
-    if (has('lure')) { this.lure(g, ...LURE[s.pic]); }
+    if (has('lure')) { const [x, y, size, swing] = LURE[s.pic]; if (!swing || pic in swing) this.lure(g, x + (swing?.[pic] ?? 0), y, size); } // once he has closed his hand around it, it is drawn
     if (has('drains')) g.drawImage(this.gone(this.inward[s.pic] ??= order(HERS[s.pic]), (t - s.at - .7) / (long - 2.4)), 0, 0, WIDE, HIGH);
     if (has('rain')) for (let i = 0; i < 70; i++) { const near = i % 3 === 0, v = near ? 5.5 : 3.6, x = ((i * 48.7 - k * 1.2) % 340 + 340) % 340, u = (i * 26.9 + k * v) % 200 - 12, n = near ? 6 : 3; g.fillStyle = near ? '#8494a3' : '#414961'; for (let j = 0; j < n; j++) g.fillRect(Math.round(x - j / 3), Math.round(u) + j, 1, 1); }
     if (top) for (const b of this.specks) { g.fillStyle = b.color; g.fillRect(Math.round(b.x), Math.round(b.y), b.size, b.size); }
@@ -113,6 +115,6 @@ export function scratched(c: Ink2, img: Record<string, HTMLImageElement>, n: num
 }
 let wall: Ink2 | null = null;
 /** Where she is in the pictures the dark eats up, as a square of them: what goes last. */
-const HERS: Record<string, readonly [x: number, y: number]> = { home: [101, 40], 'gaol-wall': [100, 45] };
-/** The being's small warm light, or the lantern in the ship, in dots of each picture. */
-const LURE: Record<string, readonly [x: number, y: number, size: number]> = { 'cell-deep': [158, 73, 1.2], 'deal-light': [150, 78, 4.2], 'deal-hand': [167, 37, 1.2], 'deal-grip': [168, 72, 1.8] };
+const HERS: Record<string, readonly [x: number, y: number]> = { home: [124, 41], 'gaol-wall': [106, 54] };
+/** The being's small warm light, in dots of each picture. `swing`: how far to the side it hangs in each of the drawings. */
+const LURE: Record<string, readonly [x: number, y: number, size: number, swing?: readonly number[]]> = { 'cell-deep': [214, 126, 1.2], 'deal-light': [160, 85, 3, [0, 1, 1, 2, 2, 2, 1, 1, 0, -1, -1, -2, -2, -2, -1, -1]], 'deal-hand': [223, 21, 1.2] };

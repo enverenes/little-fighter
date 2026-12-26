@@ -150,12 +150,12 @@ export const TALES: Record<Panel, Tale> = {
   deal: {
     len: 37,
     shots: [
-      { at: 0, pic: 'cell-deep', living: ['bubbles', 'lure'], play: [goes(0, S['cell-deep'].shines)] },
+      { at: 0, pic: 'cell-deep', living: ['bubbles', 'lure'], drift: 0, play: [goes(0, S['cell-deep'].shines)] },
       { at: 5.6, pic: 'cell-heard', living: ['drip'], drift: -1, fade: .8, play: [goes(5.6, S['cell-heard'].down), once(6.4, S['cell-heard'].lifts, 16), goes(7, S['cell-heard'].looks)] },
       { at: 8.8, pic: 'deal-hand', living: ['drip'], fade: 1, drift: 0, play: [goes(8.8, S['deal-hand'].shut), once(9.8, S['deal-hand'].opens, 9)] },
       { at: 10.95, pic: 'deal-hand', living: ['lure', 'drip'], drift: 0, play: [goes(10.95, S['deal-hand'].open)] },
       { at: 13.4, pic: 'deal-light', living: ['lure', 'drip'], fade: .7, play: [goes(13.4, S['deal-light'].hangs, 4), once(20.7, S['deal-light'].takes)] },
-      { at: 22.3, pic: 'deal-grip', living: ['lure', 'drip'], play: [once(22.3, S['deal-grip'].cracks), goes(23.3, S['deal-grip'].burns)] },
+      { at: 22.3, pic: 'deal-grip', living: ['drip'], play: [once(22.3, S['deal-grip'].cracks), goes(23.3, S['deal-grip'].burns)] },
       { at: 24.4, pic: 'home', living: ['drains'], fade: .5, drift: 0, play: [goes(24.4, S.home.burns)] },
       { at: 30.7, pic: 'cell-free', drift: 0, play: tears(30.7, 30.9, 31.5, 32.1) },
       { at: 33.8, pic: 'cell-deep', living: ['bubbles'], drift: 0, play: [once(33.8, S['cell-deep'].dives)] },
@@ -250,7 +250,7 @@ export const TALES: Record<Panel, Tale> = {
   // He kept a plate of iron for everyone who was ever brought here. This one has the hand of a child in it. He says what he says, and gets no answer.
   plate: {
     len: 8.6,
-    shots: [{ at: 0, pic: 'forge-plate', drift: 1, living: ['embers'], play: [goes(0, S['forge-plate'].glows)] }],
+    shots: [{ at: 0, pic: 'forge-plate', drift: -1, living: ['embers'], play: [goes(0, S['forge-plate'].glows)] }],
     notes: [
       { at: .05, space: .28, loop: 'forge', level: .7, fade: 1 }, { at: .3, cue: 'vstep', level: .8 }, { at: .8, cue: 'hchain', level: .4, pan: -.4 }, { at: 1.3, voice: 'sevrin_dead' }, { at: 5.1, loop: 'forge', level: .2, fade: .6 }, { at: 5.2, loop: 'heart', level: .9, fade: .4 }, { at: 7.8, loop: 'heart', level: 0, fade: .4 },
     ],
@@ -345,7 +345,7 @@ export const TALES: Record<Panel, Tale> = {
   // As on that night somebody pulls at her. As on that night her hand is in his, and as on that night he presses it. This time it doesn't slip. So it has to let go, and gets neither of them; and nobody has anything left that would carry them up. Two hearts, and after a while it is one. What she said when his stone had gone down after hers (cove.ts) he hears once more.
   sink: {
     len: 25,
-    shots: [{ at: 0, pic: 'sea-clasp', fade: .5, drift: 0, living: ['bubbles'], play: [once(0, S['sea-clasp'].apart, 2), goes(4.05, S['sea-clasp'].reach, 4), once(CLASP.at, S['sea-clasp'].closes, 14), goes(CLASP.at + .6, S['sea-clasp'].held, 3)] }, { at: 7.4, pic: 'sea-sink', fade: 1.6, drift: -1, play: [goes(7.4, S['sea-sink'].held, 3), once(7.4 + LETS.from, S['sea-sink'].opens, 6), goes(7.4 + LETS.gone, S['sea-sink'].sways, 5)] }],
+    shots: [{ at: 0, pic: 'sea-clasp', fade: .5, drift: 0, living: ['bubbles'], play: [once(0, S['sea-clasp'].apart, 2), goes(4.05, S['sea-clasp'].reach, 4), once(CLASP.at, S['sea-clasp'].closes, 14), goes(CLASP.at + .6, S['sea-clasp'].held, 3)] }, { at: 7.4, pic: 'sea-sink', fade: 1.6, drift: 0, play: [goes(7.4, S['sea-sink'].held, 3), once(7.4 + LETS.from, S['sea-sink'].opens, 6), goes(7.4 + LETS.gone, S['sea-sink'].sways, 5)] }],
     notes: [
       { at: .05, space: .42, loop: 'abyss', level: .8, fade: .4 }, { at: .05, loop: 'void', level: .7, fade: .4 }, { at: .6, cue: 'gurgle', level: .7 }, { at: 2.4, cue: 'seagrab', level: .6, quake: 4 },
       { at: 4.3, loop: 'void', level: .3, fade: .5 }, { at: 7.4 + LETS.from, cue: 'under', level: .9, quake: 4 }, { at: 7.4 + LETS.open, loop: 'void', level: 0, fade: 1.6 }, { at: 8.6, loop: 'abyss', level: .5, fade: 2 }, ...hearts(6.6), { at: 17, loop: 'abyss', level: .16, fade: 4 }, { at: 19.95, voice: 'girl_alone', ghost: true }, { at: 22.4, loop: 'abyss', level: 0, fade: 2 },
