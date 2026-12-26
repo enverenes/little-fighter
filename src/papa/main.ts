@@ -180,8 +180,8 @@ function skip() {
 hands.onPress = () => { if (told() && !waits) remind = Math.max(remind, 110); void sound.wake(); if (mode === 'begin') title(); else if ((mode === 'title' || mode === 'hub') && !menu.page && t > .3) wait = 0; };
 hands.onEnter = () => { if (menu.page) menu.pick(); };
 hands.onPause = () => { if (menu.page) { if (/^(title|wall|ways)$/.test(menu.page)) menu.pick(); else menu.back(); } else pause(); };
-// While the later chapters are being built, and only in the browser: 9 in the menu opens everything that can be won, 0 begins from nothing again. 8 while one plays: his lightning out of the drawn sheet, or the one before it (bolt.ts).
-if (!desk) hands.onKey = code => { if (code === 'Digit8' && mode === 'play' && world) { view.levin.sheet = !view.levin.sheet; sound.cue('mpick'); return; } if (menu.page !== 'title' || code !== 'Digit9' && code !== 'Digit0') return; if (code === 'Digit9') Object.assign(save, { reach: POINTS.length - 1, ultis: [...ULTIS], gifts: [...GIFTS], arms: [...ARMS], finished: POINTS.length }); else Object.assign(save, FRESH, { finds: [], learned: [], gifts: [], ultis: ['hand'], arms: ['sword'], wins: [0, 0, 0] }); sound.cue('mpick'); host.changed(); menu.open('title'); };
+// While the later chapters are being built, and only in the browser: 9 in the menu opens everything that can be won, 0 begins from nothing again.
+if (!desk) hands.onKey = code => { if (menu.page !== 'title' || code !== 'Digit9' && code !== 'Digit0') return; if (code === 'Digit9') Object.assign(save, { reach: POINTS.length - 1, ultis: [...ULTIS], gifts: [...GIFTS], arms: [...ARMS], finished: POINTS.length }); else Object.assign(save, FRESH, { finds: [], learned: [], gifts: [], ultis: ['hand'], arms: ['sword'], wins: [0, 0, 0] }); sound.cue('mpick'); host.changed(); menu.open('title'); };
 root.querySelector('.skip')!.addEventListener('click', skip); root.querySelector('.halt')!.addEventListener('click', pause);
 settle();
 // A mouse that lies still is out of the picture.

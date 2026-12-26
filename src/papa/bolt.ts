@@ -4,12 +4,12 @@ import { flies } from './flash';
 import { shed } from './glow';
 import { grain } from './ink';
 import { ROWS, SKY, Smite, lasts } from './smite';
-import { VIOLET } from './strokes';
+import { COLD } from './strokes';
 import type { View } from './view';
 import { STREET, type Beat, type World } from './world';
 
 const TOP = STREET.top;
-/** Light to dark: the storm's own, what the sea makes of it for his double, and the blade. */
+/** Light to dark: the storm's own for whoever else flies in it, what the sea makes of it for his double, and the blade. His is out of the drawn sheet. */
 const STORM = ['#fffaff', '#e2d2ff', '#a884f4', '#6a49bd', '#2b2060'], SEA = ['#f2fffb', '#b5f0e6', '#4fb0b6', '#24798c', '#134a60'], BLADE = ['#fff6ee', '#ff9a86', '#e23b36', '#96141f', '#4d0813'];
 /** The drawings of one bolt after the first, which is a single broad stroke. For how many ticks each is seen, how wide every tone of it is from the outermost to the white in the middle, how much is missing, and whether it has arms. */
 const FIRST = 3, PICS = [[2, 11, 9, 6, 4, 0, 1], [2, 8, 6, 4, 2, 0, 1], [2, 0, 5, 3, 2, .1, 1], [3, 0, 3, 2, 1, .32, 1], [3, 0, 2, 1, 0, .55, 0], [3, 1, 0, 0, 0, .72, 0]] as const, LIFE = FIRST + PICS.reduce((n, p) => n + p[0], 0);
@@ -34,28 +34,24 @@ export class Bolts {
   private since = 99;
   /** One small crack of light along his blade, and one that jumps off it: from where to where, from his feet. */
   private arc: number[] | null = null; private time = 0;
-  /** Whether his lightning is the one out of the drawn sheet, or the one that is set here dot by dot. To be compared: key 8 (main.ts). */
-  sheet = true; private smite: Smite;
+  private smite: Smite;
   constructor(private v: View) { this.smite = new Smite(v); }
-  /** The tones he is lightning in. */
-  private get storm(): readonly string[] { return this.sheet ? SKY : STORM; }
   fresh() { this.all = []; this.rips = []; this.lines = []; this.gashes = []; this.falls = []; this.arc = null; this.since = 99; }
 
   /** From there to there. */
   goes(b: Extract<Beat, { k: 'flit' }>, twin: boolean) {
     const g0 = TOP + b.z, g1 = TOP + (b.toZ ?? b.z), dir = b.to < b.x ? -1 : 1, seed = ++this.n * 7.3 % 61, his = b.n !== undefined, a: Spot = [b.x, g0 - b.y], to: Spot = [b.to - (his ? dir * 6 : 0), g1 - (b.toY ?? b.y)];
-    const u = b.over, m: Spot | null = u ? [u.x, TOP + u.z - u.y] : null, foot = (g0 + g1) / 2, drawn = his && this.sheet, tone = twin ? SEA : drawn ? SKY : STORM, thin = !his && !twin; for (const [p, q] of m ? [[a, m], [m, to]] : [[a, to]]) this.all.push({ a: p, b: q, foot, seed, age: 0, tone, thin, drawn });
+    const u = b.over, m: Spot | null = u ? [u.x, TOP + u.z - u.y] : null, foot = (g0 + g1) / 2, tone = twin ? SEA : his ? SKY : STORM, thin = !his && !twin; for (const [p, q] of m ? [[a, m], [m, to]] : [[a, to]]) this.all.push({ a: p, b: q, foot, seed, age: 0, tone, thin, drawn: his });
     this.v.hush = Math.max(this.v.hush, his ? .42 : .3); if (!his) return;
-    this.since = 0; this.rips.push({ x: b.x, y: a[1] + 26, face: b.face ?? 1, dir, age: 0, seed }); const air = drawn ? 'tide' : 'storm'; this.v.flares.add('shock', b.x, g0, 2, air, dir === 1 ? -1 : 1, 0, true); this.v.flares.add('shock', b.to, g1, 2, air, dir, 3, true);
+    this.since = 0; this.rips.push({ x: b.x, y: a[1] + 26, face: b.face ?? 1, dir, age: 0, seed }); this.v.flares.add('shock', b.x, g0, 2, 'tide', dir === 1 ? -1 : 1, 0, true); this.v.flares.add('shock', b.to, g1, 2, 'tide', dir, 3, true);
     if (!b.met) return; const [p, q] = CUTS[(b.n! - 1) % 3], high = b.y > 40;
     this.lines.push({ a: m ? [m[0] - dir * 84, m[1] + 26 - p] : [b.x + dir * 8, high ? a[1] : g0 - p], b: m ? [m[0] + dir * 84, m[1] + 26 - q] : [b.to - dir * 8, g1 - (high ? 14 : q)], age: 0, rent: -1, seed });
   }
   /** It thunders. */
   rends() { for (const l of this.lines) if (l.rent < 0) l.rent = 0; }
-  /** Somebody comes apart where the line went through him. Whoever has been cut more than once is struck from above as well. */
+  /** Somebody comes apart where the line went through him, and is struck from above as well. */
   opens(b: Extract<Beat, { k: 'opens' }>) {
-    const y = TOP + b.z - b.y, g = TOP + b.z, turn = [.14, .4, .56][(b.n - 1) % 3] * b.dir; this.gashes.push({ x: b.x, y, turn, big: b.big, age: 0 }); this.v.hush = Math.max(this.v.hush, b.big ? .6 : .4); if (this.sheet) { if (b.big) this.falls.push({ x: b.x, y: g, row: b.n > 1 ? 'more' : 'once', turned: ++this.n % 2 > 0, age: 0 }); return; } if (!b.big || b.n < 2) return;
-    const seed = ++this.n * 7.3 % 61; this.all.push({ a: [b.x + (grain(seed, 3.1) - .5) * 90, -16], b: [b.x, g - 1], foot: g, seed, age: FIRST - 1, tone: STORM, thin: false }); this.v.flares.add('shock', b.x, g, b.n > 2 ? 3 : 2, 'storm', b.dir, 1, true);
+    const y = TOP + b.z - b.y, g = TOP + b.z, turn = [.14, .4, .56][(b.n - 1) % 3] * b.dir; this.gashes.push({ x: b.x, y, turn, big: b.big, age: 0 }); this.v.hush = Math.max(this.v.hush, b.big ? .6 : .4); if (b.big) this.falls.push({ x: b.x, y: g, row: b.n > 1 ? 'more' : 'once', turned: ++this.n % 2 > 0, age: 0 });
   }
 
   tick(w: World) {
@@ -69,26 +65,26 @@ export class Bolts {
   under(w: World) {
     const v = this.v, cam = w.cam;
     for (const b of this.all) { const k = 1 - b.age / LIFE, x = (b.a[0] + b.b[0]) / 2 - cam, far = Math.abs(b.b[0] - b.a[0]) / 2; for (const [rx, ry, p] of [[far + 46, 25, .5], [far + 10, 13, .75]]) shed(v.g, b.tone === STORM ? 'violet' : 'cold', x, b.foot, rx, ry, k * p * (b.thin ? .6 : 1)); }
-    for (const f of this.falls) { const k = 1 - f.age / 20; for (const [rx, ry, p] of [[130, 34, .5], [64, 17, .8]]) shed(v.g, 'cold', f.x - cam, f.y, rx, ry, k * p); }
+    for (const f of this.falls) { const k = 1 - f.age / 20; for (const [rx, ry, p] of [[88, 24, .5], [44, 13, .8]]) shed(v.g, 'cold', f.x - cam, f.y, rx, ry, k * p); }
     for (const s of this.rips) this.rip(s, cam);
   }
   /** In front of them all. */
   over(w: World) {
     const v = this.v, i = v.ink, cam = w.cam, h = w.hero, now = this.all[this.all.length - 1], met = now && now.age < 5 && now.tone !== SEA && !now.thin ? w.flight.torn.filter(c => !w.now(c.b).gone) : [];
-    const seen = (dark: boolean) => { for (const { b } of met) { const pic = v.shows(b, w), y = TOP + b.z - b.y; if (dark) v.sprite(b.who, pic, b.x - cam, y, b.face, this.storm[4]); v.lined(b, pic, b.x - cam, y, this.storm[now.age < 3 ? 0 : 2]); } };
+    const seen = (dark: boolean) => { for (const { b } of met) { const pic = v.shows(b, w), y = TOP + b.z - b.y; if (dark) v.sprite(b.who, pic, b.x - cam, y, b.face, SKY[4]); v.lined(b, pic, b.x - cam, y, SKY[now.age < 3 ? 0 : 2]); } };
     if (now && now.age >= FIRST) seen(now.age < 4); for (const b of this.all) this.bolt(b, cam); i.flush(v.g); if (now && now.age < FIRST) seen(true); // for one moment one sees them against it
     if (w.flight.wait > 0 && this.since > 6) for (const { b } of w.flight.torn) if (!w.now(b).gone) this.crackles(b.x - cam, TOP + b.z - b.y, b.face, w.tall(b), w.tall(b) > 80 ? 3 : 1, b.id);
     for (const l of this.lines) this.line(l, cam); for (const f of this.falls) this.smite.falls(v.g, f.x - cam, f.y, ROWS[f.row], f.age, f.turned); for (const g of this.gashes) this.gash(g, cam); i.flush(v.g); if (!w.great) this.charged(w);
-    if (!flies(h) || w.now(h).gone || w.beat(h) < 2) return; const pic = v.shows(h, w), x = h.x - cam, y = TOP + h.z - h.y, t = this.since; if (w.beat(h) === 2) { v.sprite('hero', pic, x, y, h.face, this.storm[t < 5 ? 0 : 1]); return; }
-    if (t < 13) v.lined(h, pic, x, y, this.storm[t < 7 ? 1 : t < 10 ? 2 : 3]); if (t < 28 && !(t > 18 && t % 6 > 3)) { this.crackles(x, y, h.face, 48, t < 14 ? 2 : 1); i.flush(v.g); }
+    if (!flies(h) || w.now(h).gone || w.beat(h) < 2) return; const pic = v.shows(h, w), x = h.x - cam, y = TOP + h.z - h.y, t = this.since; if (w.beat(h) === 2) { v.sprite('hero', pic, x, y, h.face, SKY[t < 5 ? 0 : 1]); return; }
+    if (t < 13) v.lined(h, pic, x, y, SKY[t < 7 ? 1 : t < 10 ? 2 : 3]); if (t < 28 && !(t > 18 && t % 6 > 3)) { this.crackles(x, y, h.face, 48, t < 14 ? 2 : 1); i.flush(v.g); }
   }
 
   /** The same on a small sheet, for the page that shows what he can do. `t`: for how long he has been gone; before that it is less than nothing. The place goes after him as it does in the game. */
   small(c: CanvasRenderingContext2D, pic: string, t: number) {
     const v = this.v, far = 112, y = 76, seed = 4.4, x = 51 - Math.round(t < 0 ? 0 : far * (1 - Math.pow(1 - Math.min(1, t / 13), 2))), to = x + far, rent = t - 24, he = t < 0 ? x : to;
-    if (t >= 0 && t < LEFT.length) this.rip({ x, y, face: 1, dir: 1, age: t, seed }, 0, c); if (t < 0 || t > 5) v.figure(c, 'hero', pic, he, y, 1, VIOLET); if (t < 0) return;
-    if (t < LIFE) this.bolt({ a: [x, y - 26], b: [to - 6, y - 26], foot: y, seed, age: t, tone: STORM, thin: false }, 0); if (rent < 11) this.line({ a: [x + 8, y - 33], b: [to - 8, y - 21], age: t, rent: Math.max(-1, rent), seed }, 0); v.ink.flush(c);
-    if (t > 2 && t < 6) v.sprite('hero', pic, he, y, 1, STORM[t < 5 ? 0 : 1], c);
+    if (t >= 0 && t < LEFT.length) this.rip({ x, y, face: 1, dir: 1, age: t, seed }, 0, c); if (t < 0 || t > 5) v.figure(c, 'hero', pic, he, y, 1, COLD); if (t < 0) return;
+    this.smite.way([x, y - 26], [to - 6, y - 26], 0, t, false); if (rent < 11) this.line({ a: [x + 8, y - 33], b: [to - 8, y - 21], age: t, rent: Math.max(-1, rent), seed }, 0); v.ink.flush(c);
+    if (t > 2 && t < 6) v.sprite('hero', pic, he, y, 1, SKY[t < 5 ? 0 : 1], c);
   }
 
   /** A crooked way from one end to the other: broken somewhere in the middle, and both halves again, each time by less. */
@@ -130,7 +126,7 @@ export class Bolts {
   }
   /** His own shape, in strips, each as fast as it likes. */
   private rip(s: Rip, cam: number, c = this.v.g) {
-    const v = this.v, f = v.box('hero', 'D30'), high = f[3] / 2, top = Math.round(s.y - f[5] / 2), tone = this.storm[LEFT[s.age]], t = Math.max(0, s.age - 1); if (s.x - cam < -120 || s.x - cam > 760) return;
+    const v = this.v, f = v.box('hero', 'D30'), high = f[3] / 2, top = Math.round(s.y - f[5] / 2), tone = SKY[LEFT[s.age]], t = Math.max(0, s.age - 1); if (s.x - cam < -120 || s.x - cam > 760) return;
     for (let k = 0; k * STRIP < high; k++) { if (grain(k * 1.37, s.seed + 9.1) * 1.15 < (s.age - 4) / 9) continue; const off = s.dir * Math.round(Math.pow(t, 1.35) * (.25 + grain(k * 2.71, s.seed) * 2.6)); c.save(); c.beginPath(); c.rect(-40, top + k * STRIP, 720, STRIP); c.clip(); v.sprite('hero', 'D30', Math.round(s.x - cam) + off, Math.round(s.y), s.face, tone, c); c.restore(); }
   }
   /** Where the blade went: straight as nothing else here is, thick in the middle and sharp at both ends. It runs after him, a light goes along it, and then it waits. Torn, its pieces drift apart. */
@@ -148,6 +144,6 @@ export class Bolts {
   }
   /** Small ones run over somebody: over him until there is nothing left of it, and over whoever it holds still until it thunders. */
   private crackles(x: number, y: number, face: number, tall: number, n: number, seed = 0) {
-    const q = this.since >> 1, k0 = tall / 48; for (let k = 0; k < n; k++) { const s = (q * 5.9 + k * 13.1 + seed * 3.7) % 63, ax = x - face * (grain(s, 1.3) * 34 - 8) * Math.min(1.6, k0), ay = y - 4 - grain(1.7, s) * 38 * k0, turn = grain(s, s) * 6.3, far = 9 + grain(s, 8.1) * 11; this.trace(this.way([ax, ay], [ax + Math.cos(turn) * far, ay + Math.sin(turn) * far * .7], s, 5, 5), 0, 1, false, this.storm[k ? 1 : 0], 0, s); }
+    const q = this.since >> 1, k0 = tall / 48; for (let k = 0; k < n; k++) { const s = (q * 5.9 + k * 13.1 + seed * 3.7) % 63, ax = x - face * (grain(s, 1.3) * 34 - 8) * Math.min(1.6, k0), ay = y - 4 - grain(1.7, s) * 38 * k0, turn = grain(s, s) * 6.3, far = 9 + grain(s, 8.1) * 11; this.trace(this.way([ax, ay], [ax + Math.cos(turn) * far, ay + Math.sin(turn) * far * .7], s, 5, 5), 0, 1, false, SKY[k ? 1 : 0], 0, s); }
   }
 }

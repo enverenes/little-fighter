@@ -46,7 +46,7 @@ import { Flow } from './flow';
 import { Gore } from './gore';
 import { Bolts } from './bolt';
 import { drift, haze, open, rim, shed, wisp, streak } from './glow';
-import { EARTH, FLAME, GROUND, Strokes, VIOLET, WATER, shines, type Glow, type Ground } from './strokes';
+import { EARTH, FLAME, GROUND, Strokes, COLD, WATER, shines, type Glow, type Ground } from './strokes';
 import { Struck, type Cut } from './struck';
 import { Outcry } from './outcry';
 import { wounded } from './wound';
@@ -484,7 +484,7 @@ export class View {
   /** The light of his blows, in front of everybody, or the dust from under his boots, behind them. `over`: as one flat shape. */
   private glows(cam: number, low: boolean, hot: boolean, over = '') {
     const c = this.g, put = (g: Glow, of: Strokes) => {
-      const pic = g.of.l[g.i], f = this.frames.glow[pic]; if (!f || g.t < 0) return; const im = over ? this.shine.over('glow', pic, over) : this.lit(pic, f, this.soil, hot && of === this.strokes, of !== this.strokes ? WATER : g.flash ? VIOLET : undefined); if (!im) return;
+      const pic = g.of.l[g.i], f = this.frames.glow[pic]; if (!f || g.t < 0) return; const im = over ? this.shine.over('glow', pic, over) : this.lit(pic, f, this.soil, hot && of === this.strokes, of !== this.strokes ? WATER : g.flash ? COLD : undefined); if (!im) return;
       c.save(); c.translate(half(g.x - cam), half(STREET.top + g.z - g.y)); if (g.face < 0) c.scale(-1, 1); const blade = g !== of.own && g.of.own, part = (u: number, v: number, w: number, h: number) => { if (w > 0 && h > 0) c.drawImage(im, u, v, w, h, u - f[4], v + .5 - f[5], w, h); };
       if (blade) { const v = Math.max(0, Math.min(f[3], f[5] - blade[1])), u = Math.max(0, Math.min(f[2], f[4] + blade[0])); part(0, 0, f[2], v); part(u, v, f[2] - u, f[3] - v); } else part(0, 0, f[2], f[3]); c.restore();
     };

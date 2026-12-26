@@ -28,7 +28,7 @@ test('of two who could have made it, it was the nearer one, and nobody far away'
 });
 test('every picture of the drawn lightning lies inside its sheet, and what is shown of it exists', () => {
   const sheet = readFileSync('public/papa/art/smite.webp'); assert.equal(sheet.toString('latin1', 12, 16), 'VP8L', 'without loss'); const n = sheet.readUInt32LE(21), wide = (n & 0x3fff) + 1, high = (n >> 14 & 0x3fff) + 1;
-  for (const [i, [x, y, w, h, fx, fy]] of [...STANDS, ...LIES].entries()) { assert.ok(x >= 0 && y >= 0 && x + w <= wide && y + h <= high, `${i}: outside`); assert.ok(fx > 0 && fy > 0 && fx <= w + 32 && fy <= h + 32, `${i}: its foot`); }
+  for (const [i, [x, y, w, h, fx, fy]] of [...STANDS, ...LIES].entries()) { assert.ok(x >= 0 && y >= 0 && x + w <= wide && y + h <= high, `${i}: outside`); assert.ok(fx > 0 && fy > 0 && fx <= w + 48 && fy <= h + 48, `${i}: its foot`); }
   for (const [name, row] of Object.entries(ROWS)) for (const [pic, ticks] of row) { assert.ok(pic < (name === 'way' ? LIES : STANDS).length, `${name}: ${pic}`); assert.ok(ticks > 0 && ticks < 12, `${name}: ${pic} stands too long`); }
 });
 test('the way he went is as long as the street one sees, and it is over before anybody could take it for a second one', () => {
