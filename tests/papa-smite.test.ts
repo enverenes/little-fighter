@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { FLIT } from '../src/papa/flash';
 import { MOVES } from '../src/papa/moves';
-import { ROWS } from '../src/papa/trial';
+import { LIES, ROWS, STANDS, lasts } from '../src/papa/smite';
 import { whose } from '../src/papa/whose';
 import { REST, World, type Actor, type Pad } from '../src/papa/world';
 
@@ -25,10 +26,13 @@ test('of two who could have made it, it was the nearer one, and nobody far away'
   const at = (x: number, step = 0) => ({ who: 'hero', move: 'roll', step, x }) as unknown as Actor, [a, b, c] = [at(100), at(104), at(300)]; assert.ok(MOVES.hero.roll.steps[0].cue?.includes('roll'));
   assert.equal(whose('roll', 103, [a, b, c]), b); assert.equal(whose('roll', 100.4, [a, b, c]), a); assert.equal(whose('roll', 200, [a, b, c]), undefined); assert.equal(whose('roll', 100, [at(100, 1)])?.x, 100); assert.equal(whose('roll', 100, [at(100, 5)]), undefined);
 });
-test('every picture of the other ways to strike is there, inside its sheet, and the rules know nothing of them', () => {
-  const boxes = JSON.parse(readFileSync('public/papa/art/trial.json', 'utf8')) as Record<string, number[]>, sheet = readFileSync('public/papa/art/trial.webp'); assert.equal(sheet.toString('latin1', 12, 16), 'VP8L', 'without loss'); const n = sheet.readUInt32LE(21), wide = (n & 0x3fff) + 1, high = (n >> 14 & 0x3fff) + 1;
-  for (const [row, l] of Object.entries(ROWS)) for (const [pic, ticks] of l) { assert.ok(boxes[pic], `${row}: ${pic}`); assert.ok(ticks > 0 && ticks < 12, `${row}: ${pic} stands too long`); }
-  const code = readFileSync('src/papa/trial.ts', 'utf8'); for (const m of code.matchAll(/'((?:arc|slash)\d)'/g)) assert.ok(boxes[m[1]], m[1]);
-  for (const [pic, [x, y, w, h]] of Object.entries(boxes)) assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= wide && y + h <= high, pic);
-  for (const f of ['world', 'moves', 'flash', 'won', 'strokes', 'whose']) assert.ok(!/from '\.\/(trial|view|bolt)'/.test(readFileSync(`src/papa/${f}.ts`, 'utf8').replace(/import type[^\n]*/g, '')), f);
+test('every picture of the drawn lightning lies inside its sheet, and what is shown of it exists', () => {
+  const sheet = readFileSync('public/papa/art/smite.webp'); assert.equal(sheet.toString('latin1', 12, 16), 'VP8L', 'without loss'); const n = sheet.readUInt32LE(21), wide = (n & 0x3fff) + 1, high = (n >> 14 & 0x3fff) + 1;
+  for (const [i, [x, y, w, h, fx, fy]] of [...STANDS, ...LIES].entries()) { assert.ok(x >= 0 && y >= 0 && x + w <= wide && y + h <= high, `${i}: outside`); assert.ok(fx > 0 && fy > 0 && fx <= w + 32 && fy <= h + 32, `${i}: its foot`); }
+  for (const [name, row] of Object.entries(ROWS)) for (const [pic, ticks] of row) { assert.ok(pic < (name === 'way' ? LIES : STANDS).length, `${name}: ${pic}`); assert.ok(ticks > 0 && ticks < 12, `${name}: ${pic} stands too long`); }
 });
+test('the way he went is as long as the street one sees, and it is over before anybody could take it for a second one', () => {
+  for (const [, , , , fx] of LIES) assert.ok(fx >= 590, 'he can go from one side of the picture to the other'); for (const [, , , h, , fy] of STANDS.slice(1, 5)) assert.ok(fy > 262 + 74 - 3 && h > 300, 'it comes out of the sky, wherever on the street he stands');
+  assert.ok(lasts(ROWS.way) <= FLIT.thunder + 4, 'gone when it thunders'); assert.ok(lasts(ROWS.once) < 30 && lasts(ROWS.more) < 34);
+});
+test('the rules know nothing of how it looks', () => { for (const f of ['world', 'moves', 'flash', 'won', 'strokes', 'whose']) assert.ok(!/from '\.\/(smite|view|bolt)'/.test(readFileSync(`src/papa/${f}.ts`, 'utf8').replace(/import type[^\n]*/g, '')), f); });
