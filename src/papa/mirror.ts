@@ -10,8 +10,8 @@ const COMING = /^(cut1|cut2|quick1|quick2|throw1|dash|stab|graze|haul1|haul2|sla
 /** Himself. He keeps the distance he would keep, cuts where he would cut, and raises the blade when he sees his own blow coming. */
 export function echo(w: World, a: Actor) {
   const h = w.hero, dz = h.z - a.z, gap = Math.abs(h.x - a.x);
-  if ((a.move === 'cut' || a.move === 'smash' || a.move === 'charge') && a.step === 0) { turnTo(a, h); a.z += within(dz, .7); return; }
-  if (a.move === 'smash' && a.step < 6) { a.z += within(dz, .5); return; }
+  if ((a.move === 'cut' || a.move === 'smash' || a.move === 'charge') && !w.beat(a)) { turnTo(a, h); a.z += within(dz, .7); return; }
+  if (a.move === 'smash' && w.beat(a) < 2) { a.z += within(dz, .5); return; }
   if (a.move !== 'walk') return; turnTo(a, h);
   if (gap < 104 && Math.abs(dz) < 20 && COMING.test(h.move) && w.beat(h) < 3 && a.aim !== w.deed.n) { a.aim = w.deed.n; if (w.rand() < .42) { w.set(a, 'ward'); return; } } // once for each thing he begins
   if (a.wait <= 0 && Math.abs(dz) < 13 && busy(w) < 2) {

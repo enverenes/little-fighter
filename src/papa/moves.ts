@@ -69,18 +69,14 @@ export interface Step {
   /** From this picture on a new command may cut the move short. */
   free?: boolean;
   shake?: number;
-  /** Tip and root of the blade, in pixels from the feet (forward, up): the light it leaves in the air follows these. */
-  blade?: [number, number, number, number];
   /** He is not to be seen at all. */
   gone?: boolean;
-  /** Instead of `blade` in a whirl: how many turns the blade has made around him (0 points forward). */
-  spin?: number;
   /** Where one beat of a move has several drawings: which beat this one belongs to. */
   beat?: number;
   /** Borrowed from a blow, but it is none: no light around him, or only the fire on his blade. */
   light?: 'none' | 'blade';
   /** What else happens when this drawing comes, apart from its sound (world.ts, `acts`; the last two: mount.ts). */
-  act?: 'throws' | 'burns' | 'appears' | 'looses' | 'cuts' | 'tears';
+  act?: 'throws' | 'burns' | 'appears' | 'looses' | 'cuts' | 'tears' | 'tolls';
 }
 
 export interface Move {

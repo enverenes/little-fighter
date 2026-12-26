@@ -64,7 +64,7 @@ export class Mount {
     if (m.part === 'up') {
       const top = y + OVER, u = Math.max(0, Math.min(1, (t - UP.crouch) / UP.rise)), v = Math.max(0, Math.min(1, (t - UP.crouch) / (UP.rise + UP.hang))), k = Math.min(1, (t - UP.crouch - UP.rise - UP.hang) / UP.fall);
       h.x = m.x + (x - m.x) * v * (2 - v); h.z = m.z + (z - m.z) * v; h.y = k > 0 ? top + (y - top) * k * k : top * u * (2 - u); if (t === UP.crouch + UP.rise) w.slow = Math.max(w.slow, 8);
-      if (k < 1) return; m.part = 'in'; m.t = 0; if (b.who === 'twin') { m.move = 'pinned'; w.set(b, 'pinned'); w.stepTo(b, 1); } w.set(h, 'pierce'); this.cuts(w, h, m, DRIVE.first, 0); return;
+      if (k < 1) return; m.part = 'in'; m.t = 0; if (b.who === 'twin') { m.move = 'pinned'; w.set(b, 'pinned'); w.stepTo(b, w.def(b).steps.findIndex(s => s.beat === 1)); } w.set(h, 'pierce'); this.cuts(w, h, m, DRIVE.first, 0); return;
     }
     h.x = x; h.y = y; h.z = z;
     if (m.part === 'in') {

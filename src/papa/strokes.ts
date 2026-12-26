@@ -26,6 +26,8 @@ export const LIGHTS: readonly Light[] = [
 /** The four colours in which dust and stone are drawn, light to dark, and what becomes of them: they have the colour of the ground he stands on. */
 export const EARTH = ['#ddd0c2', '#ab9d93', '#867970', '#6b5c52'], GROUND = { stone: ['#a0959a', '#746a72', '#50494f', '#352f3a'], soot: ['#77706e', '#575053', '#3d373c', '#2a252b'], sea: ['#c8d8e4', '#8aa5bd', '#506f8c', '#2a425c'] } as const;
 export type Ground = keyof typeof GROUND;
+/** The six tones of his light, and those the light of his doubles has: they are made of water. */
+export const FLAME = ['#fff0e6', '#f8b0a0', '#ec6252', '#c6262a', '#76101a', '#540b15'], WATER = ['#eafcf6', '#9fe3dc', '#4fb0b6', '#24798c', '#134a60', '#0b3040'] as const;
 /** Every drawing of light there is. */
 export const LIT: readonly string[] = [...new Set([...LIGHTS.flatMap(s => s.l), ...cels('Gb1-7')])];
 /** Only the blade that stands in the ground burns, on and on: the first four go round, and then come those in which he pulls it out again. */
@@ -46,10 +48,14 @@ export class Strokes {
   /** Dust that flies up beside him, as from under a boot, to the one side or the other. */
   puff(x: number, z: number, face: 1 | -1, late = 0) { this.loose.push({ of: PUFF, i: 0, x, y: 0, z, face, t: -late }); }
   fresh() { this.loose = []; this.own = null; this.seen = ''; }
+  /** What has been let go falls apart by itself. */
+  falls() { for (const g of this.loose) if (!g.of.rises || ++g.t > 0 && g.t % 2 === 0) g.i++; this.loose = this.loose.filter(g => g.i < g.of.l.length); }
+  /** Whoever struck it isn't there any more. */
+  outlives(): boolean { if (this.own) this.loose.push(this.own); this.own = null; this.falls(); return this.loose.length > 0; }
   /** One tick. `shown`: the drawing in which he is to be seen just now. While a blow holds him the light stands still as well. */
   tick(w: World, h: Actor, shown: string, move: Move) {
     const s = w.now(h), own = this.own, here = { x: h.x, y: h.y, z: h.z, face: h.face, t: 0 }; if (s.gone) shown = '';
-    if (!h.freeze) { for (const g of this.loose) if (!g.of.rises || ++g.t > 0 && g.t % 2 === 0) g.i++; this.loose = this.loose.filter(g => g.i < g.of.l.length); }
+    if (!h.freeze) this.falls();
     const lit = AT.get(shown), only = s.light === 'blade' || own?.of === BURNS && !!lit?.[0].own, late = OUT.indexOf(shown), at = s.light === 'none' ? undefined : only ? [BURNS, late < 0 ? (w.tick >> 2) % 4 : late + 4] as const : lit;
     if (own && (!at || at[0] !== own.of || !only && at[1] < own.i && !move.steps.some(q => q.pic === own.of.l[own.i]))) { this.own = null; if (own.of !== BURNS && own.i + 1 < own.of.l.length && own.i >= own.of.alone) this.loose.push({ ...own, i: own.i + 1 }); }
     if (at) this.own = { of: at[0], i: at[1], ...here };

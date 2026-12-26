@@ -85,7 +85,7 @@ export class Brine {
 
   /* ---------- under the figures ---------- */
   under(w: World) {
-    const v = this.v, i = v.ink, cam = w.cam;
+    const v = this.v, cam = w.cam;
     this.rings(cam, false); if (w.child) this.lurks(w, cam); this.ones(w);
     for (const a of w.actors) if (sunken(a) || a.who === 'lurer' && a.move === 'lunge' && a.step === 0) { const y = TOP + a.z + 5, x = a.x - cam, big = a.move === 'lunge' ? 1 : .75; this.pool(x, y, 34 * big, 9 * big, a.move === 'lunge' ? .75 : .42); v.warmth(x + a.face * 19, y - 20, 40, .55); v.warmth(x + a.face * 19, y + 8, 26, .35); }
   }
@@ -134,8 +134,10 @@ export class Brine {
   /* ---------- in front of them ---------- */
   /** How deep somebody stands in the water, in units. */
   sunk(a: Actor, w: World) {
-    if (a.who === 'echo') { if (a.move === 'rise' && a.step === 0) return (1 - a.t / 40) * 52; if (a.move === 'dying' && a.step > 1) return a.step > 2 ? 60 : a.t / 44 * 52; }
-    if (a.who === 'twin') { if (a.move === 'rise' && !a.step) return (1 - a.t / 44) * 52; if (a.move === 'sink' && a.step) return a.step > 1 ? 60 : a.t / 40 * 52; if (a.move === 'dying' && a.step > 3) return a.step > 4 ? 60 : a.t / 90 * 56; }
+    if (a.who === 'echo' || a.who === 'twin') { // up and down the way he comes and goes, beat by beat
+      const n = w.beat(a), k = w.into(a), his = a.who === 'twin'; if (a.move === 'rise' && !n) return (1 - k / (his ? 44 : 40)) * 52; if (a.move === 'sink' && n) return n > 1 ? 60 : k / 40 * 52;
+      if (a.move === 'dying') { const goes = his ? 4 : 1; if (n >= goes) return n > goes ? 60 : his ? k / 90 * 56 : k / 44 * 52; }
+    }
     return a.who === 'hero' ? a.move === 'sink' ? this.v.heat2.has(a, w) : w.waif.sunk * WAY.deep : a === w.waif.small ? WAY.small : 0;
   }
   over(w: World) {
@@ -158,9 +160,7 @@ export class Brine {
     if (name === 'osweep') v.spray(ahead(20), y - 8, 40, sea, a.face * 5, y); if (name === 'osink') { v.spray(a.x, y, 24, sea, 0, y); this.ripple(a.x, y, 70, 60); } if (name === 'ohurt') v.spray(a.x, y - 50, 26, dark, -a.face, y);
     if (name === 'nburst') { v.spray(a.x, y, 54, sea, a.face * 2, y); this.ripple(a.x, y, 80, 44); v.flares.add('crown', a.x, y + 1, 2, 'sea'); } if (name === 'nbite') v.flares.add('hit', ahead(20), y - 26, 2, 'cold', a.face); if (name === 'nslap' || name === 'nback') { v.spray(a.x, y, 26, sea, 0, y); this.ripple(a.x, y, 60, 46); }
     if (name === 'irise' || name === 'idie') { v.spray(a.x, y, 30, sea, 0, y); this.ripple(a.x, y, 56, 60); } if (name === 'ihurt') v.spray(a.x, y - 30, 16, dark, -a.face, y); if (name === 'wade') { v.spray(ahead(6), y, 9, sea, a.face, y); this.ripple(a.x, y, 34, 50); }
-    if (name === 'aswing' && a.who !== 'hero' && a.move !== 'haul3') { const l = []; for (let k = 0, n = 34; k <= n; k++) { const u = k / n, q = 2.9 - u * 2.95, px = Math.cos(q) * a.face, d = Math.sin(q) * 15; l.push({ tx: a.x + px * (a.move === 'yank' ? 104 : 62), ty: y - 34 + d, rx: a.x + px * 30, ry: y - 38 + d * .5, age: (1 - u) * 6, cut: !k, s: u * 260 }); } v.arc(l); }
     if (name === 'swordlost') { v.spray(ahead(-54), y, 16, sea, 0, y); this.ripple(ahead(-54), y, 60, 60); }
-    if (name === 'aspin' && a.who !== 'hero') { const l = []; for (let k = 0, n = 60; k <= n; k++) { const u = k / n, q = 3 - u * 6.6, px = Math.cos(q) * a.face, d = Math.sin(q) * 14; l.push({ tx: a.x + px * 64, ty: y - 30 + d, rx: a.x + px * 30, ry: y - 34 + d * .5, age: (1 - u) * 8, cut: !k, s: u * 460, behind: d < 0 }); } v.arc(l); }
     if (name === 'asmash') { const his = a.who === 'hero', p = ahead(his ? 45 : 56); v.spray(p, y - 2, 70, onWater(w.place) ? sea : his ? ['#ec6252', '#c6262a', '#f8b0a0', '#746a72'] : ['#fff4cf', '#ffc65c', '#8a93a3', '#5b6478'], 0, y); if (onWater(w.place)) v.flares.add('crown', p, y + 2, 4, 'sea'); else if (his) { v.dust(p, y, 14); v.kick(p, y, 1.2); v.kick(p, y, -1.2); } else { v.flares.add('land', p, y + 2, 4, v.dirt); v.flares.add('clash', p, y - 4, 3, 'iron'); }; this.ripple(p, y, 110, 50); }
   }
 }

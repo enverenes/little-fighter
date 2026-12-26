@@ -10,7 +10,7 @@ import { player } from './papa-player';
 
 const ART = 'public/papa/art/', keys = JSON.parse(readFileSync(ART + 'frames.json', 'utf8')) as Record<string, Record<string, number[]>>, ways = JSON.parse(readFileSync(ART + 'flow.json', 'utf8')) as Record<string, Record<string, number[]>>;
 /** Every way there could be between any two drawings of anybody. */
-const all = new Proxy({} as Record<string, Frame>, { has: (_, n) => typeof n === 'string' && n.includes('>') }), flow = () => new Flow(() => all, () => {});
+const all = new Proxy({} as Record<string, Frame>, { has: (_, n) => typeof n === 'string' && n.includes('>') }), flow = () => new Flow(() => all);
 const actor = (who: Who, move: string, step: number, t: number) => ({ who, move, step, t }) as Actor, whos = Object.keys(MOVES) as Who[];
 
 test('every way leads from a drawing there is to one there is, and lies on its sheet', () => {

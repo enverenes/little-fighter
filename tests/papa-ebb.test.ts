@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { BOAT, CHAIN, FOAM, HAND, KEPT, LEFT, MAST, SHORE, WAY, type Ebb } from '../src/papa/ebb';
 import { POINTS } from '../src/papa/save';
+import { LIES, SHIP } from '../src/papa/strand';
 import { REST, World, type Actor, type Beat, type Pad } from '../src/papa/world';
 import { fight, player } from './papa-player';
 
@@ -80,4 +81,7 @@ test('from every part of it he can begin again and get through, and on the harde
 });
 test('everything that is to be heard there has been recorded', () => {
   const src = readFileSync('src/papa/ebb.ts', 'utf8'); for (const m of src.matchAll(/\.cue\('([a-z0-9]+)'/g)) assert.ok(m[1] in list.takes, m[1]); const { w, e } = flees(3200); for (const k of Object.keys(e.hum(w))) assert.ok(k in list.loops, k); assert.equal(player(1, { skill: .7 }).length, 1);
+});
+test('everything that lies on the floor of the sea has been drawn', () => {
+  const drawn = JSON.parse(readFileSync('public/papa/art/ebb.json', 'utf8')) as Record<string, number[]>; for (const [name, x] of [...LIES, ...SHIP]) assert.ok(drawn[name], `${name} at ${x}`);
 });

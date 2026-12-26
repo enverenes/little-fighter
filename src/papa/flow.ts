@@ -48,8 +48,6 @@ function at(m: Move, t: number): [number, number] { let k = t % m.steps.reduce((
 type Ways = Partial<Record<Who, Record<string, Spot>>>;
 /** So many pixels of second sheets stay open at once. Whoever has not been around for longest gives theirs back. */
 const OPEN = 34e6;
-/** The one in the water and the one out of it are drawn as he is. */
-const alike = (who: Who): Who => who === 'echo' || who === 'twin' ? 'hero' : who;
 
 /** What was last to be seen of somebody. `over`: the bridge he is on, since when, and on which step it began; `ago`: so many steps later than the rules his loop has begun. */
 interface Seen { move: string; step: number; pic: string; from: string; was: string; over: Bridge | null; since: number; at: number; ago: number; seen: number }
@@ -59,19 +57,19 @@ export class Flow {
   private readonly ways = new Map<string, readonly string[]>(); private all: Ways = {}; private art = '';
   /** 0: on its way. */
   private readonly sheets = new Map<Who, ImageBitmap | 0>();
-  constructor(private drawn: (who: Who) => Record<string, Frame>, private comes: (who: Who, sheet: ImageBitmap | null) => void) {}
+  constructor(private drawn: (who: Who) => Record<string, Frame>) {}
 
   /** The game never waits for any of this: until somebody's second sheet is there, one drawing of theirs follows the other. */
-  async open(art: string) { this.art = art; try { this.all = await (await fetch(art + 'flow.json')).json() as Ways; this.need('hero'); } catch { /* then everybody moves as they are drawn */ } }
-  sheet(who: Who): ImageBitmap { return this.sheets.get(alike(who)) as ImageBitmap; }
+  async open(art: string) { this.art = art; try { this.all = await (await fetch(art + 'flow.json')).json() as Ways; } catch { /* then everybody moves as they are drawn */ } }
+  sheet(who: Who): ImageBitmap { return this.sheets.get(who) as ImageBitmap; }
   private need(who: Who) {
     const old = this.sheets.get(who); if (old !== undefined) { this.sheets.delete(who); this.sheets.set(who, old); return; } const ways = this.all[who]; if (!ways) return; this.sheets.set(who, 0);
     void fetch(`${this.art}flow-${who}.webp`).then(r => r.blob()).then(b => createImageBitmap(b)).then(im => {
-      let open = im.width * im.height; for (const s of this.sheets.values()) if (s) open += s.width * s.height; for (const [w, s] of this.sheets) { if (open <= OPEN) break; if (s && w !== 'hero') { open -= s.width * s.height; this.close(w, s); } }
-      const f = this.drawn(who); for (const n in ways) f[n] = [...ways[n], 1]; this.sheets.set(who, im); this.comes(who, im); this.ways.clear();
+      let open = im.width * im.height; for (const s of this.sheets.values()) if (s) open += s.width * s.height; for (const [w, s] of this.sheets) { if (open <= OPEN) break; if (s) { open -= s.width * s.height; this.close(w, s); } }
+      const f = this.drawn(who); for (const n in ways) f[n] = [...ways[n], 1]; this.sheets.set(who, im); this.ways.clear();
     }).catch(() => 0);
   }
-  private close(who: Who, sheet: ImageBitmap) { const f = this.drawn(who); for (const n in this.all[who]) delete f[n]; this.sheets.delete(who); this.ways.clear(); this.comes(who, null); sheet.close(); }
+  private close(who: Who, sheet: ImageBitmap) { const f = this.drawn(who); for (const n in this.all[who]) delete f[n]; this.sheets.delete(who); this.ways.clear(); sheet.close(); }
 
   private way(who: Who, from: string, to: string): readonly string[] {
     const key = who + '|' + from + '|' + to; let w = this.ways.get(key); if (!w) this.ways.set(key, w = from === to ? [] : way(this.drawn(who), from, to)); return w;
@@ -87,7 +85,7 @@ export class Flow {
   pic(a: Actor, d: Move): string {
     let move = a.move, step = a.step, t = a.t; const halt = d.stride && a.still ? MOVES[a.who].stand ?? MOVES[a.who].idle : null; if (halt) { d = halt; move = 'halt'; [step, t] = at(halt, a.still! - 1); } // whoever has stopped in the middle of a walk stands there
     const s = d.steps[step]; let l = this.last.get(a);
-    if (!l) { this.need(alike(a.who)); this.last.set(a, l = { move, step, pic: s.pic, from: s.pic, was: move, over: null, since: 0, at: 0, ago: 0, seen: 0 }); } else if (l.move !== move || l.step !== step) { if (l.move !== move) { l.over = a.who === 'hero' ? between(l.move, move) : null; l.since = l.seen = this.now; l.at = step; l.ago = 0; } l.from = l.pic; l.was = l.move; l.move = move; l.step = step; l.pic = s.pic; }
+    if (!l) { this.need(a.who); this.last.set(a, l = { move, step, pic: s.pic, from: s.pic, was: move, over: null, since: 0, at: 0, ago: 0, seen: 0 }); } else if (l.move !== move || l.step !== step) { if (l.move !== move) { l.over = a.who === 'hero' ? between(l.move, move) : null; l.since = l.seen = this.now; l.at = step; l.ago = 0; } l.from = l.pic; l.was = l.move; l.move = move; l.step = step; l.pic = s.pic; }
     const crossing = this.crosses(a, d, step, l); if (crossing) return crossing; if (l.ago) return d.steps[(step - l.ago + d.steps.length) % d.steps.length].pic;
     if (s.hit && !(s.ticks > 8 && d.steps[step - 1]?.hit)) return s.pic; // this one has to be seen
     const next = d.steps[step + 1], on = next?.hit && !s.hit ? this.way(a.who, s.pic, next.pic) : [], quick = s.ticks > 9 ? 2 : 1, before = s.ticks > on.length * quick + 2 ? on.length * quick : 0;

@@ -1,53 +1,67 @@
 // The one who waits at the end of every run: himself. He has the father's four weapons and his powers, one after the other, and he goes down into the water in between.
 // His moves are drawn with the father's own pictures, a little slower than the father, so that one can see them coming.
+import { beats, round, safe } from './cels';
 import type { Hit, Move, Step } from './moves';
 import { within } from './pace';
 import { laidDown } from './scenes';
+import { LIFTS, RISES, paces } from './tide';
 import type { Actor, Arm, World } from './world';
 
-const pics = (sheet: string, list: readonly number[], ticks: number, extra: Record<number, Partial<Step>> = {}): Step[] => list.map(i => ({ pic: sheet + i, ticks, ...extra[i] }));
-const safe = (steps: Step[]): Step[] => steps.map(s => ({ ...s, safe: true }));
-const CUT: Hit = { dmg: 11, from: -4, to: 56, depth: 15, push: 2.4, stop: 5, shake: 3 }, THRUST: Hit = { dmg: 13, from: 0, to: 82, depth: 14, push: 3, stop: 6, shake: 4 };
+const CUT: Hit = { dmg: 11, from: -4, to: 56, depth: 15, push: 2.4, stop: 5, shake: 3 }, BACK: Hit = { dmg: 13, from: -4, to: 62, depth: 16, push: 3, stop: 6, shake: 4 };
 const DOWN: Hit = { dmg: 18, from: -6, to: 78, depth: 18, push: 5, lift: 3, stop: 8, shake: 6, breaks: true }, PASS: Hit = { dmg: 13, from: -40, to: 60, depth: 16, push: 4, lift: 2.6, stop: 6, shake: 4 };
 const NICK: Hit = { dmg: 6, from: -6, to: 44, depth: 15, push: 1.2, stop: 3, shake: 2 }, RIP: Hit = { dmg: 14, from: -8, to: 54, depth: 17, push: 4, lift: 2.8, stop: 7, shake: 5 };
 const SWING: Hit = { dmg: 16, from: -8, to: 74, depth: 21, push: 5, lift: 2.4, stop: 8, shake: 6, breaks: true }, TURN: Hit = { ...SWING, from: -64, to: 68, depth: 25 }, FALL: Hit = { dmg: 22, from: -4, to: 78, depth: 22, push: 6, lift: 4, stop: 12, shake: 11, breaks: true };
 const TUG: Hit = { dmg: 12, from: 20, to: 150, depth: 12, push: 0, pull: 8, stop: 8, shake: 5 };
 
 export const twin: Record<string, Move> = {
-  idle: { loop: true, steps: Array.from({ length: 12 }, (_, i) => ({ pic: 'idle' + i, ticks: 7, ...(i ? {} : { cue: ['cloth'] }) })) },
-  walk: { loop: true, steps: Array.from({ length: 12 }, (_, i) => ({ pic: 'walk' + i, ticks: 5, ...(i % 6 === 1 ? { cue: ['istep'] } : {}) })) },
-  run: { loop: true, steps: Array.from({ length: 12 }, (_, i) => ({ pic: 'run' + i, ticks: 4, ...(i % 6 ? {} : { cue: ['istep'] }) })) },
-  /** Down into the water, and up again somewhere else with something else in his hand. */
-  sink: { steps: safe([{ pic: 'roll9', ticks: 12, cue: ['ihurt'] }, { pic: 'jump9', ticks: 40, cue: ['idie'] }, { pic: 'jump9', ticks: 34 }]) },
-  rise: { steps: safe([{ pic: 'idle0', ticks: 44, cue: ['irise'] }, { pic: 'idle3', ticks: 10, cue: ['cloth'] }]) },
+  idle: { loop: true, steps: round('I1-95/2', 3, { 0: { cue: ['cloth'] }, 24: { cue: ['cloth'] } }) },
+  walk: paces,
+  run: { loop: true, stride: 119, rest: [7, 22], steps: round('R23-52', 1, { 0: { cue: ['istep'] }, 15: { cue: ['istep'] } }) },
+  /** Down into the water, and up again somewhere else with something else in his hand. He doesn't take his eyes off the father. */
+  sink: { steps: safe(beats([12, 'T10-20/2', { cue: ['ihurt'] }], [40, 'T22-28/2 Ki60-72/4 Ki73-92/2', { cue: ['idie'] }], [34, 'Ki92'])) },
+  rise: { steps: safe(beats([44, RISES, { cue: ['irise'] }], [10, LIFTS, { cue: ['cloth'] }])) },
   /* the long sword, and the bell */
-  cut: { steps: [{ pic: 'c11', ticks: 18, cue: ['guard'] }, ...pics('c', [12, 13], 3), ...pics('c', [14, 15, 16], 2, { 14: { cue: ['icut'] } }).map(s => ({ ...s, move: 6, hit: CUT })), { pic: 'c18', ticks: 5 }, ...pics('c', [20, 22, 24, 25, 26, 27], 3, { 25: { cue: ['icut'] } }), { pic: 'c29', ticks: 2, move: 10 }, { pic: 'c30', ticks: 3, move: 12, hit: THRUST }, { pic: 'c31', ticks: 3, move: 4, hit: THRUST }, { pic: 'c33', ticks: 9 }, { pic: 'c35', ticks: 14, cue: ['cloth'] }, { pic: 'c59', ticks: 6 }] },
-  smash: { steps: [...pics('s', [16, 19, 21, 24, 26], 3, { 16: { cue: ['cloth'] } }), { pic: 's28', ticks: 17, cue: ['guard'] }, ...pics('s', [31, 33], 2, { 31: { cue: ['icut'] } }).map(s => ({ ...s, move: 8 })), { pic: 's35', ticks: 2, hit: DOWN }, { pic: 's36', ticks: 8, hit: DOWN, cue: ['ground'], shake: 6 }, ...pics('s', [40, 48, 52, 56, 60], 6, { 56: { cue: ['cloth'] } })] },
-  charge: { steps: [{ pic: 'd25', ticks: 18, cue: ['guard'] }, ...pics('d', [27, 28, 29, 30, 31], 2, { 27: { cue: ['icut'] } }).map(s => ({ ...s, move: 15 })), ...pics('d', [32, 35, 36], 3).map(s => ({ ...s, move: 24, hit: PASS })), ...pics('d', [40, 44, 46], 4, { 44: { cue: ['istep'] } }).map(s => ({ ...s, move: 6 })), { pic: 'd58', ticks: 12 }, { pic: 'd61', ticks: 9 }] },
-  /** On `s36` the bell runs over the water. One jumps over it. */
-  toll: { steps: [...pics('s', [18, 20, 22, 26], 6, { 18: { cue: ['cloth'] }, 22: { cue: ['guard'] } }), { pic: 's28', ticks: 12 }, ...pics('s', [31, 33, 35], 2, { 31: { cue: ['icut'] } }), { pic: 's36', ticks: 20, cue: ['knell'], shake: 8 }, ...pics('s', [44, 52, 58, 62], 6, { 58: { cue: ['cloth'] } })] },
+  cut: {
+    steps: beats([18, 'C9 C10 C10 C10', { cue: ['guard'] }], [6, 'C11-12'], [4, 'C13-15', { move: 12, cue: ['icut'], hit: CUT }], [2, 'C16-17', { move: 6, hit: CUT }], [5, 'C18-20'],
+      [9, 'C22-25'], [9, 'C26-28', { cue: ['icut'] }], [2, 'C29-30', { move: 10 }], [3, 'C31-32', { move: 12 }], [3, 'C33-34', { move: 4, hit: BACK }], [9, 'C35-38'], [14, 'C39-44', { cue: ['cloth'] }], [6, 'L2-10/2']),
+  },
+  smash: {
+    steps: beats([15, 'H5-25/2', { cue: ['cloth'] }], [17, 'H28-46/2', { cue: ['guard'] }], [4, 'G7-8', { move: 16, cue: ['icut'] }], [2, 'G9-10', { hit: DOWN }], [8, 'G11-14', { hit: DOWN, cue: ['ground'], shake: 6 }], [12, 'G16-26/2'], [12, 'G28-40/2', { cue: ['cloth'] }], [6, 'G44-52/2']),
+  },
+  charge: {
+    steps: beats([18, 'D22-28', { cue: ['guard'] }], [10, 'D29-34', { move: 75, cue: ['icut'] }], [9, 'D54-60', { move: 72, hit: PASS }], [4, 'D72-73', { move: 6 }], [4, 'D74-75', { move: 6, cue: ['istep'] }], [4, 'D76-78', { move: 6 }], [12, 'D79-85/2'], [9, 'D86-90']),
+  },
+  /** Where he strikes the ground the bell runs over the water. One jumps over it. */
+  toll: {
+    steps: beats([24, 'H5-27', { cue: ['cloth'] }], [12, 'H28-46/2', { cue: ['guard'] }], [6, 'G7-9', { cue: ['icut'] }], [20, 'G10-28/2', { cue: ['knell'], shake: 8, act: 'tolls' }], [12, 'G30-40/2'], [12, 'G42-60/2', { cue: ['cloth'] }]),
+  },
   /* the short blade, and the storm */
-  flurry: { steps: [{ pic: 'q0', ticks: 17, cue: ['guard'] }, ...pics('q', [1, 2], 3, { 1: { cue: ['qcut'] } }).map(s => ({ ...s, move: 6, hit: NICK })), { pic: 'q3', ticks: 7 }, ...pics('q', [4, 5], 3, { 4: { cue: ['qcut'] } }).map(s => ({ ...s, move: 6, hit: NICK })), { pic: 'q6', ticks: 7 }, ...pics('q', [7, 8], 3, { 7: { cue: ['qcut'] } }).map(s => ({ ...s, move: 7, hit: NICK })), { pic: 'q9', ticks: 14, cue: ['guard'] }, { pic: 'q10', ticks: 4, move: 9, cue: ['qstab'], hit: RIP }, { pic: 'q11', ticks: 26, cue: ['cloth'] }] },
-  /** Gone, and behind the father. On `m2` he stands there and waits for a moment. */
-  pounce: { steps: [{ pic: 'm0', ticks: 13, cue: ['flit'] }, ...safe([{ pic: 'm1', ticks: 7 }]), { pic: 'm2', ticks: 21, cue: ['guard'] }, { pic: 'm3', ticks: 6, move: 8, cue: ['fcut'], hit: RIP }, { pic: 'm4', ticks: 26, cue: ['cloth'] }] },
+  flurry: {
+    steps: beats([17, 'Sa6-15', { cue: ['guard'] }], [6, 'Sa16-19', { move: 12, cue: ['qcut'], hit: NICK }], [7, 'Sa20-25'], [6, 'Sa26-29', { move: 12, cue: ['qcut'], hit: NICK }], [7, 'Sa30-36'], [6, 'Sa45-48', { move: 14, cue: ['qcut'], hit: NICK }], [14, 'Sa49-65/2', { cue: ['guard'] }],
+      [4, 'Sa66-68', { move: 9, cue: ['qstab'], hit: RIP }], [26, 'Sa69-83', { cue: ['cloth'] }]),
+  },
+  /** Gone, and behind the father. There he stands and waits for a moment. */
+  pounce: { steps: beats([13, 'D22-29', { cue: ['flit'] }], [7, 'D30-33', { safe: true }], [21, 'C9 C10 C10 C10', { cue: ['guard'], act: 'appears' }], [6, 'C12-17', { move: 8, cue: ['fcut'], hit: RIP }], [26, 'C18-20 C22-28 E2-10/4', { cue: ['cloth'] }]) },
   /* the feathers: he keeps away, and throws */
-  volley: { steps: [{ pic: 'x0', ticks: 15, cue: ['guard'] }, { pic: 'x1', ticks: 5, cue: ['xthrow'] }, { pic: 'x2', ticks: 6 }, { pic: 'x3', ticks: 9 }, { pic: 'x5', ticks: 6, cue: ['xthrow'] }, { pic: 'x5', ticks: 14, cue: ['cloth'] }] },
-  fan: { steps: [{ pic: 'x6', ticks: 22, cue: ['guard'] }, { pic: 'x7', ticks: 6, cue: ['xfan'] }, { pic: 'x8', ticks: 26, cue: ['cloth'] }] },
+  volley: { steps: beats([15, 'Qu4-14', { cue: ['guard'] }], [5, 'Qu15-17', { cue: ['xthrow'], act: 'looses' }], [6, 'Qu17-19'], [9, 'Qu21-27'], [6, 'Qu28-31', { cue: ['xthrow'], act: 'looses' }], [14, 'Qu32-38', { cue: ['cloth'] }]) },
+  fan: { steps: beats([22, 'Qu43-54', { cue: ['guard'] }], [6, 'Qu56-58', { cue: ['xfan'], act: 'looses' }], [26, 'Qu59-70', { cue: ['cloth'] }]) },
   /** Straight through the father's reach and out of it again. */
-  away: { steps: [{ pic: 'm0', ticks: 6, cue: ['flit'], safe: true }, { pic: 'm1', ticks: 6, safe: true }, { pic: 'x3', ticks: 12, cue: ['istep'] }] },
+  away: { steps: beats([6, 'D28-30', { cue: ['flit'], safe: true }], [6, 'D31-33', { safe: true, act: 'appears' }], [12, 'D79-88/2', { cue: ['istep'] }]) },
   /* the anchor, and the end of it */
-  haul: { steps: [{ pic: 'v0', ticks: 19, cue: ['adrag'] }, { pic: 'v1', ticks: 6, cue: ['guard'] }, { pic: 'v2', ticks: 5 }, { pic: 'v3', ticks: 7, move: 14, cue: ['aswing'], hit: SWING }, { pic: 'v3', ticks: 7 }, { pic: 'v2', ticks: 9 }, { pic: 'v8', ticks: 7, move: 12, cue: ['aspin'], hit: TURN }, { pic: 'v3', ticks: 7, move: 8, hit: TURN }, { pic: 'v1', ticks: 10 }, { pic: 'v0', ticks: 26, cue: ['adrag'] }] },
-  crush: { steps: [{ pic: 'v1', ticks: 17, cue: ['adrag'] }, { pic: 'v4', ticks: 13, cue: ['aswing'] }, { pic: 'v5', ticks: 5, move: 10 }, { pic: 'v6', ticks: 7, move: 8, cue: ['asmash'], hit: FALL }, { pic: 'v6', ticks: 24 }, { pic: 'v7', ticks: 24, cue: ['adrag'] }] },
-  yank: { steps: [{ pic: 'v2', ticks: 20, cue: ['guard'] }, { pic: 'v11', ticks: 7, move: 6, cue: ['aswing'], hit: TUG }, { pic: 'v11', ticks: 9 }, { pic: 'v7', ticks: 20, cue: ['adrag'] }] },
+  haul: {
+    steps: beats([19, 'Aa6-13', { cue: ['adrag'] }], [6, 'Aa14-19', { cue: ['guard'] }], [5, 'Aa20-24'], [7, 'Aa25-27', { move: 14, cue: ['aswing'], hit: SWING }], [7, 'Aa28-29'], [9, 'Aa30-31'], [7, 'Aa32-36', { move: 12, cue: ['aspin'], hit: TURN }], [7, 'Aa37-41', { move: 8, hit: TURN }], [10, 'Aa42-46'], [26, 'Aa80-92', { cue: ['adrag'] }]),
+  },
+  crush: { steps: beats([17, 'Aa6-13', { cue: ['adrag'] }], [13, 'Aa46-56 Aa58', { cue: ['aswing'] }], [5, 'Aa60-62', { move: 10 }], [7, 'Aa63-65', { move: 8, cue: ['asmash'], act: 'tolls', hit: FALL }], [24, 'Aa66-78'], [24, 'Aa79-92', { cue: ['adrag'] }]) },
+  yank: { steps: beats([20, 'Ab1-9', { cue: ['guard'] }], [7, 'Ay1-5', { move: 6, cue: ['aswing'], hit: TUG }], [9, 'Ay6-13'], [20, 'Ay14-18 Aa84-92', { cue: ['adrag'] }]) },
   /* when the father strikes him */
-  ward: { steps: [{ pic: 'roll6', ticks: 4, cue: ['guard'] }, { pic: 'roll7', ticks: 40 }] },
-  block: { steps: [{ pic: 'roll8', ticks: 9, cue: ['block'], move: -6 }, { pic: 'roll7', ticks: 16 }] },
-  open: { steps: [{ pic: 'roll9', ticks: 14, cue: ['ihurt'], move: -12 }, { pic: 'roll10', ticks: 28, cue: ['istep'] }, { pic: 'roll11', ticks: 26 }] },
-  hurt: { steps: [{ pic: 'roll9', ticks: 14, cue: ['ihurt'], move: -8 }, { pic: 'roll10', ticks: 34 }, { pic: 'roll11', ticks: 14, cue: ['istep'] }] },
+  ward: { steps: beats([4, 'U4 U6 U7', { cue: ['guard'] }], [40, 'U17-35/2']) },
+  block: { steps: beats([9, 'U42-50', { cue: ['block'], move: -6 }], [16, 'U53-61/2 U17-23/2']) },
+  open: { steps: beats([14, 'T10-16', { cue: ['ihurt'], move: -12 }], [28, 'T17-28', { cue: ['istep'] }], [26, 'T29-40']) },
+  hurt: { steps: beats([14, 'T10-16', { cue: ['ihurt'], move: -8 }], [34, 'T17-28'], [14, 'T29-40', { cue: ['istep'] }]) },
   /** The father has come down on him (mount.ts). */
-  pinned: { steps: [{ pic: 'jump6', ticks: 6, cue: ['ihurt'] }, { pic: 'jump7', ticks: 30 }, ...safe([{ pic: 'jump8', ticks: 10, cue: ['istep'] }, { pic: 'jump9', ticks: 9 }, { pic: 'jump10', ticks: 8, cue: ['cloth'] }, { pic: 'jump11', ticks: 8 }])] },
+  pinned: { steps: beats([6, 'F19-21', { cue: ['ihurt'] }], [30, 'F22-31 F40'], [10, 'F52-60/2', { cue: ['istep'], safe: true }], [9, 'F62-68/2', { safe: true }], [8, 'F70-76/2', { cue: ['cloth'], safe: true }], [8, 'F78-86/2', { safe: true }]) },
   /** He lays it down first. */
-  dying: { steps: safe([{ pic: 'roll9', ticks: 22, cue: ['ihurt'] }, { pic: 'o0', ticks: 46, cue: ['cloth'] }, { pic: 'o1', ticks: 18, cue: ['swordlost'] }, { pic: 'o2', ticks: 60 }, { pic: 'o2', ticks: 90, cue: ['idie'] }, { pic: 'o2', ticks: 30 }]) },
+  dying: { steps: safe(beats([22, 'T10-28/2', { cue: ['ihurt'] }], [46, 'Y15-25/2', { cue: ['cloth'] }], [18, 'Y27-29/2 Yw1-5', { cue: ['swordlost'] }], [60, 'Ba51-65'], [90, 'Ba65-51', { cue: ['idie'] }], [30, 'Ba51'])) },
 };
 type Want = 'cut' | 'smash' | 'charge' | 'toll' | 'flurry' | 'pounce' | 'volley' | 'fan' | 'away' | 'haul' | 'crush' | 'yank';
 /** What he does with each of them: far away, half way, and close by. */
@@ -70,9 +84,9 @@ export class Himself {
 
   think(w: World, a: Actor) {
     const h = w.hero, dx = h.x - a.x, gap = Math.abs(dx), dz = h.z - a.z, face = () => { if (gap > 6) a.face = h.x > a.x ? 1 : -1; };
-    if (a.move === 'pounce') { if (a.step === 2) face(); return; }
-    if (/^(cut|smash|charge|flurry|haul|crush|yank|volley|fan)$/.test(a.move) && a.step === 0) { face(); a.z += within(dz, .85); return; }
-    if (a.move === 'smash' && a.step < 6) { a.z += within(dz, .6); return; }
+    if (a.move === 'pounce') { if (w.beat(a) === 2) face(); return; }
+    if (/^(cut|smash|charge|flurry|haul|crush|yank|volley|fan)$/.test(a.move) && !w.beat(a)) { face(); a.z += within(dz, .85); return; }
+    if (a.move === 'smash' && w.beat(a) < 2) { a.z += within(dz, .6); return; }
     if (!/^(idle|walk|run)$/.test(a.move)) return; if (h.hp <= 0) { w.set(a, 'idle'); return; }
     face(); if (gap < 100 && Math.abs(dz) < 20 && COMING.test(h.move) && w.beat(h) < 3 && this.deed !== w.deed.n) { this.deed = w.deed.n; if (w.rand() < .3) { w.set(a, 'ward'); return; } }
     const go = (x: number, z: number, v: number) => { const ax = Math.max(w.cam + 30, Math.min(w.cam + 610, x)) - a.x, az = Math.max(6, Math.min(68, z)) - a.z; if (Math.abs(ax) > 4) a.x += within(ax, v); if (Math.abs(az) > 2) a.z += within(az, v * .7); w.set(a, Math.abs(ax) > 4 || Math.abs(az) > 2 ? v > 1.6 ? 'run' : 'walk' : 'idle'); };
@@ -89,11 +103,11 @@ export class Himself {
     if (a.move === 'away' && r < .7) { a.face = h.x > a.x ? 1 : -1; this.last = 'fan'; w.set(a, 'fan'); return; }
     a.wait = a.move === 'ward' || a.move === 'block' ? 4 : a.move === 'hurt' || a.move === 'open' ? 10 : (26 - this.stage * 3) + r * 26; w.set(a, 'idle');
   }
-  act(w: World, a: Actor, pic: string) {
+  act(w: World, a: Actor, what: NonNullable<Step['act']>) {
     const h = w.hero;
-    if (a.move === 'toll' && pic === 's36' || a.move === 'crush' && pic === 'v6' && a.step === 3) w.rings.push({ x: a.x + a.face * 56, z: a.z, r: 22, spent: false });
-    if (a.move === 'volley' && (a.step === 1 || a.step === 4)) w.quills.against(w, a, 38, [0]); if (a.move === 'fan' && a.step === 1) w.quills.against(w, a, 36, [-.8, 0, .8]);
-    if (a.move === 'pounce' && a.step === 2) this.to(w, a, h.x - h.face * 44, h.z); if (a.move === 'away' && a.step === 1) this.to(w, a, h.x + (h.x > w.cam + 320 ? -230 : 230), 14 + w.rand() * 46);
+    if (what === 'tolls') w.rings.push({ x: a.x + a.face * 56, z: a.z, r: 22, spent: false });
+    if (what === 'looses') w.quills.against(w, a, a.move === 'fan' ? 36 : 38, a.move === 'fan' ? [-.8, 0, .8] : [0]);
+    if (what === 'appears') { if (a.move === 'pounce') this.to(w, a, h.x - h.face * 44, h.z); else this.to(w, a, h.x + (h.x > w.cam + 320 ? -230 : 230), 14 + w.rand() * 46); }
   }
   private to(w: World, a: Actor, x: number, z: number) { const was = a.x; a.x = Math.max(w.cam + 30, Math.min(w.cam + 610, x)); a.z = Math.max(4, Math.min(70, z)); a.face = w.hero.x > a.x ? 1 : -1; w.say({ k: 'flit', x: was, z: a.z, y: 26, to: a.x }); }
 

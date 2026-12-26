@@ -1,7 +1,7 @@
 // What burns in the foundry, and what comes out of its floor: molten iron on the ground and in the air, the sword on fire, the dark hands,
 // and the marks over Sevrin's head. The rules are in foundry.ts, smith.ts and world.ts.
 import { shed } from './glow';
-import { FINE, grain, TONES, type Slice } from './ink';
+import { FINE, grain, TONES } from './ink';
 import { OATH } from './scenes';
 import { DRAG } from './smith';
 import type { View } from './view';
@@ -20,6 +20,9 @@ const KIND: Record<string, string> = { string: 'i_blade', roll: 'i_roll', air: '
 
 export class Heat {
   constructor(private v: View) {}
+  /** Of every drawing with fire in it: where its steel is hot. */
+  private readonly hot = new WeakMap<HTMLCanvasElement, readonly number[]>();
+  steel(c: HTMLCanvasElement): readonly number[] | undefined { return this.hot.get(c); }
   /** The father with his sword on fire: the same pictures, only the light in the blade is another one. `x0`, `y0`, `w`, `h`: which part of a sheet. */
   kindled(im: CanvasImageSource, [x0, y0, w, h]: readonly number[]): HTMLCanvasElement {
     const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(im, x0, y0, w, h, 0, 0, w, h); const d = g.getImageData(0, 0, w, h), p = d.data, seen = new Uint8Array(w * h);
@@ -29,6 +32,7 @@ export class Heat {
     const lit: number[] = []; for (let i = 0; i < w * h; i++) if (heat(i, light)) lit.push(i);
     let edge: number[] = []; for (const i of lit) { const x0 = i % w, y0 = (i - x0) / w; for (let y = -NEXT; y <= NEXT; y++) for (let x = -NEXT; x <= NEXT; x++) { const X = x0 + x, Y = y0 + y, n = Y * w + X; if (Math.abs(x) + Math.abs(y) <= NEXT + 1 && X >= 0 && X < w && Y >= 0 && Y < h && !seen[n] && heat(n, steel)) edge.push(n); } }
     for (let k = 0; k < TIP && edge.length; k++) { const on: number[] = []; for (const i of edge) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i % w + dx, y = Math.floor(i / w) + dy, n = y * w + x; if (x >= 0 && x < w && y >= 0 && y < h && !seen[n] && open(x, y) && heat(n, steel)) on.push(n); } edge = on; }
+    this.hot.set(c, seen.reduce<number[]>((l, on, i) => (on && l.push(i), l), []));
     for (let i = 0; i < w * h; i++) if (!seen[i]) heat(i, glow);
     g.putImageData(d, 0, 0); return c;
   }
@@ -101,13 +105,7 @@ export class Heat {
   /* ---------- the sword on fire ---------- */
   /** Sparks from the blade while it burns. */
   tick(w: World) {
-    const v = this.v, h = w.hero; if (w.hot <= 0 || w.now(h).gone) return; const b = w.now(h).blade, u = Math.random(), low = w.hot < 90 && v.time % 3; if (low) return;
-    const [bx, by] = b ? [b[2] + (b[0] - b[2]) * u, b[3] + (b[1] - b[3]) * u] : [20 + u * 26, -(26 - u * 20)]; v.bit(h.x + h.face * bx, TOP + h.z - h.y + by, (Math.random() - .5) * .7, -.5 - Math.random() * 1.1, 16 + Math.random() * 22, ['#ffeaa4', '#ffb340', '#e2621e', '#a5321a'][Math.random() * 4 | 0], -.02);
-  }
-  /** The short blade leaves a thin, fast arc. */
-  arc(a: Actor, y: number): Slice[] {
-    const l: Slice[] = [], n = 16, [r0, r1, cx, cy, far, flat] = a.move === 'quick1' ? [-1.5, .35, 12, 38, 40, .55] : a.move === 'quick2' ? [1.1, -1.35, 12, 34, 42, .9] : a.move === 'quick3' ? [-.5, .12, 16, 30, 46, .35] : a.move === 'quick4' ? [-1.9, .95, 10, 34, 50, .95] : a.move === 'stab' ? [1.2, -1.5, 8, 28, 48, 1.1] : [-1.8, 1.2, 8, 34, 46, .9];
-    for (let i = 0; i <= n; i++) { const u = i / n, r = r0 + (r1 - r0) * u, x = Math.cos(r), q = Math.sin(r) * flat; l.push({ tx: a.x + a.face * (cx + x * far), ty: Math.min(y + 2, y - a.y - cy + q * far), rx: a.x + a.face * (cx + x * far * .52), ry: y - a.y - cy + q * far * .52, age: (1 - u) * 5 + 3, cut: !i, s: u * 150 }); }
-    return l;
+    const v = this.v, h = w.hero; if (w.hot <= 0 || w.now(h).gone || w.hot < 90 && v.time % 3) return; const at = v.steel(w); if (!at) return;
+    v.bit(h.x + h.face * at[0], TOP + h.z - h.y + at[1], (Math.random() - .5) * .7, -.5 - Math.random() * 1.1, 16 + Math.random() * 22, ['#ffeaa4', '#ffb340', '#e2621e', '#a5321a'][Math.random() * 4 | 0], -.02);
   }
 }

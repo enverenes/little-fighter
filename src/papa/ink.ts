@@ -24,7 +24,7 @@ export type Tone = keyof typeof TONES;
 const INK = Object.fromEntries(Object.entries(TONES).map(([k, v]) => [k, v.map(pack)])) as Record<Tone, number[]>;
 
 /** One slice of the way the blade went: tip, root, and how far along the stroke it lies. */
-export interface Slice { tx: number; ty: number; rx: number; ry: number; age: number; cut: boolean; s: number; behind?: boolean }
+export interface Slice { tx: number; ty: number; rx: number; ry: number; age: number; cut: boolean; s: number }
 export const TRAIL = 17;
 
 /* a small field of soft noise; stretched along a stroke it looks like the hairs of a brush */
