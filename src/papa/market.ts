@@ -16,7 +16,7 @@ const PAST = 1330, CREEPS = 70;
 const HEARS = 168, HEARS_HER = 250;
 const LINES = ['lost_piece', 'lost_whistle', 'lost_eyes', 'lost_lamp'] as const;
 /** For how many ticks voices stream out of him, and when the last of them is hers. */
-const STREAMS = 330, LAST = 392;
+const STREAMS = 330, LAST = 392, BURSTS = 90;
 
 export type Stretch = 'waits' | 'stalls' | 'fight' | 'calm' | 'hers' | 'taken' | 'hoard' | 'burst' | 'free';
 
@@ -68,7 +68,7 @@ export class Market {
   }
   /** The cords of a rack tear. Whoever was in there calls once, and everybody who lives from listening has to listen. */
   private torn(w: World, x: number) {
-    w.cue('shellbreak', x); w.shake(4); w.say({ k: 'frees', x: x + 14, z: 8, y: 60, n: 6 }); w.say({ k: 'shards', x: x + 14, z: 8, y: 50, n: 26 }); if (!w.scene) w.voice(this.hoard.line(), true);
+    w.cue('shellbreak', x); w.shake(4); w.say({ k: 'frees', x: x + 14, z: 8, y: 60, n: 6 }); w.say({ k: 'shards', x: x + 14, z: 8, y: 50, n: 26 }); const l = w.scene ? null : this.hoard.line(); if (l) w.voice(l, true);
     if (this.part === 'stalls' && !this.woken) { this.wakes(w, x); return; } if (w.quiet) return;
     for (const a of w.actors) if (a.who === 'listener' && a.hp > 0 && a.y <= 0 && !/^(dying|rise)$/.test(a.move) && Math.abs(a.x - x) < 330) { a.face = x > a.x ? 1 : -1; a.vx = 0; a.daze = 0; w.ears.forgets(a); a.move = ''; w.set(a, 'open'); }
     this.hoard.robbed(w, x);
@@ -94,10 +94,10 @@ export class Market {
     const g = this.her, h = w.hero; if (!g) return; g.t++; const stop = h.x >= MART.stops || g.stays > 0, x = stop ? MART.stops - 6 : h.x - h.face * 25, y = (stop ? 56 : 47) + Math.sin(g.t / 37) * 4; g.x += (x - g.x) * .035; g.y += (y - g.y) * .04; g.z += ((stop ? 34 : Math.max(4, h.z - 6)) - g.z) * .05;
     if (!stop) return; if (++g.stays === 70 && w.lad && !w.scene) { w.lad.go(MART.stops + 30, 16, 'sad'); w.yard!.later(150, q => q.lad!.free()); }
   }
-  /** He has dropped the best piece he ever had. */
-  wins(w: World) { this.to('burst'); w.rings = []; w.lad?.stay(1); w.yard!.later(1, q => { q.quiet = true; q.locked = false; q.mood = 'hope'; }); }
+  /** The house has broken, and they all go home. */
+  wins(w: World) { const a = this.hoard.a; this.to('burst'); this.t = BURSTS; w.rings = []; w.quiet = true; w.locked = false; w.mood = 'hope'; w.lad?.stay(1); if (a.move !== 'dying') { a.move = ''; w.set(a, 'dying'); } }
   private streams(w: World) {
-    const a = this.hoard.a, t = this.t - 90; if (t > 0 && t < STREAMS && t % 3 === 0) w.say({ k: 'frees', x: a.x - a.face * 14, z: a.z, y: t < 96 ? 128 : 64, n: t < 96 ? 4 : t < 220 ? 2 : 1 });
+    const a = this.hoard.a, t = this.t - BURSTS; if (t > 0 && t < STREAMS && t % 3 === 0) w.say({ k: 'frees', x: a.x - a.face * 14, z: a.z, y: t < 96 ? 128 : 64, n: t < 96 ? 4 : t < 220 ? 2 : 1 });
     if (t === 60) w.lad!.go(a.x + (w.hero.x > a.x ? 104 : -104), 10, 'point', 2.2); if (t === 250) w.lad!.does(w, 'smile');
     if (t === LAST) { w.voice('wife_in', true); this.her = { x: a.x, y: 96, z: a.z, t: 0, stays: 0 }; }
     if (t === LAST + 170) farCry(w, w.cam + 760); if (t === LAST + 200) w.lad!.does(w, 'start', 1); if (t === LAST + 270) w.lad!.does(w, 'point', 1); if (t === LAST + 370) { this.to('free'); w.lad!.free(); w.yard!.edge = true; } // out there it calls, and that is where they have to go

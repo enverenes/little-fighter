@@ -37,8 +37,11 @@ export const veyra: Record<string, Move> = {
   hurt: { steps: [{ pic: 'yc6', ticks: 12, cue: ['yhurt'], move: -9 }, { pic: 'yc7', ticks: 14 }, { pic: 'yc8', ticks: 48, cue: ['ykneel'], shake: 3 }, { pic: 'yc9', ticks: 15, cue: ['ystep'] }] },
   cry: { steps: [{ pic: 'yc7', ticks: 16, cue: ['cloth'] }, { pic: 'yc11', ticks: 66, cue: ['ycry'], shake: 8 }, { pic: 'yc1', ticks: 14 }] },
   /* what happens between the two of them */
-  /** Alone, with the empty cloth in her arms. */
-  rock: { loop: true, steps: safe([{ pic: 'yd2', ticks: 46, cue: ['cloth'] }, { pic: 'yd3', ticks: 46 }]) },
+  /** Alone, shut into her own wings. They open, and in her arms is a cloth. */
+  shut: { loop: true, steps: safe([{ pic: 'yd1', ticks: 900, cue: ['cloth'] }]) },
+  opens: { loop: true, steps: safe([{ pic: 'yd0', ticks: 40, cue: ['yfold'] }, { pic: 'yd2', ticks: 52, cue: ['cloth'] }, { pic: 'yd3', ticks: 900 }]) },
+  /** She lets go of one end of it, and nothing falls out. */
+  empty: { loop: true, steps: safe([{ pic: 'yd4', ticks: 900, cue: ['cloth'] }]) },
   /** She has landed. She looks at what she carries. */
   look: { loop: true, steps: safe([{ pic: 'yc8', ticks: 70, cue: ['ykneel'], shake: 4 }, { pic: 'yc9', ticks: 26, cue: ['ystep'] }, { pic: 'yd4', ticks: 900, cue: ['cloth'] }]) },
   /** Wings wide across the whole way. */

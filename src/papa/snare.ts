@@ -44,6 +44,8 @@ export class Snare {
     else if (q === 'cast') { if (gap < 230) this.start(w, a, q); else go(h.x - a.face * 170, h.z, 1.7); }
     else { const reach = q === 'thrust' ? 74 : 52; if (gap < reach && Math.abs(dz) < (q === 'thrust' ? 8 : 16)) this.start(w, a, q); else go(h.x - a.face * (reach - 12), h.z, second ? 2 : 1.6); }
   }
+  /** She has seen him. The first thing she does is to be gone, up into the ropes. */
+  begins(w: World) { this.drops = 1; this.last = 'climb'; this.since = 1; w.set(w.mender!, 'climb'); }
   private start(w: World, a: Actor, m: Want) { this.last = m; this.want = null; this.since++; this.side = w.rand() < .5 ? -1 : 1; w.set(a, m); }
 
   /** What follows when a move of hers has run its course. */

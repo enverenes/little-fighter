@@ -73,6 +73,12 @@ export const collector: Record<string, Move> = {
   hurt: { steps: [{ pic: 'xe10', ticks: 14, cue: ['hoardhurt'], move: -4 }, { pic: 'xe11', ticks: 62, cue: ['chime'] }, { pic: 'xe3', ticks: 12, cue: ['hoardstep'] }] },
   /** A third of him is gone, and now he shows what he has got. */
   split: { steps: calm([{ pic: 'xe10', ticks: 16, cue: ['hoardhurt', 'shellbreak'], shake: 8 }, { pic: 'xf2', ticks: 52, cue: ['hoardvoice'] }]) },
-  /** It was never his. */
-  dying: { steps: calm([{ pic: 'xe10', ticks: 16, cue: ['hoardhurt'] }, { pic: 'xe11', ticks: 74, cue: ['chime'] }, { pic: 'xf10', ticks: 96, cue: ['hoardburst'], shake: 14 }, { pic: 'xf11', ticks: 60, cue: ['shellbreak'] }]) },
+  /* the end: he still looks for one, and it is in the smallest of them all */
+  falls: { loop: true, steps: calm([{ pic: 'xe10', ticks: 16, cue: ['hoardhurt'] }, { pic: 'xe11', ticks: 900, cue: ['chime'] }]) },
+  seeks: { loop: true, steps: calm([{ pic: 'xf3', ticks: 34, cue: ['chime'] }, { pic: 'xf3', ticks: 900, cue: ['chime'] }]) },
+  /** So small that one hand is enough for it. */
+  keeps: { loop: true, steps: calm([{ pic: 'xf4', ticks: 900, cue: ['cloth'] }]) },
+  heeds: { loop: true, steps: calm([{ pic: 'xe0', ticks: 900, cue: ['hoardstep'] }]) },
+  /** The house breaks, and none of what was in it was ever his. */
+  dying: { steps: calm([{ pic: 'xf10', ticks: 96, cue: ['hoardburst'], shake: 14 }, { pic: 'xf11', ticks: 60, cue: ['shellbreak'] }]) },
 };

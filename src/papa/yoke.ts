@@ -27,7 +27,9 @@ export const yoke: Record<string, Move> = {
   /* before the fight, and in the middle of it */
   tend: { loop: true, steps: [{ pic: 'qb7', ticks: 124, cue: ['qbreath'] }] },
   lift: { steps: safe([{ pic: 'qb7', ticks: 16, cue: ['qhurt'] }, { pic: 'qb6', ticks: 40, cue: ['qrope'] }, { pic: 'qb5', ticks: 34, cue: ['qrope'] }, { pic: 'qb0', ticks: 20, cue: ['qstep'] }]) },
-  roar: { steps: safe([{ pic: 'qb0', ticks: 8, cue: ['qdrag'] }, { pic: 'qb3', ticks: 64, cue: ['qroar'], shake: 7 }, { pic: 'qb0', ticks: 8 }]) },
+  /** The iron goes up, and it comes down between him and whoever stands there. That is all he has to say. */
+  raises: { loop: true, steps: safe([{ pic: 'qa9', ticks: 900, cue: ['qdrag'] }]) },
+  warns: { steps: safe([{ pic: 'qa10', ticks: 24, cue: ['qslam'], shake: 10 }, { pic: 'qa11', ticks: 13, cue: ['qdrag'] }, { pic: 'qa8', ticks: 8 }]) },
   lay: { steps: safe([{ pic: 'qb5', ticks: 30, cue: ['qrope'] }, { pic: 'qb6', ticks: 54, cue: ['qbreath'] }, { pic: 'qb7', ticks: 62, cue: ['qrope'] }]) },
   /** He stands up without that weight for the first time in years, and it is no relief. */
   scream: { steps: safe([{ pic: 'qb10', ticks: 34, cue: ['qbreath'] }, { pic: 'qb11', ticks: 66, cue: ['qroar'], shake: 9 }, { pic: 'qd0', ticks: 10 }]) },

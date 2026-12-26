@@ -19,8 +19,11 @@ export const CHOKE = 32;
 const REACH = 52;
 type Want = 'sweep' | 'fling' | 'suck' | 'coil' | 'feed';
 
+/** What is in him when it begins. */
+const START = 2;
+
 export class Furnace {
-  heat = 2; heaps: Heap[] = [];
+  heat = START; heaps: Heap[] = [];
   /** The heap he has his shovel in. */
   at: Heap | null = null;
   private want: Want | null = null; private last: Want | null = null; private chill = 0; private lonely = 0; private gulp = 0;
@@ -95,6 +98,8 @@ export class Furnace {
     if (a.move === 'feed' && dmg >= 9) { if (this.at) this.at.n = Math.max(0, this.at.n - 1); this.at = null; a.move = ''; w.set(a, 'spilt'); return; }
     if (a.poise >= (w.phase === 2 ? 130 : 115) && a.y <= 0 && a.move !== 'hurt') { a.poise = 0; this.at = null; a.move = ''; w.set(a, 'hurt'); }
   }
+  /** The first thing he does: he opens his door to whoever is still warm, and he has saved something for it. */
+  opens(w: World) { const a = w.stoker!; this.heat = START + COST.suck!; a.move = ''; w.set(a, 'suck'); }
   /** Whatever he was about to do when the great blow came is gone. */
   stagger(w: World, a: Actor) { if (w.scene || a.hp <= 0 || a.move === 'hurt') return; this.want = null; this.at = null; a.y = 0; a.vx = a.vy = 0; a.poise = 0; w.set(a, 'hurt'); }
   /** He has everything back inside, and more than was good for him. */

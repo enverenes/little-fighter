@@ -1,5 +1,6 @@
 // What stands in each place, and what is left to do there when the fight is over (yard.ts has the rules).
 // Whatever can be done in the street is done in the street: tale.ts only has what a street can't show.
+import { HOLDS } from './gaoler';
 import { smallHand, nobodyHolds, overHer, stayHere, type Script } from './scenes';
 import { Stand } from './stand';
 import type { Thing } from './yard';
@@ -49,6 +50,7 @@ export function furnish(w: World, o: { intro?: boolean; first?: boolean }) {
   }
   if (p === 'wreck') { way(w, { pic: 'plank', far: 994 }); lies(w, 'slate', 716, 2); stands(w, 'cuffs', 548, 5); stands(w, 'cuff', 604, 9); stands(w, 'cuffs', 1216, 3); }
   if (p === 'church') y.edge = true;
+  if (p === 'wheel') y.put({ name: 'shut', far: 163, back: true, still: true, stays: true, part: o.intro ? 1 : 0 }); // the gate he comes in through; it is let down behind him (scenes.ts), and there it stays
   if (p === 'cells' && w.out === null) { way(w, { pic: 'steps', far: 1024, near: 30, done: q => { q.cue('wade', q.hero.x); q.cue('seaplunge', q.hero.x); } }); lies(w, 'shackles', 268, 3); }
   if (p === 'cells' && w.out !== null) {
     gate(w, 1022, 'door', 'door1', ['jkeys', 'jdoor']);
@@ -101,15 +103,15 @@ export function strikesIt(w: World, comes: () => Script) {
   w.quiet = true; const g = w.giant!, y = w.yard!; y.edge = false; w.gifts.delete('bell');
   y.put({ name: 'bell', x: g.x - g.face * -34, z: g.z, how: 'strike', near: 44, done: q => { q.quiet = false; y.edge = true; q.gifts.add('bell'); q.rage = Math.max(q.rage, 60); q.say({ k: 'won', gift: 'bell' }); q.play(comes()); } });
 }
-/** The wheel turns once more, and a chain comes down with his key on it. His hook lies where it fell. */
+/** Either he has the key already, or it lies where the other one's hand was. His hook lies where it fell. */
 export function morrowEnds(w: World, spared: boolean) {
   rest(w); const m = w.morrow!, y = w.yard!, h = w.hero, keep = (x: number) => Math.max(70, Math.min(w.wide - 90, x)), side = m.x > w.wide / 2 ? -1 : 1;
-  w.cue('gwheel', m.x);
-  y.put({ name: 'key', pic: 'key', x: keep(m.x + side * 78), z: 22, y: 30, hangs: true, near: 24, waits: () => (y.get('key')?.age ?? 0) < LET, done: q => { y.bag.add('key'); q.cue('gkey', h.x); q.cue('mpick', h.x); if (spared) q.mood = 'hope'; } });
+  if (!y.bag.has('key')) y.put({ name: 'key', pic: 'key', x: keep(m.x + m.face * HOLDS.x), z: Math.min(70, m.z + 3), y: 8, near: 30, waits: () => (y.get('key')?.age ?? 0) < LET, done: q => { y.bag.add('key'); q.cue('gkey', h.x); q.cue('mpick', h.x); if (spared) q.mood = 'hope'; } });
   y.put({ name: 'hook', pic: 'hook', x: keep(m.x - side * 92), z: 40, near: 30, done: q => { q.gifts.add('chain'); q.cue('hchain', h.x); q.cue('hcatch', h.x); q.rage = Math.max(q.rage, 60); q.say({ k: 'won', gift: 'chain', ulti: 'line' }); y.later(70, r => r.say({ k: 'mine', n: 2 })); y.later(128, theSmith); } });
   y.put({ name: 'bars', far: 917, x: 0, back: true, how: 'hold', need: 96, near: 40, stays: true, needs: q => !y.bag.has('key') ? 'i_key' : !q.gifts.has('chain') ? 'i_hook' : '', each: (q, me, n) => { if (n === 0) q.cue('jkeys', me.x); if (n % 4 === 1) q.cue('chaul', me.x); if (n % 5 === 0) q.lad?.lift(q, me.x); q.shake(1); }, done: q => { q.cue('cgate', q.hero.x); q.shake(5); q.lad?.free(); way(q, { far: 917, near: 30, waits: undefined });  } });
 }
-const LET = 58;
+/** Whoever has just struck strikes once more; he is not to pick it up with that. */
+const LET = 40;
 /** He stands there and doesn't know any more what he has come for. The boy knows where they have to go. */
 function theSmith(w: World) { const l = w.lad, h = w.hero; if (!l) return; l.go(h.x + (l.a.x < h.x ? -46 : 46), Math.max(4, h.z - 6), 'call', 2.95); w.yard!.later(40, q => { l.does(q, 'call', h.x > l.a.x ? 1 : -1); q.voice('boy_smith'); }); w.yard!.later(240, () => l.free()); }
 /** On his knees he holds out a plate of iron with the hand of a child in it. Then the iron is stronger than he was. */

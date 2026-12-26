@@ -26,10 +26,14 @@ export const mender: Record<string, Move> = {
   pluck: { steps: [{ pic: 'nb7', ticks: 5, cue: ['mfall'], hit: DROP, shake: 9 }, { pic: 'nb7', ticks: 13 }, { pic: 'nb8', ticks: 9, cue: ['mpull'] }] },
   hurt: { steps: [{ pic: 'nb9', ticks: 11, cue: ['mhurt'], move: -12 }, { pic: 'nb10', ticks: 62, cue: ['mstick'] }, { pic: 'nc3', ticks: 9, cue: ['mdrift'] }] },
   wail: { steps: safe([{ pic: 'nc0', ticks: 10, cue: ['msway'] }, { pic: 'nc6', ticks: 76, cue: ['mwail'], shake: 7 }, { pic: 'nc0', ticks: 10 }]) },
-  /** A child with a lantern, for whoever wants to see one. Only she hums, the empty shawls just drip. */
-  huddle: { loop: true, steps: [{ pic: 'nb11', ticks: 172, cue: ['mhum'] }] },
+  /** She sits over her net with her back to whoever comes. The needle goes in, and she draws it out again. */
+  sews: { loop: true, steps: safe([{ pic: 'nb7', ticks: 46, cue: ['mstick'] }, { pic: 'nb8', ticks: 34, cue: ['mpull'] }]) },
+  /** Somebody stands behind her. The needle stops where it is. */
+  halts: { loop: true, steps: safe([{ pic: 'nb8', ticks: 240, cue: ['mdrip'] }]) },
+  /** A child with a lantern, for whoever wants to see one. Only she goes on with her needle, the empty shawls just drip. */
+  huddle: { loop: true, steps: [{ pic: 'nb11', ticks: 60, cue: ['mstick'] }, { pic: 'nb11', ticks: 74, cue: ['mpull'] }] },
   doll: { loop: true, steps: [{ pic: 'nb11', ticks: 131, cue: ['mdrip'] }] },
   /** She gets up, and up, and up. */
-  rise: { steps: safe([{ pic: 'nb11', ticks: 16, cue: ['mdrift'] }, { pic: 'nc4', ticks: 28, cue: ['mcoil'] }, { pic: 'nc5', ticks: 32, cue: ['mdrift'] }, { pic: 'nc6', ticks: 78, cue: ['mwail'], shake: 8 }, { pic: 'nc0', ticks: 14, cue: ['msway'] }]) },
+  rise: { steps: safe([{ pic: 'nb8', ticks: 14, cue: ['mpull'] }, { pic: 'nc3', ticks: 24, cue: ['mdrift'] }, { pic: 'nc0', ticks: 44, cue: ['msway'] }, { pic: 'nc6', ticks: 78, cue: ['mwail'], shake: 8 }, { pic: 'nc0', ticks: 14, cue: ['msway'] }]) },
   dying: { steps: safe([{ pic: 'nc7', ticks: 36, cue: ['snap', 'mhurt'], shake: 6 }, { pic: 'nc8', ticks: 44, cue: ['mdie'] }, { pic: 'nc9', ticks: 52 }, { pic: 'nc10', ticks: 80, cue: ['mdrift'] }, { pic: 'nc11', ticks: 200, cue: ['mdrip'] }]) },
 };

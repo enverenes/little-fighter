@@ -262,6 +262,14 @@ const giant: Record<string, Move> = {
       { pic: 'b42', ticks: 14, cue: ['toll'], shake: 6 }, { pic: 'b43', ticks: 16 },
     ],
   },
+  /** He sits there with the bell over his head, and nobody is so quiet. */
+  sits: { loop: true, steps: [{ pic: 'b411', ticks: 58, cue: ['mdrip'], safe: true }, { pic: 'b411', ticks: 83, cue: ['plop'], safe: true }] },
+  /** It swells again, out there. He holds the bell with both hands, and that is not enough. */
+  covers: { steps: [{ pic: 'b410', ticks: 16, cue: ['bchain'], safe: true }, { pic: 'b47', ticks: 64, cue: ['bgasp'], safe: true }] },
+  /** Then he strikes it, with his own fist. */
+  beats: { steps: [{ pic: 'b40', ticks: 10, cue: ['bswing'], safe: true }, { pic: 'b41', ticks: 8, safe: true }, { pic: 'b42', ticks: 13, cue: ['toll'], shake: 6, safe: true }, { pic: 'b43', ticks: 13, safe: true }] },
+  /** The bell is cracked. What was in it runs out, and what he has never wanted to hear comes in. */
+  bursts: { steps: [{ pic: 'b44', ticks: 34, cue: ['bcrack', 'bhurt'], safe: true, shake: 8 }, { pic: 'b45', ticks: 46, cue: ['bgasp'], safe: true }, { pic: 'b46', ticks: 70, cue: ['bknees'], safe: true, shake: 7 }] },
   hurt: { steps: [{ pic: 'b19', ticks: 13, cue: ['bhurt', 'bcrack'] }, { pic: 'b110', ticks: 40, move: -8 }, { pic: 'b111', ticks: 12, cue: ['bstep'] }] },
   dying: {
     steps: [

@@ -33,8 +33,9 @@ export const stoker: Record<string, Move> = {
   hurt: { steps: [{ pic: 'fb10', ticks: 14, cue: ['tgrunt'], move: -12 }, { pic: 'fb11', ticks: 62, cue: ['tshiver'] }, { pic: 'fc3', ticks: 9 }] },
   /* before the fight, and in the middle of it */
   sit: { loop: true, steps: [{ pic: 'fc8', ticks: 150, cue: ['tshiver'] }] },
-  getup: { steps: safe([{ pic: 'fc8', ticks: 18, cue: ['tshiver'] }, { pic: 'fc7', ticks: 26, cue: ['tstep'] }, { pic: 'fc6', ticks: 24, cue: ['tscoop'] }]) },
-  roar: { steps: safe([{ pic: 'fc5', ticks: 66, cue: ['troar'], shake: 8 }, { pic: 'fa5', ticks: 8, cue: ['tstep'] }]) },
+  /** It goes down in him while he looks at it. */
+  dims: { loop: true, steps: safe([{ pic: 'fc9', ticks: 900, cue: ['tcoal'] }]) },
+  getup: { loop: true, steps: safe([{ pic: 'fc7', ticks: 34, cue: ['tshiver'] }, { pic: 'fc6', ticks: 900, cue: ['tstep'], shake: 2 }]) },
   /** It falls out of him, and he puts it back with his hands. */
   stuff: { steps: safe([{ pic: 'fb10', ticks: 16, cue: ['tgrunt'] }, { pic: 'fc4', ticks: 52, cue: ['tcoal'] }, { pic: 'fc4', ticks: 52, cue: ['tfeed'] }, { pic: 'fc5', ticks: 72, cue: ['troar'], shake: 10 }, { pic: 'fa5', ticks: 8 }]) },
   dying: { steps: safe([{ pic: 'fb10', ticks: 20, cue: ['tgrunt'] }, { pic: 'fc6', ticks: 56, cue: ['tcold'] }, { pic: 'fc7', ticks: 50, cue: ['tstep'] }, { pic: 'fc8', ticks: 120, cue: ['tshiver'] }, { pic: 'fc9', ticks: 80, cue: ['tcoal'] }, { pic: 'fc10', ticks: 90 }, { pic: 'fc11', ticks: 200 }]) },

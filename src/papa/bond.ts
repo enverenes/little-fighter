@@ -84,7 +84,7 @@ export class Bond {
   }
   /** He sits against the wall now. */
   private laid(w: World, a: Actor) {
-    const k = this.kin = w.spawn('yoke', a.x + a.face * 31, Math.max(2, a.z - 1), a.face, 1); k.hp = 0; k.max = 0; w.set(k, 'kin'); a.move = ''; w.set(a, 'scream');
+    const k = this.kin = w.spawn('yoke', a.x + a.face * 31, Math.max(2, a.z - 1), a.face, 1); k.hp = 0; k.max = 0; w.set(k, 'kin'); a.move = ''; w.set(a, 'scream'); w.whole(); // he stands up without that weight, and he is small
   }
   /** His father's enemy, or whoever this is to him, has struck the one who can't defend himself. */
   private harm(w: World, k: Actor) {
@@ -94,7 +94,7 @@ export class Bond {
   /** One tick of what happens beside the fight: the way the story leads him, and the blade that goes astray. */
   fly(w: World) {
     const a = w.yoke; if (!a) return; if (this.sore > 0) this.sore--; const g = this.way;
-    if (g) { const dx = g.x - a.x, dz = g.z - a.z; a.x += within(dx, g.v); a.z += within(dz, g.v * .8); if (Math.abs(dx) > 3) a.face = dx > 0 ? 1 : -1; if (Math.abs(dx) < 2 && Math.abs(dz) < 2) { this.way = null; if (g.then === 'dying') this.held(w, a); else w.set(a, g.then); } return; }
+    if (g) { const dx = g.x - a.x, dz = g.z - a.z; a.x += within(dx, g.v); a.z += within(dz, g.v * .8); if (Math.abs(dx) > 3) a.face = dx > 0 ? 1 : -1; if (Math.abs(dx) < 2 && Math.abs(dz) < 2) { this.way = null; if (g.then === 'dying') this.held(w, a); else w.set(a, g.then); if (w.scene) w.closer(a, 32, a.face * 14); } return; }
     const k = this.kin, h = w.hero, hit = w.now(h).hit; if (!k || !hit || this.sore > 0 || w.scene || w.great || a.hp <= 0 || h.y > 40) return;
     const ahead = (k.x - h.x) * h.face; if (ahead > hit.from - 14 && ahead < hit.to + 14 && Math.abs(k.z - h.z) < hit.depth) this.harm(w, k);
   }

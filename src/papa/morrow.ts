@@ -28,13 +28,21 @@ export const morrow: Record<string, Move> = {
   },
   /** He tears a ring out of the floor. On `oc6` the chains of the room begin to run. */
   heave: { steps: [{ pic: 'oc4', ticks: 21, cue: ['gring'] }, { pic: 'oc5', ticks: 15 }, { pic: 'oc6', ticks: 13, cue: ['gheave'], shake: 4 }, { pic: 'oc7', ticks: 34, cue: ['gwheel'] }] },
+  /** What he does all day: he winds the chain of a gate up. Then he opens his hand. */
+  winds: { loop: true, steps: [{ pic: 'oa10', ticks: 26, cue: ['gpull'] }, { pic: 'oa11', ticks: 40 }] },
+  lets: { loop: true, steps: [{ pic: 'oa9', ticks: 90, cue: ['grattle'] }] },
+  turns: { steps: [{ pic: 'oc10', ticks: 16, cue: ['gchain'] }, { pic: 'ob11', ticks: 14 }, { pic: 'oc0', ticks: 60 }] },
+  /** Every chain of this hall ends in one ring, and he tears it out of the floor. */
+  tears: { steps: safe([{ pic: 'oc4', ticks: 76, cue: ['gring'] }, { pic: 'oc5', ticks: 10, cue: ['gheave'], shake: 6 }, { pic: 'oc6', ticks: 24, shake: 9 }, { pic: 'oc7', ticks: 90, cue: ['gwheel'] }]) },
   hurt: { steps: [{ pic: 'oc8', ticks: 13, cue: ['ghurt'], move: -10 }, { pic: 'oc9', ticks: 46 }, { pic: 'oc10', ticks: 14, cue: ['gstep'] }] },
   roar: { steps: safe([{ pic: 'oc7', ticks: 12, cue: ['gchain'] }, { pic: 'oc11', ticks: 72, cue: ['groar'], shake: 8 }, { pic: 'oc7', ticks: 10 }]) },
   /* on his knees, and what comes of it */
-  kneel: { steps: safe([{ pic: 'od0', ticks: 30, cue: ['ghurt'] }, { pic: 'od1', ticks: 24, cue: ['gchain'] }, { pic: 'od2', ticks: 46, cue: ['gknees'], shake: 8 }]) },
-  beg: { loop: true, steps: [{ pic: 'od3', ticks: 48, cue: ['gbeg'] }, { pic: 'od4', ticks: 44 }, { pic: 'od3', ticks: 40, cue: ['gchain'] }, { pic: 'od4', ticks: 60 }] },
+  kneel: { steps: safe([{ pic: 'od0', ticks: 30, cue: ['ghurt'], move: -46 }, { pic: 'od1', ticks: 24, cue: ['gchain'], move: -14 }, { pic: 'od2', ticks: 46, cue: ['gknees'], shake: 8 }]) },
+  /** He takes the key from his belt and holds it out, and asks for nothing. */
+  give: { steps: safe([{ pic: 'od2', ticks: 34, cue: ['gchain'] }, { pic: 'od7', ticks: 30, cue: ['gkey'] }]) },
+  holds: { loop: true, steps: [{ pic: 'od7', ticks: 170, cue: ['gchain'] }] },
   struck: { steps: [{ pic: 'od5', ticks: 13, cue: ['gstruck'] }, { pic: 'od6', ticks: 24 }] },
-  /** He takes the key from his belt and holds it out. */
-  give: { steps: safe([{ pic: 'od3', ticks: 24, cue: ['gchain'] }, { pic: 'od7', ticks: 900, cue: ['gkey'] }]) },
+  /** His hand is empty. */
+  sinks: { loop: true, steps: [{ pic: 'od2', ticks: 46, cue: ['gchain'] }, { pic: 'od8', ticks: 9000 }] },
   dying: { steps: safe([{ pic: 'od6', ticks: 34, cue: ['gstruck'], shake: 5 }, { pic: 'od8', ticks: 44, cue: ['ghurt'] }, { pic: 'od9', ticks: 52, cue: ['gfall'], shake: 8 }, { pic: 'od10', ticks: 90, cue: ['gchain'] }, { pic: 'od11', ticks: 240, cue: ['gdie'] }]) },
 };

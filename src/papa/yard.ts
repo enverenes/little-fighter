@@ -11,8 +11,8 @@ export interface Thing {
   /** Its drawing in props.webp, or nothing if it can be seen anyway. */
   pic: string;
   x: number; z: number;
-  /** How high it hangs, and whether it hangs on a chain that has come down from above. */
-  y: number; hangs: boolean;
+  /** How high above the ground. */
+  y: number;
   /** Part of the wall behind the street, or even of the picture behind that wall: then `far` says where in that picture. */
   back: boolean; far: number;
   how: How;
@@ -30,15 +30,13 @@ export interface Thing {
   /** 0 to 1, ticks since it was put there, ticks since he was done, and since it was last touched. */
   part: number; age: number; gone: number; hit: number;
 }
-const PLAIN: Thing = { name: '', pic: '', x: 0, z: 0, y: 0, hangs: false, back: false, far: 0, how: 'press', need: 1, near: 26, stays: false, then: '', still: false, pose: 'drag', part: 0, age: 0, gone: 0, hit: 99 };
+const PLAIN: Thing = { name: '', pic: '', x: 0, z: 0, y: 0, back: false, far: 0, how: 'press', need: 1, near: 26, stays: false, then: '', still: false, pose: 'drag', part: 0, age: 0, gone: 0, hit: 99 };
 /** How long he walks into the dark of a door before the next place begins. */
 export const THRESHOLD = 44;
 /** How far from the wall he can still reach it. */
 export const WALL = 24;
 /** Where a piece of the picture behind the wall stands in the street, for how far the street has moved. */
 export const stands = (far: number, cam: number, wide: number) => far - cam * 440 / (wide - 640) + cam;
-/** How long something on a chain takes to come down. */
-const LOWERED = 58;
 
 export class Yard {
   things: Thing[] = [];
@@ -53,6 +51,7 @@ export class Yard {
 
   put(t: Partial<Thing>) { const n = { ...PLAIN, ...t }; this.things.push(n); return n; }
   get(name: string) { return this.things.find(t => t.name === name && !t.gone); }
+  drop(name: string) { this.things = this.things.filter(t => t.name !== name); }
   /** Something that happens in a while, whatever he does until then. */
   later(ticks: number, act: (w: World) => void) { this.soon.push({ in: ticks, act }); }
   /** What he could lay his hand on right now. */
@@ -68,14 +67,11 @@ export class Yard {
   tick(w: World) {
     for (const t of this.things) {
       t.age++; t.hit++; if (t.gone) t.gone++; if (t.far) t.x = stands(t.far, w.cam, w.wide);
-      if (t.hangs && !t.gone) { if (t.age % 16 === 4 && t.age < LOWERED) w.cue('grattle', t.x); if (t.age === LOWERED) { w.cue('jkeys', t.x); w.shake(2); } }
     }
     this.things = this.things.filter(t => !t.gone || t.stays || t.gone < 30);
     if (!w.scene) { const now = this.soon.filter(s => --s.in <= 0); this.soon = this.soon.filter(s => s.in > 0); for (const s of now) s.act(w); }
     if (!this.through && !w.scene && !w.locked && !w.over && (this.edge && w.hero.x > w.wide - 60 || w.hero.x < this.west)) { w.over = true; w.say({ k: 'cleared' }); }
   }
-  /** How far something on a chain still is above its place, and how far it swings to the side. */
-  hang(t: Thing): [up: number, side: number] { const k = Math.max(0, 1 - t.age / LOWERED); return [k * k * 200, Math.sin(t.age / 17) * (2 + 9 * Math.exp(-Math.max(0, t.age - LOWERED) / 90)) * (k > 0 ? .3 : 1)]; }
 
   /** What his keys mean here. Says whether they meant anything. */
   handle(w: World, a: Actor, p: Pad, free: boolean): boolean {

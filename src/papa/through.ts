@@ -22,7 +22,7 @@ export class Through {
   private under(b: Box, o: Box) { const w = Math.min(b.r, o.r) - Math.max(b.l, o.l), h = Math.min(b.b, o.b) - Math.max(b.t, o.t); return w > 0 && h > 0 ? w * h / ((b.r - b.l) * (b.b - b.t)) : 0; }
   private hidden(w: World, a: Actor, b: Box): boolean {
     const x = (b.l + b.r) / 2, core = { l: a.x - 11, r: a.x + 11, t: b.t, b: b.b };
-    if (w.yard) for (const t of w.yard.things) { if (!t.pic || t.back || t.hangs || t.z <= a.z || t.y > 20) continue; const f = this.v.frames.props[t.pic]; if (!f || f[3] / FINE < TALL) continue; const y = TOP + t.z - t.y; if (this.under(core, { l: t.x - f[2] / 4 + 5, r: t.x + f[2] / 4 - 5, t: y - f[3] / 2 + 8, b: y }) > HALF) return true; }
+    if (w.yard) for (const t of w.yard.things) { if (!t.pic || t.back || t.z <= a.z || t.y > 20) continue; const f = this.v.frames.props[t.pic]; if (!f || f[3] / FINE < TALL) continue; const y = TOP + t.z - t.y; if (this.under(core, { l: t.x - f[2] / 4 + 5, r: t.x + f[2] / 4 - 5, t: y - f[3] / 2 + 8, b: y }) > HALF) return true; }
     if (w.stand) for (const c of w.stand.clumps) if (!c.cut && c.z > a.z + 1 && Math.abs(c.x - x) < 46) return true;
     if (a.who === 'hero') for (const o of w.actors) { if (o.z + o.id * .001 <= a.z + 7 || o.hp <= 0 || o.move === 'dying' || w.now(o).gone) continue; const p = this.box(o, w.now(o).pic); if (p && this.under(core, { l: p.l + (p.r - p.l) * .22, r: p.r - (p.r - p.l) * .22, t: p.t + 6, b: p.b }) > HALF) return true; }
     return false;

@@ -8,8 +8,8 @@ const TOP = STREET.top, half = (v: number) => Math.round(v * 2) / 2;
 const MOUTH: Record<string, number> = { hull: 4, plank: 6, steps: -12, door1: 12 };
 /** These glow a little by themselves. */
 const WARM = new Set(['iron', 'iron1', 'anvil']);
-/** The portcullis is painted into the hall of the wheel, half open: the piece of it that has to come down, in pixels of that picture, and how far. */
-const BARS = { x: 1758, y: 300, w: 154, h: 88, down: 82 } as const;
+/** Both gates are painted into the hall of the wheel, half open: the piece of them that has to come down, in pixels of that picture, and how far. */
+const BARS = { y: 300, w: 154, h: 88, down: 82 } as const, GATES: Record<string, number> = { bars: 1758, shut: 248 };
 
 export class Props {
   private order: Thing[] = []; private at = 0;
@@ -32,7 +32,7 @@ export class Props {
     this.order = []; this.at = 0; if (!w.yard) return; const c = this.v.g;
     for (const t of w.yard.things) {
       if (!t.back) { this.order.push(t); continue; }
-      if (t.name === 'bars') { const up = t.gone ? 1 : t.part, y = Math.round((1 - Math.min(1, up)) * BARS.down / 2) * 2; if (y > 0) c.drawImage(this.v.img['wheel-far'], BARS.x, BARS.y, BARS.w, BARS.h, BARS.x / 2 + this.v.pan, (BARS.y + y) / 2, BARS.w / 2, BARS.h / 2); continue; }
+      const at = GATES[t.name]; if (at) { const up = t.gone ? 1 : t.part, y = Math.round((1 - Math.min(1, up)) * BARS.down / 2) * 2; if (y > 0) c.drawImage(this.v.img['wheel-far'], at, BARS.y, BARS.w, BARS.h, at / 2 + this.v.pan, (BARS.y + y) / 2, BARS.w / 2, BARS.h / 2); continue; }
       if (!t.pic) continue; const x = t.x - w.cam - (MOUTH[t.pic] ?? 0), shake = t.hit < 3 && !t.gone ? (t.hit % 2 ? .5 : -.5) : 0; if (x < -160 || x > 800) continue; const foot = t.far ? HORIZON[w.place] + 2 : TOP + 4;
       c.save(); c.beginPath(); c.rect(0, foot - 2, 640, 30); c.clip(); c.globalAlpha = .2; this.piece(t.pic, x, foot, true); c.restore(); this.piece(t.pic, x + shake, foot); if (WARM.has(t.pic)) this.v.warmth(x, foot - 2, t.gone ? 70 : 34, .3 + Math.sin(this.v.time / 9) * .04);
     }
@@ -42,15 +42,10 @@ export class Props {
   upto(w: World, depth: number) { while (this.at < this.order.length && this.order[this.at].z <= depth) this.one(w, this.order[this.at++]); }
   private one(w: World, t: Thing) {
     if (!t.pic) return; const c = this.v.g, time = this.v.time, x = t.x - w.cam, y = TOP + t.z - t.y; if (x < -90 || x > 730) return;
-    if (t.hangs) {
-      const [up, side] = w.yard!.hang(t), f = this.v.frames.props[t.pic], top = y - up - f[3] / 2; let k = 0;
-      for (let at = top + 3; at > -8; at -= 4, k++) { const s = half(side * (at / Math.max(1, top)) * .9), a = half(at); if (k % 2) { c.fillStyle = '#0c0b0e'; c.fillRect(half(x + s) - 1, a - 4, 2, 5); c.fillStyle = '#6b5a4c'; c.fillRect(half(x + s) - .5, a - 3.5, 1, 4); } else { c.fillStyle = '#0c0b0e'; c.fillRect(half(x + s) - 2, a - 4, 4, 5); c.fillStyle = '#8a7462'; c.fillRect(half(x + s) - 1.5, a - 3.5, 3, 4); c.fillStyle = '#1a1614'; c.fillRect(half(x + s) - .5, a - 2.5, 1, 2); } }
-      this.v.warmth(x + side, y - up - 14, 26 + Math.floor(time / 8 % 4), .55); this.halo(x + side, y - up - 12, time); this.piece(t.pic, x + side, y - up); this.glint(x + side, y - up - 14, time);
-    } else {
-      if (t.y < 20) { c.globalAlpha = .45; c.fillStyle = '#04060c'; const f = this.v.frames.props[t.pic], n = Math.round(f[2] / 4) * .8; for (let i = -2; i <= 2; i++) c.fillRect(half(x - n * (1 - Math.abs(i) * .22)), half(TOP + t.z + i * .5), half(2 * n * (1 - Math.abs(i) * .22)), .5); c.globalAlpha = 1; }
-      if (t.pic === 'mound2') this.v.warmth(x - 8, y - 10, 34, .42); const bob = t.y > 0 && t.y < 30 && !t.stays ? Math.sin(time / 22 + t.x) * 1.5 : 0; this.piece(t.pic, x, y - bob + (t.y ? 0 : 1)); if (t.pic === 'shackles' && t.how === 'strike') this.v.warmth(x, y - 6, 20, .8); if (t.pic === 'anvil') this.v.warmth(x + 20, y - 18, 22, .35 + Math.sin(time / 7) * .06);
-      if (!t.still && (!t.stays || t.how !== 'strike')) this.glint(x, y - this.v.frames.props[t.pic][3] / 4, time + t.x * 7);
-    }
+    if (t.y < 20) { c.globalAlpha = .45; c.fillStyle = '#04060c'; const f = this.v.frames.props[t.pic], n = Math.round(f[2] / 4) * .8; for (let i = -2; i <= 2; i++) c.fillRect(half(x - n * (1 - Math.abs(i) * .22)), half(TOP + t.z + i * .5), half(2 * n * (1 - Math.abs(i) * .22)), .5); c.globalAlpha = 1; }
+    if (t.pic === 'mound2') this.v.warmth(x - 8, y - 10, 34, .42); const bob = t.y > 0 && t.y < 30 && !t.stays ? Math.sin(time / 22 + t.x) * 1.5 : 0; this.piece(t.pic, x, y - bob + (t.y ? 0 : 1)); if (t.pic === 'shackles' && t.how === 'strike') this.v.warmth(x, y - 6, 20, .8); if (t.pic === 'anvil') this.v.warmth(x + 20, y - 18, 22, .35 + Math.sin(time / 7) * .06);
+    if (!t.still && (!t.stays || t.how !== 'strike')) this.glint(x, y - this.v.frames.props[t.pic][3] / 4, time + t.x * 7);
+    if (t.pic === 'key') { const middle = y - this.v.frames.props.key[3] / 4; this.v.warmth(x, middle, 26 + Math.floor(time / 8 % 4), .5); this.halo(x, middle, time); }
   }
   /** Short rays around something that shouldn't be overlooked, turning in steps. */
   private halo(x: number, y: number, time: number) {
@@ -66,7 +61,7 @@ export class Props {
     const h = w.hero; for (const o of this.took) { const k = o.t / 22, e = k * k * (3 - 2 * k), x = o.x + (h.x - o.x) * e, y = o.y + (TOP + h.z - 26 - o.y) * e - Math.sin(k * Math.PI) * 26; this.piece(o.pic, x - w.cam, y); }
   }
   signs(w: World) {
-    const y = w.yard, t = y?.at(w), hud = this.v.hud; if (!y || !t || w.locked && !t.needs) return; const miss = t.needs?.(w), f = this.v.frames.props[t.pic], high = t.name === 'bars' || t.how === 'go' ? 66 : t.hangs ? t.y + 46 : Math.max(t.y + (f ? Math.min(84, f[3] / 2) : 60) + 6, 62), x = (t.x - w.cam) * 2, at = ((t.far ? HORIZON[w.place] : TOP) + (t.back ? 0 : t.z) - high) * 2;
+    const y = w.yard, t = y?.at(w), hud = this.v.hud; if (!y || !t || w.locked && !t.needs) return; const miss = t.needs?.(w), f = this.v.frames.props[t.pic], high = t.name === 'bars' || t.how === 'go' ? 66 : Math.max(t.y + (f ? Math.min(84, f[3] / 2) : 60) + 6, 62), x = (t.x - w.cam) * 2, at = ((t.far ? HORIZON[w.place] : TOP) + (t.back ? 0 : t.z) - high) * 2;
     if (miss) { hud.lack(this.v.g, miss, x, at + 20); return; }
     hud.want(this.v.g, { keys: [t.how === 'go' ? 'up' : t.how === 'guard' ? 'guard' : 'attack'], how: t.how === 'hold' || t.how === 'guard' ? 'hold' : t.how === 'mash' ? 'mash' : 'press', part: t.part || undefined, thing: t.with }, x, at + 26);
   }

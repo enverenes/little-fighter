@@ -41,6 +41,13 @@ export const fisher: Record<string, Move> = {
       { pic: 'fish26', ticks: 11, safe: true }, { pic: 'fish27', ticks: 60, safe: true },
     ],
   },
+  /** He stands before his own door. The hook falls out of his hand, and the sea runs off him from his head to the ground (homing.ts). He never gets up again. */
+  homes: {
+    loop: true, steps: [
+      { pic: 'fs0', ticks: 58, safe: true }, { pic: 'home0', ticks: 74, safe: true, cue: ['stick', 'creak'] }, { pic: 'home1', ticks: 5, safe: true, cue: ['frise'] }, ...run('home', 2, 6, 5, {}).map(s => ({ ...s, safe: true })),
+      { pic: 'home7', ticks: 26, safe: true, cue: ['odrip'] }, { pic: 'home8', ticks: 30, safe: true }, { pic: 'home9', ticks: 60, safe: true },
+    ],
+  },
 };
 
 const BITE: Hit = { dmg: 8, from: -8, to: 24, depth: 12, push: 2.6, stop: 6, shake: 3 };

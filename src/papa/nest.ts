@@ -110,7 +110,7 @@ export class Nest {
   /** His hands while he walks to her: he can only go on, hold on, or go home. */
   lead(w: World, h: Actor, p: Pad) {
     const g = this.plea!; g.t++; const all = PLEA.calm + PLEA.warn + PLEA.blow, at = g.t % all, was = g.blows; g.blows = at >= PLEA.calm + PLEA.warn; if (at === PLEA.calm + PLEA.warn - 27) w.set(w.veyra!, 'gust'); if (g.blows && !was) w.shake(5);
-    if (g.t === 190) w.voice('veyra_home'); if (this.asked < 1 && h.x > 520) { this.asked = 1; w.voice('veyra_home2'); w.set(w.veyra!, 'beg'); } h.z += within(36 - h.z, .4) + (Math.abs(p.z) > .3 ? Math.sign(p.z) * .5 : 0);
+    if (this.asked < 1 && h.x > 520) { this.asked = 1; w.voice('veyra_home2'); w.set(w.veyra!, 'beg'); } h.z += within(36 - h.z, .4) + (Math.abs(p.z) > .3 ? Math.sign(p.z) * .5 : 0);
     g.braced = p.guard; const right = p.x > .2, left = p.x < -.2 && !p.guard;
     if (p.guard) { h.face = 1; w.set(h, 'brace'); if (g.blows) h.x -= .12; }
     else if (g.blows) { h.face = 1; w.set(h, 'blown'); h.x -= PLEA.push; }

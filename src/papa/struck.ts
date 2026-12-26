@@ -2,7 +2,7 @@
 // No colour is ever laid over the screen for this. It is a picture of its own, and whoever plays sees who has hit whom.
 type Ink = CanvasRenderingContext2D;
 /** The dark, he, the others, and the line. When the rage in him strikes, the others burn and the line is red. */
-export interface Cut { air: string; him: string; them: string; line: string }
+export interface Cut { air: string; him: string; them: string; line: string; /** A line around everybody, where the dark behind them could swallow them. */ rim?: string }
 const COLD: Cut = { air: '#0f0e19', him: '#e6eedf', them: '#5b6a8c', line: '#ffffff' }, RAGE: Cut = { air: '#12090e', him: '#f6e2c8', them: '#8e1c28', line: '#ff4a3c' };
 
 export class Struck {

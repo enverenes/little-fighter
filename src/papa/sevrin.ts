@@ -21,6 +21,11 @@ export const sevrin: Record<string, Move> = {
   sweep: { steps: [{ pic: 'sb0', ticks: 23, cue: ['vlift'] }, { pic: 'sb1', ticks: 5, move: 6, cue: ['vsweep'], hit: { ...SWEEP, to: 52 } }, { pic: 'sb2', ticks: 6, move: 8, hit: SWEEP }, { pic: 'sb2', ticks: 11 }, { pic: 'sb3', ticks: 24, cue: ['vstep'] }] },
   /** What is in his tongs, thrown along the ground: on `sb6` a line of fire runs away from him. */
   pour: { steps: [{ pic: 'sb4', ticks: 30, cue: ['vdip'] }, { pic: 'sb5', ticks: 7, move: 8 }, { pic: 'sb6', ticks: 20, cue: ['vpour'], shake: 3 }, { pic: 'sb7', ticks: 26, cue: ['vstep'] }] },
+  /** His work. On `sa9` the hammer comes down. */
+  forges: { steps: safe([{ pic: 'sa7', ticks: 20, cue: ['vlift'] }, { pic: 'sa8', ticks: 3 }, { pic: 'sa9', ticks: 7, cue: ['vslam'], shake: 4 }, { pic: 'sa10', ticks: 60 }]) },
+  /** He has heard something that he once made himself. He holds out his hand for it. */
+  knows: { steps: safe([{ pic: 'sa10', ticks: 30, cue: ['cloth'] }, { pic: 'sa11', ticks: 26, cue: ['vstep'] }, { pic: 'sc4', ticks: 400, cue: ['vstep'] }]) },
+  closes: { steps: safe([{ pic: 'sc5', ticks: 26, cue: ['cloth'] }]) },
   /* his fingers: so many times has it been the same blow */
   one: { steps: [{ pic: 'sb8', ticks: 30, cue: ['cloth'] }] },
   two: { steps: [{ pic: 'sb9', ticks: 34, cue: ['cloth'] }] },

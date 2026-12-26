@@ -27,7 +27,7 @@ export function strike(w: World, f: Feat) {
   /** He drives the sword into the street, the street turns into black water, and what he made his deal with reaches up through it. */
   function hand() {
     const T = TIMES.hand;
-    if (f.t === 0) { let x = middle; if (Math.abs(x - h.x) < 165) x = h.x + h.face * 165; if (x < w.cam + 120 || x > w.cam + VIEW - 120) { x = h.x - h.face * 165; h.face = h.face > 0 ? -1 : 1; } f.x = Math.max(w.cam + 120, Math.min(w.cam + VIEW - 120, x)); }
+    if (f.t === 0) { const seen = (x: number) => Math.max(w.cam + 120, Math.min(w.cam + VIEW - 120, x)); f.x = seen(middle); if (Math.abs(f.x - h.x) < 165) { f.x = seen(h.x + h.face * 165); if (Math.abs(f.x - h.x) < 110) { f.x = seen(h.x - h.face * 165); h.face = h.face > 0 ? -1 : 1; } } } // never over himself, and he only turns around for it if there is no room before him
     if (f.t === T.call) w.cue('lure', h.x);
     if (f.t > T.call && f.t < T.shut) for (const a of foes) { a.x += (f.x - a.x) * .045; a.z += (36 - a.z) * .045; } // the water carries them together
     if (f.t === T.up) { w.cue('emerge', f.x); w.cue('burst', f.x); w.shake(10); for (const a of foes) if (small(a)) w.set(a, 'thrown'); else { a.move = ''; w.set(a, a.who === 'angler' ? w.raft!.maw.reels : 'hurt'); } }

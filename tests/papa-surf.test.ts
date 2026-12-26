@@ -23,7 +23,8 @@ test('he comes out of the sea with empty hands: he can walk, and nothing else, a
 });
 test('he doesn\'t get past it, and it is his when he puts his hand on it', () => {
   const w = new World('village', { seed: 2, intro: true }), h = w.hero, all = run(w, 400, () => press({ x: 1 })); assert.ok(h.x <= SURF.sword - SURF.arm); assert.ok(all.some(b => b.k === 'cue' && b.name === 'lure'), 'it hums when he comes near'); assert.equal(w.wave, -1); assert.ok(!all.some(b => b.k === 'won')); assert.equal(w.yard!.at(w)?.name, 'sword');
-  const at = h.x, got = run(w, 12, (_, i) => press({ attack: i === 2 })); assert.ok(got.some(b => b.k === 'won' && b.arm === 'sword')); assert.equal(h.move, 'takes'); assert.equal(h.x, at, 'he stands where he stood'); assert.ok(w.surf!.taken); assert.equal(w.yard!.get('sword')?.pic ?? 'sword1', 'sword1'); assert.ok(w.quiet, 'he needs a moment');
+  const at = h.x, stands = () => w.yard!.things.find(t => t.name === 'sword')!.pic, got = run(w, 12, (_, i) => press({ attack: i === 2 })); assert.equal(h.move, 'takes'); assert.ok(w.surf!.taken); assert.equal(h.x, at, 'he stands where he stood'); assert.ok(!got.some(b => b.k === 'won')); assert.equal(stands(), 'sword', 'it stays where it is until his hand is on it'); assert.ok(got.some(b => b.k === 'quiet'), 'and it is silent now');
+  let empty = 0; const more = run(w, 14, () => { if (/^Ba/.test(MOVES.hero.takes.steps[h.step].pic) !== (stands() === 'sword')) empty++; return press({}); }); assert.equal(empty, 0, 'never two swords, and never none'); const won = more.find(b => b.k === 'won'); assert.ok(won?.k === 'won' && won.arm === 'sword' && won.x === SURF.sword); assert.equal(stands(), 'sword1'); assert.ok(w.quiet, 'he needs a moment');
   run(w, 90); assert.ok(!w.quiet); assert.equal(w.mood, 'hope'); run(w, 500, () => press({ x: 1 })); assert.ok(h.x > SURF.sword + 60); assert.equal(w.wave, 0, 'and there they come');
 });
 test('he reaches for it with the hand that he holds out to her at the very end', () => {
@@ -31,6 +32,9 @@ test('he reaches for it with the hand that he holds out to her at the very end',
 });
 test('whoever falls in the village has it already, and so has everybody in every other place', () => {
   for (const wave of [1, 2]) { const w = new World('village', { seed: 1, wave }); assert.equal(w.surf, null); assert.ok(!w.quiet); } assert.equal(new World('wreck', { intro: true }).surf, null); assert.equal(new World('village', { empty: true }).surf, null);
+});
+test('whoever reaches for it from further away steps up to it first', () => {
+  const w = new World('village', { seed: 2, intro: true }), h = w.hero; run(w, 400, () => press({ x: 1 })); h.x = SURF.sword - 33; h.z = SURF.z + 9; run(w, 12, (_, i) => press({ attack: i === 2 })); assert.equal(h.move, 'takes'); assert.ok(Math.abs(h.x - (SURF.sword - SURF.arm)) < .01 && Math.abs(h.z - SURF.z) < .01, `${h.x} ${h.z}`);
 });
 test('a player finds it in a few seconds', () => {
   for (const seed of [1, 2, 3]) { const w = new World('village', { seed, intro: true }), p = player(seed); run(w, 600, q => p(q), q => !q.quiet); assert.ok(w.surf!.taken && w.tick < 500, `${w.tick}`); }

@@ -45,8 +45,8 @@ test('the anvil: he lays the iron down, four blows, and what was a shackle is a 
   assert.equal(w.arm, 'shard'); assert.equal(b.filter(q => q.k === 'cue' && q.name === 'anvil').length, 4); assert.ok(b.some(q => q.k === 'won' && q.arm === 'shard')); assert.equal(gate.needs!(w), '');
   const again = empty('foundry', 2150, { arm: 'shard' }); assert.equal(again.y.things.find(t => t.name === 'gate')!.needs!(again.w), '', 'whoever has it already may simply go on'); assert.ok(walksOut(again.w).some(q => q.k === 'cleared'));
 });
-test('the key hangs in the air: with a click it is his, and without it the bars stay down', () => {
-  const w = new World('wheel', { seed: 3 }), m = w.morrow!, h = w.hero; for (let i = 0; i < 70; i++) { m.wait = 99; w.step(REST); } w.phase = 2; m.hp = 3; h.x = m.x - 50; w.hurt(m, { dmg: 9, from: 0, to: 0, depth: 0, push: 0, stop: 1 }, h, 1); on(w, 900); const y = w.yard!, bars = y.things.find(t => t.name === 'bars')!, key = y.get('key')!; assert.ok(w.quiet && key.hangs);
+test('the key lies where his hand was: with a click it is his, and without it the bars stay down', () => {
+  const w = new World('wheel', { seed: 3 }), m = w.morrow!, h = w.hero; for (let i = 0; i < 70; i++) { m.wait = 99; w.step(REST); } w.phase = 2; m.hp = 3; h.x = m.x - 50; w.hurt(m, { dmg: 9, from: 0, to: 0, depth: 0, push: 0, stop: 1 }, h, 1); on(w, 1100); const y = w.yard!, bars = y.things.find(t => t.name === 'bars')!, key = y.get('key')!; assert.ok(w.quiet && key.y < 12 && Math.abs(key.x - m.x) < 70);
   h.x = bars.x; h.z = 4; assert.equal(bars.needs!(w), 'i_key'); on(w, 200, () => press({ attack: true })); assert.equal(bars.part, 0); h.x = key.x; h.z = key.z; on(w, 4); const b = on(w, 6, i => press({ attack: i < 2 })); assert.ok(b.some(q => q.k === 'cue' && q.name === 'gkey') && b.some(q => q.k === 'taken' && q.pic === 'key')); assert.ok(y.bag.has('key'));
   assert.ok(walksOut(w).some(q => q.k === 'cleared'));
 });

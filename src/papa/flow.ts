@@ -43,6 +43,9 @@ export function way(drawn: Drawn, from: string, to: string): string[] {
 /** How somebody stands when nothing happens: every way in and out of a move begins or ends there. */
 export function stands(who: Who): string { const m = MOVES[who], s = m.idle ?? m.stand ?? m.walk; return s ? s.steps[0].pic : ''; }
 
+/** Whether somebody is on his feet there, so that the way in or out leads by how he stands. Whoever kneels, sits or hauls on a chain doesn't get up in between. */
+const upright = (who: Who, move: string): boolean => { if (move === 'halt') return true; const m = MOVES[who], pic = m[move]?.loop ? m[move].steps[0].pic : ''; return !!pic && (pic === stands(who) || pic === m.walk?.steps[0].pic || pic === m.run?.steps[0].pic); };
+
 /** Which drawing of a loop it is after so many ticks, and for how long already. */
 function at(m: Move, t: number): [number, number] { let k = t % m.steps.reduce((n, s) => n + s.ticks, 0), i = 0; while (k >= m.steps[i].ticks) k -= m.steps[i++].ticks; return [i, k]; }
 
@@ -93,7 +96,7 @@ export class Flow {
     const next = d.steps[step + 1], on = next?.hit && !s.hit ? this.way(a.who, s.pic, next.pic) : [], quick = s.ticks > 9 ? 2 : 1, before = s.ticks > on.length * quick + 2 ? on.length * quick : 0;
     if (s.ticks - t <= before) return on[on.length - Math.ceil((s.ticks - t) / quick)]; // the blow starts while he still seems to wait
     if (l.from === s.pic || step === 0 && SNAPS.test(move)) return s.pic; const rest = stands(a.who), again = l.was === move && (d.loop || s.ticks < 13);
-    let w = this.way(a.who, l.from, s.pic); if (!w.length && l.was !== move) w = MOVES[a.who][l.was]?.loop ? this.way(a.who, rest, s.pic) : d.loop ? this.way(a.who, l.from, rest) : w; if (!w.length) return s.pic;
+    let w = this.way(a.who, l.from, s.pic); if (!w.length && l.was !== move) w = upright(a.who, l.was) ? this.way(a.who, rest, s.pic) : upright(a.who, move) ? this.way(a.who, l.from, rest) : w; if (!w.length) return s.pic;
     const own = s.ticks - before, each = Math.min(again ? 5 : 3, Math.floor((before ? own - 2 : own * (again ? .8 : .6)) / w.length)); if (each < 1) return own > 3 && t < 1 ? w[w.length >> 1] : s.pic;
     return t < each * w.length ? w[Math.floor(t / each)] : s.pic;
   }

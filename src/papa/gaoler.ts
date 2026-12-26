@@ -2,7 +2,7 @@
 // His pictures and timing are in morrow.ts.
 import type { Hit } from './moves';
 import { within } from './pace';
-import { theKey, enough, leavesIt, bothHowl, roused } from './scenes';
+import { heldOut, theKey, enough, leavesIt, everyChain, roused } from './scenes';
 import type { Actor, World } from './world';
 
 /** The hook at the end of his chain: flies out, holds him, lies there, is hauled back, or has been sent back to its owner. */
@@ -15,15 +15,17 @@ const SPEED = 9.4, REACH = 330, PULL = 5, NEAR = 78, TUGS = 5;
 /** How long a chain of the room rattles before its hook comes. Until `AIM` it still follows him. */
 export const RATTLE = 62; const AIM = 46, RACE = 11.5;
 const GRAB: Hit = { dmg: 9, from: 0, to: 0, depth: 0, push: 0, stop: 8, shake: 6 }, RUN: Hit = { dmg: 12, from: 0, to: 0, depth: 0, push: 5, lift: 2.8, stop: 7, shake: 6, breaks: true };
-/** On his knees: blows until it is over, ticks between two that count, and how long the blade has to rest before he believes it. */
-export const PLEA = { blows: 5, apart: 26, song: 150, mercy: 400 } as const;
+/** On his knees: blows until it is over, ticks between two that count, how long the blade has to rest before he lays the key down, and how long the father needs to take it. */
+export const PLEA = { blows: 5, apart: 26, mercy: 480, takes: 64 } as const;
+/** So far from his feet is what he holds out, and so high. */
+export const HOLDS = { x: 50, y: 26 } as const;
 type Want = 'hook' | 'whip' | 'slam' | 'heave';
 
 export class Gaoler {
   hook: Hook | null = null; runners: Runner[] = [];
   /** Presses left until he has torn himself off the hook. */
   tugs = 0;
-  /** He begs. `still`: ticks since the last blow. */
+  /** On his knees he holds out the key. `still`: ticks since the last blow. */
   plea: { blows: number; still: number; since: number } | null = null;
   /** How it ended. */
   mercy: boolean | null = null;
@@ -31,7 +33,7 @@ export class Gaoler {
 
   /** One tick of thought. */
   think(w: World, a: Actor) {
-    if (this.plea) { this.beg(w, a); return; }
+    if (this.plea) { this.offers(w, a); return; }
     const h = w.hero, dx = h.x - a.x, gap = Math.abs(dx), dz = h.z - a.z, second = w.phase === 2, face = () => { if (Math.abs(h.x - a.x) > 6) a.face = h.x > a.x ? 1 : -1; };
     if (a.move === 'hook') { if (a.step < 3) { face(); a.z += within(dz, second ? 1.3 : 1); } return; }
     if ((a.move === 'slam' || a.move === 'whip' || a.move === 'snap') && a.step === 0) { face(); a.z += within(dz, second ? 1 : .75); return; }
@@ -56,8 +58,8 @@ export class Gaoler {
   after(w: World, a: Actor) {
     const r = w.rand(), second = w.phase === 2;
     if (a.move === 'hook') { w.set(a, this.hook ? 'reach' : 'idle'); return; }
-    if (a.move === 'kneel') { w.set(a, 'beg'); w.voice('morrow_please'); return; }
-    if (a.move === 'struck') { w.set(a, 'beg'); return; }
+    if (a.move === 'kneel') { w.set(a, 'sinks'); w.play(heldOut()); return; }
+    if (a.move === 'give' || a.move === 'struck') { this.holds(w); return; }
     if (a.move === 'whip' && second && r < .5) { this.last = 'slam'; a.face = w.hero.x > a.x ? 1 : -1; w.set(a, 'snap'); return; }
     if (a.move === 'heave' && second) { a.wait = 10; w.set(a, 'idle'); return; } // he comes along with them
     a.wait = a.move === 'hurt' ? 8 : second ? 16 + r * 22 : 32 + r * 30; w.set(a, 'idle');
@@ -74,8 +76,9 @@ export class Gaoler {
   fly(w: World) {
     const h = w.hero, a = w.morrow; if (!a) return; if (this.hook) this.swing(w, a, this.hook);
     if (h.move === 'dragged' && this.hook?.state !== 'held') w.set(h, 'idle');
+    const held = !!w.scene && this.runners.some(r => r.wait > 0 && r.wait <= AIM + 1); // none of them comes while he can't lift a hand
     this.runners = this.runners.filter(r => {
-      if (r.wait > 0) { if (r.wait > AIM) r.z = h.z; if (r.wait === RATTLE) w.cue('grattle', r.dir > 0 ? w.cam + 20 : w.cam + 620); r.wait--; if (!r.wait) { r.x = r.dir > 0 ? w.cam - 30 : w.cam + 670; w.cue('grace', r.x); } return true; }
+      if (r.wait > 0) { if (r.wait > AIM) r.z = h.z; if (held) return true; if (r.wait === RATTLE) w.cue('grattle', r.dir > 0 ? w.cam + 20 : w.cam + 620); r.wait--; if (!r.wait) { r.x = r.dir > 0 ? w.cam - 30 : w.cam + 670; w.cue('grace', r.x); } return true; }
       r.x += r.dir * RACE;
       if (r.live && Math.abs(r.x - h.x) < 15 && Math.abs(r.z - h.z) < 11 && h.y < 17 && h.hp > 0 && !w.great) {
         const turned = w.parries(r.x - r.dir * 24), by = turned ? h : { ...a, x: r.x - r.dir * 24 }; if (w.hurt(h, RUN, by, r.dir)) { r.live = false; if (turned) { w.cue('gcatch', r.x); r.dir = r.dir > 0 ? -1 : 1; } }
@@ -112,8 +115,8 @@ export class Gaoler {
   /* ---------- half of him, and the end ---------- */
   wear(w: World, a: Actor) {
     if (a.hp <= 0 && w.run) { a.hp = 0; a.y = 0; this.still(w); w.slow = 60; w.flash(.8); w.set(a, 'dying'); w.play(leavesIt()); return; } // whoever has met him twenty times doesn't listen any more
-    if (a.hp <= 0) { a.hp = 1; a.y = 0; a.poise = 0; this.still(w); this.plea = { blows: 0, still: 0, since: 99 }; w.rage = 0; w.slow = 60; w.flash(.8); w.mood = 'cold'; w.set(a, 'kneel'); return; }
-    if (w.phase === 1 && a.hp <= a.max / 2) { a.poise = 0; this.still(w); this.want = null; w.phase = 2; w.slow = 26; a.move = ''; w.set(a, 'hurt'); w.play(w.run ? roused() : bothHowl()); return; }
+    if (a.hp <= 0) { a.hp = 1; a.y = 0; a.poise = 0; this.still(w); this.plea = { blows: 0, still: 0, since: 99 }; a.face = w.hero.x > a.x ? 1 : -1; w.rage = 0; w.slow = 60; w.flash(.8); w.mood = 'cold'; w.set(a, 'kneel'); return; }
+    if (w.phase === 1 && a.hp <= a.max / 2) { a.poise = 0; this.still(w); this.want = null; w.phase = 2; w.slow = 26; a.move = ''; w.set(a, 'hurt'); w.play(w.run ? roused() : everyChain()); return; }
     if (a.poise >= (w.phase === 2 ? 135 : 115) && a.move !== 'hurt') { a.poise = 0; this.hook = null; if (w.hero.move === 'dragged') w.set(w.hero, 'idle'); a.move = ''; w.set(a, 'hurt'); }
   }
   /** Whatever he was about to do when the great blow came is gone. */
@@ -121,12 +124,12 @@ export class Gaoler {
   /** A blow against somebody who no longer lifts a hand. */
   strike(w: World, a: Actor) {
     const p = this.plea!; p.still = 0; if (this.mercy !== null || p.since < PLEA.apart) return; p.since = 0; p.blows++; w.mood = 'rage'; w.cue('flesh', a.x);
-    if (p.blows >= PLEA.blows) { this.mercy = false; w.slow = 50; w.flash(.7, true); w.set(a, 'dying'); w.play(enough()); return; }
+    if (p.blows >= PLEA.blows) { this.mercy = false; w.yard?.drop('offer'); w.slow = 50; w.flash(.7, true); w.set(a, 'dying'); w.play(enough()); return; }
     if (p.blows % 2) w.cue('sob', a.x); a.move = ''; w.set(a, 'struck');
   }
-  private beg(w: World, a: Actor) {
-    const p = this.plea!; p.since++; if (this.mercy !== null || a.move === 'kneel' || w.hero.hp <= 0) return; p.still++;
-    if (p.still === 110) w.mood = 'cold'; if (p.still === PLEA.song) { w.mood = 'hope'; w.voice('papa_breathe'); }
-    if (p.still >= PLEA.mercy && a.move === 'beg') { this.mercy = true; a.face = w.hero.x > a.x ? 1 : -1; w.set(a, 'give'); w.play(theKey()); }
-  }
+  /** There it is, in his hand. */
+  holds(w: World) { const a = w.morrow!; if (!w.yard?.get('offer')) w.yard?.put({ name: 'offer', x: a.x + a.face * HOLDS.x, z: a.z + 2, how: 'guard', need: PLEA.takes, near: 44, done: q => this.taken(q) }); w.set(a, 'holds'); }
+  /** He takes it out of his hand: with the blade lowered, or, if he only stands there, when the other one has waited long enough and lays it down. */
+  private offers(w: World, a: Actor) { const p = this.plea!; p.since++; if (this.mercy !== null || a.move === 'kneel' || w.hero.hp <= 0) return; if (++p.still === 110) w.mood = 'cold'; if (p.still >= PLEA.mercy && a.move === 'holds') { this.taken(w, false); } }
+  private taken(w: World, his = true) { const a = w.morrow!; this.mercy = true; w.yard?.drop('offer'); w.play(theKey(his)); if (his) { w.yard?.bag.add('key'); w.cue('gkey', a.x); w.cue('mpick', w.hero.x); w.say({ k: 'taken', pic: 'key', x: a.x + a.face * HOLDS.x, z: a.z, y: HOLDS.y - 14 }); } }
 }
