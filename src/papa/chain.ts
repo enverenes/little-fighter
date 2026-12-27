@@ -24,12 +24,13 @@ export class Chain {
         k.foe = near; k.t = 0; w.cue('hcatch', near.x); w.hurt(near, BITE, h, k.dir); if (this.link !== k) return; if (near.hp <= 0) { this.home(w, k); return; }
         if (isSmall(near.who)) { k.state = 'held'; w.set(h, 'reel'); } else { k.state = 'ride'; w.set(h, 'ride'); } return;
       }
+      if (w.land?.stone(k.x, k.y - k.z)) { w.cue('dclang', k.x, 1.2, .8); w.chip(k.x - k.dir * 8, k.z); w.shake(3); this.home(w, k); return; } // it strikes against stone
       if (k.way > CHAIN.reach) { w.chip(k.x, k.z); this.home(w, k); }
     } else if (k.state === 'held') {
       const f = k.foe!, gap = f.x - h.x; if (f.hp <= 0 || f.gone || f.move === 'dying') { this.home(w, k); return; }
-      f.freeze = 0; f.daze = Math.max(f.daze, 3); f.y = 0; f.vy = 0; f.vx = 0; f.z += within(h.z - f.z, 1.5);
-      if (Math.abs(gap) > 48) f.x -= Math.sign(gap) * Math.min(HAUL, Math.abs(gap) - 47); else { f.daze = CHAIN.daze; f.face = f.x > h.x ? -1 : 1; w.cue('daze', f.x); this.link = null; w.set(h, 'idle'); }
-      k.x = f.x; k.z = f.z; k.y = f.who === 'wretch' || f.who === 'hound' ? 14 : 30;
+      f.freeze = 0; f.daze = Math.max(f.daze, 3); f.vy = 0; f.vx = 0; if (!w.land) { f.y = 0; f.z += within(h.z - f.z, 1.5); }
+      if (Math.abs(gap) > 48) { const by = Math.min(HAUL, Math.abs(gap) - 47); if (!w.land) f.x -= Math.sign(gap) * by; else if (!w.land.draws(f, h, by)) { f.daze = CHAIN.daze; w.cue('body', f.x); this.home(w, k); return; } } else { f.daze = CHAIN.daze; f.face = f.x > h.x ? -1 : 1; w.cue('daze', f.x); this.link = null; w.set(h, 'idle'); if (w.land && f.y < 14) { f.y = 0; if (f.move === 'thrown') { f.move = ''; w.set(f, 'hurt'); } } } // he stands before him, if there is ground
+      k.x = f.x; k.z = f.z; k.y = f.y + (f.who === 'wretch' || f.who === 'hound' ? 14 : 30);
     } else if (k.state === 'ride') { // too heavy to be moved: he flies along his own chain
       const f = k.foe!, gap = f.x - h.x, stop = f.who === 'mender' ? 40 : 58; h.y = Math.max(h.y, .1) + (17 - h.y) * .3; h.vy = 0; h.z += within(f.z - h.z, 2.4); k.x = f.x - k.dir * 14; k.z = f.z;
       if (Math.abs(gap) > stop && k.t < 40) h.x += k.dir * FLIGHT; else { h.y = 0; h.vy = 0; this.link = null; w.set(h, 'touch'); if (f.hp > 0 && f.move !== 'bow') w.hurt(f, LANDING, h, k.dir); }

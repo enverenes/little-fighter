@@ -4,6 +4,8 @@
 /** Units across and down, and pixels in a unit. */
 const W = 640, H = 360;
 export const FINE = 2;
+/** So much of what lies in still water is seen under its skin at most. */
+export const DEEP = 140;
 const PW = W * FINE, PH = H * FINE;
 const pack = (s: string) => { const n = parseInt(s.slice(1), 16); return (0xff000000 | (n & 255) << 16 | n & 0xff00 | n >> 16) >>> 0; };
 /** Five tones each, light to dark. */

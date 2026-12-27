@@ -49,7 +49,7 @@ export class Yard {
   /** He is on his way through this one. */
   through: { t: number; at: Thing } | null = null;
   /** Here the way out is simply the end of the street. `west`: he is on his way back, and this is far enough. */
-  edge = false; west = 0;
+  edge = false; west = -1e9;
   private soon: { in: number; act: (w: World) => void }[] = [];
   private turn = 0;
 

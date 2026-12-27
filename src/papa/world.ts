@@ -657,7 +657,7 @@ export class World {
     this.set(a, 'idle');
   }
   /** Nobody leaves the street at its ends, whoever pushes. */
-  private inside(a: Actor) { const held = this.locked && a.who === 'hero'; return Math.max(held ? this.cam + 18 : 18, Math.min(held ? this.cam + VIEW - 18 : this.wide - 18, a.x)); }
+  private inside(a: Actor) { const held = this.locked && a.who === 'hero'; return Math.max(held ? this.cam + 18 : (this.land?.from ?? 0) + 18, Math.min(held ? this.cam + VIEW - 18 : this.wide - 18, a.x)); }
   /** His feet are on the ground again: what comes of what he was at. */
   private lands(a: Actor) {
     if (a.move === 'thrown' || a.move === 'flung') { if (a.hp <= 0) { this.cue('body', a.x); this.set(a, 'dying'); } else this.set(a, 'floor'); }
@@ -763,7 +763,7 @@ export class World {
   /** He reaches for the storm, and there isn't enough of it left. */
   private fails(a: Actor) { this.cue('fizz', a.x); this.say({ k: 'fizz', x: a.x, z: a.z, y: a.y + 26 }); }
   /** How far he can go to the one side or the other. */
-  edge(dir: number) { return dir > 0 ? this.locked ? this.cam + VIEW - 18 : this.wide - 18 : this.locked ? this.cam + 18 : 18; }
+  edge(dir: number) { return dir > 0 ? this.locked ? this.cam + VIEW - 18 : this.wide - 18 : this.locked ? this.cam + 18 : (this.land?.from ?? 0) + 18; }
   /** Somebody stands before him on the same ground, and no further away than this. */
   private meets(a: Actor, way: number) { return this.foes().some(f => { const d = (f.x - a.x) * a.face; return d > -20 && d < way + BODY[f.who].half && Math.abs(f.z - a.z) < 34; }); }
   private near(a: Actor, reach: number, behind = false) {

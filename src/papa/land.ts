@@ -28,11 +28,13 @@ export class Land {
   /** Where he last stood on something that stays. */ safe = { x: 0, at: 0 };
   private readonly map: readonly string[];
   /** The first line of the plan is its highest one. `#` is stone, `=` a plank, everything else is air. */
-  constructor(plan: readonly string[], readonly rooms: readonly Room[], /** Rings his chain can take hold of. */ readonly rings: readonly { x: number; y: number }[] = []) { this.rows = plan.length; this.cols = Math.max(...plan.map(r => r.length)); this.map = [...plan].reverse().map(r => r.padEnd(this.cols, ' ')); }
+  constructor(plan: readonly string[], readonly rooms: readonly Room[], /** Rings his chain can take hold of. */ readonly rings: readonly { x: number; y: number }[] = [], /** Its first column. */ readonly left = 0) { const long = Math.max(...plan.map(r => r.length)); this.rows = plan.length; this.cols = left + long; this.map = [...plan].reverse().map(r => r.padEnd(long, ' ')); }
   get wide() { return this.cols * CELL; }
+  /** Where it begins. */
+  get from() { return this.left * CELL; }
 
   /* ---------- where there is something ---------- */
-  cell(cx: number, cy: number): string { return cx < 0 || cx >= this.cols ? '#' : cy < 0 || cy >= this.rows ? ' ' : this.map[cy][cx]; }
+  cell(cx: number, cy: number): string { return cx < this.left || cx >= this.cols ? '#' : cy < 0 || cy >= this.rows ? ' ' : this.map[cy][cx - this.left]; }
   /** Whether a body with its feet there would stand in stone. */
   blocked(x: number, feet: number, half = HALF, tall = TALL): boolean {
     const l = Math.floor((x - half) / CELL), r = Math.floor((x + half - .001) / CELL), low = Math.floor((feet + .5) / CELL), top = Math.floor((feet + tall - .001) / CELL);
@@ -48,6 +50,8 @@ export class Land {
   }
   /** Whether there is no stone on the straight way from there to there. */
   clear(x0: number, y0: number, x1: number, y1: number) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 7); for (let i = 1; i < n; i++) if (this.cell(Math.floor((x0 + (x1 - x0) * i / n) / CELL), Math.floor((y0 + (y1 - y0) * i / n) / CELL)) === '#') return false; return true; }
+  /** Whether there is stone at that very point. */
+  stone(x: number, y: number) { return this.cell(Math.floor(x / CELL), Math.floor(y / CELL)) === '#' || this.slabs.some(s => s.on && !s.plank && x > s.x && x < s.x + s.w && y < s.top && y > s.top - s.h); }
   slab(id: string) { return this.slabs.find(s => s.id === id); }
   /** What he stands on, if it is one of those that move. */
   on(a: Actor) { return a.y > 0 ? undefined : this.slabs.find(s => s.on && s.top === a.at && a.x + HALF > s.x && a.x - HALF < s.x + s.w); }
@@ -86,6 +90,13 @@ export class Land {
     // the ground has ended under him
     if (a.y > 0 && a.vy <= 0 && !hangs) { if (mine) { if (/^(idle|walk|run|land|guard|hold|roll)$/.test(a.move)) { a.off = a.off ? a.off : 1; w.set(a, 'drop'); a.vx = w.held.x * LEAP.run; } else if (/^(cut|quick|dash|slam)/.test(a.move) && a.y > 14) w.set(a, 'drop'); } else if (isSmall(a.who) && a.y > 6 && !/^(thrown|flung|dying|leap|spring|bound|tumble|rise)$/.test(a.move)) { a.move = ''; w.set(a, 'thrown'); } }
     a.lx = a.x; a.z = -a.at; if (mine) this.grabs(w, a);
+  }
+  /** Somebody is drawn along on a chain, so far in a tick: through the air over every depth, and up whatever stone stands in the way, but never through it. Says whether he comes any further. */
+  draws(a: Actor, to: Actor, by: number): boolean {
+    const wide = half(a), goal = to.at! + to.y + DRAWN.high, s = Math.sign(to.x - a.x), x = a.x + s * by; let feet = a.at! + a.y;
+    if (this.blocked(x, feet, wide, DRAWN.tall)) { feet += DRAWN.climbs; if (feet > goal + DRAWN.over || this.blocked(a.x, feet, wide, DRAWN.tall)) return false; }
+    else { a.x = x; const y = feet + Math.max(-DRAWN.climbs, Math.min(DRAWN.climbs, goal - feet)); if (!this.blocked(x, y, wide, DRAWN.tall)) feet = y; }
+    a.lx = a.x; a.at = this.under(a.x, feet, wide); a.y = Math.max(0, feet - a.at); a.vy = 0; a.z = -a.at; return true;
   }
   /** Out of the stone into which something has pushed him. */
   private out(x: number, feet: number, wide: number, tall: number) { for (let n = 1; n < 30; n++) for (const s of [n, -n]) if (!this.blocked(x + s, feet, wide, tall)) return x + s; return x; }
@@ -151,4 +162,6 @@ const DOOR = 130;
 const BLOWS = /^(cut\d|quick\d|haul\d|stab|slam|guard|parry|hurt|land|howl|rage|yank)$/;
 /** With the picture on the ground of the plan, this much of what lies below his line is seen: the figures' line is 262 units down. */
 export const FOOT = 98;
+/** Whoever hangs on the chain: how high over the ground he comes in, how fast he goes up and down on the way, how tall he is then, and how high a wall may be over which he is still drawn. */
+const DRAWN = { high: 5, climbs: 8, tall: 36, over: 58 } as const;
 const half = (a: Actor) => a.who === 'hero' ? HALF : a.who === 'giant' || a.who === 'morrow' ? 24 : 9;

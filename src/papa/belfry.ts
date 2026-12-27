@@ -5,11 +5,11 @@ import type { Plan, Stretch } from './stretch';
 import type { Small } from './moves';
 import type { Actor, Pad, World } from './world';
 
-const COLS = 156, ROWS = 100;
+const LEFT = -24, COLS = 156, ROWS = 100;
 /** Everything in fields: from x to x, from y to y. What comes later lies over what came before. `=` is a plank, `:` a passage or a hollow with dark stone behind it. */
 const PLACE: readonly (readonly [x0: number, x1: number, y0: number, y1: number, what?: '=' | ' ' | ':'])[] = [
-  // the shore: a gap with water, a stone, the pier that is left of the harbour, and a wall one gets over only with his hands
-  [0, 70, 0, 5], [13, 17, 0, 5, ' '], [23, 25, 5, 7], [31, 43, 0, 5, ' '], [33, 36, 5, 6, '='], [38, 41, 6, 7, '='], [52, 56, 5, 11],
+  // the shore: a flooded quay, a gap with water, a stone, the pier that is left of the harbour, and a wall one gets over only with his hands
+  [LEFT, 70, 0, 5], [13, 17, 0, 5, ' '], [23, 25, 5, 7], [31, 43, 0, 5, ' '], [33, 36, 5, 6, '='], [38, 41, 6, 7, '='], [52, 56, 5, 11],
   // the front of the church, its door, the nave, the two galleries and between them only a lamp on a chain
   [68, 118, 0, 5], [68, 72, 5, 9, ':'], [68, 72, 9, 26], [72, 118, 22, 26], [80, 83, 5, 7], [85, 88, 8, 9, '='], [76, 92, 11, 12, '='], [100, 114, 11, 12, '='], [114, 120, 5, 9, ':'], [114, 120, 9, 80],
   // the shaft: planks, the great weight, a ledge, rotten planks, a ledge with a hollow behind it, planks and a hollow over a ring, a floor, planks
@@ -23,15 +23,15 @@ const PLACE: readonly (readonly [x0: number, x1: number, y0: number, y1: number,
   // the belfry: a floor as wide as the picture, a hatch, two pillars
   [118, 150, 76, 78], [121, 126, 76, 78, ' '], [114, 119, 78, 100], [149, 156, 78, 100],
 ];
-const plan = () => { const g = Array.from({ length: ROWS }, () => Array<string>(COLS).fill(' ')); for (const [a, b, c, d, k] of PLACE) for (let y = c; y < d; y++) for (let x = a; x < b; x++) g[y][x] = k ?? '#'; return g.map(r => r.join('')).reverse(); };
+const plan = () => { const g = Array.from({ length: ROWS }, () => Array<string>(COLS - LEFT).fill(' ')); for (const [a, b, c, d, k] of PLACE) for (let y = c; y < d; y++) for (let x = a; x < b; x++) g[y][x - LEFT] = k ?? '#'; return g.map(r => r.join('')).reverse(); };
 
 /** The rooms the picture stays in. The first one that holds him counts. `low`: how far down it looks there at most, in units. From the last planks of the shaft the sky over the hatch is to be seen. */
-export const ROOMS: readonly Room[] = [{ x0: 118, x1: 150, y0: 77.5, y1: 98, low: 1588 }, { x0: 0, x1: 70, y0: -9, y1: 22 }, { x0: 70, x1: 117, y0: -9, y1: 25 }, { x0: 117, x1: 149, y0: -9, y1: 82 }];
+export const ROOMS: readonly Room[] = [{ x0: 118, x1: 150, y0: 77.5, y1: 98, low: 1588 }, { x0: LEFT, x1: 70, y0: -9, y1: 22 }, { x0: 70, x1: 117, y0: -9, y1: 25 }, { x0: 117, x1: 149, y0: -9, y1: 82 }];
 /** Where he begins: the shore, the nave, the foot of the shaft, its ledge, the floor under the bells. In fields. */
-export const BEGINS = [[6.4, 5], [73, 5], [123, 5], [129.4, 33], [135.4, 62]] as const;
+export const BEGINS = [[-17.6, 5], [73, 5], [123, 5], [129.4, 33], [135.4, 62]] as const;
 /** Who waits where, looks which way, and how far to either side he goes while he sees nobody. */
 const FOES: readonly { who: Small; x: number; y: number; face: 1 | -1; way?: number; hangs?: boolean }[] = [
-  { who: 'fisher', x: 28.5, y: 5, face: -1, way: 2 }, { who: 'fisher', x: 47, y: 5, face: -1, way: 3 }, { who: 'hound', x: 61, y: 5, face: -1, way: 4 },
+  { who: 'fisher', x: -5.5, y: 5, face: -1, way: 2 }, { who: 'fisher', x: 28.5, y: 5, face: -1, way: 2 }, { who: 'fisher', x: 47, y: 5, face: -1, way: 3 }, { who: 'hound', x: 61, y: 5, face: -1, way: 4 },
   { who: 'fisher', x: 92, y: 5, face: -1, way: 5 }, { who: 'hound', x: 104, y: 5, face: -1, way: 5 }, { who: 'fisher', x: 80, y: 12, face: 1, way: 3 }, { who: 'whaler', x: 109, y: 12, face: -1, way: 2 },
   { who: 'fisher', x: 138, y: 5, face: -1, way: 4 }, { who: 'whaler', x: 139, y: 11, face: -1 }, { who: 'bearer', x: 122.8, y: 33, face: 1, way: 2 }, { who: 'fisher', x: 143.5, y: 45, face: -1, way: 1.5 },
   { who: 'whaler', x: 128.6, y: 51, face: 1 }, { who: 'fisher', x: 129, y: 62, face: 1, way: 3 }, { who: 'jailer', x: 123.6, y: 62, face: 1, way: 2 },
@@ -50,11 +50,16 @@ export const ROTTEN = [[134, 137, 36], [139, 142, 39], [134, 137, 42]] as const,
 export const LEVER = { x: 111 * CELL, y: 12 * CELL }, CRACK = { x: 146 * CELL, y: 45 * CELL }, TOP = 78 * CELL;
 /** Iron rings: one over the nave, so that nobody who has fallen has to go all the way back, one for whoever is in a hurry, one for a hollow that can't be reached on foot. */
 export const RINGS = [{ x: 107.4 * CELL, y: 16.2 * CELL }, { x: 123.6 * CELL, y: 18.4 * CELL }, { x: 122.6 * CELL, y: 58 * CELL }] as const;
+/** From here to there still water stands on the stone, on the old quay and in the nave, in fields. One walks through it, and it gives everything back. */
+export const POOLS = [{ x0: -22, x1: -2, y: 5 }, { x0: 84, x1: 113, y: 5 }] as const;
 /** What lies hidden behind the wall and in the hollow: more life. */
 export const STARS = [{ x: 148.2 * CELL, y: 45 * CELL }, { x: 117.4 * CELL, y: 55 * CELL }] as const;
 
+/** What is heard when somebody sets his foot down, or comes down with all of himself. */
+const TREADS = /^(step|runstep|\w?step|land|heavy|fall|body|roll|ground)$/;
+
 export class Belfry implements Stretch {
-  readonly land = new Land(plan(), ROOMS, RINGS);
+  readonly land = new Land(plan(), ROOMS, RINGS, LEFT);
   /** The lever has been struck, the wall has given way, and what lay hidden is his: ticks since then. */
   lever = -1; crack = -1; readonly found = STARS.map(() => -1);
   /** For each rotten plank: ticks since somebody stepped on it, and since it fell. */
@@ -77,6 +82,14 @@ export class Belfry implements Stretch {
   private slab(id: string, x: number, w: number, top: number, h: number, plank: boolean): Slab { return { id, x, w, top, h, plank, on: true, dx: 0, dy: 0 }; }
 
   eye(w: World) { return this.land.eye(w); }
+  /** Whether one stands in the water there. */
+  wet(x: number, at: number) { return POOLS.some(p => at === p.y * CELL && x > p.x0 * CELL && x < p.x1 * CELL); }
+  /** Who walks through it is heard, and it rises around his boots. */
+  private treads(w: World) {
+    if (w.beats.length < this.heard) this.heard = 0; for (const n = w.beats.length; this.heard < n; this.heard++) { const b = w.beats[this.heard]; if (b.k !== 'cue' || !TREADS.test(b.name)) continue; const a = w.everybody.find(q => Math.abs(q.x - b.x) < 9 && q.y < 6 && this.wet(q.x, q.at!)); if (!a) continue;
+      const hard = !/step$/.test(b.name); w.say({ k: 'cue', name: hard ? 'plop' : 'wade', x: b.x, level: hard ? .8 : a === w.hero ? .5 : .3, pitch: hard ? .9 : 1.1 + w.rand() * .2 }); w.say({ k: 'own', what: 'tread', x: a.x + (hard ? 0 : a.face * 9), z: -a.at!, y: 0, n: hard ? 2 : 1 }); }
+  }
+  private heard = 0;
   tune(w: World): readonly [string, number, number] { const g = w.giant; return this.part === 1 && g ? [g.hp <= 0 || w.scene ? '' : w.phase === 2 ? 'boss2' : 'boss', 1, 0] : this.part === 2 ? ['', 1, 1] : ['theme', .8, 3]; }
   hum(w: World) { const y = (w.hero.at ?? 0) + w.hero.y, out = w.hero.x < 69 * CELL; return { sea: out ? .6 : y < 200 ? .22 : .05, wind: out ? .4 : Math.min(.9, .12 + Math.max(0, y - 900) / 900) }; }
 
@@ -97,7 +110,7 @@ export class Belfry implements Stretch {
   fly(w: World) {
     this.t++; const l = this.land, h = w.hero; for (const s of l.slabs) { s.dx = 0; s.dy = 0; }
     if (h.move === 'dying' && !w.over && h.step === w.def(h).steps.length - 1 && h.t > 9) { w.over = true; w.say({ k: 'lost' }); } // whoever climbs wants to go on at once
-    this.swings(w); this.weighs(w); this.rots(w); this.hits(w); this.falls(w); this.tower(w); l.sees(w);
+    this.treads(w); this.swings(w); this.weighs(w); this.rots(w); this.hits(w); this.falls(w); this.tower(w); l.sees(w);
     const stage = h.y <= 0 && h.hp > 0 ? BEGINS.reduce((n, [x, y], i) => h.x > (x - 2) * CELL && h.at! >= y * CELL - 1 && (i < 3 || h.x > 118 * CELL) ? i : n, 0) : 0; if (stage > this.far) { this.far = stage; w.wave = stage; h.hp = Math.min(h.max, h.hp + 34); w.cue('crelief', h.x, 1, .5); w.say({ k: 'mend', x: h.x, z: h.z }); }
   }
   private moves(s: Slab, x: number, top: number) { s.dx = x - s.x; s.dy = top - s.top; s.x = x; s.top = top; const h = this.w.hero; if (h.y <= 0 && Math.abs(h.at! - (top - s.dy)) < .01 && h.x + 9 > s.x - s.dx && h.x - 9 < s.x - s.dx + s.w) { h.x += s.dx; h.at = top; h.z = -top; h.lx = h.x; h.px = (h.px ?? h.x) + s.dx; h.pz = h.z; }
