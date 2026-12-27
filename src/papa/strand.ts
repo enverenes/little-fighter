@@ -84,6 +84,8 @@ export class Ebb implements Look {
   }
 
   /* ---------- far away ---------- */
+  /** The sun has gone down behind everybody, and it still draws a line around the side that is turned to it. */
+  hung() { return [{ x: SUN, color: '#ff9e62', reach: 1400, power: .8 }]; }
   far(w: World, pan: number) {
     const e = this.e(w), c = this.v.g, i = this.v.ink, t = this.v.time; if (e.part === 'after' || e.part === 'under' && e.t > 9) { c.drawImage(this.v.img['sea-far'], pan, 0, 1080, 225); return; }
     this.flock(); const k = e.near; if (k <= 0) return; const run = e.part === 'crown' ? 0 : e.part === 'run' ? Math.max(0, Math.min(1, (w.hero.x - SHORE.from) / (SHORE.boat - SHORE.from))) : 1, to = EDGE + 2 + run * (LINE - EDGE - 6), high = 2 + k * 7 + run * 24;
