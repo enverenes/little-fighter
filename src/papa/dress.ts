@@ -6,8 +6,8 @@ export type Tone = readonly [r: number, g: number, b: number];
 export interface Lit { color: string; side: -1 | 1; a: number }
 /** What is left of every colour in a place, what is left of it in the shadow, and the air itself, with how much of it lies on everybody. `wash`: so far every colour goes over into that of the light, the way moonlight takes the colours out of things. */
 export interface Mood { readonly light: Tone; readonly dark: Tone; readonly air: Tone; readonly thick: number; readonly wash: number }
-/** `all`: how much of the light of the place he takes on. `rim`: whether his outline is made dark as well, because nobody has drawn it dark. `steel`: whatever shines in his hand shines down to its point. `lamps`: he carries lights, and everything yellow on him is one. */
-export interface How { readonly all: number; readonly rim: boolean; readonly steel?: boolean; readonly lamps?: boolean }
+/** `all`: how much of the light of the place he takes on. `rim`: whether his outline is made dark as well, because nobody has drawn it dark. `steel`: whatever shines in his hand shines down to its point. `edge`: and it never lies in his own shade, because somebody has to look out for it. `lamps`: he carries lights, and everything yellow on him is one. */
+export interface How { readonly all: number; readonly rim: boolean; readonly steel?: boolean; readonly edge?: boolean; readonly lamps?: boolean }
 
 export const tone = (hex: string): Tone => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) as unknown as Tone;
 /** Fire, and whatever else gives light of its own: no lamp makes anything of it. */
@@ -47,7 +47,7 @@ export function dress(p: Uint8ClampedArray, wide: number, high: number, ox: numb
       c[0] = a; c[1] = b; c[2] = d; if (m.wash && !red(a, b, d)) { const grey = a * .3 + b * .59 + d * .11; for (let j = 0; j < 3; j++) c[j] += (grey - c[j]) * m.wash; }
       const l0 = Math.max(0, x - r), r1 = Math.min(w, x + r + 1), b0 = Math.max(0, x - half), b1 = Math.min(w, x + half + 1);
       const freeL = 1 - (sum[y1 + x] - sum[y0 + x] - sum[y1 + l0] + sum[y0 + l0]) / side, freeR = 1 - (sum[y1 + r1] - sum[y0 + r1] - sum[y1 + x + 1] + sum[y0 + x + 1]) / side, under = u1 <= u0 ? 1 : 1 - (sum[u1 + b1] - sum[u0 + b1] - sum[u1 + b0] + sum[u0 + b0]) / below;
-      const base = (away < 0 ? freeL : freeR) > SHADE || under > .62 && above > .3 ? m.dark : m.light, outer = how.rim && !(is[o - 1] && is[o + 1] && is[o - v2] && is[o + v2]), k = how.steel && most >= 80 && a <= d * 1.45 ? 1 : soft < 1 && (x + y & 1) ? Math.min(low, soft) : low;
+      const shines = how.steel && most >= 80 && a <= d * 1.45, base = !(shines && how.edge) && ((away < 0 ? freeL : freeR) > SHADE || under > .62 && above > .3) ? m.dark : m.light, outer = how.rim && !(is[o - 1] && is[o + 1] && is[o - v2] && is[o + v2]), k = shines ? 1 : soft < 1 && (x + y & 1) ? Math.min(low, soft) : low;
       const lf = left.a > 0 ? freeL > FULL ? 0 : freeL > LIT ? 2 : -1 : -1, rf = right.a > 0 ? freeR > FULL ? 0 : freeR > LIT ? 2 : -1 : -1;
       for (let j = 0; j < 3; j++) {
         let v = c[j] * base[j]; if (lf >= 0) { const q = lamps[0][j]; v = Math.max(v, c[j] * q[lf] + q[lf + 1]); } if (rf >= 0) { const q = lamps[1][j]; v = Math.max(v, c[j] * q[rf] + q[rf + 1]); }

@@ -457,7 +457,7 @@ export class View {
   /** Something that lies or stands in the street, in the light of the place. */
   thing(name: string, x: number) { return this.shine.dressed('props', name, this.sky, this.shine.lights(this.sky, x, this.pan, this.time, 1)); }
   /** He is drawn looking to the right, everybody else to the left. */
-  flipped(who: Who, face: number) { return (who === 'hero' || who === 'diver' || who === 'pair' || who === 'dad' || who === 'girl' || who === 'boy' || who === 'echo' || who === 'twin' || who === 'angler' || who === 'listener' || who === 'collector' || who === 'mower' || who === 'searcher' || who === 'man') !== face > 0; }
+  flipped(who: Who, face: number) { return (who === 'hero' || who === 'diver' || who === 'pair' || who === 'dad' || who === 'girl' || who === 'boy' || who === 'echo' || who === 'twin' || who === 'angler' || who === 'listener' || who === 'collector' || who === 'mower' || who === 'searcher' || who === 'man' || who === 'crowned') !== face > 0; }
   private readonly grounds = new Map<Sky, HTMLCanvasElement>();
   /** The ground of a place, darker than it was painted where fights are hard to see on it: whoever stands there has to stand out. */
   ground(sky: Sky): HTMLCanvasElement | HTMLImageElement {

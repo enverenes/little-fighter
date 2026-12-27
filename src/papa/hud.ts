@@ -33,7 +33,7 @@ const ALARM = ['.#####.', '#######', '#######', '#######', '#######', '.#####.',
 type Fill = readonly [string, string, string];
 const HP: Fill = ['#dc4a3e', '#a11622', '#5a0a15'], PALE: Fill = ['#fff3d6', '#e8d9b0', '#b39a6a'], EMBERS: Fill = ['#e8ab5a', '#ad5722', '#602a13'], FULL: Fill = ['#fff6cc', '#ffb340', '#d9601e'], BREATH: Fill = ['#d6fbff', '#6a95a4', '#1b5668'], OWED: Fill = ['#ffbe78', '#c8742c', '#6e3a18'];
 const LORDS: Record<string, readonly [Fill, Fill]> = {
-  angler: [['#ffdf9a', '#c98532', '#5c3512'], ['#a8f5ee', '#649797', '#125257']], collector: [['#f0d6c6', '#a87866', '#583a36'], ['#ffe6b8', '#cf9250', '#6e4224']],
+  angler: [['#ffdf9a', '#c98532', '#5c3512'], ['#a8f5ee', '#649797', '#125257']], collector: [['#f0d6c6', '#a87866', '#583a36'], ['#ffe6b8', '#cf9250', '#6e4224']], crowned: [['#f3e7c4', '#a9905c', '#4b3b22'], ['#dfe9fb', '#7c8cb0', '#2b3152']],
   giant: [['#cfc28a', '#8a8258', '#4c4732'], ['#a8f5ee', '#649797', '#125257']], mender: [['#a4dcc0', '#4f8a78', '#274a42'], ['#a8f5ee', '#649797', '#125257']], morrow: [['#e0a06a', '#96542f', '#4f2817'], ['#ffc070', '#d04a1c', '#6a1d0c']], sevrin: [['#dcc2a2', '#8a7362', '#463a32'], ['#ffc070', '#d04a1c', '#6a1d0c']],
   veyra: [['#c2b7db', '#685c84', '#372f48'], ['#d2bee8', '#7955aa', '#3f2a5d']], child: [['#bcd4ea', '#53789a', '#294058'], ['#ffeab8', '#d09a48', '#7a5220']], twin: [['#9ae0ee', '#2f6a82', '#16384a'], ['#a8f5ee', '#649797', '#125257']], yoke: [['#c4c08c', '#74744c', '#3c3c26'], ['#c4c08c', '#74744c', '#3c3c26']],
   ram: [['#cabcac', '#786e68', '#3c3634'], ['#ffc070', '#d04a1c', '#6a1d0c']], eel: [['#becaa5', '#637157', '#303e26'], ['#becaa5', '#637157', '#303e26']], stoker: [['#ccac98', '#7a6054', '#3e302a'], ['#ffc070', '#d04a1c', '#6a1d0c']],
@@ -175,5 +175,5 @@ export class Hud {
 /** LB, RB: the only things written on a key that are longer than one sign. */
 const LONGER = (s: string) => s.length === 2 && !LETTERS[s];
 /** How high above his feet a sign for somebody hangs, in units. */
-const HIGH: Partial<Record<Actor['who'], number>> = { giant: 122, morrow: 118, sevrin: 118, stoker: 106, yoke: 106, ram: 150, mender: 98, veyra: 96, child: 84, husk: 82, bearer: 76, whaler: 74, jailer: 72, warden: 74, hound: 46, wretch: 42, lurer: 52, shrike: 44, eel: 60, angler: 202, listener: 74, mower: 66, collector: 150 };
+const HIGH: Partial<Record<Actor['who'], number>> = { giant: 122, morrow: 118, sevrin: 118, stoker: 106, yoke: 106, ram: 150, mender: 98, veyra: 96, child: 84, husk: 82, bearer: 76, whaler: 74, jailer: 72, warden: 74, hound: 46, wretch: 42, lurer: 52, shrike: 44, eel: 60, angler: 202, listener: 74, mower: 66, collector: 150, crowned: 116 };
 const TALL = (a: Actor) => a.who === 'angler' && a.move === 'heave' ? 58 : HIGH[a.who] ?? 66;

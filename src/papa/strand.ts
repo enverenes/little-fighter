@@ -1,5 +1,6 @@
 // The sea has gone out, as far as anybody can see. What it looks like: a bed of sand under the last light, everything that has gone down there, and the wave. The rules are in ebb.ts.
 import { BOAT, CHAIN, KEPT, LEFT, MAST, SEEN, SHORE, SPOTS, WAY, type Ebb as Rules } from './ebb';
+import { Marks } from './furrows';
 import { shed } from './glow';
 import { FINE, grain } from './ink';
 import type { Who } from './moves';
@@ -19,9 +20,9 @@ const DARK = [[6, 9, 24], [8, 13, 34], [11, 19, 48], [17, 31, 74], [36, 62, 124]
 const ITEM = { mender: 'boat1', collector: 'conch', veyra: 'quills', sevrin: 'mould' } as const;
 const FOAM = ['#ffffff', '#dfe9fb', '#a9bfe6', '#7c8cb0'], DEEP = ['#282e4d', '#222743', '#1b2037', '#0f1a3a'];
 /** The ribs of the whale he walks through, and the ship they run through: where, and which of the drawings. */
-export const WHALE = { from: 2070, each: 66, n: 5 } as const, SHIP: readonly (readonly [name: string, x: number, flip: boolean])[] = [['rib1', 4560, false], ['rib3', 4650, true], ['rib2', 4735, false], ['rib4', 4830, true], ['rib1', 4925, false], ['rib2', 5015, true], ['rib3', 5095, false]];
+export const WHALE = { from: 2070, each: 66, n: 5 } as const, SHIP: readonly (readonly [name: string, x: number, flip: boolean])[] = [['rib1', 5460, false], ['rib3', 5550, true], ['rib2', 5635, false], ['rib4', 5730, true], ['rib1', 5825, false], ['rib2', 5915, true], ['rib3', 5995, false]];
 /** What else lies around at the back. */
-export const LIES: readonly (readonly [name: string, x: number, z: number])[] = [['hook', 300, -4], ['anchor', 1186, 3], ['stubs', 760, -6], ['rubble', 1590, -5], ['chest', 1800, -7], ['heap', 2320, -4], ['mt', 540, -8], ['m2', 2600, -9], ['kegs', 2800, -6], ['skiff', 3180, -7], ['mt', 3300, -9], ['chest', 3700, -7], ['hull', 4420, -9], ['kegs', 4620, -6], ['chest', 4950, -5], ['kegs', 5330, -7], ['m2', 5620, -9], ['boat1', 5720, -6], ['stubs', 6080, -6], ['mt', 6250, -9], ['hull', 6560, -9], ['heap', 6700, -5], ['skiff', 6930, -6], ['stubs', 7150, -5]];
+export const LIES: readonly (readonly [name: string, x: number, z: number])[] = [['hook', 300, -4], ['anchor', 1186, 3], ['stubs', 760, -6], ['rubble', 1590, -5], ['chest', 1800, -7], ['heap', 2320, -4], ['mt', 540, -8], ['m2', 2600, -9], ['kegs', 2716, -6], ['skiff', 4080, -7], ['mt', 4200, -9], ['chest', 4600, -7], ['hull', 5320, -9], ['kegs', 5520, -6], ['chest', 5850, -5], ['kegs', 6230, -7], ['m2', 6520, -9], ['boat1', 6620, -6], ['stubs', 6980, -6], ['mt', 7150, -9], ['hull', 7460, -9], ['heap', 7600, -5], ['skiff', 7830, -6], ['stubs', 8050, -5]];
 /** Behind the crest the wave falls off again: how long and how high that back is, and in how many drawings. */
 const BACK = { w: 290, h: 128, n: 4 } as const;
 interface Sheet { can: HTMLCanvasElement; g: CanvasRenderingContext2D; /** How often it was asked for, when last, when this round began, and where the front was then. */ n: number; last: number; t: number; x: number }
@@ -29,9 +30,12 @@ interface Gull { x: number; y: number; vx: number; vy: number; at: number }
 
 export class Ebb implements Look {
   private gulls: Gull[] = []; private at = -99; private hit = -999; private thanks = -999; private over0 = -999; private front = -999;
+  private marks = new Marks(this.v);
   constructor(private v: View) {}
-  fresh() { this.backs(); this.sheets.clear(); this.gulls = Array.from({ length: 15 }, (_, i) => ({ x: 380 + i * 31 + grain(i, 3) * 40, y: LINE - 6 - grain(i, 8) * 26, vx: 0, vy: 0, at: i * 7 })); this.hit = this.thanks = this.over0 = this.front = -999; }
+  fresh() { this.marks.fresh(); this.backs(); this.sheets.clear(); this.gulls = Array.from({ length: 15 }, (_, i) => ({ x: 380 + i * 31 + grain(i, 3) * 40, y: LINE - 6 - grain(i, 8) * 26, vx: 0, vy: 0, at: i * 7 })); this.hit = this.thanks = this.over0 = this.front = -999; }
   private e(w: World) { return w.stretch as Rules; }
+  /** Is the sea so near that one sees it break? */
+  private comes(e: Rules) { return e.part === 'run' || e.part === 'boat' || e.part === 'under' || e.part === 'crown' && e.crown!.half; }
   private sheets = new Map<string, Sheet>();
   /** Water is drawn anew a few times a second and not at every tick, as somebody would who draws it by hand: whole every `on` pictures, or, `cut`, one strip of it in each, so that no picture takes longer than the others. */
   private sheet(key: string, w: number, h: number, on: number, x: number, draw: (x0: number, x1: number, t: number) => void, cut = false): Sheet {
@@ -60,11 +64,11 @@ export class Ebb implements Look {
   tick(w: World) {
     const e = this.e(w), v = this.v, t = v.time; for (const g of this.gulls) if (g.vx || g.vy) { g.x += g.vx; g.y += g.vy; g.vy = Math.max(-1.5, g.vy - .012); } this.front = e.front;
     if (e.part === 'calm' && t % 9 === 0) v.bit(w.cam + Math.random() * W, TOP + Math.random() * 70, 1.4 + Math.random(), -.02, 60, '#8d6f7c', 0); // sand that the wind takes along
-    if (e.part === 'run' || e.part === 'boat') { const x = e.front, near = x > w.cam - 60; if (near) for (let i = 0; i < 5; i++) v.bit(x - 20 + Math.random() * 40, TOP - 40 + Math.random() * 116, 1.5 + Math.random() * 3.4, -1.6 - Math.random() * 1.8, 26 + Math.random() * 20, FOAM[i % 3], .14); if (w.hero.move === 'run' && w.hero.y <= 0 && t % 3 === 0 && e.wet(w.hero.x, w.hero.z)) v.spray(w.hero.x - 6, TOP + w.hero.z - 2, 3, [FOAM[2], FOAM[3], '#ffd9a0'], -1, TOP + w.hero.z); }
+    if (e.crown) this.marks.tick(w, e.crown); if (e.part !== 'under' && this.comes(e)) { const x = e.front, near = x > w.cam - 60; if (near) for (let i = 0; i < 5; i++) v.bit(x - 20 + Math.random() * 40, TOP - 40 + Math.random() * 116, 1.5 + Math.random() * 3.4, -1.6 - Math.random() * 1.8, 26 + Math.random() * 20, FOAM[i % 3], .14); if (w.hero.move === 'run' && w.hero.y <= 0 && t % 3 === 0 && e.wet(w.hero.x, w.hero.z)) v.spray(w.hero.x - 6, TOP + w.hero.z - 2, 3, [FOAM[2], FOAM[3], '#ffd9a0'], -1, TOP + w.hero.z); }
     for (const q of e.left) if (q.home > 0 && q.home < 60 && q.home % 16 === 2) v.flares.add('ripple', q.x, TOP + q.z, 2, 'tide');
   }
   react(b: Beat, w: World) {
-    if (b.k !== 'own') return; const v = this.v, y = TOP + b.z; if (b.what === 'splash') { v.spray(b.x, y - 1, 9, [FOAM[1], FOAM[2], '#ffd9a0'], 0, y); v.flares.add('ripple', b.x, y, 1, 'amber'); }
+    if (b.k !== 'own') return; const v = this.v, y = TOP + b.z, he = this.e(w).crown; if (he) this.marks.react(b, w, he); if (b.what === 'splash') { v.spray(b.x, y - 1, 9, [FOAM[1], FOAM[2], '#ffd9a0'], 0, y); v.flares.add('ripple', b.x, y, 1, 'amber'); }
     if (b.what === 'gulls') for (const [i, g] of this.gulls.entries()) { g.vx = 1.1 + grain(i, 5) * 1.3; g.vy = -.35 - grain(i, 6) * .5; } if (b.what === 'home') { v.spray(b.x, y, 12, [FOAM[1], FOAM[2], FOAM[3]], 0, y); }
     if (b.what === 'trip') { v.spray(b.x, y - 3, 8, ['#c9a08a', '#7a6276', '#4a3f62'], b.n > 1 ? 1 : .6, y); v.flares.add('hit', b.x, y - 6, 1, 'iron'); }
     if (b.what === 'mast') { for (let i = -4; i <= 4; i++) v.spray(b.x + i * 13, y, 5, ['#c9a08a', '#7a6276', '#ffd9a4'], 0, y); v.flares.add('crush', b.x, y - 4, 3, 'cold'); }
@@ -74,7 +78,7 @@ export class Ebb implements Look {
   /* ---------- far away ---------- */
   far(w: World, pan: number) {
     const e = this.e(w), c = this.v.g, i = this.v.ink, t = this.v.time; if (e.part === 'after' || e.part === 'under' && e.t > 9) { c.drawImage(this.v.img['sea-far'], pan, 0, 1080, 225); return; }
-    this.flock(); const k = e.near; if (k <= 0) return; const run = e.part === 'still' ? 0 : e.part === 'run' ? Math.max(0, Math.min(1, (w.hero.x - SHORE.from) / (SHORE.boat - SHORE.from))) : 1, to = EDGE + 2 + run * (LINE - EDGE - 6), high = 2 + k * 7 + run * 24;
+    this.flock(); const k = e.near; if (k <= 0) return; const run = e.part === 'crown' ? 0 : e.part === 'run' ? Math.max(0, Math.min(1, (w.hero.x - SHORE.from) / (SHORE.boat - SHORE.from))) : 1, to = EDGE + 2 + run * (LINE - EDGE - 6), high = 2 + k * 7 + run * 24;
     for (let y = EDGE - Math.round(high - 4 * run); y < to - 3 - run * 5; y++) { const d = (y - EDGE) / 79; c.fillStyle = y < EDGE - high * .5 ? '#384066' : y < EDGE ? '#2b3152' : DEEP[Math.min(3, Math.floor(d * 4))]; c.fillRect(0, y, W, 1); } // the water that has already come back
     const Y0 = 90, sh = this.sheet('far', W, LINE + 8 - Y0, 5, 0, (x0, x1, t) => {
       const swell = (x: number) => Math.sin(x * .023 + t * .011) * 3.2 + Math.sin(x * .061 - t * .017) * 2.1 + Math.sin(x * .143 + t * .03) * 1.1; for (let x = x0; x < x1; x++) {
@@ -102,12 +106,12 @@ export class Ebb implements Look {
   private calm(w: World) { const i = this.v.ink, t = this.v.time; for (let n = 0; n < 120; n++) { const y = 228 + grain(n, 5) ** 1.3 * 128, near = Math.min(1, .3 + (y - 225) / 60), x = ((n * 91.7 - w.cam * near) % 740 + 740) % 740 - 50, k = grain(t * .012 + n * 3.1, n * 7.7), l = (3 + grain(n, 8) * 22) * near; if (k < .42) continue; for (let j = 0; j < l; j++) i.dot(x + j, half(y), i.color(n % 7 === 0 ? '#7d9cc2' : n % 2 ? '#4e5e7a' : '#2b456c')); } i.flush(this.v.g); }
 
   under(w: World) {
-    const e = this.e(w), c = this.v.g, cam = w.cam, t = this.v.time; this.at = -99; if (e.part === 'after' || e.part === 'under' && e.t > 9) return; const shakes = e.part !== 'calm';
+    const e = this.e(w), c = this.v.g, cam = w.cam, t = this.v.time; this.at = -99; if (e.part === 'after' || e.part === 'under' && e.t > 9) return; const shakes = e.near > 0;
     for (const q of SPOTS) if (q.does === 'splash') this.pool(q.x - cam, TOP + q.z, 46, 13, q.x, shakes); for (const q of LEFT) this.pool(q.pool + 26 - cam, TOP + q.z + 2, 40, 13, q.x, shakes); for (const q of WAY) if (q.k === 'pool') this.pool(q.x + q.w / 2 - cam, TOP + (q.z0 + q.z1) / 2, q.w / 2 + 3, (q.z1 - q.z0) / 2, q.x, shakes); this.v.ink.flush(c);
     for (let n = 0; n < WHALE.n; n++) this.put('whale', WHALE.from + n * WHALE.each - cam, TOP - 8, false); for (const [name, x, flip] of SHIP) this.put(name, x - cam, TOP + 4, flip);
     for (const [name, x, z] of LIES) this.put(name, x - cam, TOP + z, x % 20 === 0 && name !== 'boat1'); for (const m of WAY) if (m.k === 'mast' && !e.masts.some(q => q.x === m.x) && m.x > w.hero.x + MAST.near - 20) this.put('m2', m.x - cam, TOP - 2);
     for (const m of e.masts) { if (m.t >= MAST.wait) continue; const k = m.t / MAST.wait, sway = Math.round(Math.sin(m.t * (.5 + k)) * (1 + k * 2)); this.put('m2', m.x - cam + sway, TOP - 2); const x = m.x - cam, y = TOP + m.z, i = this.v.ink, wide = MAST.half * Math.min(1, .3 + k); for (let u = -wide; u <= wide; u++) for (let r = -5; r <= 5; r++) { const d = (u / wide) ** 2 + (r / 5.5) ** 2; if (d > 1) continue; const edge = d > .82; if (edge ? t % 8 < 4 || k < .3 : grain(u * 2, r * 3) < .35 + k * .6) i.dot(x + u, y + r, i.color(edge ? k > .6 ? '#ffb27a' : '#c98a78' : '#17142a')); } i.flush(c); }
-    if (e.part === 'run' || e.part === 'boat' || e.part === 'under') this.flood(w, e.front - cam); if (e.carried > 0 && w.hero.hp > 0) for (const [dx, pic] of [[-20, 'ha4'], [4, 'ha6'], [22, 'ha5']] as const) this.v.figure(c, 'hands' as Who, pic, w.hero.x - cam + dx, TOP + w.hero.z + 4 + Math.max(0, e.carried - 34) * 1.4, dx > 0 ? -1 : 1);
+    if (e.crown) this.marks.ground(w, e.crown); if (this.comes(e)) this.flood(w, e.front - cam); if (e.carried > 0 && w.hero.hp > 0) for (const [dx, pic] of [[-20, 'ha4'], [4, 'ha6'], [22, 'ha5']] as const) this.v.figure(c, 'hands' as Who, pic, w.hero.x - cam + dx, TOP + w.hero.z + 4 + Math.max(0, e.carried - 34) * 1.4, dx > 0 ? -1 : 1);
   }
   /** Standing water: the evening lies in it. */
   private pool(x: number, y: number, rx: number, ry: number, seed: number, shakes: boolean) {
@@ -139,7 +143,7 @@ export class Ebb implements Look {
     for (const q of e.left) if (now(q.z - 1) && q.home < 46) { const a = { who: 'wretch', face: 1 } as Actor, pic = q.held ? Math.floor(q.t / 13) % 2 ? 'ta5' : 'ta4' : Math.floor((q.t + q.x) / 64) % 2 ? 'ta7' : 'tb6', x = q.x - cam, y = TOP + q.z; if (x < -60 || x > W + 60) continue; c.save(); c.beginPath(); c.rect(x - 70, y - 60, 140, 60 + (q.home ? 1 : 12)); c.clip(); v.standing(a, pic, x, y + q.home * .5, 'ebb', 1); c.restore(); }
     for (const q of WAY) { const x = q.x - cam; if (q.k === 'block' && now(q.z)) { this.put(q.pic, x, TOP + q.z + 3, q.x % 20 === 0); } if (q.k === 'chain' && x > -60 && x < W + 60) this.chain(x, Math.max(-8, last), Math.min(84, z), q.x); }
     for (const m of e.masts) if (m.t >= MAST.wait && now(m.z)) this.put('fell', m.x - cam, TOP + m.z + 12); if (e.part !== 'under' && now(35)) { this.put('skiff', SHORE.boat + 14 - cam, TOP + 40, false); this.put('rubble', SHORE.boat + 58 - cam, TOP + 42); }
-    if (e.part === 'run' || e.part === 'boat' || e.part === 'under') { const x = e.front - cam; for (const [row, at] of [-7, 18, 46, 78].entries()) if (now(at)) this.wall(w, x, row); } void i;
+    if (e.crown) this.marks.upto(w, e.crown, last, z); if (this.comes(e)) { const x = e.front - cam; for (const [row, at] of [-7, 18, 46, 78].entries()) if (now(at)) this.wall(w, x, row); } void i;
   }
   /** The boat, on water again, and the boy in it. Out there it looks the same (brine.ts). */
   private skiff(a: Actor, cam: number, w: World, bare: boolean) {
@@ -160,7 +164,7 @@ export class Ebb implements Look {
 
   /* ---------- in front of everybody ---------- */
   over(w: World) {
-    const e = this.e(w), cam = w.cam, t = this.v.time, c = this.v.g, i = this.v.ink; if (e.part !== 'after' && !(e.part === 'under' && e.t > 9)) { for (let n = 0; n < 3; n++) this.put('whale', (WHALE.from + 40 + n * 130 - cam - 320) * 1.3 + 320, H + 22, true); for (const [n, x] of [4600, 4850, 5080].entries()) this.put(n % 2 ? 'rib4' : 'rib1', (x - cam - 320) * 1.3 + 320, H + 70, n % 2 === 0); }
+    const e = this.e(w), cam = w.cam, t = this.v.time, c = this.v.g, i = this.v.ink; if (e.part !== 'after' && !(e.part === 'under' && e.t > 9)) { for (let n = 0; n < 3; n++) this.put('whale', (WHALE.from + 40 + n * 130 - cam - 320) * 1.3 + 320, H + 22, true); for (const [n, x] of [5500, 5750, 5980].entries()) this.put(n % 2 ? 'rib4' : 'rib1', (x - cam - 320) * 1.3 + 320, H + 70, n % 2 === 0); }
     if (e.part === 'under') this.below(e.t);
     if (e.part === 'after' && e.t < 60) { const k = 1 - e.t / 60; for (let n = 0; n < 70 * k; n++) { const x = grain(n, 2) * W, y = ((grain(n, 6) * H + t * (2 + n % 5)) % H), l = 2 + grain(n, 15) * 7; for (let j = 0; j < l; j++) i.dot(half(x), y + j, i.color(FOAM[n % 3 + 1])); } i.flush(c); } // it runs off them
     if (e.part === 'after' && e.t < 260 && e.t % 3 === 0) this.v.bit(cam + Math.random() * W, Math.random() * 180, 0, 1.6 + Math.random(), 60, ['#9fc0ea', '#7c8cb0', '#ffe0b0'][e.t % 9 / 3 | 0], .08); void w;

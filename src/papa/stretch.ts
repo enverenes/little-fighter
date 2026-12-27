@@ -1,10 +1,21 @@
 // A stretch of his way that looks after itself: its rules stand in a file of their own, its pictures in another. The rules are listed in stretches.ts, the pictures in looks.ts.
 // The engine asks each of them for whatever is written here, at the right moment, and knows nothing else about any of them.
 import type { Lad } from './lad';
-import type { Who } from './moves';
+import type { Step, Who } from './moves';
 import type { Actor, Beat, Pad, Wave, World } from './world';
 
 export type Name = 'causeway' | 'gate' | 'rails' | 'vein' | 'sluice' | 'frost' | 'ebb';
+
+/** Somebody who has to be fought and who belongs to such a stretch alone. The engine shows his bar and gives him what it gives everybody of his size. */
+export interface Rival {
+  readonly a: Actor;
+  /** He is there, and it counts. */
+  readonly up: boolean;
+  /** One tick of thought, what he does when a move has run its course, and what a drawing of his sets off besides a blow. */
+  think(w: World, a: Actor): void; after(w: World, a: Actor): void; act?(w: World, a: Actor, s: Step): void;
+  /** A blow has reached him: how much of him is left, and how firm he still stands. And the great one, that throws everybody about. */
+  wear(w: World, a: Actor, dmg: number): void; stagger(w: World, a: Actor): void;
+}
 
 /** What happens there. Everything but `fly` may be missing. */
 export interface Stretch {
@@ -27,6 +38,8 @@ export interface Stretch {
   enters?(w: World, a: Actor): void;
   /** Where the picture looks: its left edge. Null: at him, as everywhere else. */
   eye?(w: World): number | null;
+  /** Whoever stands in the way here (above). */
+  readonly rival?: Rival | null;
   /** The last one of the last fight has fallen. */
   won?(w: World): void;
   /** Who plays: which piece (score.ts), what share of its loudness, and how many seconds until it is there. Without it the fight plays in a fight and nobody otherwise. */
