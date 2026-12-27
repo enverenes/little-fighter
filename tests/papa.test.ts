@@ -114,9 +114,9 @@ test('he stays on his feet: after his blows, after what his full bar does, and a
   assert.deepEqual([...seen].sort(), ['hurt', 'idle', 'lower']); assert.deepEqual(said, [], 'it is quiet'); assert.ok(!w.over && w.quiet, 'nobody walks for him'); for (const b of walksOut(w)) if (b.k === 'end') said.push('end'); assert.ok(said.includes('end') && Math.abs(g.x - w.hero.x) < 120, 'he went to what rattles there');
 });
 test('the being makes its offer and says what it wants, and he takes it before the chains break', () => {
-  const said = TALES.deal.notes.filter(n => n.voice).map(n => n.voice), free = TALES.deal.shots.find(s => s.pic === 'cell-free')!;
-  assert.deepEqual(said, ['demon_lives', 'demon_memory', 'papa_take'], 'and nobody says a word when it has taken what it wanted');
-  assert.ok(TALES.deal.notes.every(n => !n.voice || n.at < free.at)); assert.ok(TALES.deal.notes.some(n => n.cue === 'pact'));
+  const said = TALES.chain.notes.filter(n => n.voice).map(n => n.voice), free = TALES.chain.shots.find(s => s.pic === 'cell-free')!;
+  assert.deepEqual(said, ['demon_lives', 'demon_memory'], 'and nobody says a word when it has taken what it wanted');
+  assert.ok(TALES.chain.notes.every(n => !n.voice || n.at < free.at)); assert.ok(TALES.chain.notes.some(n => n.cue === 'pact'));
 });
 test('the being whispers rarely: once in the village, never over a fight or a scene, and not at every fall', () => {
   for (const l of Object.values(LINES)) assert.ok(existsSync(`public/papa/sound/voice_${l}.mp3`), l);
@@ -374,7 +374,7 @@ test('half beaten she falls silent and he hears who she is; from then on every c
   const n = deep('song'), was = n.a.hp; assert.ok(n.s.known); n.w.set(n.a, 'press'); n.w.stepTo(n.a, 5); for (let i = 0; i < 4; i++) { n.a.struck = []; n.w.hurt(n.a, CUT, n.h, 1); } assert.ok(n.a.hp > was, `${was} ${n.a.hp}`); for (let i = 0; i < 200; i++) { n.w.set(n.a, 'press'); n.w.stepTo(n.a, 5); n.w.hurt(n.a, CUT, n.h, 1); } assert.equal(n.a.hp, n.a.max, 'nobody wins like this');
 });
 test('it says to her what it said to him, and what he has kept for her he says only here', () => {
-  const said = (v: string) => Object.entries(TALES).filter(([, t]) => t.notes.some(n => n.voice === v)).map(([k]) => k); assert.deepEqual(said('demon_lives'), ['deal']); assert.deepEqual(said('demon_him'), [], 'what it promises her is played (papa-wait.test.ts)'); assert.deepEqual(said('papa_here'), ['hold']);
+  const said = (v: string) => Object.entries(TALES).filter(([, t]) => t.notes.some(n => n.voice === v)).map(([k]) => k); assert.deepEqual(said('demon_lives'), ['chain']); assert.deepEqual(said('demon_him'), [], 'what it promises her is played (papa-wait.test.ts)'); assert.deepEqual(said('papa_here'), ['hold']);
   const s = mend(null); reached(s, 'gale'); assert.ok(!s.arms.includes('anchor')); reached(s, 'sea'); assert.ok(s.arms.includes('anchor')); assert.equal(over(s), false); s.finished = POINTS.length; assert.equal(over(s), true); assert.equal(over(mend(JSON.parse(JSON.stringify(s)))), true);
 });
 test('a fair player gets over the still sea and to her', () => {
@@ -382,12 +382,16 @@ test('a fair player gets over the still sea and to her', () => {
   const a = won('sea'), b = won('sea', { arm: 'anchor' }), c = won('deep'), d = won('deep', { arm: 'anchor' }), e = won('deep', { half: 'song' }); assert.ok(a >= 8 && b >= 8 && c >= 6 && d >= 7 && e === 10, `${a} ${b} ${c} ${d} ${e}`);
 });
 
+test('whoever had begun with the evening goes on from his chains, and the evening still comes, after the ship', () => {
+  const a = mend({ v: 8, at: 'home', far: 'home' }); assert.deepEqual([a.at, a.reach], ['chain', 0]); const b = mend({ v: 8, at: 'home', far: 'church' }); assert.deepEqual([b.at, b.reach], ['chain', POINTS.indexOf('church')]); const c = mend(JSON.parse(JSON.stringify({ ...FRESH, at: 'home', far: 'home', reach: 4 }))); assert.deepEqual([c.at, c.reach], ['home', POINTS.indexOf('home')], 'but one who is in the middle of that evening stays there');
+  assert.ok(POINTS.indexOf('wreck') < POINTS.indexOf('home') && POINTS.indexOf('home') < POINTS.indexOf('church')); assert.equal(FRESH.at, 'chain');
+});
 test('what was saved comes back, and nothing broken or invented gets in', () => {
   for (const junk of [null, 3, 'x', [], { at: 'moon', wave: 99, music: 7, ultis: 'all', gifts: ['sword'] }]) { const m = mend(junk); assert.deepEqual({ ...m, wave: 0 }, { ...FRESH, wave: 0 }); assert.ok(m.wave <= 4); }
   const s = mend(null); reached(s, 'village', 3); assert.deepEqual([s.at, s.wave, s.reach], ['village', 3, 1]); reached(s, 'flood'); reached(s, 'flood'); assert.deepEqual(s.gifts, ['bell'], 'the bell is his, once');
-  reached(s, 'home'); assert.deepEqual([s.at, s.wave, s.reach], ['home', 0, POINTS.indexOf('flood')], 'going back keeps what he has seen'); assert.deepEqual(mend(JSON.parse(JSON.stringify(s))), s);
+  reached(s, 'chain'); assert.deepEqual([s.at, s.wave, s.reach], ['chain', 0, POINTS.indexOf('flood')], 'going back keeps what he has seen'); assert.deepEqual(mend(JSON.parse(JSON.stringify(s))), s);
   const old = mend({ v: 7, at: 'bridge', wave: 2, reach: 14, gifts: ['bell', 'chain', 'ember'], arms: ['sword', 'shard'], arm: 'shard', ultis: ['hand', 'line'], learned: ['cut'], finds: ['doll'], music: .3, marks: 40 }); // the story was another one then
-  assert.deepEqual([old.at, old.wave, old.gifts, old.arms, old.arm, old.ultis, old.learned, old.finds], ['home', 0, [], ['sword'], 'sword', ['hand'], [], []]); assert.deepEqual([old.reach, old.music, old.marks], [POINTS.indexOf('bridge'), .3, 40], 'the fights he had reached stay open, and his settings and runs are his'); reached(old, 'village'); assert.deepEqual([old.gifts, old.arms], [[], ['sword']], 'and he wins everything again');
+  assert.deepEqual([old.at, old.wave, old.gifts, old.arms, old.arm, old.ultis, old.learned, old.finds], ['chain', 0, [], ['sword'], 'sword', ['hand'], [], []]); assert.deepEqual([old.reach, old.music, old.marks], [POINTS.indexOf('bridge'), .3, 40], 'the fights he had reached stay open, and his settings and runs are his'); reached(old, 'village'); assert.deepEqual([old.gifts, old.arms], [[], ['sword']], 'and he wins everything again');
   assert.equal(mend({ at: 'church', reach: 2 }).reach, POINTS.indexOf('church'), 'saved before there was a ship'); assert.equal(mend({ at: 'home', reach: 3 }).reach, POINTS.indexOf('flood')); assert.equal(mend({ at: 'home', reach: 1 }).reach, 1);
   assert.equal(mend({ chosen: 'shade' }).chosen, 'hand', 'only what he has won'); assert.equal(mend({ v: 8, chosen: 'shade', ultis: ['shade'] }).chosen, 'shade');
   win(s, 'chain', 'line'); win(s, 'chain', 'line'); s.spared = false; s.roped = true; const again = mend(JSON.parse(JSON.stringify(s))); assert.deepEqual([again.gifts, again.ultis, again.spared, again.roped], [['bell', 'chain'], ['hand', 'line'], false, true]); assert.equal(mend({ spared: 'yes' }).spared, null);
