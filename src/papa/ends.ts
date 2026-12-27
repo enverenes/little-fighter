@@ -1,7 +1,7 @@
 // What stands in each place, and what is left to do there when the fight is over (yard.ts has the rules).
 // Whatever can be done in the street is done in the street: tale.ts only has what a street can't show.
 import { HOLDS } from './gaoler';
-import { smallHand, nobodyHolds, overHer, stayHere, type Script } from './scenes';
+import { hisCell, smallHand, nobodyHolds, overHer, stayHere, type Script } from './scenes';
 import { Stand } from './stand';
 import type { Thing } from './yard';
 import type { World } from './world';
@@ -36,6 +36,10 @@ export function meanwhile(w: World, s: Script) { for (const b of s.beats) w.yard
 export const GRAVE = 2606;
 /** Behind the last house the reeds begin: two rows that somebody has to cut, and those behind them. */
 const HEDGE = { x: 2744, rows: [[2744, 8, 36, 64], [2786, 9, 37, 65], [2812, 3], [2862, 5, 34, 62], [2894, 14, 52]] } as const;
+/** The door in the prison he hung behind for three years, and what lies in front of it (his shackles). */
+const MINE = 214;
+/** Once he has come this far, whatever he does there. */
+function passes(w: World, x: number, then: (w: World) => void) { w.yard!.later(1, q => { if (q.hero.x >= x && !q.scene) then(q); else passes(q, x, then); }); }
 /** How far he has to walk back through the empty village before the sea takes him in again. */
 const WEST = 1760;
 
@@ -51,7 +55,7 @@ export function furnish(w: World, o: { intro?: boolean; first?: boolean }) {
   if (p === 'wreck') { way(w, { pic: 'plank', far: 994 }); lies(w, 'slate', 716, 2); stands(w, 'cuffs', 548, 5); stands(w, 'cuff', 604, 9); stands(w, 'cuffs', 1216, 3); }
   if (p === 'church') y.edge = true;
   if (p === 'wheel') y.put({ name: 'shut', far: 163, back: true, still: true, stays: true, part: o.intro ? 1 : 0 }); // the gate he comes in through; it is let down behind him (scenes.ts), and there it stays
-  if (p === 'cells' && w.out === null) { way(w, { pic: 'steps', far: 1024, near: 30, done: q => { q.cue('wade', q.hero.x); q.cue('seaplunge', q.hero.x); } }); lies(w, 'shackles', 268, 3); }
+  if (p === 'cells' && w.out === null) { if (o.intro) passes(w, MINE, q => q.play(hisCell())); way(w, { pic: 'steps', far: 1024, near: 30, done: q => { q.cue('wade', q.hero.x); q.cue('seaplunge', q.hero.x); } }); lies(w, 'shackles', 268, 3); }
   if (p === 'cells' && w.out !== null) {
     gate(w, 1022, 'door', 'door1', ['jkeys', 'jdoor']);
     if (!w.finds.includes('doll')) w.yard!.put({ name: 'cell', pic: 'door', then: 'door1', far: 493, back: true, how: 'hold', need: 60, near: 26, stays: true, each: (q, me, n) => { if (n % 3 === 0) q.cue('jkeys', me.x); }, done: (q, me) => { q.cue('jdoor', me.x); lies(q, 'doll', me.x + 14, 3); } });
@@ -60,9 +64,9 @@ export function furnish(w: World, o: { intro?: boolean; first?: boolean }) {
   if (p === 'bridge') { y.edge = true; quills(w, !!o.first); lies(w, 'ribbon', 1286, 0); }
   if (p === 'sea') { y.edge = true; boat(w, !!o.first && !!o.intro); }
 }
-/** Her shawl still lies where she lay. He lays stones over it with his own hands. */
+/** Her shawl still lies where she lay. He picks it up, and it is that night again. Then he lays stones over it with his own hands. */
 function buries(w: World) {
-  const y = w.yard!; y.put({ name: 'shawl', pic: 'shawl', x: 2496, z: 40, near: 30, waits: fought, done: q => { y.bag.add('shawl'); q.mood = 'cold'; q.cue('cloth', q.hero.x); y.later(34, r => r.voice('wife_in', true)); } }); // it still sounds like her
+  const y = w.yard!; y.put({ name: 'shawl', pic: 'shawl', x: 2496, z: 40, near: 30, waits: fought, done: q => { y.bag.add('shawl'); q.mood = 'cold'; q.cue('cloth', q.hero.x); y.later(24, r => r.say({ k: 'seen', pic: 'raid' })); y.later(60, r => r.voice('wife_in', true)); } }); // it still sounds like her
   y.put({ name: 'grave', pic: 'stones', then: 'mound2', x: GRAVE, z: 14, how: 'hold', pose: 'dig', need: 210, near: 44, stays: true, waits: q => fought(q) || !y.bag.has('shawl'),
     each: (q, me, n) => { me.pic = me.part > .66 ? 'mound1' : me.part > .3 ? 'mound' : 'stones'; if (n % 3 === 2) q.cue('gdrag', me.x, 1.2); if (n % 6 === 3) q.cue('effort', q.hero.x); }, done: q => { y.bag.add('grave'); y.edge = true; q.cue('cloth', q.hero.x); q.play(overHer()); } });
 }

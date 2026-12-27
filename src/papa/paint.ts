@@ -3,7 +3,7 @@
 import { grain } from './ink';
 import type { Reels } from './reels';
 import { STRIPS } from './strips';
-import { FILM, NEXT, TALES, TALLY, tallyAt, type Living, type Panel, type Shot, type Strip } from './tale';
+import { FILM, NEXT, TALES, TALLY, racesAt, tallyAt, type Living, type Panel, type Shot, type Strip } from './tale';
 
 const W = 640, H = 360, LID = 24;
 /** A picture in dots, and how many drawings stand in one row of its sheet. */
@@ -89,6 +89,7 @@ export class Painter {
     const g = this.g ??= board(WIDE, HIGH), im = this.reels.film(s.pic) ?? this.img[s.pic], has = (l: Living) => !!s.living?.includes(l), k = this.time, long = end - s.at, way = Math.min(LID * 1.7, long * 3.4), y = Math.round(Math.max(-LID, Math.min(LID, -(s.drift ?? 1) * ((t - s.at) / long - .5) * way + sy)) * 2) / 2;
     g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; if (!im) return; g.drawImage(im, pic % ROW * WIDE, Math.floor(pic / ROW) * HIGH, WIDE, HIGH, 0, 0, WIDE, HIGH);
     if (has('tally')) { GROUPS.forEach((b, i) => { const part = Math.min(1, (t - tallyAt(i)) / FIVE) * 5; if (part > 0) strokes(g, b, Math.ceil(part), part - Math.ceil(part) + 1); }); this.hand(g, t); }
+    if (has('races')) GROUPS.forEach((b, i) => { const part = Math.min(1, (t - s.at - racesAt(i)) / FIVE) * 5; if (part > 0) strokes(g, b, Math.ceil(part), part - Math.ceil(part) + 1); });
     if (has('drains')) g.drawImage(this.gone(this.inward[s.pic] ??= order(HERS[s.pic]), (t - s.at - .7) / (long - 2.4)), 0, 0, WIDE, HIGH);
     if (this.loud > .06 && NEAR[s.pic]) g.drawImage(this.gone(this.close[s.pic] ??= order(NEAR[s.pic]), this.loud * (.34 + [0, 1, 2, 1][k >> 3 & 3] * .008)), 0, 0, WIDE, HIGH); // while it speaks the dark comes in from all sides, and it breathes
     if (seen < 1) { g.globalCompositeOperation = 'destination-in'; g.drawImage(s.melts ? this.gone(this.patches ??= order(), seen) : sieve(Math.round(seen * 16)), 0, 0, WIDE, HIGH); g.globalCompositeOperation = 'source-over'; }

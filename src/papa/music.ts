@@ -45,6 +45,7 @@ export class Music {
     if (w.market) { const p = w.market.part; return [p === 'hoard' ? alive && !sc ? 'market' : '' : p === 'fight' ? 'fight' : p === 'stalls' && !w.market.woken ? 'hope' : '', 1, 2.4]; } // as soon as the first of them turns its head it is quiet
     if (w.reeds) { const r = w.reeds; if (w.locked) return [r.runs || r.part === 'path' && w.wave === 1 ? '' : 'fight', 1, 0]; return [r.part === 'post' || r.part === 'free' && w.mood !== 'hope' ? '' : 'hope', /^(looks|shows)$/.test(r.seeker.part) ? .35 : 1, 2.2]; } // while the other one calls its name nobody plays over it, and what runs towards him through the reeds one has to hear
     if (w.lift) { const p = w.lift.part; return [alive && /^(down|stop|ride)$/.test(p) ? 'lift' : '', p === 'down' ? .7 : 1, 0]; } // when the chain breaks nobody plays any more
+    if (w.place === 'village' && w.yard?.bag.has('shawl') && !w.yard.bag.has('grave')) return ['years', .8, 2]; // it has begun to play when nobody was left (tale.ts, raid), and it plays until she lies under her stones
     if (w.quiet) return ['', 1, 1]; // the place is his: nothing but the wind
     if (w.run?.lair) {
       const k = w.boss, [first, second] = k && KEEPS[k.who] || ['boss', 'boss2']; if (!k || k.hp <= 0) return ['', 1, 1]; if (w.twin) return [sc ? '' : 'mirror', 1, 0]; if (!sc) return [w.mother.dark || half ? second : first, 1, 0];

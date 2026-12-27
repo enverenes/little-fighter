@@ -3,10 +3,10 @@
 import type { PartName } from './score';
 import { STRIPS as S } from './strips';
 
-export type Panel = 'yard' | 'home' | 'raid' | 'cell' | 'deal' | 'bell' | 'mine1' | 'mine2' | 'mine3' | 'gaol' | 'slain' | 'tower' | 'plate' | 'sinks' | 'slip' | 'deep' | 'found' | 'hollow' | 'calm' | 'her' | 'back' | 'hold' | 'sink' | 'dawn' | 'loose';
+export type Panel = 'chain' | 'yard' | 'home' | 'raid' | 'years' | 'bell' | 'mine1' | 'mine2' | 'mine3' | 'gaol' | 'slain' | 'tower' | 'plate' | 'sinks' | 'slip' | 'deep' | 'found' | 'hollow' | 'calm' | 'her' | 'back' | 'hold' | 'sink' | 'dawn' | 'loose';
 
-/** What is done to a picture besides its film. `grip`: how far their hands have slid is up to him. `tally`: strokes are scratched into it. `drains`: the dark eats it from its edges, until nothing is left. */
-export type Living = 'grip' | 'tally' | 'drains';
+/** What is done to a picture besides its film. `grip`: how far their hands have slid is up to him. `tally`: strokes are scratched into it. `races`: the same, but nobody has time to look. `drains`: the dark eats it from its edges, until nothing is left. */
+export type Living = 'grip' | 'tally' | 'races' | 'drains';
 export interface Shot {
   /** When it starts, in seconds. It stays until the next one. */
   at: number;
@@ -52,12 +52,15 @@ export interface Note {
 }
 /** Here the picture waits for a press: his hands, not only his eyes. Several of them in a row are several presses. `while`: what goes on for as long as it waits, over and over. */
 export interface Stop extends Note { while?: { every: number; notes: readonly Note[] } }
-/** `keeps`: whoever plays in the picture before goes on playing. */
-export interface Tale { len: number; keeps?: boolean; shots: Shot[]; notes: Note[]; stops?: Stop[] }
+export interface Tale { len: number; shots: Shot[]; notes: Note[]; stops?: Stop[] }
 
 /** The wall: 36 groups of strokes. The first ones he cuts himself, then they come faster and faster, like years do. */
-export const TALLY = { from: 6, by: 6, every: .34, to: 13, groups: 36 };
+export const TALLY = { from: 1.1, by: 6, every: .34, to: 8.1, groups: 36 };
 export const tallyAt = (i: number) => { const own = TALLY.from + TALLY.by * TALLY.every; return i < TALLY.by ? TALLY.from + i * TALLY.every : own + (TALLY.to - own) * Math.pow((i - TALLY.by + 1) / (TALLY.groups - TALLY.by), .62); };
+/** The same wall when the story begins: all of it in two seconds, faster and faster. In seconds of its picture. */
+export const RACE = 1.75, racesAt = (i: number) => RACE * Math.pow(i / (TALLY.groups - 1), .6);
+/** In his cell, in seconds: he pulls, he pulls again, he cries out; what the years were; what lies under him; what it says; whom it shows him; he takes it, their hands close, it burns; they go out; and he is free. */
+const DEAL = { pulls: .8, again: 1.93, cries: 3.02, years: 4.9, below: 7, says: 8.9, shows: 11.1, takes: 13.7, grips: 15.17, burns: 16.3, gives: 19, free: 20.6, dives: 25.2 } as const;
 /** That evening: they strike the door, and strike it again, and he can press it shut once more. Then it breaks. When she comes, when it strikes her, and when the two of them lie on the shore, he and the hands that hold him down. */
 const RAID = { first: .9, again: 2, push: 2.25, breaks: 3, down: 5.52, comes: 5.84, struck: 10.1, shore: 13.7 } as const, SHORE = RAID.shore - 6.4;
 /** One round of the game with the sticks, in seconds, and what one hears of it: they meet, they meet again, and then she has hit him. Without the sticks it is her hand against his. */
@@ -82,12 +85,47 @@ function hearts(from: number): Note[] {
 export const HANDS = { slip: 6.4, over: 2.2 };
 
 export const TALES: Record<Panel, Tale> = {
+  // It begins in the middle, with his hands. He tears at the chains, as he has for years, and they hold. Something lies under his cell. It says one sentence to him, and lets him see whom it means. He takes what it holds out to him and doesn't ask what it costs. It tells him afterwards, while it is already taking it: an evening by the fire. The dark eats it, and he doesn't even notice. Then nothing holds him any more.
+  // From the first press to the first blow on the shore it is half a minute. What came before all this comes back to him later, piece by piece: raid, home, years.
+  chain: {
+    len: DEAL.dives + 2.1,
+    shots: [
+      { at: 0, pic: 'cell-fury', fade: .3, drift: 0, play: [goes(0, S['cell-fury'].hangs, 10), once(DEAL.pulls, S['cell-fury'].first, S['cell-fury'].waits), once(DEAL.again, S['cell-fury'].second, S['cell-fury'].waits)] },
+      { at: DEAL.cries + .02, pic: 'cell-up', drift: 0, play: [once(DEAL.cries + .02, S['cell-up'].rises, S['cell-up'].roars)] },
+      { at: DEAL.years, pic: 'cell-wall', living: ['races'], drift: 0 },
+      { at: DEAL.below, pic: 'cell-deep', drift: 0, play: [once(DEAL.below, S['cell-deep'].rises, S['cell-deep'].lies, FILM * 2)] },
+      { at: DEAL.says, pic: 'deal-light', fade: .35, drift: 0, play: [goes(DEAL.says, S['deal-light'].hangs, FILM)] },
+      { at: DEAL.shows, pic: 'cell-dream', fade: .3, drift: 0, play: [goes(DEAL.shows, S['cell-dream'].glows, FILM)] },
+      { at: DEAL.takes + .02, pic: 'deal-reach', drift: 0, play: [once(DEAL.takes + .02, S['deal-reach'].takes, undefined, 36)] },
+      { at: DEAL.burns, pic: 'deal-grip', drift: 0, play: [once(DEAL.burns, S['deal-grip'].burns, undefined, 36)] },
+      { at: DEAL.gives - .55, pic: 'cell-dream', fade: .25, drift: 0, play: [goes(DEAL.gives - .55, S['cell-dream'].glows, FILM)] },
+      { at: DEAL.gives, pic: 'cell-awake', fade: .75, melts: true, drift: 0, play: [once(DEAL.gives, S['cell-awake'].reaches, S['cell-awake'].bent, FILM, 8)] },
+      { at: DEAL.free, pic: 'cell-free', drift: 0, play: [goes(DEAL.free, S['cell-free'].strains, 14), once(DEAL.free + .3, S['cell-free'].quick, S['cell-free'].pulls)] },
+      { at: DEAL.free + 1.72, pic: 'cell-free2', drift: 0, play: [once(DEAL.free + 1.72, S['cell-free2'].second, S['cell-free2'].raised), once(DEAL.free + 3.1, S['cell-free2'].third)] },
+      { at: DEAL.dives, pic: 'cell-dive', drift: 0, play: [once(DEAL.dives, S['cell-dive'].dives, undefined, 44)] },
+    ],
+    notes: [
+      { at: .02, space: .3, cue: 'chains', level: .8, quake: 3 }, { at: .05, loop: 'sea', level: .15, fade: .4 }, { at: .05, loop: 'lap', level: .5, fade: .4 }, { at: DEAL.cries + .08, cue: 'fight', quake: 6 },
+      { at: DEAL.years, tune: 'years', fade: .05 }, ...Array.from({ length: 12 }, (_, i): Note => ({ at: DEAL.years + racesAt(i * 3), cue: 'scratch', level: .8, pan: (i * 7 % 11 - 5) / 9 })),
+      { at: DEAL.below, tune: '', fade: .06 }, { at: DEAL.below, space: .22, loop: 'void', level: .9, fade: .5 }, { at: DEAL.below, loop: 'lap', level: 0, fade: .3 }, { at: DEAL.below + .05, cue: 'deep' }, { at: DEAL.below + .5, quake: 4 }, { at: DEAL.below + .9, cue: 'gurgle', level: .5 },
+      { at: DEAL.says - .1, loop: 'heart', level: .8, fade: .3 }, { at: DEAL.says, loop: 'void', level: .5, fade: .5 }, { at: DEAL.says + .1, voice: 'demon_lives' }, // it says "your girl", and then one sees her, and then the rest of it
+      { at: DEAL.shows, loop: 'hearth', level: .7, fade: .4 }, { at: DEAL.shows, cue: 'under', level: .9 },
+      { at: DEAL.takes + .06, loop: 'hearth', level: 0, fade: .1 }, { at: DEAL.takes + .5, cue: 'gchain', level: .5, pan: -.3 }, { at: DEAL.grips, cue: 'pact', quake: 15 }, { at: DEAL.grips + .05, loop: 'heart', level: 0, fade: .1 }, { at: DEAL.grips + .1, loop: 'void', level: 1, fade: .3 },
+      { at: DEAL.gives - 2.85, voice: 'demon_memory' }, // the last three words of it fall while they go out
+      { at: DEAL.burns + .5, cue: 'creak', level: .5 }, { at: DEAL.burns + 1, loop: 'hearth', level: .4, fade: .8 }, // what burns on his arm is already the fire at home
+      { at: DEAL.gives - .55, loop: 'hearth', level: .8, fade: .3 }, { at: DEAL.gives, loop: 'void', level: 0, fade: .5 }, { at: DEAL.gives + .1, loop: 'hearth', level: 0, fade: .7 }, { at: DEAL.gives + .2, cue: 'under', level: .7 },
+      { at: DEAL.free - .2, loop: 'heart', level: .9, fade: .4 }, { at: DEAL.free, loop: 'lap', level: .3, fade: .3 }, { at: DEAL.free + 1.5, cue: 'gchain', level: .6 }, { at: DEAL.free + 3.4, loop: 'heart', level: 0, fade: .3 },
+      { at: DEAL.dives, cue: 'seaplunge', quake: 5 }, { at: DEAL.dives, loop: 'lap', level: 0, fade: .2 }, { at: DEAL.dives, loop: 'abyss', level: .8, fade: .3 }, { at: DEAL.dives + .7, cue: 'gurgle', level: .6 }, { at: DEAL.dives + 1.3, loop: 'abyss', level: 0, fade: .7 },
+    ],
+    // Three times at the chains, and they hold. The hand. Then the same chains, one after the other, and the floor. The way out is the way it came in: down.
+    stops: [{ at: DEAL.pulls, cue: 'chains', quake: 7 }, { at: DEAL.again, cue: 'chains', quake: 8 }, { at: DEAL.cries, cue: 'chains', quake: 9 }, { at: DEAL.takes, cue: 'chains', quake: 3 }, { at: DEAL.free + .3, cue: 'snap', quake: 12 }, { at: DEAL.free + 1.7, cue: 'chainbreak', quake: 10 }, { at: DEAL.free + 3.1, cue: 'burst', quake: 15 }],
+  },
   // In the middle of the game with the sticks: all three of them, as he will want to remember it. Nobody has to say that it is a good evening. Every gift takes somebody or something out of this picture (mine).
   yard: {
     len: 4.6, shots: [{ at: 0, pic: 'yard', fade: .35, drift: 0, play: [goes(0, S.yard.plays, FILM)] }],
     notes: [...game(0), { at: 2.2, voice: 'wife_laugh' }],
   },
-  // Her bed. He begins the song, she ends it: he has never got any further than the middle. Then the bell rings, and it is far too late for that.
+  // Her bed, at the end of the evening he remembers. He begins the song, she ends it: he has never got any further than the middle. Then the bell rings, and it is far too late for that. Who rings it he sees when he opens his eyes: he stands before the church.
   home: {
     len: 20.6,
     shots: [{ at: 0, pic: 'home-lays', drift: 0, play: [goes(0, S['home-lays'].sits), once(2.2, S['home-lays'].bends, S['home-lays'].bent), once(11.2, S['home-lays'].rises, S['home-lays'].sat)] }, { at: 13.3, pic: 'home', drift: 0, play: [once(13.3, S.home.hears, S.home.looks)] }],
@@ -99,7 +137,7 @@ export const TALES: Record<Panel, Tale> = {
     // He waits until she lies still. Then he bends over her and hums, as every evening.
     stops: [{ at: 2.2, voice: 'papa_hum0', cue: 'under', level: .75 }],
   },
-  // They take his wife's life and his daughter, and all he can do is watch. One sees him shout and hears nothing of it: only his own blood, the water at his ear, and somebody very far away. How he lost her he sees, and hears, only later, when he has nothing left to look away with (slip).
+  // It comes back to him when he picks up her shawl. They take his wife's life and his daughter, and all he can do is watch. One sees him shout and hears nothing of it: only his own blood, the water at his ear, and somebody very far away. How he lost her he sees, and hears, only later, when he has nothing left to look away with (slip).
   raid: {
     len: 20.4 + SHORE,
     shots: [
@@ -127,65 +165,22 @@ export const TALES: Record<Panel, Tale> = {
     // He presses the door shut, and it is no use. Out there they hold him down. He heaves himself up, and they press him back; he stretches out his hand; and then his face is in the mud.
     stops: [{ at: RAID.push, cue: 'effort', quake: 3, while: { every: 19 / 16, notes: [{ at: .4, cue: 'creak', level: .6 }, { at: .92, cue: 'body', level: 1.1, pitch: .76, quake: 5 }, { at: .92, cue: 'plank', level: .8, pitch: .9 }] } }, { at: 9.3 + SHORE, cue: 'effort', quake: 3 }, { at: 12.3 + SHORE, cue: 'effort', quake: 3 }, { at: 13.9 + SHORE, cue: 'effort', quake: 3 }],
   },
-  // Three years: rage, counting, and then not even that. Once, in all that silence, somebody calls him, and there is nobody. He dreams, he reaches for them, and his hand falls into the water. He tears at the chains once more, with everything that is left of him, and they hold.
-  cell: {
-    keeps: true,
-    len: 39.8,
+  // Three years. He cuts the first days into the wall himself, and then they come faster than he can count. Once, in all that silence, somebody calls him, and there is nobody. It comes back to him when he passes the cell he hung in.
+  years: {
+    len: 17.4,
     shots: [
-      { at: 0, pic: 'cell-fury', drift: 0, play: [goes(0, S['cell-fury'].hangs, 10), once(1.3, S['cell-fury'].first, S['cell-fury'].waits), once(2.35, S['cell-fury'].second, S['cell-fury'].waits)] },
-      { at: 3.42, pic: 'cell-up', drift: 0, play: [once(3.42, S['cell-up'].rises, S['cell-up'].roars)] },
-      { at: 5.2, pic: 'cell-wall', living: ['tally'], drift: -1, fade: .5 },
-      { at: 14, pic: 'cell', fade: .8, drift: -1, play: [goes(14, S.cell.hangs, FILM)] },
-      { at: 18.2, pic: 'cell-heard', fade: .5, drift: -1, play: [goes(18.2, S['cell-heard'].sleeps, 8), once(18.7, S['cell-heard'].lifts, S['cell-heard'].looks)] },
-      { at: 21.8, pic: 'cell-dream', fade: 1, drift: 0, play: [goes(21.8, S['cell-dream'].glows, FILM)] },
-      { at: 27.22, pic: 'cell-awake', fade: .7, melts: true, drift: 0, play: [once(27.22, S['cell-awake'].reaches, S['cell-awake'].bent, FILM, 8)] },
-      { at: 30.42, pic: 'cell-up', drift: 0, play: [once(30.42, S['cell-up'].rises)] },
-      { at: 32.54, pic: 'cell-falls', drift: 0, play: [once(32.54, S['cell-falls'].breaks, S['cell-falls'].hangs, FILM, 8)] },
-      { at: 36.2, pic: 'cell', fade: 1.4, drift: 0, play: [goes(36.2, S.cell.hangs, FILM)] },
+      { at: 0, pic: 'cell-wall', living: ['tally'], drift: -1, fade: .5 },
+      { at: 9.1, pic: 'cell', fade: .8, drift: -1, play: [goes(9.1, S.cell.hangs, FILM)] },
+      { at: 13.3, pic: 'cell-heard', fade: .5, drift: -1, play: [goes(13.3, S['cell-heard'].sleeps, 8), once(13.8, S['cell-heard'].lifts, S['cell-heard'].looks)] },
     ],
     notes: [
-      { at: .05, space: .3, cue: 'chains', quake: 5 }, { at: .06, tune: 'years', fade: .05 }, { at: .1, loop: 'sea', level: .15, fade: 1 }, { at: .1, loop: 'lap', level: .5, fade: 1 }, { at: .3, cue: 'fight', quake: 3 },
+      { at: .05, space: .3 }, { at: .06, tune: 'years', fade: .05 }, { at: .1, loop: 'sea', level: .15, fade: 1 }, { at: .1, loop: 'lap', level: .5, fade: 1 },
       ...Array.from({ length: TALLY.groups }, (_, i): Note => ({ at: tallyAt(i), cue: 'scratch', level: i < 6 ? 1 : .75, pan: (i * 7 % 11 - 5) / 9 })).slice(TALLY.by),
-      { at: 14, tune: '', fade: .08 }, // three years are one phrase on the harpsichord, and it breaks off
-      { at: 14, loop: 'sea', level: .06, fade: 1 }, { at: 14, loop: 'lap', level: .22, fade: 1 }, { at: 15.7, cue: 'mdrip', level: .7, pan: .2 }, { at: 17.1, voice: 'girl_papa', ghost: true }, // only once, and only he hears it
-      { at: 21.9, loop: 'hearth', level: .7, fade: 1.4 }, { at: 22, cue: 'under', level: .9 },
-      { at: 27.22, loop: 'hearth', level: 0, fade: .05 }, { at: 27.22, loop: 'lap', level: .1, fade: .05 }, { at: 27.6, loop: 'heart', level: .8, fade: 1.8 }, { at: 29.45, cue: 'plop', level: .8 },
-      { at: 30.42, loop: 'heart', level: 0, fade: .1 }, { at: 30.46, cue: 'fight', quake: 6 }, { at: 30.5, cue: 'seaplunge', level: .6 }, { at: 31.3, cue: 'chains', quake: 7 }, { at: 30.42, loop: 'lap', level: .5, fade: .4 }, { at: 33.14, cue: 'gchain', level: .8 }, { at: 33.18, cue: 'plop', level: .9, quake: 3 }, { at: 38.6, loop: 'lap', level: 0, fade: 1 },
+      { at: 9.1, tune: '', fade: .08 }, // three years are one phrase on the harpsichord, and it breaks off
+      { at: 9.1, loop: 'sea', level: .06, fade: 1 }, { at: 9.1, loop: 'lap', level: .22, fade: 1 }, { at: 10.8, cue: 'mdrip', level: .7, pan: .2 }, { at: 12.2, voice: 'girl_papa', ghost: true }, // only once, and only he hears it
+      { at: 16.4, loop: 'lap', level: 0, fade: .8 }, { at: 16.4, loop: 'sea', level: 0, fade: .8 },
     ],
-    // He pulls at the chains; he cuts the first days into the wall; he reaches for them, and nobody is there; and he pulls at the chains again.
-    stops: [
-      { at: 1.3, cue: 'chains', quake: 7 }, { at: 2.35, cue: 'chains', quake: 8 }, { at: 3.4, cue: 'chains', quake: 9 },
-      ...Array.from({ length: TALLY.by }, (_, i): Stop => ({ at: tallyAt(i) - .02, cue: 'scratch', quake: 1.5, pan: (i * 7 % 11 - 5) / 9 })),
-      { at: 27.2, cue: 'chains', quake: 7 },
-      { at: 30.4, cue: 'chains', quake: 13 },
-    ],
-  },
-  // Something has lain under his cell all along, and it has listened. It says what it costs, and he takes it. The first thing it takes is an evening at her bed. The dark eats it from its edges, the fire in it goes out, and he doesn't even notice.
-  deal: {
-    len: 43.7,
-    shots: [
-      { at: 0, pic: 'cell-deep', drift: 0, play: [once(0, S['cell-deep'].rises, S['cell-deep'].lies)] },
-      { at: 5.6, pic: 'cell-heard', drift: -1, fade: .8, play: [once(5.6, S['cell-heard'].lifts, S['cell-heard'].looks)] },
-      { at: 8.8, pic: 'deal-hand', fade: 1, drift: 0, play: [once(8.8, S['deal-hand'].opens, S['deal-hand'].open)] },
-      { at: 13.4, pic: 'deal-light', fade: .7, drift: 0, play: [goes(13.4, S['deal-light'].hangs, FILM)] },
-      { at: 20.72, pic: 'deal-reach', drift: 0, play: [once(20.72, S['deal-reach'].takes)] },
-      { at: 24.6, pic: 'deal-grip', drift: 0, play: [once(24.6, S['deal-grip'].burns)] },
-      { at: 28.1, pic: 'home-hums', living: ['drains'], fade: .5, drift: 0, play: [goes(28.1, S['home-hums'].hums, 14)] },
-      { at: 34.4, pic: 'cell-free', drift: 0, play: [goes(34.4, S['cell-free'].strains, 14), once(34.7, S['cell-free'].first, S['cell-free'].pulls)] },
-      { at: 37.32, pic: 'cell-free2', drift: 0, play: [once(37.32, S['cell-free2'].second, S['cell-free2'].raised), once(38.7, S['cell-free2'].third)] },
-      { at: 40.3, pic: 'cell-dive', drift: 0, play: [once(40.3, S['cell-dive'].dives)] },
-    ],
-    notes: [
-      { at: .05, space: .22, loop: 'void', level: .9, fade: 1.8 }, { at: .05, loop: 'hearth', level: 0, fade: .5 }, { at: .05, loop: 'lap', level: 0, fade: .5 }, { at: .1, loop: 'sea', level: .1, fade: 1 }, { at: .2, cue: 'deep' }, { at: .9, quake: 4 }, { at: 1.4, cue: 'gurgle', level: .5 },
-      { at: 1.8, cue: 'lure' }, { at: 2.4, voice: 'demon_lives' }, { at: 5.6, loop: 'void', level: .5, fade: 1 }, { at: 5.7, loop: 'lap', level: .3, fade: 1 }, { at: 5.8, loop: 'heart', level: .8, fade: .3 }, { at: 6, cue: 'under', level: .9 },
-      { at: 8.8, loop: 'void', level: 1, fade: 1 }, { at: 9.3, cue: 'emerge' }, { at: 9.6, quake: 5 }, { at: 14, voice: 'demon_memory' },
-      { at: 20.4, loop: 'void', level: .15, fade: .5 }, { at: 20.4, loop: 'lap', level: .15, fade: .5 }, { at: 21.3, cue: 'gchain', level: .5, pan: -.3 }, { at: 21.4, voice: 'papa_take' }, // his hand stops before it, and he says it
-      { at: 22.9, cue: 'pact', quake: 15 }, { at: 22.97, loop: 'heart', level: 0, fade: .1 }, { at: 22.97, loop: 'lap', level: 0, fade: .2 }, { at: 23.07, loop: 'void', level: 1, fade: .3 }, { at: 23.6, cue: 'creak', level: .5 }, { at: 25.7, loop: 'hearth', level: .35, fade: .8 }, // what burns on his arm is already the fire at home
-      { at: 28.1, loop: 'void', level: 0, fade: .5 }, { at: 28.1, loop: 'hearth', level: .8, fade: .5 }, { at: 30, loop: 'hearth', level: 0, fade: 2.4 }, { at: 32.5, cue: 'under', level: .7 }, { at: 33.9, loop: 'heart', level: .9, fade: .6 },
-      { at: 34.4, loop: 'lap', level: .3, fade: .3 }, { at: 36.9, cue: 'gchain', level: .6 }, { at: 39.5, loop: 'heart', level: 0, fade: .3 }, { at: 40.3, cue: 'seaplunge', quake: 5 }, { at: 40.3, loop: 'lap', level: 0, fade: .2 }, { at: 40.3, loop: 'abyss', level: .8, fade: .4 }, { at: 41.2, cue: 'gurgle', level: .6 }, { at: 42.5, loop: 'abyss', level: 0, fade: 1 },
-    ],
-    // He takes the hand himself. Then the chains, one after the other. The way out is the way it came in: down, through the floor.
-    stops: [{ at: 20.7, cue: 'chains', quake: 3 }, { at: 34.7, cue: 'snap', quake: 12 }, { at: 37.3, cue: 'chainbreak', quake: 10 }, { at: 38.7, cue: 'burst', quake: 15 }],
+    stops: Array.from({ length: TALLY.by }, (_, i): Stop => ({ at: tallyAt(i) - .02, cue: 'scratch', quake: 1.5, pan: (i * 7 % 11 - 5) / 9 })),
   },
   // A run begins: he tears himself off the wall once more, and he knows by now how it is done.
   loose: {
@@ -375,4 +370,4 @@ for (const t of Object.values(TALES)) t.notes.sort((a, b) => a.at - b.at);
 /** Every film any tale needs, in the order of the story. His wall is one drawing, and is scratched while one looks on (paint.ts). */
 export const FILMS = [...new Set(Object.values(TALES).flatMap(t => t.shots.filter(s => s.play || s.living?.includes('grip')).map(s => s.pic)))];
 /** Which tale follows at once on another, so that its first film is there in time. */
-export const NEXT: Partial<Record<Panel, Panel>> = { home: 'raid', raid: 'cell', cell: 'deal', slip: 'deep', hold: 'sink' };
+export const NEXT: Partial<Record<Panel, Panel>> = { slip: 'deep', hold: 'sink' };

@@ -114,7 +114,7 @@ export type Beat =
   /** Something so great that the music strikes with it (score.ts). */
   | { k: 'strikes'; part: PartName }
   /** For a few seconds everything stands still, and he will want to remember how it looked. */
-  | { k: 'seen'; pic: 'yard' }
+  | { k: 'seen'; pic: 'yard' | 'raid' | 'years' }
   /** Something comes back to him, and he is there again for a while. And then he isn't any more. */
   | { k: 'past'; of: Memory } | { k: 'woke' }
   /** A gift has its price: the first, the second or the third thing he can't remember any more (tale.ts, mine). */
@@ -167,7 +167,7 @@ export type Come = readonly [x: number, z: number, after: number, who?: Small, g
 export interface Wave { at: number; foes: readonly Come[] }
 // Every fight in the village brings one new thing, and the last one brings all of them.
 export const WAVES: readonly Wave[] = [
-  { at: 420, foes: [[150, 40, 0], [-250, 24, 60]] },
+  { at: 300, foes: [[150, 40, 0], [-250, 24, 60]] },
   { at: 930, foes: [[190, 20, 0, 'hound'], [-230, 52, 40, 'hound'], [220, 36, 230, 'hound']] },
   { at: 1440, foes: [[255, 34, 0, 'whaler'], [130, 58, 50], [-240, 20, 150]] },
   { at: 1950, foes: [[190, 36, 0, 'bearer'], [-240, 24, 260, 'hound'], [-200, 56, 290, 'hound']] },

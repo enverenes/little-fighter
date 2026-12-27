@@ -170,6 +170,15 @@ export function cellsIntro(): Script {
     ], done: w => { w.mood = 'cold'; w.set(w.hero, 'idle'); w.weary(140); },
   };
 }
+/** One of the doors stands open, and in front of it lies what held him. He looks in. Then he is in there again, for three years. */
+export function hisCell(): Script {
+  return {
+    len: 96, beats: [
+      { at: 0, act: w => { w.lead = 246; } }, { at: 34, act: w => { w.lead = null; w.hero.vx = 0; w.hero.face = 1; w.set(w.hero, 'lower'); } }, { at: 44, act: w => w.cue('gchain', 280, .7) },
+      { at: 92, act: w => w.say({ k: 'seen', pic: 'years' }) },
+    ], done: w => { w.lead = null; w.set(w.hero, 'idle'); w.weary(140); },
+  };
+}
 /** Quiet at last. Every door here is shut, and under the grating at his feet stands black water. He knows it, and he knows where it leads. */
 export function onlyDown(): Script {
   return {
