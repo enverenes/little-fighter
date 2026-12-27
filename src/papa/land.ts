@@ -6,15 +6,15 @@ import type { Actor, Pad, World } from './world';
 
 /** One field of the plan is so wide and so high. */
 export const CELL = 20;
-/** How he goes up and comes down: how fast he leaves the ground, what pulls at him on the way up and on the way down, how fast he falls at most, and how much is left of a leap whose key is let go early. */
-export const LEAP = { up: 7.9, rise: .36, fall: .5, most: 9.4, cut: 2.6, run: 2.55, turns: .17 } as const;
+/** How he goes up and comes down: how fast he leaves the ground, what pulls at him on the way up and on the way down, how fast he falls at most, and how much is left of a leap whose key is let go early. `takes`: so much of the speed of what goes up under him he takes along. */
+export const LEAP = { up: 7.9, rise: .36, fall: .5, most: 9.4, cut: 2.6, run: 2.55, turns: .17, takes: .5 } as const;
 /** For how many ticks he can still leap after the ground has ended. How wide and how tall he is when he looks for a way. */
 export const LATE = 7, HALF = 9, TALL = 50;
 /** An edge he can take hold of: how high above his feet his hands are, how far below and above that they still find it, how far beside him, for how long he holds on before he pulls himself up, and how long that takes. `near`: so far his arms draw him to the wall. */
 export const GRIP = { hands: 60, less: 22, more: 7, far: 7, waits: 5, pulls: 14, over: 15, again: 16, near: 8 } as const;
 
 /** A piece of ground that moves, gives way or comes and goes: from where to where, how high its top lies, and how thick it is. One can jump up through a plank. */
-export interface Slab { id: string; x: number; w: number; top: number; h: number; plank: boolean; on: boolean; /** How far it has moved in this tick. */ dx: number; dy: number }
+export interface Slab { id: string; x: number; w: number; top: number; h: number; plank: boolean; on: boolean; /** How far it has moved in this tick. */ dx: number; dy: number; /** How fast it goes up just now: whoever leaps from it takes some of that with him. */ up?: number }
 /** A piece of the plan the picture doesn't look out of, in fields: from, to, and from below, to above. */
 export interface Room { x0: number; x1: number; y0: number; y1: number; /** How far down the picture goes there at most, in units, if that isn't where the piece ends. */ low?: number }
 
@@ -113,7 +113,7 @@ export class Land {
     p = { ...p, z: 0 }; if (h.grip || h.freeze > 0) return { ...p, attack: false, guard: false };
     if ((free && h.y <= 0 || late) && !(p.guard && !late) && w.take('jump')) {
       if (w.held.z > .5 && h.y <= 0 && this.under(h.x, h.at! + .4, HALF, true) < h.at! - 1) { h.falls = 12; h.y = .2; h.vy = -1.2; w.set(h, 'drop'); w.cue('cloth', h.x); return p; }
-      if (Math.abs(p.x) > .2) h.face = p.x > 0 ? 1 : -1; h.vy = LEAP.up; h.y = Math.max(h.y, .1); h.vx = Math.abs(p.x) > .2 ? Math.sign(p.x) * LEAP.run * Math.min(1, Math.abs(p.x) * 1.4) : 0; h.off = 99; w.set(h, 'rise'); return p;
+      if (Math.abs(p.x) > .2) h.face = p.x > 0 ? 1 : -1; h.vy = LEAP.up + (this.on(h)?.up ?? 0) * LEAP.takes; h.y = Math.max(h.y, .1); h.vx = Math.abs(p.x) > .2 ? Math.sign(p.x) * LEAP.run * Math.min(1, Math.abs(p.x) * 1.4) : 0; h.off = 99; w.set(h, 'rise'); return p;
     }
     if (/^(rise|float|drop)$/.test(h.move)) { if (!p.jump && h.vy > LEAP.cut) h.vy = LEAP.cut; h.vx += (p.x * LEAP.run - h.vx) * LEAP.turns; }
     return p;
