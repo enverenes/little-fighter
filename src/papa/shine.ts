@@ -98,9 +98,11 @@ const soil = (s: Sky) => tone(SOIL[s] ?? '#23242a');
 export const shadeOn = (s: Sky, much = .42, dark = '0,0,0') => `rgba(${grey(soil(s)) > 150 ? '28,58,108' : dark},${much})`;
 /** What is thrown up from the ground has the colours of the ground, and where that lies in the dark, of the light: a cloud is only a little lighter than what it lies over, soot hardly at all. */
 const dusty = (s: Sky, over: number, first: number): string[] => { const own = soil(s), sky = tone((HUES[s] ?? AIR[s])[0]), g = grey(own), k = grey(sky), a = Math.min(1, Math.max(0, (g - 15) / 45)), l = g + over; return [l + first, l, l * .77, l * .57, l * .4].map(v => hex(own.map((q, i) => (.35 + (q / g * a + sky[i] / k * (1 - a)) * .65) * v))); };
+/** Foam by hand, where the sky is so strong a colour that it would look like sweets. */
+const FOAM: Partial<Record<Sky, readonly string[]>> = { ebb: ['#d9cbdf', '#a08cab', '#766583', '#51445e', '#302a3c'] };
 /** Five tones in the light of a place. Water has the brightest there is on its crests: what glints on the ground there. */
 export function tonesIn(colors: readonly string[], s: Sky, of: 'sea' | 'tide' | 'smoke' | 'soot'): string[] {
-  if (of === 'smoke') return dusty(s, 62, 40); if (of === 'soot') return dusty(s, 30, 22);
+  if (of === 'smoke') return dusty(s, 62, 40); if (of === 'soot') return dusty(s, 30, 22); if (of === 'tide' && FOAM[s]) return [...FOAM[s]!];
   const sky = tone((HUES[s] ?? AIR[s])[0]), glint = GLINTS[s]?.find(g => g.on === 'floor')?.color, crest = glint ? tone(glint) : null, body = grey(soil(s)) < 61 ? .84 : 1; // where it is dark, only the crests are bright
   return colors.map((c, n) => { const own = tone(inLight(c, s)), k = grey(own) / grey(sky); return hex(own.map((v, i) => { v += (sky[i] * k - v) * .5; return n === 1 ? v * body : n || !crest ? v : (v + crest[i]) / 2; })); });
 }
