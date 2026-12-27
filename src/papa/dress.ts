@@ -6,12 +6,12 @@ export type Tone = readonly [r: number, g: number, b: number];
 export interface Lit { color: string; side: -1 | 1; a: number }
 /** What is left of every colour in a place, what is left of it in the shadow, and the air itself, with how much of it lies on everybody. `wash`: so far every colour goes over into that of the light, the way moonlight takes the colours out of things. */
 export interface Mood { readonly light: Tone; readonly dark: Tone; readonly air: Tone; readonly thick: number; readonly wash: number }
-/** `all`: how much of the light of the place he takes on. `rim`: whether his outline is made dark as well, because nobody has drawn it dark. `steel`: whatever shines in his hand shines down to its point. */
-export interface How { readonly all: number; readonly rim: boolean; readonly steel?: boolean }
+/** `all`: how much of the light of the place he takes on. `rim`: whether his outline is made dark as well, because nobody has drawn it dark. `steel`: whatever shines in his hand shines down to its point. `lamps`: he carries lights, and everything yellow on him is one. */
+export interface How { readonly all: number; readonly rim: boolean; readonly steel?: boolean; readonly lamps?: boolean }
 
 export const tone = (hex: string): Tone => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) as unknown as Tone;
 /** Fire, and whatever else gives light of its own: no lamp makes anything of it. */
-const burns = (most: number, least: number) => most > 219 && most - least > 117 || most > 190 && least < most * .2;
+const burns = (most: number, least: number) => most > 219 && most - least > 117 || most > 240 && least < most * .82 || most > 190 && least < most * .2;
 /** A colour as something that light passes through: at least this much of everything comes out again. */
 const hue = (hex: string, least: number, by: number): Tone => { const t = tone(hex), most = Math.max(...t), low = Math.min(...t) / most, k = low < least ? (1 - least) / (1 - low) : 1; return t.map(v => (1 - (1 - v / most) * k) * by) as unknown as Tone; };
 /** Out of the colours of the painting he stands in front of: what is bright in it, what lies in the shadow, and the air, with how much of it lies on everybody. */
@@ -38,7 +38,7 @@ export function dress(p: Uint8ClampedArray, wide: number, high: number, ox: numb
     const y0 = Math.max(0, y - up) * n, y1 = Math.min(h, y + down) * n, u0 = (y + 1) * n, u1 = Math.min(h, y + 1 + r) * n, above = (ground - y) / h, line = Math.min(high - 1, Math.max(0, y * 2 - oy + 1)) * wide * 4;
     let low = 1, soft = 1; for (const [to, k] of LOW) { if (above < to) { low = k; break; } if (soft === 1 && above < to + 1.5 / h) soft = k; }
     for (let x = 0, o = (y + 1) * v2 + 1; x < w; x++, o++) {
-      if (!is[o]) continue; const i = line + at[x], a = p[i], b = p[i + 1], d = p[i + 2], most = Math.max(a, b, d), least = Math.min(a, b, d); if (burns(most, least)) continue;
+      if (!is[o]) continue; const i = line + at[x], a = p[i], b = p[i + 1], d = p[i + 2], most = Math.max(a, b, d), least = Math.min(a, b, d); if (burns(most, least) || how.lamps && a > 160 && a > d * 1.8) continue;
       c[0] = a; c[1] = b; c[2] = d; if (m.wash && !red(a, b, d)) { const grey = a * .3 + b * .59 + d * .11; for (let j = 0; j < 3; j++) c[j] += (grey - c[j]) * m.wash; }
       const l0 = Math.max(0, x - r), r1 = Math.min(w, x + r + 1), b0 = Math.max(0, x - half), b1 = Math.min(w, x + half + 1);
       const freeL = 1 - (sum[y1 + x] - sum[y0 + x] - sum[y1 + l0] + sum[y0 + l0]) / side, freeR = 1 - (sum[y1 + r1] - sum[y0 + r1] - sum[y1 + x + 1] + sum[y0 + x + 1]) / side, under = u1 <= u0 ? 1 : 1 - (sum[u1 + b1] - sum[u0 + b1] - sum[u1 + b0] + sum[u0 + b0]) / below;

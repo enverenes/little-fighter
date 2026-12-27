@@ -106,7 +106,7 @@ function remember(of: Memory, after: (() => void) | null = null) {
   heard = { ...air }; lost = { of, from }; enter(SCENE[of], { past: of, from }); held = w; then = after; dark = 0;
 }
 /** Before him lies the way out of the ship, and over there a bell begins to toll. The last time he heard it he came home from the sea, and she stood there and waited for him. */
-function evening(w: World) { const h = w.hero; view.recall.melts(h.x - w.cam, STREET.top + h.z - 30, false); begin('home'); dark = 0; }
+function evening(w: World) { const h = w.hero; view.recall.melts(h.x - w.cam, STREET.top + h.z - 30, false); sound.cue('toll', .5, .8, .8); begin('home'); dark = 0; }
 /** And then he only stands there again. In the reeds he has really walked about, looking for somebody. */
 function wakes() {
   const w = world!, h = w.hero, [x, y] = w.past!.rests(w), after = then; view.recall.melts(x, y, true, lost.of === 'lost'); if (after) { then = null; after(); return; }
