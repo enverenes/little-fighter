@@ -402,7 +402,7 @@ export function atHisDoor(): Script {
   const side = (w: World) => w.hero.x < DOOR.at ? -1 : 1, stops = (w: World) => { w.lead = null; w.hero.vx = 0; w.hero.face = side(w) < 0 ? 1 : -1; w.set(w.hero, 'lower'); };
   return {
     len: 510, beats: [
-      { at: 0, act: w => { w.say({ k: 'quiet' }); w.lead = DOOR.at + side(w) * Math.max(88, Math.min(150, Math.abs(w.hero.x - DOOR.at))); } }, { at: 46, act: w => w.closer({ x: DOOR.at + side(w) * 42, z: DOOR.kneels, y: 0 }, 46) },
+      { at: 0, act: w => { w.say({ k: 'quiet' }); w.lead = DOOR.at + side(w) * Math.max(88, Math.min(150, Math.abs(w.hero.x - DOOR.at))); } }, { at: 46, act: w => w.closer({ x: DOOR.at + side(w) * 42, z: DOOR.kneels, y: 0 }, Math.min(46, 78 - w.hero.z)) },
       { at: 104, act: w => { if (Math.abs(w.hero.vx) < .3 && w.lead === null) stops(w); } }, { at: 150, act: stops }, { at: 404, act: w => w.whole() }, { at: 470, act: w => w.set(w.hero, 'idle') },
     ], done: w => { w.lead = null; if (w.hero.move !== 'idle') w.set(w.hero, 'idle'); },
   };
