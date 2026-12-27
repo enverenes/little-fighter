@@ -2,7 +2,7 @@
 import { BIRD, BOAT, CHAIN, KEPT, LEFT, MAST, SEEN, SHORE, SPOTS, WAY, type Ebb as Rules } from './ebb';
 import { Marks } from './furrows';
 import { shed } from './glow';
-import { FINE, grain } from './ink';
+import { FINE, grain, laid, LONG } from './ink';
 import type { Who } from './moves';
 import type { Look } from './stretch';
 import type { View } from './view';
@@ -113,7 +113,7 @@ export class Ebb implements Look {
   /* ---------- the ground ---------- */
   street(w: World, line: number) {
     const e = this.e(w), c = this.v.g; if (e.part === 'after' || e.part === 'under' && e.t > 9) { c.drawImage(this.v.img['sea-floor'], this.v.pan, 225, 1080, H - 225); this.calm(w); return true; }
-    const im = this.v.img['ebb-floor'], cam = w.cam; for (let i = Math.floor(cam / 1080); i * 1080 < cam + W; i++) { c.save(); c.translate(half(i * 1080 - cam), line); if (i % 2) { c.translate(1080, 0); c.scale(-1, 1); } c.drawImage(im, 0, 0, 1080, H - line); c.restore(); }
+    const im = this.v.img['ebb-floor'], cam = w.cam; for (const x of laid(cam)) c.drawImage(im, half(x), line, LONG, H - line);
     const i = this.v.ink, t = this.v.time, x0 = SUN + this.v.pan; for (let n = 0; n < 130; n++) { const y = line + 1 + grain(n, 5) ** 1.4 * 118, wide = 14 + (y - line) * .55, x = x0 + (grain(n, 13) - .5) * 2 * wide - ((cam * .9) % 7) * .1, k = grain(n * 3.1, Math.floor(t / 6) * .37); if (k < .45) continue; const l = 1.5 + grain(n, 21) * 6; for (let j = 0; j < l; j++) i.dot(x + j, y, i.color(k > .85 ? '#ffe2a8' : k > .65 ? '#e6a878' : '#a87a78')); } i.flush(c); return true;
   }
   /** Afterwards: not a wrinkle, and what light there is. */

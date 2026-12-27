@@ -82,6 +82,8 @@ export interface Look {
   far?(w: World, pan: number): void;
   /** The ground, instead of the painted one. Says whether it has painted it. */
   street?(w: World, line: number): boolean;
+  /** What belongs to the wall and stands on the ground: the mist, the cold and the dark lie on it as they lie on the wall. */
+  behind?(w: World): void;
   /** There is no ground at this point of the picture, or it doesn't stay there: no blood stays lying on it. */
   bare?(w: World, x: number, y: number): boolean;
   /** On the ground, under everybody. */

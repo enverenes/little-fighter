@@ -77,8 +77,10 @@ const t = r.tide, crest = t === null ? 0 : t < 0 ? LINE - 90 : TOP - 90 + t * 4.
   }
 
   /* ---------- on the stones ---------- */
+  /** The wall of the prison, where the stones end. */
+  behind(w: World) { if (this.rules(w).seen(w) === null) this.piece('gate', CAUSE.wide - 152 - w.cam, LINE + 3); }
   under(w: World) {
-    const r = this.rules(w), i = this.v.ink, c = this.v.g, t = r.tide, seen = r.seen(w); if (seen !== null) { this.row(seen); return; } this.piece('gate', CAUSE.wide - 152 - w.cam, LINE + 3); const hot = [i.color('#ffd98a'), i.color('#d98a35'), i.color('#8a4a1c'), i.color('#4a2a1a')];
+    const r = this.rules(w), i = this.v.ink, c = this.v.g, t = r.tide, seen = r.seen(w); if (seen !== null) { this.row(seen); return; } const hot = [i.color('#ffd98a'), i.color('#d98a35'), i.color('#8a4a1c'), i.color('#4a2a1a')];
     c.globalCompositeOperation = 'multiply'; const warm = (x: number, y: number, rx: number, ry: number) => { rx = Math.max(10, Math.round(rx / 10) * 10); ry = Math.max(10, Math.round(ry / 10) * 10); c.drawImage(warmth(rx, ry), px(x) - rx, px(y) - ry); }; CAUSE.posts.forEach((x, n) => { const s = r.since[n], sx = x + FIRE.x - w.cam; if (s >= 0 && sx > -170 && sx < W + 170) warm(sx, TOP + CAUSE.foot - 26, 150 * Math.min(1, (s + 4) / 30), 112 * Math.min(1, (s + 4) / 30)); }); const l = r.light(w); if (l) warm(l.x - w.cam, TOP + l.z - 14, l.r * 1.16, l.r * .86); c.globalCompositeOperation = 'source-over';
     CAUSE.posts.forEach((x, n) => {
       const s = r.since[n], sx = x - w.cam; if (sx < -90 || sx > W + 90) return; if (s >= 0) { const k = Math.min(1, s / 26); shed(c, 'fire', sx, TOP + CAUSE.foot + 8, 96 * k, 30 * k, .5); this.shines(sx + FIRE.x, TOP + CAUSE.foot + 3, 34, hot, k); }

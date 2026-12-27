@@ -1,7 +1,7 @@
 // Under the shaft there is no light at all. What it looks like: nothing but lines, and only where a sound has just been. The rules are in vein.ts.
 // The ore in the rock goes on glowing a little longer than everything else, those who live there have embers in them, and his blade is never quite dark.
 import { shed } from './glow';
-import { grain } from './ink';
+import { grain, laid, LONG as PIECE } from './ink';
 import type { Who } from './moves';
 import type { Look } from './stretch';
 import { BREATH, CHAINS, DOOR, END, PITS, speed, VEIN, type Iron, type Kind, type Pit, type Ring, type Vein as Rules } from './vein';
@@ -95,7 +95,7 @@ export class Vein implements Look {
   /** Whoever falls into one is behind its front rim. */
   over(w: World) {
     const s = w.stretch as Rules, c = this.v.g, floor = this.v.ground('vein'); for (const [p, a] of [...(s.fall ? [[s.fall.pit, w.hero] as const] : []), ...[...s.sinks].map(([id, q]) => [q.pit, w.actors.find(o => o.id === id)] as const)]) {
-      if (!a) continue; const x = p.x - w.cam; c.save(); c.beginPath(); c.rect(x - 120, STREET.top + p.z1 - 5, 240, H); c.clip(); for (let i = Math.floor(w.cam / 1080); i * 1080 < w.cam + W; i++) { c.save(); c.translate(px(i * 1080 - w.cam), LINE); if (i % 2) { c.translate(1080, 0); c.scale(-1, 1); } c.drawImage(floor, 0, 0, 1080, H - LINE); c.restore(); } c.restore();
+      if (!a) continue; const x = p.x - w.cam; c.save(); c.beginPath(); c.rect(x - 120, STREET.top + p.z1 - 5, 240, H); c.clip(); for (const at of laid(w.cam)) c.drawImage(floor, px(at), LINE, PIECE, H - LINE); c.restore();
     }
   }
 
@@ -128,7 +128,7 @@ export class Vein implements Look {
     dg.putImageData(a, 0, 0); mg.putImageData(b, 0, 0); og.putImageData(o, 0, 0); c.imageSmoothingEnabled = false; const lines = v.img['vein-lines'], ore = v.img['vein-ore']; if (!lines || !ore) return;
     // lines: the wall goes by slower than the ground, and where there is a hole there are none
     const g = this.lines.getContext('2d')!; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W + DOT, H); g.imageSmoothingEnabled = false; const pan = Math.round(v.pan - off); g.drawImage(lines, 0, 0, 1080, LINE, pan, 0, 1080, LINE);
-    for (let i = Math.floor(cam / 1080); i * 1080 < cam + W + DOT; i++) { g.save(); g.translate(i * 1080 - ox * DOT, LINE); if (i % 2) { g.translate(1080, 0); g.scale(-1, 1); } g.drawImage(lines, 0, LINE, 1080, H - LINE, 0, 0, 1080, H - LINE); g.restore(); }
+    for (const at of laid(ox * DOT, DOT)) g.drawImage(lines, 0, LINE, PIECE, H - LINE, at, LINE, PIECE, H - LINE);
     for (const p of PITS) { const x = p.x - ox * DOT; if (x < -90 || x > W + 90) continue; g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; this.hole(g, p, x); g.fill(); g.globalCompositeOperation = 'source-over'; this.broken(g, p, x); }
     g.globalCompositeOperation = 'destination-out'; for (const q of w.actors) if (Math.abs(q.x - cam - W / 2) < W / 2 + 60) this.cuts(g, q, w, ox * DOT);
     g.globalCompositeOperation = 'destination-in'; g.drawImage(this.mask, 0, 0, NX * DOT, H); const k = this.veins.getContext('2d')!; k.globalCompositeOperation = 'source-over'; k.clearRect(0, 0, W + DOT, LINE); k.imageSmoothingEnabled = false; k.drawImage(ore, pan, 0); k.globalCompositeOperation = 'destination-in'; k.drawImage(this.glowing, 0, 0, NX * DOT, LINE);

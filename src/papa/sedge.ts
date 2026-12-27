@@ -51,8 +51,12 @@ export class Sedge {
   /* ---------- between everybody else ---------- */
   under(w: World) {
     const r = w.stand; this.at = 0; this.red = w.place === 'village' && !w.empty; this.late = w.empty; this.gold = !!w.hide; this.green = w.place === 'reeds' && !w.hide; if (!r) { this.order = []; return; } const v = this.v, c = v.g; this.order = r.clumps.filter(q => Math.abs(q.x - w.cam - 320) < 440).sort((a, b) => a.z - b.z);
-    c.fillStyle = '#04080a'; for (const q of this.order) { const x = q.x - w.cam, y = TOP + q.z, n = q.cut > 15 ? 38 : 46; c.globalAlpha = q.cut > 15 ? .28 : .42; for (let i = -2; i <= 2; i++) patch(c, x - n * (1 - Math.abs(i) * .14), Math.round(y) + i, 2 * n * (1 - Math.abs(i) * .14), 1); } c.globalAlpha = 1;
+    c.fillStyle = '#04080a'; for (const q of this.order) this.mud(q, w.cam); c.globalAlpha = 1;
     const s = w.reeds?.seeker, l = s && LAMP[w.now(s.a).pic]; if (s && !s.hidden && l) v.cold(s.a.x + s.a.face * l[0] - w.cam, TOP + s.a.z, 44, .34);
+  }
+  /** They stand in a round of mud, darkest in the middle, with an edge the water has eaten into. */
+  private mud(q: Clump, cam: number) {
+    const c = this.v.g, y = Math.round(TOP + q.z) - 3, cut = q.cut > 15; for (const [n, high, a] of cut ? [[42, 6, .2], [32, 4, .16]] : [[52, 8, .24], [42, 5, .3]]) { c.globalAlpha = a; for (let i = -high; i <= high; i++) { const r = n * Math.sqrt(1 - (i / (high + 1)) ** 2), l = r + (grain(i * 1.7, q.x) - .5) * 9, k = r + (grain(i * 1.7, q.x + 5) - .5) * 9; patch(c, q.x - cam - l, y + i, l + k, 1); } }
   }
   /** Everything that stands further back than `depth`, and has not been drawn yet. */
   upto(w: World, depth: number) { while (this.at < this.order.length && this.order[this.at].z <= depth) this.one(w, this.order[this.at++]); }

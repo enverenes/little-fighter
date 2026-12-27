@@ -1,11 +1,11 @@
 // What it looks like when the bridge falls: the open sea where it was, the road with holes in it, the edge that breaks off stone by stone behind him,
 // the walls that go with it, the chains it drags along, and the hands that throw him back up. The rules are in ruin.ts.
-import { FINE, grain } from './ink';
+import { FINE, grain, laid, LONG } from './ink';
 import { CHAIN_PULL, DROP, HANG, RUIN, type Hole } from './ruin';
 import type { Frame, View } from './view';
 import { STREET, type World } from './world';
 
-const TOP = STREET.top, W = 640, H = 360, LINE = 240, TILE = 1080, DEEP = 14;
+const TOP = STREET.top, W = 640, H = 360, LINE = 240, DEEP = 14;
 /** Rows of stones: each row of the edge and of a hole ends a little further left or right than the next. */
 const ROW = 8, STEP = 30;
 const jag = (row: number, seed: number, far: number) => (grain(row * 3.7 + seed * .013, seed * .31 + row) - .5) * 2 * far;
@@ -47,7 +47,7 @@ export class Crumble {
   /* ---------- behind everything ---------- */
   /** Sky and sea. They lie so far away that they hardly move. */
   far(w: World, pan: number, bright: number) {
-    const c = this.v.g, i = this.v.img['fall-far'], draw = () => c.drawImage(i, pan, 0, TILE, H); draw(); if (bright > .05) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = bright * .5; draw(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
+    const c = this.v.g, i = this.v.img['fall-far'], draw = () => c.drawImage(i, pan, 0, LONG, H); draw(); if (bright > .05) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = bright * .5; draw(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
     c.fillStyle = 'rgba(4,3,14,.5)'; c.fillRect(-10, LINE - 6, W + 20, H - LINE + 20); c.fillStyle = 'rgba(4,3,14,.22)'; c.fillRect(-10, LINE - 26, W + 20, 20);
   }
   /** Which rows of a hole are open, and from where to where. */
@@ -58,7 +58,7 @@ export class Crumble {
   street(w: World) {
     const c = this.v.g, g = this.road, d = this.dark, cam = w.cam, r = w.ruin!, e = this.edge(w), floor = this.v.ground('bridge'), shown = r.holes.filter(q => q.x1 > cam - 20 && q.x0 < cam + W + 20);
     this.wall(w); g.setTransform(FINE, 0, 0, FINE, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H);
-    for (let i = Math.floor(cam / TILE); i * TILE < cam + W; i++) { g.save(); g.translate(px(i * TILE - cam), 0); if (i % 2) { g.translate(TILE, 0); g.scale(-1, 1); } g.drawImage(floor, 0, 0, TILE, H - LINE); g.restore(); }
+    for (const x of laid(cam)) g.drawImage(floor, px(x), 0, LONG, H - LINE);
     g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; for (const q of shown) if (q.t >= q.wait) this.rows(q, (y, a, b) => g.fillRect(px(a - cam), y - LINE, px(b - a), 2));
     if (e > cam - 40) for (let y = LINE; y < H; y += 2) { const row = Math.floor(y / ROW); g.fillRect(-20, y - LINE, px(e + 12 + jag(row, e, 13) + jag(y, e + 9, 1.6) - cam + 20), 2); }
     d.setTransform(1, 0, 0, 1, 0, 0); d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, d.canvas.width, d.canvas.height); d.drawImage(g.canvas, 0, 0); d.globalCompositeOperation = 'source-atop'; d.fillStyle = 'rgba(9,7,22,.76)'; d.fillRect(0, 0, d.canvas.width, d.canvas.height);

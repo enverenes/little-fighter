@@ -28,6 +28,10 @@ const LENT = ['sea', 'tide', 'smoke', 'soot'] as const;
 let begins = 0; export const nets = (cam: number) => { begins = (Math.round(-cam * FINE) / FINE % 1 + 1) % 1; };
 /** The nearest place across the picture where a dot can stand. */
 export const on = (x: number) => Math.round(x - begins) + begins;
+/** A piece of ground is so long, and closes into a ring: where it ends it goes on at its own beginning, so that a street of any length is laid of one and the same piece. */
+export const LONG = 1080;
+/** Where these pieces begin in the picture, up to `more` units beyond its edge. */
+export const laid = (cam: number, more = 0) => { const at: number[] = []; for (let x = Math.floor(cam / LONG) * LONG; x < cam + 640 + more; x += LONG) at.push(x - cam); return at; };
 /** A flat patch in whole dots, never thinner than one: from where, how wide and how high. */
 export const patch = (c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) => c.fillRect(on(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
 
