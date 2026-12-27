@@ -45,7 +45,7 @@ export function whoLiesThere(): Script {
 }
 export function intoReeds(): Script {
   return {
-    len: 84, beats: [{ at: 0, act: w => { w.hero.x = 22; w.lead = REED.from + 16; } }, { at: 30, act: w => w.cue('birds', w.hero.x + 300, .94) }], done: w => { w.lead = null; w.set(w.hero, 'idle'); },
+    len: 84, brief: [[0, 84]], beats: [{ at: 0, act: w => { w.hero.x = 22; w.lead = REED.from + 16; } }, { at: 30, act: w => w.cue('birds', w.hero.x + 300, .94) }], done: w => { w.lead = null; w.set(w.hero, 'idle'); },
   };
 }
 export function wreckIntro(): Script {
@@ -57,7 +57,7 @@ export function wreckIntro(): Script {
 export function fortySailed(): Script {
   const her = (w: World) => w.mender!;
   return {
-    len: 452, beats: [
+    len: 452, brief: [[286, 392]], beats: [
       { at: 0, act: w => { w.mood = 'cold'; w.say({ k: 'quiet' }); w.lead = her(w).x - 136; } },
       { at: 60, act: w => { w.set(her(w), 'sews'); w.closer(her(w), 58, 46); } },
       { at: 148, act: w => { w.closer(w.hero, 46, 44); } }, { at: 172, act: w => { w.lead = null; w.hero.vx = 0; w.set(w.hero, 'idle'); w.cue('plank', w.hero.x, .72); } },
@@ -70,7 +70,7 @@ export function fortySailed(): Script {
 /** Half of her net is cut through. She cries out, and every light in the ship goes out. */
 export function lightsOut(): Script {
   return {
-    len: 140, beats: [
+    len: 140, brief: [[0, 140]], beats: [
       { at: 50, act: w => { w.mender!.y = 0; w.set(w.mender!, 'wail'); } },
       { at: 62, act: w => { w.snare.dark = 1; w.shove(); } },
     ], done: w => { w.set(w.hero, 'idle'); },
@@ -80,7 +80,7 @@ export function lightsOut(): Script {
 export function theFortieth(): Script {
   const goes = (at: number, n: number) => ({ at, act: (w: World) => { const a = w.mender!; w.say({ k: 'leaves', x: a.x, z: a.z, n }); if (n % 8 === 1) w.cue('chime', a.x, 1 + n * .012, .3); } });
   return {
-    len: 590, beats: [
+    len: 590, brief: [[0, 250]], beats: [
       { at: 10, act: w => w.shove() }, { at: 90, act: w => { w.set(w.hero, 'idle'); w.mood = 'cold'; w.say({ k: 'quiet' }); } },
       { at: 112, act: w => w.closer(w.mender!, 56) }, ...Array.from({ length: CREW - 1 }, (_, i) => goes(130 + Math.round(i * 2.6 + i * 7 % 5), i + 1)), { at: 206, act: w => w.whole() },
       { at: 300, act: w => w.set(w.hero, 'lower') }, { at: 362, act: w => { const h = w.hero, a = w.mender!; h.face = a.x > h.x ? 1 : -1; w.closer({ x: (h.x + a.x) / 2, z: a.z, y: 0 }, 50); } }, goes(378, CREW), { at: 380, act: w => w.cue('mdrift', w.mender!.x, 1.3, .5) },
@@ -93,7 +93,7 @@ const tolls = (w: World) => { const g = w.giant!; w.beats.push({ k: 'peal', x: g
 export function churchIntro(): Script {
   const he = (w: World) => w.giant!;
   return {
-    len: 408, beats: [
+    len: 408, brief: [[230, 380]], beats: [
       { at: 0, act: w => { w.mood = 'cold'; w.say({ k: 'quiet' }); w.set(he(w), 'sits'); w.lead = he(w).x - 122; } },
       { at: 104, act: w => w.closer(he(w), 20, -26, [66, -26, 118]) }, { at: 236, act: w => { w.set(he(w), 'covers'); w.cue('seasurge', he(w).x + 300, .7); } },
       { at: 316, act: w => w.set(he(w), 'beats') }, { at: 334, act: w => { w.whole(); tolls(w); } },
@@ -104,7 +104,7 @@ export function churchIntro(): Script {
 export function hearsTheSea(): Script {
   const he = (w: World) => w.giant!, blow = (at: number) => [{ at, act: (w: World) => w.set(he(w), 'beats') }, { at: at + 18, act: tolls }];
   return {
-    len: 610, beats: [
+    len: 610, brief: [[0, 130]], beats: [
       { at: 14, act: w => w.shove() }, { at: 16, act: w => { w.say({ k: 'quiet' }); w.set(he(w), 'bursts'); } },
       { at: 44, act: w => { w.closer(he(w), 62, -12); w.cue('seasurge', he(w).x, .8); } }, { at: 96, act: w => { w.set(w.hero, 'idle'); w.mood = 'cold'; } },
       { at: 166, act: w => w.whole() }, ...blow(170), ...blow(216), ...blow(258),
@@ -119,7 +119,7 @@ export function hearsTheSea(): Script {
 /** The bell's voice goes over into his blade. `paid`: that has its price, and it is taken at once. Then the sea wants its dead back. */
 export function floodComes(paid = false): Script {
   return {
-    len: 250, beats: [
+    len: 250, brief: [[26, 62]], beats: [
       ...(paid ? [{ at: 100, act: (w: World) => w.say({ k: 'mine' as const, n: 1 as const }) }] : []),
       { at: 30, act: w => { w.cue('knell', w.giant!.x); w.flash(.5); w.shake(5); } },
       { at: 34, act: w => w.beats.push({ k: 'peal', x: w.giant!.x - 20, z: 40 }) },
@@ -131,7 +131,7 @@ export function floodComes(paid = false): Script {
 export function onlyWood(far: number): Script {
   const n = 24 + Math.ceil(far / .52), at = RAFT.mast;
   return {
-    len: n + 312, beats: [
+    len: n + 312, brief: [[0, n + 40], [n + 140, n + 240]], beats: [
       { at: 0, act: w => { w.lead = at + 20; w.say({ k: 'quiet' }); w.lad!.go(at + 88, 26, 'idle', 2.5); } }, { at: n, act: w => { w.lead = null; w.hero.vx = 0; w.hero.face = 1; w.set(w.hero, 'weighs'); } }, { at: n + 11, act: w => { w.raft!.wood = 'held'; w.cue('twig', at, .7); } }, { at: n + 96, act: w => w.lad!.does(w, 'idle', -1) },
       { at: n + 146, act: w => { w.hero.face = -1; w.set(w.hero, 'drives'); } }, { at: n + 154, act: w => { w.raft!.wood = 'driven'; w.cue('wood', at, 1.5); } }, { at: n + 186, act: w => { w.raft!.jolt = 6; w.raft!.hits = true; w.cue('wood', at, 1.1); w.cue('clack', at, .8); w.shake(3); } },
       { at: n + 215, act: w => w.raft!.breaks(w) }, { at: n + 221, act: w => w.lad!.does(w, 'start', -1) }, { at: n + 270, act: w => w.lad!.does(w, 'idle', -1) },
@@ -141,7 +141,7 @@ export function onlyWood(far: number): Script {
 /** He has it in his hand, nearly. There is no window, and there is no house around it. */
 export function noWindow(): Script {
   return {
-    len: 330, beats: [
+    len: 330, brief: [[20, 50], [150, 270]], beats: [
       { at: 0, act: w => { w.hero.face = 1; w.hero.vx = 0; } }, { at: 26, act: w => { w.raft!.shine = null; w.mood = 'cold'; w.say({ k: 'quiet' }); w.cue('quench', RAFT.light); } }, { at: 44, act: w => w.lad!.does(w, 'start', 1) },
       { at: 112, act: w => w.cue('creak', RAFT.light) }, { at: 150, act: w => { w.cue('under', RAFT.light, 1.1); w.shake(4); } }, { at: 186, act: w => w.raft!.maw.comes(w, RAFT.light) },
       { at: 246, act: w => { w.cue('mawcry', RAFT.light); w.shake(12); w.flash(.4); w.shove(); } },
@@ -157,7 +157,7 @@ export function seaGoesBack(): Script {
 /** The water runs out of the bell, and he sits there and listens. There is nothing left that he could do against it. And it is only the sea. Then something cries in it, far out, and the fallen bell hums along. After that something rattles under it (ends.ts). */
 export function bellFalls(): Script {
   return {
-    len: 620, beats: [
+    len: 620, brief: [[0, 130]], beats: [
       { at: 24, act: w => w.shove() }, { at: 96, act: w => { w.set(w.hero, 'idle'); w.say({ k: 'quiet' }); } }, { at: 112, act: w => w.closer(w.giant!, 54, w.giant!.face * 16) }, { at: 236, act: w => { w.whole(); w.set(w.hero, 'lower'); } },
       { at: 350, act: w => farCry(w, w.cam + 760) }, { at: 374, act: w => w.say({ k: 'cue', name: 'toll', x: w.giant!.x, pitch: .5, level: .4 }) }, { at: 396, act: w => { w.mood = 'cold'; w.set(w.hero, 'idle'); w.hero.face = 1; } },
     ], done: w => underTheBell(w),
@@ -192,14 +192,14 @@ export function onlyDown(): Script {
 /** Black water, a hole in a floor, a hand on its edge. He has been here before. */
 export function climbsOut(): Script {
   return {
-    len: 120, beats: [{ at: 0, act: w => { w.set(w.hero, 'climb'); w.cue('gurgle', w.hero.x); w.wet(w.hero.x, 0, 4); } }, { at: 30, act: w => w.wet(w.hero.x + 8, 0, 10) }], done: w => { w.set(w.hero, 'idle'); w.weary(150); },
+    len: 120, brief: [[0, 120]], beats: [{ at: 0, act: w => { w.set(w.hero, 'climb'); w.cue('gurgle', w.hero.x); w.wet(w.hero.x, 0, 4); } }, { at: 30, act: w => w.wet(w.hero.x + 8, 0, 10) }], done: w => { w.set(w.hero, 'idle'); w.weary(150); },
   };
 }
 /** It isn't her. It is a boy, and he is just as frightened. He lets the blade sink, and then the boy comes. He asks him only one thing. The boy points out at the sea, and something cries there. */
 export function someoneSmall(): Script {
   const lad = (w: World) => w.lad!;
   return {
-    len: 860, beats: [
+    len: 860, brief: [[100, 180], [600, 680]], beats: [
       { at: 0, act: w => { w.lead = DEN.walls[0] + 76; } }, { at: 112, act: w => { w.lead = null; w.hero.vx = 0; w.hero.face = 1; w.set(w.hero, 'idle'); w.mood = 'cold'; } }, { at: 130, act: w => lad(w).does(w, 'hide', -1) }, { at: 176, act: w => w.set(w.hero, 'lower') },
       { at: 236, act: w => lad(w).go(DEN.walls[0] + 138, 8) }, { at: 372, act: w => w.voice('papa_where') }, { at: 610, act: w => lad(w).does(w, 'point', 1) },
       { at: 676, act: w => farCry(w, DEN.gap) }, { at: 696, act: w => lad(w).does(w, 'start', 1) }, { at: 730, act: w => { w.set(w.hero, 'idle'); lad(w).go(w.hero.x - 36, w.hero.z + 3, 'hide', 2.95); } },
@@ -210,7 +210,7 @@ export function someoneSmall(): Script {
 export function somebodyComes(): Script {
   const lad = (w: World) => w.lad!;
   return {
-    len: 236, beats: [
+    len: 236, brief: [[110, 180]], beats: [
       { at: 0, act: w => { w.lead = DEN.walls[1] + 74; } }, { at: 30, act: w => lad(w).go(DEN.walls[1] + 20, 6, 'idle', 2.95) }, { at: 104, act: w => { w.lead = null; w.hero.vx = 0; w.hero.face = 1; w.set(w.hero, 'idle'); } },
       { at: 120, act: w => w.cue('jkeys', DEN.door) }, { at: 158, act: w => w.cue('jstep', DEN.door) }, { at: 170, act: w => lad(w).does(w, 'start', 1) }, { at: 196, act: w => w.cue('jstep', DEN.door) }, { at: 206, act: w => lad(w).go(DEN.walls[1] - 60, 2, 'hide', 2.95) },
     ], done: w => { w.lead = null; w.hero.face = 1; w.set(w.hero, 'idle'); lad(w).free(); w.den!.comes(w); },
@@ -220,7 +220,7 @@ export function somebodyComes(): Script {
 export function morrowIntro(): Script {
   const he = (w: World) => w.morrow!, FALLS = 13;
   return {
-    len: 436, beats: [
+    len: 436, brief: [[140, 196], [340, 436]], beats: [
       { at: 0, act: w => { he(w).face = 1; w.set(he(w), 'winds'); } }, { at: 6, act: w => { w.lead = 206; } }, { at: 74, act: w => w.closer(he(w), 60, 14) }, { at: 142, act: w => w.set(he(w), 'lets') },
       { at: 160, act: w => { w.whole(); w.lead = null; w.hero.vx = 0; w.set(w.hero, 'idle'); } }, ...Array.from({ length: FALLS }, (_, i) => ({ at: 168 + i, act: (w: World) => { const g = w.yard?.get('shut'); if (g) g.part = 1 - ((i + 1) / FALLS) ** 2; } })),
       { at: 181, act: w => { const x = w.yard?.get('shut')?.x ?? w.cam; w.cue('cslam', x, .84); w.cue('gheave', x, .7); w.shake(10); w.hero.face = -1; } }, { at: 236, act: w => { w.hero.face = 1; w.set(he(w), 'idle'); } },
@@ -231,7 +231,7 @@ export function morrowIntro(): Script {
 /** Every chain in this hall ends in one ring in the floor. Now he tears it out, and nothing holds them any more. */
 export function everyChain(): Script {
   return {
-    len: 214, beats: [
+    len: 214, brief: [[44, 180]], beats: [
       { at: 14, act: w => w.shove() }, { at: 50, act: w => w.set(w.morrow!, 'tears') }, { at: 62, act: w => w.closer(w.morrow!, 26, w.morrow!.face * 12) }, { at: 98, act: w => { w.set(w.hero, 'idle'); w.mood = 'cold'; } },
       { at: 126, act: w => w.whole() }, { at: 136, act: w => { w.mood = 'rage'; w.flash(.5); w.shake(14); w.cue('cslam', w.morrow!.x, .8); w.shove(); } }, ...[160, 176, 190].map((at, i) => ({ at, act: (w: World) => w.cue('grattle', w.cam + [80, 560, 300][i], 1 - i * .08) })),
     ], done: w => { w.mood = 'rage'; w.rage = 100; w.hero.hp = Math.min(w.hero.max, w.hero.hp + 40); w.set(w.hero, 'idle'); w.morrow!.poise = 0; w.set(w.morrow!, 'idle'); w.morrow!.wait = 40; if (!w.gaol.runners.length) w.gaol.release(w); },
@@ -241,7 +241,7 @@ export function everyChain(): Script {
 export function heldOut(): Script {
   const he = (w: World) => w.morrow!;
   return {
-    len: 190, beats: [
+    len: 190, brief: [[0, 130]], beats: [
       { at: 0, act: w => { const h = w.hero, a = he(w), gap = Math.abs(h.x - a.x); w.say({ k: 'quiet' }); w.set(h, 'idle'); h.face = a.x > h.x ? 1 : -1; if (gap < 118) h.vx = -h.face * (118 - gap) * .18; } },
       { at: 40, act: w => w.closer(he(w), 44, he(w).face * 40) }, { at: 58, act: w => w.set(he(w), 'give') }, { at: 178, act: w => w.whole() },
     ], done: w => { if (he(w).move !== 'holds') w.gaol.holds(w); w.set(w.hero, 'idle'); },
@@ -250,7 +250,7 @@ export function heldOut(): Script {
 /** His hand is empty now, and he leaves it where it is. `his`: the father has taken the key himself; otherwise it lies before him. */
 export function theKey(his: boolean): Script {
   return {
-    len: 190, beats: [
+    len: 190, brief: [[20, 120]], beats: [
       { at: 0, act: w => { w.mood = 'hope'; w.hero.vx = 0; w.set(w.hero, his ? 'lower' : 'idle'); } }, { at: 26, act: w => w.set(w.morrow!, 'sinks') }, { at: 40, act: w => w.voice('papa_breathe') }, { at: 52, act: w => w.closer(w.morrow!, 40, w.morrow!.face * 40) }, { at: 166, act: w => { w.whole(); w.set(w.hero, 'idle'); w.hero.face = 1; } },
     ], done: w => morrowEnds(w, true),
   };
@@ -258,13 +258,13 @@ export function theKey(his: boolean): Script {
 /** Nobody asks him to stop any more. */
 export function enough(): Script {
   return {
-    len: 150, beats: [{ at: 60, act: w => w.set(w.hero, 'idle') }, { at: 120, act: w => w.cue('sob', w.cam + 40) }], done: w => { w.mood = 'cold'; if (w.lad) w.lad.shy = true; morrowEnds(w, false); },
+    len: 150, brief: [[0, 70]], beats: [{ at: 60, act: w => w.set(w.hero, 'idle') }, { at: 120, act: w => w.cue('sob', w.cam + 40) }], done: w => { w.mood = 'cold'; if (w.lad) w.lad.shy = true; morrowEnds(w, false); },
   };
 }
 /** What lies behind this gate is nothing for him. He is to wait here, where it is warm. */
 export function stayHere(): Script {
   return {
-    len: 236, beats: [
+    len: 236, brief: [[0, 110]], beats: [
       { at: 4, act: w => { const h = w.hero; h.face = w.lad!.a.x > h.x ? 1 : -1; w.set(h, 'idle'); w.lad!.go(h.x + h.face * 62, 36, 'idle', 2.95); } }, { at: 56, act: w => w.set(w.hero, 'stay') },
       { at: 104, act: w => w.lad!.does(w, 'sad') }, { at: 176, act: w => w.lad!.go(w.lad!.a.x + w.hero.face * 26, 40, 'sit') }, // away from the coal, where one sees him sit there alone when the door has closed over the father
     ], done: w => w.set(w.hero, 'idle'),
@@ -290,7 +290,7 @@ export function freshAir(): Script {
 export function hisChain(): Script {
   const he = (w: World) => w.yoke!;
   return {
-    len: 366, beats: [
+    len: 366, brief: [[152, 200], [270, 366]], beats: [
       { at: 0, act: w => { w.mood = 'cold'; w.say({ k: 'quiet' }); he(w).face = 1; w.lead = he(w).x - 172; } }, { at: 66, act: w => w.closer(he(w), 36) }, { at: 136, act: w => { w.lead = null; w.set(w.hero, 'idle'); w.cue('hchain', w.hero.x); } }, { at: 152, act: w => w.set(he(w), 'lift') },
       { at: 270, act: w => { he(w).face = -1; w.cue('qdrag', he(w).x, .8); } }, { at: 304, act: w => w.set(he(w), 'raises') }, { at: 334, act: w => { w.whole(); w.set(he(w), 'warns'); w.shove(); } },
     ], done: w => { w.up = true; w.lead = null; w.set(w.hero, 'idle'); he(w).face = -1; w.set(he(w), 'idle'); he(w).wait = 12; },
@@ -299,7 +299,7 @@ export function hisChain(): Script {
 /** He can't fight like this. He carries his brother to the wall, unties the rope and lays him down, as carefully as if he could wake him. */
 export function laysHimDown(): Script {
   return {
-    len: 420, beats: [
+    len: 420, brief: [[0, 230]], beats: [
       { at: 8, act: w => w.shove() }, { at: 56, act: w => { w.set(w.hero, 'idle'); w.mood = 'cold'; } }, { at: 60, act: w => { const y = w.yoke!; w.bond.lead(w, y.x + (y.x > w.cam + 320 ? 26 : -26), 8, .95, 'walk', 'lay'); } },
     ], done: w => { w.set(w.hero, 'idle'); w.mood = 'rage'; w.hero.hp = Math.min(w.hero.max, w.hero.hp + 35); w.bond.settle(w); },
   };
@@ -307,7 +307,7 @@ export function laysHimDown(): Script {
 /** The iron falls out of his hand. There is only one place he wants to be. */
 export function bothOfThem(run: boolean): Script {
   return {
-    len: run ? 400 : 640, beats: [
+    len: run ? 400 : 640, brief: [[0, 230]], beats: [
       { at: 10, act: w => w.shove() }, { at: 84, act: w => { w.set(w.hero, 'lower'); w.mood = 'cold'; } }, { at: 92, act: w => w.bond.toHim(w) },
       ...(run ? [] : [{ at: 530, act: (w: World) => { w.whole(); w.mood = 'hope' as const; } }]),
     ], done: w => { w.set(w.hero, 'idle'); w.bond.held(w, w.yoke!); w.locked = false; w.mood = 'hope'; if (run) w.spoil(); else { rest(w); meanwhile(w, freshAir()); } },
@@ -325,7 +325,7 @@ export function foundryIntro(): Script {
 export function tooCold(): Script {
   const he = (w: World) => w.stoker!;
   return {
-    len: 330, beats: [
+    len: 330, brief: [[218, 330]], beats: [
       { at: 0, act: w => { w.mood = 'cold'; w.say({ k: 'quiet' }); w.lead = he(w).x - 176; } }, { at: 66, act: w => w.closer(he(w), 30) }, { at: 140, act: w => { w.lead = null; w.set(w.hero, 'idle'); } }, { at: 156, act: w => w.set(he(w), 'dims') },
       { at: 218, act: w => { he(w).face = w.hero.x > he(w).x ? 1 : -1; w.set(he(w), 'getup'); } }, { at: 300, act: w => w.furnace.opens(w) }, { at: 320, act: w => w.whole() },
     ], done: w => { w.up = true; w.lead = null; w.set(w.hero, 'idle'); const a = he(w); a.face = w.hero.x > a.x ? 1 : -1; a.wait = 34; if (a.move !== 'suck') w.furnace.opens(w); },
@@ -334,13 +334,13 @@ export function tooCold(): Script {
 /** The coals fall out of him, and he stuffs them back with his bare hands, all that he finds. */
 export function stuffsItBack(): Script {
   return {
-    len: 262, beats: [{ at: 8, act: w => w.shove() }, { at: 40, act: w => w.set(w.stoker!, 'stuff') }, { at: 56, act: w => w.closer(w.stoker!, 30) }, { at: 60, act: w => w.set(w.hero, 'idle') }, { at: 160, act: w => w.whole() }, { at: 176, act: w => { w.mood = 'rage'; w.shove(); } }], done: w => { w.set(w.hero, 'idle'); w.mood = 'rage'; w.furnace.settle(w); },
+    len: 262, brief: [[36, 190]], beats: [{ at: 8, act: w => w.shove() }, { at: 40, act: w => w.set(w.stoker!, 'stuff') }, { at: 56, act: w => w.closer(w.stoker!, 30) }, { at: 60, act: w => w.set(w.hero, 'idle') }, { at: 160, act: w => w.whole() }, { at: 176, act: w => { w.mood = 'rage'; w.shove(); } }], done: w => { w.set(w.hero, 'idle'); w.mood = 'rage'; w.furnace.settle(w); },
   };
 }
 /** He sits down as he sat there at the beginning, and warms his hands at himself, until there is nothing left to warm them. For a moment he stops shaking. */
 export function fireGoesOut(run: boolean): Script {
   return {
-    len: run ? 300 : 560, beats: [{ at: 10, act: w => w.shove() }, { at: 84, act: w => { w.set(w.hero, 'lower'); w.mood = 'cold'; } }, { at: 134, act: w => w.closer(w.stoker!, 30) }, ...(run ? [] : [{ at: 440, act: (w: World) => w.whole() }])], done: w => { w.set(w.hero, 'idle'); w.locked = false; w.mood = 'hope'; if (run) w.spoil(); else { rest(w); meanwhile(w, coldAnvil()); } },
+    len: run ? 300 : 560, brief: [[0, 190]], beats: [{ at: 10, act: w => w.shove() }, { at: 84, act: w => { w.set(w.hero, 'lower'); w.mood = 'cold'; } }, { at: 134, act: w => w.closer(w.stoker!, 30) }, ...(run ? [] : [{ at: 440, act: (w: World) => w.whole() }])], done: w => { w.set(w.hero, 'idle'); w.locked = false; w.mood = 'hope'; if (run) w.spoil(); else { rest(w); meanwhile(w, coldAnvil()); } },
   };
 }
 /** The last of them has fallen. An anvil stands there, and nobody at it. */
@@ -353,7 +353,7 @@ export function coldAnvil(): Script {
 export function sevrinIntro(): Script {
   const he = (w: World) => w.sevrin!, blow = (at: number, i: number, hums: number) => [{ at, act: (w: World) => { he(w).move = ''; w.set(he(w), 'forges'); } }, { at: at + 23, act: (w: World) => { w.cue('vcount', he(w).x, [1, 1.18, 1.42][i]); if (hums) { w.say({ k: 'hums', n: hums }); w.say({ k: 'cue', name: 'knell', x: w.hero.x, pitch: 1.6, level: hums * .13 }); } } }];
   return {
-    len: 452, beats: [
+    len: 452, brief: [[262, 340], [400, 452]], beats: [
       { at: 0, act: w => { he(w).face = 1; w.set(he(w), 'away'); w.lead = 214; w.say({ k: 'quiet' }); } }, { at: 60, act: w => w.closer(he(w), 48, 26) }, ...blow(76, 0, 0), ...blow(128, 1, 1), { at: 130, act: w => { w.lead = null; w.hero.vx = 0; w.set(w.hero, 'lower'); } },
       { at: 166, act: w => w.closer(w.hero, 26, 14) }, ...blow(178, 2, 3), { at: 270, act: w => { w.closer(he(w), 56, -26); he(w).move = ''; w.set(he(w), 'knows'); } }, { at: 300, act: w => { he(w).face = -1; } },
       { at: 366, act: w => w.whole() }, { at: 390, act: w => w.set(w.hero, 'idle') }, { at: 404, act: w => w.set(he(w), 'closes') }, { at: 420, act: w => { w.set(he(w), 'one'); w.voice('sevrin_one'); } },
@@ -366,7 +366,7 @@ export const OATH = { glow: 170, from: 236, out: 645, answer: 212 };
 export function counted(): Script {
   const { glow, from, out, answer } = OATH;
   return {
-    len: out + answer + 268, beats: [
+    len: out + answer + 268, brief: [[out - 60, out + 70]], beats: [
       { at: 20, act: w => w.cue('deep', w.hero.x) }, { at: 34, act: w => w.voice('sevrin_one') }, { at: 108, act: w => w.voice('sevrin_two') },
       { at: glow, act: w => { w.cue('gurgle', w.hero.x, .8); w.say({ k: 'quiet' }); } }, { at: from, act: w => w.voice('papa_vow') },
       ...[24, 80, 122, 170, 204, 236, 262, 284, 302, 318, 330].map(n => ({ at: Math.round(glow + n / 370 * (out - glow)), act: (w: World) => { const off = (n * 7 % 41 - 20) * (.4 + n / 500); w.say({ k: 'spark', x: w.hero.x + off, z: w.hero.z + n % 13 - 6, y: 1, dir: off < 0 ? -1 : 1, kind: 'water', big: false }); } })),
@@ -381,7 +381,7 @@ export function counted(): Script {
 /** He takes the plate with the small hand out of a hand that can't close any more. Then nothing is left of the smith but slag, and from outside comes what no iron could hold. */
 export function smallHand(): Script {
   return {
-    len: 640, beats: [
+    len: 640, brief: [[0, 30], [90, 200]], beats: [
       { at: 0, act: w => { const h = w.hero; h.vx = 0; h.face = w.sevrin!.x > h.x ? 1 : -1; } }, { at: 12, act: w => w.set(w.hero, 'lower') }, { at: 96, act: w => w.set(w.sevrin!, 'crumble') },
       { at: 316, act: w => farCry(w, w.cam + 760) }, { at: 342, act: w => { w.mood = 'cold'; w.set(w.hero, 'idle'); w.hero.face = 1; } },
       { at: 424, act: w => w.cue('whistle', w.cam + 20) }, { at: 458, act: w => { const h = w.hero; h.face = -1; w.mood = 'hope'; w.lad = new Lad(w, Math.max(20, w.cam - 20), 40); w.lad.go(h.x - 42, 40, 'smile', 2.95); } }, // he has waited long enough
@@ -391,7 +391,7 @@ export function smallHand(): Script {
 /** On his knees he holds out his hand, and in it lies a small one of iron (ends.ts). */
 export function mercy(): Script {
   return {
-    len: 170, beats: [
+    len: 170, brief: [[20, 120]], beats: [
       { at: 30, act: w => w.shove() },
       { at: 120, act: w => { w.hot = 0; w.set(w.hero, 'idle'); w.mood = 'cold'; } },
     ], done: w => sevrinEnds(w),
@@ -401,7 +401,7 @@ export function mercy(): Script {
 export function atHisDoor(): Script {
   const side = (w: World) => w.hero.x < DOOR.at ? -1 : 1, stops = (w: World) => { w.lead = null; w.hero.vx = 0; w.hero.face = side(w) < 0 ? 1 : -1; w.set(w.hero, 'lower'); };
   return {
-    len: 510, beats: [
+    len: 510, brief: [[0, 230]], beats: [
       { at: 0, act: w => { w.say({ k: 'quiet' }); w.lead = DOOR.at + side(w) * Math.max(88, Math.min(150, Math.abs(w.hero.x - DOOR.at))); } }, { at: 46, act: w => w.closer({ x: DOOR.at + side(w) * 42, z: DOOR.kneels, y: 0 }, Math.min(46, 78 - w.hero.z)) },
       { at: 104, act: w => { if (Math.abs(w.hero.vx) < .3 && w.lead === null) stops(w); } }, { at: 150, act: stops }, { at: 404, act: w => w.whole() }, { at: 470, act: w => w.set(w.hero, 'idle') },
     ], done: w => { w.lead = null; if (w.hero.move !== 'idle') w.set(w.hero, 'idle'); },
@@ -427,7 +427,7 @@ export function pastHerWatch(): Script {
 export function veyraIntro(): Script {
   const she = (w: World) => w.veyra!;
   return {
-    len: 502, beats: [
+    len: 502, brief: [[142, 230], [440, 502]], beats: [
       { at: 0, act: w => { w.set(she(w), 'shut'); w.say({ k: 'quiet' }); w.lead = 330; } }, { at: 88, act: w => { w.storm.lit = 26; w.cue('thunder', she(w).x + 300, .8); } }, { at: 96, act: w => w.closer(she(w), 46, -22) }, { at: 142, act: w => w.set(she(w), 'opens') },
       { at: 246, act: w => w.set(she(w), 'empty') }, { at: 312, act: w => { w.whole(); w.set(she(w), 'beg'); } }, { at: 326, act: w => w.voice('veyra_home') }, { at: 396, act: w => w.voice('papa_move') },
       { at: 446, act: w => { w.closer(she(w), 44); w.set(she(w), 'bar'); w.say({ k: 'stark' }); for (const s of [-1, 1]) w.storm.at(she(w).x + s * 82, 16, she(w), 13, 0); } }, { at: 492, act: w => w.whole() },
@@ -437,7 +437,7 @@ export function veyraIntro(): Script {
 /** Half of her strength is gone. She lands and looks at what she carries. Then she tells him the only thing he never wanted to hear. */
 export function foundMine(): Script {
   return {
-    len: 400, beats: [
+    len: 400, brief: [[0, 130]], beats: [
       { at: 0, act: w => { w.veyra!.y = 0; w.set(w.veyra!, 'look'); } }, { at: 26, act: w => w.shove() }, { at: 110, act: w => { w.set(w.hero, 'idle'); w.mood = 'cold'; } }, { at: 128, act: w => { const h = w.hero, v = w.veyra!, gap = h.x - v.x; v.face = gap > 0 ? 1 : -1; w.closer(v, 46, Math.abs(gap) < 220 ? gap / 2 : 0); } }, { at: 238, act: w => w.voice('veyra_found') },
     ], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
   };
@@ -445,7 +445,7 @@ export function foundMine(): Script {
 /** He has reached her against all of her wind. Her hand is on him, and it holds nothing back. So she closes her wings around both of them and takes the light away. */
 export function forgiveMe(): Script {
   return {
-    len: 316, beats: [
+    len: 316, brief: [[110, 250]], beats: [
       { at: 4, act: w => w.set(w.veyra!, 'beg') }, { at: 14, act: w => { const h = w.hero, v = w.veyra!; w.closer({ x: (h.x + v.x) / 2, z: v.z, y: 0 }, 44); } }, { at: 124, act: w => w.set(w.veyra!, 'fold') }, { at: 162, act: w => { w.mother.dark = true; } }, { at: 206, act: w => w.whole() }, { at: 250, act: w => w.cue('yhum', w.hero.x + 200) },
     ], done: w => { const v = w.veyra!; w.set(w.hero, 'idle'); w.mood = 'cold'; w.rage = Math.max(w.rage, 50); w.hero.hp = Math.min(w.hero.max, w.hero.hp + 40); w.mother.dark = true; v.x = Math.min(930, w.hero.x + 170); v.wait = 90; v.poise = 0; w.set(v, 'idle'); },
   };
@@ -453,7 +453,7 @@ export function forgiveMe(): Script {
 /** The light comes back and she is on her knees. What she says to him she says in the picture that follows (tale.ts, laid). */
 export function putItDown(): Script {
   return {
-    len: 175, beats: [
+    len: 175, brief: [[0, 120]], beats: [
       { at: 24, act: w => w.shove() },
       { at: 110, act: w => { w.set(w.hero, 'idle'); w.mood = 'cold'; } },
       { at: 170, act: w => { w.veyra!.face = w.hero.x < w.veyra!.x ? -1 : 1; } },
@@ -463,7 +463,7 @@ export function putItDown(): Script {
 /** Here the bridge ends. Her birds have nobody any more who tells them to be gentle, and nowhere else to go. */
 export function galeComes(): Script {
   return {
-    len: 190, beats: [
+    len: 190, brief: [[104, 190]], beats: [
       { at: 0, act: w => { w.lead = Math.max(w.hero.x, 8130); w.lad?.go(w.cam + 540, 6, 'start', 2.95); } }, { at: 70, act: w => { w.set(w.hero, 'idle'); w.hero.face = -1; } }, { at: 84, act: w => { w.cue('rfall', w.cam + 30, .8); w.shake(4); } },
       { at: 104, act: w => w.cue('kshriek', w.cam + 60) }, { at: 138, act: w => { w.cue('kshriek', w.cam + 580); w.storm.lit = 40; } },
     ], done: w => { w.lead = null; w.mood = 'rage'; w.locked = false; w.lad?.free(); w.lad?.stay(1); },
@@ -472,7 +472,7 @@ export function galeComes(): Script {
 /** For a moment the wind lies down. Then it takes hold of the bridge, because nobody holds it back any more. */
 export function nobodyHolds(): Script {
   return {
-    len: 330, beats: [
+    len: 330, brief: [[210, 286]], beats: [
       { at: 0, act: w => { w.set(w.hero, 'idle'); w.mood = 'hope'; const h = w.hero; w.lad?.go(h.x + (w.lad.a.x < h.x ? -34 : 34), Math.max(4, h.z - 6)); } }, { at: 232, act: w => w.lad?.does(w, 'start', -1) },
       { at: 226, act: w => { w.mood = 'cold'; w.storm.lit = 40; w.cue('ybolt', w.hero.x - 200); w.cue('rbreak', w.hero.x - 160); w.shake(11); w.flash(.5); } }, { at: 250, act: w => { w.hero.face = -1; w.cue('rcrack', w.cam + 40); w.shake(5); } }, { at: 284, act: w => { w.cue('rbreak', w.cam + 60, .8); w.shake(9); } },
     ], done: w => { w.over = true; w.beats.push({ k: 'end' }); },
@@ -481,7 +481,7 @@ export function nobodyHolds(): Script {
 /** He looks back. There is no bridge there any more. */
 export function bridgeFalls(): Script {
   return {
-    len: 176, beats: [
+    len: 176, brief: [[60, 142]], beats: [
       { at: 0, act: w => { w.mood = 'cold'; w.lead = 190; } }, { at: 6, act: w => { w.cue('rfall', w.cam); w.shake(4); } }, { at: 70, act: w => { w.lead = null; w.set(w.hero, 'idle'); w.hero.face = -1; w.cue('rcrack', w.cam + 40); } },
       { at: 92, act: w => { w.ruin!.edge = 6; w.storm.lit = 30; w.cue('rbreak', w.cam + 30); w.shake(9); } }, { at: 118, act: w => { w.ruin!.edge = 44; w.cue('rfall', w.cam + 40); w.shake(6); } }, { at: 150, act: w => { w.hero.face = 1; } },
     ], done: w => { w.set(w.hero, 'idle'); w.ruin!.loose = true; },
@@ -492,7 +492,7 @@ export function bridgeFalls(): Script {
 export function letsFind(): Script {
   const side = (w: World) => w.hero.x > w.lad!.a.x ? 1 : -1;
   return {
-    len: 1240, beats: [
+    len: 1240, brief: [[10, 110]], beats: [
       { at: 10, act: w => { w.set(w.hero, 'idle'); w.hero.vx = 0; w.storm.still(); } }, { at: 60, act: w => { w.mood = 'hope'; } }, { at: 110, act: w => w.cue('rfall', w.cam + 20, .7) },
       { at: 150, act: w => { const h = w.hero, l = w.lad!; l.go(h.x + (l.a.x < h.x ? -44 : 44), Math.max(4, h.z - 4), 'smile', 2.4); } }, { at: 300, act: w => { const h = w.hero, l = w.lad!; l.does(w, 'smile', h.x > l.a.x ? 1 : -1); w.voice('boy_find'); } },
       { at: 330, act: w => { w.hero.face = w.lad!.a.x > w.hero.x ? 1 : -1; } }, { at: 566, act: w => w.voice('papa_who') }, { at: 640, act: w => w.lad!.does(w, 'start', side(w)) }, { at: 700, act: w => w.lad!.does(w, 'sad') },
@@ -517,7 +517,7 @@ export function openWater(): Script {
 /** Four voices come out of the water, one after the other, and he has killed them all. Then what they belong to stands up. */
 export function childIntro(): Script {
   return {
-    len: 640, beats: [
+    len: 640, brief: [[126, 346], [474, 560]], beats: [
       { at: 0, act: w => { w.waif.up = 0; w.waif.show('fallen'); } }, { at: 6, act: w => { w.lead = 560; } },
       { at: 70, act: w => w.cue('deep', w.waif.x) }, { at: 110, act: w => { w.shake(5); w.cue('oshade', w.waif.x); } }, { at: 130, act: w => { w.waif.rising = 210; w.cue('orise', w.waif.x, .7); w.cue('obell', w.waif.x); } },
       { at: 210, act: w => { w.shake(4); w.cue('ochain', w.waif.x); } }, { at: 300, act: w => { w.waif.show('rise'); w.cue('oiron', w.waif.x); w.shake(4); } }, { at: 390, act: w => { w.waif.show('look'); w.cue('ostorm', w.waif.x); } },
@@ -579,7 +579,7 @@ export function sheIsHere(): Script {
 /** Who strikes down what stands here takes its place. The boy sees it first. He himself only pushes the boat away from him, and holds up his hand, and she takes it. */
 export function itIsDue(): Script {
   return {
-    len: 262, beats: [
+    len: 262, brief: [[0, 200]], beats: [
       { at: 0, act: w => { w.say({ k: 'quiet' }); w.set(w.hero, 'leans'); w.set(w.lad!.a, 'sit'); w.cue('oshade', w.hero.x, .8); } }, { at: 34, act: w => { w.keeper!.comes(w); w.cue('ghands', w.hero.x); w.say({ k: 'soon', pic: 'parts' }); } },
       { at: 62, act: w => { const l = w.lad!.a; l.move = ''; w.set(l, 'start'); w.cue('boygasp', l.x); } }, { at: 70, act: w => { w.set(w.hero, 'struck'); w.cue('ggrab', w.hero.x); w.shake(8); } },
       { at: 124, act: w => { w.set(w.hero, 'upheld'); w.keeper!.drift = .34; } }, { at: 150, act: w => { w.keeper!.aboard = 'gt3'; w.cue('gdrag', w.hero.x); w.shake(4); } }, { at: 226, act: w => { w.keeper!.drift = 0; } }, { at: 250, act: w => w.say({ k: 'seen', pic: 'parts' }) },
@@ -589,7 +589,7 @@ export function itIsDue(): Script {
 /** The boat goes home. Behind it something gets up, and it is the same as before; only that it wants nothing from them. It says what it has always said, and nobody understands it. It holds out its hand, as always, and the sea comes with it. She calls for her father. Then it takes its hand back, and goes where they can't see it. */
 export function theyGoHome(): Script {
   return {
-    len: 1130, beats: [
+    len: 1130, brief: [[156, 352], [590, 716]], beats: [
       { at: 90, act: w => w.cue('deep', w.waif.x) }, { at: 130, act: w => { w.shake(4); w.cue('oshade', w.child!.x); } }, { at: 156, act: w => { const s = w.waif; s.x = w.child!.x; s.up = 0; s.show('fallen'); s.rising = 230; w.cue('orise', s.x, .7); w.cue('obell', s.x, .9); } }, { at: 240, act: w => { w.shake(3); w.cue('ochain', w.child!.x); } },
       { at: 262, act: w => { const l = w.lad!.a; l.move = ''; w.set(l, 'start'); w.keeper!.drift = .06; w.cue('boygasp', l.x); } }, { at: 330, act: w => { w.waif.show('rise'); w.cue('oiron', w.waif.x); w.shake(4); } }, { at: 410, act: w => w.waif.show('look') },
       { at: 470, act: w => { w.cue('voice_papa_here', w.waif.x, .46, 1.2); w.shake(5); } }, { at: 590, act: w => { w.waif.show('reach'); w.keeper!.touches(w); w.cue('orise', w.child!.x, .9); } }, { at: 606, act: w => w.keeper!.waves(w) }, { at: 628, act: w => w.voice('girl_scream') },
@@ -600,7 +600,7 @@ export function theyGoHome(): Script {
 /** Half of it is gone. The hand comes back up, but it doesn't strike. He holds his sword before him, and the hand stands up before him. He takes it down, and it falls. Then he cuts into the empty air, and gets out of the place where he stood. */
 export function itListens(): Script {
   return {
-    len: 380, beats: [
+    len: 380, brief: [[90, 166], [228, 345]], beats: [
       { at: 0, act: w => w.say({ k: 'quiet' }) }, { at: 34, act: w => { w.waif.show('scream'); w.cue('ocry', w.waif.x, .75); w.shake(11); } }, { at: 96, act: w => { const h = w.hero; h.y = 0; h.vy = 0; h.face = h.x < w.cam + 320 ? 1 : -1; w.set(h, 'idle'); w.waif.show('look'); w.mood = 'cold'; } },
       { at: 130, act: w => { w.braces = true; w.cue('cloth', w.hero.x); } }, { at: 228, act: w => { w.braces = false; w.set(w.hero, 'lower'); w.cue('adrag', w.hero.x, .8, .6); } },
       { at: 290, act: w => { w.hero.move = ''; w.set(w.hero, 'cut1'); } }, { at: 309, act: w => { const h = w.hero; h.face = -h.face as 1 | -1; w.set(h, 'roll'); } }, { at: 345, act: w => { const h = w.hero; h.face = -h.face as 1 | -1; w.set(h, 'idle'); w.waif.show('look'); } },
@@ -610,7 +610,7 @@ export function itListens(): Script {
 /** It has nothing left. It goes down on its knees, and what it wears tears open from the top to the bottom. There is light in it, and in the light somebody sits and sleeps, with a child in his arms. */
 export function itKneels(): Script {
   return {
-    len: 372, beats: [
+    len: 372, brief: [[0, 130], [190, 290]], beats: [
       { at: 0, act: w => { w.say({ k: 'quiet' }); w.slow = 44; w.flash(.8); w.keeper!.quiet(w); const a = w.child!; a.move = ''; w.set(a, 'hurt'); w.waif.show('pain'); w.cue('ocry', w.waif.x, .8); w.shake(12); } }, { at: 40, act: w => { w.hero.y = 0; w.set(w.hero, 'idle'); w.waif.show('cry'); } },
       { at: 66, act: w => { w.waif.knees = KNEES.up; w.cue('osink', w.waif.x, .8); w.shake(5); } }, { at: 108, act: w => { w.cue('bknees', w.waif.x, .62, 1.5); w.cue('oslam', w.waif.x, .8, .5); w.shake(14); } }, { at: 124, act: w => { const a = w.child!; a.move = ''; w.set(a, 'limp'); } },
       { at: 150, act: w => { w.hero.face = w.hero.x < w.waif.x ? 1 : -1; w.set(w.hero, 'lower'); } }, { at: 168, act: w => w.say({ k: 'soon', pic: 'asleep' }) },
@@ -621,7 +621,7 @@ export function itKneels(): Script {
 /** He has come for this. Whoever sits in there opens his eyes, and he isn't a monster. Then the light goes out, and there is nothing in his arms. The sword stays where it is, and all of it goes down with him. */
 export function itWasHe(): Script {
   return {
-    len: 560, beats: [
+    len: 560, brief: [[0, 60], [120, 240], [372, 444]], beats: [
       { at: 0, act: w => { const h = w.hero, s = w.waif; w.say({ k: 'quiet' }); h.y = 0; h.vx = 0; h.face = h.x < s.x ? 1 : -1; w.keeper!.strikes = true; h.move = ''; w.set(h, 'pierces'); w.closer({ x: (h.x + s.x) / 2, z: KNEES.z, y: 0 }, 46); } },
       { at: 22, act: w => { w.waif.show('woken'); w.cue('thrust', w.hero.x, .8, 1.3); w.cue('flesh', w.waif.x, .8, 1.5); w.cue('knell', w.waif.x, .7, .7); w.shake(16); w.slow = 8; } }, { at: 34, act: w => w.say({ k: 'seen', pic: 'woke' }) },
       { at: 36, act: w => { const k = w.keeper!; k.strikes = false; k.stuck = { x: w.hero.x, face: w.hero.face }; w.whole(); w.waif.show('dark'); w.waif.sudden = true; w.set(w.hero, 'leaves'); } }, { at: 128, act: w => { w.set(w.hero, 'bare'); w.waif.knees = 0; w.waif.sinks = true; const a = w.child!; a.move = ''; w.set(a, 'sinks'); w.cue('osink', w.waif.x, .7); w.cue('deep', w.waif.x); w.shake(5); } },
@@ -635,18 +635,18 @@ export function itWasHe(): Script {
 /** She comes over the water with his sword behind her. What gets up in front of her has got up like this before, and he remembers how it was to stand where she stands. It doesn't scream. It bends down to her. */
 export function sheComes(): Script {
   return {
-    len: 620, beats: [
+    len: 620, brief: [[136, 340], [396, 476]], beats: [
       { at: 0, act: w => { const h = w.hero; w.waif.up = 0; w.waif.show('fallen'); h.x = AWAY.comes; h.face = -1; } }, { at: 6, act: w => { w.lead = AWAY.stands; } },
       { at: 70, act: w => w.cue('deep', w.waif.x) }, { at: 110, act: w => { w.shake(5); w.cue('oshade', w.waif.x); } }, { at: 130, act: w => { w.waif.rising = 210; w.cue('orise', w.waif.x, .7); w.cue('obell', w.waif.x); } },
       { at: 210, act: w => { w.shake(4); w.cue('ochain', w.waif.x); } }, { at: 300, act: w => { w.waif.show('rise'); w.cue('oiron', w.waif.x); w.shake(4); } }, { at: 330, act: w => { w.hero.face = -1; w.set(w.hero, 'lower'); } }, { at: 396, act: w => { w.waif.show('look'); w.cue('ostorm', w.waif.x, 1, .5); } },
       { at: 506, act: w => { w.set(w.hero, 'idle'); w.cue('cloth', w.hero.x); } },
-    ], done: w => { const h = w.hero; h.x = AWAY.stands; h.face = -1; w.set(h, 'idle'); w.waif.up = 1; w.waif.rising = 0; w.waif.show('look'); w.turned!.look = null; w.turned!.t = 0; },
+    ], done: w => { const h = w.hero; h.face = -1; w.set(h, 'idle'); w.waif.up = 1; w.waif.rising = 0; w.waif.show('look'); w.turned!.look = null; w.turned!.t = 0; },
   };
 }
 /** He has her in his fist, and he looks at her. The water under them turns into an evening, and then he isn't here any more: a girl of six hits him with a stick, he laughs, and she wants it once more. The second time it is a sword. */
 export function heHoldsHer(): Script {
   return {
-    len: 420, beats: [
+    len: 420, brief: [[0, 110], [210, 330]], beats: [
       { at: 0, act: w => { w.say({ k: 'quiet' }); w.say({ k: 'soon', pic: 'twig' }); w.slow = 26; const a = w.child!; a.y = 0; a.move = ''; w.set(a, 'dives'); w.waif.show('deep'); } }, { at: 18, act: w => { w.cue('oshade', w.hero.x); w.turned!.goesUnder(w); } },
       { at: 62, act: w => { w.turned!.takesHer(w, w.child!); w.waif.show('look'); } }, { at: 96, act: w => { w.turned!.below.begun = true; w.cue('under', w.hero.x, 1.5, .7); } }, { at: 156, act: w => { w.waif.show('press'); w.cue('osob', w.waif.x); w.shake(3); } },
       { at: 214, act: w => { w.say({ k: 'seen', pic: 'twig' }); w.turned!.turnsAway(w); w.turned!.stabs(w); } }, { at: 219, act: w => { w.turned!.bleeds(w, w.child!); w.waif.show('pain'); } }, { at: 250, act: w => w.turned!.opens(w, w.child!) },
@@ -657,7 +657,7 @@ export function heHoldsHer(): Script {
 /** Nothing is left of him that she could strike. What has grown on him goes back to where it came from, and so does the evening. She stands there, and the place is empty. It never is for long. */
 export function nobodyLeft(): Script {
   return {
-    len: 850, beats: [
+    len: 850, brief: [[0, 130], [206, 260], [350, 440]], beats: [
       { at: 0, act: w => { w.say({ k: 'quiet' }); w.slow = 60; w.waif.show('cry'); w.cue('ocry', w.waif.x, .7, .8); const a = w.child!; a.move = ''; w.set(a, 'sinks'); } }, { at: 60, act: w => { w.set(w.hero, 'idle'); w.waif.show('fallen'); w.cue('osink', w.waif.x, .7); w.shake(6); } },
       { at: 110, act: w => { w.waif.sinks = true; w.cue('deep', w.waif.x); } }, { at: 170, act: w => { w.cue('ochain', w.waif.x, .8); w.shake(4); } }, { at: 210, act: w => { w.turned!.below.ends = true; } }, { at: 260, act: w => { w.cue('obell', w.waif.x, .8); w.set(w.hero, 'lower'); } }, { at: 350, act: w => w.turned!.goesDown(w) },
     ], done: w => { w.waif.up = 0; w.over = true; w.say({ k: 'lost' }); },
@@ -666,7 +666,7 @@ export function nobodyLeft(): Script {
 /** He has come as far as something like him can come. The rest of it stays behind, and under his hand somebody stands up. */
 export function fallsApart(): Script {
   return {
-    len: 470, beats: [
+    len: 470, brief: [[0, 180], [330, 390]], beats: [
       { at: 0, act: w => { w.say({ k: 'quiet' }); w.waif.show('cry'); const a = w.child!; a.move = ''; w.set(a, 'sinks'); w.set(w.hero, 'idle'); } }, { at: 40, act: w => { w.waif.sinks = true; w.cue('osink', w.waif.x, .7); w.cue('deep', w.waif.x); w.shake(5); } },
       { at: 90, act: w => { w.turned!.washes(w); } }, { at: 120, act: w => { w.cue('ochain', w.waif.x, .8); w.shake(4); } }, { at: 190, act: w => { w.cue('obell', w.waif.x, .8); w.shake(3); } }, { at: 200, act: w => { w.set(w.hero, 'idle'); w.hero.face = -1; } },
       { at: 330, act: w => w.turned!.standsUp(w, w.child!) }, { at: 400, act: w => w.cue('wade', w.turned!.man!.x) },
@@ -676,7 +676,7 @@ export function fallsApart(): Script {
 /** He says to her what he said to her then, and now it is a voice. What she sees is the hand that was always held out like that. The sword is the last thing between them. */
 export function sheKnows(): Script {
   return {
-    len: 900, beats: [
+    len: 900, brief: [[0, 40], [318, 372], [440, 480]], beats: [
       { at: 0, act: w => { w.say({ k: 'quiet' }); w.set(w.turned!.man!, 'bare'); w.hero.face = -1; w.set(w.hero, 'idle'); } }, { at: 46, act: w => { w.set(w.turned!.man!, 'offers'); w.say({ k: 'soon', pic: 'palm' }); } }, { at: 96, act: w => w.voice('papa_here') },
       { at: 222, act: w => { w.say({ k: 'seen', pic: 'palm' }); w.set(w.hero, 'yield'); } }, { at: 318, act: w => { w.turned!.nears = true; w.say({ k: 'soon', pic: 'arms' }); } }, { at: 372, act: w => { w.turned!.below.hugs = true; w.cue('phuddle', w.turned!.man!.x, 1, .5); } },
       { at: 470, act: w => { const t = w.turned!; w.say({ k: 'seen', pic: 'arms' }); t.below.hugs = false; t.look = w.cam; t.homewards = true; const h = w.hero; h.move = ''; w.set(h, 'wade'); h.step = 5; } }, // not in step with him
@@ -688,14 +688,14 @@ export function sheKnows(): Script {
 /** He walks in. Whoever sits there gets up first, and that takes `rises` ticks. */
 export function stepsIn(rises = 0): Script {
   return {
-    len: 64 + rises, beats: [{ at: 0, act: w => { w.lead = w.hero.x + 78; } }, { at: 60, act: w => { w.lead = null; if (w.yoke) w.set(w.yoke, 'lift'); if (w.stoker) w.set(w.stoker, 'getup'); } }],
+    len: 64 + rises, brief: [[0, 64 + rises]], beats: [{ at: 0, act: w => { w.lead = w.hero.x + 78; } }, { at: 60, act: w => { w.lead = null; if (w.yoke) w.set(w.yoke, 'lift'); if (w.stoker) w.set(w.stoker, 'getup'); } }],
     done: w => { w.lead = null; w.set(w.hero, 'idle'); const k = w.yoke ?? w.stoker; if (k) w.set(k, 'idle'); },
   };
 }
 /** Half of a keeper is gone. It throws him back, and from here on it is angry. */
 export function roused(): Script {
   return {
-    len: 128, beats: [
+    len: 128, brief: [[0, 128]], beats: [
       { at: 8, act: w => w.shove() }, { at: 34, act: w => { w.set(w.hero, 'idle'); w.mood = 'rage'; const k = w.giant ?? w.morrow ?? w.sevrin; if (k) w.set(k, k.who === 'giant' ? 'toll' : k.who === 'morrow' ? 'roar' : 'shout'); } },
       { at: 62, act: w => { if (w.veyra) { w.set(w.veyra, 'fold'); w.mother.dark = true; } } },
     ], done: w => { const k = w.giant ?? w.morrow ?? w.sevrin ?? w.veyra; if (!k) return; k.plan = []; k.poise = 0; w.set(k, 'idle'); k.wait = 26; if (w.veyra) k.x = w.hero.x + (w.hero.x > 500 ? -190 : 190); },
@@ -703,12 +703,12 @@ export function roused(): Script {
 }
 /** A keeper has fallen, and what it had rises out of the ground. */
 export function leavesIt(): Script {
-  return { len: 170, beats: [{ at: 20, act: w => w.shove() }, { at: 84, act: w => { w.set(w.hero, 'idle'); w.mood = 'hope'; } }], done: w => w.spoil() };
+  return { len: 170, brief: [[0, 170]], beats: [{ at: 20, act: w => w.shove() }, { at: 84, act: w => { w.set(w.hero, 'idle'); w.mood = 'hope'; } }], done: w => w.spoil() };
 }
 /** He looks at him, opens his hand and goes down. Nobody pushes him. */
 export function laidDown(): Script {
   return {
-    len: 400, beats: [{ at: 24, act: w => w.shove() }, { at: 90, act: w => { const t = w.twin!; w.set(w.hero, 'idle'); w.mood = 'cold'; t.face = w.hero.x > t.x ? 1 : -1; } }, { at: 250, act: w => { w.mood = 'hope'; } }],
+    len: 400, brief: [[0, 230]], beats: [{ at: 24, act: w => w.shove() }, { at: 90, act: w => { const t = w.twin!; w.set(w.hero, 'idle'); w.mood = 'cold'; t.face = w.hero.x > t.x ? 1 : -1; } }, { at: 250, act: w => { w.mood = 'hope'; } }],
     done: w => { w.over = true; w.say({ k: 'end' }); },
   };
 }
@@ -716,7 +716,7 @@ export function laidDown(): Script {
 /** The door is broken, their house burns, and he has her hand. */
 export function theyCame(): Script {
   return {
-    len: 250, beats: [
+    len: 250, brief: [[0, 90]], beats: [
       { at: 4, act: w => { w.lead = 110; } }, { at: 30, act: w => { w.cue('toll', w.cam + 760, .8); } }, { at: 76, act: w => w.voice('girl_papa') }, { at: 128, act: w => { w.set(w.hero, 'down'); w.hero.face = -1; w.cue('pcrash', w.cam - 40, .9); w.shake(5); } },
       { at: 188, act: w => { w.hero.face = 1; } }, { at: 196, act: w => w.cue('plamp', w.cam + 600) },
     ], done: w => { w.set(w.hero, 'idle'); w.hero.face = 1; },
@@ -725,7 +725,7 @@ export function theyCame(): Script {
 /** The last house of the street comes down behind them, and every lantern turns round. He takes her in his arms. */
 export function sheIsLight(): Script {
   return {
-    len: 210, beats: [
+    len: 210, brief: [[0, 210]], beats: [
       { at: 0, act: w => { w.set(w.hero, 'down'); w.cue('pbeam', w.hero.x - 90); } }, { at: 34, act: w => { w.cue('pcrash', w.hero.x - 100); w.cue('pfire', w.hero.x - 100); w.shake(12); w.flash(.7); w.hero.face = -1; } },
       { at: 74, act: w => w.cue('palarm', w.cam - 30) }, { at: 100, act: w => { w.night!.gather(w); w.cue('palarm', w.cam - 60, .85); } },
       { at: 140, act: w => { w.set(w.hero, 'lift'); w.hero.face = 1; } }, { at: 158, act: w => { w.lead = w.hero.x + 90; } },
@@ -735,7 +735,7 @@ export function sheIsLight(): Script {
 /** Here lay their boat. */
 export function noBoat(): Script {
   return {
-    len: 560, beats: [
+    len: 560, brief: [[160, 396]], beats: [
       { at: 0, act: w => { w.set(w.hero, 'held'); w.lead = w.hero.x + 40; } }, { at: 60, act: w => { w.set(w.hero, 'held'); w.cue('wade', w.hero.x + 140); } },
       { at: 170, act: w => { w.set(w.hero, 'down'); w.hero.face = -1; w.cue('palarm', w.cam); } }, { at: 200, act: w => w.night!.rise(w) }, { at: 250, act: w => { w.hero.face = 1; w.set(w.hero, 'shield'); w.shake(3); } },
       { at: 350, act: w => { w.cue('hcatch', w.hero.x); w.shake(7); w.flash(.4); w.set(w.hero, 'reach'); } }, { at: 366, act: w => w.voice('girl_papa') },
@@ -760,7 +760,7 @@ export function oneIsSmall(): Script {
 /** Before a closed gate somebody hauls at a chain. He can't see what hangs on it. */
 export function ramWakes(): Script {
   return {
-    len: 330, beats: [
+    len: 330, brief: [[182, 272]], beats: [
       { at: 0, act: w => { w.locked = true; w.lead = 5448; w.hero.hp = w.hero.max; w.say({ k: 'mend', x: w.hero.x, z: w.hero.z }); w.mill!.ram.wake(w); } }, { at: 96, act: w => w.cue('chaul', RAM.gate) }, { at: 110, act: w => { w.lead = null; w.set(w.hero, 'idle'); w.hero.face = 1; } }, { at: 150, act: w => w.cue('clift', RAM.gate) },
       { at: 200, act: w => w.mill!.ram.drop() }, { at: 211, act: w => { w.flash(.4); w.shove(); } }, { at: 262, act: w => { w.set(w.hero, 'idle'); w.cue('cpant', RAM.gate); } },
     ], done: w => { w.up = true; w.wave = 4; w.lead = null; w.set(w.hero, 'idle'); w.mill!.ram.begin(); },
@@ -769,7 +769,7 @@ export function ramWakes(): Script {
 /** The iron is in pieces, the chain is slack, and for the first time his hands are empty. The father lets his sword sink. Nobody has ever done that before him, and he takes hold of the gate. */
 export function letsGo(): Script {
   return {
-    len: 430, beats: [
+    len: 430, brief: [[0, 110], [330, 400]], beats: [
       { at: 0, act: w => { w.mill!.ram.free = 0; } }, { at: 14, act: w => { w.cue('chainbreak', RAM.gate); w.cue('hchain', RAM.gate); w.shake(6); } }, { at: 70, act: w => { w.set(w.hero, 'idle'); w.mood = 'cold'; w.cue('cpant', RAM.gate); } }, { at: 150, act: w => w.cue('crelief', RAM.gate) },
       { at: 210, act: w => w.set(w.hero, 'lower') }, { at: 330, act: w => { w.set(w.hero, 'idle'); w.mill!.ram.gate = 0; w.cue('chaul', RAM.gate); w.cue('cgate', RAM.gate); w.shake(4); } },
     ], done: w => { w.locked = false; w.mood = 'hope'; w.set(w.hero, 'idle'); },
@@ -778,7 +778,7 @@ export function letsGo(): Script {
 /** He holds the gate up until the father is through. Then he lets it down behind him and sits down before it. */
 export function heHolds(): Script {
   return {
-    len: 420, beats: [
+    len: 420, brief: [[0, 250]], beats: [
       { at: 0, act: w => { w.lead = RAM.gate - 6; } }, { at: 96, act: w => { w.lead = null; w.hero.x = RAM.gate - 6; w.mill!.ram.through = 0; w.set(w.hero, 'walk'); } }, { at: 176, act: w => { w.set(w.hero, 'under'); } },
       { at: 214, act: w => { w.mill!.ram.shut = 0; w.cue('cgate', RAM.gate); } }, { at: 236, act: w => { w.cue('cslam', RAM.gate, 1.3); w.shake(5); } }, { at: 262, act: w => w.cue('crelief', RAM.gate) },
     ], done: w => { w.over = true; w.say({ k: 'cleared' }); },
@@ -787,7 +787,7 @@ export function heHolds(): Script {
 /** He has let the last of the air of the yard go with him. */
 export function goesDown(): Script {
   return {
-    len: 300, beats: [
+    len: 300, brief: [[0, 110]], beats: [
       { at: 0, act: w => { w.hero.y = 262; w.hero.vy = -1.6; w.set(w.hero, 'idle'); w.sunk!.to = { x: 168, y: 128, v: .7 }; w.cue('seaplunge', w.hero.x); w.shake(4); } }, { at: 150, act: w => { w.sunk!.to = { x: 206, y: 112, v: .5 }; } },
     ], done: w => { w.mood = 'cold'; w.sunk!.to = null; w.hero.y = Math.min(w.hero.y, 200); w.set(w.hero, 'idle'); },
   };
@@ -795,13 +795,13 @@ export function goesDown(): Script {
 /** It has opened its hand. He goes up faster than anything that wants to hold him, and with him go all those he has cut loose. */
 export function goesUp(): Script {
   return {
-    len: 124, beats: [{ at: 20, act: w => w.cue('eglow', w.hero.x, 1.3) }, { at: 64, act: w => { w.cue('seaplunge', w.hero.x); w.shake(9); } }, { at: 82, act: w => w.flash(.9) }], done: w => { w.over = true; w.say({ k: 'cleared' }); },
+    len: 124, brief: [[0, 124]], beats: [{ at: 20, act: w => w.cue('eglow', w.hero.x, 1.3) }, { at: 64, act: w => { w.cue('seaplunge', w.hero.x); w.shake(9); } }, { at: 82, act: w => w.flash(.9) }], done: w => { w.over = true; w.say({ k: 'cleared' }); },
   };
 }
 /** Under one of the gratings floats a small boat of wood. He knows who carved the notches into it, because he held the knife with her. */
 export function herBoat(): Script {
   return {
-    len: 330, beats: [
+    len: 330, brief: [[120, 170]], beats: [
       { at: 0, act: w => { w.sunk!.to = { x: SUNK.boat - 24, y: DEPTH.air, v: .5 }; w.hero.face = 1; w.set(w.hero, 'drink'); w.say({ k: 'quiet' }); } }, { at: 130, act: w => { w.sunk!.boat = 0; w.cue('seaair', SUNK.boat, .8); w.cue('under', SUNK.boat); w.flash(.16); } },
     ], done: w => { w.sunk!.boat = Math.max(0, w.sunk!.boat); w.sunk!.to = null; w.mood = 'hope'; w.set(w.hero, 'drink'); },
   };
@@ -809,7 +809,7 @@ export function herBoat(): Script {
 /** The great drain. Something behind it has stopped moving, because he has. */
 export function itHears(): Script {
   return {
-    len: 420, beats: [
+    len: 420, brief: [[66, 150], [188, 292], [346, 404]], beats: [
       { at: 0, act: w => { const s = w.sunk!; w.locked = true; s.to = { x: BARS.at[0] - 70, y: 96, v: .6 }; w.hero.hp = w.hero.max; s.air = 100; w.say({ k: 'mend', x: w.hero.x, z: 0 }); w.mood = 'cold'; } }, { at: 70, act: w => { w.sunk!.eel.pass(w, 1, true); } },
       { at: 190, act: w => { const e = w.sunk!.eel; e.x = SUNK.drain; e.y = DEPTH.drain; e.dir = 1; e.far = false; e.state = 'peers'; e.t = 0; w.set(e.a, 'idle'); w.set(e.a, 'peer'); w.shake(5); } }, { at: 214, act: w => { w.hero.face = 1; w.sunk!.to = { x: BARS.at[0] - 86, y: 104, v: .7 }; } },
       { at: 270, act: w => { const e = w.sunk!.eel; e.state = 'sucks'; e.t = 0; w.set(e.a, 'swallow'); w.cue('eelcry', SUNK.drain); w.shake(11); w.flash(.25); } }, { at: 350, act: w => { const e = w.sunk!.eel; e.state = 'gone'; e.x = -999; w.set(e.a, 'idle'); w.sunk!.eel.shut[0] = 1; w.cue('seagate', BARS.at[0]); w.shake(8); } },
@@ -820,7 +820,7 @@ export function itHears(): Script {
 export function theyHold(): Script {
   const row = [0, 1, 2, 3, 4];
   return {
-    len: 820, beats: [
+    len: 820, brief: [[150, 480]], beats: [
       { at: 0, act: w => { const s = w.sunk!; s.air = 0; s.to = { x: SUNK.drain - 60, y: 128, v: .5 }; w.mood = 'cold'; w.cue('seachoke', w.hero.x); w.set(w.hero, 'choke'); } }, { at: 96, act: w => { w.cue('gurgle', w.hero.x); w.hero.face = 1; } }, { at: 150, act: w => { w.sunk!.to = null; w.set(w.hero, 'drift'); } }, { at: 176, act: w => w.sunk!.eel.comes(w) },
       { at: 262, act: w => { w.sunk!.grip(w); w.cue('seachoir', w.cam + 420, .9); } }, ...row.map(i => ({ at: 270 + i * 13, act: (w: World) => w.cue('seagrab', w.cam + 400 + i * 40, .9 + i * .05) })), { at: 344, act: w => { w.set(w.sunk!.eel.a, 'hung'); w.shake(12); w.cue('eelcry', w.cam + 460, 1.1); w.sunk!.eel.shut = [0, 0]; } },
       { at: 420, act: w => { w.set(w.sunk!.eel.a, 'dying'); w.sunk!.back = 0; w.cue('eelthrash', w.cam + 520); w.shake(7); } }, { at: 520, act: w => { w.sunk!.lift = 0; w.cue('seachoir', w.hero.x); } }, { at: 640, act: w => w.cue('seachoir', w.hero.x, 1.12) },
@@ -830,7 +830,7 @@ export function theyHold(): Script {
 /** He has waited for him where it is warm. At first he sees only something big and dark that comes out of the water. */
 export function foundHim(): Script {
   return {
-    len: 268, beats: [
+    len: 268, brief: [[20, 150]], beats: [
       { at: 0, act: w => { w.hero.vx = 0; w.hero.face = 1; } }, { at: 26, act: w => w.lad!.does(w, 'start', -1) }, { at: 76, act: w => w.lad!.does(w, 'smile', -1) },
       { at: 98, act: w => w.lad!.go(w.hero.x + 30, Math.max(5, w.hero.z - 4), 'smile', 2.95) }, { at: 150, act: w => w.set(w.hero, 'stay') }, { at: 236, act: w => w.lad!.go(MART.ears[0] + 40, 10, 'listen', 1.5) },
     ], done: w => { w.set(w.hero, 'idle'); if (w.lad!.a.move !== 'listen') w.lad!.go(MART.ears[0] + 40, 10, 'listen', 1.5); w.yard!.later(420, q => { if (q.lad!.a.move === 'listen' && q.market?.part === 'stalls' && !q.market.woken) q.lad!.free(); }); },
@@ -841,7 +841,7 @@ export function foundHim(): Script {
 export function notHis(): Script {
   const it = (w: World) => w.market!.hoard;
   return {
-    len: 966, beats: [
+    len: 966, brief: [[408, 640], [834, 950]], beats: [
       { at: 0, act: w => { w.say({ k: 'quiet' }); w.set(w.hero, 'hark'); } }, { at: 124, act: w => w.set(w.hero, 'idle') }, { at: 150, act: w => { w.hero.face = 1; w.lead = MART.again; } }, { at: 206, act: w => w.lad!.go(MART.hers + 26, 9, 'listen', 1.5) }, // he lets him go ahead first
       { at: 302, act: w => w.lad!.does(w, 'smile', -1) }, { at: 356, act: w => w.lad!.does(w, 'give', 1) }, { at: 392, act: w => { w.cue('chime', MART.heap, .7); w.shake(1); } }, { at: 410, act: w => { it(w).a.move = ''; w.set(it(w).a, 'peek'); w.cue('creak', MART.heap); } },
       { at: 432, act: w => w.lad!.does(w, 'start', -1) }, { at: 468, act: w => w.lad!.go(MART.again + 34, 8, 'hide', 2.95) }, { at: 486, act: w => { it(w).goes = MART.hers - 60; } },
@@ -855,7 +855,7 @@ export function notHis(): Script {
 export function hisOwn(): Script {
   const he = (w: World) => w.market!.hoard.a, does = (m: string) => (w: World) => w.set(he(w), m);
   return {
-    len: 652, beats: [
+    len: 652, brief: [[0, 240]], beats: [
       { at: 10, act: w => w.shove() }, { at: 74, act: w => { w.set(w.hero, 'lower'); w.mood = 'cold'; } }, { at: 96, act: w => { w.closer(he(w), 38, he(w).face * 46); w.set(he(w), 'seeks'); } }, { at: 168, act: does('keeps') }, { at: 214, act: does('heeds') },
       { at: 236, act: w => w.voice('lost_whistle', true) }, { at: 402, act: does('keeps') }, { at: 424, act: w => w.say({ k: 'cue', name: 'whistle', x: he(w).x, pitch: .58, level: 1.5 }) },
       { at: 500, act: w => { const l = w.lad, a = l?.a; if (!l || !a || l.away) return; l.does(w, 'idle', he(w).x > a.x ? 1 : -1); if (a.x > w.cam + 20 && a.x < w.cam + 620) w.closer(a, 22, a.face * -30); } }, { at: 526, act: w => w.lad?.does(w, 'whistle') },

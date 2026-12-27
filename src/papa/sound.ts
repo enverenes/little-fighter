@@ -1,4 +1,5 @@
 // Plays the story mode's audio. Every cue has several takes; the same take never plays twice in a row.
+import { GROAN, speaks } from './hung';
 import { Score, type Song, type Want } from './score';
 const BASE = 'papa/sound/';
 interface List {
@@ -93,6 +94,7 @@ export class Sound {
   space(wet: number) { if (this.ctx) this.room.gain.setTargetAtTime(wet, this.ctx.currentTime, .4); }
 
   cue(name: string, pan = 0, level = 1, pitch = 1) {
+    if (name.startsWith('voice_') && !speaks(name.slice(6))) { name = GROAN.name; pitch = GROAN.pitch; }
     const c = this.ctx, takes = this.list.takes[name]; if (!c || takes === undefined) return;
     const was = this.last.get(name), t = c.currentTime;
     if (was && t - was.at < .03) return;
@@ -107,7 +109,7 @@ export class Sound {
   private makesRoom(level: number, sec: number) { const now = this.ctx!.currentTime; this.beds.gain.cancelScheduledValues(now); this.beds.gain.setTargetAtTime(level, now, .12); this.beds.gain.setTargetAtTime(1, now + sec, .5); }
   /** Spoken lines. A ghost line comes from far away: thin, and mostly echo. The being speaks inside his head: the room barely answers. */
   voice(name: string, ghost = false) {
-    const c = this.ctx, b = this.ready.get('voice_' + name); if (!c || !b) return 0;
+    const c = this.ctx, b = speaks(name) ? this.ready.get('voice_' + name) : undefined; if (!c || !b) return 0;
     const s = c.createBufferSource(), g = c.createGain(), wet = c.createGain(), from = this.track(s); s.buffer = b;
     g.gain.value = ghost ? .7 : 1; wet.gain.value = ghost ? 1.3 : name.startsWith('boss') ? .6 : name.startsWith('demon') ? .08 : .16;
     if (ghost) { const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 320; from.connect(f); f.connect(g); f.connect(wet); } else { from.connect(g); from.connect(wet); }

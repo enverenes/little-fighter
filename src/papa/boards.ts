@@ -4,6 +4,7 @@ import { facing, GLOWS } from './angler';
 import { cast } from './glow';
 import { hand } from './hand';
 import { FINE, grain, patch, TONES } from './ink';
+import { rattles } from './kick';
 import { RAFT } from './kin';
 import { settle } from './shine';
 import type { View } from './view';
@@ -137,7 +138,7 @@ export class Boards {
   }
   /** It itself. Beyond the wood it stands in the sea up to its teeth, and what of it lies on the planks lies on them. */
   private beast(w: World, a: Actor, dusk: number) {
-    const v = this.v, c = v.g, s = w.now(a), r = w.raft!; if (s.gone) return; let x = a.x - this.cam; const y = TOP + a.z - a.y, foot = TOP + a.z; if (a.freeze > 1 && a.flash > 0) x += a.freeze % 2 ? 1 : -1; x += v.jolts.x(a);
+    const v = this.v, c = v.g, s = w.now(a), r = w.raft!; if (s.gone) return; const [rx, ry] = rattles(a), x = a.x - this.cam + rx + v.jolts.x(a), y = TOP + a.z - a.y + ry, foot = TOP + a.z;
     const one = () => { v.standing(a, s.pic, x, y, 'raft', 1 - Math.min(1, dusk)); if (dusk > 0) { c.globalAlpha = Math.min(1, dusk * .62); v.sprite(a.who, s.pic, x, y, a.face, '#0a1424'); c.globalAlpha = 1; } if (a.flash > 3 && a.hp > 0) { c.globalAlpha = .6; v.sprite(a.who, s.pic, x, y, a.face, '#ffffff'); c.globalAlpha = 1; } };
     const cut = (l: number, t: number, wide: number, high: number) => { c.save(); c.beginPath(); c.rect(l, t, wide, high); c.clip(); one(); c.restore(); };
     if (a.move === 'over' && a.step || /^(crash|recoil|felled)$/.test(a.move)) one(); else if (this.behind(a)) cut(-20, -60, W + 40, foot + 62);

@@ -72,7 +72,7 @@ export type Beat =
   | { k: 'cue'; name: string; x: number; pitch?: number; level?: number }
   | { k: 'voice'; name: string; ghost?: boolean }
   | { k: 'spark'; x: number; z: number; y: number; dir: number; kind: 'water' | 'blood' | 'iron' | 'stone' | 'fire' | 'coal' | 'wood'; big: boolean }
-  | { k: 'shake'; v: number }
+  | { k: 'shake'; v: number } | { k: 'kick'; dir: number; v: number; up: number }
   | { k: 'flash'; v: number; rage?: boolean }
   | { k: 'peal'; x: number; z: number }
   /** A net comes apart: around him, or up in the air. */
@@ -286,7 +286,13 @@ const RAISED = MOVES.hero.slam.steps.findIndex(s => s.pic === 'H15');
 /** Here he slams his boot down in his run: it is only as long as the way to the first one in front of him. */
 const SLAMS = MOVES.hero.dash.steps.findIndex(s => s.pic === 'Rc11');
 
-export interface Scene { len: number; beats: { at: number; act: (w: World) => void }[]; t: number; next: number; done: (w: World) => void }
+/** So far he goes in a scene with every tick. */
+const STROLL = .51;
+export interface Scene {
+  len: number; beats: { at: number; act: (w: World) => void }[]; t: number; next: number; done: (w: World) => void;
+  /** Where a world is `lean` only these stretches of it are played, from one tick to another: somebody comes, or goes, or what a blow has done. All the rest happens at once. */
+  brief?: readonly (readonly [from: number, to: number])[];
+}
 
 export class World {
   tick = 0; cam = 0; actors: Actor[] = []; rings: Ring[] = []; beats: Beat[] = []; bolts: Bolt[] = []; peals: Peal[] = [];
@@ -298,6 +304,8 @@ export class World {
   readonly flood: boolean;
   /** He walks back through the village, and nobody is there any more. */
   readonly empty: boolean;
+  /** Only what is played: of every scene no more than its brief stretches (Scene.brief). */
+  readonly lean: boolean;
   /** On his way out of the prison, and whether he spared Morrow. Null before that. */
   readonly out: boolean | null;
   /** He has rung his bell at least once, so nobody has to show him how any more. */
@@ -367,8 +375,8 @@ export class World {
   private held: Pad = REST; private want = { attack: 99, jump: 99, guard: 99, rage: 99, swap: 99 };
   private holdA = 0; private guardAge = 99;
 
-  constructor(public place: Place, opts: { intro?: boolean; wave?: number; seed?: number; rage?: number; flood?: boolean; gifts?: readonly string[]; rung?: boolean; roped?: boolean; lit?: boolean; out?: boolean | null; arm?: Arm; spare?: Arm | null; flown?: boolean; half?: 'plea' | 'dark' | 'song' | 'last' | 'turned' | 'keeper' | 'bows' | 'wakes'; fall?: boolean; hard?: Hard; run?: Run; finds?: readonly string[]; first?: boolean; empty?: boolean; past?: Memory; from?: From; homed?: boolean | null } = {}) {
-    this.hard = opts.hard ?? 1; this.wide = WIDTH[place]; if (opts.run) { this.run = opts.run; this.scars = new Scars(opts.run); opts = { ...opts, gifts: opts.run.gifts, arm: opts.run.arm, spare: opts.run.spare, rage: opts.run.rage, rung: true, roped: true, lit: true, flown: true, intro: false, ...(opts.run.lair && place === 'wreck' ? { wave: HOLD.length } : {}) }; this.ulti = opts.run!.ulti; }
+  constructor(public place: Place, opts: { intro?: boolean; wave?: number; seed?: number; rage?: number; flood?: boolean; gifts?: readonly string[]; rung?: boolean; roped?: boolean; lit?: boolean; out?: boolean | null; arm?: Arm; spare?: Arm | null; flown?: boolean; half?: 'plea' | 'dark' | 'song' | 'last' | 'turned' | 'keeper' | 'bows' | 'wakes'; fall?: boolean; hard?: Hard; run?: Run; finds?: readonly string[]; first?: boolean; empty?: boolean; past?: Memory; from?: From; homed?: boolean | null; lean?: boolean } = {}) {
+    this.lean = !!opts.lean; this.hard = opts.hard ?? 1; this.wide = WIDTH[place]; if (opts.run) { this.run = opts.run; this.scars = new Scars(opts.run); opts = { ...opts, gifts: opts.run.gifts, arm: opts.run.arm, spare: opts.run.spare, rage: opts.run.rage, rung: true, roped: true, lit: true, flown: true, intro: false, ...(opts.run.lair && place === 'wreck' ? { wave: HOLD.length } : {}) }; this.ulti = opts.run!.ulti; }
     if (opts.half === 'turned') { this.turned = new Turned(); this.wide = AWAY.wide; opts = { ...opts, gifts: [], arm: 'sword', spare: null, rage: 0, finds: [] }; } this.seed = opts.seed ?? 7; this.flood = !!opts.flood; this.out = opts.out ?? null; this.rung = !!opts.rung; this.roped = !!opts.roped; this.lit = !!opts.lit; this.arm = opts.arm ?? 'sword'; this.two.spare = opts.spare && opts.spare !== this.arm ? opts.spare : null; this.flown = !!opts.flown; this.empty = !!opts.empty; this.ruin = opts.fall ? new Ruin(opts.wave ?? 0) : null; if (this.ruin) this.wide = RUIN.wide;
     const plan = stretchOf(place); this.waves = this.ruin || opts.empty ? [] : plan ? plan.waves : place === 'village' ? WAVES : place === 'wreck' ? HOLD : place === 'cells' ? this.out === null ? CELLS : this.out ? OUT : OUT.map(v => ({ ...v, foes: [...v.foes, ...FOUL] })) : place === 'foundry' ? FORGE : place === 'bridge' ? SPAN : place === 'sea' ? MIRROR : place === 'den' ? HEARD : place === 'raft' ? BOARD : place === 'shells' ? STALLS : place === 'reeds' ? SEDGE : place === 'lift' ? DECK : opts.flood ? FLOOD : []; if (this.run && !this.run.lair) { this.waves = street(this.run); this.wide = Math.min(this.wide, this.waves[this.waves.length - 1].at + 560); } this.waves = crowds(this.waves, this.hard);
     const start = place === 'home' ? HOME.from : place === 'reeds' ? REED.again[opts.wave ?? 0] || REED.from : place === 'den' ? opts.wave ? DEN.again : DEN.hole : place === 'raft' ? RAFT.begins : place === 'lift' ? opts.wave ? 320 : LIFT.begins : place === 'rise' ? 320 : plan ? plan.starts[opts.wave ?? 0] ?? plan.starts[0] : place === 'shells' ? opts.wave ? opts.wave > 1 ? MART.again : MART.ears[2] - 80 : MART.from : opts.empty ? this.wide - 40 : place === 'sunk' ? opts.intro ? 72 : SUNK.from[opts.wave ?? 0] : place === 'mill' ? opts.wave ? MILL.from[opts.wave] : opts.intro ? 30 : MILL.from[0] : place === 'night' ? opts.intro ? 40 : NIGHT.from[opts.wave ?? 0] : this.ruin ? this.ruin.arch ? RUIN.arch + 60 : opts.wave ? RUIN.half : opts.intro ? 60 : RUIN.from : this.run && !this.run.lair ? 60 : place === 'deep' ? opts.run ? 480 : this.turned ? opts.intro ? AWAY.comes : AWAY.stands : opts.intro ? 380 : 560 : opts.half ? opts.half === 'plea' ? PLEA.from : 420 : place === 'flooded' ? 330 : place === 'wheel' || place === 'crucible' || place === 'pier' ? opts.intro ? 60 : 200 : place === 'church' ? opts.flood ? 420 : 190 : opts.wave ? this.waves[opts.wave] ? this.waves[opts.wave].at - 90 : place === 'wreck' ? NEST.again : LONE[place as 'cells' | 'foundry'].again : opts.intro ? 20 : 170; opts.gifts?.forEach(g => this.gifts.add(g));
@@ -418,10 +426,13 @@ export class World {
 
   /* ---------- small tools ---------- */
   rand() { this.seed = (this.seed * 1664525 + 1013904223) >>> 0; return this.seed / 4294967296; }
-  say(b: Beat) { if (!this.hush) this.beats.push(b); }
+  /** While something is left out nobody hears it. But what still sounds stops, and where the story goes on from in the middle of it, it goes on. */
+  say(b: Beat) { if (!this.hush || b.k === 'quiet' || b.k === 'seen' && b.pic === 'parts') this.beats.push(b); }
   cue(name: string, x: number, pitch?: number, level?: number) { this.say({ k: 'cue', name, x, pitch, level }); }
   voice(name: string, ghost = false) { this.say({ k: 'voice', name, ghost }); }
   shake(v: number) { this.say({ k: 'shake', v }); }
+  /** A blow has gone home: the picture is pushed `v` dots the way it goes (kick.ts), and whoever holds a controller feels it. */
+  kick(dir: number, v: number, up = 0) { this.say({ k: 'kick', dir, v, up }); }
   flash(v: number, rage = false) { this.say({ k: 'flash', v, rage }); }
   spawn(who: Who, x: number, z: number, face: 1 | -1, hp: number): Actor { const a = this.person(who, x, z, face, hp); this.actors.push(a); return a; }
   /** Somebody who is there, but not in the fight. */
@@ -482,10 +493,20 @@ export class World {
   /** One tick of a body: its picture goes on, and it moves. */
   moves(a: Actor) { this.advance(a); this.travel(a); }
   play(s: Omit<Scene, 't' | 'next'>) { this.scene = { ...s, t: 0, next: 0 }; }
+  /** Nobody speaks here, so nobody has to be waited for either. What lies between the brief stretches of a scene is done at once and isn't heard, and he goes on from where he stands. Only where the picture is cut anyway has he walked on in the meantime. */
+  private hurries() {
+    const s = this.scene; if (!s) return; const on = s.brief?.find(([, to]) => s.t < to), until = on ? on[0] : Infinity; if (s.t >= until) return;
+    const h = this.hero, was = !!this.lens; let x = h.x, t = s.t; const walks = (to: number) => { if (this.lead !== null) x += Math.sign(this.lead - x) * Math.min(Math.abs(this.lead - x), (to - t) * STROLL); t = to; };
+    this.hush = true; this.asked = null; while (s.next < s.beats.length && s.beats[s.next].at < until) { const b = s.beats[s.next++], stood = h.x; walks(b.at); b.act(this); if (h.x !== stood) x = h.x; } this.hush = false; if (on) walks(until);
+    const a = this.asked as Parameters<World['closer']> | null, near = !!this.lens; if (was || a || this.tick < 2) { h.x = x; if (a || !near) { this.lens = null; this.cam = this.camGoal(); if (a && near) this.closer(...a); } }
+    if (on) s.t = until; else this.end(s);
+  }
+  /** The last cut to somebody, as it was asked for. */
+  private asked: Parameters<World['closer']> | null = null;
   private end(s: Scene) { this.scene = null; this.lead = null; this.braces = false; this.whole(); s.done(this); }
   /** A cut to twice as near, on whoever stands there: so high above his feet, so far beside him, and where to it goes on from there. The street stands still meanwhile. */
   closer(of: Spot, up: number, on = 0, to?: Lens['to']) {
-    this.cam = Math.round(this.cam); const low = this.cam, high = low + NEAR.w, left = Math.max(low, Math.min(high, of.x + on - NEAR.w / 2)), by = of === this.hero ? 0 : aside(this.lead ?? this.hero.x, left, low, high);
+    this.asked = [of, up, on, to]; this.cam = Math.round(this.cam); const low = this.cam, high = low + NEAR.w, left = Math.max(low, Math.min(high, of.x + on - NEAR.w / 2)), by = of === this.hero ? 0 : aside(this.lead ?? this.hero.x, left, low, high);
     const now = by ? left + by + NEAR.w / 2 - of.x : on; this.lens = { of, up, on: now, to: to && [to[0], to[1] + now - on, to[2]], t: 0 };
   }
   /** And a cut back to all of it. */
@@ -513,7 +534,7 @@ export class World {
   step(pad: Pad) {
     this.tick++; if (this.turned) pad = this.turned.takes(this, pad);
     if (this.slow > 0) this.slow--;
-    const s = this.scene;
+    if (this.lean) this.hurries(); const s = this.scene;
     if (s) {
       while (s.next < s.beats.length && s.beats[s.next].at <= s.t) s.beats[s.next++].act(this);
       if (this.lens) this.lens.t++;
@@ -809,7 +830,7 @@ export class World {
   /** Behind the door nothing reaches him from the front. A heavy blow strikes the door aside. */
   private clang(b: Actor, hit: Hit, by: Actor, dir: number): boolean {
     if (this.hot > 0 && by.who === 'hero' && !hit.breaks) hit = { ...hit, breaks: true }; // burning, it goes through any door
-    const stop = hit.breaks ? 9 : 5, wood = b.who === 'bearer'; b.freeze = Math.max(b.freeze, stop); by.freeze = Math.max(by.freeze, stop); this.shake(hit.breaks ? 7 : 2);
+    const stop = hit.breaks ? 9 : 5, wood = b.who === 'bearer'; b.freeze = Math.max(b.freeze, stop); by.freeze = Math.max(by.freeze, stop); if (hit.breaks) this.shake(5); this.kick(dir, hit.breaks ? 4.5 : 1.8);
     this.say({ k: 'spark', x: b.x + b.face * 18, z: b.z, y: 32, dir: -dir, kind: 'iron', big: !!hit.breaks });
     if (hit.breaks) { b.hp -= hit.dmg * .4; b.vx = dir * 2.4; b.move = ''; this.set(b, b.hp > 0 ? 'open' : 'dying'); if (!isSmall(b.who)) this.toughen(b, 0); return true; }
     if (b.move === 'charge' && wood) this.cue('dclang', b.x); else { b.move = ''; this.set(b, 'block'); }
@@ -827,13 +848,13 @@ export class World {
       const facing = (by.x - b.x) * b.face >= 0; if (this.waif.once?.meets(this, b, by, hit)) return true;
       if (facing && (b.move === 'guard' || b.move === 'hold') && this.guardAge <= LEVELS[this.hard].parry) {
         // struck at the very moment the blade came up: the blow comes back
-        this.set(b, 'block'); this.cue('chainbreak', b.x); this.flash(.5); this.shake(7); freeze(13); this.rage = Math.min(100, this.rage + 22);
+        this.set(b, 'block'); this.cue('chainbreak', b.x); this.flash(.5); this.shake(4); this.kick(-dir, 5.5); freeze(13); this.rage = Math.min(100, this.rage + 22);
         this.say({ k: 'spark', ...at, x: b.x + b.face * 18, dir, kind: 'iron', big: true });
         if (by !== b) this.reel(by, dir); this.scars?.on(this, 'parry', by.x, by.z);
         return true;
       }
       if (facing && !hit.breaks && (b.move === 'guard' || b.move === 'hold' || b.move === 'block')) {
-        this.set(b, 'block'); b.hp = Math.max(1, b.hp - 1); this.rage = Math.min(100, this.rage + 4); freeze(6); this.shake(2);
+        this.set(b, 'block'); b.hp = Math.max(1, b.hp - 1); this.rage = Math.min(100, this.rage + 4); freeze(6); this.kick(dir, 2);
         this.say({ k: 'spark', ...at, x: b.x + b.face * 18, dir, kind: 'iron', big: false }); return true;
       }
       const had = b.hp; b.hp -= hit.dmg * (this.turned ? 1 / LEVELS[this.hard].wound : LEVELS[this.hard].wound) * (this.run ? LEVELS[this.hard].run * (by.grim ? 1.25 : isSmall(by.who) ? 1 : TAME[this.run.layer]) * this.scars!.hide : 1); if (this.waif.known) b.hp = Math.max(SPARE, b.hp); if (this.turned) b.hp = Math.max(this.turned.least, b.hp); if (this.scene) b.hp = Math.max(1, b.hp); /* nobody dies while something is being told */ this.owed.struck(this, had - Math.max(0, b.hp)); this.rage = Math.min(100, this.rage + hit.dmg * 1.1); this.cue('body', b.x);
@@ -848,10 +869,10 @@ export class World {
       if (b.who === 'husk' && !this.great && b.hp > CORE && b.move !== 'rise') { shell(this, b, hit, by, dir, force); this.home(b, by, force * .6); this.rage = Math.min(100, this.rage + hit.dmg * .3); return true; }
       const open = !isSmall(b.who) && OPEN.test(b.move) || b.move === 'open' || b.daze > 0, dmg = force * (open ? 1.3 : 1);
       b.hp -= dmg; this.home(b, by, dmg); if (!this.great) this.rage = Math.min(100, this.rage + dmg * .42);
-      this.cue(b.who === 'giant' ? 'bellhit' : 'flesh', b.x);
+      if (b.who === 'giant') this.cue('bellhit', b.x); else this.cue('flesh', b.x, 1.07 - Math.min(.34, hit.dmg * .011), .92 + Math.min(.4, hit.dmg * .012)); // the harder, the deeper and the louder
       if (this.mount.on?.b !== b) this.say({ k: 'spark', ...at, y: b.who === 'giant' || b.who === 'morrow' || b.who === 'sevrin' ? 34 + this.rand() * 40 : at.y, dir, kind: b.who === 'giant' ? 'stone' : 'water', big: hit.dmg > 14 });
     }
-    b.flash = hit.dmg < 8 ? 4 : 6; freeze(hit.stop); if (hit.shake) this.shake(hit.shake);
+    b.flash = hit.dmg < 8 ? 4 : 6; freeze(hit.stop); if (hit.shake && hit.shake > 3) this.shake(hit.shake * .7); this.kick(hit.pull ? -dir : dir, b.who === 'hero' ? 2.8 + hit.dmg / 7 : 1.8 + hit.dmg / 7.5, hit.lift ? -1 : hit.breaks && by.y > 4 ? 1 : 0);
     if (!isSmall(b.who) && b.who !== 'hero') { this.toughen(b, hit.dmg); if (b.who === 'yoke' && !this.scene) this.bond.touched(this, b, by); return true; }
     if (hit.soft && b.hp > 0 && b.who !== 'shrike') return true;
     if (b.grim && !hit.lift && !hit.breaks && b.hp > 0) { if (/^(walk|stand|hurt)$/.test(b.move)) b.vx = dir * 1.4; return true; }
@@ -978,7 +999,7 @@ export class World {
     }
     return Math.max(0, Math.min(w, free));
   }
-  weary(ticks: number) { this.heavyFeet = ticks; }
+  weary(ticks: number) { this.heavyFeet = this.lean ? 0 : ticks; }
   /** A cry throws him a few steps back, without a wound. */
   shove() {
     const h = this.hero, g = (this.giant ?? this.morrow ?? this.sevrin ?? this.mender ?? this.veyra ?? this.child ?? this.twin ?? this.yoke ?? this.stoker ?? this.mill?.ram.a ?? this.raft?.maw.a ?? this.market?.hoard.a ?? this.stretch?.rival?.a)!; if (this.great || this.mount.on || h.move === 'dying') return;
