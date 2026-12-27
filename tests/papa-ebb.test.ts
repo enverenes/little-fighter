@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BOAT, CHAIN, FOAM, HAND, KEPT, LEFT, MAST, SHORE, WAY, type Ebb } from '../src/papa/ebb';
+import { BIRD, BOAT, CHAIN, FOAM, HAND, KEPT, LEFT, MAST, SHORE, WAY, type Ebb } from '../src/papa/ebb';
 import { POINTS } from '../src/papa/save';
 import { LIES, SHIP } from '../src/papa/strand';
 import { REST, World, type Actor, type Beat, type Pad } from '../src/papa/world';
@@ -26,6 +26,9 @@ test('he can simply walk on: nothing of the quiet part has to be done', () => {
 });
 test('what lies there shows once whose it was, each with a note of its own', () => {
   const heard: number[] = []; for (const [i, q] of KEPT.entries()) { const { w, e } = calm(q.x, 12); const l = run(w, 60, n => ({ attack: n === 20 })); assert.ok(e.seen[i] > 0, q.of); assert.equal(cues(l, 'chime'), 1); heard.push(l.find(b => b.k === 'cue' && b.name === 'chime')!.pitch!); assert.equal(cues(run(w, 80, n => ({ attack: n === 20 })), 'chime'), 0, 'only once'); } assert.equal(new Set(heard).size, 4);
+});
+test('the gull on the hand of the last one waits for nobody, and goes only once', () => {
+  const { w, e, h } = calm(BIRD - 400); run(w, 60, () => ({})); assert.equal(e.bird, 0); const l = run(w, 200, () => ({ x: 1 }), () => h.x > BIRD); assert.ok(e.bird > 20, 'it is off before he stands under it'); assert.equal(cues(l, 'kflap'), 1); run(w, 20, () => ({ x: -1 })); assert.equal(cues(run(w, 60, () => ({ x: 1 })), 'kflap'), 0);
 });
 test('one of the drowned lies on the dry sand: held, he and the boy drag him back to the water', () => {
   const q = LEFT[0], { w, e, h } = calm(q.x + 20, q.z); h.hp = 60; const l = run(w, 500, () => ({ attack: true }), () => e.friends > 0); assert.equal(e.friends, 1); assert.ok(e.left[0].x >= q.pool); assert.equal(own(l, 'home'), 1); assert.ok(cues(l, 'gdrag') > 1); assert.ok(h.hp > 60);

@@ -11,14 +11,16 @@ import type { Actor, Pad, World } from './world';
 /** How long the way is, from where they run, where the boy falls, and where a boat lies. */
 export const SHORE = { wide: 8720, from: 3900, trips: 6380, boat: 8140 } as const;
 /** What somebody has left there, and how long one sees whose it was. */
-export const KEPT: readonly { x: number; of: 'mender' | 'collector' | 'veyra' | 'sevrin' }[] = [{ x: 930, of: 'mender' }, { x: 1440, of: 'collector' }, { x: 1950, of: 'veyra' }, { x: 2440, of: 'sevrin' }];
+export const KEPT: readonly { x: number; of: 'mender' | 'collector' | 'veyra' | 'sevrin' }[] = [{ x: 930, of: 'mender' }, { x: 1440, of: 'collector' }, { x: 1950, of: 'veyra' }, { x: 2576, of: 'sevrin' }];
 export const SEEN = 230;
+/** A gull has sat down on what is left of the last one. It doesn't wait for whoever comes. */
+export const BIRD = 2270;
 /** Those the water has left behind: where they lie, and where the pool is they can't reach. */
 export const LEFT: readonly { x: number; z: number; pool: number }[] = [{ x: 604, z: 44, pool: 690 }, { x: 1676, z: 26, pool: 1766 }, { x: 2642, z: 50, pool: 2742 }];
 /** How near he has to be to take hold of one, how far they go in a tick, and with the boy. */
 export const HAUL = { x: 32, z: 24, slow: .62, fast: .95 } as const;
 /** Where the boy finds something to do. In the big shell the sea is still there. */
-export const SPOTS: readonly { x: number; z: number; y: number; does: 'splash' | 'sit' | 'listen' | 'sees' }[] = [{ x: 420, z: 42, y: 0, does: 'splash' }, { x: 1186, z: 9, y: 27, does: 'sit' }, { x: 1404, z: 7, y: 0, does: 'listen' }, { x: 2150, z: 40, y: 0, does: 'splash' }, { x: SPOT.stands + 36, z: 38, y: 0, does: 'sees' }];
+export const SPOTS: readonly { x: number; z: number; y: number; does: 'splash' | 'sit' | 'listen' | 'gapes' | 'sees' }[] = [{ x: 420, z: 42, y: 0, does: 'splash' }, { x: 1186, z: 9, y: 27, does: 'sit' }, { x: 1404, z: 7, y: 0, does: 'listen' }, { x: 1492, z: 14, y: 0, does: 'gapes' }, { x: 2150, z: 40, y: 0, does: 'splash' }, { x: SPOT.stands + 36, z: 38, y: 0, does: 'sees' }];
 
 /** What is in the way of somebody who runs. A chain has to be jumped over, an anchor or a rock stands in a lane, a pool is deep and slow, a mast comes down where its shadow lies. */
 export type Thing = { k: 'chain'; x: number } | { k: 'block'; x: number; z: number; pic: 'anchor' | 'hook' | 'stubs' } | { k: 'pool'; x: number; w: number; z0: number; z1: number } | { k: 'mast'; x: number; z: number };
@@ -55,6 +57,8 @@ export class Ebb implements Stretch {
   part: 'calm' | 'crown' | 'run' | 'boat' | 'under' | 'after' = 'calm'; t = 0;
   /** Where the foam is, how fast it was just now, for how long it is spent, and how often it has reached him. */
   front = -900; pace = 0; spent = 0; reached = 0; rush = 0;
+  /** For how long the gull is gone. */
+  bird = 0;
   /** Those who are back in the water, and how many of them have held it off already. For so many ticks they carry him. */
   friends = 0; thanked = 0; carried = 0;
   readonly left: Left[] = LEFT.map(q => ({ ...q, home: 0, held: false, t: 0 }));
@@ -96,7 +100,7 @@ export class Ebb implements Stretch {
   /* ---------- one tick ---------- */
   fly(w: World) {
     const h = w.hero; this.t++; this.treads(w, h); for (let i = 0; i < this.seen.length; i++) if (this.seen[i]) this.seen[i]++; for (const q of this.left) { q.t++; if (q.home) q.home++; }
-    if (this.part === 'calm') { if (h.x > SPOT.seen && h.hp > 0 && h.y <= 0) this.stops(w); } else if (this.part === 'crown') this.crown!.fly(w); else if (this.part === 'run') this.chases(w, h); else this.boards(w, h);
+    if (this.bird) this.bird++; else if (h.x > BIRD - 112) { this.bird = 1; w.cue('kflap', BIRD, 1.5, .4); } if (this.part === 'calm') { if (h.x > SPOT.seen && h.hp > 0 && h.y <= 0) this.stops(w); } else if (this.part === 'crown') this.crown!.fly(w); else if (this.part === 'run') this.chases(w, h); else this.boards(w, h);
     this.masts.forEach(m => { if (++m.t === MAST.wait) this.crashes(w, h, m); }); this.masts = this.masts.filter(m => m.x > w.cam - 260); this.was = h.x;
   }
   /** Every step of his is wet: a little on the sand, and more where water stands. */
@@ -183,7 +187,7 @@ export class Ebb implements Stretch {
     }
     const k = KEPT.findIndex((_, i) => this.seen[i] > 0 && this.seen[i] < SEEN); if (k >= 0 && Math.abs(h.x - KEPT[k].x) < 160) { a.y = 0; if (lad.step(w, KEPT[k].x + 48, 24, 2.95)) { a.face = -1; w.set(a, 'idle'); } return true; }
     const s = SPOTS[this.spot]; if (!s || h.x < s.x - 330) return false; if (h.x > s.x + (s.does === 'sit' ? 60 : 110)) { this.spot++; this.since = -1; a.y = 0; return false; }
-    if (this.since < 0) { if (lad.step(w, s.x, s.z, 2.95)) { this.since = 0; if (s.does !== 'splash') { a.move = ''; w.set(a, s.does === 'sees' ? 'idle' : s.does); a.face = s.does === 'listen' ? 1 : -1; if (s.does === 'listen') w.say({ k: 'cue', name: 'seasurge', x: a.x, level: .2, pitch: 1.7 }); } } return true; }
+    if (this.since < 0) { if (lad.step(w, s.x, s.z, 2.95)) { this.since = 0; if (s.does !== 'splash') { a.move = ''; w.set(a, s.does === 'sees' ? 'idle' : s.does); a.face = s.does === 'listen' || s.does === 'gapes' ? 1 : -1; if (s.does === 'listen') w.say({ k: 'cue', name: 'seasurge', x: a.x, level: .2, pitch: 1.7 }); } } return true; }
     this.since++; if (s.does === 'sit') { a.y = s.y; a.vy = 0; a.face = h.x > a.x ? 1 : -1; } else if (s.does === 'splash') { const u = this.since % 34 / 34, up = this.since < 34 * 5; if (up) { a.y = 44 * u * (1 - u); a.vy = 0; w.set(a, 'hop'); if (this.since % 34 === 0) { w.cue('plop', a.x, 1 + (this.since / 34 % 3) * .1); w.say({ k: 'own', what: 'splash', x: a.x, z: a.z, y: 0, n: 1 }); a.face = a.face > 0 ? -1 : 1; } } else { a.y = 0; if (a.move !== 'smile') w.set(a, 'smile'); a.face = h.x > a.x ? 1 : -1; } } return true;
   }
   /** He makes himself small, far away, and looks on. When that thing comes near him he doesn't look any more. Only when the picture has left him behind he runs after it. */

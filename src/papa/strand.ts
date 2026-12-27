@@ -1,5 +1,5 @@
 // The sea has gone out, as far as anybody can see. What it looks like: a bed of sand under the last light, everything that has gone down there, and the wave. The rules are in ebb.ts.
-import { BOAT, CHAIN, KEPT, LEFT, MAST, SEEN, SHORE, SPOTS, WAY, type Ebb as Rules } from './ebb';
+import { BIRD, BOAT, CHAIN, KEPT, LEFT, MAST, SEEN, SHORE, SPOTS, WAY, type Ebb as Rules } from './ebb';
 import { Marks } from './furrows';
 import { shed } from './glow';
 import { FINE, grain } from './ink';
@@ -19,10 +19,12 @@ const GOLD = [[58, 30, 34], [122, 66, 44], [190, 116, 62], [240, 176, 98], [255,
 const DARK = [[6, 9, 24], [8, 13, 34], [11, 19, 48], [17, 31, 74], [36, 62, 124], [112, 146, 206]] as const;
 const ITEM = { mender: 'boat1', collector: 'conch', veyra: 'quills', sevrin: 'mould' } as const;
 const FOAM = ['#ffffff', '#dfe9fb', '#a9bfe6', '#7c8cb0'], DEEP = ['#282e4d', '#222743', '#1b2037', '#0f1a3a'];
-/** The ribs of the whale he walks through, and the ship they run through: where, and which of the drawings. */
-export const WHALE = { from: 2070, each: 66, n: 5 } as const, SHIP: readonly (readonly [name: string, x: number, flip: boolean])[] = [['rib1', 5460, false], ['rib3', 5550, true], ['rib2', 5635, false], ['rib4', 5730, true], ['rib1', 5825, false], ['rib2', 5915, true], ['rib3', 5995, false]];
-/** What else lies around at the back. */
-export const LIES: readonly (readonly [name: string, x: number, z: number])[] = [['hook', 300, -4], ['anchor', 1186, 3], ['stubs', 760, -6], ['rubble', 1590, -5], ['chest', 1800, -7], ['heap', 2320, -4], ['mt', 540, -8], ['m2', 2600, -9], ['kegs', 2716, -6], ['skiff', 4080, -7], ['mt', 4200, -9], ['chest', 4600, -7], ['hull', 5320, -9], ['kegs', 5520, -6], ['chest', 5850, -5], ['kegs', 6230, -7], ['m2', 6520, -9], ['boat1', 6620, -6], ['stubs', 6980, -6], ['mt', 7150, -9], ['hull', 7460, -9], ['heap', 7600, -5], ['skiff', 7830, -6], ['stubs', 8050, -5]];
+/** The ship they run through: where, and which of the drawings. */
+export const SHIP: readonly (readonly [name: string, x: number, flip: boolean])[] = [['rib1', 5460, false], ['rib3', 5550, true], ['rib2', 5635, false], ['rib4', 5730, true], ['rib1', 5825, false], ['rib2', 5915, true], ['rib3', 5995, false]];
+/** What else lies around at the back. Nobody has kept this place for ever: the last one before him still reaches for the light. */
+export const LIES: readonly (readonly [name: string, x: number, z: number])[] = [['hook', 300, -4], ['anchor', 1186, 3], ['stubs', 760, -6], ['skull', 1641, -8], ['bones', 2205, -8], ['mt', 540, -8], ['m2', 2752, -9], ['skiff', 4080, -7], ['mt', 4200, -9], ['chest', 4600, -7], ['hull', 5320, -9], ['kegs', 5520, -6], ['chest', 5850, -5], ['kegs', 6230, -7], ['m2', 6520, -9], ['boat1', 6620, -6], ['stubs', 6980, -6], ['mt', 7150, -9], ['hull', 7460, -9], ['heap', 7600, -5], ['skiff', 7830, -6], ['stubs', 8050, -5]];
+/** Where one of them comes up out of the sand right before one's eyes, and where a gull sits on the fingers of the last one: dots from the left, and from the top of the picture. */
+const GRASP = 1310, PERCH = { x: BIRD, y: 25 } as const;
 /** The last light comes from behind and almost along the ground: so long is a shadow for everything that stands up straight, and how dark it is from its foot to its end. */
 const CAST = { long: .52, most: 92, dark: '#0f0b22', a: .5, ends: [[.55, 1], [.8, .6], [1, .3]] } as const;
 /** What has stood here for years has sand around its foot. */
@@ -30,6 +32,8 @@ const BANK = ['#6f566d', '#4a3d5c', '#382f52', '#2a2444'] as const;
 /** Behind the crest the wave falls off again: how long and how high that back is, and in how many drawings. */
 const BACK = { w: 290, h: 128, n: 4 } as const;
 interface Sheet { can: HTMLCanvasElement; g: CanvasRenderingContext2D; /** How often it was asked for, when last, when this round began, and where the front was then. */ n: number; last: number; t: number; x: number }
+/** A gull that sits, and how its wings go. */
+const SITS = ['..ww.....', 'oowwl....', '..wwwg...', '..wwgggk.', '...wggkkk', '....b....'] as const, PLUME = { w: '#e6d3cf', l: '#ffe2ae', g: '#94809a', k: '#2c2340', o: '#d98a40', b: '#a86a44' } as const, WINGS = [[-1, -3, -4, -5, -5, -5, -4], [0, -1, -2, -2, -2, -1, -1], [0, 1, 2, 3, 4, 4, 5], [-1, -1, -1, 0, 0, 1, 2]] as const;
 interface Gull { x: number; y: number; vx: number; vy: number; at: number }
 
 export class Ebb implements Look {
@@ -94,6 +98,12 @@ export class Ebb implements Look {
     }, true); c.drawImage(sh.can, 0, Y0, W, LINE + 8 - Y0);
     const x = e.front - w.cam; if (x > 40) { for (let y = Math.round(to) - 2; y < LINE; y++) { const a = Math.min(W + 4, x - 40 - (LINE - y) * 2.6 + Math.sin(y * .5 + t * .07) * 4 + (grain(y * .7, Math.floor(t / 5)) - .5) * 14); if (a <= 0) continue; c.fillStyle = DEEP[y < LINE - 40 ? 2 : y < LINE - 14 ? 1 : 0]; c.fillRect(0, y, half(a), 1); for (let k = 0; k < 9; k++) if (grain(k * .9 + (t >> 2), y * 1.3) > .2 + k * .08) i.dot(a - k, y, i.color(k < 3 ? '#ffffff' : FOAM[2])); if (y % 5 === 0) for (let u = 0; u < a - 10; u++) if (grain(u * .06 + y, t * .01 + y * .3) > .66) i.dot(u, y + Math.sin(u * .11 + y) * .8, i.color(y % 2 ? FOAM[2] : '#4c587f')); } i.flush(c); }
   }
+  /** The one that has sat down on a bony finger. When somebody comes it opens its wings, lets itself fall and is off over the sand, smaller and smaller. */
+  private gull(e: Rules, cam: number) {
+    const i = this.v.ink, u = e.bird, x0 = PERCH.x - cam, dot = (x: number, y: number, c: string) => i.dot(x, y, i.color(c)); if (x0 < -260 || x0 > W + 60 || u > 170) return;
+    if (u < 9) { const looks = this.v.time % 190 < 24 ? 1 : 0, y = PERCH.y - 6; for (const [n, row] of SITS.entries()) for (const [k, ch] of [...row].entries()) if (ch !== '.') dot(x0 - 4 + (n < 2 ? k + looks : k), y + n, PLUME[ch as keyof typeof PLUME]); if (u > 3) for (let k = 1; k < 7; k++) for (const f of [-1, 1]) dot(x0 + f * k, y + 2 - Math.round(k * .9), k < 5 ? PLUME.w : PLUME.k); i.flush(this.v.g); return; }
+    const k = u - 9, x = x0 + k * 1.15 + k * k * .006, y = PERCH.y - 4 + Math.sin(Math.min(1, k / 34) * Math.PI) * 13 - k * .02 + k * k * .0022, far = k > 90 ? 2 : k > 40 ? 1 : 0, wing = WINGS[k < 12 ? 2 : Math.floor(k / 5) % 4], long = [7, 5, 3][far]; for (let n = 1; n <= long; n++) { const lift = Math.round(wing[Math.min(6, Math.floor(n * 7 / long) - 1)] * long / 7); for (const f of [-1, 1]) dot(x + f * n, y + lift, n > long - 2 && far < 2 ? PLUME.k : f > 0 ? PLUME.w : PLUME.g); } dot(x, y, PLUME.w); if (far < 2) { dot(x + 1, y, PLUME.w); dot(x + 2, y, PLUME.w); dot(x + 3, y, PLUME.o); dot(x - 1, y + 1, PLUME.g); dot(x, y + 1, PLUME.g); } i.flush(this.v.g);
+  }
   /** Birds: first they stand far out on the sand, then all of them go at once. */
   private flock() {
     const i = this.v.ink, t = this.v.time, white = i.color('#f4e6dc'), grey = i.color('#b79aa4'); for (const g of this.gulls) { const x = g.x + this.v.pan * .9, y = g.y; if (x < -8 || x > W + 8 || y < -8) continue; if (!g.vx) { const pecks = (t + g.at * 13) % 260 < 26 ? 1 : 0; i.dot(x, y, white); i.dot(x + 1, y, grey); i.dot(x - 1, y - 1 + pecks, white); continue; }
@@ -112,8 +122,8 @@ export class Ebb implements Look {
   under(w: World) {
     const e = this.e(w), c = this.v.g, cam = w.cam, t = this.v.time; this.at = -99; if (e.part === 'after' || e.part === 'under' && e.t > 9) return; const shakes = e.near > 0;
     for (const q of SPOTS) if (q.does === 'splash') this.pool(q.x - cam, TOP + q.z, 46, 13, q.x, shakes); for (const q of LEFT) this.pool(q.pool + 26 - cam, TOP + q.z + 2, 40, 13, q.x, shakes); for (const q of WAY) if (q.k === 'pool') this.pool(q.x + q.w / 2 - cam, TOP + (q.z0 + q.z1) / 2, q.w / 2 + 3, (q.z1 - q.z0) / 2, q.x, shakes); this.v.ink.flush(c); this.casts(w, e);
-    for (let n = 0; n < WHALE.n; n++) { this.put('whale', WHALE.from + n * WHALE.each - cam, TOP - 8, false); this.bank(WHALE.from + n * WHALE.each - cam - 11, TOP - 9, 19, n); } for (const [n, [name, x, flip]] of SHIP.entries()) { this.put(name, x - cam, TOP + 4, flip); this.bank(x - cam + (flip ? 1 : -1) * 12, TOP + 3, 24, n + 5); }
-    for (const [name, x, z] of LIES) this.put(name, x - cam, TOP + z, x % 20 === 0 && name !== 'boat1'); for (const m of WAY) if (m.k === 'mast' && !e.masts.some(q => q.x === m.x) && m.x > w.hero.x + MAST.near - 20) this.put('m2', m.x - cam, TOP - 2);
+    for (const [n, [name, x, flip]] of SHIP.entries()) { this.put(name, x - cam, TOP + 4, flip); this.bank(x - cam + (flip ? 1 : -1) * 12, TOP + 3, 24, n + 5); }
+    for (const [name, x, z] of LIES) this.put(name, x - cam, TOP + z, x % 20 === 0 && name !== 'boat1'); this.gull(e, cam); for (const m of WAY) if (m.k === 'mast' && !e.masts.some(q => q.x === m.x) && m.x > w.hero.x + MAST.near - 20) this.put('m2', m.x - cam, TOP - 2);
     for (const m of e.masts) { if (m.t >= MAST.wait) continue; const k = m.t / MAST.wait, sway = Math.round(Math.sin(m.t * (.5 + k)) * (1 + k * 2)); this.put('m2', m.x - cam + sway, TOP - 2); const x = m.x - cam, y = TOP + m.z, i = this.v.ink, wide = MAST.half * Math.min(1, .3 + k); for (let u = -wide; u <= wide; u++) for (let r = -5; r <= 5; r++) { const d = (u / wide) ** 2 + (r / 5.5) ** 2; if (d > 1) continue; const edge = d > .82; if (edge ? t % 8 < 4 || k < .3 : grain(u * 2, r * 3) < .35 + k * .6) i.dot(x + u, y + r, i.color(edge ? k > .6 ? '#ffb27a' : '#c98a78' : '#17142a')); } i.flush(c); }
     if (e.crown) this.marks.ground(w, e.crown); if (this.comes(e)) this.flood(w, e.front - cam); if (e.carried > 0 && w.hero.hp > 0) for (const [dx, pic] of [[-20, 'ha4'], [4, 'ha6'], [22, 'ha5']] as const) this.v.figure(c, 'hands' as Who, pic, w.hero.x - cam + dx, TOP + w.hero.z + 4 + Math.max(0, e.carried - 34) * 1.4, dx > 0 ? -1 : 1);
   }
@@ -126,7 +136,7 @@ export class Ebb implements Look {
   /** Everybody's and everything's at once, so that two of them on top of each other are no darker than one. */
   private casts(w: World, e: Rules) {
     const v = this.v, cam = w.cam, g = this.low ??= (() => { const o = document.createElement('canvas'); o.width = W; o.height = H - LINE; return o.getContext('2d')!; })(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.imageSmoothingEnabled = false; g.clearRect(0, 0, W, H - LINE); const own = v.frames.ebb, im = v.img.ebb, lay = (name: string, x: number, y: number, flip = false) => { const f = own?.[name]; if (f && im) this.cast(im, f, x, y, flip); };
-    for (let n = 0; n < WHALE.n; n++) lay('whale', WHALE.from + n * WHALE.each - cam, TOP - 8); for (const [name, x, flip] of SHIP) lay(name, x - cam, TOP + 4, flip); for (const [name, x, z] of LIES) lay(name, x - cam, TOP + z, x % 20 === 0 && name !== 'boat1'); for (const q of KEPT) lay(ITEM[q.of as keyof typeof ITEM], q.x - cam, TOP + (q.of === 'sevrin' ? 0 : 6)); if (e.part !== 'under') lay('skiff', SHORE.boat + 14 - cam, TOP + 40);
+    for (const [name, x, flip] of SHIP) lay(name, x - cam, TOP + 4, flip); for (const [name, x, z] of LIES) lay(name, x - cam, TOP + z, x % 20 === 0 && name !== 'boat1'); for (const q of KEPT) lay(ITEM[q.of as keyof typeof ITEM], q.x - cam, TOP + (q.of === 'sevrin' ? 0 : 6)); if (e.part !== 'under') lay('skiff', SHORE.boat + 14 - cam, TOP + 40);
     for (const q of WAY) if (q.k === 'block') lay(q.pic, q.x - cam, TOP + q.z + 3, q.x % 20 === 0); else if (q.k === 'mast' && !e.masts.some(m => m.x === q.x && m.t >= MAST.wait)) lay('m2', q.x - cam, TOP - 2);
     for (const a of w.actors) { if (w.now(a).gone || v.unseen(w, a)) continue; const pic = v.shows(a, w), f = v.frames[a.who]?.[pic]; if (f) this.cast(v.leaf(a.who, f), f, a.x - cam, TOP + a.z, v.flipped(a.who, a.face), a.y); }
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-in'; g.fillStyle = CAST.dark; g.fillRect(0, 0, W, H - LINE); const c = v.g; c.globalAlpha = CAST.a; c.drawImage(g.canvas, 0, LINE); c.globalAlpha = 1;
@@ -189,7 +199,7 @@ export class Ebb implements Look {
 
   /* ---------- in front of everybody ---------- */
   over(w: World) {
-    const e = this.e(w), cam = w.cam, t = this.v.time, c = this.v.g, i = this.v.ink; if (e.part !== 'after' && !(e.part === 'under' && e.t > 9)) { for (let n = 0; n < 3; n++) this.put('whale', (WHALE.from + 40 + n * 130 - cam - 320) * 1.3 + 320, H + 22, true); for (const [n, x] of [5500, 5750, 5980].entries()) this.put(n % 2 ? 'rib4' : 'rib1', (x - cam - 320) * 1.3 + 320, H + 70, n % 2 === 0); }
+    const e = this.e(w), cam = w.cam, t = this.v.time, c = this.v.g, i = this.v.ink; if (e.part !== 'after' && !(e.part === 'under' && e.t > 9)) { this.put('grasp', (GRASP - cam - 320) * 1.3 + 320, H + 12); for (const [n, x] of [5500, 5750, 5980].entries()) this.put(n % 2 ? 'rib4' : 'rib1', (x - cam - 320) * 1.3 + 320, H + 70, n % 2 === 0); }
     if (e.part === 'under') this.below(e.t);
     if (e.part === 'after' && e.t < 60) { const k = 1 - e.t / 60; for (let n = 0; n < 70 * k; n++) { const x = grain(n, 2) * W, y = ((grain(n, 6) * H + t * (2 + n % 5)) % H), l = 2 + grain(n, 15) * 7; for (let j = 0; j < l; j++) i.dot(half(x), y + j, i.color(FOAM[n % 3 + 1])); } i.flush(c); } // it runs off them
     if (e.part === 'after' && e.t < 260 && e.t % 3 === 0) this.v.bit(cam + Math.random() * W, Math.random() * 180, 0, 1.6 + Math.random(), 60, ['#9fc0ea', '#7c8cb0', '#ffe0b0'][e.t % 9 / 3 | 0], .08); void w;
