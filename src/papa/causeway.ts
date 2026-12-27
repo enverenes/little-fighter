@@ -15,7 +15,7 @@ export const REACH = { post: 126, stones: 98, hand: 86, least: .4, pace: .58 } a
 /** The sea: from which post on it comes, how long it draws its breath, how many ticks it runs over the stones and off them again, and how long it is quiet. */
 export const TIDE = { from: 2, breath: 150, runs: 42, off: 78, rest: 400 } as const;
 /** He looks back: when he has turned round, how long the fog takes, when each light comes out of it, the nearest first and last of all the one before his village, and when it closes again. And where in the picture he stands. */
-export const BACK = { turns: 66, fades: 40, fires: [150, 208, 268, 330, 398, 494], ends: 680, x: 520, z: 26 } as const;
+export const BACK = { turns: 66, fades: 40, fires: [128, 156, 186, 218, 254, 296], ends: 424, x: 520, z: 26 } as const;
 /** Who comes out of the water, and when he is where. */
 const COMES: readonly Wave[] = [
   { at: 730, foes: [[170, 24, 0, 'fisher'], [205, 54, 50, 'fisher']] },
@@ -144,7 +144,7 @@ export class Causeway implements Stretch {
   /* ---------- the way back ---------- */
   private back(): Script {
     const up = BACK.turns + BACK.fades, down = BACK.ends + BACK.fades;
-    return { len: down + BACK.fades, beats: [
+    return { len: down + BACK.fades, brief: [[BACK.turns, BACK.fires[5] + 40], [BACK.ends, down + BACK.fades]], beats: [
       { at: 0, act: v => { v.hero.vx = 0; v.set(v.hero, 'idle'); v.cue('cloth', v.hero.x); } }, { at: 34, act: v => { v.hero.face = -1; v.cue('step', v.hero.x); } },
       { at: up, act: v => { v.hero.z = BACK.z; v.cam = this.eye(v); } }, ...BACK.fires.map((at, i) => ({ at, act: (v: World) => v.cue('eglow', v.hero.x, 1 - i * .07, .35) })), { at: down, act: v => { v.hero.face = 1; v.cam = this.eye(v); } },
     ], done: v => { this.looks = false; this.done = true; v.quiet = true; v.hero.face = 1; v.yard!.edge = true; } };

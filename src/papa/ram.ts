@@ -45,7 +45,7 @@ export class Ram {
     const a = this.a; if (!a) return; const h = w.hero; this.t++; if (this.free >= 0) this.free++; if (this.gate >= 0) this.gate++; if (this.through >= 0) this.through++; if (this.shut >= 0) this.shut++;
     const f = this.foot; if (this.state === 'broken') {
       a.y = 0; const d = a.x - RAM.gate, away = (d > 40 ? 1 : -1) * 128; if (Math.abs(d) < 128) { a.x += within(away - d, 5 * .95 ** this.t + .4); if (this.t % 7 === 1 && this.t < 44) w.cue('cgate', a.x, 1.5); } // what bursts out of it pushes it out of the way
-      if (this.called) h.z += within(8 - h.z, .5); if (!w.scene && this.through < 0 && h.hp > 0 && Math.abs(h.x - RAM.gate) < 78) { this.called = true; w.play(heHolds()); } return;
+      if (this.called) h.z += within(8 - h.z, .5); if (!w.scene && this.through < 0 && h.hp > 0 && Math.abs(h.x - RAM.gate + 6) < 48) { this.called = true; w.play(heHolds()); } return;
     }
     if (this.state === 'hangs') { a.y = RAM.high + 90; return; }
     if (this.state === 'drops') { const u = this.t / 10; a.y = Math.max(0, (RAM.high + 90) * (1 - u * u)); if (this.t === 10) this.falls(w, a, false); return; }

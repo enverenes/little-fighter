@@ -80,7 +80,7 @@ export class Ebb implements Stretch {
   constructor(w: World, part: number, intro: boolean) {
     for (const [i, q] of KEPT.entries()) w.yard!.put({ name: 'kept' + i, x: q.x, z: 8, how: 'press', near: 44, pose: 'touch', stays: true, waits: () => this.part !== 'calm', done: v => { this.seen[i] = 1; v.cue('chime', q.x, [1, .84, .94, .75][i], 1.6); v.cue('nglow', q.x, 1.3); } });
     this.was = w.hero.x; if (part < 2) this.crown = new Crown(w, this, part > 0); if (part) this.friends = AGAIN[w.hard]; if (part === 1) this.turns('crown'); else if (part) { this.runs(w); if (part > 2) { this.fallen = 200; this.led = true; this.front = SHORE.trips - 330; } }
-    else if (intro) w.play({ len: 150, beats: [{ at: 14, act: q => q.lad!.go(170, 30, 'start', 1.12) }, { at: 58, act: q => q.cue('toll', q.cam + 620, .8) }, { at: 104, act: q => q.lad!.does(q, 'point', 1) }], done: q => { q.set(q.hero, 'idle'); q.lad!.free(); q.weary(70); } });
+    else if (intro) w.play({ len: 150, brief: [[96, 150]], beats: [{ at: 14, act: q => q.lad!.go(170, 30, 'start', 1.12) }, { at: 58, act: q => q.cue('toll', q.cam + 620, .8) }, { at: 104, act: q => q.lad!.does(q, 'point', 1) }], done: q => { q.set(q.hero, 'idle'); q.lad!.free(); q.weary(70); } });
   }
   /** Is there water around his feet? */
   wet(x: number, z: number) { return this.part === 'after' || x < this.front - 20 || this.pool(x, z) || LEFT.some(q => Math.hypot(x - q.pool - 26, (z - q.z) * 2) < 34) || SPOTS.some(q => q.does === 'splash' && Math.hypot(x - q.x, (z - q.z) * 2) < 44); }
