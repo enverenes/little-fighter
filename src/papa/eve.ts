@@ -1,5 +1,6 @@
 // The last evening: he has come home from the sea, she has fetched him from his boat, and beside the house lie two wooden swords.
-// Nobody can be hurt here. She does whatever he does, a little later, and so whoever plays this learns what he will need, and what it was for.
+// He sees it again when the sewn ship lies behind him (main.ts, evening), and its bell is the one that calls him to the church.
+// Nobody can be hurt here. She does whatever he does, a little later, and so whoever plays this learns what all of it was for.
 // He also learns here how one lays a sword down. That is the last thing he will do.
 import { HOME, LIGHTS, POST } from './kin';
 import { within } from './pace';
