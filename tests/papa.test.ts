@@ -368,9 +368,9 @@ test('who jumps lets her hand pass below him, and who stands there does not', ()
   const run = (jump: boolean) => { const { w, h, a } = deep(); h.z = a.z; a.x = h.x - 260; a.face = 1; (w.waif as unknown as { dir: number }).dir = 1; w.set(a, 'rake'); for (let i = 0; i < 70; i++) w.step(press({ jump: jump && h.x > a.x && h.x - a.x < 116 })); return h.hp; };
   assert.equal(run(true), 100); assert.ok(run(false) < 95);
 });
-test('half beaten she falls silent and he hears who she is; from then on every cut gives her life back', () => {
+test('half beaten it falls silent and from then on does only what he does (papa-keeper.test.ts); in the old end every cut gives her life back', () => {
   const { w, h, a } = deep(); w.set(a, 'press'); w.stepTo(a, 5); w.hurt(a, { ...CUT, dmg: 2000 }, h, 1); assert.equal(a.hp, a.max / 2);
-  let burnt = false; const l: Beat[] = []; for (let i = 0; i < 1300 && !l.some(b => b.k === 'end'); i++) { l.push(...gather(w, 1)); burnt ||= w.hot > 0; } assert.ok(l.some(b => b.k === 'end')); assert.deepEqual(l.flatMap(b => b.k === 'voice' ? [b.name] : []), ['papa_vow3', 'child_papa'], 'his word is broken off by hers'); assert.ok(burnt && w.hot === 0, 'and the fire on his sword goes out');
+  const l = gather(w, 700); assert.equal(w.keeper?.part, 'fights'); assert.ok(!w.scene && !l.some(b => b.k === 'end'), 'it goes on, without a cut'); assert.deepEqual(l.flatMap(b => b.k === 'voice' ? [b.name] : []), [], 'and nobody says a word'); assert.ok(a.hp >= a.max / 2 - 8, `only the one blow of the scene: ${a.hp}`);
   const n = deep('song'), was = n.a.hp; assert.ok(n.s.known); n.w.set(n.a, 'press'); n.w.stepTo(n.a, 5); for (let i = 0; i < 4; i++) { n.a.struck = []; n.w.hurt(n.a, CUT, n.h, 1); } assert.ok(n.a.hp > was, `${was} ${n.a.hp}`); for (let i = 0; i < 200; i++) { n.w.set(n.a, 'press'); n.w.stepTo(n.a, 5); n.w.hurt(n.a, CUT, n.h, 1); } assert.equal(n.a.hp, n.a.max, 'nobody wins like this');
 });
 test('it says to her what it said to him, and what he has kept for her he says only here', () => {

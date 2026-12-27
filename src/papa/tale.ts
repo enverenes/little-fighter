@@ -3,7 +3,7 @@
 import type { PartName } from './score';
 import { STRIPS as S } from './strips';
 
-export type Panel = 'chain' | 'yard' | 'home' | 'raid' | 'years' | 'bell' | 'mine1' | 'mine2' | 'mine3' | 'gaol' | 'slain' | 'tower' | 'plate' | 'sinks' | 'slip' | 'deep' | 'found' | 'hollow' | 'calm' | 'her' | 'back' | 'hold' | 'sink' | 'dawn' | 'loose' | 'twig' | 'palm' | 'arms';
+export type Panel = 'chain' | 'yard' | 'home' | 'raid' | 'years' | 'bell' | 'mine1' | 'mine2' | 'mine3' | 'gaol' | 'slain' | 'tower' | 'plate' | 'sinks' | 'slip' | 'deep' | 'found' | 'hollow' | 'calm' | 'her' | 'back' | 'hold' | 'sink' | 'dawn' | 'loose' | 'twig' | 'palm' | 'arms' | 'asleep' | 'woke' | 'embrace' | 'parts' | 'both' | 'lets' | 'takes' | 'grows';
 
 /** What is done to a picture besides its film. `grip`: how far their hands have slid is up to him. `tally`: strokes are scratched into it. `races`: the same, but nobody has time to look. `drains`: the dark eats it from its edges, until nothing is left. */
 export type Living = 'grip' | 'tally' | 'races' | 'drains';
@@ -70,6 +70,12 @@ const ROUND = S.yard.plays.length / FILM, game = (at: number, level = 1): Note[]
 export const FALLS = 5;
 /** So long after the door it was that she came running. */
 export const NOBODY = RAID.comes - RAID.breaks;
+/** He has opened his eyes: from when to when he can say one word, and when his light goes out, in seconds. */
+export const WAKES = { says: .9, dies: 2 } as const;
+/** Her hand in his, under the water, in seconds: a key let go sooner than this was only a slip, he takes hold again; when he is shown that one can also let go; and when it is too late for both of them. */
+export const LETGO = { least: 1.5, shows: 6, late: 13 } as const;
+/** He goes down, what he has paid with comes back to him in the order in which it went, and then he sits where the other one sat. */
+const HIS = { back: 4, every: .95, whole: 6.85, sits: 10.3 } as const;
 /** The hands under the sea drift apart, and then he gets hold of hers: when, in seconds. */
 export const CLASP = { at: 4.2 } as const;
 /** What comes up under the two of them, in seconds of its picture: when it is there, when it closes, and when it has closed. */
@@ -87,6 +93,10 @@ export const HANDS = { slip: 6.4, over: 2.2 };
 
 /** The yard, in the evening: the sea is far off, and nothing else is. */
 const ROOM: Note[] = [{ at: .02, space: .06, loop: 'stillsea', level: 0, fade: .08 }, { at: .02, loop: 'sea', level: .1, fade: .08 }];
+/** The years without him, on the beats of the song: two phrases of eight. From where on it rains, it is night, his sword stands there; it hangs on the wall, the marks climb, somebody takes it down, and the door stands open. */
+const YEARS = { rains: 4.229, nights: 6.343, stands: 8.457, hangs: 11.638, climbs: 12.698, takes: 15.88, goes: 18.36 } as const;
+/** So many drawings a second there, and how many of them each mark takes: every year is shorter than the one before. */
+const CUTS = 11.32, MARKS = [7, 5, 4, 4, 3, 3, 2, 2, 2, 1, 3] as const;
 export const TALES: Record<Panel, Tale> = {
   // It begins in the middle, with his hands. He tears at the chains, as he has for years, and they hold. Something lies under his cell. It says one sentence to him, and lets him see whom it means. He takes what it holds out to him and doesn't ask what it costs. It tells him afterwards, while it is already taking it: an evening by the fire. The dark eats it, and he doesn't even notice. Then nothing holds him any more.
   // From the first press to the first blow on the shore it is half a minute. What came before all this comes back to him later, piece by piece: raid, home, years.
@@ -368,6 +378,66 @@ export const TALES: Record<Panel, Tale> = {
     notes: [{ at: .05, space: .05, loop: 'sea', level: .32, fade: 2.5 }, { at: 2.6, cue: 'creak', level: .5, pan: -.4 }, { at: 4.2, voice: 'boy_most' }, { at: 20.4, loop: 'sea', level: 0, fade: 4 }],
     stops: [{ at: 14.6, voice: 'boy_last', cue: 'wade' }],
   },
+  // What has fought him all this time is open, and somebody sleeps in it as one sleeps at home. The child in his arms is his own. So it seems.
+  asleep: {
+    len: 3.1, cuts: true, shots: [{ at: 0, pic: 'heart', drift: 0, play: [goes(0, S.heart.sleeps, 8)] }],
+    notes: [{ at: .02, space: .3, loop: 'heart', level: .5, fade: .3 }, { at: .02, loop: 'breath', level: .8, fade: .3 }, { at: .02, loop: 'stillsea', level: .2, fade: .3 }],
+  },
+  // He strikes. Whoever sits there wakes up and looks at him. Then the light that was behind him is gone, and nobody was ever in his arms.
+  woke: {
+    len: 4.6, cuts: true, shots: [{ at: 0, pic: 'heart', drift: 0, play: [once(0, S.heart.wakes, S.heart.sees, 12, 10), once(WAKES.dies, S.heart.dies, S.heart.gone, 13, 6)] }],
+    notes: [{ at: .02, space: .3, loop: 'heart', level: .9, fade: .1 }, { at: .02, loop: 'breath', level: 0, fade: .05 }, { at: .02, loop: 'stillsea', level: 0, fade: .1 }, { at: .1, cue: 'pgasp', level: 1, pitch: .92 }, { at: WAKES.dies, loop: 'heart', level: 0, fade: .9 }, { at: WAKES.dies, cue: 'eend', level: .8 }, { at: WAKES.dies + 1.3, cue: 'cloth', level: .6 }],
+  },
+  // An arm's length, and then none. She has waited for him. He stands there as one stands with a strange child on one's arm. After a while he holds her all the same.
+  embrace: {
+    len: 6.6, cuts: true, shots: [{ at: 0, pic: 'sea-hold', drift: 1, play: [goes(0, S['sea-hold'].stands), once(3.1, S['sea-hold'].closer, S['sea-hold'].held, 22, 10)] }],
+    notes: [{ at: .02, space: .26, loop: 'stillsea', level: .4, fade: .5 }, { at: .5, voice: 'girl_came' }, { at: 2.4, voice: 'papa_breathe' }, { at: 3.3, cue: 'cloth', level: .6 }, { at: 5.6, cue: 'deep', level: .45 }],
+  },
+  // Something has him by the legs, and she has him by the hand. She doesn't let go. As long as he holds on, she goes down with him.
+  parts: {
+    len: LETGO.late, cuts: true, shots: [{ at: 0, pic: 'sea-parts', drift: 0, play: [goes(0, S['sea-parts'].held, 10)] }],
+    notes: [
+      { at: .02, space: .42, loop: 'abyss', level: .8, fade: .1 }, { at: .02, loop: 'heart', level: .7, fade: .3 }, { at: .02, loop: 'stillsea', level: 0, fade: .1 }, { at: .1, cue: 'seaplunge', level: .9, quake: 6 }, { at: 1.2, cue: 'gurgle', level: .6 }, { at: 2.7, voice: 'girl_papa', ghost: true },
+      { at: 4.2, cue: 'seagrab', level: .6, quake: 4 }, { at: 6.4, cue: 'gurgle', level: .7 }, { at: 7.6, cue: 'seagrab', level: .8, quake: 6 }, { at: 9, loop: 'heart', level: 1, fade: 1 }, { at: 10.2, cue: 'seagrab', level: .9, quake: 7 }, { at: 11.4, cue: 'gurgle', level: .8 }, { at: 12.4, cue: 'under', level: .9, quake: 5 },
+    ],
+  },
+  // He hasn't let go of her. So it has both of them, and nobody has anything from that.
+  both: {
+    len: 5, cuts: true, shots: [{ at: 0, pic: 'sea-dark', drift: 0, play: [once(0, S['sea-dark'].sinks)] }],
+    notes: [{ at: .02, loop: 'abyss', level: .5, fade: .3 }, { at: .02, loop: 'heart', level: .4, fade: 1 }, { at: 2.2, loop: 'heart', level: 0, fade: 1.6 }, { at: 3.4, loop: 'abyss', level: 0, fade: 1.2 }],
+  },
+  // It is his hand that opens. Hers doesn't understand it for a moment.
+  lets: {
+    len: 8.8, cuts: true, shots: [{ at: 0, pic: 'sea-parts', drift: 0, play: [once(0, S['sea-parts'].opens), once(2.42, S['sea-parts'].parts, undefined, 12), once(5, S['sea-parts'].leaves, S['sea-parts'].gone, 12, 8)] }],
+    notes: [{ at: .02, loop: 'heart', level: .35, fade: .6 }, { at: .02, loop: 'abyss', level: .5, fade: 1.4 }, { at: .3, cue: 'cloth', level: .4 }, { at: 2.3, loop: 'heart', level: 0, fade: 1.4 }, { at: 2.5, cue: 'gurgle', level: .4 }, { at: 5.1, cue: 'under', level: .55 }, { at: 6.6, loop: 'abyss', level: .15, fade: 1.4 }],
+  },
+  // Down there it is quiet. It has him, and it gives him back what he has paid with: she stands in the yard again, the stick is in her hand again, it is evening again. He knows now whom he has let go of. Then it closes around him.
+  takes: {
+    len: 14.4,
+    shots: [
+      { at: 0, pic: 'deep-sink', drift: 0, play: [once(0, S['deep-sink'].sinks)] }, { at: HIS.back, pic: 'yard3', drift: 0, play: [once(HIS.back, S.yard3.lifts)] }, { at: HIS.back + HIS.every, pic: 'yard2', fade: .6, melts: true, drift: 0, play: [goes(HIS.back + HIS.every, S.yard2.plays, FILM)] },
+      { at: HIS.back + HIS.every * 2, pic: 'yard1', fade: .6, melts: true, drift: 0, play: [goes(HIS.back + HIS.every * 2, S.yard1.plays, FILM)] }, { at: HIS.whole, pic: 'yard', fade: .6, melts: true, drift: 0, play: [goes(HIS.whole, S.yard.plays, FILM)] },
+      { at: HIS.sits, pic: 'heart', drift: 0, play: [goes(HIS.sits, S.heart.him, 8)] },
+    ],
+    notes: [
+      { at: .02, space: .42, loop: 'abyss', level: .5, fade: .5 }, { at: 1.9, voice: 'demon_mine' }, { at: 3.6, loop: 'abyss', level: 0, fade: .8 }, { at: HIS.back, space: .08, loop: 'sea', level: .25, fade: .8 }, { at: HIS.back + .1, loop: 'evening', level: .85, fade: 1.2 },
+      ...game(HIS.whole), { at: HIS.whole + 1.9, voice: 'girl_again' }, { at: HIS.sits, hush: true }, { at: HIS.sits, loop: 'evening', level: 0, fade: .1 }, { at: HIS.sits, loop: 'sea', level: 0, fade: .1 }, { at: HIS.sits, space: .3, loop: 'breath', level: .8, fade: .4 }, { at: HIS.sits, loop: 'heart', level: .5, fade: .6 }, { at: 13.2, loop: 'breath', level: 0, fade: 1 }, { at: 13.2, loop: 'heart', level: 0, fade: 1 },
+    ],
+  },
+  // She waits: at dawn, in the rain, at night. Only his sword comes back, and that is the morning one has seen since the title, with its song. The marks beside the door go on climbing without him, each in the light of another season, and the hand that cuts them grows with them. Then it takes the sword down.
+  grows: {
+    len: YEARS.goes + 2.9, cuts: true,
+    shots: [
+      { at: 0, pic: 'shore', fade: 1.4, drift: 0, play: [goes(0, S.shore.waits, 8.5)] }, { at: YEARS.rains, pic: 'shore', drift: 0, play: [goes(YEARS.rains, S.shore.rains, 11.4)] }, { at: YEARS.nights, pic: 'shore', drift: 0, play: [goes(YEARS.nights, S.shore.nights, 11.4)] },
+      { at: YEARS.stands, pic: 'shore', drift: 0, play: [goes(YEARS.stands, S.shore.stands, 11.4)] }, { at: YEARS.hangs, pic: 'door', drift: 0, play: [goes(YEARS.hangs, S.door.small, 11.4)] }, { at: YEARS.climbs, pic: 'door', drift: 0, play: [once(YEARS.climbs, S.door.climbs, undefined, CUTS)] },
+      { at: YEARS.takes, pic: 'door', drift: 0, play: [once(YEARS.takes, S.door.takes, undefined, CUTS)] }, { at: YEARS.goes, pic: 'door', drift: 0, play: [goes(YEARS.goes, S.door.opens, 10)] },
+    ],
+    notes: [
+      { at: 0, tune: 'grown' }, { at: .02, space: .06, loop: 'sea', level: .42, fade: 1.2 }, { at: YEARS.rains, loop: 'rain', level: .85, fade: .05 }, { at: YEARS.rains, loop: 'sea', level: .2, fade: .1 }, { at: YEARS.nights, loop: 'rain', level: 0, fade: .1 }, { at: YEARS.nights, loop: 'sea', level: .3, fade: .1 }, { at: YEARS.stands, loop: 'sea', level: .46, fade: .1 },
+      { at: YEARS.hangs, space: .12, loop: 'sea', level: 0, fade: .08 }, { at: YEARS.hangs, loop: 'hearth', level: .4, fade: .1 }, ...MARKS.map((n, k): Note => ({ at: YEARS.climbs + (MARKS.slice(0, k).reduce((a, b) => a + b, 0) + (k ? 0 : 1)) / CUTS, cue: 'scratch', level: k ? .74 - k * .02 : .9, pitch: 1.12 - k * .022, pan: -.2 })), { at: YEARS.takes, loop: 'hearth', level: 0, fade: .1 }, { at: YEARS.takes + .08, cue: 'cloth', level: .8, pan: .4 },
+      { at: YEARS.takes + 6 / CUTS, tune: '', fade: .05 }, { at: YEARS.takes + 6 / CUTS, cue: 'uclank', level: .85, pitch: .8, quake: 5 }, { at: YEARS.takes + 14 / CUTS, cue: 'ydraw', level: 1.2, pitch: .9 }, { at: YEARS.takes + 16 / CUTS, cue: 'uswing', level: .7, pitch: .8 }, { at: YEARS.goes, space: .06, loop: 'sea', level: .5, fade: .06 }, { at: YEARS.goes, loop: 'gale', level: .28, fade: .5 }, { at: YEARS.goes + .7, cue: 'creak', level: .5, pan: -.5 },
+    ],
+  },
   // The last fight, the other way round (turned.ts). He has her in his fist, and what he sees is a girl of six who hits him with a stick. Once more, she says. The second time it is a sword.
   twig: {
     len: 4.28, cuts: true, shots: [{ at: 0, pic: 'yard', drift: 0, play: [once(0, S.yard.again)] }],
@@ -385,4 +455,4 @@ for (const t of Object.values(TALES)) t.notes.sort((a, b) => a.at - b.at);
 /** Every film any tale needs, in the order of the story. His wall is one drawing, and is scratched while one looks on (paint.ts). */
 export const FILMS = [...new Set(Object.values(TALES).flatMap(t => t.shots.filter(s => s.play || s.living?.includes('grip')).map(s => s.pic)))];
 /** Which tale follows at once on another, so that its first film is there in time. */
-export const NEXT: Partial<Record<Panel, Panel>> = { slip: 'deep', hold: 'sink' };
+export const NEXT: Partial<Record<Panel, Panel>> = { slip: 'deep', hold: 'sink', parts: 'lets', lets: 'takes' };

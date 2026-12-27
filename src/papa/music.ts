@@ -61,7 +61,7 @@ export class Music {
     if (w.ruin) { const g = w.ruin.hang; return [w.gale ? sc ? '' : 'gale' : w.ruin.loose && alive && !(g && g.held > 0) ? 'chase' : '', 1, 0]; } // while he holds him nobody plays
     if (w.place === 'pier') { const n = w.mother; return [n.plea || sc || n.mercy > 0 || w.veyra!.hp <= 0 ? '' : n.dark ? 'blind' : 'lament', 1, 0]; } // as long as she only asks, nobody plays
     if (w.place === 'sea') return [w.locked ? 'mirror' : '', 1, 0];
-    if (w.turned) return w.turned.tune(w); if (w.place === 'deep') { const s = w.waif, left = w.child ? w.child.hp / w.child.max : 1; return [sc || s.bare >= 0 ? '' : s.small ? 'hush' : s.known ? 'known' : left > .83 ? 'giant' : left > .66 ? 'giant2' : 'giant3', s.small ? .95 : 1, 3]; } // while he hums nobody else plays, and least of all while she does
+    if (w.turned) return w.turned.tune(w); if (w.keeper) return [w.keeper.part === 'fights' && w.hero.hp > 0 ? 'giant3' : '', 1, w.keeper.free ? .6 : 2]; if (w.place === 'deep') { const s = w.waif, left = w.child ? w.child.hp / w.child.max : 1; return [sc || s.bare >= 0 ? '' : s.small ? 'hush' : s.known ? 'known' : left > .83 ? 'giant' : left > .66 ? 'giant2' : 'giant3', s.small ? .95 : 1, 3]; } // while he hums nobody else plays, and least of all while she does
     if (w.flood) return sc ? [sc.len > 300 && at(60) && !at(330) ? 'shore' : '', 1, 3] : ['fight', 1, 0]; // and when somebody screams out there, nobody
     if (w.giant) return [w.giant.hp > 0 && !sc ? KEEPS.giant![half] : '', 1, 0];
     return [fight, 1, 0];

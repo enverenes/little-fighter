@@ -68,7 +68,7 @@ test('behind the gap and on the last arch he begins again, with his health and w
   const s = mend(null); reached(s, 'ruin'); assert.ok(!s.gifts.includes('storm'), 'he has not paid for it yet'); reached(s, 'ruin', 1); assert.deepEqual([s.at, s.wave], ['ruin', 1]); const g = mend(null); reached(g, 'gale'); assert.ok(g.gifts.includes('storm')); assert.ok(!g.arms.includes('anchor'), 'the anchor is out on the sea');
 });
 test('who had been further than this before it was there still is', () => {
-  for (const [at, was] of [['sea', 15], ['child', 16], ['song', 17]] as const) assert.equal(mend({ v: 3, at, reach: was }).reach, POINTS.indexOf(at)); assert.equal(mend({ v: 3, at: 'gale', reach: 14 }).reach, POINTS.indexOf('gale'));
+  for (const [at, was] of [['sea', 15], ['child', 16], ['keeper', 17]] as const) assert.equal(mend({ v: 3, at, reach: was }).reach, POINTS.indexOf(at)); assert.equal(mend({ v: 3, at: 'gale', reach: 14 }).reach, POINTS.indexOf('gale'));
   assert.equal(mend({ v: 3, at: 'home', reach: 17, finished: 18 }).finished, POINTS.length, 'the story he has finished stays finished'); assert.ok(mend({ v: 3, at: 'home', reach: 14, finished: 15 }).reach >= POINTS.indexOf('ruin'), 'who had finished the storm goes on here'); const s = mend({ v: 3, at: 'sea', reach: 15 }); assert.deepEqual(mend(JSON.parse(JSON.stringify(s))), s);
 });
 test('on the calm level it is slower, on the wild one faster, and the player can still get through', () => {

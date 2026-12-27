@@ -112,7 +112,7 @@ export const boy: Record<string, Move> = {
   pull: { steps: [{ pic: 'ba13', ticks: 16, cue: ['cloth'] }, { pic: 'ba14', ticks: 44, cue: ['creak'] }] },
 };
 
-/** The stones beside the door where they scratch in how tall she is: where that is in the picture behind the street, how high the step in front of the house lies, and how high the marks are over it, hers of this evening last. */
+/** The post beside the door where they cut in how tall she is: where that is in the picture behind the street, how high the step in front of the house lies, and how high the marks are over it, hers of this evening last. */
 export const POST = { at: 938, step: 42, marks: [25, 29, 33, 37.5] } as const;
 /** When they light up one after another on that evening. */
 export const LIGHTS = { from: 18, each: 11 } as const;

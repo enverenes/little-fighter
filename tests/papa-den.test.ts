@@ -64,7 +64,7 @@ test('everything he does can be heard, and everything one sees there exists', ()
   for (const f of ['den-far', 'den-floor', 'den-gaps', 'den-wall', 'boy']) assert.ok(existsSync(`public/papa/art/${f}.webp`), f); const code = ['den', 'lad', 'rooms'].map(f => readFileSync(`src/papa/${f}.ts`, 'utf8')).join(''); for (const m of code.matchAll(/\bcue\('(\w+)'/g)) assert.ok(list.takes[m[1]] !== undefined, m[1]); for (const m of code.matchAll(/\bvoice\('(\w+)'/g)) assert.ok(existsSync(`public/papa/sound/voice_${m[1]}.mp3`), m[1]);
 });
 test('it is written down, and whoever was further before there was such a place still is', () => {
-  const s = mend(null); reached(s, 'den', 2); assert.deepEqual([s.at, s.wave], ['den', 2]); assert.deepEqual(mend(JSON.parse(JSON.stringify(s))), s); for (const [p, was] of [['wheel', 7], ['mill', 10], ['song', 21], ['cells', 5]] as const) assert.equal(mend({ v: 7, at: 'home', reach: was }).reach, POINTS.indexOf(p), p);
+  const s = mend(null); reached(s, 'den', 2); assert.deepEqual([s.at, s.wave], ['den', 2]); assert.deepEqual(mend(JSON.parse(JSON.stringify(s))), s); for (const [p, was] of [['wheel', 7], ['mill', 10], ['keeper', 21], ['cells', 5]] as const) assert.equal(mend({ v: 7, at: 'home', reach: was }).reach, POINTS.indexOf(p), p);
   assert.equal(mend({ v: 8, at: 'home', reach: 1, far: 'bridge' }).reach, POINTS.indexOf('bridge'), 'by its name'); assert.equal(mend({ v: 7, at: 'home', reach: 21, finished: 22 }).finished, POINTS.length);
 });
 test('a fair player gets through all of it, however it goes', () => {

@@ -9,7 +9,7 @@ import { ULTIS, type Ulti } from './ulti';
 import { ARMS, type Arm } from './world';
 
 /** Where one can begin again, in the order of the story. */
-export const POINTS = ['chain', 'village', 'reeds', 'wreck', 'home', 'church', 'flood', 'causeway', 'cells', 'sunk', 'den', 'wheel', 'out', 'raft', 'gate', 'foundry', 'mill', 'rails', 'lift', 'vein', 'crucible', 'sluice', 'night', 'rise', 'risen', 'shells', 'frost', 'bridge', 'pier', 'plea', 'ruin', 'gale', 'ebb', 'sea', 'child', 'song'] as const;
+export const POINTS = ['chain', 'village', 'reeds', 'wreck', 'home', 'church', 'flood', 'causeway', 'cells', 'sunk', 'den', 'wheel', 'out', 'raft', 'gate', 'foundry', 'mill', 'rails', 'lift', 'vein', 'crucible', 'sluice', 'night', 'rise', 'risen', 'shells', 'frost', 'bridge', 'pier', 'plea', 'ruin', 'gale', 'ebb', 'sea', 'child', 'keeper', 'turned'] as const;
 export type Point = typeof POINTS[number];
 export interface Save {
   /** Where "go on" goes on, and in which fight of that street. */
@@ -56,6 +56,8 @@ const THEN = ['home', 'village', 'wreck', 'church', 'flood', 'cells', 'sunk', 'w
 const LATER = [[2, 2], [4, 15], [5, 10], [6, 9], [7, 6]] as const;
 /** Until the ninth it began with the evening. Since then that comes back to him after the ship, and it begins with his chains. */
 const OPENED = 9, first = (p: Point): Point => p === 'home' ? 'chain' : p;
+/** The last one had another name while the story still ended in the deep. Whoever stood there stands before what does as he does now. */
+const renamed = (p: unknown) => p === 'song' ? 'keeper' : p;
 /** What he takes from the ones he has beaten, in that order. */
 export const GIFTS = ['bell', 'chain', 'ember', 'storm'] as const;
 const KEY = 'kessai-story';
@@ -67,7 +69,7 @@ function mendKeys(raw: unknown): Keys { const o = { ...(raw && typeof raw === 'o
 /** Takes whatever was stored, by this version or an older one, and keeps only what makes sense. */
 export function mend(raw: unknown): Save {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>, part = (v: unknown, d: number) => typeof v === 'number' && v >= 0 && v <= 1 ? v : d, moved = (v: unknown, end = 0) => typeof v !== 'number' ? v : LATER.reduce((n, [since, at]) => (typeof o.v === 'number' ? o.v : 1) < since && n >= at + end ? n + 1 : n, v), count = (v: unknown, top: number) => typeof v === 'number' && Number.isInteger(v) ? Math.max(0, Math.min(top, v)) : 0;
-  const old = typeof o.v !== 'number' || o.v < 8, done = old ? count(moved(o.finished, 1), THEN.length) : count(o.finished, 99), here = (n: number): number => POINTS.indexOf(first(THEN[n])), named = (v: unknown): Point | null => !POINTS.includes(v as Point) ? null : typeof o.v !== 'number' || o.v < OPENED ? first(v as Point) : v as Point;
+  const old = typeof o.v !== 'number' || o.v < 8, done = old ? count(moved(o.finished, 1), THEN.length) : count(o.finished, 99), here = (n: number): number => POINTS.indexOf(first(renamed(THEN[n]) as Point)), named = (was: unknown): Point | null => { const v = renamed(was) as Point; return !POINTS.includes(v) ? null : typeof o.v !== 'number' || o.v < OPENED ? first(v) : v; };
   const s: Save = {
     at: named(o.at) ?? FRESH.at, wave: count(o.wave, 4), reach: old ? here(count(moved(o.reach), THEN.length - 1)) : named(o.far) ? POINTS.indexOf(named(o.far)!) : count(o.reach, POINTS.length - 1),
     gifts: Array.isArray(o.gifts) ? GIFTS.filter(g => (o.gifts as unknown[]).includes(g)) : [], ultis: ULTIS.filter(u => u === 'hand' || Array.isArray(o.ultis) && o.ultis.includes(u)), chosen: 'hand',
@@ -85,7 +87,7 @@ export function load(): Save { try { return mend(JSON.parse((desk ? desk.read() 
 export function store(s: Save) { const all = JSON.stringify({ ...s, far: POINTS[s.reach] }); try { if (desk) desk.write(all); else localStorage.setItem(KEY, all); } catch { /* see above */ } }
 
 /** He has laid it down. From then on nobody stands on the shore any more. */
-export const over = (s: Save) => s.finished > POINTS.indexOf('song');
+export const over = (s: Save) => s.finished > POINTS.indexOf('turned');
 
 /** He stands at this point now. */
 export function reached(s: Save, at: Point, wave = 0) { const n = POINTS.indexOf(at), by = (p: Point) => n >= POINTS.indexOf(p); s.at = at; s.wave = wave; s.reach = Math.max(s.reach, n); if (by('flood')) win(s, 'bell'); if (by('out')) win(s, 'chain', 'line'); if (by('risen')) win(s, 'ember'); if (by('shells')) win(s, 'ember', 'shade'); if (by('mill') && !s.arms.includes('shard')) wields(s, 'shard'); if (by('pier') && !s.arms.includes('quill')) wields(s, 'quill'); if (by('gale')) win(s, 'storm'); if (by('sea') && !s.arms.includes('anchor')) wields(s, 'anchor'); store(s); }

@@ -54,6 +54,7 @@ export const PARTS = parts({
   years: { of: 'fog', way: [[FIRST, FOG(6)]], loud: 1.05 },
   alone: { of: 'fog', way: [[FIRST, FOG(2)], fog(18.75, 20)], loud: 1.24, starts: [0, 1], short: true },
   once: { of: 'waltz', way: [waltz(0, 1)], loud: 1.29 },
+  grown: { of: 'waltz', way: [waltz(0, 2)], loud: 1.26 }, // the song of the title: now one knows which morning that was
   shore: { of: 'fog', way: [[FOG(24), END]], loud: .79 },
   looms: { of: 'waltz', way: [[SWELLS, WALTZ[2]]], loud: 1.43 },
   wall: { of: 'fog', way: [fog(.125, 2), fog(18.75, 20)], back: 0, loud: .68, veil: 900 },

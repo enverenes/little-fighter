@@ -14,6 +14,10 @@ const SWAT: Hit = { dmg: 7, from: -34, to: 58, depth: 21, push: 6, stop: 8, shak
 const SWIPE: Hit = { dmg: 6, from: -46, to: 54, depth: 40, up: 13, push: 9, stop: 7, shake: 6, breaks: true };
 const POUND: Hit = { dmg: 10, from: -38, to: 44, depth: 21, push: 5, lift: 4.2, stop: 10, shake: 10, breaks: true };
 const CLUTCH: Hit = { dmg: 11, from: -32, to: 36, depth: 17, push: 3, lift: 4.8, stop: 11, shake: 9, breaks: true };
+/* and what comes back to him for each of his (keeper.ts): the flat hand he can stop, everything else he has to get away from */
+const BACK: Hit = { dmg: 9, from: -36, to: 56, depth: 20, push: 6, lift: 2.6, stop: 9, shake: 9 };
+const HAMMER: Hit = { dmg: 13, from: -38, to: 44, depth: 21, push: 5, lift: 4.2, stop: 10, shake: 11, breaks: true };
+const TRAIL: Hit = { dmg: 10, from: -46, to: 54, depth: 24, up: 13, push: 7, lift: 3, stop: 7, shake: 6, breaks: true };
 
 export const child: Record<string, Move> = {
   /** Somewhere under the mirror. Only a shadow shows where. */
@@ -77,6 +81,23 @@ export const child: Record<string, Move> = {
   clutches: { steps: safe([{ pic: 'gh0', ticks: 5, cue: ['orise'], shake: 5 }, { pic: 'gh1', ticks: 7 }, { pic: 'gh9', ticks: 12, cue: ['oclaw'] }]) },
   holds: { loop: true, steps: safe([{ pic: 'gh9', ticks: 150, cue: ['odrip'] }]) },
   lets: { steps: safe([{ pic: 'gh10', ticks: 26, cue: ['ohurt'], shake: 4 }, { pic: 'gh2', ticks: 34, cue: ['odrip'] }, { pic: 'gh3', ticks: 9 }, { pic: 'gh7', ticks: 8, cue: ['oclaw'] }]) },
+  /* when it does what he does, a little later and where he stood (keeper.ts) */
+  /** His cut. Flat down, and then it lies there. */
+  slaps: { steps: [{ pic: 'gh0', ticks: 4, cue: ['orise'], safe: true }, { pic: 'gh2', ticks: 7 }, { pic: 'gh3', ticks: 5, cue: ['oclaw'] }, { pic: 'gh4', ticks: 4, cue: ['oslam'], shake: 8, hit: BACK }, { pic: 'gh5', ticks: 9 }, { pic: 'gh6', ticks: 34, cue: ['odrip'] }, { pic: 'gh7', ticks: 8, cue: ['oclaw'] }, { pic: 'gh0', ticks: 8, cue: ['osink'] }] },
+  /** The next one, out of the last: it only lifts itself off the water. */
+  strikes: { steps: [{ pic: 'gh7', ticks: 4, cue: ['oclaw'] }, { pic: 'gh2', ticks: 7 }, { pic: 'gh3', ticks: 5 }, { pic: 'gh4', ticks: 4, cue: ['oslam'], shake: 8, hit: BACK }, { pic: 'gh5', ticks: 9 }, { pic: 'gh6', ticks: 34, cue: ['odrip'] }, { pic: 'gh7', ticks: 8, cue: ['oclaw'] }, { pic: 'gh0', ticks: 8, cue: ['osink'] }] },
+  /** His heaviest. The fist, and the water rings. */
+  hammers: { steps: [{ pic: 'gh1', ticks: 5, cue: ['orise'] }, { pic: 'gh9', ticks: 13, cue: ['odrip'] }, { pic: 'gh5', ticks: 5, cue: ['oslam'], shake: 11, hit: HAMMER }, { pic: 'gh5', ticks: 10 }, { pic: 'gh6', ticks: 46, cue: ['odrip'] }, { pic: 'gh7', ticks: 10, cue: ['oclaw'] }, { pic: 'gh0', ticks: 8, cue: ['osink'] }] },
+  /** Where he ran it runs after him, along the water. */
+  trails: { steps: [{ pic: 'gh8', ticks: 6, cue: ['orise'] }, { pic: 'gh8', ticks: 24, cue: ['osweep'], move: 214, hit: TRAIL }, { pic: 'gh8', ticks: 5 }, { pic: 'gh6', ticks: 34, cue: ['odrip'] }, { pic: 'gh7', ticks: 8, cue: ['oclaw'] }, { pic: 'gh0', ticks: 8, cue: ['osink'] }] },
+  /** He jumps, and it comes up closed around the place he jumped from. */
+  jumps: { steps: [{ pic: 'gh0', ticks: 4, cue: ['orise'], hit: CLUTCH, shake: 5 }, { pic: 'gh1', ticks: 6, hit: CLUTCH }, { pic: 'gh9', ticks: 40, cue: ['oclaw'] }, { pic: 'gh1', ticks: 10 }, { pic: 'gh0', ticks: 9, cue: ['osink'] }] },
+  /** He holds his before him, and it holds up its own. When he takes his down it lets it fall. */
+  raises: { steps: [{ pic: 'gh1', ticks: 6, cue: ['orise'] }, { pic: 'gh3', ticks: 4, cue: ['oclaw'] }, { pic: 'gh2', ticks: 8 }] },
+  upright: { loop: true, steps: [{ pic: 'gh2', ticks: 120, cue: ['odrip'] }] },
+  drops: { steps: [{ pic: 'gh3', ticks: 11, cue: ['oclaw'] }, { pic: 'gh4', ticks: 4, cue: ['oslam'], shake: 8, hit: BACK }, { pic: 'gh5', ticks: 9 }, { pic: 'gh6', ticks: 34, cue: ['odrip'] }, { pic: 'gh7', ticks: 8, cue: ['oclaw'] }, { pic: 'gh0', ticks: 8, cue: ['osink'] }] },
+  /** It lies on the water, and there is no strength in it any more. */
+  limp: { loop: true, steps: safe([{ pic: 'gh6', ticks: 170, cue: ['odrip'] }]) },
   /** Flat on the water, and it doesn't rise any more. */
   rests: { loop: true, steps: [{ pic: 'gh6', ticks: 170, cue: ['odrip'], free: true }] },
   sinks: { steps: safe([{ pic: 'gh6', ticks: 40, cue: ['odrip'] }, { pic: 'gh7', ticks: 16 }, { pic: 'gh0', ticks: 14, cue: ['osink'] }]) },
@@ -100,8 +121,17 @@ export const father: Record<string, Move> = {
   clutched: { loop: true, hum: 'breath', steps: safe(beats([14, 'T16-22'], [14, 'T21-17'])) },
   /** Out of it, and down into it. Once the blade is in, its light is gone. */
   stabs: { steps: safe([...beats([6, 'P38-39', { cue: ['wide'] }]), ...beats([72, 'P40-49 P38-49']).map(s => ({ ...s, light: 'none' as const }))]) },
+  /** Straight into it, as deep as it goes, and there he stays. */
+  pierces: { steps: safe(beats([14, 'C9-11', { cue: ['effort'], light: 'none' }], [5, 'C12-13', { light: 'none' }], [900, 'C14', { light: 'none' }])) },
+  /** He takes his hand off the hilt. It stays where it was for a while. */
+  leaves: { steps: safe(beats([46, 'Ba75'], [40, 'Ba74-67 Ba65', { cue: ['cloth'] }], [8, 'Ba51'])) },
   /** He holds out his hand. */
   palm: { loop: true, steps: safe(beats([30, 'Ba67-81', { cue: ['cloth'] }], [900, 'Ba82-97'])) },
+  /** Up to the belt in it, with one hand against the wood. */
+  leans: { loop: true, hum: 'breath', steps: safe(beats([30, 'Ba72-75', { cue: ['cloth'] }], [30, 'Ba76-73'])) },
+  shoves: { loop: true, steps: safe(beats([26, 'Ba72-77', { cue: ['wade', 'creak'] }], [26, 'Ba76-72', { cue: ['wade'] }])) },
+  /** Something has him by the legs. What is left of him above the water in the end is this hand. */
+  upheld: { steps: safe(beats([16, 'Ba74-78', { cue: ['wade'] }], [46, 'Ba79-97', { cue: ['cloth'] }], [400, 'Ba97'])) },
   /** Low, and open: so one holds it out to somebody who is six. */
   offers: { loop: true, steps: safe(beats([34, 'Ba58-65 Ba67-69', { cue: ['cloth'] }], [900, 'Ba69 Ba70 Ba69 Ba68 Ba69 Ba70 Ba69 Ba68 Ba69 Ba70 Ba69 Ba68'])) },
 };

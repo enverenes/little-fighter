@@ -3,7 +3,7 @@
 // Half way she calls him. From then on no blade can win: it heals her, and her hand only does what somebody much smaller does in the water down there (once.ts). When he has laid the sword down, she is all that is left to go to.
 // Her pictures and timing are in child.ts, what she looks like in brine.ts.
 import { Once } from './once';
-import { herOwnVoice, letGo, theyMeet } from './scenes';
+import { letGo, theyMeet } from './scenes';
 import { within } from './pace';
 import type { Actor, Pad, World } from './world';
 
@@ -13,7 +13,7 @@ type Want = 'snatch' | 'slap' | 'knock' | 'rake' | 'call';
 /** Whose groan it is, and what she does while she makes it. */
 const GROAN: Record<Want, readonly [cue: string | null, body: Body]> = { snatch: [null, 'look'], slap: ['oiron', 'deep'], knock: ['obell', 'lift'], rake: ['ochain', 'reach'], call: ['ostorm', 'scream'] };
 /** What can be seen of her behind the street. */
-export type Body = 'calm' | 'look' | 'lift' | 'scream' | 'reach' | 'deep' | 'pain' | 'fallen' | 'rise' | 'press' | 'sing' | 'cry' | 'open';
+export type Body = 'calm' | 'look' | 'lift' | 'scream' | 'reach' | 'deep' | 'pain' | 'fallen' | 'rise' | 'press' | 'sing' | 'cry' | 'open' | 'sleeps' | 'woken' | 'dims' | 'dark';
 /** So much of him is left when she stops of her own accord. She doesn't know why. */
 export const SPARE = 9;
 /** How long he has to stand still before the point of the sword goes down, and how long he has to hold his guard before his hand opens. */
@@ -27,7 +27,7 @@ export class Waif {
   /** Where she stands, how she is turned, what she looks like just now and for how long she has. */
   x = 700; face: 1 | -1 = -1; body: Body = 'calm'; since = 0; private till = 0;
   /** How far she has come up out of the sea, 0 to 1, and in how many ticks the rest follows. */
-  up = 1; rising = 0;
+  up = 1; rising = 0; /** So much of it is to be seen when it is down on its knees. */ knees = 1;
   /** How far the hand has come up under the mirror, 0 to 1. Zero while it is somewhere else. */
   shade = 0;
   /** He knows who she is. */
@@ -53,8 +53,8 @@ export class Waif {
   /** Everything of hers that isn't the hand. */
   fly(w: World) {
     const a = w.child; if (!a) return; const h = w.hero; this.since++; if (this.till > 0 && --this.till === 0) this.show(this.known ? 'sing' : 'calm');
-    if (this.sinks) this.up = Math.max(0, this.up - 1 / WAY.sinks); else if (this.rising > 0 && this.up < 1) this.up = Math.min(1, this.up + 1 / this.rising); if (this.small) { w.moves(this.small); this.floats(w); return; }
-    if (w.turned) return; if (!w.scene) { this.x += within((h.x * .6 + 280 - this.x) * .008, .5); if (Math.abs(h.x - this.x) > 60) this.face = h.x > this.x ? 1 : -1; if (this.bare >= 0) this.bare++; else if (this.once?.known) this.lay(w, h); }
+    if (this.sinks) this.up = Math.max(0, this.up - 1 / WAY.sinks); else if (this.rising > 0 && this.up < 1) this.up = Math.min(1, this.up + 1 / this.rising); else if (this.up > this.knees) this.up = Math.max(this.knees, this.up - 1 / WAY.sinks); if (this.small) { w.moves(this.small); if (!w.keeper) this.floats(w); return; }
+    if (w.turned || w.keeper) return; if (!w.scene) { this.x += within((h.x * .6 + 280 - this.x) * .008, .5); if (Math.abs(h.x - this.x) > 60) this.face = h.x > this.x ? 1 : -1; if (this.bare >= 0) this.bare++; else if (this.once?.known) this.lay(w, h); }
     this.once?.tick(w); if (this.shade > 0 && a.move !== 'idle') this.shade = Math.max(0, this.shade - .07);
   }
 
@@ -105,7 +105,7 @@ export class Waif {
     if (this.known) { // what he takes from her comes back to her, and more
       a.hp = Math.min(a.max, a.hp + dmg * 3); this.still = 0; this.show('cry', 110); if (w.tick - this.cried > 40) { this.cried = w.tick; this.healed++; w.cue('ocry', this.x); if (this.healed === 2 || this.healed % 5 === 0) this.whisper(w); } w.say({ k: 'heal', x: a.x, z: a.z }); this.once?.hurts(w); if (a.move !== 'hurt') { a.poise = 0; a.y = 0; a.move = ''; w.set(a, 'hurt'); } return;
     }
-    if (w.phase === 1 && a.hp <= a.max / 2) { a.hp = a.max / 2; a.poise = 0; this.quiet(w); this.show('pain'); w.slow = 44; w.flash(.8); a.move = ''; w.set(a, 'leave'); w.play(herOwnVoice()); return; }
+    if (w.phase === 1 && a.hp <= a.max / 2) { a.hp = a.max / 2; a.poise = 0; this.quiet(w); this.show('pain'); w.slow = 44; w.flash(.8); a.move = ''; w.set(a, 'leave'); w.mirrors(true); return; }
     if (a.poise >= 150 && a.move !== 'hurt') this.stagger(w, a);
   }
   stagger(w: World, a: Actor) { if (w.scene || a.move === 'hurt' || this.beyond) return; this.want = null; this.left = 0; this.shade = 0; a.poise = 0; a.y = 0; a.move = ''; w.set(a, 'hurt'); if (!this.known) this.show('pain', 40); else this.once?.hurts(w); w.storm.still(); }
