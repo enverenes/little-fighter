@@ -24,7 +24,7 @@ export function floor(w: World): World { const o = Object.create(w) as World, h 
 export const play = (rnd: () => number, skill: number) => {
   let k = -1, was = false, off = 0, still = 0, again: (typeof AGAIN)[number] | null = null, hop = 0; const at = { x: 0, k: 0 };
   return (w: World): Pad | null => {
-    const r = w.stretch as unknown as Belfry, l = r.land, h = w.hero, p: Pad = { ...REST }; if (w.scene || h.hp <= 0 || r.fell >= 0) { was = false; return p; } if (w.giant) return r.part === 2 ? p : null;
+    const r = w.stretch as unknown as Belfry, l = r.land, h = w.hero, p: Pad = { ...REST }; if (w.scene || h.hp <= 0 || r.fell >= 0) { was = false; return p; } if (w.giant) { const b = r.bells.loose; if (r.part === 2) return p; if (!b || b.s === 'gives' && b.t < 8 + (1 - skill) * 40 || Math.abs(h.x - b.x) > 46 || h.y > 0) return null; p.x = b.x < 120.5 * CELL + 46 ? 1 : b.x > 147.5 * CELL - 46 ? -1 : Math.sign(h.x - b.x) || 1; return p; } // out from under it
     if (k < 0) { const [a, b] = l.reach(h.x, h.at!); k = Math.max(0, WAY.findIndex(g => g.y * CELL === h.at && g.x * CELL > a - 12 && g.x * CELL < b + 12)); } // the climb can also begin further up
     const out = (q: Pad) => { was = !!q.jump; return q; }, firm = h.y <= 0 && !h.grip, on = l.on(h), here = (g: Goal) => firm && (g.on ? on?.id === g.on : Math.abs(h.at! - g.y * CELL) < 1);
     if (firm) { const foe = floor(w).foes().some(q => Math.abs(q.x - h.x) < 190); if (foe && !on) return null; }

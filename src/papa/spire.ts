@@ -1,6 +1,7 @@
 // What the climb of the bell tower looks like (belfry.ts): the backdrops of its four rooms, the stone itself with its lit edges and the black inside it, planks, chains, water.
 // Here the picture goes up and down: `rise` is how far. Everything but the backdrops and what is closest to the eye is painted where it is, in the measure of the street, and view.ts moves it.
 import { CRACK, DARK as SHUT, HOLDS, LAMP, LEVER, POOLS, RINGS, ROOMS, ROTTEN, SEA, STARS, TOP, type Belfry } from './belfry';
+import { BELL, type Bell } from './bells';
 import { DEEP, FINE, grain } from './ink';
 import type { Lit } from './dress';
 import { FLIT } from './flash';
@@ -33,20 +34,21 @@ export class Spire implements Look {
   /** Nothing stays lying where there is no ground. */
   private readonly walls = new Map<string, HTMLCanvasElement | null>(); private splinters: { i: number; t: number }[] = []; private time = 0;
   constructor(private v: View) {}
-  fresh() { this.told = this.shown = 0; this.leaps = false; this.splinters = []; for (const q of this.rung) q.t = 999; this.lit.clear(); this.glare(2); this.glare(3); }
+  fresh() { this.told = this.shown = 0; this.leaps = false; this.splinters = []; this.shards = []; for (const q of this.rung) q.t = 999; this.lit.clear(); this.glare(2); this.glare(3); }
   private rules(w: World) { return w.stretch as unknown as Belfry; }
   private box(name: string): Box { return (this.v.frames as unknown as Record<string, Record<string, Box>>).belfry[name]; }
   private get sheet() { return this.v.img.belfry; }
   /** A piece of the sheet, one dot of it one unit of the picture. */
   private put(g: CanvasRenderingContext2D, name: string, x: number, y: number, part?: Box) { const [a, b, w, h] = this.box(name), [p, q, m, n] = part ?? [0, 0, w, h]; g.drawImage(this.sheet, a + p, b + q, m, n, Math.round(x), Math.round(y), m, n); }
 
-  tick(w: World) { this.time++; const r = this.rules(w); this.splinters = this.splinters.filter(s => ++s.t < 80); for (const q of this.rung) q.t++; this.lights(w); const h = w.hero; this.leaps = !w.flown && this.shown < 300 && w.gifts.has('storm') && w.rage >= FLIT.price && !h.hook && !h.grip && h.y > 40 && h.vy < 3.4 && /^(rise|float|drop)$/.test(h.move) && (h.at! < SEA || h.y > 110); if (this.leaps) this.shown++; if (r.part === 2 && this.time % 3 === 0) this.v.bit(w.cam + Math.random() * W, FEET - TOP - 200 - Math.random() * 80, .5, .4, 200, '#9fb6d6', 0); }
+  tick(w: World) { this.time++; const r = this.rules(w); this.splinters = this.splinters.filter(s => ++s.t < 80); for (const q of this.shards) this.flies(q); for (const q of this.rung) q.t++; this.lights(w); const h = w.hero; this.leaps = !w.flown && this.shown < 300 && w.gifts.has('storm') && w.rage >= FLIT.price && !h.hook && !h.grip && h.y > 40 && h.vy < 3.4 && /^(rise|float|drop)$/.test(h.move) && (h.at! < SEA || h.y > 110); if (this.leaps) this.shown++; if (r.part === 2 && this.time % 3 === 0) this.v.bit(w.cam + Math.random() * W, FEET - TOP - 200 - Math.random() * 80, .5, .4, 200, '#9fb6d6', 0); }
   react(b: Beat, w: World) {
     if (b.k !== 'own') return; const v = this.v, y = FEET + b.z;
     if (b.what === 'tread') { v.flares.add('ripple', b.x, y + 2, b.n > 1 ? 3 : 2, 'tide'); if (b.n > 1) v.flares.add('crown', b.x, y + 1, 2, 'tide'); else v.spray(b.x, y - 1, 4, ['#cfe0f0', '#5f82a6'], w.hero.face * .4, y); }
     if (b.what === 'splash') { v.flares.add('crown', b.x, y + 6, b.n > 2 ? 4 : 3, 'tide'); v.flares.add('ripple', b.x, y + 8, 3, 'tide'); }
     if (b.what === 'ring') { this.told++; Object.assign(this.rung[b.n], { t: 0, dir: w.hero.face }); v.flares.add('hit', b.x, y, 2, 'cold', w.hero.face); v.spray(b.x, y, 7, ['#ffffff', '#cfeaff', '#87add5'], 0, y + 240); }
     if (b.what === 'weight') { v.puff(b.x - 34, y + 4, 34, 14, 'smoke'); v.puff(b.x + 34, y + 4, 34, 14, 'smoke'); v.spray(b.x, y + 6, b.n > 1 ? 14 : 8, ['#8fa3ba', '#566a84', '#2f3c50'], 0, y + 300); }
+    if (b.what === 'gives' || b.what === 'link' || b.what === 'lands' || b.what === 'rings' || b.what === 'breaks') { this.bell(b.what, b.x, y, b.y, w); return; }
     if (b.what === 'rot') { this.splinters.push({ i: b.n, t: 0 }); v.spray(b.x, y, 9, ['#8a6a48', '#5f4731', '#3a2a1e'], 0, y + 300); }
     if (b.what === 'crack') { v.spray(b.x + 8, y - 40, 22, ['#8fa3ba', '#566a84', '#2f3c50'], 1, y); v.puff(b.x + 6, y - 24, 40, 20, 'smoke'); v.puff(b.x + 14, y - 50, 46, 16, 'smoke'); }
   }
@@ -161,8 +163,37 @@ export class Spire implements Look {
     for (const s of this.splinters) { const [a, e, t] = ROTTEN[s.i], k = this.box('rot'), fall = s.t * s.t * .16; this.put(c, 'rot', X((a + e) / 2 * CELL) - k[2] / 2, Y(t * CELL) + fall, [0, 0, k[2] / 2 - 2, k[3]]); this.put(c, 'rot', X((a + e) / 2 * CELL) + 3, Y(t * CELL) + fall * 1.2, [k[2] / 2 + 2, 0, k[2] / 2 - 2, k[3]]); }
     const on = r.lever >= 0 ? 'lever1' : 'lever0', lv = this.box(on); this.put(c, on, X(LEVER.x) - lv[2] / 2, Y(LEVER.y) - lv[3] + 2);
     if (S('crack').on) { const k = this.box('crack'); this.put(c, 'crack', X(CRACK.x) - SIDE, Y(CRACK.y) - k[3]); } for (const [i, s] of STARS.entries()) if (r.found[i] < 0) { const y = Math.round(Math.sin(this.time / 22 + i) * 2), g = this.v.ink; for (const [dx, dy, col] of STAR) g.dot(X(s.x) + dx, Y(s.y) - 24 + y + dy, g.color(col)); g.flush(c); }
-    const hatch = S('hatch'), hb = this.box('hatch'); this.put(c, 'hatch', X(hatch.x + hatch.w / 2) - hb[2] / 2, Y(hatch.top) - 2); const bell = this.box('bell'); for (const [x, y] of BELLS) { this.chain(c, X(x * CELL), Y(TOP + y - 6), Y(TOP + 380)); this.put(c, 'bell', X(x * CELL) - bell[2] / 2, Y(TOP + y)); }
+    const hatch = S('hatch'), hb = this.box('hatch'); this.put(c, 'hatch', X(hatch.x + hatch.w / 2) - hb[2] / 2, Y(hatch.top) - 2); for (const [i, b] of r.bells.all.entries()) this.hangs(c, i, b, X(b.x), Y(TOP)); this.rubble(c, cam);
   }
+  /* ---------- the bells on top (bells.ts) ---------- */
+  /** What has broken off a bell flies and lies where it has fallen. */
+  private shards: { i: number; x: number; y: number; vx: number; vy: number; low: number }[] = []; private cuts: { s: HTMLCanvasElement; x: number; y: number }[] = [];
+  private flies(q: Spire['shards'][number]) { if (!q.vx && !q.vy) return; q.x += q.vx; q.y += q.vy; q.vy += .34; const im = this.cuts[q.i].s; if (q.y + im.height < q.low) return; q.y = q.low - im.height; if (q.vy > 2.4) { q.vy *= -.28; q.vx *= .5; } else q.vx = q.vy = 0; }
+  private rubble(c: CanvasRenderingContext2D, cam: number) { for (const q of this.shards) { const im = this.cuts[q.i].s; c.drawImage(im, Math.round(q.x - cam), Math.round(q.y), im.width, im.height); } }
+  /** The picture of a bell falls into pieces once: every dot belongs to the nearest of a few points. */
+  private pieces() {
+    if (this.cuts.length) return this.cuts; const [x, y, w, h] = this.box('bell'), g = sheet(w, h); g.drawImage(this.sheet, x, y, w, h, 0, 0, w, h); const d = g.getImageData(0, 0, w, h), at = Array.from({ length: PIECES }, (_, i) => [(i % 3 + .2 + grain(i * 3.1, 2) * .7) / 3 * w, (Math.floor(i / 3) + .15 + grain(i * 1.7, 9) * .7) / (PIECES / 3) * h]);
+    const own = new Uint8Array(w * h); for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) { let best = 1e9; for (const [i, [a, b]] of at.entries()) { const far = Math.hypot(u - a, (v - b) * 1.1) + grain(u * .7, v * .7 + i) * 3; if (far < best) { best = far; own[v * w + u] = i; } } }
+    for (let i = 0; i < PIECES; i++) { let x0 = w, y0 = h, x1 = 0, y1 = 0; for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) if (own[v * w + u] === i && d.data[(v * w + u) * 4 + 3]) { x0 = Math.min(x0, u); x1 = Math.max(x1, u + 1); y0 = Math.min(y0, v); y1 = Math.max(y1, v + 1); } if (x1 <= x0) continue; const s = sheet(x1 - x0, y1 - y0), q = s.createImageData(x1 - x0, y1 - y0); for (let v = y0; v < y1; v++) for (let u = x0; u < x1; u++) if (own[v * w + u] === i) for (let k = 0; k < 4; k++) q.data[((v - y0) * (x1 - x0) + u - x0) * 4 + k] = d.data[(v * w + u) * 4 + k]; s.putImageData(q, 0, 0); this.cuts.push({ s: s.canvas, x: x0, y: y0 }); }
+    return this.cuts;
+  }
+  /** What one of them does: dust before its chain breaks, the floor when it lands, sound when it is struck, pieces at the end. */
+  private bell(what: string, x: number, floor: number, high: number, w: World) {
+    const v = this.v, [, , wide, tall] = this.box('bell'); if (what === 'gives') { for (let n = 0; n < 3; n++) v.bit(x + (Math.random() - .5) * 34, floor - high - tall - Math.random() * 8, (Math.random() - .5) * .3, .4 + Math.random(), 60, ['#8fa3ba', '#566a84', '#2f3c50'][n], .09); return; }
+    if (what === 'link') { v.flares.add('hit', x, floor - high - tall - 20, 2, 'cold'); v.spray(x, floor - high - tall - 20, 10, ['#ffffff', '#87add5', '#566a84'], 0, floor); return; }
+    if (what === 'lands') { v.flares.add('land', x, floor + 2, 4, 'smoke'); v.kick(x - 20, floor, -2); v.kick(x + 20, floor, 2); v.dust(x, floor, 16); v.spray(x, floor - 3, 36, ['#8fa3ba', '#566a84', '#2f3c50', '#c9d6ea'], 0, floor); v.howl(x, floor - 44, 4, 'cold', 16); v.hush = .5; return; }
+    if (what === 'rings') { v.howl(x, floor - 46, 4, 'cold', 12); v.flares.add('clash', x - w.hero.face * 24, floor - 34, 3, 'cold', w.hero.face); return; }
+    v.flares.add('crush', x, floor - high - 40, 3, 'cold'); v.flares.add('land', x, floor + 2, 3, 'smoke'); v.spray(x, floor - high - 40, 40, ['#8a8b86', '#5c5f61', '#34383f', '#c9d6ea'], 0, floor); for (const [i, q] of this.pieces().entries()) { const dx = q.x + q.s.width / 2 - wide / 2, dy = q.y + q.s.height / 2 - tall / 2; this.shards.push({ i, x: x - wide / 2 + q.x, y: floor - high - tall + q.y, vx: dx * .07 + (Math.random() - .5) * 1.4, vy: dy * .03 - 2.2 - Math.random() * 1.6, low: floor - 3 + Math.floor(Math.random() * 7) }); }
+  }
+  /** One of them as it hangs, sways or stands there, its broken chain, and the shadow of what is coming down. */
+  private hangs(c: CanvasRenderingContext2D, i: number, b: Bell, x: number, floor: number) {
+    const [, , wide, tall] = this.box('bell'), up = 380, whole = b.s === 'hangs' || b.s === 'gives', sway = b.s === 'gives' ? Math.round(Math.sin(b.t * .9) * Math.min(3, .6 + b.t / 14)) : 0;
+    if (whole) this.chain(c, x + sway, floor - b.y - tall + 6, floor - up, sway); else { const t = b.s === 'falls' ? b.t : b.s === 'stands' ? b.t + 24 : 200, lean = Math.sin(t * .13 + i) * 13 * Math.exp(-t / 70); this.chain(c, x + lean, floor - HOOKS[i], floor - up, lean); }
+    if (b.s === 'gives' || b.s === 'falls') { const k = b.s === 'falls' ? 1 : .35 + b.t / BELL.gives * .5; for (const [r, a] of [[34, .3], [24, .34]] as const) { c.fillStyle = `rgba(3,5,11,${a})`; for (let v = -4; v <= 4; v++) { const u = Math.round(r * k * Math.sqrt(1 - (v / 4.6) ** 2)); c.fillRect(Math.round(x) - u, Math.round(floor) - 2 + v, u * 2, 1); } } }
+    if (b.s === 'falls' || b.s === 'gone') return; const at = Math.round(x + sway + (b.s === 'stands' && b.rung < 26 && b.rung & 2 ? 1 : 0) - wide / 2), top = Math.round(floor - b.y - tall + (b.s === 'stands' ? 2 : 0)); this.put(c, 'bell', at, top); if (b.struck) this.cracks(c, at, top, b.struck);
+  }
+  /** It cracks where it is struck, further every time. */
+  private cracks(c: CanvasRenderingContext2D, x: number, y: number, n: number) { const i = this.v.ink; for (let k = 0; k < n; k++) { let u = [22, 47, 35][k], v = [84, 82, 30][k]; for (let q = 0; q < 26 + k * 6; q++) { i.dot(x + u, y + v, i.color('#07090e')); if (q % 3) i.dot(x + u + 1, y + v, i.color('#a9b6c4')); v -= grain(q * 2.3, k * 5) > .28 ? 1 : 0; u += Math.round((grain(q * 1.9, k * 7 + 3) - .5) * 2.6); } } i.flush(c); }
   /** A candle burns, dot by dot, never twice the same, with a little light around it. */
   private flame(c: CanvasRenderingContext2D, x: number, y: number, n: number) {
     const i = this.v.ink, t = this.time, k = grain(t * .11 + n * 7, n * 3), high = 5 + Math.round(k * 4), lean = Math.round((grain(n * 5, t * .07) - .5) * 3); for (const [r, a] of [[13, .1], [8, .13]] as const) { c.globalAlpha = a; c.fillStyle = '#ff9a3c'; const q = r + (k > .55 ? 1 : 0); for (let v = -q; v <= q; v++) { const u = Math.round(Math.sqrt(q * q - v * v)); c.fillRect(Math.round(x) - u, Math.round(y) - 3 + v, u * 2 + 1, 1); } } c.globalAlpha = 1;
@@ -188,7 +219,7 @@ export class Spire implements Look {
   }
   /** How much of somebody is only a dark shape there: in the nave and in the shaft one sees him well only where the moon comes in. */
   dim(_: World, a: Actor) { return Math.round((this.lit.get(a.id)?.dark ?? 0) * 10) / 10; }
-  over(w: World) { this.water(w, true); this.skin(w); }
+  over(w: World) { this.water(w, true); this.skin(w); for (const b of this.rules(w).bells.all) if (b.s === 'falls') { const [, , wide, tall] = this.box('bell'); this.put(this.v.g, 'bell', b.x - w.cam - wide / 2, FEET - TOP - b.y - tall); } }
   /** The first times he is near a ring the two keys for it stand over his head, over a depth the one that takes him further, and at the lever the one for his blade. */
   signs(w: World): { keys: readonly string[]; now?: boolean } | null {
     const h = w.hero, r = this.rules(w); if (w.scene || h.hook) return null; if (this.leaps) return { keys: ['leap'], now: true }; if (h.y > 0 || w.foes().some(f => Math.abs(f.at! - h.at!) < 30 && Math.abs(f.x - h.x) < 170)) return null;
@@ -216,7 +247,7 @@ const PLATE = 101, CANDLES = [[11, 95], [29, 105], [97, 99], [121, 91]] as const
 /** For each still water: where the horizon of what lies in it is, how much smaller that lies there, and how dark the water is. */
 const LYING = [[240, 1.5, .7], [0, 1, 1]] as const;
 const GLINT = [[4, .1, .012], [9, .08, -.009], [17, .06, .008], [28, .05, -.006], [42, .04, .005]] as const;
-/** The great bells over the floor on top: where, and how high their crowns hang. */
-const BELLS = [[125.5, 214], [134, 236], [142.5, 214]] as const;
+/** So high over the floor each of their chains breaks. Into so many pieces a bell goes, three beside each other. */
+const HOOKS = [246, 262, 240] as const, PIECES = 12;
 /** A small light, dot by dot. */
 const STAR: readonly (readonly [number, number, string])[] = [[0, 0, '#ffffff'], [1, 0, '#fff3c8'], [-1, 0, '#fff3c8'], [0, 1, '#fff3c8'], [0, -1, '#fff3c8'], [2, 0, '#ffcf6a'], [-2, 0, '#ffcf6a'], [0, 2, '#ffcf6a'], [0, -2, '#ffcf6a'], [0, 3, '#d98a3a'], [0, -3, '#d98a3a']];

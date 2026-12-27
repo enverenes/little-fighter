@@ -1,5 +1,6 @@
 // The climb of the bell tower, a trial: the same man, the same dead and the same ringer of bells, but the place goes up (land.ts). Shore, nave, shaft, and the bells on top. What it looks like is in spire.ts.
 import { CELL, Land, type Room, type Slab } from './land';
+import { Bells, Ear } from './bells';
 import { ringerSees } from './peak';
 import type { Plan, Stretch } from './stretch';
 import type { Small } from './moves';
@@ -71,6 +72,8 @@ export class Belfry implements Stretch {
   /** The lamp: how far it is out of its middle, how fast it goes, how far it has given way, and whether he is on it. */ private sway = 0; private swing = .8; private dip = 0; private rode = false;
   /** The weight: 0 it waits at the bottom, 1 it goes up, 2 it is up, 3 it comes back. */ ride = 0; private speed = 0;
 
+  /** What hangs over the floor on top. */ readonly bells = new Bells(TOP); private readonly ear = new Ear();
+
   constructor(readonly w: World, part: number, intro: boolean) {
     const l = this.land, h = w.hero, [x, y] = BEGINS[part] ?? BEGINS[0]; l.slabs.push(
       this.slab('lamp', LAMP.x - LAMP.w / 2, LAMP.w, LAMP.top, 14, true), this.slab('weight', WEIGHT.x, WEIGHT.w, WEIGHT.low, 18, false), this.slab('gate', 115 * CELL, 26, 9 * CELL, 4 * CELL, false), this.slab('crack', CRACK.x, 20, 49 * CELL, 4 * CELL, false), this.slab('hatch', 121 * CELL, 100, TOP, 10, true),
@@ -86,10 +89,9 @@ export class Belfry implements Stretch {
   wet(x: number, at: number) { return POOLS.some(p => at === p.y * CELL && x > p.x0 * CELL && x < p.x1 * CELL); }
   /** Who walks through it is heard, and it rises around his boots. */
   private treads(w: World) {
-    if (w.beats.length < this.heard) this.heard = 0; for (const n = w.beats.length; this.heard < n; this.heard++) { const b = w.beats[this.heard]; if (b.k !== 'cue' || !TREADS.test(b.name)) continue; const a = w.everybody.find(q => Math.abs(q.x - b.x) < 9 && q.y < 6 && this.wet(q.x, q.at!)); if (!a) continue;
+    for (const b of this.ear.hears(w)) { if (b.k !== 'cue' || !TREADS.test(b.name)) continue; const a = w.everybody.find(q => Math.abs(q.x - b.x) < 9 && q.y < 6 && this.wet(q.x, q.at!)); if (!a) continue;
       const hard = !/step$/.test(b.name); w.say({ k: 'cue', name: hard ? 'plop' : 'wade', x: b.x, level: hard ? .8 : a === w.hero ? .5 : .3, pitch: hard ? .9 : 1.1 + w.rand() * .2 }); w.say({ k: 'own', what: 'tread', x: a.x + (hard ? 0 : a.face * 9), z: -a.at!, y: 0, n: hard ? 2 : 1 }); }
   }
-  private heard = 0;
   tune(w: World): readonly [string, number, number] { const g = w.giant; return this.part === 1 && g ? [g.hp <= 0 || w.scene ? '' : w.phase === 2 ? 'boss2' : 'boss', 1, 0] : this.part === 2 ? ['', 1, 1] : ['theme', .8, 3]; }
   hum(w: World) { const y = (w.hero.at ?? 0) + w.hero.y, out = w.hero.x < 69 * CELL; return { sea: out ? .6 : y < 200 ? .22 : .05, wind: out ? .4 : Math.min(.9, .12 + Math.max(0, y - 900) / 900) }; }
 
@@ -118,7 +120,7 @@ export class Belfry implements Stretch {
   /** The lamp hangs on its chain as a lamp does: whoever leaps on to it or strikes it sets it swinging, and it comes to rest again slowly. */
   private swings(w: World) {
     const s = this.land.slab('lamp')!, h = w.hero, on = this.land.on(h) === s, k = (Math.PI / LAMP.slow) ** 2; if (on && !this.rode) { this.swing += h.face * LAMP.leapt; this.dip = 5; w.cue('gchain', s.x, 1.5, .4); w.cue('creak', s.x, 1.1, .6); } this.rode = on;
-    const hit = w.now(h).hit, mid = LAMP.x + this.sway; if (hit && !h.freeze && this.t - this.struckAt > 16 && (mid - h.x) * h.face > hit.from - 40 && (mid - h.x) * h.face < hit.to + 40 && Math.abs(h.at! + h.y + 20 - s.top) < 64 && !on) { this.struckAt = this.t; this.swing += h.face * LAMP.struck; w.cue('clash', mid, .8, .6); w.shake(2); }
+    const hit = w.now(h).hit, mid = LAMP.x + this.sway; if (hit && !h.freeze && this.t - this.struckAt > 16 && (mid - h.x) * h.face > hit.from - 40 && (mid - h.x) * h.face < hit.to + 40 && Math.abs(h.at! + h.y + 20 - s.top) < 64 && !on) { this.struckAt = this.t; this.swing += h.face * LAMP.struck; w.cue('dclang', mid, 1.3, .5); w.shake(2); }
     this.swing -= k * this.sway; const wide = (this.sway ** 2 + this.swing ** 2 / k) / LAMP.far ** 2; this.swing *= 1 + Math.max(-.012, Math.min(.004, (1 - wide) * .004)); const was = this.sway; this.sway = Math.max(-LAMP.most, Math.min(LAMP.most, this.sway + this.swing)); if (Math.abs(this.sway) === LAMP.most) this.swing *= -.3;
     if (was * this.sway < 0 && !on) w.cue('creak', s.x, .8, .35); this.dip += ((on ? 2 : 0) - this.dip) * .14; this.moves(s, LAMP.x - LAMP.w / 2 + this.sway, LAMP.top + this.sway ** 2 / 160 - this.dip);
   }
@@ -164,7 +166,7 @@ export class Belfry implements Stretch {
     if (this.part === 0 && h.at === TOP && h.y <= 0 && h.x > 128.2 * CELL && h.x < 149 * CELL) {
       this.part = 1; this.land.slab('hatch')!.plank = false; w.cue('wood', 123 * CELL, .7); w.cue('plank', 123 * CELL, .6); w.shake(5); const a = w.giant = w.spawn('giant', 143 * CELL, 0, -1, 600); this.land.stands(a, 143 * CELL, TOP); a.wait = 80; w.wave = this.far = 4; w.rage = Math.max(w.rage, 40); w.play(ringerSees());
     }
-    if (this.part === 1 && g && g.hp <= 0) this.part = 2;
+    if (this.part === 1) this.bells.tick(w); if (this.part === 1 && g && g.hp <= 0) this.part = 2;
   }
   /** Nobody leaves the floor up there while the hatch is shut, and whoever is that big doesn't leave it at all. */
   holds(w: World, a: Actor) { if (a.who === 'giant' || a === w.hero && this.part === 1) { const e = a.who === 'giant' ? 40 : 12; a.x = a.lx = Math.max(119 * CELL + e, Math.min(149 * CELL - e, a.x)); } }

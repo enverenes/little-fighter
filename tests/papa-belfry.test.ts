@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { REST, World, type Pad } from '../src/papa/world';
-import { BEGINS, COSTS, HOLDS, RINGS, ROOMS, ROTTEN, TOP, type Belfry } from '../src/papa/belfry';
+import { BEGINS, COSTS, HOLDS, POOLS, RINGS, ROOMS, ROTTEN, TOP, type Belfry } from '../src/papa/belfry';
+import { BELL } from '../src/papa/bells';
 import { HOOK } from '../src/papa/hook';
 import { CELL } from '../src/papa/land';
 import { player } from './papa-player';
@@ -57,6 +59,33 @@ test('a rotten plank holds for a moment, falls, and is there again', () => {
 test('in a doorway the picture walks through the wall with him, and he is never at its edge', () => {
   for (const [from, to, y] of [[60, 80, 5], [105, 130, 5]] as const) { const { w, h, l } = tower(from, y); l.slab('gate')!.on = false; let was = 0; for (const way of [1, -1]) for (let x = way > 0 ? from : to; way > 0 ? x <= to : x >= from; x += way * .1) { l.stands(h, x * CELL, y * CELL); h.face = way as 1 | -1; const e = l.eye(w), at = h.x - e; assert.ok(at > 84 && at < 556, `${x.toFixed(1)}: ${at.toFixed(0)} of 640`); if (x !== (way > 0 ? from : to)) assert.ok(Math.abs(e - was) < 24, `${x.toFixed(1)}: ${(e - was).toFixed(0)}`); was = e; } }
   const shut = tower(113.5, 5); assert.ok(shut.l.eye(shut.w) <= ROOMS[2].x1 * CELL - 640, 'a shut gate keeps the picture in');
+});
+test('he begins in still water, hears himself walk in it, and nothing ends when he goes to its far end', () => {
+  const heard = (x: number) => { const { w } = tower(x, 5); w.actors.splice(1); const names = new Set<string>(); for (let i = 0; i < 90; i++) { w.beats = []; w.step(press({ x: 1 })); for (const b of w.beats) if (b.k === 'cue') names.add(b.name); } return names; };
+  assert.ok(heard(BEGINS[0][0]).has('wade')); assert.ok(heard(POOLS[1].x0 + 2).has('wade')); assert.ok(!heard(1).has('wade'), 'on stone there is no water');
+  const { w, h, l } = tower(-20, 5); let done = 0; for (let i = 0; i < 200; i++) { w.beats = []; w.step(press({ x: -1 })); if (w.beats.some(b => b.k === 'cleared')) done++; } assert.equal(done, 0); assert.ok(h.x >= l.from && h.x < l.from + 40, `${h.x}`); assert.ok(l.eye(w) >= l.from);
+});
+test('his chain brings them over a gap, but never through stone', () => {
+  const pulls = (hx: number, fx: number) => { const { w, l, h } = tower(hx, 5), f = w.person('fisher', fx * CELL, 0, -1, 40); w.actors.push(f); l.stands(f, fx * CELL, 5 * CELL); w.set(f, 'stand'); w.rage = 100; let stone = 0; for (let i = 0; i < 150; i++) { h.hp = 100; w.step(press({ guard: i < 4, jump: i === 2 || i === 3 })); if (!f.gone && l.blocked(f.x, f.at! + f.y + 1, 8, 30)) stone++; } return { f, h, stone }; };
+  const over = pulls(10, 18.5); assert.equal(over.f.gone ?? false, false); assert.ok(over.f.x < 13 * CELL, `${over.f.x / CELL}: he stands on this side now`); assert.equal(over.f.at, 5 * CELL); assert.equal(over.stone, 0);
+  const wall = pulls(48, 57.5); assert.ok(wall.f.x > 56 * CELL, 'the wall is between them'); assert.equal(wall.stone, 0);
+});
+/** The second half of the fight under the bells. The ringer does nothing by himself. */
+function under(hx: number, gx: number) {
+  const t = tower(131, 78), { w, l, h, r } = t; for (let i = 0; i < 400 && (!w.giant || w.scene); i++) w.step(press({ x: w.giant ? 0 : 1 })); const g = w.giant!, still = () => { g.wait = 60; if (g.move === 'walk') w.set(g, 'idle'); }; l.stands(h, hx, TOP); w.set(h, 'idle'); l.stands(g, gx, TOP); w.set(g, 'idle'); g.hp = 290; w.phase = 2; w.beats = [];
+  return { ...t, g, bells: r.bells.all, runs: (n: number, pad: (i: number) => Partial<Pad> = () => ({})) => { for (let i = 0; i < n; i++) { still(); w.step(press(pad(i))); } } };
+}
+test('in the second half a bell comes down on whoever stands under it, on him and on the ringer', () => {
+  const him = under(2510, 2860), had = him.h.hp; him.runs(BELL.gives + 60); assert.equal(him.bells[0].s, 'stands', 'the one closest to him'); assert.deepEqual(him.bells.slice(1).map(b => b.s), ['hangs', 'hangs'], 'one after the other'); assert.ok(him.h.hp <= had - BELL.man * .5, `${had} to ${him.h.hp}`);
+  const away = under(2510, 2860), hp = away.h.hp; away.runs(BELL.gives + 60, i => ({ x: i > 40 ? 1 : 0 })); assert.equal(away.bells[0].s, 'stands'); assert.equal(away.h.hp, hp, 'there is time to get out from under it');
+  const ringer = under(2440, 2512), was = ringer.g.hp; ringer.runs(BELL.gives + 34); assert.equal(ringer.bells[0].s, 'gone', 'it breaks on him'); assert.ok(ringer.g.hp <= was - BELL.ringer); assert.equal(ringer.g.move, 'hurt');
+});
+test('a bell that stands there rings when it is struck, and that is what he cannot bear', () => {
+  const { h, g, l, w, bells, runs } = under(2600, 2870); runs(BELL.gives + 60); const b = bells[1]; assert.equal(b.s, 'stands'); l.stands(h, b.x + 46, TOP); h.face = -1; w.set(h, 'idle'); const was = g.hp; runs(12, i => ({ attack: i === 0 })); assert.equal(b.struck, 1); assert.equal(g.hp, was - BELL.rings); assert.equal(g.move, 'hurt');
+  for (let k = 0; k < 6 && b.s === 'stands'; k++) { l.stands(h, b.x + 46, TOP); h.face = -1; w.set(h, 'idle'); runs(50, i => ({ attack: i === 0 })); } assert.equal(b.s, 'gone', 'and in the end it breaks'); assert.equal(b.struck, BELL.holds); assert.equal(g.hp, was - BELL.rings, 'for a while he is deaf after it');
+});
+test('nothing in the tower asks for a sound that isn\'t there', () => {
+  const takes = JSON.parse(readFileSync('public/papa/sound/list.json', 'utf8')).takes as Record<string, number>; for (const f of ['belfry', 'bells', 'peak', 'land', 'hook', 'flash', 'chain', 'spire']) for (const m of readFileSync(`src/papa/${f}.ts`, 'utf8').matchAll(/(?:cue\(|k: 'cue', name: )'(\w+)'/g)) assert.ok(m[1] in takes, `${f}: ${m[1]}`);
 });
 test('dust ends where the ground ends', () => {
   const { l } = tower(100, 5), plank = (x: number, side: 1 | -1) => l.rolls(x * CELL, 12 * CELL, side, 88); assert.equal(plank(106, 1), 106 * CELL); assert.equal(plank(113, 1), null, 'none against the wall'); const near = plank(103, -1)!; assert.ok(near - 88 >= 100 * CELL - 5, `${near / CELL}`); assert.equal(plank(100.6, -1), null);
