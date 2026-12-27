@@ -113,11 +113,11 @@ const SCENE: Record<Memory, Place> = { hide: 'hide', cove: 'cove', lost: 'home',
 /** It comes over him. He goes on standing where he stands, but it is evening, and years ago. */
 function remember(of: Memory, after: (() => void) | null = null) {
   if (!DREAMS) { after?.(); return; }
-  const w = after ? null : world, h = w?.hero, from = w && h ? { x: h.x, z: h.z, cam: w.cam } : undefined; view.recall.melts(from ? from.x - from.cam : 320, from ? STREET.top + from.z - 30 : 190, false, of === 'lost');
+  const w = after ? null : world, h = w?.hero, from = w && h ? { x: h.x, z: h.z, cam: w.pane } : undefined; view.recall.melts(from ? from.x - from.cam : 320, from ? STREET.top + from.z - 30 : 190, false, of === 'lost');
   heard = { ...air }; lost = { of, from }; enter(SCENE[of], { past: of, from }); held = w; then = after; dark = 0;
 }
 /** Before him lies the way out of the ship, and over there a bell begins to toll. The last time he heard it he came home from the sea, and she stood there and waited for him. */
-function evening(w: World) { const h = w.hero; view.recall.melts(h.x - w.cam, STREET.top + h.z - 30, false); sound.cue('toll', .5, .8, .8); begin('home'); dark = 0; }
+function evening(w: World) { const h = w.hero; view.recall.melts(h.x - w.pane, STREET.top + h.z - 30, false); sound.cue('toll', .5, .8, .8); begin('home'); dark = 0; }
 /** And then he only stands there again. In the reeds he has really walked about, looking for somebody. */
 function wakes() {
   const w = world!, h = w.hero, [x, y] = w.past!.rests(w), after = then; view.recall.melts(x, y, true, lost.of === 'lost'); if (after) { then = null; after(); return; }
@@ -206,7 +206,7 @@ addEventListener('pointermove', stir); stir();
 function listen(w: World) {
   let paid = 0, kept: Panel | '' = '', dreams: Memory | '' = '', woke = false;
   for (const b of w.beats) {
-    view.react(b, w);
+    w.painted(() => view.react(b, w));
     if (b.k === 'cue') { const pan = (b.x - w.cam - 320) / 420; const on = underfoot(w.place, b.name); if (on) for (const [n, l, p] of on) sound.cue(n, pan, l * (b.level ?? 1), p * (b.pitch ?? 1)); else sound.cue(b.name, pan, b.level ?? 1, b.pitch); }
     else if (b.k === 'voice') say(b.name, b.ghost);
     else if (b.k === 'shake') { if (save.shake && b.v >= 5) hands.rumble(Math.min(1, b.v / 14), 60 + b.v * 9); } else if (b.k === 'kick') { if (save.shake) hands.rumble(Math.min(1, .14 + b.v * .09), 24 + b.v * 12); }
@@ -296,7 +296,7 @@ function tick(pad: Pad) {
   else if (mode === 'done') { // both of them have gone home, and it is over: now comes the morning
     dark = Math.min(1, dark + .012); if (line === 0) { line = 1; beds({ sea: .4 }, 3); save.at = FRESH.at; save.wave = 0; save.finished = POINTS.length; store(save); } if (t > 2.2) go('morning');
   }
-  view.tick(mode === 'play' || mode === 'fall' ? world : null, panel(), t);
+  const on = mode === 'play' || mode === 'fall' ? world : null, all = () => view.tick(on, panel(), t); if (on) on.painted(all); else all();
 }
 function draw() {
   const p = panel(); view.hud.asked = []; if (p) root.classList.remove('scene');
@@ -306,7 +306,7 @@ function draw() {
   else if (p === 'slip') { view.panel(p, t, Math.min(1, t / .5) * Math.max(0, Math.min(1, (3.6 - gone) / 1.2))); if (!gone) view.press(); }
   else if (p === 'parts') { view.panel(p, t, 1); if (!clasped && t > .6) view.hud.want(view.g, { keys: ['guard'], how: 'hold' }, 640, 640); else if (clasped && t > LETGO.shows) view.hud.want(view.g, { keys: ['guard'], how: 'mash' }, 640, 640); }
   else if (p) view.panel(p, t, TALES[p].cuts ? 1 : Math.min(1, t / (TALES[p].shots[0].fade ?? 1.2), TALES[p].opens ? 1 : (TALES[p].len - t) / .9));
-  else if (world) { view.draw(world); view.dark(menu.page ? .62 : dark); }
+  else if (world) { const w = world; w.painted(() => view.draw(w)); view.dark(menu.page ? .62 : dark); }
   if (p && waits && !menu.page) { const s = TALES[p].stops!, next = s[stop + 1], mash = !!next && next.at - s[stop].at < .8 || stop > 0 && s[stop].at - s[stop - 1].at < .8; view.hud.want(view.g, numb ? { keys: ['attack'], how: 'press', now: true, part: 1e-4 } : { keys: ['attack'], how: mash ? 'mash' : 'press' }, 640, 640); } // the key goes down, and nothing answers
   view.recall.over(); if (p && menu.page) view.dark(.62); if (skippable() && remind > 0 && !menu.page && hands.held !== 'glass') view.hud.want(view.g, { keys: ['skip'], how: 'hold', part: holding }, 1236, 702);
   view.grid(); if (hands.held === 'glass') { const a = view.hud.asked.join(' '); if (root.dataset.ask !== a) root.dataset.ask = a; }

@@ -155,7 +155,7 @@ export class Crown implements Rival {
   }
   /** It closes. Whoever is still in there is reaped, and whoever has gone towards him stands before him, and he has both hands full. */
   private reaps(w: World, a: Actor) {
-    const r = this.ring!, h = w.hero; this.ring = null; w.say({ k: 'own', what: 'reaped', x: r.x, z: r.z, y: 0, n: r.side }); w.shake(7); if (h.hp > 0 && this.inside(r, h.x, h.z)) { if (this.meets(w, a, h, REAPS, h.x + h.face, -r.side as 1 | -1) === 'thrown') return; this.caught++; } else this.missed++; a.move = ''; w.set(a, 'gasp');
+    const r = this.ring!, h = w.hero; this.ring = null; w.say({ k: 'own', what: 'reaped', x: r.x, z: r.z, y: 0, n: r.side }); w.shake(7); w.kick(-r.side, 5); if (h.hp > 0 && this.inside(r, h.x, h.z)) { if (this.meets(w, a, h, REAPS, h.x + h.face, -r.side as 1 | -1) === 'thrown') return; this.caught++; } else this.missed++; a.move = ''; w.set(a, 'gasp');
   }
 
   /* ---------- one tick ---------- */

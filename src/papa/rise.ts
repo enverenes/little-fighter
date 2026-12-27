@@ -106,7 +106,7 @@ export class Rise {
       c.from = c.high; c.to = Math.min(this.high(h), this.up + n.top); this.turns('shoots'); w.cue('clawshoot', c.x); w.shake(5);
     } else if (c.s === 'shoots') { const k = Math.min(1, c.t / n.shoots), at = c.from + (c.to - c.from) * (1 - (1 - k) ** 2); if (c.way) c.x = at; else c.high = at; if (k === 1) this.turns('open'); }
     else if (c.s === 'open') {
-      if (c.t < n.open) return; const e = this.high(h) - c.high, along = (h.x - c.x) * c.way, got = h.hp > 0 && this.soft <= 0 && h.move !== 'held' && (c.way ? Math.abs(e) < n.side.near && along > -n.under && along < n.over : Math.abs(h.x - c.x) < n.near && e > -n.under && e < n.over); w.cue('clawshut', c.x, got ? .9 : 1.1); w.shake(got ? 11 : 6); if (!got) { this.missed++; this.turns('shut'); return; }
+      if (c.t < n.open) return; const e = this.high(h) - c.high, along = (h.x - c.x) * c.way, got = h.hp > 0 && this.soft <= 0 && h.move !== 'held' && (c.way ? Math.abs(e) < n.side.near && along > -n.under && along < n.over : Math.abs(h.x - c.x) < n.near && e > -n.under && e < n.over); w.cue('clawshut', c.x, got ? .9 : 1.1); w.shake(got ? 11 : 6); w.kick(c.way || 1, got ? 5 : 2.2); if (!got) { this.missed++; this.turns('shut'); return; }
       this.caught++; this.pushes = 0; this.turns('holds'); this.hurt(w, n.dmg[lv], 0, 0); if (h.hp > 0) w.set(h, 'held');
     } else if (c.s === 'shut') { if (c.t > n.shut) { this.turns('sinks'); w.cue('osink', c.x); } }
     else if (c.s === 'holds') { // it takes him back down
@@ -160,7 +160,7 @@ export class Rise {
   /** Says whether it really hurt him. */
   hurt(w: World, dmg: number, vx: number, vy: number): boolean {
     const h = w.hero; if (w.scene || w.over || this.soft > 0 || h.hp <= 0 || this.shut >= 0) return false; this.soft = 50; this.wounds++; h.hp = Math.max(0, h.hp - dmg); h.vx = vx; h.vy = vy; h.freeze = 5; h.flash = 5;
-    w.say({ k: 'spark', x: h.x, z: h.z, y: h.y, dir: vx > 0 ? 1 : -1, kind: 'blood', big: dmg > 9 }); w.shake(dmg > 9 ? 9 : 4); w.set(h, h.hp > 0 ? 'hurt' : 'dying'); return true;
+    w.say({ k: 'spark', x: h.x, z: h.z, y: h.y, dir: vx > 0 ? 1 : -1, kind: 'blood', big: dmg > 9 }); w.shake(dmg > 9 ? 9 : 4); w.kick(vx > 0 ? 1 : -1, 2.8 + dmg / 7); w.set(h, h.hp > 0 ? 'hurt' : 'dying'); return true;
   }
   /** What his blade reaches: a thread, a hand, a drop of iron. */
   private slice(w: World, a: Actor) {

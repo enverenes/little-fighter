@@ -77,7 +77,7 @@ export class Eel {
     const v = this.far ? 3.1 : EEL.slow[w.hard], ahead = (h.x - this.x) * this.dir, was = this.x; if (!this.far && ahead > 150) this.y = Math.max(28, Math.min(DEPTH.top - 20, this.y + within(h.y - this.y, FINDS[w.hard])));
     this.x += this.dir * v; for (this.bit += v; this.bit >= EEL.step; this.bit -= EEL.step) { this.spine.unshift(this.y); this.spine.length = PARTS + 2; }
     if (!this.far && h.hp > 0) this.meets(w, h);
-    if (w.up && this.bands > 0 && !this.far) for (const i of [0, 1]) { const at = BARS.at[i] + this.dir * 7; if (this.shut[i] > .6 && this.y > BARS.clear - 6 && (was - at) * (this.x - at) <= 0) { this.x = at; this.hung = i; this.caught++; this.to('hangs'); w.set(this.a, 'hung'); w.cue('seagate', at, .9); w.shake(11); w.say({ k: 'spark', x: at, z: 37, y: this.y, dir: this.dir, kind: 'iron', big: true }); return; } }
+    if (w.up && this.bands > 0 && !this.far) for (const i of [0, 1]) { const at = BARS.at[i] + this.dir * 7; if (this.shut[i] > .6 && this.y > BARS.clear - 6 && (was - at) * (this.x - at) <= 0) { this.x = at; this.hung = i; this.caught++; this.to('hangs'); w.set(this.a, 'hung'); w.cue('seagate', at, .9); w.shake(11); w.kick(this.dir, 5); w.say({ k: 'spark', x: at, z: 37, y: this.y, dir: this.dir, kind: 'iron', big: true }); return; } }
     if (this.dir > 0 ? this.x < w.cam + 660 + EEL.long : this.x > w.cam - 20 - EEL.long) return; this.passed++; this.far = false; this.down = this.due;
     if (w.up && this.bands === 1 && !this.twice) { this.twice = true; this.dir = -this.dir as 1 | -1; this.to('aims'); w.cue('eelcry', this.x, .84); return; } this.leaves(w);
   }
@@ -93,7 +93,7 @@ export class Eel {
     if (this.t % 31 === 7) w.shake(3); if (this.t >= EEL.hangs[w.hard]) this.rips(w);
   }
   /** It tears itself out backwards, and the gate goes up with it. The other one comes down when it has been past once more, near its end at once. */
-  private rips(w: World) { this.to('tears'); w.set(this.a, 'idle'); w.set(this.a, 'torn'); w.shake(8); w.cue('seagate', BARS.at[this.hung], 1.3); this.due = 1 - this.hung; this.down = this.bands === 1 ? this.due : -1; }
+  private rips(w: World) { this.to('tears'); w.set(this.a, 'idle'); w.set(this.a, 'torn'); w.shake(8); w.kick(-this.dir, 3.4); w.cue('seagate', BARS.at[this.hung], 1.3); this.due = 1 - this.hung; this.down = this.bands === 1 ? this.due : -1; }
   private tears(w: World) {
     const v = 6.6; this.x -= this.dir * v; for (this.bit -= v; this.bit < 0; this.bit += EEL.step) { this.y = this.spine.shift() ?? this.y; this.spine.push(this.spine[this.spine.length - 1] ?? this.y); }
     if (this.dir > 0 ? this.x > w.cam - 90 : this.x < w.cam + 730) return; this.leaves(w);
@@ -105,7 +105,7 @@ export class Eel {
     if (this.state !== 'rushes' && this.state !== 'hangs') return false; const i = Math.round((this.x - px) * this.dir / EEL.step); if (i < 1 || i > PARTS || Math.abs(h.y - this.high(i)) > this.thick(i) + 26) return false; this.struck = i; this.wound(w, h, this.state === 'hangs' ? 9 : 6); return true;
   }
   private wound(w: World, h: Actor, dmg: number) {
-    const a = this.a, least = (this.bands - 1) * EEL.band; this.hits = 9; a.hp = Math.max(least, a.hp - dmg); a.flash = 5; w.cue('eelhurt', a.x, .94 + w.rand() * .12); w.shake(dmg > 9 ? 5 : 2); w.say({ k: 'spark', x: h.x + h.face * 30, z: 37, y: (h.y + this.y) / 2, dir: h.face, kind: 'blood', big: dmg > 9 });
-    if (a.hp > least) return; this.bands--; if (this.bands === 1) w.phase = 2; w.flash(.3); w.shake(12); w.cue('eelcry', a.x, .8); if (this.state === 'hangs') this.rips(w); else if (this.state !== 'rushes') this.leaves(w);
+    const a = this.a, least = (this.bands - 1) * EEL.band; this.hits = 9; a.hp = Math.max(least, a.hp - dmg); a.flash = 5; w.cue('eelhurt', a.x, .94 + w.rand() * .12); w.shake(dmg > 9 ? 5 : 2); w.kick(h.face, 1.8 + dmg / 7.5); w.say({ k: 'spark', x: h.x + h.face * 30, z: 37, y: (h.y + this.y) / 2, dir: h.face, kind: 'blood', big: dmg > 9 });
+    if (a.hp > least) return; this.bands--; if (this.bands === 1) w.phase = 2; w.flash(.3); w.shake(12); w.kick(h.face, 6); w.cue('eelcry', a.x, .8); if (this.state === 'hangs') this.rips(w); else if (this.state !== 'rushes') this.leaves(w);
   }
 }

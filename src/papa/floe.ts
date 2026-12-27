@@ -21,6 +21,9 @@ const sheet = (w: number, h: number) => { const c = document.createElement('canv
 const dots = (w: number, h: number, f: (x: number, y: number) => readonly [number, number, number, number?] | null) => { const g = sheet(w, h), d = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = f(x, y); if (c) { const i = (y * w + x) * 4; d.data[i] = c[0]; d.data[i + 1] = c[1]; d.data[i + 2] = c[2]; d.data[i + 3] = c[3] ?? 255; } } g.putImageData(d, 0, 0); return g.canvas; };
 const tone = (k: number): readonly [number, number, number] => { const n = Math.max(0, Math.min(RIME_TONES.length - 1.001, k * (RIME_TONES.length - 1))), i = Math.floor(n), u = n - i, a = RIME_TONES[i], b = RIME_TONES[i + 1]; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]; };
 
+/** How wide a pane of ice is, in dots. */
+const PANE = 17;
+
 export class Frost implements Look {
   private made = new Map<string, HTMLCanvasElement>(); private flakes: { x: number; y: number; v: number; d: number }[] = []; private list: Draw[] = []; private next = 0; private wind = 0; private rings: { x: number; y: number; t: number }[] = []; private blast = 0; private swept = 0; private ahead = 0; private edge = -1; private lit = 0;
   constructor(private v: View) {}
@@ -161,11 +164,17 @@ export class Frost implements Look {
   }
 
   /* ---------- the cold in the picture ---------- */
-  /** Needles of ice from every edge, the longer the colder. */
+  /** The panes the ice is made of: which one every dot belongs to. */
+  private panes: Uint16Array | null = null;
+  private broken(): Uint16Array {
+    if (this.panes) return this.panes; const all = this.panes = new Uint16Array(W * H), cols = Math.ceil(W / PANE) + 2; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = Math.floor(x / PANE), r = Math.floor(y / PANE); let best = 1e9, at = 0; for (let v = r - 1; v <= r + 1; v++) for (let u = c - 1; u <= c + 1; u++) { const dx = (u + .15 + grain(u, v + 40) * .7) * PANE - x, dy = (v + .15 + grain(u + 60, v) * .7) * PANE - y, d = Math.abs(dx) + Math.abs(dy) * 1.2 + Math.abs(dx + dy) * .5; if (d < best) { best = d; at = (v + 1) * cols + u + 1; } } all[y * W + x] = at; } return all;
+  }
+  /** Ice from every edge, the further the colder: flat panes, a bright line where they end, and needles that grow out of them. */
   private needles(n: number) {
     return this.once(`needles${n}`, () => {
-      const g = sheet(W, H), k = n / 14, put = (x: number, y: number, c: string) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), 1, 1); }, far = k * 74;
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const e = Math.min(x, W - 1 - x, (y < H / 2 ? y : H - 1 - y) * 1.25), corner = Math.max(0, 1 - Math.hypot(Math.min(x, W - 1 - x) / 190, Math.min(y, H - 1 - y) / 120)), d = e - far * (.12 + corner * .75) + (grain(Math.floor(x / 5), Math.floor(y / 5)) - .5) * 9 * k; if (d < 0 && cut(x, y) < Math.min(.95, -d / 13)) put(x, y, grain(x, y) > .55 ? '#ffffff' : '#d9ebf4'); }
+      const k = n / 14, far = k * 74, all = this.broken(), cols = Math.ceil(W / PANE) + 2, there = new Map<number, boolean>();
+      const holds = (id: number) => { let is = there.get(id); if (is === undefined) { const u = id % cols - 1, v = Math.floor(id / cols) - 1, x = (u + .15 + grain(u, v + 40) * .7) * PANE, y = (v + .15 + grain(u + 60, v) * .7) * PANE, e = Math.min(x, W - 1 - x, (y < H / 2 ? y : H - 1 - y) * 1.25), corner = Math.max(0, 1 - Math.hypot(Math.min(x, W - 1 - x) / 190, Math.min(y, H - 1 - y) / 120)); there.set(id, is = e - far * (.12 + corner * .75) + (grain(u, v) - .5) * 12 * k < 0); } return is; };
+      const is = (x: number, y: number) => x < 0 || y < 0 || x >= W || y >= H || holds(all[y * W + x]), g = dots(W, H, (x, y) => { const id = all[y * W + x]; if (!holds(id)) return null; const open = !is(x - 1, y) || !is(x, y - 1), under = !is(x + 1, y) || !is(x, y + 1), seam = x + 1 < W && all[y * W + x + 1] !== id || y + 1 < H && all[y * W + W + x] !== id, h = grain(id % cols, id * .37); return open || seam && h > .4 ? [255, 255, 255] : under ? [143, 182, 204] : h > .78 ? [243, 250, 253] : h > .34 ? [217, 235, 244] : [191, 218, 232]; }).getContext('2d')!, put = (x: number, y: number, c: string) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), 1, 1); };
       const grow = (x: number, y: number, a: number, long: number, deep: number) => { for (let i = 0; i < long; i++) { x += Math.cos(a); y += Math.sin(a); if (x < 0 || y < 0 || x >= W || y >= H) return; put(x, y, deep ? '#cfe6f1' : '#ffffff'); if (deep < 2 && i % (deep ? 5 : 7) === 4 && i < long * .86) for (const s of [-1, 1]) grow(x, y, a + s * 1.05, (long - i) * (deep ? .3 : .42), deep + 1); } };
       for (let q = 0; q < 74; q++) { const u = grain(q, 1), side = q % 4, x = side === 0 ? u * W : side === 1 ? u * W : side === 2 ? 0 : W - 1, y = side === 0 ? 0 : side === 1 ? H - 1 : u * H, corner = Math.max(0, 1 - Math.hypot(Math.min(x, W - x) / 260, Math.min(y, H - y) / 170)), long = far * (.25 + corner * 1.1) * (.5 + grain(q, 2) * .8); if (long > 3) grow(x, y, side === 0 ? 1.57 + (u - .5) * -1.1 : side === 1 ? -1.57 + (u - .5) * 1.1 : side === 2 ? (y < H / 2 ? .5 : -.5) : y < H / 2 ? 2.64 : -2.64, long, 0); }
       return g.canvas;

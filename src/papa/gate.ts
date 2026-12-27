@@ -128,7 +128,7 @@ export class Gate implements Stretch {
   }
   /** All of it, at once, on whatever stands there. */
   private lands(w: World) {
-    this.crash = 0; this.down = false; this.falls = 0; w.cue('cgate', YARD.gate, .8); w.cue('gslam', YARD.gate, .9); w.shake(11); w.say({ k: 'own', what: 'crash', x: YARD.gate, z: 2, y: 0, n: 1 });
+    this.crash = 0; this.down = false; this.falls = 0; w.cue('cgate', YARD.gate, .8); w.cue('gslam', YARD.gate, .9); w.shake(11); w.kick(1, 5, 1); w.say({ k: 'own', what: 'crash', x: YARD.gate, z: 2, y: 0, n: 1 });
     for (const a of [...w.foes(), ...(this.part === 'shut' ? [] : [w.hero])]) if (a.hp > 0 && a.y < 40 && this.under(a)) { const him = a === w.hero; w.hurt(a, him ? HIM : CRUSH, w.hero, a.x > YARD.gate ? 1 : -1); if (him || a.hp > 0) a.z = Math.max(a.z, ARCH.deep + 4); w.say({ k: 'spark', x: a.x, z: a.z, y: 20, dir: 0, kind: 'iron', big: true }); }
   }
   /** Something stands across in the chain. The boy can see it, but he can't reach it. */

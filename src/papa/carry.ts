@@ -36,7 +36,7 @@ export class Carry implements Past {
 
   constructor(w: World, readonly lost: boolean) {
     w.quiet = true; const h = w.hero; h.x = lost ? BEAR.again : BEAR.from; h.z = 16; h.face = 1; h.move = ''; w.set(h, this.stays); w.cam = this.eye(w);
-    if (!lost) this.wife = w.spawn('wife', stands(BEAR.she, w.cam, w.wide), 0, -1, 100);
+    if (!lost) this.wife = w.spawn('wife', stands(BEAR.she, w.pane, w.wide), 0, -1, 100);
   }
   private get walks() { return this.lost ? 'lacks' : 'bears'; }
   private get stays() { return this.lost ? 'misses' : 'rests'; }
@@ -63,7 +63,7 @@ export class Carry implements Past {
   /* ---------- the way ---------- */
   mind() { /* she waits for them: fly */ }
   fly(w: World) {
-    const h = w.hero, her = this.wife, n = ++this.n; this.t++; if (her) her.x = stands(this.back ? BEAR.room : BEAR.she, w.cam, w.wide);
+    const h = w.hero, her = this.wife, n = ++this.n; this.t++; if (her) her.x = stands(this.back ? BEAR.room : BEAR.she, w.pane, w.wide);
     if (this.part === 'way') { if (h.x >= BEAR.asks) { h.face = 1; w.set(h, this.stays); this.to('asks'); } return; }
     if (this.part === 'asks') {
       if (this.lost) { if (n === 70) w.cue('cloth', h.x); if (n > ASKS.none) this.to('on'); return; }

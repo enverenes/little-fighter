@@ -66,7 +66,7 @@ export class Mill {
   /** One of the three. Whatever falls on it is louder than whatever is only being drawn up. */
   private count(w: World, h: Actor) {
     const n = this.n, near = [...this.hammers].sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x)), falls = near.find(p => p.on === n && Math.abs(p.x - h.x) < 430);
-    if (falls) { const far = Math.abs(falls.x - h.x); w.cue('cslam', falls.x, falls.big ? 1 : 1.24); w.shake(far < 180 ? 6 : 3); } else if (Math.abs(near[0].x - h.x) < 500) w.cue('clift', near[0].x, n ? 1.12 : 1);
+    if (falls) { const far = Math.abs(falls.x - h.x); w.cue('cslam', falls.x, falls.big ? 1 : 1.24); w.shake(far < 180 ? 6 : 3); if (far < 180) w.kick(1, falls.big ? 3 : 2.2, 1); } else if (Math.abs(near[0].x - h.x) < 500) w.cue('clift', near[0].x, n ? 1.12 : 1);
     if (n === 0 && this.tell > 0) this.aloud = true; if (this.aloud) { w.voice(COUNT[n], true); if (n === 2) { this.aloud = false; this.tell--; } }
     for (const c of CUPS) if (c.on === n && Math.abs(c.x - h.x) < 420) { w.cue('cpour', c.x); w.slag.burn(c.x, c.z, 18, POUR.burns); }
     if (n === 1 && h.x > MILL.belt[0] - 340 && h.x < MILL.belt[1] - 40) for (let i = this.made ? 1 : 3; i > 0; i--) { const m = this.made++; this.moulds.push({ x: MILL.belt[1] + 30 - (i - 1) * BELT.step * 3, z: BELT.lanes[m % 2], hot: m % 3 !== 1, hit: 0 }); }

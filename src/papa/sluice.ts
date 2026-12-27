@@ -170,7 +170,7 @@ export class Sluice implements Stretch {
   }
 
   eye(w: World) {
-    const h = w.hero, x = this.end >= 0 ? WAY.wide - 640 : h.x - 296 + h.face * 26, at = Math.max(0, Math.min(WAY.wide - 640, x)); if (h.move !== 'sit' || this.t >= LURED.leaves[1]) return at;
+    const h = w.hero, x = this.end >= 0 ? WAY.wide - 640 : h.x - 296 + w.way * 26, at = Math.max(0, Math.min(WAY.wide - 640, x)); if (h.move !== 'sit' || this.t >= LURED.leaves[1]) return at;
     const part = ([from, to]: readonly [number, number]) => { const k = Math.max(0, Math.min(1, (this.t - from) / (to - from))); return k * k * (3 - 2 * k); }; return at + (WAY.door - 420 - at) * (part(LURED.looks) - part(LURED.leaves)); // he has heard it as well, and looks where it comes from
   }
   tune(): readonly [string, number, number] { return ['', 0, 1.6]; }

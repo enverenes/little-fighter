@@ -137,7 +137,7 @@ export class Ruin {
   /** He falls, it is dark, and then something down there throws him back up. It isn't done with him yet. */
   carry(w: World, h: Actor) {
     const d = this.down!; d.t++; h.flash = 0; if (d.t <= DROP.down) { h.y = -DROP.deep * (d.t / DROP.down) ** 2; h.x += (d.at - h.x) * .06; }
-    if (d.t === DROP.down) { h.hp -= DROP.dmg * LEVELS[w.hard].wound; w.shake(6); w.rage = Math.min(100, w.rage + 14); } if (h.hp <= 0) { if (d.t === DROP.down + 44) { w.over = true; w.say({ k: 'lost' }); } return; }
+    if (d.t === DROP.down) { h.hp -= DROP.dmg * LEVELS[w.hard].wound; w.shake(6); w.kick(1, 4, 1); w.rage = Math.min(100, w.rage + 14); } if (h.hp <= 0) { if (d.t === DROP.down + 44) { w.over = true; w.say({ k: 'lost' }); } return; }
     if (d.t === DROP.down + 8) { w.cue('ghands', d.at); if (!this.told) { this.told = true; w.voice('demon_notyet'); } }
     const u = (d.t - DROP.down - DROP.dark) / DROP.up; if (u < 0) return; if (d.t === DROP.down + DROP.dark) { w.cue('eburst', d.at, .8); w.shake(5); }
     h.x = d.at + (d.to - d.at) * u; h.face = 1; h.y = -DROP.deep - 336 * u * u + (336 + DROP.deep) * u; if (u >= 1) { this.down = null; h.y = 0; h.x = d.to; if (!this.arch) this.edge = Math.min(this.edge, h.x - 250); w.set(h, 'floor'); }

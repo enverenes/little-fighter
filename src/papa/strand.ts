@@ -80,7 +80,7 @@ export class Ebb implements Look {
     if (b.what === 'gulls') for (const [i, g] of this.gulls.entries()) { g.vx = 1.1 + grain(i, 5) * 1.3; g.vy = -.35 - grain(i, 6) * .5; } if (b.what === 'home') { v.spray(b.x, y, 12, [FOAM[1], FOAM[2], FOAM[3]], 0, y); }
     if (b.what === 'trip') { v.spray(b.x, y - 3, 8, ['#c9a08a', '#7a6276', '#4a3f62'], b.n > 1 ? 1 : .6, y); v.flares.add('hit', b.x, y - 6, 1, 'iron'); }
     if (b.what === 'mast') { for (let i = -4; i <= 4; i++) v.spray(b.x + i * 13, y, 5, ['#c9a08a', '#7a6276', '#ffd9a4'], 0, y); v.flares.add('crush', b.x, y - 4, 3, 'cold'); }
-    if (b.what === 'foam') { this.hit = v.time; if (b.n > 1) this.thanks = v.time; v.spray(b.x, y - 10, 34, [...FOAM], 3, y); v.flares.add('crush', b.x, y - 16, 3, 'tide'); } if (b.what === 'hand') { v.glimmer(b.x - w.cam, y - 20, 50, .8); v.flares.add('glint', b.x - 8, y - 22, 2, 'amber'); } if (b.what === 'over') this.over0 = v.time;
+    if (b.what === 'foam') { this.hit = v.time; if (b.n > 1) this.thanks = v.time; v.spray(b.x, y - 10, 34, [...FOAM], 3, y); v.flares.add('crown', b.x, y + 1, 3, 'tide'); } if (b.what === 'hand') { v.glimmer(b.x - w.cam, y - 20, 50, .8); v.flares.add('glint', b.x - 8, y - 22, 2, 'amber'); } if (b.what === 'over') this.over0 = v.time;
   }
 
   /* ---------- far away ---------- */

@@ -72,20 +72,20 @@ export class Ram {
   private drips(w: World, h: Actor, k: number) { w.cue('cpour', h.x); w.slag.blobs.push({ x: h.x, z: h.z, y: 300, from: [h.x, h.z, 300], to: [h.x, h.z], t: 0, long: k - Math.round(k * .3), high: 0, by: null, home: false, cold: false }); }
   /** Three. */
   private falls(w: World, a: Actor, ring: boolean) {
-    a.y = 0; w.cue('cslam', a.x, .82); w.shake(13); this.foot.x = a.x; this.foot.z = a.z; if (this.state !== 'drops') crush(w, this.foot); if (ring) w.rings.push({ x: a.x, z: a.z, r: 34, spent: false });
+    a.y = 0; w.cue('cslam', a.x, .82); w.shake(13); w.kick(1, 5.5, 1); this.foot.x = a.x; this.foot.z = a.z; if (this.state !== 'drops') crush(w, this.foot); if (ring) w.rings.push({ x: a.x, z: a.z, r: 34, spent: false });
     const more = this.bands === 1 && this.state === 'up' && !this.twice; this.twice = more; this.to(more ? 'again' : 'lies');
   }
   /** Somebody rings a bell, and it isn't the count. He lets the chain run through his hands and listens. */
-  private hears(w: World, a: Actor) { this.deaf = LISTENS.again; this.listens = LISTENS.long; w.cue('crelief', RAM.gate); if (this.state !== 'lies') { w.cue('cslam', a.x, 1.1); w.shake(6); this.sides = []; this.twice = false; this.to('lies'); } }
+  private hears(w: World, a: Actor) { this.deaf = LISTENS.again; this.listens = LISTENS.long; w.cue('crelief', RAM.gate); if (this.state !== 'lies') { w.cue('cslam', a.x, 1.1); w.shake(6); w.kick(1, 3, 1); this.sides = []; this.twice = false; this.to('lies'); } }
 
   /** A blow against the bands. Says whether it met anything. */
   struck(w: World, a: Actor, hit: Hit, by: Actor, dir: number): boolean {
     if (this.state !== 'lies' && !w.great || this.bands <= 0) return false; const burns = by.who === 'hero' && w.hot > 0 && !w.great, dmg = hit.dmg * (burns ? EMBER.edge : 1) * (hit.breaks ? 1.15 : 1); by.freeze = Math.max(by.freeze, hit.stop); a.freeze = Math.max(a.freeze, hit.stop); a.flash = 4; a.hp -= dmg; if (!w.great) w.rage = Math.min(100, w.rage + dmg * .42);
-    w.cue('uclank', a.x, .72 + w.rand() * .16); w.shake(hit.breaks ? 5 : 2); w.say({ k: 'spark', x: a.x - dir * 38, z: a.z, y: 40 + w.rand() * 30, dir: -dir, kind: 'iron', big: hit.dmg > 9 });
+    w.cue('uclank', a.x, .72 + w.rand() * .16); w.shake(hit.breaks ? 5 : 2); w.kick(dir, hit.breaks ? 4.5 : 1.8 + hit.dmg / 7.5); w.say({ k: 'spark', x: a.x - dir * 38, z: a.z, y: 40 + w.rand() * 30, dir: -dir, kind: 'iron', big: hit.dmg > 9 });
     if (a.hp <= (this.bands - 1) * RAM.band) this.burst(w, a); return true;
   }
   private burst(w: World, a: Actor) {
-    this.bands--; a.hp = this.bands * RAM.band; w.cue('cband', a.x); w.cue('cpant', RAM.gate); w.shake(11); w.flash(.5); w.slow = 26; w.rings = []; this.listens = 0; for (const s of [-1, 1] as const) for (let i = 0; i < 2; i++) w.say({ k: 'spark', x: a.x + s * 30, z: a.z, y: 84 + i * 22, dir: s, kind: 'iron', big: true });
+    this.bands--; a.hp = this.bands * RAM.band; w.cue('cband', a.x); w.cue('cpant', RAM.gate); w.shake(11); w.kick(1, 6, -1); w.flash(.5); w.slow = 26; w.rings = []; this.listens = 0; for (const s of [-1, 1] as const) for (let i = 0; i < 2; i++) w.say({ k: 'spark', x: a.x + s * 30, z: a.z, y: 84 + i * 22, dir: s, kind: 'iron', big: true });
     if (this.bands > 0) { w.phase = 2; this.to('up'); this.t = -16; this.tell = 1; this.twice = false; return; }
     a.y = 0; this.sides = []; w.slag.still(); w.slow = 60; w.flash(1); this.to('broken'); w.set(a, 'broken'); w.play(letsGo());
   }

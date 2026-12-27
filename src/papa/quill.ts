@@ -9,7 +9,7 @@ const out = (cue: string, ...[back, lets, after, rests]: readonly [ticks: number
 /** What he does with them. The sword stays in his right hand, so everything else is the same. */
 export const quills: Record<string, Move> = {
   /** One out of the arm, one from over his head, and then three at once out of a full turn. */
-  throw1: out('xthrow', [3, 'Qu10 Qu14-15'], [3, 'Qu16-17'], [3, 'Qu17'], [10, 'Qu17 Qu84-85']), throw2: out('xthrow', [3, 'Qu21-27/3'], [4, 'Qu28-30'], [3, 'Qu31-32'], [10, 'Qu33-38']), throw3: out('xfan', [6, 'Qu43-53/2'], [4, 'Qu56-57'], [4, 'Qu58-60'], [10, 'Qu61-70/2']),
+  throw1: out('xthrow', [3, 'Qu10 Qu14-15'], [3, 'Qu16-17'], [7, 'Qu17'], [10, 'Qu17 Qu84-85']), throw2: out('xthrow', [3, 'Qu21-27/3'], [4, 'Qu28-30'], [7, 'Qu31-32'], [10, 'Qu33-38']), throw3: out('xfan', [6, 'Qu43-53/2'], [4, 'Qu56-57'], [9, 'Qu58-60'], [10, 'Qu61-70/2']),
   /** Out of a roll, flat over the ground. */
   graze: { steps: beats([3, 'Qu51 Qu53 Qu55', { move: 8, cue: ['xthrow'] }], [5, 'Qu56-58', { move: 10, act: 'looses' }], [11, 'Qu59-70/2', { free: true, cue: ['cloth'] }]) },
   /** Out of the air, down at their feet. */
@@ -30,7 +30,7 @@ export const windward: Record<string, Move> = {
 /** `state`: on its way, in the stones, in somebody, or on its way back to his hand. */
 export interface Quill { id: number; x: number; z: number; y: number; vx: number; vy: number; vz: number; his: boolean; t: number; way: number; state: 'fly' | 'stone' | 'flesh' | 'home'; foe: Actor | null; ox: number; oy: number; struck: number[]; /** It came out of a scar and goes deeper. */ deep?: boolean }
 /** How fast they fly, how far, what one of them does going out and coming back, how many can lie about, and how long. */
-export const QUILL = { speed: 11, reach: 330, out: 2, back: 3, most: 12, stays: 900 } as const;
+export const QUILL = { speed: 11, reach: 330, out: 3, back: 3, most: 12, stays: 900 } as const;
 const PRICK: Hit = { dmg: QUILL.out, from: 0, to: 0, depth: 0, push: .8, stop: 2, soft: true }, FAN: Hit = { ...PRICK, soft: false, push: 1.8, stop: 3 }, HOME: Hit = { dmg: QUILL.back, from: 0, to: 0, depth: 0, push: 1.4, stop: 2, shake: 1 }, CLAWS: Hit = { dmg: 6, from: 0, to: 0, depth: 0, push: 1.6, stop: 4, shake: 2 };
 
 export class Quills {

@@ -49,5 +49,5 @@ function pins(w: World, l: Land, a: Actor, f: Actor) {
   const k = a.hook!, y = f.at! + f.y + PREY.back; if (!l.blocked(f.x, y, HALF - 2, 44)) { a.x = a.lx = f.x; a.at = l.under(f.x, y, HALF - 2); a.y = Math.max(.1, y - a.at); a.z = -a.at; }
   k.over = 1; w.set(a, 'pins'); w.hurt(f, PIN, a, a.face); f.vy = -2.5; w.rage = Math.min(100, w.rage + PREY.rage); w.cue('xstick', f.x); w.cue('kdie', f.x, 1.1); w.say({ k: 'own', what: 'pin', x: f.x, z: -f.at! - f.y - PREY.chest, y: 0, n: 0 });
 }
-/** He lets go, and has all of it in his leap. After that he can be gone in the air once more. */
-function leaves(w: World, a: Actor, dir: number, up: number = HOOK.up) { a.hook = undefined; a.vy = up; a.vx = dir * HOOK.on; a.off = FLUNG; a.lets = 6; w.flight.n = 0; w.set(a, 'rise'); w.cue('flip', a.x); w.cue('cloth', a.x, 1.2); }
+/** He lets go, and has all of it in his leap. After that he can be gone in the air once more, but not by the press that has already been this leap. */
+function leaves(w: World, a: Actor, dir: number, up: number = HOOK.up) { w.take('jump'); a.hook = undefined; a.vy = up; a.vx = dir * HOOK.on; a.off = FLUNG; a.lets = 6; w.flight.n = 0; w.set(a, 'rise'); w.cue('flip', a.x); w.cue('cloth', a.x, 1.2); }

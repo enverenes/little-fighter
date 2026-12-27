@@ -53,3 +53,9 @@ test('the pushes grow with what a blow does', () => {
 test('the picture is pushed under the glass, never what stands on it, and whoever wants it still has it still', () => {
   const view = readFileSync('src/papa/view.ts', 'utf8'), hud = readFileSync('src/papa/hud.ts', 'utf8'); assert.ok(/b\.k === 'kick' && !this\.calm/.test(view)); assert.ok(!/kicks/.test(hud)); assert.ok(/b\.k === 'kick'\) \{ if \(save\.shake\)/.test(readFileSync('src/papa/main.ts', 'utf8')));
 });
+test('iron, water, shells and stone push back as well', () => {
+  const said = (w: World) => w.beats.filter((b): b is Kick => b.k === 'kick');
+  { const { w, h, f } = street(40); f.who = 'ladler'; f.move = ''; w.set(f, 'stand'); w.beats = []; w.hurt(f, MOVES.hero.cut1.steps.find(s => s.hit)!.hit!, h, 1); assert.equal(said(w).length, 1, 'the iron of the ladlers'); assert.equal(said(w)[0].dir, 1); }
+  { const w = new World('sunk', { seed: 5 }); w.scene = null; for (let i = 0; i < 60; i++) w.step(REST); w.scene = null; for (const vx of [4, -4]) { w.beats = []; w.sunk!.soft = 0; w.hero.hp = 90; assert.ok(w.sunk!.hurt(w, 9, vx, 0)); assert.equal(said(w)[0].dir, Math.sign(vx)); assert.ok(said(w)[0].v > 3.5, 'whoever is struck feels it more'); } }
+  { const { w, h } = street(420), y = w.yard!; y.put({ name: 'wall', x: h.x + 30, z: h.z, how: 'strike', near: 30, need: 9 }); w.beats = []; for (let i = 0; i < 30; i++) w.step(press({ attack: i === 0 })); assert.equal(said(w).filter(b => b.dir === 1).length, 1, 'what is not alive'); }
+});

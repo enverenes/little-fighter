@@ -70,7 +70,7 @@ export class Yard {
   /** One tick, whether he does anything or not. */
   tick(w: World) {
     for (const t of this.things) {
-      t.age++; t.hit++; if (t.gone) t.gone++; if (t.far) t.x = stands(t.far, w.cam, w.wide);
+      t.age++; t.hit++; if (t.gone) t.gone++; if (t.far) t.x = stands(t.far, w.pane, w.wide);
     }
     this.things = this.things.filter(t => !t.gone || t.stays || t.gone < 30);
     if (!w.scene) { const now = this.soon.filter(s => --s.in <= 0); this.soon = this.soon.filter(s => s.in > 0); for (const s of now) s.act(w); }
@@ -90,10 +90,12 @@ export class Yard {
     if (t.how === 'guard' && (Math.abs(p.x) > .3 || Math.abs(p.z) > .3) && a.move !== 'lower') return false;
     face(); a.vx = 0; w.take(t.how === 'guard' ? 'guard' : 'attack'); if (!busy) { w.set(a, t.how === 'guard' ? 'lower' : t.pose); this.turn = 0; } t.hit = 0; if (this.turn++ % 10 === 0) t.each?.(w, t, this.turn / 10 | 0); if (t.back) a.z += (3 - a.z) * .12; t.part = Math.min(1, t.part + 1 / t.need); if (t.part >= 1) { w.set(a, 'idle'); this.finish(w, t); } return true;
   }
+  /** He stays in front of what he strikes at, however often. */
+  stops(w: World, a: Actor) { return this.things.some(q => q.how === 'strike' && !q.gone && !q.waits?.(w) && (q.x - a.x) * a.face > 0 && (q.x - a.x) * a.face < 34 && Math.abs(q.z - a.z) < 30); }
   /** His blade comes down on something that isn't alive. */
   struck(w: World, a: Actor, hit: Hit) {
     if (a.struck.includes(-1) || w.scene) return; const t = this.things.find(q => q.how === 'strike' && !q.gone && !q.waits?.(w) && (q.x - a.x) * a.face > hit.from - q.near && (q.x - a.x) * a.face < hit.to + q.near && Math.abs(q.z - a.z) < 30); if (!t) return;
-    a.struck.push(-1); a.freeze = Math.max(a.freeze, 7); t.hit = 0; t.part = Math.min(1, t.part + 1 / t.need); t.each?.(w, t, Math.round(t.part * t.need)); if (t.part > .999) this.finish(w, t);
+    a.struck.push(-1); a.freeze = Math.max(a.freeze, 7); w.kick(a.face, 2.2); t.hit = 0; t.part = Math.min(1, t.part + 1 / t.need); t.each?.(w, t, Math.round(t.part * t.need)); if (t.part > .999) this.finish(w, t);
   }
   private finish(w: World, t: Thing) { t.gone = 1; t.part = 1; if (t.then) t.pic = t.then; if (!t.stays && t.pic) w.say({ k: 'taken', pic: t.pic, x: t.x, z: t.z, y: t.y }); t.done?.(w, t); }
   /** He walks into the opening, and the dark closes over him. */

@@ -97,8 +97,8 @@ export interface Move {
 const feat = (steps: Step[]): Move => ({ steps: steps.map(s => ({ ...s, safe: true, ...(s.beat === steps[steps.length - 1].beat ? { free: true } : {}) })) });
 
 /** What each of his blows does, and how far its light reaches. */
-const SLASH: Hit = { dmg: 7, from: -4, to: 56, depth: 17, push: 2.2, stop: 5, shake: 2 }, FALLING: Hit = { dmg: 8, from: -4, to: 54, depth: 18, push: 2.6, stop: 6, shake: 3 }, ROUND: Hit = { dmg: 4, from: -76, to: 68, depth: 26, push: 1.4, stop: 3, shake: 2 };
-const CRUSH: Hit = { dmg: 28, from: -6, to: 72, depth: 22, push: 5.5, lift: 3.6, stop: 11, shake: 7, breaks: true }, FELL: Hit = { ...CRUSH, dmg: 18 },
+const SLASH: Hit = { dmg: 9, from: -4, to: 56, depth: 17, push: 2.2, stop: 5, shake: 2 }, FALLING: Hit = { dmg: 10, from: -4, to: 54, depth: 18, push: 2.6, stop: 6, shake: 3 }, ROUND: Hit = { dmg: 10, from: -76, to: 68, depth: 26, push: 2.6, stop: 5, shake: 3 };
+const CRUSH: Hit = { dmg: 28, from: -6, to: 72, depth: 22, push: 5.5, lift: 3.6, stop: 11, shake: 7, breaks: true }, FELL: Hit = { ...CRUSH, dmg: 20 },
   /** The great arc at the end of his run: it begins behind him and ends in the ground before him. */
   OVER: Hit = { dmg: 27, from: -86, to: 72, depth: 22, push: 3.4, stop: 8, shake: 5 };
 
@@ -110,25 +110,25 @@ const hero: Record<string, Move> = {
   /** Fifteen drawings for each leg: a foot lands on 0 and on 15. */
   run: { loop: true, stride: 119, steps: round('Ru23-52', 1, { 0: { cue: ['runstep'] }, 7: { cue: ['cloth'] }, 15: { cue: ['runstep'] }, 22: { cue: ['cloth'] } }) },
   /* His blows. Their light is drawn apart from him (strokes.ts): it stays in the air where he has struck, and he goes on.
-     Four of them in a row go like a drum: they land on 6, 17, 29 and 54 if nobody is in the way, and every sound is loudest when its blow lands, so it begins before it. */
+     Four of them in a row go like a slow drum: they land on 7, 26, 44 and 70 if nobody is in the way, so that each of them has its weight, and every sound is loudest when its blow lands, so it begins before it. */
   /** From the ground up into the air, all the way over his head. There the sword stays, in case there is a second one. */
   cut1: {
-    steps: beats([3, 'C9 C10', { cue: ['effort'] }], [2, 'C11'], [1, 'C12', { move: 5, cue: ['slash'] }], [2, 'C13-14', { move: 6, hit: SLASH }], [3, 'C15-17', { move: 4, hit: SLASH }], [1, 'C18'],
-      [3, 'C19-20 E2', { free: true }], [4, 'E4-10/2', { free: true, cue: ['cloth'] }], [6, 'E12-22/2', { free: true }]),
+    steps: beats([4, 'C9-10', { cue: ['effort'] }], [2, 'C11'], [1, 'C12', { move: 5, cue: ['slash'] }], [2, 'C13-14', { move: 6, hit: SLASH }], [5, 'C15-17', { move: 4, hit: SLASH }], [4, 'C18-20'],
+      [2, 'E2-4/2', { free: true }], [5, 'E6-12/2', { free: true, cue: ['cloth'] }], [6, 'E14-22/2', { free: true }]),
   },
   /** And from up there down into the stones in front of him. */
   cut2: {
-    steps: beats([3, 'C29-31', { move: 6, cue: ['wide'] }], [2, 'C32', { move: 10 }], [2, 'C33', { move: 9, hit: FALLING, cue: ['bites'] }], [2, 'C34', { move: 5, hit: FALLING }], [2, 'C35-36', { move: 3 }], [3, 'C37-39', { move: 2 }],
+    steps: beats([4, 'C25-28', { move: 3 }], [3, 'C29-31', { move: 4, cue: ['wide'] }], [1, 'C32', { move: 9 }], [2, 'C33', { move: 9, hit: FALLING, cue: ['bites'] }], [3, 'C34', { move: 5, hit: FALLING }], [2, 'C35-36', { move: 3 }], [3, 'C37-39', { move: 2 }],
       [3, 'C40-42', { free: true }], [4, 'C43-45 L2', { free: true, cue: ['cloth'] }], [6, 'L3-13/2', { free: true }]),
   },
-  /** Once round, the blade as far out as his arms are long: it meets whoever is in front of him, and then everybody. */
+  /** Once round, the blade as far out as his arms are long: it meets whoever is in front of him, and then whoever is behind him. */
   cut3: {
-    steps: beats([3, 'C47-49', { move: 4, cue: ['round'] }], [2, 'C51-52', { move: 5, hit: ROUND }], [4, 'C53-56', { move: 8 }], [4, 'C57-58 C66-67', { move: 6, hit: ROUND }], [2, 'C68', { cue: ['step'] }],
+    steps: beats([3, 'C44-45', { move: 1 }], [5, 'C47-49', { move: 4, cue: ['round'] }], [2, 'C51-52', { move: 5, hit: ROUND }], [4, 'C53-56', { move: 8, hit: ROUND }], [4, 'C57-58 C66-67', { move: 5 }], [1, 'C68', { cue: ['step'] }],
       [3, 'C69-71', { free: true }], [5, 'C72-76', { free: true, cue: ['cloth'] }], [6, 'C77-82', { free: true }]),
   },
   /** Out of the turn over his shoulder, and all of him goes into it. */
   cut4: {
-    steps: beats([2, 'H7 H9'], [3, 'H11-15/2'], [3, 'H17-23/3', { cue: ['heavy'] }], [3, 'H27 H33 H41', { cue: ['effort'] }], [2, 'G7-8', { move: 12 }], [2, 'G9-10', { move: 7, hit: FELL, cue: ['ground'], shake: 6 }], [5, 'G11-13', { hit: FELL }], [4, 'G14-16/2'], [4, 'G18-20/2'],
+    steps: beats([4, 'H7-13/2'], [3, 'H15-19/2'], [3, 'H22-28/3', { cue: ['heavy'] }], [3, 'H33 H37 H42', { cue: ['effort'] }], [2, 'G7-8', { move: 12 }], [2, 'G9-10', { move: 7, hit: FELL, cue: ['ground'], shake: 6 }], [6, 'G11-13', { hit: FELL }], [5, 'G14-16/2'], [5, 'G18-20/2'],
       [4, 'G22-28/2', { free: true }], [4, 'G30-36/2', { free: true, cue: ['cloth'] }], [8, 'G38-52/2', { free: true }]),
   },
   /** He takes it back over his shoulder, and it catches light on the way. Then all of him goes into it. Out of the first blow the sword is up there already (world.ts). */

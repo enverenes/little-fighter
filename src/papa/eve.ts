@@ -162,5 +162,5 @@ export class Eve implements Past {
   rests(): readonly [number, number] { return [320, 180]; }
   tune(): readonly [string, number, number] { return ['evening', .8, 3]; }
   /** Where the eye goes: with them, and from the moment she lets go it rests on the house. */
-  eye(w: World) { return this.part === 'hand' ? Math.max(0, Math.min(HOME.cam, w.hero.x - (w.hero.face > 0 ? 250 : 330))) : HOME.cam; }
+  eye(w: World) { return this.part === 'hand' ? Math.max(0, Math.min(HOME.cam, w.hero.x - 290 + w.way * 40)) : HOME.cam; }
 }

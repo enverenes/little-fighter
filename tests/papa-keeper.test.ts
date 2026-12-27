@@ -31,7 +31,7 @@ test('the less is left of it, the sooner it comes', () => { const { w, a, k } = 
 test('at first it is enough to get away once; in the end every single blow finds him where he is by then, and he has to get away as often as he has struck', () => {
   const two = (left: number, again: boolean) => {
     const { w, h, a } = start(); run(w, 90); a.hp = a.max / 2 * left; h.x = 700; h.z = 40; h.face = 1; a.x = 640; a.z = 40; let rolled = 0, on = 0;
-    run(w, 200, i => { if (i < 24) return { attack: i % 12 < 3 }; if (!rolled && h.move !== 'cut1') { rolled = 1; on = i + 5; } if (again && rolled === 1 && i > on + 12 && /^(slaps|strikes)$/.test(a.move) && a.step === 1 && Math.abs(a.x - h.x) < 40) { rolled = 2; on = i + 5; } return i < on ? { guard: true, x: 1 } : {}; }); assert.ok(rolled); return h.max - h.hp;
+    run(w, 200, i => { if (i < 24) return { attack: i % 12 < 3 }; if (!rolled && h.move !== 'cut1') { rolled = 1; on = i + 5; } if (again && rolled === 1 && i > on + 12 && /^(slaps|strikes)$/.test(a.move) && a.step === 1 && Math.abs(a.x - h.x) < 84) { rolled = 2; on = i + 5; } return i < on ? { guard: true, x: 1 } : {}; }); assert.ok(rolled); return h.max - h.hp;
   };
   assert.equal(two(.95, false), 0); assert.ok(two(.5, false) > 0); assert.equal(two(.5, true), 0);
   const { w, a } = start(); run(w, 90); a.hp = a.max / 2 * .5; assert.ok(cues(run(w, 10), 'ocry') > 0, 'one hears that something has changed'); assert.equal(cues(run(w, 200), 'ocry'), 0);

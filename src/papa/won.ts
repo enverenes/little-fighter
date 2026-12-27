@@ -3,16 +3,16 @@
 import { BREATHES, beats, safe } from './cels';
 import type { Hit, Move, Step } from './moves';
 
-const CUT: Hit = { dmg: 6, from: -6, to: 44, depth: 16, push: 1.1, stop: 3, shake: 1 }, NEEDLE: Hit = { ...CUT, to: 76 }, CRESCENT: Hit = { ...CUT, dmg: 13, from: -72, to: 64, push: 4.4, stop: 6, shake: 3 };
+const CUT: Hit = { dmg: 8, from: -6, to: 44, depth: 16, push: 1.1, stop: 4, shake: 1 }, NEEDLE: Hit = { ...CUT, to: 76 }, CRESCENT: Hit = { ...CUT, dmg: 18, from: -72, to: 64, push: 4.4, stop: 6, shake: 3 };
 /** The arm goes back, the blade passes, and from there on he may do whatever he likes. */
-const quick = (back: string, cuts: string, through: string, rests: string, hit: Hit, move: number): Move => ({ steps: beats([3, back, { cue: ['qcut'] }], [3, cuts, { move, hit }], [3, through, { move: 2, hit }], [9, rests, { free: true }]) });
+const quick = (back: string, goes: string, cuts: string, through: string, rests: string, hit: Hit, move: number): Move => ({ steps: beats([1, back], [3, goes, { cue: ['qcut'] }], [3, cuts, { move, hit }], [6, through, { move: 2, hit }], [9, rests, { free: true }]) });
 
 /** The blade he beat out of his own shackle. Short and very fast, and it never leaves the left hand, so everything else he does stays the same. */
 export const shard: Record<string, Move> = {
   /** Down in front of him, up again, straight ahead. */
-  quick1: quick('Sa6 Sa10 Sa15', 'Sa16-17', 'Sa18-19', 'Sa20-25', CUT, 6), quick2: quick('Sa25-26', 'Sa27-28', 'Sa29-30', 'Sa31-36', CUT, 6), quick3: quick('Sa40 Sa43 Sa45', 'Sa46-47', 'Sa48-49', 'Sa50-56/2', NEEDLE, 9),
+  quick1: quick('Sa6', 'Sa10 Sa15', 'Sa16-17', 'Sa18-19', 'Sa20-25', CUT, 6), quick2: quick('Sa25', 'Sa26', 'Sa27-28', 'Sa29-30', 'Sa31-36', CUT, 6), quick3: quick('Sa40', 'Sa43 Sa45', 'Sa46-47', 'Sa48-49', 'Sa50-56/2', NEEDLE, 9),
   /** Once around himself, on one leg, and down with it: a ring as high as he is. */
-  quick4: { steps: beats([4, 'Sa59-65/2', { cue: ['effort', 'qcut'], move: 5 }], [3, 'Sa66-67', { move: 7, hit: CRESCENT }], [4, 'Sa68-70', { hit: CRESCENT }], [12, 'Sa72-83/2', { free: true, cue: ['cloth'] }]) },
+  quick4: { steps: beats([2, 'Sa57 Sa59', { cue: ['effort'] }], [3, 'Sa61-65/2', { cue: ['qcut'], move: 5 }], [3, 'Sa66-67', { move: 7, hit: CRESCENT }], [7, 'Sa68-70', { hit: CRESCENT }], [12, 'Sa72-83/2', { free: true, cue: ['cloth'] }]) },
   /** In the air, without coming down for it. */
   skim: { steps: beats([3, 'Sb14 Sb18 Sb21', { cue: ['qcut'] }], [5, 'Sb22-26', { hit: { ...CUT, dmg: 8, from: -46, to: 48, depth: 19, up: 70, stop: 4, shake: 2 } }], [6, 'Sb27-33/2']) },
   /** Out of a roll, up from the ground: whatever is small goes up with it. */

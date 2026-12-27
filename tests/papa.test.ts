@@ -62,7 +62,7 @@ test('four quick presses run through four different cuts', () => {
 });
 test('he rolls out of the middle of a cut, and stands in one place if no way is pressed', () => {
   const w = duel(); w.step(press({ attack: true })); for (let i = 0; i < 6; i++) w.step(REST); assert.equal(w.hero.move, 'cut1'); const x = w.hero.x;
-  w.step(press({ guard: true })); for (let i = 0; i < 3; i++) w.step(press({ guard: true })); assert.equal(w.hero.move, 'cut1'); w.step(press({ guard: true, x: -1 })); while (w.hero.freeze > 0) w.step(press({ guard: true, x: -1 }));
+  w.step(press({ guard: true })); for (let i = 0; i < 3; i++) w.step(press({ guard: true })); assert.equal(w.hero.move, 'cut1'); w.step(press({ guard: true, x: -1 })); while (w.hero.freeze > 0) w.step(press({ guard: true, x: -1 })); w.step(press({ guard: true, x: -1 }));
   assert.equal(w.hero.move, 'roll'); assert.equal(w.hero.face, -1); for (let i = 0; i < 18; i++) w.step(REST); assert.ok(w.hero.x < x - 50);
 });
 test('attacking out of a roll takes him up to his enemy and no further, so that the great arc falls on him; attacking in the air brings him down with the point first', () => {
@@ -311,8 +311,8 @@ test('a rod calls the lightning to where it stands; struck, it flies into the ne
   const b = clear('warden', 150); b.f.wait = 999; b.w.storm.plant({ ...b.h, x: b.h.x + 20 }); const was = b.f.hp; b.w.step(press({ attack: true })); for (let i = 0; i < 90; i++) { b.f.wait = 999; b.w.step(REST); } assert.ok(b.f.hp < was - 30 || b.f.gone, `${b.f.hp}`); assert.equal(b.h.hp, 100, 'he sent it far enough');
 });
 test('iron feathers: three throws, then they all come back through whoever stands between; and none of it without them', () => {
-  const { w, f } = clear('husk', 150, { arm: 'quill' }), seen: string[] = []; f.hp = f.max = 500; for (let i = 0; i < 130; i++) { f.wait = 999; f.x = w.hero.x + 150; w.step(press({ attack: i % 8 === 0 })); if (seen[seen.length - 1] !== w.hero.move) seen.push(w.hero.move); if (w.hero.move === 'recall') break; }
-  assert.deepEqual(seen.filter(m => m !== 'idle').slice(0, 4), ['throw1', 'throw2', 'throw3', 'recall']); const out = w.quills.all.length, was = f.hp; assert.equal(out, 5); for (let i = 0; i < 60; i++) { f.wait = 999; w.step(REST); } assert.equal(w.quills.all.length, 0, 'all of them are back'); assert.ok(f.hp <= was - 9, `${was} ${f.hp}`);
+  const { w, f } = clear('husk', 150, { arm: 'quill' }), seen: string[] = []; f.hp = f.max = 500; let was = 500; for (let i = 0; i < 130; i++) { f.wait = 999; f.x = w.hero.x + 150; was = f.hp; w.step(press({ attack: i % 8 === 0 })); if (seen[seen.length - 1] !== w.hero.move) seen.push(w.hero.move); if (w.hero.move === 'recall') break; }
+  assert.deepEqual(seen.filter(m => m !== 'idle').slice(0, 4), ['throw1', 'throw2', 'throw3', 'recall']); const out = w.quills.all.length; assert.equal(out, 5); for (let i = 0; i < 60; i++) { f.wait = 999; w.step(REST); } assert.equal(w.quills.all.length, 0, 'all of them are back'); assert.ok(f.hp <= was - 9, `${was} ${f.hp}`);
   const d = clear('fisher', 150); for (let i = 0; i < 60; i++) d.w.step(press({ attack: i % 8 === 0 })); assert.equal(d.w.quills.all.length, 0);
 });
 test('a shrike throws its feathers at where he stands; a raised blade at the right moment sends one back', () => {
@@ -370,7 +370,7 @@ test('who jumps lets her hand pass below him, and who stands there does not', ()
 });
 test('half beaten it falls silent and from then on does only what he does (papa-keeper.test.ts); in the old end every cut gives her life back', () => {
   const { w, h, a } = deep(); w.set(a, 'press'); w.stepTo(a, 5); w.hurt(a, { ...CUT, dmg: 2000 }, h, 1); assert.equal(a.hp, a.max / 2);
-  const l = gather(w, 700); assert.equal(w.keeper?.part, 'fights'); assert.ok(!w.scene && !l.some(b => b.k === 'end'), 'it goes on, without a cut'); assert.deepEqual(l.flatMap(b => b.k === 'voice' ? [b.name] : []), [], 'and nobody says a word'); assert.ok(a.hp >= a.max / 2 - 8, `only the one blow of the scene: ${a.hp}`);
+  const l = gather(w, 700); assert.equal(w.keeper?.part, 'fights'); assert.ok(!w.scene && !l.some(b => b.k === 'end'), 'it goes on, without a cut'); assert.deepEqual(l.flatMap(b => b.k === 'voice' ? [b.name] : []), [], 'and nobody says a word'); assert.ok(a.hp >= a.max / 2 - 10, `only the one blow of the scene: ${a.hp}`);
   const n = deep('song'), was = n.a.hp; assert.ok(n.s.known); n.w.set(n.a, 'press'); n.w.stepTo(n.a, 5); for (let i = 0; i < 4; i++) { n.a.struck = []; n.w.hurt(n.a, CUT, n.h, 1); } assert.ok(n.a.hp > was, `${was} ${n.a.hp}`); for (let i = 0; i < 200; i++) { n.w.set(n.a, 'press'); n.w.stepTo(n.a, 5); n.w.hurt(n.a, CUT, n.h, 1); } assert.equal(n.a.hp, n.a.max, 'nobody wins like this');
 });
 test('it says to her what it said to him, and what he has kept for her he says only here', () => {

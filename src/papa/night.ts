@@ -202,9 +202,9 @@ export class Night {
   private spot(w: World, g: Guard, h: Actor) { this.seen++; this.to(g, 'spot'); g.doubt = 0; w.cue('palarm', g.a.x); w.shake(3); for (const o of this.guards) if (o !== g && Math.abs(o.a.x - g.a.x) < 380 && /^(pace|look|seek|march)$/.test(o.state)) { this.to(o, o.state === 'march' ? 'hunt' : 'seek'); o.at = h.x; } }
   private grab(w: World, g: Guard, h: Actor): boolean {
     const a = g.a; if (Math.abs(h.x - a.x) > 20 || Math.abs(h.z - a.z) > 13 || h.y > 14 || w.scene || this.grace > 0 || this.done) return false;
-    if (this.arms) { if (h.move === 'stumble' || this.hot > 0) return false; this.hot = 70; this.falls++; w.cue('hcatch', h.x); w.shake(5); w.set(h, 'stumble'); return true; }
+    if (this.arms) { if (h.move === 'stumble' || this.hot > 0) return false; this.hot = 70; this.falls++; w.cue('hcatch', h.x); w.shake(5); w.kick(h.face, 2.6); w.set(h, 'stumble'); return true; }
     if (h.move === 'seized') { if (g.state !== 'hold') { this.to(g, 'hold'); this.torn -= 26; } return true; }
-    this.to(g, 'hold'); this.pull = 0; this.torn = TORN; this.grabs++; this.cries = -1; h.vx = 0; h.y = 0; h.vy = 0; w.say({ k: 'quiet' }); w.cue('hcatch', h.x); w.shake(6); w.set(h, 'seized'); return true;
+    this.to(g, 'hold'); this.pull = 0; this.torn = TORN; this.grabs++; this.cries = -1; h.vx = 0; h.y = 0; h.vy = 0; w.say({ k: 'quiet' }); w.cue('hcatch', h.x); w.shake(6); w.kick(g.a.x > h.x ? -1 : 1, 3); w.set(h, 'seized'); return true;
   }
   /** They hold her arm, and he tears her loose, or he doesn't. */
   private struggle(w: World, h: Actor, press: boolean) {
@@ -265,7 +265,7 @@ export class Night {
   /** Which of them stand still, and those he threw down stay there for a while. */
   waits(w: World, a: Actor) { const g = this.guards.find(q => q.a === a); return !!g && (g.stands && a.move === 'walk' && (a.step === 1 || a.step === 4) || g.state === 'down' && a.move === 'floor' && !a.step && g.t < LIES[w.hard]); }
   /** What has to be in the picture: more of what lies ahead than of what is behind him. When they are after him, them too. */
-  eye(w: World) { const h = w.hero; return Math.max(0, Math.min(NIGHT.wide - 640, h.x - (this.arms ? this.done ? 330 : 240 : 290 - (h.face > 0 ? 20 : -40)))); }
+  eye(w: World) { const h = w.hero; return Math.max(0, Math.min(NIGHT.wide - 640, h.x - (this.arms ? this.done ? 330 : 240 : 300 - w.way * 30))); }
 }
 /** For the tests and the odds: how many ticks he may stand in a light, and how many she may cry. */
 export const patience = (hard: Hard) => ({ eyes: EYES[hard], cries: CRIES[hard], hold: HOLD[hard] });

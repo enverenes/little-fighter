@@ -77,7 +77,7 @@ export class Mount {
   /** It goes into it from above. */
   private cuts(w: World, h: Actor, m: Ride, dmg: number, n: number) {
     const b = m.b; w.wound(b, dmg); w.say({ k: 'stab', x: h.x, z: b.z, y: h.y, n, who: b.who }); w.cue(n ? 'deeper' : 'skewer', h.x, n ? 1.08 - n * .08 : 1); if (!n || n === DRIVE.most) this.cries(w, b, n ? .86 : 1);
-    w.shake(n ? 4 + n : 11); if (!n) w.flash(.2); h.freeze = n ? 5 : 10; b.freeze = h.freeze + 2;
+    w.shake(n ? 4 + n : 11); w.kick(h.face, n ? 2.6 + n * .5 : 5.5, 1); if (!n) w.flash(.2); h.freeze = n ? 5 : 10; b.freeze = h.freeze + 2;
   }
   private cries(w: World, b: Actor, pitch: number) { const c = MOVES[b.who].hurt?.steps[0].cue?.[0]; if (c) w.cue(c, b.x, pitch); }
   /** Out again. Only this can be the end of it. */

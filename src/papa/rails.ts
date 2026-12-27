@@ -130,7 +130,7 @@ export class Rails implements Stretch {
   }
   /** Iron on iron. Whoever stands on the planks just then doesn't stand there any longer. */
   private lands(w: World, bare: boolean) {
-    w.cue('uslam', 320, 1.1); w.cue('liftstop', 320, 1.1); w.shake(13); w.flash(.22); this.own(w, 'lands', 320); if (w.hero.y > 3) this.leapt = true;
+    w.cue('uslam', 320, 1.1); w.cue('liftstop', 320, 1.1); w.shake(13); w.kick(1, 5.5, 1); w.flash(.22); this.own(w, 'lands', 320); if (w.hero.y > 3) this.leapt = true;
     for (const a of w.actors) { if (a.y > 3 || a.hp <= 0 || w.great || /^(floor|dying|wake)$/.test(a.move)) continue; const hero = a.who === 'hero', by = { ...a, id: -1, who: 'ram', move: 'idle', x: a.x + a.face * 20, struck: [] } as Actor; w.hurt(a, hero ? { ...JOLT, dmg: bare ? 1 : JOLT.dmg / Math.max(1, LEVELS[w.hard].wound) } : SHAKEN, by, a.x > 320 ? 1 : -1); }
   }
   /** Down it goes, or round a bend: everything slides to one end, and the wheels scream. */
@@ -146,7 +146,7 @@ export class Rails implements Stretch {
   }
   /** Over the end, onto the wheels, and with both hands back up again. */
   private slip(w: World, h: Actor) {
-    this.edge = 0; const right = this.lean > 0, level = LEVELS[w.hard].wound; h.hp = Math.max(1, h.hp - LEAN.dmg * level); h.flash = 6; w.cue('body', h.x); w.cue('liftbrake', h.x, 1.4); w.shake(7); w.say({ k: 'spark', x: h.x, z: h.z, y: 4, dir: right ? 1 : -1, kind: 'iron', big: true });
+    this.edge = 0; const right = this.lean > 0, level = LEVELS[w.hard].wound; h.hp = Math.max(1, h.hp - LEAN.dmg * level); h.flash = 6; w.cue('body', h.x); w.cue('liftbrake', h.x, 1.4); w.shake(7); w.kick(right ? 1 : -1, 3.5); w.say({ k: 'spark', x: h.x, z: h.z, y: 4, dir: right ? 1 : -1, kind: 'iron', big: true });
     const [lo, hi] = ends(h.z); h.x = right ? hi - 12 : lo + 12; h.y = .1; h.vy = 4.6; h.vx = right ? -3.6 : 3.6; w.set(h, 'thrown');
   }
 

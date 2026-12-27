@@ -133,17 +133,18 @@ export class Fathom {
   /** What gets out reaches further with every light, and the dark can't do anything about it. */
   private rays(r: Rise) {
     const q = r.claw, i = this.v.ink, t = this.v.time, k = r.lit / Math.max(1, r.own.length), x0 = q.x - PALM[0], y0 = this.y(q.high) - PALM[1]; if (!r.lit) return; GAPS.forEach(([u, v], n) => {
-      const on = Math.max(0, Math.min(1, k * 1.5 - n * .09)); if (on <= .15) return; const away = Math.atan2(v - 118, u - 176); for (const [off, far] of [[-.2, .75], [.14, 1]]) this.beam(x0 + u, y0 + v, away + off + Math.sin(t / 31 + n * 2) * .06, ((34 + on * 176) * far + Math.sin(t / 9 + n) * 7), 1 + on * 9 * far, on);
+      const on = Math.max(0, Math.min(1, k * 1.5 - n * .09)); if (on <= .15) return; const away = Math.atan2(v - 118, u - 176); for (const [off, far] of [[-.2, .75], [.14, 1]]) this.beam(x0 + u, y0 + v, away + off + Math.sin(t / 31 + n * 2) * .06, ((34 + on * 176) * far + Math.sin(t / 9 + n) * 7), 1 + on * 9 * far, on, n * 2 + far);
     }); for (let n = 0; n < r.lit * 4; n++) { const a = grain(n, 7) * 6.3 + t / 90, d = 40 + (grain(3, n) * 130 + t * .7) % 130; i.dot(q.x + Math.cos(a) * d, y0 + 112 + Math.sin(a) * d * .8, i.color(d < 90 ? '#ffe6b0' : '#c98a3c')); } i.flush(this.v.g);
   }
-  /** One beam: it widens and comes apart into dots the further it gets. */
-  private beam(x: number, y: number, a: number, long: number, wide: number, k: number) {
-    const i = this.v.ink, ux = Math.cos(a), uy = Math.sin(a), core = i.color('#fff3cc'), mid = i.color('#ffcf7a'), far = i.color('#b8772e'); for (let s = 0; s < long; s += .8) { const q = s / long, h = .5 + wide * q; for (let e = -h; e <= h; e += .8) { const px = Math.round(x + ux * s - uy * e), py = Math.round(y + uy * s + ux * e), m = px + py * 2 & 3; if (m > (1 - q) * 3.4 * (.35 + k * .65) - Math.abs(e) / h * .9) continue; i.dot(px, py, q < .2 ? core : q < .55 ? mid : far); } }
+  /** One beam: a sheaf of seven blades of light, each as long as it likes. */
+  private beam(x: number, y: number, a: number, long: number, wide: number, k: number, seed: number) {
+    const i = this.v.ink, ux = Math.cos(a), uy = Math.sin(a), core = i.color('#fff3cc'), mid = i.color('#ffcf7a'), far = i.color('#b8772e'), ends = [0, 1, 2, 3, 4, 5, 6].map(n => (.42 + .58 * grain(n + 3, seed)) * (1 - Math.abs(n - 3) * .1) * (.5 + k * .5));
+    for (let s = 0; s < long; s += .7) { const q = s / long, h = .5 + wide * q; for (let e = -h; e <= h; e += .7) { const n = Math.min(6, Math.floor((e / h + 1) * 3.5)), left = q / ends[n]; if (left > 1) continue; const m = Math.abs(n - 3); i.dot(Math.round(x + ux * s - uy * e), Math.round(y + uy * s + ux * e), left < .34 - m * .06 ? core : left < .72 - m * .08 ? mid : far); } }
   }
   /** Its hand flies open, and for a moment there is more light down here than there ever was. */
   private bursts(r: Rise, h: Actor) {
     const i = this.v.ink, k = r.out, y = LINE - h.y; if (k > 34) return; for (const [late, color, thick] of [[0, '#fff6d8', 2.5], [4, '#ffc04a', 2], [9, '#d8601e', 1.5]] as const) { const d = (k - late) * 11; if (d <= 0) continue; const n = Math.ceil(d * 7), whole = 1 - k / 40; for (let q = 0; q < n; q++) { const a = q / n * Math.PI * 2, torn = grain(Math.floor(a * 9), late + 1) * .6 + grain(q * .05, k * .3) * .6; if (torn > whole) continue; for (let e = 0; e < thick * whole; e++) i.dot(h.x + Math.cos(a) * (d + e), y + Math.sin(a) * (d + e) * .82, i.color(color)); } }
-    if (k < 20) for (let n = 0; n < 14; n++) this.beam(h.x, y, n * .449 + .2, 50 + k * 13 + grain(n, 4) * 60, 2 + k * .5, 1 - k / 26);
+    if (k < 20) for (let n = 0; n < 14; n++) this.beam(h.x, y, n * .449 + .2, 50 + k * 13 + grain(n, 4) * 60, 2 + k * .5, 1 - k / 26, n);
   }
 
   /* ---------- over him ---------- */

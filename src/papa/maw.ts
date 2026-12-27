@@ -18,7 +18,7 @@ const RESTS = [[64, 40], [50, 34], [40, 26]] as const;
 /** So long before it comes up one hears where. */
 export const TOLD = 42;
 /** So much, struck into its throat while it breathes in, and it chokes. And so much, one after the other, makes it let go. */
-const CHOKE = 34, FIRM = 128;
+const CHOKE = 28, FIRM = 128;
 export const LIFE = 620;
 
 export class Maw {

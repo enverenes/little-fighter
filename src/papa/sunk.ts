@@ -117,7 +117,7 @@ export class Sunk {
   /** Says whether it really hurt him. */
   hurt(w: World, dmg: number, vx: number, vy: number): boolean {
     const h = w.hero; if (w.scene || w.over || this.soft > 0 || h.hp <= 0) return false; this.soft = 46; this.wounds++; h.hp -= dmg; this.air = Math.max(0, this.air - 7); h.vx = vx; h.vy = vy; h.freeze = 5; h.flash = 5;
-    w.say({ k: 'spark', x: h.x, z: h.z, y: h.y, dir: vx > 0 ? 1 : -1, kind: 'blood', big: dmg > 9 }); w.shake(dmg > 9 ? 9 : 4); w.set(h, h.hp > 0 ? 'hurt' : 'dying'); if (h.hp <= 0) h.hp = 0; return true;
+    w.say({ k: 'spark', x: h.x, z: h.z, y: h.y, dir: vx > 0 ? 1 : -1, kind: 'blood', big: dmg > 9 }); w.shake(dmg > 9 ? 9 : 4); w.kick(vx > 0 ? 1 : -1, 2.8 + dmg / 7); w.set(h, h.hp > 0 ? 'hurt' : 'dying'); if (h.hp <= 0) h.hp = 0; return true;
   }
   /** What his blade reaches: a chain, a weight, or that thing. */
   private slice(w: World, a: Actor) {
@@ -162,7 +162,7 @@ export class Sunk {
     if (a !== w.hero) return; if (a.move === 'dying') { a.step = w.def(a).steps.length - 1; a.t = 0; if (!w.over) { w.over = true; w.say({ k: 'lost' }); } return; } w.set(a, a.move === 'gasp' ? 'drink' : 'idle');
   }
   /** What has to be in the picture: more of what lies ahead of him. */
-  eye(w: World) { return w.locked ? SUNK.lair[0] : Math.max(0, Math.min(SUNK.wide - 640, w.hero.x - 320 + w.hero.face * 44)); }
+  eye(w: World) { return w.locked ? SUNK.lair[0] : Math.max(0, Math.min(SUNK.wide - 640, w.hero.x - 320 + w.way * 44)); }
 }
 /** For the tests and the odds. */
 export const mercy = { eyes: EYES, hands: HANDS, slow: SLOW, holds: HOLDS } as const;
