@@ -13,7 +13,7 @@ import { Menu, type Host } from './menu';
 import type { Night } from './night';
 import { Pact } from './pact';
 import type { From, Memory } from './past';
-import { ended, FRESH, GIFTS, load, over, POINTS, reached, store, wields, win, type Point } from './save';
+import { ended, FRESH, GIFTS, KEPT, load, over, POINTS, reached, store, wields, win, type Point } from './save';
 import { RISE, type Rise } from './rise';
 import { LANDS, onward as past, setOut, type Run } from './run';
 import { dress } from './signs';
@@ -31,7 +31,9 @@ import { ARMS, EMBER, PEAL, STREET, World, type Pad, type Place } from './world'
 type Mode = 'load' | 'begin' | 'title' | Panel | 'play' | 'fall' | 'pass' | 'done' | 'hub' | 'ways';
 const TICK = 1000 / 60;
 const root = document.querySelector<HTMLElement>('#papa')!, canvas = root.querySelector('canvas')!;
-const view = new View(canvas), sound = new Sound(), hands = new Hands(root), save = load();
+/** The page says that it is only this one place, to be tried out: it begins there at once, with everything he can win, and keeps what it keeps for itself. */
+const trial = root.dataset.trial as Place | undefined; if (trial) KEPT.under = `kessai-${trial}`;
+const view = new View(canvas), sound = new Sound(), hands = new Hands(root), save = load(); if (trial) Object.assign(save, { gifts: [...GIFTS], ultis: [...ULTIS], arms: [...ARMS] });
 let mode: Mode = 'load', t = 0, world: World | null = null, dark = 1, bank = 0, last = 0, loaded = [0, 0], faint = false, pact = new Pact(), line = 0;
 
 /* ---------- what is heard underneath ---------- */
@@ -151,10 +153,10 @@ function stage() { const r = save.run!, land = LANDS[r.way!.land]; r.hard = Math
 function further() { const w = world!, r = w.run!; if (past(r, w.hero.hp, w.rage)) { toWall(r, true); return; } save.run = r; store(save); if (r.way) stage(); else toWays(); }
 
 /** One place is behind him: what comes next. */
-function onward() { const w = world!; if (w.run) further(); else if (w.eve) { beds({}, 1.2); go('home'); } else if (w.empty) { beds({ sea: .55, wind: .8 }, 1); go('gaol'); } else if (w.place === 'causeway') begin('cells'); else if (w.place === 'village') begin('reeds'); else if (w.reeds) begin('wreck'); else if (w.place === 'church') begin('causeway'); else if (w.place === 'foundry') begin('mill'); else if (w.mill) begin('rails'); else if (w.place === 'rails') begin('lift'); else if (w.lift) begin('vein'); else if (w.place === 'vein') begin('crucible'); else if (w.place === 'sluice') { beds({}, .8); begin('night'); } else if (w.rise) { const own = w.rise.own.length; begin('risen'); world!.rage = Math.min(100, 60 + own * 6); } else if (w.place === 'bridge') begin('pier'); else if (w.place === 'flooded') { win(save, 'ember', 'shade'); store(save); begin('shells'); } else if (w.market) begin('frost'); else if (w.place === 'frost') begin('bridge'); else if (w.place === 'wheel') { save.spared = w.gaol.mercy; win(save, 'chain', 'line'); store(save); if (save.spared) begin('out'); else { beds({ gaol: .2, lap: .5 }, 1); go('slain'); } } else if (w.place === 'sea') begin('child'); else if (w.den) begin('wheel'); else if (w.raft) begin('gate'); else if (w.place === 'gate') begin('foundry'); else if (w.place === 'ebb') begin('sea'); else if (w.out === null) begin('sunk'); else { beds({}, 1); go('tower'); } }
+function onward() { const w = world!; if (trial) title(); else if (w.run) further(); else if (w.eve) { beds({}, 1.2); go('home'); } else if (w.empty) { beds({ sea: .55, wind: .8 }, 1); go('gaol'); } else if (w.place === 'causeway') begin('cells'); else if (w.place === 'village') begin('reeds'); else if (w.reeds) begin('wreck'); else if (w.place === 'church') begin('causeway'); else if (w.place === 'foundry') begin('mill'); else if (w.mill) begin('rails'); else if (w.place === 'rails') begin('lift'); else if (w.lift) begin('vein'); else if (w.place === 'vein') begin('crucible'); else if (w.place === 'sluice') { beds({}, .8); begin('night'); } else if (w.rise) { const own = w.rise.own.length; begin('risen'); world!.rage = Math.min(100, 60 + own * 6); } else if (w.place === 'bridge') begin('pier'); else if (w.place === 'flooded') { win(save, 'ember', 'shade'); store(save); begin('shells'); } else if (w.market) begin('frost'); else if (w.place === 'frost') begin('bridge'); else if (w.place === 'wheel') { save.spared = w.gaol.mercy; win(save, 'chain', 'line'); store(save); if (save.spared) begin('out'); else { beds({ gaol: .2, lap: .5 }, 1); go('slain'); } } else if (w.place === 'sea') begin('child'); else if (w.den) begin('wheel'); else if (w.raft) begin('gate'); else if (w.place === 'gate') begin('foundry'); else if (w.place === 'ebb') begin('sea'); else if (w.out === null) begin('sunk'); else { beds({}, 1); go('tower'); } }
 /** The shore. The menu comes up after `wait` seconds, or at the first press. `runs`: the last film ends with this picture and has shown it for so many seconds. Then nothing gets dark, the last note rings on, and it is quiet for a while before the song begins. */
 let wait = 0, sings = 0; const QUIET = 7;
-function title(after = .5, runs = 0) { world = null; sound.score.anew(); view.dawn = over(save); wait = after; dark = runs ? 0 : 1; view.fresh(); view.goesOn(runs); sound.space(.1); beds(view.dawn ? { sea: .35 } : { sea: .4, wind: .3 }, 3); if (!runs) sound.score.want(piece(view.dawn ? 'whole' : 'title', 1, .3)); go('title'); if (runs) sings = QUIET; }
+function title(after = .5, runs = 0) { if (trial) { enter(trial, { intro: true }); return; } world = null; sound.score.anew(); view.dawn = over(save); wait = after; dark = runs ? 0 : 1; view.fresh(); view.goesOn(runs); sound.space(.1); beds(view.dawn ? { sea: .35 } : { sea: .4, wind: .3 }, 3); if (!runs) sound.score.want(piece(view.dawn ? 'whole' : 'title', 1, .3)); go('title'); if (runs) sings = QUIET; }
 
 /* ---------- the menu ---------- */
 let sample = 0;

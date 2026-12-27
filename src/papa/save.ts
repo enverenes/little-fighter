@@ -60,7 +60,8 @@ const OPENED = 9, first = (p: Point): Point => p === 'home' ? 'chain' : p;
 const renamed = (p: unknown) => p === 'song' ? 'keeper' : p;
 /** What he takes from the ones he has beaten, in that order. */
 export const GIFTS = ['bell', 'chain', 'ember', 'storm'] as const;
-const KEY = 'kessai-story';
+/** Where the browser keeps it. A page that is only one place to be tried out keeps its own (main.ts). */
+export const KEPT = { under: 'kessai-story' };
 export const FRESH: Readonly<Save> = { at: 'chain', wave: 0, reach: 0, gifts: [], ultis: ['hand'], chosen: 'hand', arms: ['sword'], arm: 'sword', spare: null, rung: false, roped: false, lit: false, flown: false, spared: null, homed: null, finds: [], learned: [], music: .8, voice: .8, fx: .8, shake: true, keys: LAYS[0], finished: 0, hard: 1, run: null, tries: 0, wins: [0, 0, 0], marks: 0, start: 'sword', v: NOW };
 
 /** One key for each thing, no key for two, and only those that can be drawn. Otherwise it is as it was in the beginning. Whoever has chosen his keys before there were two blades keeps them, and the next free one is for that. */
@@ -83,8 +84,8 @@ export function mend(raw: unknown): Save {
   s.reach = Math.max(s.reach, POINTS.indexOf(s.at), Math.min(s.finished, POINTS.length - 1)); if (raw && old) Object.assign(s, { at: FRESH.at, wave: 0, gifts: [], ultis: ['hand'], chosen: 'hand', arms: ['sword'], arm: 'sword', spare: null, rung: false, roped: false, lit: false, flown: false, spared: null, homed: null, finds: [], learned: [] }); return s; // the story is told anew since the eighth: who has played the old one begins at its beginning, and every fight he had reached stays open to him
 }
 /** Some places (a private window, a framed page) don't allow storing: then it lasts as long as the page does. */
-export function load(): Save { try { return mend(JSON.parse((desk ? desk.read() : localStorage.getItem(KEY)) ?? 'null')); } catch { return mend(null); } }
-export function store(s: Save) { const all = JSON.stringify({ ...s, far: POINTS[s.reach] }); try { if (desk) desk.write(all); else localStorage.setItem(KEY, all); } catch { /* see above */ } }
+export function load(): Save { try { return mend(JSON.parse((desk ? desk.read() : localStorage.getItem(KEPT.under)) ?? 'null')); } catch { return mend(null); } }
+export function store(s: Save) { const all = JSON.stringify({ ...s, far: POINTS[s.reach] }); try { if (desk) desk.write(all); else localStorage.setItem(KEPT.under, all); } catch { /* see above */ } }
 
 /** He has laid it down. From then on nobody stands on the shore any more. */
 export const over = (s: Save) => s.finished > POINTS.indexOf('turned');

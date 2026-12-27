@@ -198,8 +198,8 @@ const hero: Record<string, Move> = {
   /** His hand on a shell, and somebody talks in it. */
   hark: swings('Ha88-97', 4, 'cloth', { hum: 'breath' }),
   /** On an edge by both hands (land.ts), and with all he has over it. */
-  hang: { loop: true, hum: 'breath', steps: beats([10, 'A3-8', { cue: ['cloth', 'gcatch'] }], [28, 'A9-24/2'], [22, 'A22-10/2']) },
-  pull: { steps: beats([8, 'A19 A20 A22 A24 A25', { cue: ['effort'] }], [6, 'Ha20-28/2', { cue: ['cloth'] }], [6, 'Ha32-44/2'], [99, 'Ha46']) },
+  hang: { loop: true, hum: 'breath', steps: beats([8, 'A5-8', { cue: ['cloth', 'pebble'], light: 'none' }], [28, 'A9-24/2', { light: 'none' }], [22, 'A22-10/2', { light: 'none' }]) },
+  pull: { steps: beats([4, 'A20-25', { cue: ['effort'], light: 'none' }], [4, 'Ha20-28/2', { cue: ['cloth'] }], [6, 'Ha36-46/2'], [99, 'Ha48']) },
   climb: { steps: beats([58, 'Ha20-37', { cue: ['wade', 'effort'] }], [18, 'Ha38-55', { cue: ['step', 'cloth'] }]) },
   dig: { loop: true, hum: 'breath', steps: beats([26, 'Ha12-36/3', { cue: ['cloth'] }], [12, 'Ha38-42/2 Ha40-36/2']) },
   drag: { loop: true, hum: 'breath', steps: beats([14, 'Ch52-58/2', { cue: ['cloth'] }], [20, 'Ch60-78/2'], [8, 'Ch58-52/2']) },

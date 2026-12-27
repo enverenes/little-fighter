@@ -1,5 +1,5 @@
 // The climb of the bell tower, a trial: the same man, the same dead and the same ringer of bells, but the place goes up (land.ts). Shore, nave, shaft, and the bells on top. What it looks like is in spire.ts.
-import { CELL, Land, type Slab } from './land';
+import { CELL, Land, type Room, type Slab } from './land';
 import { ringerSees } from './peak';
 import type { Plan, Stretch } from './stretch';
 import type { Small } from './moves';
@@ -11,13 +11,13 @@ const PLACE: readonly (readonly [x0: number, x1: number, y0: number, y1: number,
   // the shore: a gap with water, a stone, the pier that is left of the harbour, and a wall one gets over only with his hands
   [0, 70, 0, 5], [13, 17, 0, 5, ' '], [23, 25, 5, 7], [31, 43, 0, 5, ' '], [33, 36, 5, 6, '='], [38, 41, 6, 7, '='], [52, 56, 5, 11],
   // the front of the church, its door, the nave, the two galleries and between them only a lamp on a chain
-  [68, 118, 0, 5], [68, 72, 9, 26], [72, 118, 22, 26], [80, 83, 5, 7], [85, 88, 8, 9, '='], [76, 93, 11, 12, '='], [99, 114, 11, 12, '='], [114, 120, 9, 80],
+  [68, 118, 0, 5], [68, 72, 9, 26], [72, 118, 22, 26], [80, 83, 5, 7], [85, 88, 8, 9, '='], [76, 92, 11, 12, '='], [100, 114, 11, 12, '='], [114, 120, 9, 80],
   // the shaft: planks, the great weight that goes up and down, a ledge, rotten planks, a ledge with a hollow behind it, planks, a floor, planks
   [114, 152, 0, 5], [146, 152, 5, 80],
   [127, 133, 7, 8, '='], [136, 142, 10, 11, '='], [129, 135, 13, 14, '='], [121, 127, 16, 17, '='], [126, 131, 19, 20, '='],
   [120, 131, 31, 33],
-  [136, 146, 43, 45], [146, 149, 45, 49, ' '],
-  [128, 133, 47, 48, '='], [121, 126, 50, 51, '='], [128, 133, 53, 54, '='], [135, 140, 56, 57, '='],
+  [141, 146, 43, 45], [146, 149, 45, 49, ' '],
+  [134, 139, 47, 48, '='], [127, 132, 50, 51, '='], [134, 139, 53, 54, '='], [141, 145, 56, 57, '='],
   [120, 137, 60, 62],
   [122, 127, 64, 65, '='], [129, 134, 67, 68, '='], [136, 141, 70, 71, '='], [128, 133, 73, 74, '='],
   // the belfry: a floor as wide as the picture, a hatch, two pillars
@@ -26,20 +26,20 @@ const PLACE: readonly (readonly [x0: number, x1: number, y0: number, y1: number,
 const plan = () => { const g = Array.from({ length: ROWS }, () => Array<string>(COLS).fill(' ')); for (const [a, b, c, d, k] of PLACE) for (let y = c; y < d; y++) for (let x = a; x < b; x++) g[y][x] = k ?? '#'; return g.map(r => r.join('')).reverse(); };
 
 /** The rooms the picture stays in. The first one that holds him counts. `low`: how far down it looks there at most, in units. */
-export const ROOMS = [{ x0: 118, x1: 150, y0: 77.5, y1: 98, low: 1588 }, { x0: 0, x1: 70, y0: -9, y1: 22 }, { x0: 70, x1: 117, y0: -9, y1: 26 }, { x0: 117, x1: 149, y0: -9, y1: 77.5 }];
+export const ROOMS: readonly Room[] = [{ x0: 118, x1: 150, y0: 77.5, y1: 98, low: 1588 }, { x0: 0, x1: 70, y0: -9, y1: 22 }, { x0: 70, x1: 117, y0: -9, y1: 25 }, { x0: 117, x1: 149, y0: -9, y1: 77.5 }];
 /** Where he begins: the shore, the nave, the foot of the shaft, its ledge, the floor under the bells. In fields. */
 const BEGINS = [[4, 5], [73, 5], [123, 5], [125, 33], [124, 62]] as const;
 /** Who waits where, looks which way, and how far to either side he goes while he sees nobody. */
 const FOES: readonly { who: Small; x: number; y: number; face: 1 | -1; way?: number; hangs?: boolean }[] = [
   { who: 'fisher', x: 28.5, y: 5, face: -1, way: 2 }, { who: 'fisher', x: 47, y: 5, face: -1, way: 3 }, { who: 'hound', x: 61, y: 5, face: -1, way: 4 },
   { who: 'fisher', x: 92, y: 5, face: -1, way: 5 }, { who: 'hound', x: 104, y: 5, face: -1, way: 5 }, { who: 'fisher', x: 80, y: 12, face: 1, way: 3 }, { who: 'whaler', x: 109, y: 12, face: -1, way: 2 },
-  { who: 'fisher', x: 138, y: 5, face: -1, way: 4 }, { who: 'whaler', x: 139, y: 11, face: -1 }, { who: 'bearer', x: 124, y: 33, face: 1, way: 3 }, { who: 'fisher', x: 142, y: 45, face: -1, way: 2 },
-  { who: 'whaler', x: 123.5, y: 51, face: 1 }, { who: 'fisher', x: 132, y: 62, face: -1, way: 3 }, { who: 'jailer', x: 125, y: 62, face: 1, way: 3 },
+  { who: 'fisher', x: 138, y: 5, face: -1, way: 4 }, { who: 'whaler', x: 139, y: 11, face: -1 }, { who: 'bearer', x: 124, y: 33, face: 1, way: 3 }, { who: 'fisher', x: 143.5, y: 45, face: -1, way: 1.5 },
+  { who: 'whaler', x: 128.6, y: 51, face: 1 }, { who: 'fisher', x: 132, y: 62, face: -1, way: 3 }, { who: 'jailer', x: 125, y: 62, face: 1, way: 3 },
 ];
 /** How much each of them can take here. */
 const STRONG: Partial<Record<Small, number>> = { fisher: 38, hound: 18, whaler: 34, bearer: 66, jailer: 50 };
 /** The water in the gaps: how high it stands. What it costs to fall in, and how long it is dark. */
-export const SEA = 44, COSTS = 10, DARK = { in: 14, out: 26 } as const;
+export const SEA = 60, COSTS = 10, DARK = { in: 14, out: 26 } as const;
 /** The lamp between the galleries: its middle, how far it swings, how slowly. The great weight: from where to where, how fast, how long it rests. */
 const LAMP = { x: 96 * CELL, w: 62, top: 12 * CELL, far: 26, slow: 96 } as const, WEIGHT = { x: 133.6 * CELL, w: 92, low: 20 * CELL, high: 33 * CELL, v: 1.05, rests: 54 } as const;
 /** The rotten planks: they hold for so many ticks and are there again after so many. */

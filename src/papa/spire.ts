@@ -2,6 +2,7 @@
 // Here the picture goes up and down: `rise` is how far. Everything but the backdrops and what is closest to the eye is painted where it is, in the measure of the street, and view.ts moves it.
 import { CRACK, DARK as SHUT, HOLDS, LEVER, ROOMS, ROTTEN, SEA, TOP, type Belfry } from './belfry';
 import { FINE, grain } from './ink';
+import type { Lit } from './dress';
 import { CELL } from './land';
 import type { Look } from './stretch';
 import type { View } from './view';
@@ -10,25 +11,30 @@ import { STREET, type Actor, type Beat, type World } from './world';
 const W = 640, H = 360, FEET = STREET.top;
 /** One piece of the wall that is painted at once: so many fields across and up. */
 const PIECE = { w: 16, h: 9 } as const;
-/** So far the stones of the ground stand higher than the line he walks on, and so far their edge at a side sticks out. */
-const LIP = 7, SIDE = 5;
+/** So far above the line he walks on the strip of the ground begins, with its grass; so far the stones themselves; and so far they stick out at a side. */
+const LIP = 15, STEP = 7, SIDE = 5, /** In this row of the strip the front of its stones begins. */ FRONT = 21;
 /** The dark in the stone, and the colours of the planks from their lit edge down. */
 const DARK = '#05070d';
 type Box = readonly [x: number, y: number, w: number, h: number];
+/** A painting as light: how bright it is behind every eight dots, and what hangs in its air where the moon comes in. */
+interface Glare { w: number; h: number; l: Float32Array; air: HTMLCanvasElement | null }
+/** What each room gets its light from: a moon that stands there in the picture, or whatever is bright in its painting, and which way that light falls. */
+const MOON = { 0: { x: 257, a: .85 }, 1: { x: 230, a: .8 } } as Record<number, { x: number; a: number }>, FALLS = { 2: ['belfry-nave', .8, .62], 3: ['belfry-shaft', 0, 1] } as Record<number, readonly [name: string, x: number, y: number]>;
+const HUE = ['#dfe6f2', '#c9d6ea', '#c4d8f0', '#c2d4e8'] as const;
 const sheet = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true })!; g.imageSmoothingEnabled = false; return g; };
 
 export class Spire implements Look {
   /** Nothing stays lying where there is no ground. */
   private readonly walls = new Map<string, HTMLCanvasElement | null>(); private room = -1; private was = -1; private mix = 1; private splinters: { i: number; t: number }[] = []; private time = 0;
   constructor(private v: View) {}
-  fresh() { this.room = this.was = -1; this.mix = 1; this.splinters = []; }
+  fresh() { this.room = this.was = -1; this.mix = 1; this.splinters = []; this.lit.clear(); this.glare(2); this.glare(3); }
   private rules(w: World) { return w.stretch as unknown as Belfry; }
   private box(name: string): Box { return (this.v.frames as unknown as Record<string, Record<string, Box>>).belfry[name]; }
   private get sheet() { return this.v.img.belfry; }
   /** A piece of the sheet, one dot of it one unit of the picture. */
   private put(g: CanvasRenderingContext2D, name: string, x: number, y: number, part?: Box) { const [a, b, w, h] = this.box(name), [p, q, m, n] = part ?? [0, 0, w, h]; g.drawImage(this.sheet, a + p, b + q, m, n, Math.round(x), Math.round(y), m, n); }
 
-  tick(w: World) { this.time++; const r = this.rules(w), h = w.hero, now = ROOMS.findIndex(o => h.x >= o.x0 * CELL && h.x < o.x1 * CELL && h.at! + h.y >= o.y0 * CELL && h.at! + h.y < o.y1 * CELL); if (now >= 0 && now !== this.room) { this.was = this.room; this.room = now; this.mix = this.was < 0 ? 1 : 0; } this.mix = Math.min(1, this.mix + .05); this.splinters = this.splinters.filter(s => ++s.t < 80); if (r.part === 2 && this.time % 3 === 0) this.v.bit(w.cam + Math.random() * W, FEET - TOP - 200 - Math.random() * 80, .5, .4, 200, '#9fb6d6', 0); }
+  tick(w: World) { this.time++; const r = this.rules(w), h = w.hero, now = ROOMS.findIndex(o => h.x >= o.x0 * CELL && h.x < o.x1 * CELL && h.at! + h.y >= o.y0 * CELL && h.at! + h.y < o.y1 * CELL); if (now >= 0 && now !== this.room) { this.was = this.room; this.room = now; this.mix = this.was < 0 ? 1 : 0; } this.mix = Math.min(1, this.mix + .05); this.splinters = this.splinters.filter(s => ++s.t < 80); this.lights(w); if (r.part === 2 && this.time % 3 === 0) this.v.bit(w.cam + Math.random() * W, FEET - TOP - 200 - Math.random() * 80, .5, .4, 200, '#9fb6d6', 0); }
   react(b: Beat, w: World) {
     if (b.k !== 'own') return; const v = this.v, y = FEET + b.z;
     if (b.what === 'splash') { v.flares.add('crown', b.x, y + 6, b.n > 2 ? 4 : 3, 'tide'); v.flares.add('ripple', b.x, y + 8, 3, 'tide'); }
@@ -42,20 +48,58 @@ export class Spire implements Look {
   far(w: World) {
     const c = this.v.g, high = this.rules(w).land.high; if (this.was >= 0 && this.mix < 1) this.back(c, this.was, w.cam, high); if (this.room >= 0) { c.globalAlpha = this.was >= 0 ? Math.floor(this.mix * 6) / 6 : 1; this.back(c, this.room, w.cam, high); c.globalAlpha = 1; }
   }
-  private back(c: CanvasRenderingContext2D, n: number, cam: number, high: number) {
-    const img = this.v.img, r = ROOMS[n], x0 = r.x0 * CELL, at = (im: HTMLImageElement, x: number, y: number) => c.drawImage(im, Math.round(x), Math.round(y), im.width / FINE, im.height / FINE);
-    if (n === 1) { at(img['belfry-far'], -(cam - x0) * .06, 0); at(img['belfry-ruin'], -(cam - x0) * .17, (high - 130) * .1); }
-    else if (n === 2) { const im = img['belfry-nave'], room = (r.x1 - r.x0) * CELL - W; at(im, -(cam - x0) / room * (im.width / FINE - W), Math.min(0, H - im.height / FINE + (high - 98) * .45)); }
-    else if (n === 3) { const im = img['belfry-shaft'], h = im.height / FINE, y = ((high - 98) * .5 % h + h) % h; for (let q = y - h; q < H; q += h) if (q + h > 0) at(im, (W - im.width / FINE) / 2, q); }
-    else at(img['belfry-top'], (W - img['belfry-top'].width / FINE) / 2, 0);
+  private back(c: CanvasRenderingContext2D, n: number, cam: number, high: number) { for (const [name, x, y] of this.lies(n, cam, high)) { const im = this.v.img[name]; c.drawImage(im, x, y, im.width / FINE, im.height / FINE); } }
+  /** Which paintings lie behind a room, and where in the picture. */
+  private lies(n: number, cam: number, high: number): [name: string, x: number, y: number][] {
+    const img = this.v.img, r = ROOMS[n], x = cam - r.x0 * CELL, wide = (s: string) => img[s].width / FINE, tall = (s: string) => img[s].height / FINE, round = (l: [string, number, number][]) => l.map(([s, a, b]) => [s, Math.round(a), Math.round(b)] as [string, number, number]);
+    if (n === 1) return round([['belfry-far', -x * .06, 0], ['belfry-ruin', -x * .17, (high - 130) * .1]]);
+    if (n === 2) return round([['belfry-nave', -x / ((r.x1 - r.x0) * CELL - W) * (wide('belfry-nave') - W), Math.min(0, H - tall('belfry-nave') + (high - 98) * .45)]]);
+    if (n === 3) { const h = tall('belfry-shaft'), y = ((high - 98) * .5 % h + h) % h, l: [string, number, number][] = []; for (let q = y - h; q < H; q += h) if (q + h > 0) l.push(['belfry-shaft', (W - wide('belfry-shaft')) / 2, q]); return round(l); }
+    return round([['belfry-top', (W - wide('belfry-top')) / 2, 0]]);
+  }
+
+  /* ---------- the light ---------- */
+  private readonly glares = new Map<string, Glare>(); private readonly lit = new Map<number, { l: number; r: number; dark: number; fire: number }>(); private haze = sheet(W, H);
+  /** Reads a painting once: means of eight by eight dots, and the shafts in three flat steps, drawn out the way the light falls. */
+  private glare(n: number): Glare {
+    const [name, dx, dy] = FALLS[n]; let g = this.glares.get(name); if (g) return g; const im = this.v.img[name], w = im.width / FINE, h = im.height / FINE, s = sheet(w, h); s.drawImage(im, 0, 0, w, h); const d = s.getImageData(0, 0, w, h), p = d.data, l = new Float32Array(w * h); for (let i = 0; i < l.length; i++) l[i] = (p[i * 4] * .3 + p[i * 4 + 1] * .59 + p[i * 4 + 2] * .11) / 255;
+    const W8 = Math.ceil(w / 8), H8 = Math.ceil(h / 8), m = new Float32Array(W8 * H8), k = new Float32Array(W8 * H8); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y >> 3) * W8 + (x >> 3); m[i] += l[y * w + x]; k[i]++; } for (let i = 0; i < m.length; i++) m[i] /= k[i];
+    // along the way the light falls, a little across it: what is bright there for long is a shaft of light, a single bright stone isn't
+    const at = (x: number, y: number) => { const u = Math.max(0, Math.min(W8 - 1.001, x / 8 - .5)), v = Math.max(0, Math.min(H8 - 1.001, y / 8 - .5)), a = Math.floor(u), b = Math.floor(v), i = b * W8 + a, p = u - a, q = v - b; return (m[i] * (1 - p) + m[i + 1] * p) * (1 - q) + (m[i + W8] * (1 - p) + m[i + W8 + 1] * p) * q; };
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = 0; for (let t = -4; t <= 4; t++) v += at(x + dx * t * 11, y + dy * t * 11); v /= 9; const step = v > .4 ? 3 : v > .3 ? 2 : v > .215 ? 1 : 0, i = (y * w + x) * 4; p[i] = 176; p[i + 1] = 204; p[i + 2] = 236; p[i + 3] = step * 17; }
+    s.putImageData(d, 0, 0); this.glares.set(name, g = { w: W8, h: H8, l: m, air: s.canvas }); return g;
+  }
+  /** How bright it is behind that point of the picture, on the mean over so many dots to every side. */
+  private bright(n: number, cam: number, high: number, x: number, y: number, rx: number, ry: number) {
+    const g = this.glare(n); let sum = 0, k = 0; for (const [, px, py] of this.lies(n, cam, high)) for (let v = Math.floor((y - ry - py) / 8); v <= (y + ry - py) / 8; v++) for (let u = Math.floor((x - rx - px) / 8); u <= (x + rx - px) / 8; u++) if (u >= 0 && v >= 0 && u < g.w && v < g.h) { sum += g.l[v * g.w + u]; k++; } return k ? sum / k : 0;
+  }
+  /** What falls on everybody from the left and from the right, and how dark it is where he stands. It takes a moment to change. */
+  private lights(w: World) {
+    const n = this.room, cam = w.cam, high = this.rules(w).land.high; if (n < 0) return; for (const a of w.everybody) {
+      const x = a.x - cam, y = FEET + high - (a.at ?? 0) - a.y - 34; if (x < -90 || x > W + 90 || y < -90 || y > H + 90) { this.lit.delete(a.id); continue; } let l = 0, r = 0, dark = 0; const m = MOON[n];
+      if (m) { const k = Math.max(-1, Math.min(1, (m.x - x) / 150)); r = m.a * (.5 + k / 2); l = m.a * (.5 - k / 2); } else { const here = this.bright(n, cam, high, x, y, 14, 26), of = (v: number) => Math.max(0, Math.min(1, (v - .13) * 3.4)); l = of(Math.max(here * .8, this.bright(n, cam, high, x - 52, y - 16, 34, 30))); r = of(Math.max(here * .8, this.bright(n, cam, high, x + 52, y - 16, 34, 30))); dark = Math.max(0, Math.min(1, (.2 - Math.max(here, l * .24, r * .24)) * 7)) * .5; }
+      let fire = 0; if (n === 2) { const s = this.rules(w).land.slab('lamp')!, d = s.x + s.w / 2 - a.x, far = Math.hypot(d, (s.top - (a.at ?? 0) - a.y - 30) * .8); if (far < 190) { const k = Math.min(1, (190 - far) / 110); fire = Math.abs(d) < 46 ? k * .7 : k * Math.sign(d); dark *= 1 - k; } } // the candles
+      const s = this.lit.get(a.id); if (!s) this.lit.set(a.id, { l, r, dark, fire }); else { s.fire += (fire - s.fire) * .2; s.l += (l - s.l) * .16; s.r += (r - s.r) * .16; s.dark += (dark - s.dark) * .12; } }
+  }
+  /** The lights on somebody, in steps, so that he isn't painted anew all the time. */
+  lamps(a: Actor): Lit[] | null { const s = this.lit.get(a.id); if (!s) return null; const c = HUE[Math.max(0, this.room)], l: Lit[] = []; for (const [side, v] of [[-1, s.l], [1, s.r]] as const) { const q = Math.round(v * 3) / 3; if (q > 0) l.push({ color: c, side, a: q }); } const f = Math.round(Math.abs(s.fire) * 3) / 3; if (f > 0) l.push({ color: '#ff9c4a', side: s.fire > 0 ? 1 : -1, a: f }); return l; }
+  /** The moon in the air, over everybody it reaches, but never over the stone. And the dust that drifts through it. */
+  private shafts(w: World) {
+    const n = this.room, f = FALLS[n]; if (!f || this.mix < 1) return; const c = this.v.g, l = this.rules(w).land, high = l.high, g = this.haze, im = this.glare(n); g.globalCompositeOperation = 'copy'; g.fillStyle = 'rgba(0,0,0,0)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
+    for (const [, x, y] of this.lies(n, w.cam, high)) g.drawImage(im.air!, x, y); g.globalCompositeOperation = 'destination-out'; this.stones(w, (p, x, y) => g.drawImage(p, x, y + Math.round(high))); g.globalCompositeOperation = 'source-over'; c.drawImage(g.canvas, 0, 0, W, H);
+    const i = this.v.ink, t = this.time; for (let k = 0; k < 70; k++) { const x = ((grain(k * 3.7, 1.3) * 1500 + Math.sin(t / 170 + k) * 26 + t * (.05 + k % 5 * .02) - w.cam * .9) % W + W) % W, y = ((grain(1.9, k * 2.9) * 900 + t * (.04 + k % 7 * .015) + Math.sin(t / 90 + k * 2) * 7 + high * .9) % H + H) % H, b = this.bright(n, w.cam, high, x, y, 3, 3); if (b > .24 && Math.sin(t / 34 + k * 1.7) > -.3) i.dot(x, y, i.color(b > .42 || k % 6 === 0 ? '#e4f0ff' : '#8fa8c6')); } i.flush(c);
   }
 
   /* ---------- the stone ---------- */
   /** All of it that is in the picture, in the measure of the street. */
   street(w: World) {
-    const c = this.v.g, l = this.rules(w).land, up = Math.round(l.high), x0 = Math.floor((w.cam - 30) / (PIECE.w * CELL)), x1 = Math.floor((w.cam + W + 30) / (PIECE.w * CELL)), low = up + FEET - H, y0 = Math.floor((low - 40) / (PIECE.h * CELL)), y1 = Math.floor((low + H + 40) / (PIECE.h * CELL));
-    this.water(w, false); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const im = this.wall(w, x, y); if (im) c.drawImage(im, Math.round(x * PIECE.w * CELL - w.cam) - PAD, FEET - (y + 1) * PIECE.h * CELL - PAD, im.width, im.height); }
-    this.moving(w, c); return true;
+    const c = this.v.g;
+    this.up = Math.round(this.rules(w).land.high); this.water(w, false); this.chains(w, c); this.stones(w, (im, x, y) => c.drawImage(im, x, y, im.width, im.height)); this.moving(w, c); return true;
+  }
+  /** Every piece of it that is in the picture, and where. */
+  private stones(w: World, put: (im: HTMLCanvasElement, x: number, y: number) => void) {
+    const up = Math.round(this.rules(w).land.high), x0 = Math.floor((w.cam - 30) / (PIECE.w * CELL)), x1 = Math.floor((w.cam + W + 30) / (PIECE.w * CELL)), low = up + FEET - H, y0 = Math.floor((low - 40) / (PIECE.h * CELL)), y1 = Math.floor((low + H + 40) / (PIECE.h * CELL));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const im = this.wall(w, x, y); if (im) put(im, Math.round(x * PIECE.w * CELL - w.cam) - PAD, FEET - (y + 1) * PIECE.h * CELL - PAD); }
   }
   /** One piece of it, painted once: black inside, its edges lit, planks. */
   private wall(w: World, px: number, py: number) {
@@ -64,26 +108,38 @@ export class Spire implements Look {
     g.fillStyle = DARK; each((cx, cy, x, y, k) => { if (k === '#') g.fillRect(x, y, CELL, CELL); });
     const stone = (cx: number, cy: number) => cy < 0 ? at(cx, 0) === '#' : at(cx, cy) === '#', side = this.box('side'), under = this.box('under'), top = this.box('top');
     each((cx, cy, x, y, k) => { if (k !== '#') return; const v = ((-cy * CELL) % side[3] + side[3]) % side[3], m = Math.min(CELL, side[3] - v);
-      for (const s of [-1, 1]) if (!stone(cx + s, cy)) { const e = s < 0 ? x - SIDE : x + CELL + SIDE; g.save(); g.translate(e, y); if (s > 0) g.scale(-1, 1); this.put(g, 'side', 0, 0, [0, v, side[2], m]); if (m < CELL) this.put(g, 'side', 0, m, [0, 0, side[2], CELL - m]); g.restore(); } });
+      for (const s of [-1, 1]) if (!stone(cx + s, cy)) { const e = s < 0 ? x - SIDE : x + CELL + SIDE; g.save(); g.translate(e, y); if (s > 0) g.scale(-1, 1); this.put(g, s < 0 ? 'side' : 'back', 0, 0, [0, v, side[2], m]); if (m < CELL) this.put(g, s < 0 ? 'side' : 'back', 0, m, [0, 0, side[2], CELL - m]); g.restore(); } });
     each((cx, cy, x, y, k) => { if (k !== '#' || stone(cx, cy - 1) || cy <= 0) return; const u = (cx * CELL % under[2] + under[2]) % under[2], m = Math.min(CELL, under[2] - u); this.put(g, 'under', x, y + CELL - UNDER, [u, 0, m, under[3]]); if (m < CELL) this.put(g, 'under', x + m, y + CELL - UNDER, [0, 0, CELL - m, under[3]]); });
-    each((cx, cy, x, y, k) => { if (k !== '#' || stone(cx, cy + 1)) return; let deep = 1; while (deep < 4 && stone(cx, cy - deep)) deep++; const h = Math.min(top[3], deep * CELL + LIP + (stone(cx, cy - deep) ? 0 : 0)), u = (cx * CELL % top[2] + top[2]) % top[2], m = Math.min(CELL, top[2] - u), out = [stone(cx - 1, cy) ? 0 : SIDE, stone(cx + 1, cy) ? 0 : SIDE];
+    each((cx, cy, x, y, k) => { if (k !== '#' || stone(cx, cy + 1)) return; let deep = 1; while (deep < 4 && stone(cx, cy - deep)) deep++; const h = Math.min(top[3], deep * CELL + LIP), u = (cx * CELL % top[2] + top[2]) % top[2], m = Math.min(CELL, top[2] - u), out = [stone(cx - 1, cy) ? 0 : SIDE, stone(cx + 1, cy) ? 0 : SIDE];
       this.put(g, 'top', x, y - LIP, [u, 0, m, h]); if (m < CELL) this.put(g, 'top', x + m, y - LIP, [0, 0, CELL - m, h]);
-      if (out[0]) this.put(g, 'end', x - SIDE, y - LIP); if (out[1]) { const e = this.box('end'); g.save(); g.translate(x + CELL + SIDE, y - LIP); g.scale(-1, 1); this.put(g, 'end', 0, 0); g.restore(); void e; } });
-    const wood = this.box('wood'); each((cx, cy, x, y, k) => { if (k !== '=') return; const a = at(cx - 1, cy) !== '=', b = at(cx + 1, cy) !== '=', u = (cx * 7 % 11) * CELL % (wood[2] - CELL); this.put(g, 'wood', x, y - 2, [u, 0, CELL, wood[3]]); if (a) this.put(g, 'woodend', x - 4, y - 2); if (b) { g.save(); g.translate(x + CELL + 4, y - 2); g.scale(-1, 1); this.put(g, 'woodend', 0, 0); g.restore(); } });
+      if (out[0]) this.put(g, 'end', x - SIDE, y - STEP - 1); if (out[1]) { g.save(); g.translate(x + CELL + SIDE, y - STEP - 1); g.scale(-1, 1); this.put(g, 'end1', 0, 0); g.restore(); } });
+    // whatever stands on the ground stands behind its front edge: under it the ground goes on
+    each((cx, cy, x, y, k) => { if (k !== '#' || !stone(cx, cy + 1)) return; const open = (s: number) => { for (let n = 1; n < 9; n++) { if (!stone(cx + s * n, cy)) return false; if (!stone(cx + s * n, cy + 1)) return true; } return false; }; if (!open(-1) && !open(1)) return;
+      const u = (cx * CELL % top[2] + top[2]) % top[2], m = Math.min(CELL, top[2] - u), h = top[3] - FRONT; this.put(g, 'top', x, y - LIP + FRONT, [u, FRONT, m, h]); if (m < CELL) this.put(g, 'top', x + m, y - LIP + FRONT, [0, FRONT, CELL - m, h]); });
+    const wood = this.box('wood'); each((cx, cy, x, y, k) => { if (k !== '=') return; let from = cx; while (at(from - 1, cy) === '=') from--; const u = ((cx - from) * CELL + from * 37 + cy * 61) % wood[2], m = Math.min(CELL, wood[2] - u); this.put(g, 'wood', x, y - 2, [u, 0, m, wood[3]]); if (m < CELL) this.put(g, 'wood', x + m, y - 2, [0, 0, CELL - m, wood[3]]); if (from === cx) this.put(g, 'woodend', x - 5, y - 2); if (at(cx + 1, cy) !== '=') this.put(g, 'woodend1', x + CELL - 1, y - 2); });
     im = any ? g.canvas : null; this.walls.set(key, im); return im;
   }
+  /** How far the picture has been moved up just now. */
+  private up = 0;
+  private chain(c: CanvasRenderingContext2D, x: number, y: number, to: number) { const b = this.box('chain'); for (let q = y - b[3]; q > to - b[3]; q -= b[3]) if (q < H + 4 - this.up && q > -b[3] - 4 - this.up) this.put(c, 'chain', x - (b[2] >> 1), q); }
+  /** What hangs from far above hangs behind the stone. */
+  private chains(w: World, c: CanvasRenderingContext2D) { const wt = this.rules(w).land.slab('weight')!; for (const x of [14, wt.w - 14]) this.chain(c, wt.x + x - w.cam, FEET - wt.top - 1, FEET - 60 * CELL); }
   /** What moves or has its own life: the lamp on its chain, the great weight, the gate, the rotten planks, the lever, the hollow in the wall, the hatch. */
   private moving(w: World, c: CanvasRenderingContext2D) {
     const r = this.rules(w), l = r.land, cam = w.cam, S = (id: string) => l.slab(id)!, X = (x: number) => x - cam, Y = (y: number) => FEET - y;
-    const chain = (x: number, y: number, to: number) => { const b = this.box('chain'); for (let q = y - b[3]; q > to - b[3]; q -= b[3]) this.put(c, 'chain', x - b[2] / 2, q); };
-    const lamp = S('lamp'), b = this.box('lamp'), mid = X(lamp.x + lamp.w / 2); chain(mid, Y(lamp.top) + 4, Y(22 * CELL)); this.put(c, 'lamp', mid - b[2] / 2, Y(lamp.top) - 5);
-    const wt = S('weight'), wb = this.box('weight'); chain(X(wt.x + 16), Y(wt.top) + 4, Y(wt.top + 330)); chain(X(wt.x + wt.w - 16), Y(wt.top) + 4, Y(wt.top + 330)); this.put(c, 'weight', X(wt.x + wt.w / 2) - wb[2] / 2, Y(wt.top) - LIP);
+    const lamp = S('lamp'), mid = Math.round(X(lamp.x + lamp.w / 2)), hung = Math.round(Y(lamp.top)) - PLATE; this.chain(c, mid, hung + 2, Y(22 * CELL)); this.put(c, 'lamp', mid - 65, hung); for (const [n, [x, y]] of CANDLES.entries()) this.flame(c, mid - 65 + x, hung + y, n);
+    const wt = S('weight'), wb = this.box('weight'); this.put(c, 'weight', X(wt.x + wt.w / 2) - wb[2] / 2, Y(wt.top) - 5);
     const gate = S('gate'); if (gate.on) { const g = this.box('gate'), h = Math.max(0, Math.min(g[3], gate.top - 5 * CELL)), hid = Math.max(0, gate.top - 9 * CELL); this.put(c, 'gate', X(gate.x + gate.w / 2) - g[2] / 2, Y(9 * CELL), [0, hid, g[2], Math.max(1, Math.min(g[3] - hid, h))]); }
-    for (const [i, q] of r.rot.entries()) { const s = S('rot' + i), k = this.box('rot'), shakes = q.t > HOLDS - 16 ? (this.time & 2 ? 1 : -1) : 0; if (s.on) this.put(c, 'rot', X(s.x + s.w / 2) - k[2] / 2 + shakes, Y(s.top) - 2 + (q.t >= 0 ? 1 : 0)); }
+    for (const [i, q] of r.rot.entries()) { const s = S('rot' + i), k = this.box('rot'), shakes = q.t > HOLDS - 16 ? (this.time & 2 ? 1 : -1) : 0; if (s.on) this.put(c, 'rot', X(s.x + s.w / 2) - k[2] / 2 + shakes, Y(s.top) - 9 + (q.t >= 0 ? 1 : 0)); }
     for (const s of this.splinters) { const [a, e, t] = ROTTEN[s.i], k = this.box('rot'), fall = s.t * s.t * .16; this.put(c, 'rot', X((a + e) / 2 * CELL) - k[2] / 2, Y(t * CELL) + fall, [0, 0, k[2] / 2 - 2, k[3]]); this.put(c, 'rot', X((a + e) / 2 * CELL) + 3, Y(t * CELL) + fall * 1.2, [k[2] / 2 + 2, 0, k[2] / 2 - 2, k[3]]); }
     const on = r.lever >= 0 ? 'lever1' : 'lever0', lv = this.box(on); this.put(c, on, X(LEVER.x) - lv[2] / 2, Y(LEVER.y) - lv[3] + 2);
     if (S('crack').on) { const k = this.box('crack'); this.put(c, 'crack', X(CRACK.x) - SIDE, Y(CRACK.y) - k[3]); } if (r.found < 0) { const y = Math.round(Math.sin(this.time / 22) * 2), g = this.v.ink; for (const [dx, dy, col] of STAR) g.dot(X(148.2 * CELL) + dx, Y(CRACK.y) - 24 + y + dy, g.color(col)); g.flush(c); }
-    const hatch = S('hatch'), hb = this.box('hatch'); this.put(c, hatch.plank ? 'hatch' : 'hatch', X(hatch.x + hatch.w / 2) - hb[2] / 2, Y(hatch.top) - 3); const bell = this.box('bell'); for (const x of [126, 134, 142]) { chain(X(x * CELL), Y(TOP + 196), Y(TOP + 330)); this.put(c, 'bell', X(x * CELL) - bell[2] / 2, Y(TOP + 200)); }
+    const hatch = S('hatch'), hb = this.box('hatch'); this.put(c, 'hatch', X(hatch.x + hatch.w / 2) - hb[2] / 2, Y(hatch.top) - 2); const bell = this.box('bell'); for (const [x, y] of BELLS) { this.chain(c, X(x * CELL), Y(TOP + y - 6), Y(TOP + 380)); this.put(c, 'bell', X(x * CELL) - bell[2] / 2, Y(TOP + y)); }
+  }
+  /** A candle burns, dot by dot, never twice the same, with a little light around it. */
+  private flame(c: CanvasRenderingContext2D, x: number, y: number, n: number) {
+    const i = this.v.ink, t = this.time, k = grain(t * .11 + n * 7, n * 3), high = 5 + Math.round(k * 4), lean = Math.round((grain(n * 5, t * .07) - .5) * 3); for (const [r, a] of [[13, .1], [8, .13]] as const) { c.globalAlpha = a; c.fillStyle = '#ff9a3c'; const q = r + (k > .55 ? 1 : 0); for (let v = -q; v <= q; v++) { const u = Math.round(Math.sqrt(q * q - v * v)); c.fillRect(Math.round(x) - u, Math.round(y) - 3 + v, u * 2 + 1, 1); } } c.globalAlpha = 1;
+    for (let v = 0; v < high; v++) { const f = v / high, wide = v === 0 ? 0 : f < .55 ? 1 : 0, off = Math.round(lean * f * f); for (let u = -wide; u <= wide; u++) i.dot(x + u + off, y - v, i.color(v === 0 ? '#7fa9e0' : u ? '#ff8a2a' : f < .6 ? '#fff4c0' : f < .85 ? '#ffc65c' : '#ff8a2a')); } i.flush(c);
   }
   /** The sea in the gaps. `front`: over whoever goes under. */
   private water(w: World, front: boolean) {
@@ -91,10 +147,7 @@ export class Spire implements Look {
       if (!front) { c.fillStyle = '#0a1626'; c.fillRect(x0, y, x1 - x0, 120); continue; } c.fillStyle = 'rgba(16,38,64,.82)'; c.fillRect(x0, y + 1, x1 - x0, 120); for (let x = x0; x < x1; x++) { const X = x + Math.round(w.cam), k = grain(X * .09 + t * .012, t * .02), up = k > .6 ? 1 : 0; c.fillStyle = k > .52 ? '#cfe2ff' : '#6f93c4'; c.fillRect(x, y - up, 1, 1); if (grain(X * .13 - t * .01, 7 + t * .008) > .63) { c.fillStyle = '#4b6f9f'; c.fillRect(x, y + 5, 1, 1); } if (grain(X * .1 + t * .006, 3 + t * .006) > .66) { c.fillStyle = '#35557f'; c.fillRect(x, y + 11, 1, 1); } } }
   }
   /** How much of somebody is only a dark shape there: in the nave and in the shaft one sees him well only where the moon comes in. */
-  dim(w: World, a: Actor) {
-    const h = (a.at ?? 0) + a.y; if (this.room === 2) { const x = a.x / CELL - h / CELL * .9; return LIGHT.reduce((k, [p, q]) => Math.min(k, Math.max(0, Math.min(1, Math.max(p - x, x - q) / 2.5))), 1) * .5; }
-    if (this.room === 3) return Math.max(0, Math.min(1, (Math.abs(a.x / CELL - 133) - 5) / 5)) * .42; return 0;
-  }
+  dim(_: World, a: Actor) { return Math.round((this.lit.get(a.id)?.dark ?? 0) * 10) / 10; }
   over(w: World) { this.water(w, true); }
   /** What runs along the ground when the bell strikes it: a crest to either side, and nothing in between. */
   wave(x: number, y: number, r: number, k: number) {
@@ -103,13 +156,15 @@ export class Spire implements Look {
   /** It is dark for a moment when the water has him. */
   light(w: World) { const f = this.rules(w).fell; if (f < 0) return; const c = this.v.g, k = f < SHUT.in ? f / SHUT.in : 1 - (f - SHUT.in) / SHUT.out; c.globalAlpha = Math.round(Math.max(0, Math.min(1, k)) * 6) / 6; c.fillStyle = '#02040a'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
   /** What passes close to the eye, in the measure of the picture. */
-  front(w: World) { const c = this.v.g, cam = w.cam, high = this.rules(w).land.high; if (this.room === 1) for (const [x, name, y] of NEAR) { const b = this.box(name), at = x - cam * 1.32; if (at > -b[2] && at < W) this.put(c, name, at, y === 0 ? H - b[3] + 20 + (high - 130) * 1.2 : -8 + (high - 130) * 1.2); } }
+  front(w: World) { this.shafts(w); const c = this.v.g, cam = w.cam, high = this.rules(w).land.high; if (this.room === 1) for (const [x, name, low, up = 0] of NEAR) { const b = this.box(name), at = x - cam * 1.32; if (at > -b[2] && at < W) this.put(c, name, at, (low === null ? -up : H - b[3] + low) + (high - 130) * 1.2); } }
 }
 /** Of each piece so much more is painted on every side. The broken edge under a ceiling begins so far up in the stone. */
-const PAD = 24, UNDER = 9;
-/** In fields: from where to where the moon lies on the floor of the nave. */
-const LIGHT = [[74, 79], [84, 90], [101, 107]] as const;
-/** What hangs and stands in front: at which place, what, and whether it hangs from above. */
-const NEAR: readonly (readonly [x: number, name: string, y: 0 | 1])[] = [[-40, 'leaves', 0], [420, 'branch', 1], [760, 'leaves', 0], [1120, 'branch', 1], [1500, 'leaves', 0]];
+const PAD = 24, UNDER = 27;
+/** What hangs and stands in front of everything on the shore: at which place, what, how far its foot lies under the picture, or its beginning over it. */
+const NEAR: readonly (readonly [x: number, name: string, low: number | null, high?: number])[] = [[-66, 'leaves', 24], [470, 'branch', null, 6], [300, 'grass', 66], [980, 'grass', 62], [900, 'leaves', 40], [1290, 'branch', null, 20], [1500, 'grass', 60]];
+/** In the picture of the lamp: the row of the plate he stands on, and where its candles end. */
+const PLATE = 101, CANDLES = [[11, 95], [29, 105], [97, 99], [121, 91]] as const;
+/** The great bells over the floor on top: where, and how high their crowns hang. */
+const BELLS = [[125.5, 214], [134, 236], [142.5, 214]] as const;
 /** A small light, dot by dot. */
 const STAR: readonly (readonly [number, number, string])[] = [[0, 0, '#ffffff'], [1, 0, '#fff3c8'], [-1, 0, '#fff3c8'], [0, 1, '#fff3c8'], [0, -1, '#fff3c8'], [2, 0, '#ffcf6a'], [-2, 0, '#ffcf6a'], [0, 2, '#ffcf6a'], [0, -2, '#ffcf6a'], [0, 3, '#d98a3a'], [0, -3, '#d98a3a']];

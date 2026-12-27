@@ -448,14 +448,14 @@ export class View {
   }
   /** A place with heights (land.ts): behind it the backdrop, and everything that belongs to the stone goes up and down with it. */
   private tall(w: World, l: Land) {
-    if (this.calm) this.quake = 0; const c = this.g, q = this.quake, cam = w.cam, up = Math.round(l.high), look = this.look(w) as Spire, near = w.everybody.filter(a => Math.abs(a.x - cam - W / 2) < W / 2 + 90 && Math.abs(up - (a.at ?? 0) - 90) < H);
+    if (this.calm) this.quake = 0; const c = this.g, q = this.quake, cam = w.cam, up = Math.round(l.high), look = this.look(w) as Spire, near = w.everybody.filter(a => Math.abs(a.x - cam - W / 2) < W / 2 + 90 && Math.abs(up - (a.at ?? 0) - a.y - 90) < H);
     c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.fillStyle = '#04060c'; c.fillRect(0, 0, W, H); c.save(); const ox = half((Math.random() - .5) * q) + this.kicks.x, oy = half((Math.random() - .5) * q * .8) + this.kicks.y; c.translate(ox, oy); this.pan = 0; this.dirt = 'smoke'; this.soil = 'stone'; this.silk = false; this.shine.lit = null; this.shine.hung = [];
     look.far(w); c.translate(0, up); this.ink.up = up; look.street(w); this.gore.lying(this.ink, cam); this.ink.flush(c);
     const crawl = w.slow > 0 ? Math.min(.5, w.slow / 24) : 0; if (crawl) { c.fillStyle = `rgba(4,6,14,${crawl})`; c.fillRect(-12, -up - 12, W + 24, H + 24); }
     for (const r of w.rings) look.wave(r.x - cam, STREET.top + r.z, r.r, Math.max(.25, 1 - r.r / 420)); for (const r of w.peals) for (const o of [0, 26, 60]) if (r.r > o) look.wave(r.x - cam, STREET.top + r.z, r.r - o, Math.max(.2, (1 - r.r / PEAL.reach) * (o ? .7 : 1.4)));
     this.marked(cam, true); this.outcry.ring(this.ink, cam, STREET.top, true); this.ink.flush(c); this.tolling(cam); for (const a of near) if (!w.now(a).gone && !a.grip && a.y < 90) this.shadow(a, cam); this.levin.under(w); this.glows(cam, true, w.hot > 0);
     for (const g of this.ghosts) { c.globalAlpha = .38 * (1 - g.age / 13); this.sprite(g.who, g.pic, g.x - cam, g.y, g.face, '#8ea5c2'); } c.globalAlpha = 1;
-    for (const a of near.sort((a, b) => (a === w.hero ? 1 : 0) - (b === w.hero ? 1 : 0))) this.actor(a, w, cam, look.dim(w, a));
+    for (const a of near.sort((a, b) => (a === w.hero ? 1 : 0) - (b === w.hero ? 1 : 0))) { this.shine.own = look.lamps(a); this.actor(a, w, cam, look.dim(w, a)); } this.shine.own = null;
     for (const b of w.bolts) this.harpoon(b, cam); this.iron.over(w); this.levin.over(w); for (const a of this.arcs) this.ink.stroke(a, cam, 'sea'); this.ink.flush(c); this.glows(cam, false, w.hot > 0); this.outcry.ring(this.ink, cam, STREET.top, false); this.loose(cam); this.marked(cam, false); this.ink.flush(c);
     look.over(w); this.ink.flush(c); c.translate(0, -up); this.ink.up = 0; look.front(w); this.ink.flush(c); c.restore(); this.hem(ox, oy);
     look.light(w); this.light(w); this.hud.takes(w.hero, w); this.hud.gauges(w, this.hpShown, this.bossShown, 1 - this.bars); this.lids();
