@@ -353,6 +353,7 @@ export class View {
     if (first) { this.dust(x, floor, 14); this.flares.add('land', x, floor + 2, 3, this.dirt); this.hush = Math.max(this.hush, .8); } else this.hush = Math.max(this.hush, out ? .6 : .3);
   }
   dust(x: number, y: number, n: number) {
+    if (this.flares.wet?.(x, y)) { this.spray(x, y - 1, n >> 1, ['#cfe0f0', '#5f82a6'], 0, y); return; }
     for (let i = 0; i < n; i++) this.bits.push({ x: x + (Math.random() - .5) * 26, y: y - 1, vx: (Math.random() - .5) * 2.2, vy: -Math.random() * .7, life: 18 + Math.random() * 18, age: 0, size: 2, color: this.earth()[1], fall: -.005, floor: 999 });
   }
 
@@ -364,7 +365,7 @@ export class View {
     this.time++; this.flow.tick(); this.flow.tense = !!w && !w.scene && w.foes().some(f => Math.abs(f.x - w.hero.x) < 240); this.struck.tick(); this.stark.tick(); this.recall.tick(); if (this.words > 0) this.words--; this.paint.loud += ((this.words > 0 ? 1 : 0) - this.paint.loud) * .05; this.feats.tick(w); if (tale) this.paint.tick(tale, t); this.quake *= .86; this.kicks.tick(); this.flash *= .87; this.storm *= .9;
     this.bits = this.bits.filter(b => { b.x += b.vx; b.y += b.vy; b.vy += b.fall; b.vx *= .97; if (b.y > b.floor) { b.y = b.floor; b.vx *= .5; b.vy = 0; } return ++b.age < b.life; });
     this.marks = this.marks.filter(m => { m.x += m.vx; m.y += m.vy; m.vx *= .9; return ++m.age < m.life; }); this.gore.tick(w?.ruin ? (x, y) => this.crumble.bare(w, x, y - STREET.top) : w && this.look(w)?.bare ? (x, y) => this.look(w)!.bare!(w, x, y) : undefined, !!w && (w.place === 'church' || inStorm(w))); this.flares.tick(); if (w) { this.hud.tick(w); this.lights.tick(w); } this.hush *= .84; this.ringing = this.ringing.filter(r => ++r.age < TOLL.life); this.ghosts = this.ghosts.filter(g => ++g.age < 13);
-    if (!w) return;
+    if (!w) return; this.flares.wet = onWater(w.place) || w.place === 'flooded' ? () => true : null;
     { const h = w.hero, beat = this.time % 54; if (h.who === 'hero' && h.hp > 0 && wounded(h.hp, h.max) === 2 && !w.sunk && !w.rise && !w.scene && !w.great && !onWater(w.place)) for (let n = beat === 0 ? 4 : beat === 11 ? 2 : beat % 13 === 6 ? 1 : 0; n > 0; n--) this.gore.drip('blood', h.x + h.face * 4 + (Math.random() - .5) * 9, STREET.top + h.z - h.y - 20 - Math.random() * 12, STREET.top + h.z + Math.random() * 6 - 1); } // whoever is badly hurt leaves a trail, and with every beat of his heart there is more of it
     if (w.slow) this.flash *= .8; const won = this.won(w); if (won) { if (won[0] !== this.telling) { this.telling = won[0]; this.told = 0; } this.told++; }
     if (w.great && w.great.t < 26) for (let i = 0; i < 3; i++) { // drops lift off the ground and are drawn into the raised blade

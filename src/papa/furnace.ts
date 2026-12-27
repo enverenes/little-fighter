@@ -14,7 +14,7 @@ const FULL = [3, 4] as const, CHILL = [100, 72] as const;
 /** What it costs. The shovel alone costs nothing. */
 const COST: Partial<Record<Want, number>> = { fling: 1, suck: 2 };
 /** So much, struck into the open door, and he chokes on it. */
-export const CHOKE = 32;
+export const CHOKE = 28;
 /** Where he stands to shovel, seen from the heap. */
 const REACH = 52;
 type Want = 'sweep' | 'fling' | 'suck' | 'coil' | 'feed';

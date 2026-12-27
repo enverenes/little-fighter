@@ -90,6 +90,8 @@ export class Yard {
     if (t.how === 'guard' && (Math.abs(p.x) > .3 || Math.abs(p.z) > .3) && a.move !== 'lower') return false;
     face(); a.vx = 0; w.take(t.how === 'guard' ? 'guard' : 'attack'); if (!busy) { w.set(a, t.how === 'guard' ? 'lower' : t.pose); this.turn = 0; } t.hit = 0; if (this.turn++ % 10 === 0) t.each?.(w, t, this.turn / 10 | 0); if (t.back) a.z += (3 - a.z) * .12; t.part = Math.min(1, t.part + 1 / t.need); if (t.part >= 1) { w.set(a, 'idle'); this.finish(w, t); } return true;
   }
+  /** He stays in front of what he strikes at, however often. */
+  stops(w: World, a: Actor) { return this.things.some(q => q.how === 'strike' && !q.gone && !q.waits?.(w) && (q.x - a.x) * a.face > 0 && (q.x - a.x) * a.face < 34 && Math.abs(q.z - a.z) < 30); }
   /** His blade comes down on something that isn't alive. */
   struck(w: World, a: Actor, hit: Hit) {
     if (a.struck.includes(-1) || w.scene) return; const t = this.things.find(q => q.how === 'strike' && !q.gone && !q.waits?.(w) && (q.x - a.x) * a.face > hit.from - q.near && (q.x - a.x) * a.face < hit.to + q.near && Math.abs(q.z - a.z) < 30); if (!t) return;

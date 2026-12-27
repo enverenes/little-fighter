@@ -63,7 +63,7 @@ export class Raft {
   /* ---------- one tick, after everything else ---------- */
   fly(w: World) {
     this.t++; const h = w.hero, l = w.lad!; this.way += within(WAY[this.part] - this.way, SPEED * (this.part === 'lands' ? 2.4 : 1)); for (const i of [0, 1] as const) if (this.lost[i]) this.torn[i]++;
-    for (const [id, c] of this.climbs) { const a = w.actors.find(q => q.id === id); if (!a || a.move !== 'rise' || ++c.t >= CLIMB.ticks) { this.climbs.delete(id); if (a && a.y < 0) { a.y = 0; w.wet(a.x, a.z, 4); w.cue('wood', a.x); } continue; } const k = c.t / CLIMB.ticks; a.y = -(c.back ? CLIMB.back : CLIMB.front) * (1 - k * k * (3 - 2 * k)); }
+    for (const [id, c] of this.climbs) { const a = w.actors.find(q => q.id === id); if (!a || a.move !== 'rise' || ++c.t >= CLIMB.ticks) { this.climbs.delete(id); if (a) a.z = Math.max(RAFT.back, Math.min(RAFT.front, a.z)); if (a && a.y < 0) { a.y = 0; w.wet(a.x, a.z, 4); w.cue('wood', a.x); } continue; } const k = c.t / CLIMB.ticks; a.y = -(c.back ? CLIMB.back : CLIMB.front) * (1 - k * k * (3 - 2 * k)); }
     this.dark += ((this.part === 'maw' && !this.lamp ? .84 : 0) - this.dark) * .03; if (h.hp <= 0) { this.maw.fly(w); return; }
     if (this.jolt > 0) this.jolt--; if (this.part === 'drift' && this.t === GIVES) this.gives(w);
     if (this.part === 'loose') { if (this.t % KNOCKS === 2) this.knocks(w); if (l.a.move === 'point') l.a.face = RAFT.mast > l.a.x ? 1 : -1; if (this.t > ALONE) this.stops(w); }

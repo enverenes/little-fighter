@@ -42,7 +42,7 @@ test('at half he carries his brother to the wall, and near him he holds back the
   const far = parted((_, h, a) => { h.x = a.x + (a.x > 2300 ? -230 : 230); h.z = 66; }); far.a.wait = 0; const x = far.h.x, b = on(far.w, 1100, () => { far.h.x = x; far.h.z = 66; far.h.hp = 100; return REST; }, false).seen; assert.ok(['whip', 'coil', 'spin'].some(m => b.has(m)), [...b].join()); assert.ok(b.has('ward'), 'and between two attacks he goes back to him');
 });
 test('a blade that finds the brother takes away everything that held him back', () => {
-  const { w, h, a, kin } = parted((w, h, a) => { const k = w.bond.kin!; h.x = k.x - 40; h.z = k.z + 4; h.face = 1; a.x = k.x + 170; a.z = 50; w.set(h, 'cut1'); }); const { seen, beats } = on(w, 40, () => REST, false); assert.equal(kin.move, 'felled'); assert.ok(w.bond.mad > 300 && seen.has('scream'), [...seen].join()); assert.ok(beats.some(b => b.k === 'cue' && b.name === 'qroar')); assert.equal(kin.hp, 0);
+  const { w, h, a, kin } = parted((w, h, a) => { const k = w.bond.kin!; h.x = k.x - 40; h.z = k.z + 4; h.face = 1; a.x = k.x + 170; a.z = 50; w.set(h, 'cut1'); }); const { seen, beats } = on(w, 48, () => REST, false); assert.equal(kin.move, 'felled'); assert.ok(w.bond.mad > 300 && seen.has('scream'), [...seen].join()); assert.ok(beats.some(b => b.k === 'cue' && b.name === 'qroar')); assert.equal(kin.hp, 0);
   const after = on(w, 400, () => { h.hp = 100; h.x = kin.x - 40; h.z = kin.z + 12; return REST; }, false).seen; assert.ok(['whip', 'coil', 'spin'].some(m => after.has(m)), `even beside him: ${[...after]}`); assert.ok(a.hp > 0);
 });
 test('beaten, he crawls to his brother and holds him; then the way out is open', () => {

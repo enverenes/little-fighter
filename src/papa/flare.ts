@@ -18,12 +18,16 @@ type Box = readonly [x: number, y: number, w: number, h: number, ax: number, ay:
 type Strip = readonly Box[];
 interface Seen { name: Flare; x: number; y: number; strip: string; tone: Tone; face: 1 | -1; age: number; back: boolean }
 
+const DRY: ReadonlySet<Flare> = new Set(['dust', 'land']);
 export class Flares {
   private all: Seen[] = []; private strips = new Map<string, Strip>(); private sheets = new Map<string, { s: HTMLCanvasElement; at: Strip }>();
   constructor(private sheet: () => HTMLImageElement, private box: (pic: string) => Box | undefined, private ink: Pick<Ink, 'tones' | 'where'>) {}
+  /** Where there is still water instead of ground. No dust rises there. */
+  wet: ((x: number, y: number) => boolean) | null = null;
   fresh() { this.all = []; if (this.sheets.size > 60) this.sheets.clear(); }
   /** Something happens at x, y, and runs to the right or to the left. `wait`: only after so many ticks. `back`: behind whoever stands there, so that he is seen against it. */
   add(name: Flare, x: number, y: number, size: Size, tone: Tone, face: 1 | -1 = 1, wait = 0, back = false) {
+    if (DRY.has(name) && this.wet?.(x, y)) { name = size > 1 ? 'crown' : 'ripple'; size = Math.max(1, size - 1) as Size; tone = 'tide'; }
     this.all.push({ name, x, y, strip: this.one(name, size, Math.random()), tone, face: EVEN.has(name) && Math.random() < .5 ? -1 : face, age: -wait, back });
   }
   tick() { this.all = this.all.filter(f => ++f.age < this.long(f.name, f.strip)); }

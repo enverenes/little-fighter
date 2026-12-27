@@ -602,8 +602,9 @@ export class World {
     const way = this.lead === null ? 0 : this.lead - this.hero.x; if (Math.abs(way) < 2) { this.lead = null; return this.braces ? { ...REST, guard: true } : REST; }
     return { ...REST, x: Math.sign(way) * .5 };
   }
+  /** What he has just asked for. While a blow stands still nothing of it is forgotten. */
   private read(p: Pad) {
-    for (const k of ['attack', 'jump', 'guard', 'rage', 'swap'] as const) this.want[k] = p[k] && !this.held[k] ? 0 : this.want[k] + 1;
+    const on = this.hero.freeze > 0 ? 0 : 1; for (const k of ['attack', 'jump', 'guard', 'rage', 'swap'] as const) this.want[k] = p[k] && !this.held[k] ? 0 : this.want[k] + on;
     this.holdA = p.attack ? this.holdA + 1 : 0; this.held = p;
   }
   take(k: 'attack' | 'jump' | 'guard' | 'rage' | 'swap') { if (this.want[k] > BUFFER) return false; this.want[k] = 99; return true; }
@@ -612,7 +613,7 @@ export class World {
     if (a.paused && ++a.paused.n > PAUSES) { a.paused = undefined; this.sounds(a, true); }
     const m = this.def(a), s = m.steps[a.step], way = this.came(a);
     if (m.stride) { this.strides(a, m, way); return; }
-    if (s.move && !(a.who === 'hero' && a.move === 'dash' && this.meets(a, 34))) a.x += a.face * s.move / s.ticks; // he comes no closer than his blade is long, so that it falls on whoever stands there and not behind him
+    if (s.move && !(a.who === 'hero' && (a.move === 'dash' && this.meets(a, 34) || this.yard?.stops(this, a)))) a.x += a.face * s.move / s.ticks; // he comes no closer than his blade is long, so that it falls on whoever stands there and not behind him
     if (++a.t < s.ticks) return;
     a.t = 0;
     if (a.step + 1 < m.steps.length) { a.step++; this.enter(a); return; }

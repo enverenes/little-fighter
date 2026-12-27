@@ -37,7 +37,7 @@ export class Marks {
       v.flares.add('land', b.x, y + 1, 4, v.dirt); v.flares.add('crush', b.x, y - 2, 1, 'cold', 1); v.spray(b.x, y, 30, SAND, 0, y); for (const [i, n] of [2, 3, 4].entries()) v.flares.add('ripple', b.x, y + 2, n as 2 | 3 | 4, 'tide', 1, i * 9);
       for (let k = 0; k < 270; k++) { const x = w.cam + Math.random() * W, z = 2 + Math.random() * 84; this.jumps.push({ x, y: TOP + z, wait: 2 + Math.hypot(x - b.x, (z - b.z) * 2.4) / 9 }); }
     }
-    if (b.what === 'dives') { v.spray(b.x, y - 26, 44, FOAM, 1.6, y); v.flares.add('crush', b.x, y - 34, 3, 'tide', 1); }
+    if (b.what === 'dives') { v.spray(b.x, y - 26, 44, FOAM, 1.6, y); v.flares.add('crown', b.x, y + 1, 3, 'tide', 1); }
     if (b.what === 'reaped') {
       const r: Ring = { x: b.x, z: b.z, t: ROUND.runs, side: face }; this.last.push({ r, t: 0 }); this.reaps.push({ r, t: 0 }); v.spray(b.x, y - 4, 26, [SMOKE[1], SMOKE[4], SMOKE[5], ...SAND], 0, y); v.flares.add('land', b.x, y + 1, 4, v.dirt);
       for (let k = 0; k < 90; k++) { const [x, z] = this.at(r, k / 90), long = 12 + Math.random() * 12; v.bit(x, TOP + z - Math.random() * 26, (r.x - x) / long * .8, (r.z - z) / long * .8 - .2, long, SMOKE[k % 11 ? k % 4 : 4], 0); }
