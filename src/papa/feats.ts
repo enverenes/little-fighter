@@ -94,10 +94,10 @@ export class Feats {
 
   /** Everything that lies behind the figures. */
   back(w: World, f: Feat, line: number) {
-    const c = this.v.g, k = Feats.hold(f); if (k <= 0) return;
-    if (f.kind === 'hand') { c.save(); c.globalAlpha = k; this.wash('hand', line, NIGHT, ['#0c1628', '#091120', '#070d19'], .9); c.restore(); this.water(w, f, line, k); }
+    const c = this.v.g, k = Feats.hold(f), see = w.land ? 1 : .9; if (k <= 0) return; // walls would be seen through it, a sky and a street are not
+    if (f.kind === 'hand') { c.save(); c.globalAlpha = k; this.wash('hand', line, NIGHT, ['#0c1628', '#091120', '#070d19'], see); c.restore(); this.water(w, f, line, k); }
     else if (f.kind === 'line') this.paper(w, f, line, k);
-    else { c.save(); c.globalAlpha = k; this.wash('shade', line, DUSK, ['#2a374d', '#1c263a', '#111827'], .9); c.restore(); this.shadow(w, f, k); }
+    else { c.save(); c.globalAlpha = k; this.wash('shade', line, DUSK, ['#2a374d', '#1c263a', '#111827'], see); c.restore(); this.shadow(w, f, k); }
   }
   /** Black water runs out from the blade over the whole street. Under it a small light swims to them. */
   private water(w: World, f: Feat, line: number, k: number) {
@@ -119,7 +119,7 @@ export class Feats {
   /** Pale paper, one dark sun, and nobody moves. */
   private paper(w: World, f: Feat, line: number, k: number) {
     const v = this.v, c = v.g, T = TIMES.line, h = w.hero, x0 = h.x - w.cam, y0 = TOP + h.z - 30, r = k * k * 740; c.save(); if (k < 1) { c.beginPath(); c.arc(x0, y0, r, 0, Math.PI * 2); c.clip(); }
-    this.wash('line', line, PAPER, ['#d3d9dd', '#c6cdd3', '#b3bcc4'], .86);
+    this.wash('line', line, PAPER, ['#d3d9dd', '#c6cdd3', '#b3bcc4'], w.land ? 1 : .86);
     const sx = Math.round(W / 2 + (f.x - w.cam - W / 2) * .35), sy = line - 84; c.fillStyle = '#f7f8f6'; for (let i = -68; i <= 68; i++) { const q = Math.round(Math.sqrt(68 * 68 - i * i)); c.fillRect(sx - q, sy + i, q * 2, 1); } // a moon as pale as the paper
     c.fillStyle = '#9aa5af'; for (const a of w.actors) if (!w.now(a).gone) { const wide = big(a) ? 62 : 30, y = Math.round(TOP + a.z); for (let i = -2; i <= 2; i++) c.fillRect(Math.round(a.x - w.cam) - wide + i * i * 4, y + i, (wide - i * i * 4) * 2, 1); }
     if (f.t >= T.fall) for (const a of w.actors) if (a !== h && a.move !== 'dying') { // the paper takes the colour

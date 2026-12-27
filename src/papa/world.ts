@@ -825,7 +825,7 @@ export class World {
       const ahead = (b.x - a.x) * a.face, half = BODY[b.who].half;
       if (ahead < hit.from - half || ahead > hit.to + half || !this.land && Math.abs(b.z - a.z) > hit.depth + (b.who === 'angler' ? 22 : b.who === 'giant' || b.who === 'morrow' || b.who === 'sevrin' || b.who === 'child' || b.who === 'stoker' || b.who === 'ram' || b.who === 'collector' ? 8 : b.who === 'mender' || b.who === 'veyra' || b.who === 'yoke' || b.who === 'crowned' ? 5 : 0)) continue;
       const over = this.land ? b.y - b.z - a.y + a.z : 0; if (this.land ? over < -40 || over > (hit.up ?? 46) : hit.up ? b.y > hit.up : Math.abs(b.y - a.y) > 46) continue;
-      a.struck.push(b.id); this.hurt(b, hit, a, a.x < b.x ? 1 : a.x > b.x ? -1 : a.face);
+      if (this.land && !this.land.meets(this, a, b)) continue; a.struck.push(b.id); this.hurt(b, hit, a, a.x < b.x ? 1 : a.x > b.x ? -1 : a.face);
     }
   }
   /** Would a blow from over there be thrown back right now? */

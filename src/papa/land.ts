@@ -49,7 +49,9 @@ export class Land {
     return best;
   }
   /** Whether there is no stone on the straight way from there to there. */
-  clear(x0: number, y0: number, x1: number, y1: number) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 7); for (let i = 1; i < n; i++) if (this.cell(Math.floor((x0 + (x1 - x0) * i / n) / CELL), Math.floor((y0 + (y1 - y0) * i / n) / CELL)) === '#') return false; return true; }
+  clear(x0: number, y0: number, x1: number, y1: number) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 7); for (let i = 1; i < n; i++) if (this.stone(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false; return true; }
+  /** Whether a blade gets from one to the other: chest to chest or head to head, no wall and no shut gate stands between them. */
+  meets(w: World, a: Actor, b: Actor) { const y = a.at! + a.y, v = b.at! + b.y, tall = w.tall(b); return this.clear(a.x, y + 30, b.x, v + Math.min(30, tall * .5)) || this.clear(a.x, y + 48, b.x, v + Math.min(48, tall * .8)); }
   /** Whether there is stone at that very point. */
   stone(x: number, y: number) { return this.cell(Math.floor(x / CELL), Math.floor(y / CELL)) === '#' || this.slabs.some(s => s.on && !s.plank && x > s.x && x < s.x + s.w && y < s.top && y > s.top - s.h); }
   slab(id: string) { return this.slabs.find(s => s.id === id); }

@@ -461,7 +461,7 @@ export class View {
     for (const g of this.ghosts) { c.globalAlpha = .38 * (1 - g.age / 13); this.sprite(g.who, g.pic, g.x - cam, g.y, g.face, '#8ea5c2'); } c.globalAlpha = 1;
     near.sort((a, b) => (a === w.hero ? 1 : 0) - (b === w.hero ? 1 : 0)); if (great) this.painted(w, great, look, near, up); else for (const a of near) { this.shine.own = look.lamps(a); this.actor(a, w, cam, look.dim(w, a)); } this.shine.own = null;
     for (const b of w.bolts) this.harpoon(b, cam); this.iron.over(w); this.levin.over(w); for (const a of this.arcs) this.ink.stroke(a, cam, 'sea'); this.ink.flush(c); this.glows(cam, false, w.hot > 0); this.outcry.ring(this.ink, cam, STREET.top, false); this.loose(cam); this.marked(cam, false); this.ink.flush(c);
-    if (!great) this.sheen(w, look, near); look.over(w); this.ink.flush(c); c.translate(0, -up); this.ink.up = 0; look.front(w); this.ink.flush(c); c.restore(); this.hem(ox, oy);
+    const open = Feats.hold(great) < .5; if (!great) this.sheen(w, look, near); if (open) look.over(w); this.ink.flush(c); c.translate(0, -up); this.ink.up = 0; if (open) look.front(w); this.ink.flush(c); c.restore(); this.hem(ox, oy); // the painting of a great blow has no walls
     look.light(w); this.light(w); this.hud.up = up; this.hud.sees = () => true; this.hud.warn(w); this.hud.takes(w.hero, w); this.hud.gauges(w, this.hpShown, this.bossShown, 1 - this.bars); const k = look.signs(w); if (k) this.ask(w, k.keys, !!k.now); this.hud.up = 0; this.lids();
   }
   /** Still water in a place with heights: everything over it is painted once more, upside down, and lies in the water row by row, never quite still. */
@@ -476,7 +476,7 @@ export class View {
   /** A great blow in a place with heights: its painting lies over everything, and everybody stands in it as high as he stands in the picture. */
   private painted(w: World, f: Feat, look: Spire, near: readonly Actor[], up: number) {
     const c = this.g, cam = w.cam, dusk = Feats.hold(f), z = near.map(a => a.z); for (const a of near) a.z = up - (a.at ?? 0); c.translate(0, -up); this.ink.up = 0; this.feats.back(w, f, 214);
-    for (const a of near) { if (this.feats.figure(a, w, f)) continue; this.shine.own = look.lamps(a); this.actor(a, w, cam, a === w.hero ? 0 : f.kind === 'hand' && a.y > 12 ? dusk * .3 : dusk); }
+    for (const a of near) { if (dusk > .5 && a !== w.hero && f.of && !f.of.includes(a.id) || this.feats.figure(a, w, f)) continue; this.shine.own = look.lamps(a); this.actor(a, w, cam, a === w.hero ? 0 : f.kind === 'hand' && a.y > 12 ? dusk * .3 : dusk); }
     if (this.feats.drawWaves(cam)) this.actor(w.hero, w, cam); this.feats.front(w, f); this.ink.flush(c); near.forEach((a, i) => { a.z = z[i]; }); c.translate(0, up); this.ink.up = up;
   }
   /** Where a push has left nothing at the edge of the picture, the edge goes on. */
