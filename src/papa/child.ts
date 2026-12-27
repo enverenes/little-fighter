@@ -98,6 +98,8 @@ export const father: Record<string, Move> = {
   endure: swings('St31-39', 7, 'cloth'),
   /** In a fist as big as a house. */
   clutched: { loop: true, hum: 'breath', steps: safe(beats([14, 'T16-22'], [14, 'T21-17'])) },
+  /** Out of it, and down into it. Once the blade is in, its light is gone. */
+  stabs: { steps: safe([...beats([6, 'P38-39', { cue: ['wide'] }]), ...beats([72, 'P40-49 P38-49']).map(s => ({ ...s, light: 'none' as const }))]) },
   /** He holds out his hand. */
   palm: { loop: true, steps: safe(beats([30, 'Ba67-81', { cue: ['cloth'] }], [900, 'Ba82-97'])) },
   /** Low, and open: so one holds it out to somebody who is six. */

@@ -41,6 +41,8 @@ const NEXT: Readonly<Record<string, string>> = { swats: 'swipes', swipes: 'pound
 const RESTS = /^(lies|creeps|rests)$/, PALM = /^(wards|shields)$/;
 /** How high she hangs in each drawing of the hand that has her. */
 const HANGS: Readonly<Record<string, number>> = { gh0: 2, gh1: 22, gh9: 37, gh10: 36 };
+/** And how high she is when the blade is in it, how far to the side, how far she falls to there, and how fast. */
+const STABS = { on: 58, by: 15, from: 35, fast: 7 } as const;
 /** So far to the back he draws her when he has her: there the water in front of him has room for all of him. */
 const REACH = 8;
 type Keys = 'attack' | 'jump' | 'guard' | 'rage';
@@ -155,8 +157,12 @@ export class Turned {
   private holds(w: World, a: Actor) { w.rings = []; w.storm.still(); w.waif.shade = 0; this.part = 'knows'; w.play(heHoldsHer()); }
   takesHer(w: World, a: Actor) { const h = w.hero; a.face = 1; a.x = h.x - 13; a.z = Math.max(16, Math.min(34, h.z)); a.y = 0; h.y = Math.max(h.y, .1); h.vx = h.vy = 0; this.grip = 1; this.goes(w, a, 'clutches'); w.set(h, 'clutched'); }
   opens(w: World, a: Actor) { const h = w.hero; this.grip = 0; this.goes(w, a, 'lets'); h.vy = 1.4; h.vx = 2.6; h.face = -1; w.set(h, 'drop'); }
+  /** One moment he wasn't here, and she has got free. */
+  stabs(w: World) { const h = w.hero; h.x += STABS.by - 4; h.y = STABS.on + STABS.from; h.face = -1; w.set(h, 'stabs'); }
+  /** The blade is in. */
+  bleeds(w: World, a: Actor) { const h = w.hero; h.y = STABS.on; h.freeze = a.freeze = 7; a.flash = 5; w.cue('flesh', h.x); w.shake(8); w.say({ k: 'spark', x: h.x, z: a.z, y: STABS.on - 4, dir: -1, kind: 'blood', big: true }); }
   /** She hangs where the fist is. */
-  private hangs(w: World, a: Actor) { const h = w.hero; this.grip++; h.vx = h.vy = 0; a.z += within(REACH - a.z, .55); h.x = a.x + 4 * a.face; h.z = a.z - 9; h.y += within((HANGS[w.now(a).pic] ?? 20) - h.y, 4.5); }
+  private hangs(w: World, a: Actor) { const h = w.hero; this.grip++; h.vx = h.vy = 0; a.z += within(REACH - a.z, .55); const down = h.move === 'stabs'; h.x = a.x + (down ? STABS.by : 4) * a.face; h.z = a.z - 9; h.y += within((down ? STABS.on : HANGS[w.now(a).pic] ?? 20) - h.y, down ? STABS.fast : 4.5); }
 
   /* ---------- she has won ---------- */
   /** What once came out of the ground for him comes for her now, and it is the same hands. */

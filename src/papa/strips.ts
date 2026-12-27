@@ -51,8 +51,8 @@ export const STRIPS = {
   'storm-rises': { rises: run(0, 84) },
   'title': { blows: run(0, 83) },
   'title-dawn': { shines: run(0, 83) },
-  'yard': { plays: run(0, 89) },
+  'yard': { plays: run(0, 89), again: [...run(28, 67), ...run(69, 89), ...run(0, 42)] },
   'yard1': { plays: run(0, 89) },
-  'yard2': { plays: run(0, 89) },
+  'yard2': { plays: run(0, 89), asks: [...run(64, 89), ...run(0, 19), ...run(18, 16), ...run(17, 19)] },
   'yard3': { lowers: run(0, 57), bowed: sway(57, 72), lifts: run(39, 95) },
 } as const satisfies Record<string, Record<string, readonly number[]>>;

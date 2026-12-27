@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MOVES } from '../src/papa/moves';
+import { TALES } from '../src/papa/tale';
 import { WADE } from '../src/papa/turned';
 import { REST, World, type Beat, type Pad } from '../src/papa/world';
 
@@ -10,7 +11,7 @@ const frames = JSON.parse(readFileSync('public/papa/art/frames.json', 'utf8')) a
 const start = (o: ConstructorParameters<typeof World>[1] = {}) => { const w = new World('deep', { half: 'turned', seed: 3, ...o }); return { w, h: w.hero, a: w.child!, t: w.turned!, b: w.turned!.below }; };
 type Play = (i: number) => Partial<Pad>;
 const run = (w: World, ticks: number, pad: Play = () => ({}), until: () => boolean = () => false) => { const all: Beat[] = []; for (let i = 0; i < ticks && !until(); i++) { w.step({ ...REST, ...pad(i) }); all.push(...w.beats); w.beats = []; } return all; };
-const cues = (l: Beat[], n: string) => l.filter(b => b.k === 'cue' && b.name === n).length, voices = (l: Beat[]) => l.flatMap(b => b.k === 'voice' ? [b.name] : []);
+const cues = (l: Beat[], n: string) => l.filter(b => b.k === 'cue' && b.name === n).length, voices = (l: Beat[]) => l.flatMap(b => b.k === 'voice' ? [b.name] : []), films = (l: Beat[]) => l.flatMap(b => b.k === 'seen' ? [b.pic] : []);
 /** To her, and three blows whenever she is near enough. */
 const beats = (w: World): Play => i => { const a = w.child!, h = w.hero, d = Math.abs(h.x - a.x); return { x: d > 40 ? Math.sign(h.x - a.x) : 0, z: Math.abs(h.z - a.z) > 8 ? Math.sign(h.z - a.z) : 0, attack: (d < 82 || /^(swats|swipes)$/.test(a.move)) && i % 7 < 3 }; };
 /** The water has already shown them. */
@@ -37,7 +38,12 @@ test('it goes under where he likes and comes up under her feet, and not even tha
   const { w, h, a } = start(); run(w, 90, () => ({ x: 1 })); const from = a.x; let under = 0, most = 0; run(w, 260, i => { if (a.move === 'under') { under++; most = Math.max(most, a.x); } return { jump: i < 200, x: 1 }; }, () => a.move === 'grasps'); assert.equal(a.move, 'grasps'); assert.ok(most > from + 80, `${most} ${from}`); assert.ok(under < 110, `${under}`); assert.ok(h.hp > 0);
 });
 test('he strikes until he has her in his fist, and before that nothing kills her and nothing kills him', () => {
-  for (const seed of [1, 2, 3, 4]) { const { w, h, a, t } = start({ seed }); let least = 999, his = 999; const play = beats(w); run(w, 4200, i => { least = Math.min(least, h.hp); his = Math.min(his, a.hp); return play(i); }, () => t.part === 'knows'); assert.equal(t.part, 'knows', `seed ${seed}`); assert.ok(least >= 34 && his >= 1, `${least} ${his}`); const l = run(w, 700, () => ({}), () => !w.scene); assert.ok(voices(l).includes('girl_again')); assert.ok(cues(l, 'giggle') >= 1); assert.ok(t.below.warm > .9); assert.equal(w.scene, null); }
+  for (const seed of [1, 2, 3, 4]) { const { w, h, a, t } = start({ seed }); let least = 999, his = 999; const play = beats(w); run(w, 4200, i => { least = Math.min(least, h.hp); his = Math.min(his, a.hp); return play(i); }, () => t.part === 'knows'); assert.equal(t.part, 'knows', `seed ${seed}`); assert.ok(least >= 34 && his >= 1, `${least} ${his}`); const l = run(w, 700, () => ({}), () => !w.scene); assert.deepEqual(films(l), ['twig']); assert.ok(t.below.warm > .9); assert.equal(w.scene, null); }
+});
+test('in his fist he sees a girl with a stick, and the blow that ends the picture is a sword', () => {
+  const l = TALES.twig, said = l.notes.filter(n => n.voice), last = l.shots.at(-1)!.play!.at(-1)!; assert.ok(l.cuts); assert.deepEqual(said.map(n => n.voice), ['girl_again']); assert.ok(l.notes.some(n => n.cue === 'giggle')); assert.ok(last.of[Math.floor((l.len - last.at) * 24)] === 41, 'the stick is still on its way');
+  const { w, h, a, t } = start(); run(w, 60, () => ({ x: 1 })); a.hp = a.max * .5; t.t = 9999; run(w, 400, () => ({}), () => !!w.scene); let soon = -1, seen = -1, in_ = -1, high = 0; for (let i = 0; i < 700 && w.scene; i++) { w.step({ ...REST }); for (const b of w.beats) { if (b.k === 'soon') soon = i; if (b.k === 'seen') seen = i; if (b.k === 'cue' && b.name === 'flesh') in_ = i; } w.beats = []; if (i === seen) high = h.y; }
+  assert.ok(soon >= 0 && seen - soon > 90, 'the picture lies ready long before'); assert.ok(in_ - seen > 2 && in_ - seen < 8, `${in_ - seen}`); assert.ok(high > 80, 'she is above him'); assert.equal(h.y, 0); assert.equal(t.grip, 0);
 });
 test('whoever never touches a key gets there too, and is still alive', () => { const { w, a, t } = start(); run(w, 9000, () => ({}), () => t.part === 'knows'); assert.equal(t.part, 'knows'); assert.ok(a.hp >= 1); });
 test('whatever the two of them do up there, there is a drawing of it down there', () => {
@@ -54,7 +60,7 @@ test('the way home: she strikes, he goes on, nothing kills him, what has grown o
 });
 test('one blow on the way, and everything begins again', () => { const { w, t, b } = hand(); run(w, 500, home); assert.ok(t.way > .2); run(w, 4, i => ({ attack: i < 2 })); assert.equal(t.way, 0); assert.equal(b.joined, -1); run(w, 900, () => ({}), () => b.joined > 0); assert.ok(b.joined > 0, 'but he may think better of it'); });
 test('the sea gives him back, she strikes him twice, he goes on, and then she knows him', () => {
-  const { w, h, t } = hand(); run(w, 3200, home, () => t.part === 'man' && !w.scene); const l = run(w, 3000, home, () => w.over); assert.ok(w.over); assert.ok(l.some(b => b.k === 'end') && !l.some(b => b.k === 'lost')); assert.equal(cues(l, 'flesh'), WADE.blows.length); assert.equal(voices(l).filter(v => v === 'papa_here').length, 1); assert.ok(t.homewards && t.man!.move === 'wade' && h.move === 'wade'); assert.equal(h.face, 1);
+  const { w, h, t } = hand(); run(w, 3200, home, () => t.part === 'man' && !w.scene); const l = run(w, 3000, home, () => w.over); assert.ok(w.over); assert.ok(l.some(b => b.k === 'end') && !l.some(b => b.k === 'lost')); assert.equal(cues(l, 'flesh'), WADE.blows.length); assert.equal(voices(l).filter(v => v === 'papa_here').length, 1); assert.deepEqual(films(l), ['palm', 'arms']); assert.ok(films(l).every(f => TALES[f].cuts && l.findIndex(b => b.k === 'soon' && b.pic === f) < l.findIndex(b => b.k === 'seen' && b.pic === f))); assert.ok(t.homewards && t.man!.move === 'wade' && h.move === 'wade'); assert.equal(h.face, 1);
 });
 test('who strikes her down has nothing left, and the evening goes out', () => { const { w, h, t, b } = knows(); h.hp = 3; const l = run(w, 3000, beats(w), () => w.over); assert.ok(w.over && h.hp <= 0); assert.equal(l.filter(q => q.k === 'lost').length, 1); assert.equal(t.part, 'over'); assert.equal(b.warm, 0); });
 test('who has nothing left himself leaves the place empty, and the same hands come for her', () => {

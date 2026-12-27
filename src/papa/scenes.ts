@@ -592,16 +592,14 @@ export function sheComes(): Script {
     ], done: w => { const h = w.hero; h.x = 790; h.face = -1; w.set(h, 'idle'); w.waif.up = 1; w.waif.rising = 0; w.waif.show('look'); w.turned!.look = null; w.turned!.t = 0; },
   };
 }
-/** His hand closes around her, and the water under it is an evening. Down there it is a man who has caught his little girl, and she wants him to do it again. */
+/** He has her in his fist, and he looks at her. The water under them turns into an evening, and then he isn't here any more: a girl of six hits him with a stick, he laughs, and she wants it once more. The second time it is a sword. */
 export function heHoldsHer(): Script {
   return {
-    len: 560, beats: [
-      { at: 0, act: w => { w.say({ k: 'quiet' }); w.slow = 26; const a = w.child!; a.y = 0; a.move = ''; w.set(a, 'dives'); w.waif.show('deep'); } }, { at: 18, act: w => { w.cue('oshade', w.hero.x); w.turned!.goesUnder(w); } },
-      { at: 62, act: w => { w.turned!.takesHer(w, w.child!); w.waif.show('look'); } }, { at: 96, act: w => { w.turned!.below.begun = true; w.cue('under', w.hero.x, 1.5, .7); } },
-      { at: 150, act: w => w.closer(w.child!, 23, 8) }, { at: 176, act: w => w.cue('giggle', w.child!.x) }, { at: 204, act: w => w.voice('girl_again', true) },
-      { at: 330, act: w => { w.whole(); w.waif.show('press'); w.cue('osob', w.waif.x); w.shake(3); } }, { at: 384, act: w => { w.cue('flesh', w.hero.x); w.shake(6); w.turned!.opens(w, w.child!); w.waif.show('pain'); } },
-      { at: 424, act: w => { const h = w.hero; h.face = 1; h.y = 0; w.set(h, 'roll'); } }, { at: 452, act: w => { w.hero.face = -1; w.set(w.hero, 'idle'); w.waif.show('sing'); } },
-      { at: 462, act: w => { w.cue('voice_papa_here', w.waif.x, .46, 1.2); w.shake(4); } }, { at: 548, act: w => w.waif.show('look') },
+    len: 420, beats: [
+      { at: 0, act: w => { w.say({ k: 'quiet' }); w.say({ k: 'soon', pic: 'twig' }); w.slow = 26; const a = w.child!; a.y = 0; a.move = ''; w.set(a, 'dives'); w.waif.show('deep'); } }, { at: 18, act: w => { w.cue('oshade', w.hero.x); w.turned!.goesUnder(w); } },
+      { at: 62, act: w => { w.turned!.takesHer(w, w.child!); w.waif.show('look'); } }, { at: 96, act: w => { w.turned!.below.begun = true; w.cue('under', w.hero.x, 1.5, .7); } }, { at: 156, act: w => { w.waif.show('press'); w.cue('osob', w.waif.x); w.shake(3); } },
+      { at: 214, act: w => { w.say({ k: 'seen', pic: 'twig' }); w.turned!.stabs(w); } }, { at: 219, act: w => { w.turned!.bleeds(w, w.child!); w.waif.show('pain'); } }, { at: 250, act: w => w.turned!.opens(w, w.child!) },
+      { at: 290, act: w => { const h = w.hero; h.face = 1; h.y = 0; w.set(h, 'roll'); } }, { at: 318, act: w => { w.hero.face = -1; w.set(w.hero, 'idle'); w.waif.show('sing'); } }, { at: 328, act: w => { w.cue('voice_papa_here', w.waif.x, .46, 1.2); w.shake(4); } }, { at: 408, act: w => w.waif.show('look') },
     ], done: w => { const t = w.turned!, a = w.child!, h = w.hero; t.grip = 0; t.below.begun = true; if (h.y > 0) { h.y = 0; h.vy = 0; } h.face = h.x < a.x ? 1 : -1; w.set(h, 'idle'); if (!/^(lies|creeps)$/.test(a.move)) { a.move = ''; w.set(a, 'lies'); } w.waif.show('look', 60); t.goesOn('knows'); },
   };
 }
@@ -624,12 +622,13 @@ export function fallsApart(): Script {
     ], done: w => { const h = w.hero; w.waif.up = 0; h.y = 0; h.face = -1; w.set(h, 'idle'); w.turned!.goesOn('man'); },
   };
 }
-/** He says to her what he said to her then. And now it is a voice. */
+/** He says to her what he said to her then, and now it is a voice. What she sees is the hand that was always held out like that. The sword is the last thing between them. */
 export function sheKnows(): Script {
   return {
-    len: 1250, beats: [
-      { at: 0, act: w => { w.say({ k: 'quiet' }); w.set(w.turned!.man!, 'bare'); w.hero.face = -1; w.set(w.hero, 'idle'); } }, { at: 70, act: w => w.closer(w.turned!.man!, 30, 22) }, { at: 130, act: w => w.set(w.turned!.man!, 'offers') }, { at: 176, act: w => w.voice('papa_here') },
-      { at: 410, act: w => w.set(w.hero, 'yield') }, { at: 540, act: w => { w.turned!.nears = true; } }, { at: 600, act: w => { w.turned!.below.hugs = true; w.cue('phuddle', w.turned!.man!.x, 1, .5); } }, { at: 790, act: w => { const t = w.turned!; w.whole(); t.below.hugs = false; t.look = w.cam; } }, { at: 850, act: w => { w.turned!.homewards = true; w.cue('wade', w.hero.x); } },
+    len: 900, beats: [
+      { at: 0, act: w => { w.say({ k: 'quiet' }); w.set(w.turned!.man!, 'bare'); w.hero.face = -1; w.set(w.hero, 'idle'); } }, { at: 46, act: w => { w.set(w.turned!.man!, 'offers'); w.say({ k: 'soon', pic: 'palm' }); } }, { at: 96, act: w => w.voice('papa_here') },
+      { at: 222, act: w => { w.say({ k: 'seen', pic: 'palm' }); w.set(w.hero, 'yield'); } }, { at: 318, act: w => { w.turned!.nears = true; w.say({ k: 'soon', pic: 'arms' }); } }, { at: 372, act: w => { w.turned!.below.hugs = true; w.cue('phuddle', w.turned!.man!.x, 1, .5); } },
+      { at: 470, act: w => { const t = w.turned!; w.say({ k: 'seen', pic: 'arms' }); t.below.hugs = false; t.look = w.cam; t.homewards = true; w.cue('wade', w.hero.x); } },
     ], done: w => { w.over = true; w.say({ k: 'end' }); },
   };
 }

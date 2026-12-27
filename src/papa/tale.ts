@@ -3,7 +3,7 @@
 import type { PartName } from './score';
 import { STRIPS as S } from './strips';
 
-export type Panel = 'chain' | 'yard' | 'home' | 'raid' | 'years' | 'bell' | 'mine1' | 'mine2' | 'mine3' | 'gaol' | 'slain' | 'tower' | 'plate' | 'sinks' | 'slip' | 'deep' | 'found' | 'hollow' | 'calm' | 'her' | 'back' | 'hold' | 'sink' | 'dawn' | 'loose';
+export type Panel = 'chain' | 'yard' | 'home' | 'raid' | 'years' | 'bell' | 'mine1' | 'mine2' | 'mine3' | 'gaol' | 'slain' | 'tower' | 'plate' | 'sinks' | 'slip' | 'deep' | 'found' | 'hollow' | 'calm' | 'her' | 'back' | 'hold' | 'sink' | 'dawn' | 'loose' | 'twig' | 'palm' | 'arms';
 
 /** What is done to a picture besides its film. `grip`: how far their hands have slid is up to him. `tally`: strokes are scratched into it. `races`: the same, but nobody has time to look. `drains`: the dark eats it from its edges, until nothing is left. */
 export type Living = 'grip' | 'tally' | 'races' | 'drains';
@@ -52,7 +52,8 @@ export interface Note {
 }
 /** Here the picture waits for a press: his hands, not only his eyes. Several of them in a row are several presses. `while`: what goes on for as long as it waits, over and over. */
 export interface Stop extends Note { while?: { every: number; notes: readonly Note[] } }
-export interface Tale { len: number; shots: Shot[]; notes: Note[]; stops?: Stop[] }
+/** `cuts`: a moment inside a fight. It cuts straight into what happens on the street, and straight back into it. */
+export interface Tale { len: number; shots: Shot[]; notes: Note[]; stops?: Stop[]; cuts?: boolean }
 
 /** The wall: 36 groups of strokes. The first ones he cuts himself, then they come faster and faster, like years do. */
 export const TALLY = { from: 1.1, by: 6, every: .34, to: 8.1, groups: 36 };
@@ -84,6 +85,8 @@ function hearts(from: number): Note[] {
 /** The hands hold on until `slip`, then lose each other within `over` seconds. */
 export const HANDS = { slip: 6.4, over: 2.2 };
 
+/** The yard, in the evening: the sea is far off, and nothing else is. */
+const ROOM: Note[] = [{ at: .02, space: .06, loop: 'stillsea', level: 0, fade: .08 }, { at: .02, loop: 'sea', level: .1, fade: .08 }];
 export const TALES: Record<Panel, Tale> = {
   // It begins in the middle, with his hands. He tears at the chains, as he has for years, and they hold. Something lies under his cell. It says one sentence to him, and lets him see whom it means. He takes what it holds out to him and doesn't ask what it costs. It tells him afterwards, while it is already taking it: an evening by the fire. The dark eats it, and he doesn't even notice. Then nothing holds him any more.
   // From the first press to the first blow on the shore it is half a minute. What came before all this comes back to him later, piece by piece: raid, home, years.
@@ -364,6 +367,18 @@ export const TALES: Record<Panel, Tale> = {
     shots: [{ at: 0, pic: 'dawn', fade: 2.6, drift: 0, play: [goes(0, S.dawn.holds, 10), once(14.6, S.dawn.floats, S.dawn.far, 14, 8)] }],
     notes: [{ at: .05, space: .05, loop: 'sea', level: .32, fade: 2.5 }, { at: 2.6, cue: 'creak', level: .5, pan: -.4 }, { at: 4.2, voice: 'boy_most' }, { at: 20.4, loop: 'sea', level: 0, fade: 4 }],
     stops: [{ at: 14.6, voice: 'boy_last', cue: 'wade' }],
+  },
+  // The last fight, the other way round (turned.ts). He has her in his fist, and what he sees is a girl of six who hits him with a stick. Once more, she says. The second time it is a sword.
+  twig: {
+    len: 4.28, cuts: true, shots: [{ at: 0, pic: 'yard', drift: 0, play: [once(0, S.yard.again)] }],
+    notes: [...ROOM, { at: .4, cue: 'clack', level: .6 }, { at: .58, cue: 'cloth' }, { at: .78, cue: 'giggle', level: .9 }, { at: 1.4, voice: 'girl_again' }, { at: 1.7, cue: 'clack', level: .7 }, { at: 2.87, cue: 'clack', level: .9 }, { at: 3.16, cue: 'clack', pitch: 1.06 }],
+  },
+  // His hand is open, and low. That is how he always held it out to her.
+  palm: { len: 3.2, cuts: true, shots: [{ at: 0, pic: 'yard2', drift: 0, play: [once(0, S.yard2.asks, undefined, 16)] }], notes: [...ROOM, { at: .1, cue: 'cloth', level: .5 }, { at: 2.55, cue: 'cloth', level: .7 }] },
+  // She is as tall as he is. He holds her as if she weren't.
+  arms: {
+    len: 6.6, cuts: true, shots: [{ at: 0, pic: 'sea-hold', drift: 1, play: [goes(0, S['sea-hold'].stands), once(1.2, S['sea-hold'].closer, S['sea-hold'].held, 20, 10)] }],
+    notes: [{ at: .02, space: .26, loop: 'homeward', level: .8, fade: 1.6 }, { at: 1.3, cue: 'cloth', level: .5 }, { at: 2.4, cue: 'sob', level: .35, pan: -.1 }],
   },
 };
 for (const t of Object.values(TALES)) t.notes.sort((a, b) => a.at - b.at);

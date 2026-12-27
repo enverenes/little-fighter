@@ -75,7 +75,7 @@ const AFTER: Record<Panel, () => void> = { chain: () => begin('village'), yard: 
   gaol: () => enter('causeway', { intro: true }), slain: () => begin('out'), tower: () => begin('raft'),
   plate: () => enter('crucible', { intro: true }), sinks: () => enter('sluice', { intro: true }), slip: () => go('deep'), deep: () => begin('rise'),
   found: () => enter('pier', { half: 'plea' }), hollow: () => enter('pier', { half: 'plea' }), calm: () => begin('ebb'),
-  her: () => { reached(save, 'song'); enter('deep', { half: 'song', intro: true }); }, back: () => enter('deep', { half: 'last', intro: true }), hold: () => go('sink'), sink: () => remember('carry', () => go('dawn')), dawn: () => go('done'), loose: () => toWays(),
+  her: () => { reached(save, 'song'); enter('deep', { half: 'song', intro: true }); }, back: () => enter('deep', { half: 'last', intro: true }), hold: () => go('sink'), sink: () => remember('carry', () => go('dawn')), dawn: () => go('done'), loose: () => toWays(), twig: cutsBack, palm: cutsBack, arms: cutsBack,
 };
 let lessons = new Lessons(save.learned);
 let pressed = false;
@@ -96,6 +96,8 @@ const air = { wet: 0, beds: {} as Record<string, number> };
 function breathe(fade?: number) { sound.space(air.wet); beds(air.beds, fade); music(world!); }
 /** A gift has cost him what it costs. He stands where he stood, and it goes on. */
 function back() { go('play'); breathe(1.2); }
+/** The same without a breath in between: the next picture is the blow. */
+function cutsBack() { go('play'); breathe(.08); dark = 0; }
 /* ---------- what he remembers ---------- */
 /** The street he stands in while he is somewhere else, and what it sounds like there. Or what comes instead of it once he is back. Which memory it is, and where it took hold of him. */
 let held: World | null = null, then: (() => void) | null = null, heard = { wet: 0, beds: {} as Record<string, number> }, lost: { of: Memory; from?: From } = { of: 'hide' };
@@ -205,7 +207,7 @@ function listen(w: World) {
     else if (b.k === 'end' && w.run) { beds({ hush: .8, stillsea: .5 }, 2); go('pass'); }
     else if (b.k === 'turn') { if (!world!.run) { save.arm = b.arm; save.spare = b.spare; } store(save); if (b.strikes) hands.rumble(.5, 90); }
     else if (b.k === 'won') { if (b.gift) win(save, b.gift, b.ulti); if (b.arm) wields(save, b.arm); store(save); sound.cue('pact', 0, .8); hands.rumble(.8, 260); }
-    else if (b.k === 'mine') paid = b.n; else if (b.k === 'seen') kept = b.pic; else if (b.k === 'past') dreams = b.of; else if (b.k === 'woke') woke = true; else if (b.k === 'homed') { save.homed = b.is; store(save); } else if (b.k === 'found') { if (!save.finds.includes(b.name as Find)) save.finds.push(b.name as Find); store(save); }
+    else if (b.k === 'mine') paid = b.n; else if (b.k === 'seen') kept = b.pic; else if (b.k === 'soon') view.ready(b.pic, 0); else if (b.k === 'past') dreams = b.of; else if (b.k === 'woke') woke = true; else if (b.k === 'homed') { save.homed = b.is; store(save); } else if (b.k === 'found') { if (!save.finds.includes(b.name as Find)) save.finds.push(b.name as Find); store(save); }
     else if (b.k === 'end') {
       if (w.ruin) { remember('lost', () => { beds({ sea: .5 }, 2); go('calm'); }); return; } if (w.place === 'crucible') { begin('sluice'); return; } if (w.night) { go('slip'); return; } if (w.sunk) { begin('den'); return; }
       if (w.turned) { beds({ sea: .5, stillsea: .5 }, 3); go('done'); return; } if (w.place === 'deep') { if (w.waif.small) { beds({ hush: .9, stillsea: .5 }, 2); go('hold'); } else if (w.waif.known) go('back'); else { reached(save, 'song'); beds({ stillsea: .5 }, 1.5); go('her'); } return; }
@@ -286,7 +288,7 @@ function draw() {
   if (mode === 'load' || mode === 'begin') { view.title(.8); view.begin((loaded[0] + loaded[1]) / 2, mode === 'begin'); }
   else if (mode === 'title') view.title(1 - dark); else if (mode === 'hub') view.wall(save.tries, save.wins[0] + save.wins[1] + save.wins[2], cut, 1 - dark); else if (mode === 'ways') view.behind('gaol-far', (1 - dark) * .34);
   else if (p === 'slip') { view.panel(p, t, Math.min(1, t / .5) * Math.max(0, Math.min(1, (3.6 - gone) / 1.2))); if (!gone) view.press(); }
-  else if (p) view.panel(p, t, Math.min(1, t / (TALES[p].shots[0].fade ?? 1.2), (TALES[p].len - t) / .9));
+  else if (p) view.panel(p, t, TALES[p].cuts ? 1 : Math.min(1, t / (TALES[p].shots[0].fade ?? 1.2), (TALES[p].len - t) / .9));
   else if (world) { view.draw(world); view.dark(menu.page ? .62 : dark); }
   if (p && waits && !menu.page) { const s = TALES[p].stops!, next = s[stop + 1], mash = !!next && next.at - s[stop].at < .8 || stop > 0 && s[stop].at - s[stop - 1].at < .8; view.hud.want(view.g, { keys: ['attack'], how: mash ? 'mash' : 'press' }, 640, 640); }
   view.recall.over(); if (p && menu.page) view.dark(.62); if (skippable() && remind > 0 && !menu.page && hands.held !== 'glass') view.hud.want(view.g, { keys: ['skip'], how: 'hold', part: holding }, 1236, 702);
@@ -309,5 +311,5 @@ view.dawn = over(save); void Promise.all([sound.load(p => { loaded[0] = p; }), v
 
 // For automated play-throughs: stop the clock and turn it by hand.
 (window as unknown as { __papa: unknown }).__papa = {
-  hold: (v: boolean) => { still = v; }, /** Unpacks every film of a tale at once, so that its clock can be turned without waiting. */ films: async (p: Panel | null) => { const l = view.reels; l.keep = false; l.want([]); if (p) { await l.all(TALES[p].shots.map(s => s.pic).filter(n => !view.img[n])); l.keep = true; } }, tick, draw, enter, remember, go, begin, title, toWall, newRun, stage, save, menu, sound, view, get world() { return world; }, get mode() { return mode; }, get t() { return t; }, get waits() { return waits; },
+  hold: (v: boolean) => { still = v; }, /** Unpacks every film of these tales at once, so that their clocks can be turned without waiting. */ films: async (of: Panel | readonly Panel[] | null) => { const l = view.reels, all = [of ?? []].flat() as Panel[]; l.keep = false; l.want([]); if (all.length) { await l.all(all.flatMap(p => TALES[p].shots.map(s => s.pic)).filter(n => !view.img[n])); l.keep = true; } }, tick, draw, enter, remember, go, begin, title, toWall, newRun, stage, save, menu, sound, view, get world() { return world; }, get mode() { return mode; }, get t() { return t; }, get waits() { return waits; },
 };

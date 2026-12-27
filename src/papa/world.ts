@@ -117,7 +117,9 @@ export type Beat =
   /** Something so great that the music strikes with it (score.ts). */
   | { k: 'strikes'; part: PartName }
   /** For a few seconds everything stands still, and he will want to remember how it looked. */
-  | { k: 'seen'; pic: 'yard' | 'raid' | 'years' }
+  | { k: 'seen'; pic: 'yard' | 'raid' | 'years' | 'twig' | 'palm' | 'arms' }
+  /** In a moment it cuts to that picture, and it has to lie ready. */
+  | { k: 'soon'; pic: 'twig' | 'palm' | 'arms' }
   /** Something comes back to him, and he is there again for a while. And then he isn't any more. */
   | { k: 'past'; of: Memory } | { k: 'woke' }
   /** A gift has its price: the first, the second or the third thing he can't remember any more (tale.ts, mine). */

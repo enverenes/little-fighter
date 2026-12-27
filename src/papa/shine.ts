@@ -91,9 +91,23 @@ const HIS = .62, THINGS = .8;
 const STRIP = 3;
 /** So many pixels of dressed figures are kept, the ones not seen for longest go first. */
 const KEEP = 30e6;
-/** She who comes for him, as long as she has no drawings of her own: his, with her mother's white shawl for a cloak and her red-brown hair. */
-const HERS = new Map(([['#171719', '#4a2219'], ['#272528', '#847d88'], ['#39373a', '#b7afb1'], ['#524f50', '#e4dcd2'], ['#270f12', '#5a5463'], ['#370e13', '#8b8590'], ['#4c1215', '#b5adb2'], ['#691b19', '#d9d0cb'], ['#8a1e1f', '#f2eae0']] as const).map(([a, b]) => [parseInt(a.slice(1), 16), parseInt(b.slice(1), 16)]));
-const wears = (d: Uint8ClampedArray) => { for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; const to = HERS.get(d[i] << 16 | d[i + 1] << 8 | d[i + 2]); if (to !== undefined) { d[i] = to >> 16; d[i + 1] = to >> 8 & 255; d[i + 2] = to & 255; } } };
+const num = (c: string) => parseInt(c.slice(1), 16);
+/** She who comes for him, as long as she has no drawings of her own: his, under her mother's white shawl. It is over her head and her shoulders, and what it doesn't cover lies in its shade. Who she is, only the water tells. */
+const HERS = new Map(([
+  ['#171719', '#2b2736'], ['#272528', '#847d88'], ['#39373a', '#b7afb1'], ['#524f50', '#e4dcd2'], ['#270f12', '#5a5463'], ['#370e13', '#8b8590'], ['#4c1215', '#b5adb2'], ['#691b19', '#d9d0cb'], ['#8a1e1f', '#f2eae0'],
+  ['#ddd0c2', '#e4dcd2'], ['#ab9d93', '#b7afb1'], ['#867970', '#8f8792'], ['#6b5c52', '#6a6373'], ['#4e3d36', '#453f55'], ['#3b302c', '#353047'], ['#3c2728', '#383148'], ['#2c201b', '#282438'], ['#1d1412', '#1d1a2b'], ['#cfa998', '#a79fae'], ['#9d7668', '#7f7789'], ['#724d43', '#5b5467'],
+] as const).map(([a, b]) => [num(a), num(b)])), HAIR = num('#171719'), INK = num('#0a0708'), HOOD = [num('#5a5463'), num('#847d88'), num('#b7afb1')] as const;
+/** His hair is all of one dark, and that is where the shawl goes over her head: lighter where there is hair all around, darker towards the edge. The lines between his strands are its folds, and the line around her stays dark. */
+const wears = (d: Uint8ClampedArray, wide: number, high: number) => {
+  const w = wide >> 1, h = high >> 1, was = new Int32Array(w * h).fill(-1), at = (x: number, y: number) => x < 0 || y < 0 || x >= w || y >= h ? -1 : was[y * w + x];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * 2 * wide + x * 2) * 4; if (d[i + 3] > 127) was[y * w + x] = d[i] << 16 | d[i + 1] << 8 | d[i + 2]; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const c = at(x, y); let to = HERS.get(c); if (c < 0 || to === undefined && c !== INK) continue;
+    if (c === HAIR || c === INK) { const r = c === INK ? 2 : 1; let hair = 0, ink = 0, all = true; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i || j) { const n = at(x + i, y + j); if (n < 0 && i * i + j * j < 3) all = false; if (n === HAIR) hair++; else if (n === INK) ink++; } if (all && c === INK && hair > 6) to = HOOD[0]; else if (all && c === HAIR && hair + ink > 2) to = HOOD[hair + ink > 5 ? 2 : 1]; }
+    if (to === undefined) continue;
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { const o = ((y * 2 + j) * wide + x * 2 + i) * 4; d[o] = to >> 16; d[o + 1] = to >> 8 & 255; d[o + 2] = to & 255; }
+  }
+};
 /** In so many steps the sea runs off somebody whom it gives back: at the last one he has the colours it gives everything that lies in it, at 0 his own. */
 export const SOAKED = 6; const DROWNED = [[9, 18, 27], [24, 47, 58], [58, 92, 108], [126, 160, 178]] as const;
 const soaks = (d: Uint8ClampedArray, k: number) => { for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; const v = Math.min(2.999, (d[i] * .4 + d[i + 1] * .45 + d[i + 2] * .15) / 66), n = Math.floor(v), u = v - n; for (let j = 0; j < 3; j++) d[i + j] += (DROWNED[n][j] + (DROWNED[n + 1][j] - DROWNED[n][j]) * u - d[i + j]) * k * .92; } };
@@ -118,7 +132,7 @@ export class Shine {
   dressed(as: string, pic: string, place: Sky, lit: readonly Lit[]): HTMLCanvasElement | null {
     const grim = as.endsWith('!'), mine = as.endsWith('*'), [who, hurt] = (grim || mine ? as.slice(0, -1) : as).split('~'), key = as + pic + place + lit.map(l => l.color + l.side + l.a).join(), old = this.seen(key); if (old) return old; const f = this.frame(who, pic); if (!f) return null;
     const [, , fw, fh, ax, ay] = f, water = who === 'echo' || who === 'twin', his = who === 'hero' || who === 'blaze' || who === 'heir' || who === 'man', thing = who === 'props', ox = his || water || thing ? 0 : ax & 1, oy = his || water || thing ? 0 : ay & 1, own = document.createElement('canvas'); own.width = fw; own.height = fh; const g = own.getContext('2d', { willReadFrequently: true })!; this.put(g, who, f, 0, 0);
-    const d = g.getImageData(0, 0, fw, fh); if (who === 'heir') wears(d.data); if (who === 'man') soaks(d.data, +(hurt ?? 0) / SOAKED); else if (hurt) bleed(d.data, fw, fh, ox, oy, +hurt as Wound); if (!water && !grim && !(place === 'lost' && who === 'pair')) dress(d.data, fw, fh, ox, oy, thing ? fh : ay, moodOf(place), lit, { all: his || mine || who === 'diver' ? HIS : thing ? THINGS : 1, rim: thing ? fh > 100 : !his, steel: his, lamps: who === 'child' }); g.putImageData(d, 0, 0);
+    const d = g.getImageData(0, 0, fw, fh); if (who === 'man') soaks(d.data, +(hurt ?? 0) / SOAKED); else if (hurt) bleed(d.data, fw, fh, ox, oy, +hurt as Wound); if (who === 'heir') wears(d.data, fw, fh); if (!water && !grim && !(place === 'lost' && who === 'pair')) dress(d.data, fw, fh, ox, oy, thing ? fh : ay, moodOf(place), lit, { all: his || mine || who === 'diver' ? HIS : thing ? THINGS : 1, rim: thing ? fh > 100 : !his, steel: his, lamps: who === 'child' }); g.putImageData(d, 0, 0);
     const out = sheet(fw + 2, fh + 2); if (grim) { for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]]) this.put(out, who, f, x, y); out.globalCompositeOperation = 'source-in'; out.fillStyle = '#e23a2c'; out.fillRect(0, 0, fw + 2, fh + 2); out.globalCompositeOperation = 'source-over'; } out.drawImage(own, 1, 1);
     if (grim || water) { out.globalCompositeOperation = 'source-atop'; out.globalAlpha = water ? .84 : .34; out.fillStyle = water ? '#06141f' : '#3a0408'; out.fillRect(0, 0, fw + 2, fh + 2); } // he is made of what he stands on
     return this.keep(key, out.canvas);

@@ -56,7 +56,7 @@ import { isSmall, MOVES, type Who } from './moves';
 import { HIGH, Painter, ROW, scratched, WIDE } from './paint';
 import { Reels } from './reels';
 import { STRIPS } from './strips';
-import { FILM, FILMS, type Panel } from './tale';
+import { FILM, FILMS, TALES, type Panel } from './tale';
 import { inLight, Shine, SOAKED, tonesIn, type Sky } from './shine';
 import { SHORE, shore } from './title';
 import { PLEA } from './nest';
@@ -717,7 +717,7 @@ export class View {
   /** `t` in seconds from the start of the tale, `seen` 0 to 1. */
   panel(name: Panel, t: number, seen: number) {
     if (this.calm) this.quake = 0; const c = this.ctx; this.paint.draw(name, t, this.quake);
-    c.fillStyle = '#000'; c.fillRect(0, 0, W, 26); c.fillRect(0, H - 26, W, 26); this.paint.shut(1 - seen);
+    const b = TALES[name].cuts ? 34 : 26; c.fillStyle = '#000'; c.fillRect(0, 0, W, b); c.fillRect(0, H - b, W, b); this.paint.shut(1 - seen);
   }
   /** Over a picture: a key beats where he has to press. */
   press() { const c = this.ctx; c.setTransform(FINE, 0, 0, FINE, 0, 0); this.hud.want(c, { keys: ['attack'], how: 'mash' }, 640, 640); }
