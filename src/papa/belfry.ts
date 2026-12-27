@@ -2,6 +2,7 @@
 import { CELL, Land, type Room, type Slab } from './land';
 import { Bells, Ear } from './bells';
 import { Birds, NESTS } from './birds';
+import { Thorns } from './thorns';
 import { ringerSees } from './peak';
 import type { Plan, Stretch } from './stretch';
 import type { Small } from './moves';
@@ -77,10 +78,11 @@ export class Belfry implements Stretch {
   /** How far the wheel has gone around, in the measure of the picture: clockwise. */ turned = .3;
   /** The weight: 0 it waits at the bottom, 1 it goes up, 2 it is up, 3 it comes back. */ ride = 0; private speed = 0;
 
+  /** Old spears, on the ground and out of the walls. */ readonly thorns = new Thorns();
   /** What sits in the shaft on its irons. */ readonly birds = new Birds(); /** What hangs over the floor on top. */ readonly bells = new Bells(TOP); private readonly ear = new Ear();
 
   constructor(readonly w: World, part: number, intro: boolean) {
-    const l = this.land, h = w.hero, [x, y] = BEGINS[part] ?? BEGINS[0]; l.slabs.push(
+    const l = this.land, h = w.hero, [x, y] = BEGINS[part] ?? BEGINS[0]; l.sharp = this.thorns.sharp; l.slabs.push(
       this.slab('lamp', LAMP.x - LAMP.w / 2, LAMP.w, LAMP.top, 14, true), this.slab('weight', WEIGHT.x, WEIGHT.w, WEIGHT.low, 18, false), this.slab('gate', 115 * CELL, 26, 9 * CELL, 4 * CELL, false), this.slab('crack', CRACK.x, 20, 49 * CELL, 4 * CELL, false), this.slab('hatch', 121 * CELL, 100, TOP, 10, true),
       ...ROTTEN.map(([a, b, t], i) => this.slab('rot' + i, a * CELL, (b - a) * CELL, t * CELL, 8, true)), ...Array.from({ length: WHEEL.n }, (_, i) => { const [x, top] = this.seat(i); return this.slab('seat' + i, x, WHEEL.w, top, 8, true); }));
     l.stands(h, x * CELL, y * CELL); l.safe = { x: x * CELL, at: y * CELL }; this.far = part; if (part > 1) this.pulls(w, true); w.quiet = false;
@@ -119,7 +121,7 @@ export class Belfry implements Stretch {
   fly(w: World) {
     this.t++; const l = this.land, h = w.hero; for (const s of l.slabs) { s.dx = 0; s.dy = 0; }
     if (h.move === 'dying' && !w.over && h.step === w.def(h).steps.length - 1 && h.t > 9) { w.over = true; w.say({ k: 'lost' }); } // whoever climbs wants to go on at once
-    this.treads(w); this.swings(w); this.turns(w); this.weighs(w); this.birds.tick(w); this.rots(w); this.hits(w); this.falls(w); this.tower(w); l.sees(w);
+    this.treads(w); this.swings(w); this.turns(w); this.weighs(w); this.birds.tick(w); this.rots(w); this.hits(w); if (this.fell < 0) this.thorns.tick(w, l); this.falls(w); this.tower(w); l.sees(w);
     const stage = h.y <= 0 && h.hp > 0 ? BEGINS.reduce((n, [x, y], i) => h.x > (x - 2) * CELL && h.at! >= y * CELL - 1 && (i < 3 || h.x > 118 * CELL) ? i : n, 0) : 0; if (stage > this.far) { this.far = stage; w.wave = stage; h.hp = Math.min(h.max, h.hp + 34); w.cue('crelief', h.x, 1, .5); w.say({ k: 'mend', x: h.x, z: h.z }); }
   }
   private moves(s: Slab, x: number, top: number) { s.dx = x - s.x; s.dy = top - s.top; s.x = x; s.top = top; const h = this.w.hero; if (h.y <= 0 && Math.abs(h.at! - (top - s.dy)) < .01 && h.x + 9 > s.x - s.dx && h.x - 9 < s.x - s.dx + s.w) { h.x += s.dx; h.at = top; h.z = -top; h.lx = h.x; h.px = (h.px ?? h.x) + s.dx; h.pz = h.z; }

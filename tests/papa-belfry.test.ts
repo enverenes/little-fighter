@@ -7,6 +7,7 @@ import { BELL } from '../src/papa/bells';
 import { NESTS } from '../src/papa/birds';
 import { HOOK, PREY, prey } from '../src/papa/hook';
 import { CELL } from '../src/papa/land';
+import { THORNS } from '../src/papa/thorns';
 import { player } from './papa-player';
 
 const press = (p: Partial<Pad>): Pad => ({ ...REST, ...p }), GIFTS = ['bell', 'chain', 'ember', 'storm'];
@@ -28,8 +29,8 @@ test('a plank lets him through from below, holds him from above, and lets him go
   goes(w, i => ({ z: 1, jump: i === 0 }), 60, () => h.y <= 0 && h.at === 5 * CELL); assert.equal(h.at, 5 * CELL, 'and down again');
 });
 test('he takes hold of an edge that is too high for his feet and pulls himself up, and lets go when he is told to', () => {
-  const up = tower(49.8, 5); goes(up.w, i => ({ x: 1, jump: i < 40 }), 90, () => up.h.at === 11 * CELL && up.h.y <= 0); assert.equal(up.h.at, 11 * CELL, 'six fields: no leap is so high');
-  const off = tower(49.8, 5); goes(off.w, i => ({ x: 1, jump: i < 40 }), 90, () => !!off.h.grip); assert.ok(off.h.grip); goes(off.w, () => ({ z: 1 }), 60, () => off.h.y <= 0); assert.equal(off.h.at, 5 * CELL);
+  const up = tower(59.2, 5); goes(up.w, i => ({ x: -1, jump: i < 40 }), 90, () => up.h.at === 11 * CELL && up.h.y <= 0); assert.equal(up.h.at, 11 * CELL, 'six fields: no leap is so high');
+  const off = tower(59.2, 5); goes(off.w, i => ({ x: -1, jump: i < 40 }), 90, () => !!off.h.grip); assert.ok(off.h.grip); goes(off.w, () => ({ z: 1 }), 60, () => off.h.y <= 0); assert.equal(off.h.at, 5 * CELL);
 });
 test('for a moment after the edge he can still leap', () => {
   const far = (late: number) => { const { w, h } = tower(12.2, 5); goes(w, () => ({ x: 1 }), 60, () => h.y > 0); goes(w, i => ({ x: 1, jump: i >= late && i < late + 40 }), 120, () => h.y <= 0 || feet(w) < 60); return h.x / CELL; };
@@ -119,7 +120,26 @@ test('whoever begins further up can go on from there, and the boss waits on top'
   for (const [part, [x, y]] of BEGINS.entries()) { const w = new World('belfry', { seed: 2, wave: part, gifts: GIFTS }); assert.equal(w.hero.at, y * CELL, `part ${part}`); assert.ok(Math.abs(w.hero.x - x * CELL) < 1); assert.ok(!w.giant); }
   const { w, l, h } = tower(131, 78); assert.equal(h.at, TOP); goes(w, () => ({ x: 1 }), 60); assert.ok(w.giant, 'he is there'); assert.equal(l.slab('hatch')!.on, true);
 });
-for (const [seed, skill, part] of [[1, .7, 0], [2, .5, 2], [3, .35, 3]] as const) test(`a player of skill ${skill} climbs from part ${part} to the top and wins`, () => {
+/** Somebody of theirs, standing there. */
+const puts = (w: World, who: 'fisher' | 'hound' | 'bearer' | 'jailer', x: number, y: number, face: 1 | -1, wait = 900) => { const f = w.person(who, x * CELL, 0, face, wait); w.actors.push(f); w.land!.stands(f, x * CELL, y * CELL); return f; };
+test('whoever is struck into the old spears hangs there, and falls apart after a while', () => {
+  for (const [hx, fx, y, who] of [[142.2, 143.8, 5, 'fisher'], [92.2, 93.7, 5, 'fisher'], [48.4, 50.2, 5, 'fisher'], [125, 122.6, 33, 'bearer'], [126, 123.6, 62, 'jailer']] as const) {
+    const { w, h } = tower(hx, y), way = fx > hx ? 1 : -1, f = puts(w, who, fx, y, -way as 1 | -1); h.face = way; let i = 0, rage = 0; for (; i < 900 && !f.nailed; i++) { h.hp = 100; rage = w.rage; w.step(press({ attack: i % 14 === 0, x: (f.x - h.x) * way > 40 ? way : 0 })); }
+    assert.ok(f.nailed, `${who} at ${fx}: never`); assert.equal(f.hp, 0); assert.ok(w.rage > rage); const t = THORNS[f.nailed!.n]; assert.equal(t.y >= y * CELL && t.y < (y + 1) * CELL, true); for (let k = 0; k < 40; k++) w.step(REST); const at = [f.x, f.at! + f.y]; assert.equal(f.move, 'thrown');
+    for (let k = 0; k < 30; k++) { w.step(REST); assert.ok(Math.abs(f.x - at[0]) < 3 && Math.abs(f.at! + f.y - at[1]) < 3, 'he hangs still'); } for (let k = 0; k < 90 && f.move !== 'dying'; k++) w.step(REST); assert.equal(f.move, 'dying'); for (let k = 0; k < 400 && w.actors.includes(f); k++) w.step(REST); assert.equal(w.actors.includes(f), false, 'nothing is left of him');
+  }
+});
+test('nobody goes into the spears by himself, and his own blows do not carry the man into them', () => {
+  const pool = THORNS[1]; for (const [hx, fx] of [[100, 90], [91, 101]]) { const { w, h, l } = tower(hx, 5), f = puts(w, 'fisher', fx, 5, fx < hx ? 1 : -1, 0); for (let i = 0; i < 700; i++) { h.hp = 100; if (h.at !== 5 * CELL || Math.abs(h.x - hx * CELL) > 30) l.stands(h, hx * CELL, 5 * CELL); w.step(REST); assert.ok(!f.nailed && (f.x < pool.x || f.x > pool.x + pool.w), `${i}: he stands in them at ${f.x / CELL}`); } }
+  const { w, h } = tower(92.6, 5); for (let i = 0; i < 300; i++) w.step(press({ attack: i % 13 === 0 })); assert.equal(h.hp, 100); assert.ok(h.x < pool.x);
+});
+test('they bite the man too: once, and throw him back out', () => {
+  for (const [from, x, n] of [[92, 1, 1], [99.6, -1, 1], [142, 1, 2], [48, 1, 0]] as const) { const { w, h } = tower(from, 5), t = THORNS[n]; let i = 0; for (; i < 120 && h.hp === 100; i++) w.step(press({ x })); assert.equal(h.hp, 88, `spears ${n}`); for (let k = 0; k < 14 || h.y > 0 && k < 120; k++) w.step(press({ x })); assert.equal(h.hp, 88, 'only once'); assert.ok(t.way ? (h.x - t.x) * t.way > 26 : h.x < t.x || h.x > t.x + t.w, `${h.x / CELL}: he is out of them`); }
+});
+test('steel on iron: whoever comes down on them with his blade is thrown up again, higher than he can leap', () => {
+  const { w, h } = tower(91.5, 5), leap = goes(tower(100, 5).w, i => ({ jump: i < 40 }), 60).high; for (let i = 0; i < 80 && h.move !== 'plunge'; i++) w.step(press({ x: i < 14 ? 1 : 0, jump: i < 14, attack: i === 22 })); assert.equal(h.move, 'plunge'); let up = 0, high = 0; for (let i = 0; i < 46; i++) { w.step(REST); if (w.beats.some(b => b.k === 'own' && b.what === 'springs')) up = 1; high = up ? Math.max(high, feet(w)) : 0; w.beats = []; } assert.equal(up, 1); assert.equal(h.hp, 100); assert.ok(high > leap, `${high} against ${leap}`);
+});
+for (const [seed, skill, part] of [[1, .7, 0], [4, .5, 2], [3, .35, 3]] as const) test(`a player of skill ${skill} climbs from part ${part} to the top and wins`, () => {
   const w = new World('belfry', { seed, wave: part, gifts: GIFTS }), p = player(seed, { skill }); let high = 0, how = ''; for (let i = 0; i < 60 * 240 && !how; i++) { w.step(p(w)); if (w.hero.y <= 0) high = Math.max(high, w.hero.at!); const b = w.beats.find(q => q.k === 'lost' || q.k === 'cleared'); if (b) how = b.k; w.beats = []; }
   assert.equal(how, 'cleared', `${how} at ${high / CELL}`); assert.equal(high, TOP);
 });

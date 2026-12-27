@@ -9,6 +9,7 @@ import { FLIT } from './flash';
 import { PREY, prey, within } from './hook';
 import { CELL } from './land';
 import type { Look } from './stretch';
+import type { Thorn } from './thorns';
 import type { View } from './view';
 import { STREET, type Actor, type Beat, type World } from './world';
 
@@ -49,6 +50,10 @@ export class Spire implements Look {
     if (b.what === 'splash') { v.flares.add('crown', b.x, y + 6, b.n > 2 ? 4 : 3, 'tide'); v.flares.add('ripple', b.x, y + 8, 3, 'tide'); }
     if (b.what === 'ring') { this.told++; Object.assign(this.rung[b.n], { t: 0, dir: w.hero.face }); v.flares.add('hit', b.x, y, 2, 'cold', w.hero.face); v.spray(b.x, y, 7, ['#ffffff', '#cfeaff', '#87add5'], 0, y + 240); }
     if (b.what === 'pin') { this.flew++; const f = w.hero.face; v.flares.add('hit', b.x, y + 4, 3, 'cold', f); v.spray(b.x, y + 4, 12, ['#7d1420', '#b3202c', '#4a0d16'], f * .5, y + 300); for (let k = 0; k < 22; k++) v.bit(b.x + (Math.random() - .5) * 26, y + (Math.random() - .5) * 20, (Math.random() - .5) * 3.2, -Math.random() * 2.2 + .3, 70 + Math.random() * 60, FEATHERS[k % 4], .035); }
+    if (b.what === 'nailed') { const s = this.rules(w).thorns.all[b.n].way || w.hero.face; v.flares.add('hit', b.x, y - b.y, 4, 'blood', s); v.flares.add('shock', b.x, y - b.y, 3, 'cold', s); v.spray(b.x, y - b.y, 26, GORE, s * 2.2, y + 40); v.spray(b.x, y - b.y, 10, GORE, -s * .8, y + 40); }
+    if (b.what === 'drips') v.spray(b.x, y - b.y, 2, GORE, 0, y + 30);
+    if (b.what === 'bites') { v.flares.add('hit', b.x, y - b.y, 2, 'blood', w.hero.face); v.spray(b.x, y - b.y, 14, GORE, 0, y + 20); }
+    if (b.what === 'springs') { v.flares.add('clash', b.x, y - b.y, 3, 'cold', w.hero.face); v.spray(b.x, y - b.y, 16, ['#ffffff', '#cfeaff', '#ffd48a', '#87add5'], 0, y); }
     if (b.what === 'weight') { v.puff(b.x - 34, y + 4, 34, 14, 'smoke'); v.puff(b.x + 34, y + 4, 34, 14, 'smoke'); v.spray(b.x, y + 6, b.n > 1 ? 14 : 8, ['#8fa3ba', '#566a84', '#2f3c50'], 0, y + 300); }
     if (b.what === 'gives' || b.what === 'link' || b.what === 'lands' || b.what === 'rings' || b.what === 'breaks') { this.bell(b.what, b.x, y, b.y, w); return; }
     if (b.what === 'rot') { this.splinters.push({ i: b.n, t: 0 }); v.spray(b.x, y, 9, ['#8a6a48', '#5f4731', '#3a2a1e'], 0, y + 300); }
@@ -135,7 +140,9 @@ export class Spire implements Look {
       if (out[0]) this.put(g, 'end', x - SIDE, y - STEP - 1); if (out[1]) { g.save(); g.translate(x + CELL + SIDE, y - STEP - 1); g.scale(-1, 1); this.put(g, 'end1', 0, 0); g.restore(); } });
     // whatever stands on the ground stands behind its front edge: under it the ground goes on
     each((cx, cy, x, y, k) => { if (k !== '#' || !stone(cx, cy + 1)) return; const open = (s: number) => { for (let n = 1; n < 9; n++) { if (!stone(cx + s * n, cy)) return false; if (!stone(cx + s * n, cy + 1)) return true; } return false; }; if (!open(-1) && !open(1)) return;
-      const u = (cx * CELL % top[2] + top[2]) % top[2], m = Math.min(CELL, top[2] - u), h = top[3] - FRONT; this.put(g, 'top', x, y - LIP + FRONT, [u, FRONT, m, h]); if (m < CELL) this.put(g, 'top', x + m, y - LIP + FRONT, [0, FRONT, CELL - m, h]); });
+      const u = (cx * CELL % top[2] + top[2]) % top[2], m = Math.min(CELL, top[2] - u), h = top[3] - FRONT; this.put(g, 'top', x, y - LIP + FRONT, [u, FRONT, m, h]); if (m < CELL) this.put(g, 'top', x + m, y - LIP + FRONT, [0, FRONT, CELL - m, h]);
+      for (let q = 0; q < CELL; q++) { const n = cx * CELL + q, deep = Math.floor(grain(n * .19, cy * 3.7) * 5); g.fillStyle = DARK; g.fillRect(x + q, y - LIP + FRONT, 1, deep); } // and it doesn't end like cut with a knife: its shadow is torn, small stones have come off it
+      for (let n = 0; n < 2; n++) { const v = grain(cx * 3.1 + n * 5.7, cy * 1.9); if (v < .4) continue; const q = Math.floor(grain(cx * 7.3 + n * 2.9, cy) * 15), long = 3 + Math.floor(v * 4), at = y - LIP + FRONT + Math.floor(v * 7) - 2; g.fillStyle = DARK; g.fillRect(x + q - 1, at + 1, long + 2, 2); g.fillStyle = '#26313c'; g.fillRect(x + q, at, long, 2); g.fillStyle = '#7f93a6'; g.fillRect(x + q + (n ? 0 : 1), at - 1, long - 2 + n, 1); } });
     const wood = this.box('wood'); each((cx, cy, x, y, k) => { if (k !== '=') return; let from = cx; while (at(from - 1, cy) === '=') from--; const u = ((cx - from) * CELL + from * 37 + cy * 61) % wood[2], m = Math.min(CELL, wood[2] - u); this.put(g, 'wood', x, y - 2, [u, 0, m, wood[3]]); if (m < CELL) this.put(g, 'wood', x + m, y - 2, [0, 0, CELL - m, wood[3]]); if (from === cx) this.put(g, 'woodend', x - 5, y - 2); if (at(cx + 1, cy) !== '=') this.put(g, 'woodend1', x + CELL - 1, y - 2); });
     im = any ? g.canvas : null; this.walls.set(key, im); return im;
   }
@@ -159,7 +166,7 @@ export class Spire implements Look {
   private moving(w: World, c: CanvasRenderingContext2D) {
     const r = this.rules(w), l = r.land, cam = w.cam, S = (id: string) => l.slab(id)!, X = (x: number) => x - cam, Y = (y: number) => FEET - y;
     const lamp = S('lamp'), mid = Math.round(X(lamp.x + lamp.w / 2)), hung = Math.round(Y(lamp.top)) - PLATE; this.chain(c, mid, hung + 2, Y(22 * CELL), lamp.x + lamp.w / 2 - LAMP.x); this.put(c, 'lamp', mid - 65, hung); for (const [n, [x, y]] of CANDLES.entries()) this.flame(c, mid - 65 + x, hung + y, n);
-    this.wheel(w, c); this.irons(w, c); const wt = S('weight'), wb = this.box('weight'); this.put(c, 'weight', X(wt.x + wt.w / 2) - wb[2] / 2, Y(wt.top) - 5);
+    this.wheel(w, c); this.irons(w, c); for (const [i, t] of r.thorns.all.entries()) this.spears(c, t, i, cam, false); const wt = S('weight'), wb = this.box('weight'); this.put(c, 'weight', X(wt.x + wt.w / 2) - wb[2] / 2, Y(wt.top) - 5);
     const gate = S('gate'); if (gate.on) { const g = this.box('gate'), h = Math.max(0, Math.min(g[3], gate.top - 5 * CELL)), hid = Math.max(0, gate.top - 9 * CELL); this.put(c, 'gate', X(gate.x + gate.w / 2) - g[2] / 2, Y(9 * CELL), [0, hid, g[2], Math.max(1, Math.min(g[3] - hid, h))]); }
     for (const [i, q] of r.rot.entries()) { const s = S('rot' + i), k = this.box('rot'), shakes = q.t > HOLDS - 16 ? (this.time & 2 ? 1 : -1) : 0; if (s.on) this.put(c, 'rot', X(s.x + s.w / 2) - k[2] / 2 + shakes, Y(s.top) - 9 + (q.t >= 0 ? 1 : 0)); }
     for (const s of this.splinters) { const [a, e, t] = ROTTEN[s.i], k = this.box('rot'), fall = s.t * s.t * .16; this.put(c, 'rot', X((a + e) / 2 * CELL) - k[2] / 2, Y(t * CELL) + fall, [0, 0, k[2] / 2 - 2, k[3]]); this.put(c, 'rot', X((a + e) / 2 * CELL) + 3, Y(t * CELL) + fall * 1.2, [k[2] / 2 + 2, 0, k[2] / 2 - 2, k[3]]); }
@@ -249,7 +256,13 @@ export class Spire implements Look {
   }
   /** How much of somebody is only a dark shape there: in the nave and in the shaft one sees him well only where the moon comes in. */
   dim(_: World, a: Actor) { return Math.round((this.lit.get(a.id)?.dark ?? 0) * 10) / 10; }
-  over(w: World) { this.water(w, true); this.skin(w); for (const b of this.rules(w).bells.all) if (b.s === 'falls') { const [, , wide, tall] = this.box('bell'); this.put(this.v.g, 'bell', b.x - w.cam - wide / 2, FEET - TOP - b.y - tall); } }
+  /** Old spears. `front`: only the nearer row of them, over whoever hangs on them. */
+  private spears(c: CanvasRenderingContext2D, t: Thorn, i: number, cam: number, front: boolean) {
+    const n = (t.way ? 'spike' : 'thorn') + (front ? 'f' : ''), b = this.box(n), x = Math.round(t.x - cam), y = FEET - t.y; if (x < -90 || x > W + 90 || y + this.up < -60 || y + this.up > H + 60) return;
+    if (!t.way) this.put(c, n, x, y - b[3] + 3); else if (t.way > 0) this.put(c, n, x + SIDE - 3, y - b[3]); else { c.save(); c.translate(x - SIDE + 3, y - b[3]); c.scale(-1, 1); this.put(c, n, 0, 0); c.restore(); }
+    const k = (this.time + i * 71) % 230; if (!front && k < 14) { const p = Math.floor((this.time + i * 71) / 230) % 4; this.v.flares.put(c, 'glint', k / 2.6, t.way ? x + t.way * (b[2] - 2) : x + 8 + p * 15, t.way ? y - 8 - p * 10 : y - b[3] + 8, 1, 'cold'); }
+  }
+  over(w: World) { const th = this.rules(w).thorns.all; for (const i of new Set(w.actors.flatMap(a => a.nailed ? [a.nailed.n] : []))) this.spears(this.v.g, th[i], i, w.cam, true); this.water(w, true); this.skin(w); for (const b of this.rules(w).bells.all) if (b.s === 'falls') { const [, , wide, tall] = this.box('bell'); this.put(this.v.g, 'bell', b.x - w.cam - wide / 2, FEET - TOP - b.y - tall); } }
   /** The first times he is near a ring the two keys for it stand over his head, over a depth the one that takes him further, and at the lever the one for his blade. */
   signs(w: World): { keys: readonly string[]; now?: boolean } | null {
     const h = w.hero, r = this.rules(w); if (w.scene || h.hook) return null; if (this.leaps) return { keys: ['leap'], now: true }; if (this.flew < 2 && w.gifts.has('chain') && h.y <= 0 && prey(w, r.land, h)?.move === 'hang') return { keys: ['shield', 'leap'], now: true }; if (h.y > 0 || w.foes().some(f => Math.abs(f.at! + f.y - h.at!) < 60 && Math.abs(f.x - h.x) < 170)) return null;
@@ -285,7 +298,7 @@ const GEARS: readonly { name: 'big' | 'small'; x: number; y: number; near: numbe
   { name: 'big', x: 141, y: 52, near: .7, of: 'wheel', speed: .6 }, { name: 'big', x: 124.4, y: 48.6, near: .88, of: 'wheel', speed: -1 }, { name: 'big', x: 126.4, y: 70, near: .7, of: 'wheel', speed: .7 },
 ];
 /** What flies about when he comes down on one of the birds. */
-const FEATHERS = ['#8c8376', '#5c564c', '#37342e', '#1d1e1b'] as const;
+const FEATHERS = ['#8c8376', '#5c564c', '#37342e', '#1d1e1b'] as const, /** and what runs out of them. */ GORE = ['#7d1420', '#b3202c', '#4a0d16'];
 /** So high over the floor each of their chains breaks. Into so many pieces a bell goes, three beside each other. */
 const HOOKS = [246, 262, 240] as const, PIECES = 12;
 /** A small light, dot by dot. */

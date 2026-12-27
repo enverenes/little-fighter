@@ -159,6 +159,8 @@ export interface Actor {
   paused?: { move: string; step: number; t: number; n: number };
   /** Where the ground has heights (land.ts): how high it lies under him, where he was a tick ago, for how many ticks there has been nothing under him, for how many he lets himself fall through planks or keeps his hands off every edge, and the edge he hangs on. */
   at?: number; lx?: number; off?: number; falls?: number; lets?: number; grip?: { x: number; top: number; t: number; up: number }; hook?: Hooked;
+  /** Iron has gone through him (thorns.ts): for how long he has been hanging there, on which of them, and where. And for how many ticks he doesn't rule himself after they have thrown him back. */
+  nailed?: { t: number; n: number; x: number; y: number }; numb?: number;
 }
 /** Something he can take, standing in its own light. Whatever he doesn't take sinks again. */
 export interface Light { x: number; z: number; prize: Prize; t: number; gone: number }

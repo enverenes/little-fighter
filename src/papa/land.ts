@@ -54,12 +54,14 @@ export class Land {
   meets(w: World, a: Actor, b: Actor) { const y = a.at! + a.y, v = b.at! + b.y, tall = w.tall(b); return this.clear(a.x, y + 30, b.x, v + Math.min(30, tall * .5)) || this.clear(a.x, y + 48, b.x, v + Math.min(48, tall * .8)); }
   /** Whether there is stone at that very point. */
   stone(x: number, y: number) { return this.cell(Math.floor(x / CELL), Math.floor(y / CELL)) === '#' || this.slabs.some(s => s.on && !s.plank && x > s.x && x < s.x + s.w && y < s.top && y > s.top - s.h); }
+  /** Whether something stands there into which nobody goes by himself. */
+  sharp?: (x: number, at: number) => boolean;
   slab(id: string) { return this.slabs.find(s => s.id === id); }
   /** What he stands on, if it is one of those that move. */
   on(a: Actor) { return a.y > 0 ? undefined : this.slabs.find(s => s.on && s.top === a.at && a.x + HALF > s.x && a.x - HALF < s.x + s.w); }
   /** From where to where somebody can walk from there without falling or running into a wall. */
   reach(x: number, at: number, half = 10): [number, number] {
-    const firm = (q: number) => this.under(q, at + 1, 1) === at && !this.blocked(q, at, 1, 40); let s = x; for (let n = 1; n <= HALF && !firm(s); n++) s = [x - n, x + n].find(firm) ?? s; // he can stand with one foot over the edge
+    const firm = (q: number) => this.under(q, at + 1, 1) === at && !this.blocked(q, at, 1, 40) && !this.sharp?.(q, at); let s = x; for (let n = 1; n <= HALF && !firm(s); n++) s = [x - n, x + n].find(firm) ?? s; // he can stand with one foot over the edge
     let l = s, r = s; while (r - x < 900 && firm(r + 5)) r += 5; while (x - l < 900 && firm(l - 5)) l -= 5; return [Math.min(x, l + half), Math.max(x, r - half)];
   }
 
@@ -72,7 +74,7 @@ export class Land {
   /** One tick of his way. `lands`: what comes of what he was at when his feet touch the ground. */
   travel(w: World, a: Actor, lands: () => void) {
     const wide = half(a), tall = a.who === 'hero' ? TALL : Math.min(70, w.tall(a) * .8), mine = a.who === 'hero'; a.at ??= this.under(a.x, -a.z + 1, wide); a.lx ??= a.x;
-    if (a.hook) { pulls(w, this, a); return; } if (a.grip) { this.holds(w, a); return; }
+    if (a.nailed) return; if (a.hook) { pulls(w, this, a); return; } if (a.grip) { this.holds(w, a); return; }
     // to the side, as far as there is no stone. Whoever has a mind of his own doesn't walk over an edge, but anybody can be thrown over one
     let feet = a.at + a.y; const from = a.lx, on = this.on(a), hangs = a.who === 'shrike' && /^(rise|hang|walk|swoop|perch|starts|held)$/.test(a.move); a.x += a.vx + (on?.dx ?? 0); if (on) feet += on.dy;
     if (a.y <= 0 && !hangs && (mine ? BLOWS.test(a.move) : !/^(hurt|thrown|flung|open|dying|floor)$/.test(a.move) && a.daze <= 0)) { const [l, r] = this.reach(from, a.at, wide); a.x = Math.max(Math.min(l, from), Math.min(Math.max(r, from), a.x)); }
@@ -130,7 +132,7 @@ export class Land {
   /** He leaps at once, also just after the ground has ended; lets himself fall through planks; and a leap ends sooner if its key is let go. */
   keys(w: World, p: Pad): Pad {
     const h = w.hero, free = /^(idle|walk|run|land|guard|hold)$/.test(h.move) || !!w.now(h).free && h.y <= 0, late = h.move === 'drop' && (h.off ?? 99) > 0 && (h.off ?? 99) <= LATE && h.vy <= 0;
-    p = { ...p, z: 0 }; if (h.hook || h.freeze <= 0 && casts(w, this, h, p)) return { ...p, attack: false, guard: false, jump: false }; if (h.grip || h.freeze > 0) return { ...p, attack: false, guard: false };
+    p = { ...p, z: 0 }; if (h.numb) { h.numb--; return { ...p, x: 0, attack: false, guard: false, jump: false }; } if (h.hook || h.freeze <= 0 && casts(w, this, h, p)) return { ...p, attack: false, guard: false, jump: false }; if (h.grip || h.freeze > 0) return { ...p, attack: false, guard: false };
     if ((free && h.y <= 0 || late) && !(p.guard && !late) && w.take('jump')) {
       if (w.held.z > .5 && h.y <= 0 && this.under(h.x, h.at! + .4, HALF, true) < h.at! - 1) { h.falls = 12; h.y = .2; h.vy = -1.2; w.set(h, 'drop'); w.cue('cloth', h.x); return p; }
       if (Math.abs(p.x) > .2) h.face = p.x > 0 ? 1 : -1; h.vy = LEAP.up + (this.on(h)?.up ?? 0) * LEAP.takes; h.y = Math.max(h.y, .1); h.vx = Math.abs(p.x) > .2 ? Math.sign(p.x) * LEAP.run * Math.min(1, Math.abs(p.x) * 1.4) : 0; h.off = 99; w.set(h, 'rise'); return p;
