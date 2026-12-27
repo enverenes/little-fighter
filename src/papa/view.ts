@@ -246,7 +246,7 @@ export class View {
       if (b.name === 'dstep') this.dust(a.x, y, 4); if (b.name === 'skid' && a.who === 'hound' || b.name === 'hleap') this.kick(a.x - a.face * 14, y, -a.face);
       if (b.name === 'dram' || b.name === 'dchop') { const x = a.x + a.face * 42; this.flares.add('land', x, y + 1, 2, this.dirt); this.kick(x, y, a.face); this.spray(x, y, 16, ['#8a93a3', '#5b6478', '#9ff0ef'], a.face, y); }
       if (b.name === 'dbreak') { const x = a.x + a.face * 16; this.spray(x, y - 34, 34, ['#9a7a52', '#5e4630', '#c9a877', '#39291c'], -a.face * 1.4, y); this.flares.add('crush', x, y - 34, 2, 'iron'); }
-      if (b.name === 'land' || b.name === 'fall') { if (a.who === 'hero') for (const f of [1, -1] as const) this.strokes.puff(a.x - f * 4, a.z, f); else { this.kick(a.x, y, .7); this.kick(a.x, y, -.7); } } if (b.name === 'roll') { if (a.who === 'hero') this.strokes.puff(a.x, a.z, a.face); else this.kick(a.x - a.face * 8, y, -a.face * 1.2); }
+      if (b.name === 'land' || b.name === 'fall') { if (a.who === 'hero') for (const f of [1, -1] as const) this.strokes.puff(a.x - f * 4, a.z, f, 0, w.land); else { this.kick(a.x, y, .7); this.kick(a.x, y, -.7); } } if (b.name === 'roll') { if (a.who === 'hero') this.strokes.puff(a.x, a.z, a.face, 0, w.land); else this.kick(a.x - a.face * 8, y, -a.face * 1.2); }
       if (b.name === 'toll') this.howl(a.x + a.face * 8, y - 84, 3, 'sea', 20);
       if (b.name === 'scream') { this.dust(a.x, y, 16); this.spray(a.x, y - 26, 40, ['#c4202b', '#ff5a3c', '#5b0a10'], 0, y); }
       if (b.name === 'knell') this.flares.add('crown', a.x + a.face * 46, y, 3, 'sea');

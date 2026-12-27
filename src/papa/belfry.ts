@@ -6,29 +6,29 @@ import type { Small } from './moves';
 import type { Actor, Pad, World } from './world';
 
 const COLS = 156, ROWS = 100;
-/** Everything in fields: from x to x, from y to y. What comes later lies over what came before. */
-const PLACE: readonly (readonly [x0: number, x1: number, y0: number, y1: number, what?: '=' | ' '])[] = [
+/** Everything in fields: from x to x, from y to y. What comes later lies over what came before. `=` is a plank, `:` a passage or a hollow with dark stone behind it. */
+const PLACE: readonly (readonly [x0: number, x1: number, y0: number, y1: number, what?: '=' | ' ' | ':'])[] = [
   // the shore: a gap with water, a stone, the pier that is left of the harbour, and a wall one gets over only with his hands
   [0, 70, 0, 5], [13, 17, 0, 5, ' '], [23, 25, 5, 7], [31, 43, 0, 5, ' '], [33, 36, 5, 6, '='], [38, 41, 6, 7, '='], [52, 56, 5, 11],
   // the front of the church, its door, the nave, the two galleries and between them only a lamp on a chain
-  [68, 118, 0, 5], [68, 72, 9, 26], [72, 118, 22, 26], [80, 83, 5, 7], [85, 88, 8, 9, '='], [76, 92, 11, 12, '='], [100, 114, 11, 12, '='], [114, 120, 9, 80],
+  [68, 118, 0, 5], [68, 72, 5, 9, ':'], [68, 72, 9, 26], [72, 118, 22, 26], [80, 83, 5, 7], [85, 88, 8, 9, '='], [76, 92, 11, 12, '='], [100, 114, 11, 12, '='], [114, 120, 5, 9, ':'], [114, 120, 9, 80],
   // the shaft: planks, the great weight, a ledge, rotten planks, a ledge with a hollow behind it, planks and a hollow over a ring, a floor, planks
   [114, 152, 0, 5], [146, 152, 5, 80],
   [127, 133, 7, 8, '='], [136, 142, 10, 11, '='], [129, 135, 13, 14, '='], [121, 127, 16, 17, '='], [126, 131, 19, 20, '='],
   [120, 131, 31, 33],
-  [141, 146, 43, 45], [146, 149, 45, 49, ' '], [116, 120, 55, 59, ' '],
+  [141, 146, 43, 45], [146, 149, 45, 49, ':'], [116, 120, 55, 59, ':'],
   [134, 139, 47, 48, '='], [127, 132, 50, 51, '='], [134, 139, 53, 54, '='], [141, 145, 56, 57, '='],
   [120, 137, 60, 62],
-  [122, 127, 64, 65, '='], [129, 134, 67, 68, '='], [121, 126, 70, 71, '='],
+  [122, 127, 64, 65, '='], [129, 134, 67, 68, '='], [121, 126, 71, 72, '='],
   // the belfry: a floor as wide as the picture, a hatch, two pillars
   [118, 150, 76, 78], [121, 126, 76, 78, ' '], [114, 119, 78, 100], [149, 156, 78, 100],
 ];
 const plan = () => { const g = Array.from({ length: ROWS }, () => Array<string>(COLS).fill(' ')); for (const [a, b, c, d, k] of PLACE) for (let y = c; y < d; y++) for (let x = a; x < b; x++) g[y][x] = k ?? '#'; return g.map(r => r.join('')).reverse(); };
 
-/** The rooms the picture stays in. The first one that holds him counts. `low`: how far down it looks there at most, in units. */
-export const ROOMS: readonly Room[] = [{ x0: 118, x1: 150, y0: 77.5, y1: 98, low: 1588 }, { x0: 0, x1: 70, y0: -9, y1: 22 }, { x0: 70, x1: 117, y0: -9, y1: 25 }, { x0: 117, x1: 149, y0: -9, y1: 77.5 }];
+/** The rooms the picture stays in. The first one that holds him counts. `low`: how far down it looks there at most, in units. From the last planks of the shaft the sky over the hatch is to be seen. */
+export const ROOMS: readonly Room[] = [{ x0: 118, x1: 150, y0: 77.5, y1: 98, low: 1588 }, { x0: 0, x1: 70, y0: -9, y1: 22 }, { x0: 70, x1: 117, y0: -9, y1: 25 }, { x0: 117, x1: 149, y0: -9, y1: 82 }];
 /** Where he begins: the shore, the nave, the foot of the shaft, its ledge, the floor under the bells. In fields. */
-const BEGINS = [[4, 5], [73, 5], [123, 5], [129.4, 33], [135.4, 62]] as const;
+export const BEGINS = [[4, 5], [73, 5], [123, 5], [129.4, 33], [135.4, 62]] as const;
 /** Who waits where, looks which way, and how far to either side he goes while he sees nobody. */
 const FOES: readonly { who: Small; x: number; y: number; face: 1 | -1; way?: number; hangs?: boolean }[] = [
   { who: 'fisher', x: 28.5, y: 5, face: -1, way: 2 }, { who: 'fisher', x: 47, y: 5, face: -1, way: 3 }, { who: 'hound', x: 61, y: 5, face: -1, way: 4 },

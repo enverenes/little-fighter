@@ -2,6 +2,7 @@
 // and from the moment he does something else it hangs in the air where it was and falls to pieces by itself, drawing by drawing.
 import { cels } from './cels';
 import { flies } from './flash';
+import type { Land } from './land';
 import type { Move } from './moves';
 import type { Actor, World } from './world';
 
@@ -43,6 +44,8 @@ export interface Glow { of: Light; i: number; x: number; y: number; z: number; f
 
 /** So far from where he struck he is somewhere else, and nothing of it hangs in the air for long. */
 const LEFT = 26;
+/** And so far behind him rolls the dust. */
+const FAR = 88;
 export class Strokes {
   /** What has been let go. */
   loose: Glow[] = [];
@@ -50,7 +53,9 @@ export class Strokes {
   own: Glow | null = null;
   private seen = '';
   /** Dust that flies up beside him, as from under a boot, to the one side or the other. */
-  puff(x: number, z: number, face: 1 | -1, late = 0) { this.loose.push({ of: PUFF, i: 0, x, y: 0, z, face, t: -late }); }
+  puff(x: number, z: number, face: 1 | -1, late = 0, land?: Land | null) { this.rolls({ of: PUFF, i: 0, x, y: 0, z, face, t: -late }, land); }
+  /** It rolls away behind him, as far as there is ground. */
+  private rolls(g: Glow, land?: Land | null) { const x = land ? land.rolls(g.x, -g.z, -g.face as 1 | -1, FAR) : g.x; if (x !== null) this.loose.push({ ...g, x }); }
   fresh() { this.loose = []; this.own = null; this.seen = ''; }
   /** What has been let go falls apart by itself, and three times as fast once he is no longer near it. */
   falls(h?: Actor) { for (const g of this.loose) if (!g.of.rises) g.i += h && Math.abs(h.x - g.x) > LEFT ? 3 : 1; else if (++g.t > 0 && g.t % 2 === 0) g.i++; this.loose = this.loose.filter(g => g.i < g.of.l.length); }
@@ -63,6 +68,6 @@ export class Strokes {
     const lit = AT.get(shown), only = s.light === 'blade' || own?.of === BURNS && !!lit?.[0].own, late = OUT.indexOf(shown), at = s.light === 'none' ? undefined : only ? [BURNS, late < 0 ? (w.tick >> 2) % 4 : late + 4] as const : lit;
     if (own && (!at || at[0] !== own.of || !only && at[1] < own.i && !move.steps.some(q => q.pic === own.of.l[own.i]))) { this.own = null; if (own.of !== BURNS && own.i + 1 < own.of.l.length && own.i >= own.of.alone) this.loose.push({ ...own, i: own.i + 1 }); }
     if (at) this.own = { of: at[0], i: at[1], ...here };
-    const dust = shown !== this.seen && DUST.get(shown); if (dust) this.loose.push({ of: dust, i: 0, ...here }); this.seen = shown;
+    const dust = shown !== this.seen && DUST.get(shown); if (dust) this.rolls({ of: dust, i: 0, ...here }, w.land); this.seen = shown;
   }
 }

@@ -1,6 +1,6 @@
 // An iron ring over a depth, and the chain he won from Morrow: he throws it there, it takes him up, and he leaves the ring with all of its speed. Only where the ground has heights (land.ts).
 // What the chain looks like is in iron.ts. Where the rings hang belongs to the place.
-import { HALF, type Land } from './land';
+import { FLUNG, HALF, type Land } from './land';
 import type { Actor, Pad, World } from './world';
 
 /** How far the chain carries, for how many ticks he throws it, and how fast it flies. How fast he goes at first, what he gains in a tick, and how fast at most. With what he leaves the ring, up and to the side. How far over his feet his hands are. From which slope on he goes up it with both hands over his head. */
@@ -29,4 +29,4 @@ export function pulls(w: World, l: Land, a: Actor) {
   if (Math.hypot(x - a.x, y - feet) < k.v * .35 && k.t > 14) { leaves(w, a, a.face); return; } a.x = a.lx = x; a.at = l.under(x, y, HALF - 2); a.y = Math.max(.1, y - a.at); a.z = -a.at;
 }
 /** He lets go, and has all of it in his leap. After that he can be gone in the air once more. */
-function leaves(w: World, a: Actor, dir: number) { a.hook = undefined; a.vy = HOOK.up; a.vx = dir * HOOK.on; a.off = 99; a.lets = 6; w.flight.n = 0; w.set(a, 'rise'); w.cue('flip', a.x); w.cue('cloth', a.x, 1.2); }
+function leaves(w: World, a: Actor, dir: number) { a.hook = undefined; a.vy = HOOK.up; a.vx = dir * HOOK.on; a.off = FLUNG; a.lets = 6; w.flight.n = 0; w.set(a, 'rise'); w.cue('flip', a.x); w.cue('cloth', a.x, 1.2); }

@@ -198,8 +198,8 @@ const hero: Record<string, Move> = {
   /** His hand on a shell, and somebody talks in it. */
   hark: swings('Ha88-97', 4, 'cloth', { hum: 'breath' }),
   /** On an edge by both hands (land.ts), and with all he has over it. */
-  hang: { loop: true, hum: 'breath', steps: beats([8, 'A5-8', { cue: ['cloth', 'pebble'], light: 'none' }], [28, 'A9-24/2', { light: 'none' }], [22, 'A22-10/2', { light: 'none' }]) },
-  pull: { steps: beats([4, 'A20-25', { cue: ['effort'], light: 'none' }], [4, 'Ha20-28/2', { cue: ['cloth'] }], [6, 'Ha36-46/2'], [99, 'Ha48']) },
+  hang: { loop: true, hum: 'breath', steps: beats([8, 'A5-8', { cue: ['cloth', 'pebble'], light: 'none' }], [30, 'A9 A11-14 A16 A18 A20 A22', { light: 'none' }], [22, 'A20-10/2', { light: 'none' }]) },
+  pull: { steps: beats([3, 'A20 A22 A25', { cue: ['effort'], light: 'none' }], [4, 'Ha20 Ha22 Ha25 Ha28', { cue: ['cloth'] }], [7, 'Ha36-48/2'], [99, 'Ha48']) },
   /** His chain in an iron ring (hook.ts): he throws it, and flies along it, or goes straight up. */
   casts: { steps: safe(beats([3, 'Ch14-16/2', { cue: ['cloth', 'effort'] }], [2, 'Ch18-19', { cue: ['hchain'] }], [40, 'Ch20-23'])) },
   soars: { loop: true, steps: safe(beats([1, 'Ch82', { cue: ['hpull', 'flip'] }], [5, 'Ch83-84'], [26, 'Ch85-97'], [40, 'Ch97'])) },

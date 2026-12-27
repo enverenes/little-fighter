@@ -11,6 +11,8 @@ export const CELL = 20;
 export const LEAP = { up: 7.9, rise: .36, fall: .5, most: 9.4, cut: 2.6, run: 2.55, turns: .17, takes: .5 } as const;
 /** For how many ticks he can still leap after the ground has ended. How wide and how tall he is when he looks for a way. */
 export const LATE = 7, HALF = 9, TALL = 50;
+/** So high `off` is set when something else than his legs has thrown him up: no key ends that sooner. */
+export const FLUNG = 900;
 /** An edge he can take hold of: how high above his feet his hands are, how far below and above that they still find it, how far beside him, for how long he holds on before he pulls himself up, and how long that takes. `near`: so far his arms draw him to the wall. */
 export const GRIP = { hands: 60, less: 22, more: 7, far: 7, waits: 5, pulls: 14, over: 15, again: 16, near: 8 } as const;
 
@@ -51,9 +53,12 @@ export class Land {
   on(a: Actor) { return a.y > 0 ? undefined : this.slabs.find(s => s.on && s.top === a.at && a.x + HALF > s.x && a.x - HALF < s.x + s.w); }
   /** From where to where somebody can walk from there without falling or running into a wall. */
   reach(x: number, at: number, half = 10): [number, number] {
-    const firm = (q: number) => this.under(q, at + 1, 1) === at && !this.blocked(q, at, 1, 40); let l = x, r = x;
-    while (r - x < 900 && firm(r + 5)) r += 5; while (x - l < 900 && firm(l - 5)) l -= 5; return [Math.min(x, l + half), Math.max(x, r - half)];
+    const firm = (q: number) => this.under(q, at + 1, 1) === at && !this.blocked(q, at, 1, 40); let s = x; for (let n = 1; n <= HALF && !firm(s); n++) s = [x - n, x + n].find(firm) ?? s; // he can stand with one foot over the edge
+    let l = s, r = s; while (r - x < 900 && firm(r + 5)) r += 5; while (x - l < 900 && firm(l - 5)) l -= 5; return [Math.min(x, l + half), Math.max(x, r - half)];
   }
+
+  /** Dust rolls along the ground and never out over its edge: where it has to begin to have `far` units before it on that side. Nothing: there is hardly any ground. */
+  rolls(x: number, at: number, side: 1 | -1, far: number): number | null { const [l, r] = this.reach(x, at, 0), has = side > 0 ? r - x : x - l; return has >= far ? x : has > far * .45 ? x - side * (far - has) : null; }
 
   /* ---------- how somebody goes ---------- */
   /** He is put somewhere. */
@@ -118,14 +123,20 @@ export class Land {
       if (w.held.z > .5 && h.y <= 0 && this.under(h.x, h.at! + .4, HALF, true) < h.at! - 1) { h.falls = 12; h.y = .2; h.vy = -1.2; w.set(h, 'drop'); w.cue('cloth', h.x); return p; }
       if (Math.abs(p.x) > .2) h.face = p.x > 0 ? 1 : -1; h.vy = LEAP.up + (this.on(h)?.up ?? 0) * LEAP.takes; h.y = Math.max(h.y, .1); h.vx = Math.abs(p.x) > .2 ? Math.sign(p.x) * LEAP.run * Math.min(1, Math.abs(p.x) * 1.4) : 0; h.off = 99; w.set(h, 'rise'); return p;
     }
-    if (/^(rise|float|drop)$/.test(h.move)) { if (!p.jump && h.vy > LEAP.cut) h.vy = LEAP.cut; h.vx += (p.x * LEAP.run - h.vx) * LEAP.turns; }
+    if (/^(rise|float|drop)$/.test(h.move)) { if (!p.jump && h.vy > LEAP.cut && (h.off ?? 0) < FLUNG) h.vy = LEAP.cut; h.vx += (p.x * LEAP.run - h.vx) * LEAP.turns; }
     return p;
   }
 
   /* ---------- the picture ---------- */
   private room(x: number, at: number) { return this.rooms.find(r => x >= r.x0 * CELL && x < r.x1 * CELL && at >= r.y0 * CELL && at < r.y1 * CELL); }
-  /** Where the left edge of the picture wants to be. */
-  eye(w: World) { const h = w.hero, r = this.room(h.x, h.at! + h.y) ?? this.rooms[0], l = r.x0 * CELL, e = r.x1 * CELL - 640; return Math.max(l, Math.min(Math.max(l, e), h.x - 320 + h.face * 34)); }
+  /** Where the left edge of the picture wants to be: it stays in his room. */
+  eye(w: World) {
+    const h = w.hero, y = h.at! + h.y, r = this.room(h.x, y) ?? this.rooms[0], l = r.x0 * CELL, e = Math.max(l, r.x1 * CELL - 640), by = h.x - 320;
+    for (const [end, stop, s] of [[r.x1 * CELL, e, 1], [l, l, -1]] as const) { const d = (end - h.x) * s; if (d < DOOR && this.room(end + s, y) && this.through(h.x, end, h.at!)) return stop + (by - stop) * (1 - d / DOOR); }
+    return Math.max(l, Math.min(e, by + h.face * 34));
+  }
+  /** Whether one can walk from there to there on that floor. */
+  private through(x: number, to: number, at: number) { const s = to < x ? -1 : 1; for (let q = x; (to - q) * s > 0; q += 8 * s) if (this.blocked(q, at, 1, 30)) return false; return true; }
   /** It goes up and down with him once he stands somewhere else, and at once if he would be too near its edge. */
   sees(w: World, now = false) {
     const h = w.hero, feet = (h.at ?? 0) + h.y; if (w.great) { const d = feet + 30 - this.high; this.goal = feet; this.high += Math.sign(d) * Math.min(Math.abs(d) * .14, 8); return; } // a great blow has the whole picture, and he stands in the middle of it
@@ -134,6 +145,8 @@ export class Land {
     const lo = r.low ?? r.y0 * CELL + FOOT, hi = Math.max(lo, r.y1 * CELL - (360 - FOOT)), at = Math.max(lo, Math.min(hi, this.goal + this.looks + 30)); if (now) this.high = at; else { const d = at - this.high; this.high += Math.sign(d) * Math.min(Math.abs(d) * .1, h.vy < -6 ? 12 : 7); }
   }
 }
+/** So far before the end of a room the picture begins to go through the doorway with him: in the doorway he stands in its middle. */
+const DOOR = 130;
 /** What carries him forward and stops where the ground does. */
 const BLOWS = /^(cut\d|quick\d|haul\d|stab|slam|guard|parry|hurt|land|howl|rage|yank)$/;
 /** With the picture on the ground of the plan, this much of what lies below his line is seen: the figures' line is 262 units down. */
