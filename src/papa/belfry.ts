@@ -28,7 +28,7 @@ const plan = () => { const g = Array.from({ length: ROWS }, () => Array<string>(
 /** The rooms the picture stays in. The first one that holds him counts. `low`: how far down it looks there at most, in units. From the last planks of the shaft the sky over the hatch is to be seen. */
 export const ROOMS: readonly Room[] = [{ x0: 118, x1: 150, y0: 77.5, y1: 98, low: 1588 }, { x0: 0, x1: 70, y0: -9, y1: 22 }, { x0: 70, x1: 117, y0: -9, y1: 25 }, { x0: 117, x1: 149, y0: -9, y1: 82 }];
 /** Where he begins: the shore, the nave, the foot of the shaft, its ledge, the floor under the bells. In fields. */
-export const BEGINS = [[4, 5], [73, 5], [123, 5], [129.4, 33], [135.4, 62]] as const;
+export const BEGINS = [[6.4, 5], [73, 5], [123, 5], [129.4, 33], [135.4, 62]] as const;
 /** Who waits where, looks which way, and how far to either side he goes while he sees nobody. */
 const FOES: readonly { who: Small; x: number; y: number; face: 1 | -1; way?: number; hangs?: boolean }[] = [
   { who: 'fisher', x: 28.5, y: 5, face: -1, way: 2 }, { who: 'fisher', x: 47, y: 5, face: -1, way: 3 }, { who: 'hound', x: 61, y: 5, face: -1, way: 4 },
@@ -96,6 +96,7 @@ export class Belfry implements Stretch {
   /* ---------- one tick ---------- */
   fly(w: World) {
     this.t++; const l = this.land, h = w.hero; for (const s of l.slabs) { s.dx = 0; s.dy = 0; }
+    if (h.move === 'dying' && !w.over && h.step === w.def(h).steps.length - 1 && h.t > 9) { w.over = true; w.say({ k: 'lost' }); } // whoever climbs wants to go on at once
     this.swings(w); this.weighs(w); this.rots(w); this.hits(w); this.falls(w); this.tower(w); l.sees(w);
     const stage = h.y <= 0 && h.hp > 0 ? BEGINS.reduce((n, [x, y], i) => h.x > (x - 2) * CELL && h.at! >= y * CELL - 1 && (i < 3 || h.x > 118 * CELL) ? i : n, 0) : 0; if (stage > this.far) { this.far = stage; w.wave = stage; h.hp = Math.min(h.max, h.hp + 34); w.cue('crelief', h.x, 1, .5); w.say({ k: 'mend', x: h.x, z: h.z }); }
   }

@@ -289,9 +289,9 @@ function tick(pad: Pad) {
     if (cut === 1 && line === 0 && opened.length && t > 1.9) { line = 1; sound.cue('eglow', 0, .9); sound.cue('under', 0, .7); } if (t > wait && !menu.page) { cut = 1; menu.open('wall'); }
   } else if (mode === 'ways') { dark = Math.max(0, dark - .03); if (t > wait && !menu.page) menu.open('ways'); }
   else if (mode === 'fall') {
-    const short = !!world?.night || !!world?.stretch?.leads; dark = Math.min(1, dark + (short ? .016 : .01));
+    const high = !!world?.land, short = high || !!world?.night || !!world?.stretch?.leads; dark = Math.min(1, dark + (high ? .022 : short ? .016 : .01));
     if (t > 1 && line === 0) { line = 1; const l = short || world?.turned ? null : pact.fallen(); if (!l || !say(l)) sound.cue('under', 0, 1); }
-    if (t > (short ? 3 : 5.2) || t > 1.6 && (pad.attack || pad.jump)) again(); // whoever wants to go on doesn't have to wait
+    if (t > (high ? 1.5 : short ? 3 : 5.2) || t > (high ? .7 : 1.6) && (pad.attack || pad.jump)) again(); // whoever wants to go on doesn't have to wait
   } else if (mode === 'pass') { dark = Math.min(1, dark + .02); if (t > 1.6) onward(); }
   else if (mode === 'done') { // both of them have gone home, and it is over: now comes the morning
     dark = Math.min(1, dark + .012); if (line === 0) { line = 1; beds({ sea: .4 }, 3); save.at = FRESH.at; save.wave = 0; save.finished = POINTS.length; store(save); } if (t > 2.2) go('morning');

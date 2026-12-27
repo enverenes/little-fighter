@@ -61,6 +61,9 @@ test('in a doorway the picture walks through the wall with him, and he is never 
 test('dust ends where the ground ends', () => {
   const { l } = tower(100, 5), plank = (x: number, side: 1 | -1) => l.rolls(x * CELL, 12 * CELL, side, 88); assert.equal(plank(106, 1), 106 * CELL); assert.equal(plank(113, 1), null, 'none against the wall'); const near = plank(103, -1)!; assert.ok(near - 88 >= 100 * CELL - 5, `${near / CELL}`); assert.equal(plank(100.6, -1), null);
 });
+test('whoever dies there doesn\'t lie about for long, and is told only once', () => {
+  const { w, h } = tower(100, 5); h.hp = 1; w.hurt(h, { dmg: 20, from: 0, to: 40, depth: 40, push: 2, stop: 3 }, h, 1); let lost = 0, at = 0; for (let i = 0; i < 400; i++) { w.step(REST); for (const b of w.beats) if (b.k === 'lost') { lost++; at ||= i; } w.beats = []; } assert.equal(lost, 1); assert.ok(at < 150, `${at} ticks`);
+});
 test('nobody who lives there walks over an edge by himself', () => {
   const w = new World('belfry', { seed: 9, wave: 0, gifts: GIFTS }), at = new Map(w.actors.map(a => [a.id, a.at])); w.hero.x = 60; for (let i = 0; i < 1500; i++) { w.hero.hp = 100; w.step(REST); } for (const a of w.actors) if (a !== w.hero && a.hp > 0 && a.x > 700) assert.equal(a.at, at.get(a.id), `${a.who} from ${at.get(a.id)! / CELL} to ${a.at! / CELL}`);
 });
