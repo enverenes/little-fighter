@@ -13,6 +13,8 @@ export const beats = (...list: (readonly [ticks: number, pics: string, more?: Om
 });
 /** The same drawings again and again, each so many ticks. */
 export const round = (pics: string, ticks: number, extra: Record<number, Partial<Step>> = {}): Step[] => cels(pics).map((pic, i) => ({ pic, ticks, ...extra[i] }));
+/** How he stands and breathes: upright, the sword low beside him. With every breath his cloak stirs. */
+export const BREATHES: readonly Step[] = cels('Su55-63 Su62-56').map((pic, i) => ({ pic, ticks: i % 8 ? 8 : 14, ...(i % 8 ? {} : { cue: ['cloth'] }) }));
 /** Nothing can touch him as long as this lasts. */
 export const safe = (steps: Step[]): Step[] => steps.map(s => ({ ...s, safe: true }));
 /** A loop whose drawings go to the end and back again. */

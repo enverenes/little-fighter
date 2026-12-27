@@ -241,7 +241,7 @@ export class Menu {
     if (p === 'lift') { put('husk', 'ua8', 372, 304); put('hero', MOVES.hero.hold.steps[0].pic, 236, 308, 1); }
     if (p === 'crucible') { if (other) put('stoker', 'fb7', 352, 304); else put('sevrin', 'sa7', 352, 304); put('hero', 'C34', 205, 308, 1); }
     if (p === 'night') { const f = I.night; c.drawImage(f, 583, 296, 299, 83, 236, 262, 149.5, 41.5); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(40,120,116,.4)'; c.beginPath(); c.ellipse(372, 294, 60, 17, 0, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over'; put('fisher', 'fs0', 424, 286); c.drawImage(f, 937, 296, 22, 37, 398, 246, 11, 18.5); put('pair', 'pa14', 300, 312, 1); }
-    if (p === 'risen') { put('sevrin', 'sd5', 352, 304); put('hero', 'Ki30', 196, 308, 1); }
+    if (p === 'risen') { put('sevrin', 'sd5', 352, 304); put('hero', 'Su55', 196, 308, 1); }
     if (p === 'shells') { put('listener', 'xc4', 210, 284, 1); put('collector', 'xe4', 366, 302, -1); put('hero', MOVES.hero.hold.steps[0].pic, 226, 308, 1); }
     if (p === 'bridge') { put('warden', 'za8', 372, 296); put('shrike', 'ka7', 300, 246); put('hero', MOVES.hero.hold.steps[0].pic, 208, 306, 1); }
     if (p === 'pier') { put('veyra', 'yc10', 350, 302); put('hero', MOVES.hero.idle.steps[0].pic, 205, 308, 1); }

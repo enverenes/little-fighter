@@ -1,6 +1,6 @@
 // What he has won, beat by beat: the short blade in his left hand, the sword that burns, how he goes down and comes back up, and the lightning.
 // The rules for the first two are in world.ts, for the way down in smith.ts, for the lightning in flash.ts.
-import { beats, round, safe } from './cels';
+import { BREATHES, beats, safe } from './cels';
 import type { Hit, Move, Step } from './moves';
 
 const CUT: Hit = { dmg: 6, from: -6, to: 44, depth: 16, push: 1.1, stop: 3, shake: 1 }, NEEDLE: Hit = { ...CUT, to: 76 }, CRESCENT: Hit = { ...CUT, dmg: 13, from: -72, to: 64, push: 4.4, stop: 6, shake: 3 };
@@ -23,7 +23,7 @@ export const ember: Record<string, Move> = {
   /** His bare hand goes along the blade, and it catches fire under it. */
   kindle: { steps: safe(beats([6, 'Ki6-14/2', { cue: ['cloth'] }], [6, 'Ki17-22', { cue: ['eglow'], shake: 3, act: 'burns' }], [15, 'Ki23-44/2'], [6, 'Ki46-56/2', { free: true }])) },
   /** How he stands for as long as it burns. */
-  smoulder: { loop: true, hum: 'breath', steps: round('I1-95/2', 5, { 0: { cue: ['cloth'] }, 16: { cue: ['cloth'] }, 32: { cue: ['cloth'] } }) },
+  smoulder: { loop: true, hum: 'breath', steps: [...BREATHES] },
 };
 /** He leans into it, and then he isn't there. */
 const goes = safe(beats([2, 'D30', { light: 'none' }], [3, 'D30', { gone: true, act: 'appears' }]));

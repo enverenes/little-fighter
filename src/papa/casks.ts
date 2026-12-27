@@ -7,7 +7,7 @@ import type { View } from './view';
 import { STREET, type Actor, type Beat, type World } from './world';
 
 /** Leaning back with both feet against the planks, and his coat goes to and fro. */
-const BRACED = cels('B19-29/2 B27-21/2');
+const BRACED = cels('Bu19-29/2 Bu27-21/2');
 
 const TOP = STREET.top, W = 640, DEEP = STREET.depth, half = (v: number) => Math.round(v * FINE) / FINE, [WHITE, PALE, TEAL, DARK] = TONES.sea;
 /** The holes in her side, in dots of the painting, and how many dots the night moves in them where she leans most. */

@@ -1,6 +1,6 @@
 // The moves of the last one. Of what stands behind the street only the hand comes up to him, so the hand is who he fights.
 // What stands there, and what it does with its hand, is in waif.ts. Below: what he does when he no longer wants to fight.
-import { beats, round, safe, swings } from './cels';
+import { BREATHES, beats, round, safe, swings } from './cels';
 import type { Hit, Move } from './moves';
 
 const GRASP: Hit = { dmg: 12, from: -30, to: 34, depth: 16, push: 3, lift: 4.4, stop: 9, shake: 8, breaks: true };
@@ -47,8 +47,8 @@ export const child: Record<string, Move> = {
 
 /** Without the sword. */
 export const father: Record<string, Move> = {
-  /** The point of the blade sinks to the ground before him. */
-  lower: { loop: true, hum: 'breath', steps: [0, 1].flatMap(k => round('Ki73-96', 5, k ? {} : { 0: { cue: ['cloth'] } })).map(s => ({ ...s, free: true })) },
+  /** There is nobody here to raise it against. */
+  lower: { loop: true, hum: 'breath', steps: BREATHES.map(s => ({ ...s, free: true })) },
   /** The last time: it only hangs from his hand. */
   lays: swings('Y15-23/2', 12, 'cloth', { hum: 'breath' }, { free: true }),
   /** His hand opens. It lies on the water for a moment, and then the water closes over it. */

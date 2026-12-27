@@ -3,7 +3,7 @@
 // Rule from the owner: no move without its own sound (tests/papa.test.ts checks it).
 
 import { diver, eel } from './breath';
-import { beats, cels, round, safe, swings } from './cels';
+import { BREATHES, beats, cels, round, safe, swings } from './cels';
 import { child, father } from './child';
 import { TAKES } from './surf';
 import { collector, listener } from './conch';
@@ -102,12 +102,12 @@ const CRUSH: Hit = { dmg: 28, from: -6, to: 72, depth: 22, push: 5.5, lift: 3.6,
   OVER: Hit = { dmg: 27, from: -86, to: 72, depth: 22, push: 3.4, stop: 8, shake: 5 };
 
 const hero: Record<string, Move> = {
-  /** He stands low, the sword behind him, and breathes. */
-  idle: { loop: true, hum: 'breath', steps: round('I1-95/2', 5, { 0: { cue: ['cloth'] }, 16: { cue: ['cloth'] }, 32: { cue: ['cloth'] } }) },
-  /** He begins with the foot that is in front (flow.ts has the first step). A foot lands on 15 and on 31. */
-  walk: { loop: true, hum: 'drag', stride: 72, first: 15, steps: round('W18-49', 1, { 15: { cue: ['step'] }, 31: { cue: ['step'] } }) },
+  /** He stands upright and breathes. For how long he keeps the sword ready after a blow only the eye knows (flow.ts). */
+  idle: { loop: true, hum: 'breath', steps: [...BREATHES] },
+  /** Upright, the point of the sword close to the ground. The first steps out of his stance are in flow.ts. A foot lands on 3 and on 19. */
+  walk: { loop: true, hum: 'drag', stride: 52, first: 24, steps: round('Wu25-56', 1, { 3: { cue: ['step'] }, 19: { cue: ['step'] } }) },
   /** Fifteen drawings for each leg: a foot lands on 0 and on 15. */
-  run: { loop: true, stride: 119, steps: round('R23-52', 1, { 0: { cue: ['runstep'] }, 7: { cue: ['cloth'] }, 15: { cue: ['runstep'] }, 22: { cue: ['cloth'] } }) },
+  run: { loop: true, stride: 119, steps: round('Ru23-52', 1, { 0: { cue: ['runstep'] }, 7: { cue: ['cloth'] }, 15: { cue: ['runstep'] }, 22: { cue: ['cloth'] } }) },
   /* His blows. Their light is drawn apart from him (strokes.ts): it stays in the air where he has struck, and he goes on.
      Four of them in a row go like a drum: they land on 6, 17, 29 and 54 if nobody is in the way, and every sound is loudest when its blow lands, so it begins before it. */
   /** From the ground up into the air, all the way over his head. There the sword stays, in case there is a second one. */

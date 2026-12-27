@@ -16,7 +16,7 @@ const TUG: Hit = { dmg: 12, from: 20, to: 150, depth: 12, push: 0, pull: 8, stop
 export const twin: Record<string, Move> = {
   idle: { loop: true, steps: round('I1-95/2', 3, { 0: { cue: ['cloth'] }, 24: { cue: ['cloth'] } }) },
   walk: paces,
-  run: { loop: true, stride: 119, rest: [7, 22], steps: round('R23-52', 1, { 0: { cue: ['istep'] }, 15: { cue: ['istep'] } }) },
+  run: { loop: true, stride: 119, rest: [7, 22], steps: round('Ru23-52', 1, { 0: { cue: ['istep'] }, 15: { cue: ['istep'] } }) },
   /** Down into the water, and up again somewhere else with something else in his hand. He doesn't take his eyes off the father. */
   sink: { steps: safe(beats([12, 'T10-20/2', { cue: ['ihurt'] }], [40, 'T22-28/2 Ki60-72/4 Ki73-92/2', { cue: ['idie'] }], [34, 'Ki92'])) },
   rise: { steps: safe(beats([44, RISES, { cue: ['irise'] }], [10, LIFTS, { cue: ['cloth'] }])) },
