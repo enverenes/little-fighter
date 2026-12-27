@@ -4,7 +4,7 @@ import { open } from './glow';
 import { AIR, BARS, DEPTH, EEL, HALL, LIT, POCKETS, STUMPS, SUNK } from './breath';
 import type { Eel } from './eel';
 import { FINE, grain, type Slice } from './ink';
-import type { Lit } from './shine';
+import type { Lit } from './dress';
 import type { Soul, Sunk } from './sunk';
 import type { View } from './view';
 import { STREET, type Actor, type World } from './world';

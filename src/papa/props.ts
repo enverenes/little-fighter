@@ -24,8 +24,8 @@ export class Props {
     if (w.yard) for (const t of w.yard.things) if (t.pic === 'shackles' && t.how === 'strike' && this.v.time % 5 === 0) this.v.bit(t.x + (Math.random() - .5) * 16, TOP + t.z - t.y - 6, (Math.random() - .5) * .4, -.5 - Math.random() * .6, 40, '#ffb04a', 0);
   }
   piece(name: string, x: number, y: number, flip = false) {
-    const f = this.v.frames.props[name], c = this.v.g; if (!f) return; const w = f[2] / 2, h = f[3] / 2; c.imageSmoothingEnabled = false;
-    if (flip) { c.save(); c.translate(half(x), half(y)); c.scale(1, -1); c.drawImage(this.v.img.props, f[0], f[1], f[2], f[3], half(-w / 2), 0, w, h); c.restore(); return; } c.drawImage(this.v.img.props, f[0], f[1], f[2], f[3], half(x - w / 2), half(y - h), w, h);
+    const im = this.v.thing(name, x), c = this.v.g; if (!im) return; const w = im.width / 2, h = im.height / 2; c.imageSmoothingEnabled = false; // half a unit is left free on every side
+    if (flip) { c.save(); c.translate(half(x), half(y)); c.scale(1, -1); c.drawImage(im, half(-(w - 1) / 2) - .5, -.5, w, h); c.restore(); return; } c.drawImage(im, half(x - (w - 1) / 2) - .5, half(y - h + 1) - .5, w, h);
   }
   /** Behind everybody: the walls, and what of them the wet ground gives back. */
   back(w: World) {

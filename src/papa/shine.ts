@@ -1,5 +1,6 @@
-// What a place does to the figures in it: every place has its own lights, and they catch the edge of whoever comes near them.
+// What a place does to the figures in it: every place has its own lights, and they fall on whoever comes near them.
 // The wet ground shows everybody a second time, upside down.
+import { dress, mood, type Lit, type Mood } from './dress';
 import { each, NAMES, STRETCHES } from './stretches';
 import { FINE, grain } from './ink';
 import { bleed, type Wound } from './wound';
@@ -34,8 +35,13 @@ const LAMPS: Record<Sky, readonly Lamp[]> = {
   sea: [{ x: 540, color: '#ffd08a', reach: 1100, power: .8 }], deep: [{ x: 540, color: '#ff9f7a', reach: 1300, power: .92 }], ...each(p => p.lamps ?? []), };
 /** The colour of the air in a place, and how much of it lies on everybody in it. */
 export const AIR: Record<Sky, readonly [color: string, thick: number]> = { late: ['#12283a', .14], reeds: ['#26382e', .13], home: ['#7a3a1e', .1], dusk: ['#1e2036', .3], lost: ['#33393b', .56], hide: ['#7a4a1e', .08], cove: ['#7a3420', .12], village: ['#5c1a2a', .2], wreck: ['#15263c', .1], church: ['#0f3340', .14], cells: ['#142436', .12], sunk: ['#0b2a2e', .26], rise: ['#04161c', .1], den: ['#142436', .12], raft: ['#101c34', .14], shells: ['#2a1c2c', .13], lift: ['#241410', .15], wheel: ['#2a1614', .14], foundry: ['#34140c', .16], mill: ['#32120c', .16], crucible: ['#30160c', .15], night: ['#3a120c', .14], flooded: ['#10222e', .16], bridge: ['#1a1434', .15], pier: ['#1a132a', .14], sea: ['#14284c', .2], deep: ['#241a3c', .17], ...each(p => p.air) };
-/** What comes from behind everybody who fights in a place: a thin line around him, and a little of it in his darkest parts. Its colour and how strong it is, on him; on everybody else there is less of it. Where fires burn it only lies on top of him, because his sides belong to the fires, and where the ground glows it comes from below as well. */
-const BACK: Partial<Record<Sky, readonly [color: string, a: number, from?: 'top' | 'ground']>> = { late: ['#b9dcd6', .4], reeds: ['#b4d6c4', .5], village: ['#ffa27c', .5], wreck: ['#b4c4e7', .6], church: ['#bbe3da', .5], cells: ['#a0b4d0', .7], den: ['#a0b4d0', .6], raft: ['#b0bddd', .7], shells: ['#ffe2d2', .5], lift: ['#d2b49c', .6], wheel: ['#ffb27c', .5, 'top'], foundry: ['#ffb27c', .7, 'top'], mill: ['#ffa468', .7, 'top'], crucible: ['#ffb45c', .85, 'ground'], flooded: ['#b4d8ff', .5], bridge: ['#c7bde6', .75], pier: ['#cdc2e8', .7], sea: ['#ffdca8', .5], deep: ['#ffc0a4', .5] }, LIFT = .11;
+/** How much light there is for everybody who stands in a place; where nothing is said, this much. */
+const BRIGHT: Partial<Record<Sky, number>> = { church: .82, cells: .82, den: .82, late: .82, frost: 1, hide: 1, cove: 1, home: 1 }, PLAIN = .9;
+/** What its painting is made of: the colour of everything bright in it, and the colour of its shadows (measured). Whoever stands before it has no others. */
+const HUES: Readonly<Record<string, readonly [light: string, dark: string]>> = { bridge: ['#4e4973', '#282741'], causeway: ['#39455a', '#101929'], cells: ['#2e3438', '#181d21'], church: ['#3e586d', '#18212c'], cove: ['#d0a97c', '#7c604e'], crucible: ['#61483c', '#231e1d'], deep: ['#3c3a50', '#131f34'], den: ['#34383c', '#1a1d20'], dusk: ['#423b5b', '#0f1123'], ebb: ['#7e5e6c', '#2d2b4c'], flooded: ['#4e5b66', '#1b1e21'], foundry: ['#5b3e34', '#352927'], frost: ['#a8b6c8', '#7d92ad'], gate: ['#4f2d2a', '#1a0e14'], hide: ['#d1b88d', '#614933'], home: ['#ab8155', '#32251a'], late: ['#1d2f42', '#09121e'], lift: ['#38211d', '#1d0f0f'], lost: ['#5a6266', '#181c20'], mill: ['#3b201c', '#1a1114'], night: ['#581e10', '#1a0708'], pier: ['#4f496f', '#25243a'], raft: ['#272e43', '#131a2b'], rails: ['#3b1e19', '#14090d'], reeds: ['#637562', '#2d3430'], rise: ['#2b4351', '#142632'], sea: ['#556076', '#162a48'], shells: ['#816d6e', '#393336'], sluice: ['#2a1d1d', '#0d070c'], sunk: ['#193934', '#000d0e'], vein: ['#1a232d', '#121b24'], village: ['#8e4a42', '#181016'], wheel: ['#37353a', '#1b1e24'], wreck: ['#414954', '#1b1d21'] };
+/** How far the light of a place takes the colours out of whoever stands in it; where nothing is said, this far. */
+const WASH: Partial<Record<Sky, number>> = { shells: .46, wreck: .42, church: .34, cells: .34, den: .34, wheel: .2, crucible: .16, foundry: .16, mill: .16, home: 0, hide: 0, cove: 0, lost: .5, late: .4, deep: .3, raft: .34 }, SOME = .26;
+const moods = new Map<Sky, Mood>(), moodOf = (s: Sky): Mood => { let m = moods.get(s); if (!m) { const [air, thick] = AIR[s], [light, dark] = HUES[s] ?? [air, air]; moods.set(s, m = mood(light, dark, air, thick > .25 ? thick : thick * .4, BRIGHT[s] ?? PLAIN, WASH[s] ?? SOME)); } return m; };
 /** Where water and wet stone catch the light: x, y, width and height in the painting, in units, and how many glints come and go there. */
 interface Glint { on: 'far' | 'floor'; at: readonly [x: number, y: number, w: number, h: number]; n: number; color: string }
 const GLINTS: Record<Sky, readonly Glint[]> = {
@@ -66,14 +72,11 @@ const GLINTS: Record<Sky, readonly Glint[]> = {
   deep: [{ on: 'floor', at: [476, 239, 130, 118], n: 60, color: '#ffc0a0' }, { on: 'floor', at: [0, 242, 1080, 112], n: 36, color: '#8d8fb1' }], ...Object.fromEntries(NAMES.flatMap(n => STRETCHES[n].back ? [[n, STRETCHES[n].back]] : [])), ...each(p => p.glints ?? []), };
 /** How much of a figure the wet ground gives back. */
 const WET: Record<Sky, number> = { late: .22, dusk: .16, lost: .1, reeds: .2, home: .13, hide: .16, cove: .08, village: .2, wreck: .15, church: .34, cells: .25, sunk: 0, rise: 0, den: .25, raft: .1, shells: .24, lift: .16, wheel: .28, foundry: .16, mill: .18, crucible: .2, night: .3, flooded: .42, bridge: .36, pier: .38, sea: .52, deep: .5, ...each(p => p.wet ?? .1) };
-/** The lit edge in layers: how many pixels wide and how strong. */
-const EDGE: readonly (readonly [number, number])[] = [[4, .2], [2, .62]];
+/** So much of the light of a place he takes on, because he has to be seen everywhere, and so much whatever lies there. */
+const HIS = .62, THINGS = .8;
 const STRIP = 3;
 /** So many pixels of dressed figures are kept, the ones not seen for longest go first. */
 const KEEP = 30e6;
-/** One light on a figure: its colour, the side of the screen it comes from (1 right, -1 left) and how strong it is, 0 to 1. */
-export interface Lit { color: string; side: -1 | 1; a: number }
-
 const sheet = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d')!; };
 
 export class Shine {
@@ -91,23 +94,13 @@ export class Shine {
     const key = who + pic + color, old = this.seen(key); if (old) return old; const f = this.frame(who, pic); if (!f) return null;
     const g = sheet(f[2], f[3]); this.put(g, who, f, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, f[2], f[3]); return this.keep(key, g.canvas);
   }
-  private hurt(who: string, f: Frame, how: Wound) {
-    const c = document.createElement('canvas'), [, , w, h, x, y] = f; c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true })!; this.put(g, who, f, 0, 0); const d = g.getImageData(0, 0, w, h); bleed(d.data, w, h, x & 1, y & 1, how); g.putImageData(d, 0, 0); return c;
-  }
-  /** A picture the way it looks in a place: a dark line around it, the colour of the air on it and the lights on its edges. `as`: who it is, with `!` behind him who is grim, or `~` and how badly he is hurt. It is one pixel larger on every side. */
-  dressed(as: string, pic: string, place: Sky, lit: readonly Lit[], back = 0): HTMLCanvasElement | null {
-    const grim = as.endsWith('!'), [who, hurt] = (grim ? as.slice(0, -1) : as).split('~'), key = as + pic + place + lit.map(l => l.color + l.side + l.a).join() + back, old = this.seen(key); if (old) return old; const f = this.frame(who, pic); if (!f) return null;
-    const [w, h] = [f[2] + 2, f[3] + 2], line = sheet(w, h), out = sheet(w, h), [air, thick] = AIR[place]; for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]]) this.put(line, who, f, x, y);
-    const water = who === 'echo' || who === 'twin'; line.globalCompositeOperation = 'source-in'; line.fillStyle = grim ? '#e23a2c' : water ? '#2f7f96' : '#05060b'; line.fillRect(0, 0, w, h); out.globalAlpha = grim ? 1 : 0; out.drawImage(line.canvas, 0, 0); out.globalAlpha = 1; if (hurt) out.drawImage(this.hurt(who, f, +hurt as Wound), 1, 1); else this.put(out, who, f, 1, 1);
-    out.globalCompositeOperation = 'source-atop'; out.globalAlpha = water ? .84 : grim ? .34 : thick * (who === 'hero' || who === 'blaze' || who === 'diver' ? .5 : place === 'lost' && who === 'pair' ? 0 : 1); out.fillStyle = water ? '#06141f' : grim ? '#3a0408' : air; // he is made of what he stands on
-    out.fillRect(0, 0, w, h); out.globalCompositeOperation = 'source-over'; const [glow, k, from] = BACK[place] ?? ['', 0], behind = 0 * k * back;
-    if (behind > 0) {
-      const all = sheet(w, h); this.put(all, who, f, 1, 1); all.globalCompositeOperation = 'source-in'; all.fillStyle = glow; all.fillRect(0, 0, w, h); out.globalCompositeOperation = 'lighter'; out.globalAlpha = LIFT * behind; out.drawImage(all.canvas, 0, 0); out.globalCompositeOperation = 'source-over'; out.globalAlpha = behind;
-      for (const [x, y] of from ? from === 'top' ? [[1, 2]] : [[1, 2], [1, 0]] : [[0, 1], [2, 1], [1, 2]]) { const g = sheet(w, h); g.drawImage(all.canvas, 0, 0); g.globalCompositeOperation = 'destination-out'; this.put(g, who, f, x, y); out.drawImage(g.canvas, 0, 0); } // whatever has nothing beside it or above it
-    }
-    for (const l of lit) for (const [wide, a] of EDGE) { // bright on the very edge, weaker further in
-      const g = sheet(w, h); this.put(g, who, f, 1, 1); g.globalCompositeOperation = 'destination-out'; this.put(g, who, f, 1 - l.side * wide, 1 + (wide > 2 ? 2 : 2)); g.globalCompositeOperation = 'source-in'; g.fillStyle = l.color; g.fillRect(0, 0, w, h); out.globalAlpha = l.a * a; out.drawImage(g.canvas, 0, 0);
-    }
+  /** A picture the way it looks in a place: its light on him, dot by dot (dress.ts). `as`: who it is, with `!` behind him who is grim, or `~` and how badly he is hurt. It is one pixel larger on every side. */
+  dressed(as: string, pic: string, place: Sky, lit: readonly Lit[]): HTMLCanvasElement | null {
+    const grim = as.endsWith('!'), [who, hurt] = (grim ? as.slice(0, -1) : as).split('~'), key = as + pic + place + lit.map(l => l.color + l.side + l.a).join(), old = this.seen(key); if (old) return old; const f = this.frame(who, pic); if (!f) return null;
+    const [, , fw, fh, ax, ay] = f, water = who === 'echo' || who === 'twin', his = who === 'hero' || who === 'blaze', thing = who === 'props', ox = his || water || thing ? 0 : ax & 1, oy = his || water || thing ? 0 : ay & 1, own = document.createElement('canvas'); own.width = fw; own.height = fh; const g = own.getContext('2d', { willReadFrequently: true })!; this.put(g, who, f, 0, 0);
+    const d = g.getImageData(0, 0, fw, fh); if (hurt) bleed(d.data, fw, fh, ox, oy, +hurt as Wound); if (!water && !grim && !(place === 'lost' && who === 'pair')) dress(d.data, fw, fh, ox, oy, thing ? fh : ay, moodOf(place), lit, { all: his || who === 'diver' ? HIS : thing ? THINGS : 1, rim: thing ? fh > 100 : !his, steel: his }); g.putImageData(d, 0, 0);
+    const out = sheet(fw + 2, fh + 2); if (grim) { for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]]) this.put(out, who, f, x, y); out.globalCompositeOperation = 'source-in'; out.fillStyle = '#e23a2c'; out.fillRect(0, 0, fw + 2, fh + 2); out.globalCompositeOperation = 'source-over'; } out.drawImage(own, 1, 1);
+    if (grim || water) { out.globalCompositeOperation = 'source-atop'; out.globalAlpha = water ? .84 : .34; out.fillStyle = water ? '#06141f' : '#3a0408'; out.fillRect(0, 0, fw + 2, fh + 2); } // he is made of what he stands on
     return this.keep(key, out.canvas);
   }
   /** How much of each lamp of the place is lit, where they are not all lit. */
@@ -142,9 +135,9 @@ export class Shine {
     const key = who + pic + color + '|', old = this.seen(key); if (old) return old; const f = this.frame(who, pic), over = this.over(who, pic, color); if (!f || !over) return null; const g = sheet(f[2] + 2, f[3] + 2);
     for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]]) g.drawImage(over, x, y); this.put(g, who, f, 1, 1); return this.keep(key, g.canvas);
   }
-  /** The figure in the wet ground under its feet: strips that waver a little more the further down they lie, and fade. `clear`: how much of it one sees, `fades`: how much of that is lost at the far end, `rim`: the light it stands in. */
+  /** The figure in the wet ground under its feet: strips that waver a little more the further down they lie, and fade. `clear`: how much of it one sees, `fades`: how much of that is lost at the far end, `rim`: the light it stands in. It has the colours of the place, as he has them. */
   mirror(c: CanvasRenderingContext2D, place: Sky, who: string, pic: string, x: number, ground: number, up: number, flip: boolean, time: number, most = 15, clear: number = WET[place], fades = 1, rim = '') {
-    const o = this.frame(who, pic); if (!o) return; const own = rim ? this.lined(who, pic, rim) : null, f: Frame = own ? [0, 0, o[2] + 2, o[3] + 2, o[4] + 1, o[5] + 1] : o, im = own ?? this.sheet(who, o), high = Math.min(f[3], f[5]), n = Math.min(most, Math.ceil(high / FINE / STRIP)), h = STRIP * FINE, was = c.globalAlpha, wet = clear * Math.max(0, 1 - up / 70);
+    const o = this.frame(who, pic); if (!o) return; const own = rim ? this.lined(who, pic, rim) : this.dressed(who, pic, place, []), f: Frame = own ? [0, 0, o[2] + 2, o[3] + 2, o[4] + 1, o[5] + 1] : o, im = own ?? this.sheet(who, o), high = Math.min(f[3], f[5]), n = Math.min(most, Math.ceil(high / FINE / STRIP)), h = STRIP * FINE, was = c.globalAlpha, wet = clear * Math.max(0, 1 - up / 70);
     if (wet <= .01) return; c.save(); c.translate(x, ground + up + 1); if (flip) c.scale(-1, 1);
     for (let i = 0; i < n; i++) {
       const sy = f[1] + (who === 'child' ? high : f[5]) - (i + 1) * h, cut = Math.max(0, f[1] - sy); if (cut >= h) break;
