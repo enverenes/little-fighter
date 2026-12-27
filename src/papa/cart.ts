@@ -16,7 +16,7 @@ const ROUND = 2500, SHUT = 1040, DARK = 2800;
 /** The foot of the wagon's planks in front, its four wheels, and how high they stand. How much way there is between two pictures of a wheel. */
 const FOOT = TOP + 75, WHEELS = [WAGON.last, WAGON.last + 50, WAGON.first - 50, WAGON.first], AXLE = 351, STEP = 3.1;
 /** What burns over there: where it is in the picture of the hall, and how far its light reaches over the planks. And how much faster than the rails whatever passes close to the eye. */
-const FIRES = [[249, 84], [401, 74], [684, 90], [870, 96], [528, 48], [130, 36]] as const, CLOSE = 1.75;
+const FIRES = [[255, 84], [401, 74], [680, 90], [868, 100], [514, 60], [111, 44]] as const, CLOSE = 1.75;
 /** Where the lamps hang on the wall. */
 const LAMPS = [135, 405, 675, 945], HOT = ['#fff6d2', '#ffd07a', '#ff9a3c', '#d8602a'];
 /** On the other track: where the wheels of a cart stand, and where the feet of whoever rides in it are. */
