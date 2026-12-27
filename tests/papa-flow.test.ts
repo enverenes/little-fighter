@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { cels } from '../src/papa/cels';
-import { breathes, BRIDGES, Flow, HALTS, LOW, PARTS, stands, way } from '../src/papa/flow';
+import { breathes, BRIDGES, Flow, HALTS, LANDS, LOW, PARTS, stands, VIAS, way } from '../src/papa/flow';
+import { Jolts } from '../src/papa/jolt';
 import { MOVES, type Who } from '../src/papa/moves';
 import { PHASES, places, sway } from '../src/papa/sway';
 import type { Frame } from '../src/papa/view';
@@ -21,26 +22,48 @@ test('every way leads from a drawing there is to one there is, and lies on its s
   for (const [who, set] of Object.entries(ways)) {
     const b = readFileSync(`${ART}flow-${who}.webp`), bits = b.readUInt32LE(21), wide = (bits & 0x3fff) + 1, high = (bits >>> 14 & 0x3fff) + 1; assert.equal(b.toString('latin1', 12, 16), 'VP8L', who + ' is kept pixel by pixel');
     for (const [n, [x, y, w, h, ax]] of Object.entries(set)) {
-      const m = /^(\w+)>(\w+)\.(25|50|75)$/.exec(n); assert.ok(m, `${who} ${n}`); for (const k of [m[1], m[2]]) assert.ok(keys[who][k], `${who} has no ${k}`); assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= wide && y + h <= high, `${who} ${n} hangs over the edge`); assert.ok(ax > -w && ax < w * 2, `${who} ${n} stands far off`);
+      const m = /^(\w+)>(\w+)\.(\d\d)$/.exec(n); assert.ok(m && (PARTS as readonly number[]).includes(+m[3]), `${who} ${n}`); for (const k of [m[1], m[2]]) assert.ok(keys[who][k], `${who} has no ${k}`); assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= wide && y + h <= high, `${who} ${n} hangs over the edge`); assert.ok(ax > -w && ax < w * 2, `${who} ${n} stands far off`);
     }
   }
 });
 test('the way back is the way there, the other way round', () => {
-  const some = { 'a>b.25': 1, 'a>b.50': 1, 'a>b.75': 1, 'c>d.50': 1 }; assert.deepEqual(way(some, 'a', 'b'), ['a>b.25', 'a>b.50', 'a>b.75']); assert.deepEqual(way(some, 'b', 'a'), ['a>b.75', 'a>b.50', 'a>b.25']); assert.deepEqual(way(some, 'd', 'c'), ['c>d.50']); assert.deepEqual(way(some, 'a', 'c'), []);
+  const some = { 'a>b.25': 1, 'a>b.50': 1, 'a>b.87': 1, 'c>d.50': 1 }; assert.deepEqual(way(some, 'a', 'b'), [[.25, 'a>b.25'], [.5, 'a>b.50'], [.87, 'a>b.87']]); assert.deepEqual(way(some, 'b', 'a').map(([n, pic]) => [Math.round(n * 100), pic]), [[13, 'a>b.87'], [50, 'a>b.50'], [75, 'a>b.25']]); assert.deepEqual(way(some, 'd', 'c'), [[.5, 'c>d.50']]); assert.deepEqual(way(some, 'a', 'c'), []);
 });
 test('a blow is seen the moment it lands, whoever strikes', () => {
   for (const who of whos) for (const [move, d] of Object.entries(MOVES[who])) {
     const f = flow(), a = actor(who, move, 0, 0);
-    d.steps.forEach((s, i) => { for (let t = 0; t < s.ticks; t++) { Object.assign(a, { step: i, t }); const p = f.pic(a, d); if (s.hit && !d.steps[i - 1]?.hit) assert.equal(p, s.pic, `${who} ${move} ${i} at ${t}`); } });
+    d.steps.forEach((s, i) => { for (let t = 0; t < s.ticks; t++) { Object.assign(a, { step: i, t }); const p = f.pic(a, d); if (s.hit && t < ((d.steps[i + 1] ?? (d.loop ? d.steps[0] : null))?.hit ? s.ticks / 2 : LANDS)) assert.equal(p, s.pic, `${who} ${move} ${i} at ${t}`); else if (!s.hit && d.steps[i + 1]?.hit && d.steps[i + 1].pic !== s.pic) assert.notEqual(p, d.steps[i + 1].pic, `${who} ${move} ${i} at ${t}: too early`); } });
   }
 });
+/** The drawings one comes by between two of them, with both of them. */
+const by = (who: Who, a: string, b: string) => [a, ...(VIAS[who]?.[a + '>' + b] ?? VIAS[who]?.[b + '>' + a] ?? '').split(' ').filter(Boolean), b];
 test('what is shown is the drawing of the moment or lies on the way to it or on from it, and there is time to see the drawing itself', () => {
   for (const who of whos) for (const [move, d] of Object.entries(MOVES[who])) { if (rests(who, move)) continue;
     const f = flow(), a = actor(who, move, 0, 0);
     d.steps.forEach((s, i) => {
-      let own = 0; for (let t = 0; t < s.ticks; t++) { Object.assign(a, { step: i, t }); const p = f.pic(a, d); if (p === s.pic) own++; else assert.ok(p.startsWith(s.pic + '>') || p.includes('>' + s.pic + '.'), `${who} ${move} ${i} at ${t}: ${p}`); } assert.ok(own > 0, `${who} ${move} ${i} is never seen`);
+      const next = d.steps[i + 1] ?? (d.loop ? d.steps[0] : { pic: stands(who) }), near = new Set([...by(who, d.steps[i - 1]?.pic ?? s.pic, s.pic), ...by(who, s.pic, next.pic)]); let own = 0; for (let t = 0; t < s.ticks; t++) { Object.assign(a, { step: i, t }); const p = f.pic(a, d); if (p === s.pic) own++; else assert.ok(p.split('.')[0].split('>').every(k => near.has(k)), `${who} ${move} ${i} at ${t}: ${p}`); } assert.ok(own > 0, `${who} ${move} ${i} is never seen`);
     });
   }
+});
+test('nobody large stops at a drawing and then jumps to the next: they are on their way all the time; only drawn back before a blow, and when it lands, does one stand for a moment', () => {
+  let long = 0, waits = 0, all = 0; for (const who of ['giant', 'mender', 'morrow', 'sevrin', 'veyra', 'yoke', 'stoker', 'collector', 'angler', 'crowned'] as const) for (const [move, d] of Object.entries(MOVES[who])) {
+    if (!d.steps.some(s => s.hit)) continue; const f = flow(), a = { ...actor(who, move, 0, 0), freeze: 0 } as Actor; let was = '', same = 0;
+    d.steps.forEach((s, i) => { const next = d.steps[i + 1] ?? (d.loop ? d.steps[0] : null); for (let t = 0; t < s.ticks; t++) { Object.assign(a, { step: i, t }); f.tick(); const p = f.pic(a, d); same = p === was ? same + 1 : 1; was = p; if (s.hit || s.ticks > 40) continue; all++; if (same > 9) { if (next?.hit) waits++; else long++; } } });
+  }
+  assert.ok(all > 1500 && long / all < .06, `${long} of ${all} ticks`); assert.ok(waits / all < .1, `drawn back and waiting: ${waits} of ${all}`);
+});
+test('the ways that lead by a third drawing lead by drawings there are, and every part of them has been drawn', () => {
+  for (const [who, set] of Object.entries(VIAS) as [Who, Record<string, string>][]) for (const [k] of Object.entries(set)) { const [a, b] = k.split('>'), l = by(who, a, b); assert.ok(l.length > 2, k); for (const p of l) assert.ok(keys[who][p], `${who} has no ${p}`); for (let i = 1; i < l.length; i++) assert.ok(way(ways[who], l[i - 1], l[i]).length > 0, `${who}: nobody has drawn ${l[i - 1]} to ${l[i]}`); }
+});
+test('whoever large is struck in passing bends over it a little and straightens up; nobody snaps into the picture of somebody beaten', () => {
+  const f = flow(), j = new Jolts(), a = { ...actor('giant', 'idle', 0, 0), id: 7, hp: 90, x: 300, z: 0, y: 0, face: -1, freeze: 0, flash: 0 } as Actor, w = { actors: [a], hero: { x: 200, face: 1 } } as unknown as World, d = MOVES.giant.idle, bent = MOVES.giant.hurt.steps[0].pic, seen: string[] = []; f.pic(a, d); j.tick(w); assert.equal(j.pic(a, f.bends), null);
+  a.flash = 6; a.freeze = 6; for (let i = 0; i < 24; i++) { j.tick(w); if (a.freeze > 0) a.freeze--; if (a.flash > 0) a.flash--; seen.push(j.pic(a, f.bends) ?? '-'); }
+  assert.ok(!seen.includes(bent), 'never all the way'); assert.ok(seen[0].startsWith(stands('giant') + '>' + bent), seen[0]); const far = seen.map(p => p === '-' ? 0 : +p.split('.')[1]); assert.ok(far[0] >= 37 && far.at(-1) === 0); for (let i = 1; i < far.length; i++) assert.ok(far[i] <= far[i - 1], 'and only back'); assert.ok(new Set(far).size > 3, 'in steps'); assert.equal(j.x(a), 0);
+  const none = new Flow(() => ({})); none.pic(a, d); a.flash = 6; j.tick(w); assert.equal(j.pic(a, none.bends), null, 'where nobody has drawn it he keeps his picture');
+});
+test('whoever is down and is struck again gives way and comes back', () => {
+  const f = flow(), d = MOVES.giant.hurt, a = { ...actor('giant', 'hurt', 0, 0), freeze: 0, flash: 0 } as Actor, at = (step: number, t: number, flash: number, freeze = 0) => { f.tick(); Object.assign(a, { step, t, flash, freeze }); return f.pic(a, d); }; for (let t = 0; t < d.steps[0].ticks; t++) at(0, t, 0); const k = d.steps[1].pic, was = d.steps[0].pic; for (let t = 0; t < 9; t++) { const p = at(1, t, 0); assert.ok(p === k || p.startsWith(k + '>'), p); }
+  const hit = at(1, 9, 6, 3); assert.ok(hit.startsWith(was + '>' + k), hit); assert.equal(at(1, 9, 5, 2), hit, 'the world stands still, and so do they'); let last = 0; for (let t = 10; t < 24; t++) { const p = at(1, t, 0); last = p.startsWith(was + '>') ? t : last; } assert.ok(last > 11 && last < 23, `${last}`);
 });
 test('he stands upright and breathes; after a blow he is low and ready for a moment, longer if somebody is near, and then he straightens up again', () => {
   const up = new Set(MOVES.hero.idle.steps.map(s => s.pic)), low = new Set(LOW.steps.map(s => s.pic)), run = (f: Flow, a: Actor, n: number) => Array.from({ length: n }, () => { f.tick(); a.t++; return f.pic(a, MOVES.hero.idle); });
@@ -74,5 +97,5 @@ test('the rules know nothing of it: watched or not, the same fight ends the same
   const fight = (watched: boolean) => { const w = new World('village', { seed: 11 }), p = player(5, { skill: .7 }), f = flow(); for (let i = 0; i < 2600 && !w.over; i++) { w.step(p(w)); if (watched) for (const a of w.actors) f.pic(a, w.def(a)); } return w.actors.map(a => [a.who, a.move, a.step, a.t, a.x, a.z, a.hp].join()).join('|'); }; assert.equal(fight(true), fight(false));
 });
 test('the bosses have more to show in a blow than the few drawings it is made of', () => {
-  let n = 0; for (const who of ['giant', 'mender', 'morrow', 'sevrin', 'veyra', 'child'] as const) { if (!ways[who]) continue; n++; const got = new Set(Object.keys(ways[who]).map(k => k.split('.')[0])); assert.ok(got.size >= 12, who); } assert.ok(n > 0); assert.equal(PARTS.length, 3);
+  let n = 0; for (const who of ['giant', 'mender', 'morrow', 'sevrin', 'veyra', 'child'] as const) { if (!ways[who]) continue; n++; const got = new Set(Object.keys(ways[who]).map(k => k.split('.')[0])); assert.ok(got.size >= 12, who); } assert.ok(n > 0);
 });

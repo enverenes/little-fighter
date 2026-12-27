@@ -142,7 +142,7 @@ export class Brine {
   }
   /** The drawing she is at: on her way from one pose into the next, never two of her at once. */
   private get shown(): readonly [pic: string, side: 1 | -1] {
-    const k = this.fade; if (k >= 1) return [this.pic, this.side]; if (TORN.has(this.pic)) return k < CHEST.wide && !TORN.has(this.from) ? [this.from, this.was] : [this.pic, this.side]; if (this.was !== this.side) return k < .5 ? [this.from, this.was] : [this.pic, this.side]; const on = way(this.v.frames.child, this.from, this.pic); return [on.length ? on[Math.min(on.length - 1, Math.floor(k * on.length))] : k < .5 ? this.from : this.pic, this.side];
+    const k = this.fade; if (k >= 1) return [this.pic, this.side]; if (TORN.has(this.pic)) return k < CHEST.wide && !TORN.has(this.from) ? [this.from, this.was] : [this.pic, this.side]; if (this.was !== this.side) return k < .5 ? [this.from, this.was] : [this.pic, this.side]; const on = way(this.v.frames.child, this.from, this.pic); return [on.length ? on[Math.min(on.length - 1, Math.floor(k * on.length))][1] : k < .5 ? this.from : this.pic, this.side];
   }
   /** Her chest opens. A crack with light in it runs up and down, then what she wears is torn aside, drawing after drawing, and threads still hold across it for a while. */
   private tear(x: number, y: number) {

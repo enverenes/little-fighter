@@ -478,7 +478,7 @@ export class View {
     for (let y = 0; y < m.height; y++) { const k = 1 - (1 - dark) * Math.min(1, y / 34), v = Math.round(255 * k); g.fillStyle = `rgb(${v},${v},${Math.min(255, v + 5)})`; g.fillRect(0, y, m.width, 1); } this.grounds.set(sky, m); return m;
   }
   /** The picture of this moment: what he does, or the blow he has just taken. */
-  shows(a: Actor, w: World) { const pic = this.flow.pic(a, w.def(a)); return (w.heel ? this.casks.braced(a, w) : null) ?? this.jolts.pic(a) ?? pic; }
+  shows(a: Actor, w: World) { const pic = this.flow.pic(a, w.def(a)); return (w.heel ? this.casks.braced(a, w) : null) ?? this.jolts.pic(a, this.flow.bends) ?? pic; }
   turned(a: Actor) { return this.flipped(a.who, a.face); }
   /** Whoever hides on purpose, or in the dark. */
   unseen(w: World, a: Actor) { return hidden(a) || veiled(w, a) || !!w.raft?.climbs.has(a.id) || a.who === 'angler'; }

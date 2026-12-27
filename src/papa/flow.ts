@@ -5,8 +5,8 @@ import { PHASES, Sway } from './sway';
 import type { Frame, Spot } from './view';
 import type { Actor } from './world';
 
-/** How far a drawing on the way has come, in hundredths. */
-export const PARTS = [25, 50, 75] as const;
+/** How far a drawing on the way has come, in hundredths. Not every way has all of them: the longer it is and the slower somebody goes it, the more were drawn. */
+export const PARTS = [12, 25, 37, 50, 62, 75, 87] as const;
 /** Whoever is struck is struck at once: into these nobody glides. */
 const SNAPS = /^(hurt|thrown|floor|dying|stuck|gasp|crash|shiver|kneel|held|caught|gripped)$/;
 type Drawn = Readonly<Record<string, unknown>>;
@@ -48,10 +48,23 @@ export const HALTS: readonly Bridge[] = Array.from({ length: 32 }, (_, i) => { c
 const GOING = new Set(['roll>run', 'dash>run', 'roll>walk', 'run>walk', 'flit>run', 'flit>walk', 'flit2>run', 'flit3>run', 'flitdown>run']);
 const between = (was: string, move: string): Bridge | null => GOING.has(was + '>' + move) ? null : BRIDGES[was + '>' + move] ?? BRIDGES['*>' + move] ?? null;
 
-/** The drawings on the way from one to another, as far as somebody has drawn them. The way back is the same way. */
-export function way(drawn: Drawn, from: string, to: string): string[] {
-  const on = PARTS.map(n => `${from}>${to}.${n}`).filter(n => n in drawn); return on.length ? on : PARTS.map(n => `${to}>${from}.${n}`).filter(n => n in drawn).reverse();
+/** The drawings on the way from one to another, as far as somebody has drawn them, each with how far it has come (0 to 1). The way back is the same way. */
+export type Way = readonly (readonly [number, string])[];
+export function way(drawn: Drawn, from: string, to: string): Way {
+  const on = (a: string, b: string) => PARTS.map(n => [n / 100, `${a}>${b}.${n}`] as const).filter(([, n]) => n in drawn), there = on(from, to); return there.length ? there : on(to, from).reverse().map(([n, pic]) => [1 - n, pic] as const);
 }
+/** Some ways lead by other drawings, because nobody gets there straight: the bell swings through between his legs before it is behind him, and whoever puts his shovel away takes it down first. The way back is the same. */
+export const VIAS: Partial<Record<Who, Readonly<Record<string, string>>>> = {
+  giant: { 'b20>b36': 'b29 b210', 'b20>gw5': 'b29 b210', 'b20>gw13': 'b29 b210', 'b11>b12': 'b211' },
+  mender: { 'nb8>nc0': 'na9', 'nc0>nb3': 'na9' },
+  sevrin: { 'sc0>sa6': 'sb0' },
+  morrow: { 'ob5>oc0': 'ob11', 'oc0>oc4': 'ob10' },
+  yoke: { 'qb5>qb1': 'qw1', 'qd4>qb0': 'qd0' },
+  stoker: { 'fa11>fb0': 'fa5', 'fb0>fa6': 'fa5', 'fb0>fb8': 'fb6' },
+  veyra: { 'yb9>yc0': 'ya6', 'yb5>yc0': 'yc3', 'yc0>yb2': 'yb1', 'yc9>yc0': 'yc7', 'yc0>yc8': 'yc7' },
+  collector: { 'xe7>xe3': 'xe2', 'xe0>xe2': 'xe3', 'xe9>xe0': 'xe3', 'xf9>xe0': 'xe9 xe3', 'xf9>xe3': 'xe9', 'xe0>xf1': 'xf0', 'xf6>xe3': 'xe2', 'xe5>xe0': 'xe3' },
+  angler: { 'xd0>xd4': 'xd7', 'xd5b>xd0': 'xd7', 'xd0>xd4b': 'xd7', 'xd0>xd5': 'xd7', 'xd10>xd0': 'xd11' },
+};
 /** So long it takes to breathe in and out again, in ticks. The bigger, the slower; and whoever has been struck pants. */
 export const breathes = (high: number, struck: boolean): number => Math.round((46 + high / 5) * (struck ? .7 : 1));
 /** A drawing that is held for so long is held. In a shorter one he draws himself together, up to the moment he goes on. */
@@ -61,8 +74,26 @@ const LASTS = 24;
 /** How somebody stands when nothing happens: every way in and out of a move begins or ends there. */
 export function stands(who: Who): string { const m = MOVES[who], s = m.idle ?? m.stand ?? m.walk; return s ? s.steps[0].pic : ''; }
 
+/** From one drawing of somebody's walk to the next one with both feet under them, whichever is nearer: with both of them, or nothing if it is no drawing of their walk. */
+function treads(who: Who, pic: string): string[] {
+  const w = MOVES[who].walk, all = w?.steps.map(s => s.pic) ?? [], n = all.length, i = all.indexOf(pic); if (i < 0 || !w?.rest) return []; const l = w.rest.flatMap(r => [(r - i + n) % n, (r - i + n) % n - n]).sort((a, b) => Math.abs(a) - Math.abs(b) || b - a), go = l[0]; return Array.from({ length: Math.abs(go) + 1 }, (_, k) => all[(i + Math.sign(go) * k + n) % n]);
+}
+
 /** Whether somebody is on his feet there, so that the way in or out leads by how he stands. Whoever kneels, sits or hauls on a chain doesn't get up in between. */
 const upright = (who: Who, move: string): boolean => { if (move === 'halt') return true; const m = MOVES[who], pic = m[move]?.loop ? m[move].steps[0].pic : ''; return !!pic && (pic === stands(who) || pic === m.walk?.steps[0].pic || pic === m.run?.steps[0].pic); };
+
+/** A blow that lands is seen for so long as it is drawn, in ticks; then whoever struck it goes on. */
+export const LANDS = 6;
+/** And a drawing on the way is seen for so long at most. Whoever has more time than that waits first, and breathes, and sets out later. */
+const SLOW = 6;
+/** Whoever is down already and is struck again gives way along the way they came, so far of it, and has come back after so many ticks. */
+const REELS = /^(hurt|stuck|gasp|kneel|held)$/, GIVES = .7, COMES = 14;
+/** Whoever is to strike lets go so long before it lands, at the earliest: until then they draw themselves together. */
+const LETS = 18;
+/** After a blow, or when they come to themselves again, they go back to how they stand. After anything else nobody knows what they will do next, so they stay as they are. */
+const homes = (move: string, d: Move): boolean => move === 'hurt' || d.steps.some(s => s.hit);
+/** How far along a way: slowly at first when a blow is to follow, or as fast at the end as at the start. */
+const eases = (u: number, ticks: number, blow: boolean): number => blow ? u ** Math.max(1.6, Math.min(3, 1.3 + ticks / 14)) : u;
 
 /** Which drawing of a loop it is after so many ticks, and for how long already. */
 function at(m: Move, t: number): [number, number] { let k = t % m.steps.reduce((n, s) => n + s.ticks, 0), i = 0; while (k >= m.steps[i].ticks) k -= m.steps[i++].ticks; return [i, k]; }
@@ -73,11 +104,11 @@ type Ways = Partial<Record<Who, Record<string, Spot>>>;
 const OPEN = 34e6;
 
 /** What was last to be seen of somebody. `over`: the bridge he is on, since when, and on which step it began; `ago`: so many steps later than the rules his loop has begun. */
-interface Seen { move: string; step: number; pic: string; from: string; was: string; over: Bridge | null; since: number; at: number; ago: number; seen: number; /** The drawing that is held, since when, and when somebody last looked. */ held?: string; kept?: number; looked?: number }
+interface Seen { move: string; step: number; pic: string; from: string; was: string; over: Bridge | null; since: number; at: number; ago: number; seen: number; /** Everybody but him: the drawing they set out for, how far they have come from `pic`, and how far they were already on the way in when this step began. */ to: string; far: number; got: number; /** By this drawing they come in: their own, or how they stand. */ via: string; /** So many steps of what they do are not theirs to show, because they come from somewhere else: until then they go straight to the drawing of that step. */ joins: number; /** How brightly they shone last, and when they were struck. */ flash: number; blow: number; /** The drawing that is held, since when, and when somebody last looked. */ held?: string; kept?: number; looked?: number }
 
 export class Flow {
   private readonly last = new WeakMap<Actor, Seen>(); private now = 0; /** Whether somebody is near who wants something of him. */ tense = false;
-  private readonly ways = new Map<string, readonly string[]>(); private all: Ways = {}; private art = '';
+  private readonly ways = new Map<string, Way>(); private all: Ways = {}; private art = '';
   /** 0: on its way. */
   private readonly sheets = new Map<Who, ImageBitmap | 0>();
   readonly sway: Sway;
@@ -95,8 +126,22 @@ export class Flow {
   }
   private close(who: Who, sheet: ImageBitmap) { const f = this.drawn(who); for (const n in this.all[who]) delete f[n]; this.sheets.delete(who); this.ways.clear(); sheet.close(); }
 
-  private way(who: Who, from: string, to: string): readonly string[] {
-    const key = who + '|' + from + '|' + to; let w = this.ways.get(key); if (!w) this.ways.set(key, w = from === to ? [] : way(this.drawn(who), from, to)); return w;
+  private way(who: Who, from: string, to: string): Way {
+    const key = who + '|' + from + '|' + to; let w = this.ways.get(key); if (!w) this.ways.set(key, w = from === to ? [] : this.by(who, from, to)); return w;
+  }
+  /** The drawings one leads by, with both of them: straight on, or by a third one. Nothing if nobody has drawn a way. */
+  private leads(who: Who, from: string, to: string): string[] {
+    const there = VIAS[who]?.[from + '>' + to], back = VIAS[who]?.[to + '>' + from]; return there ? [from, ...there.split(' '), to] : back ? [from, ...back.split(' ').reverse(), to] : way(this.drawn(who), from, to).length ? [from, to] : [];
+  }
+  /** Out of the middle of a walk the foot comes down first, and only then somebody strikes: straight away, or by how they stand. */
+  private halts(who: Who, from: string, to: string): string[] {
+    const l = treads(who, from); if (!l.length) return []; const foot = l[l.length - 1], rest = stands(who), on = this.leads(who, foot, to); if (on.length) return [...l, ...on.slice(1)];
+    const a = this.leads(who, foot, rest), b = this.leads(who, rest, to); return b.length ? [...l, ...a.length ? a.slice(1) : [rest], ...b.slice(1)] : [];
+  }
+  /** A way, by all the drawings it leads by. */
+  private by(who: Who, from: string, to: string): Way {
+    const drawn = this.drawn(who), straight = this.leads(who, from, to), l = straight.length ? straight : this.halts(who, from, to), n = l.length - 1; if (n < 2) return n < 1 ? [] : way(drawn, from, to);
+    return l.slice(1).flatMap((pic, i) => [...way(drawn, l[i], pic).map(([p, name]) => [(i + p) / n, name] as const), ...i < n - 1 ? [[(i + 1) / n, pic] as const] : []]);
   }
   /** One more tick to look at. */
   tick() { this.now++; }
@@ -126,15 +171,39 @@ export class Flow {
   private shown(a: Actor, d: Move): string {
     let move = a.move, step = a.step, t = a.t; if (a.paused) { ({ move, step, t } = a.paused); d = MOVES[a.who][move]; } const halt = d.stride && a.still ? MOVES[a.who].stand ?? MOVES[a.who].idle : null; if (halt) { d = halt; move = 'halt'; [step, t] = at(halt, a.still! - 1); } // whoever has stopped in the middle of a walk stands there
     const s = d.steps[step]; let l = this.last.get(a);
-    if (a.who === 'hero' && RESTS.has(move)) { if (!l) { this.need(a.who); this.last.set(a, l = { move: 'ease', step, pic: s.pic, from: s.pic, was: 'ease', over: null, since: this.now, at: 0, ago: 0, seen: this.now }); } return this.rest(a, d, l); }
-    if (!l) { this.need(a.who); this.last.set(a, l = { move, step, pic: s.pic, from: s.pic, was: move, over: null, since: 0, at: 0, ago: 0, seen: 0 }); } else if (l.move !== move || l.step !== step) { if (l.move !== move) { l.over = a.who === 'hero' && !(move === 'run' && l.over === brakes && this.now - l.since < 14) ? between(l.move, move) : null; l.since = l.seen = this.now; l.at = step; l.ago = 0; } l.from = l.pic; l.was = l.move; l.move = move; l.step = step; l.pic = s.pic; }
-    const crossing = this.crosses(a, d, step, l); if (crossing) return crossing; if (l.ago) return d.steps[(step - l.ago + d.steps.length) % d.steps.length].pic;
-    if (s.hit && !(s.ticks > 8 && d.steps[step - 1]?.hit)) return s.pic; // this one has to be seen
-    const next = d.steps[step + 1], on = next?.hit && !s.hit ? this.way(a.who, s.pic, next.pic) : [], quick = s.ticks > 9 ? 2 : 1, before = s.ticks > on.length * quick + 2 ? on.length * quick : 0;
-    if (s.ticks - t <= before) return on[on.length - Math.ceil((s.ticks - t) / quick)]; // the blow starts while he still seems to wait
-    if (l.from === s.pic || step === 0 && SNAPS.test(move)) return s.pic; const rest = stands(a.who), again = l.was === move && (d.loop || s.ticks < 13);
-    let w = this.way(a.who, l.from, s.pic); if (!w.length && l.was !== move) w = upright(a.who, l.was) ? this.way(a.who, rest, s.pic) : upright(a.who, move) ? this.way(a.who, l.from, rest) : w; if (!w.length) return s.pic;
-    const own = s.ticks - before, each = Math.min(again ? 5 : 3, Math.floor((before ? own - 2 : own * (again ? .8 : .6)) / w.length)); if (each < 1) return own > 3 && t < 1 ? w[w.length >> 1] : s.pic;
-    return t < each * w.length ? w[Math.floor(t / each)] : s.pic;
+    if (a.who === 'hero' && RESTS.has(move)) { if (!l) { this.need(a.who); this.last.set(a, l = { move: 'ease', step, pic: s.pic, from: s.pic, was: 'ease', over: null, since: this.now, at: 0, ago: 0, seen: this.now, to: '', far: 0, got: 0, via: s.pic, joins: 0, flash: 0, blow: -99 }); } return this.rest(a, d, l); }
+    if (!l) { this.need(a.who); this.last.set(a, l = { move, step, pic: s.pic, from: s.pic, was: move, over: null, since: 0, at: 0, ago: 0, seen: 0, to: s.pic, far: 0, got: 0, via: s.pic, joins: 0, flash: 0, blow: -99 }); if (a.who !== 'hero') return this.glides(a, d, step, t, l); }
+    if (a.who !== 'hero') { if (l.move !== move || l.step !== step) this.turns(a.who, move, step, s.pic, l); return this.glides(a, d, step, t, l); }
+    if (l.move !== move || l.step !== step) { if (l.move !== move) { l.over = !(move === 'run' && l.over === brakes && this.now - l.since < 14) ? between(l.move, move) : null; l.since = l.seen = this.now; l.at = step; l.ago = 0; } l.from = l.pic; l.was = l.move; l.move = move; l.step = step; l.pic = s.pic; }
+    return this.crosses(a, d, step, l) ?? (l.ago ? d.steps[(step - l.ago + d.steps.length) % d.steps.length].pic : s.pic);
+  }
+  /** Everybody but him, when their next step begins: where they are on the way to its drawing. Whoever was going there anyway goes on from where they are. */
+  private turns(who: Who, move: string, step: number, pic: string, l: Seen) {
+    if (l.joins > step && l.move === move && l.step < step) { l.step = step; return; }
+    const on = l.far > 0 && l.to === pic, back = l.far > 0 && !on && l.pic === pic, rest = stands(who), has = (a: string, b: string) => this.way(who, a, b).length > 0;
+    l.got = on ? l.far : back ? 1 - l.far : 0; l.from = on ? l.pic : back || l.far >= .5 ? l.to : l.pic; l.via = pic;
+    if (step === 0 && SNAPS.test(move)) l.from = pic; else if (l.from !== pic && l.move !== move && !has(l.from, pic)) { if (upright(who, l.move) && has(rest, pic)) l.from = rest; else if (upright(who, move) && has(l.from, rest)) l.via = rest; }
+    l.joins = l.move === move ? 0 : this.joins(who, move, step, l); l.was = l.move; l.move = move; l.step = step; l.pic = l.to = pic; l.far = 0;
+  }
+  /** Which step it is that somebody goes straight to. A walk begins a little before both feet are next to each other, for those who have something heavy to bring behind them first; and whoever has it behind them already doesn't bring it to the front once more to swing it. */
+  private joins(who: Who, move: string, step: number, l: Seen): number {
+    const d = MOVES[who][move], from = l.far >= .5 ? l.to : l.pic; if (!d) return 0; if (d.stride) { const k = d.rest?.find(r => r > step) ?? 0; return step === d.first && this.way(who, stands(who), d.steps[k].pic).length ? (l.from = stands(who), k) : 0; }
+    const t = step ? [] : treads(who, from), foot = t[t.length - 1]; if (!foot || this.leads(who, foot, d.steps[0].pic).length) return 0;
+    for (let k = 1; k < 4 && d.steps[k] && !d.steps[k].hit; k++) if (this.leads(who, foot, d.steps[k].pic).length) { l.from = from; return k; } return 0;
+  }
+  /** Whoever is struck in passing bends over it a little and straightens up again (jolt.ts): the drawing so far along the way from how they stand, or none if nobody has drawn one. */
+  readonly bends = (a: Actor, to: string, p: number): string | null => { const from = stands(a.who), pic = upright(a.who, a.move) ? this.spot(a.who, from, to, p) : from; return pic === from ? null : pic; };
+  /** The drawing that is so far along the way from one to another. Each is seen for as long as the others: where one is missing, nobody waits for it. */
+  private spot(who: Who, from: string, to: string, p: number): string { const w = this.way(who, from, to), i = Math.floor(p * (w.length + 1) + 1e-6); return i > 0 && w.length ? w[Math.min(i, w.length) - 1][1] : from; }
+  /** Everybody but him. A drawing is a place they come by, not one where they stop: they are on the way to the next one all the time, slowly at first when a blow is to follow; and the blow lands with its own drawing, on its own tick. */
+  private glides(a: Actor, d: Move, step: number, t: number, l: Seen): string {
+    const who = a.who, s = d.steps[step], next = d.steps[step + 1] ?? (d.loop ? d.steps[0] : null), to = next ? next.pic : homes(l.move, d) ? stands(who) : s.pic, blow = !!next?.hit && !s.hit; let ticks = s.ticks, at = t; l.far = 0; l.to = to;
+    if (a.freeze > 0) l.blow += this.now - l.seen; l.seen = this.now; if (a.flash > 3 && a.flash > l.flash) l.blow = this.now; l.flash = a.flash;
+    if (l.joins > step) { const all = d.steps.slice(d.first ?? 0, l.joins), n = all.reduce((k, x) => k + x.ticks, 0), u = (all.slice(0, step - (d.first ?? 0)).reduce((k, x) => k + x.ticks, 0) + t) / n, w = this.way(who, l.from, l.to = d.steps[l.joins].pic), i = Math.floor(u * (w.length + 1)); l.pic = l.from; if (i < 1) return l.from; const [far, pic] = w[Math.min(i, w.length) - 1]; l.far = far; return pic; }
+    if (s.hit) { const lands = next?.hit ? Math.ceil(ticks / 2) : Math.min(ticks, LANDS); if (at < lands) return s.pic; at -= lands; ticks -= lands; } // this one has to be seen
+    else { const w = this.way(who, l.from, l.via).filter(([n]) => n > l.got + 1e-6), all = w.length && Math.min(ticks - 1, Math.max(w.length, Math.round(Math.min(w.length * 3, ticks * .55)))); if (at < all) { const [n, pic] = w[Math.floor((1 - (1 - at / all) ** 1.4) * w.length)]; l.to = l.from; l.far = 1 - n; return pic; } at -= all; ticks -= all; }
+    const w = this.way(who, s.pic, to), most = (w.length + 1) * SLOW, waits = Math.max(0, ticks - (blow ? LETS : most)), p = !w.length || at < waits ? 0 : eases((at - waits) / (ticks - waits), ticks - waits, blow);
+    if (step > 0 && REELS.test(l.move)) { const give = GIVES * Math.max(0, 1 - (this.now - l.blow) / COMES) ** 1.5; if (give > p + .1) return this.spot(who, d.steps[step - 1].pic, s.pic, 1 + p - give); }
+    const i = Math.floor(p * (w.length + 1) + 1e-6); if (i < 1) return s.pic; const [far, pic] = w[Math.min(i, w.length) - 1]; l.far = far; return pic;
   }
 }
