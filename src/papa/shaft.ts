@@ -60,9 +60,9 @@ export class Shaft {
   deck(w: World) {
     const v = this.v, c = v.g, l = w.lift!, hot = this.heat(w); c.save(); c.beginPath(); c.rect(0, 0, W, LIFT.back); c.clip(); this.weight(w); this.waiting(w); this.bottom(w); for (const i of [2, 3] as const) this.chain(w, i); c.fillStyle = 'rgba(4,5,9,.34)'; for (const n of [9, 5, 2]) c.fillRect(LIFT.from, LIFT.back - n, 528, n); c.restore();
     if (hot > 0) for (const x of [26, 614]) v.warmth(x, H + 6, 74 + Math.sin(v.time / 11 + x) * 3, hot * .8);
-    c.drawImage(v.img['foundry-floor'], 40, 26, 1056, 178, LIFT.from, LIFT.back, 528, 89); c.fillStyle = '#05070c'; c.fillRect(LIFT.from - 1.5, LIFT.back, 2, 110); c.fillRect(LIFT.to - .5, LIFT.back, 2, 110); c.fillStyle = '#59616f'; c.fillRect(LIFT.from + .5, LIFT.back, .5, 88); c.fillRect(LIFT.to - 1, LIFT.back, .5, 88); c.fillRect(LIFT.from, LIFT.back, 528, .5);
+    c.drawImage(v.img['foundry-floor'], 40, 26, 1056, 178, LIFT.from, LIFT.back, 528, 89); c.fillStyle = '#05070c'; c.fillRect(LIFT.from - 2, LIFT.back, 2, 110); c.fillRect(LIFT.to, LIFT.back, 2, 110); c.fillStyle = '#59616f'; c.fillRect(LIFT.from, LIFT.back, 1, 88); c.fillRect(LIFT.to - 1, LIFT.back, 1, 88); c.fillRect(LIFT.from, LIFT.back, 528, 1);
     if (hot > 0) { c.fillStyle = `rgba(255,92,24,${.1 * hot})`; c.fillRect(LIFT.from, LIFT.back, 528, 89); if (l.left < 200) for (const x of [149, 320, 491]) v.warmth(x, LIFT.back + 12, 78, .5 * (1 - l.left / 200)); }
-    this.cut('beam', (W - BEAM) / 2, FRONT); c.fillStyle = '#05070c'; c.fillRect(LIFT.from - 1, FRONT - .5, BEAM, 1); if (l.part === 'falls' || l.part === 'brakes') this.wind(false);
+    this.cut('beam', (W - BEAM) / 2, FRONT); c.fillStyle = '#05070c'; c.fillRect(LIFT.from - 1, FRONT - 1, BEAM, 1); if (l.part === 'falls' || l.part === 'brakes') this.wind(false);
     for (const id of l.drops.keys()) { const a = w.actors.find(q => q.id === id); if (a && a.y > 0 && a.move !== 'walk') v.lands(a.x, TOP + a.z, Math.min(1, 1 - a.y / 330), '#ff9a4e'); } v.ink.flush(c);
   }
   /** It goes up while they go down. When nothing holds it any more it is faster than they are. */
@@ -96,7 +96,7 @@ export class Shaft {
   /** The air that comes up past them, in short straight lines. */
   private wind(front: boolean) {
     const v = this.v, i = v.ink, k = Math.min(1, this.low / 12), t = v.time; if (k < .15) return;
-    for (let n = 0; n < 34; n++) { if ((n % 3 === 0) !== front) continue; const x = half(grain(n * 7.7, Math.floor((t * 23 * (.7 + n % 4 * .12) + n * 131) / 520) * 3.1) * W), y = H + 60 - (t * 23 * (.7 + n % 4 * .12) + n * 131) % 520, long = (14 + n * 11 % 30) * k, tone = i.color(n % 5 === 0 ? TONES.iron[2] : front ? '#6a5a54' : '#3c302e'); if (!front && y > LIFT.back - 4) continue; for (let d = 0; d < long; d += .5) i.speck(x, half(y - d), tone); }
+    for (let n = 0; n < 34; n++) { if ((n % 3 === 0) !== front) continue; const x = half(grain(n * 7.7, Math.floor((t * 23 * (.7 + n % 4 * .12) + n * 131) / 520) * 3.1) * W), y = H + 60 - (t * 23 * (.7 + n % 4 * .12) + n * 131) % 520, long = (14 + n * 11 % 30) * k, tone = i.color(n % 5 === 0 ? TONES.iron[2] : front ? '#6a5a54' : '#3c302e'); if (!front && y > LIFT.back - 4) continue; for (let d = 0; d < long; d++) i.dot(x, y - d, tone); }
     i.flush(v.g);
   }
 }

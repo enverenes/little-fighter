@@ -88,12 +88,12 @@ export class Silt {
   /** What holds the gate down: cut the chain and it falls. */
   private weight(w: World, s: Sunk) {
     const x = SUNK.weight - w.cam, t = Math.max(0, s.gate), y = Math.min(LINE - 9, LINE - 96 + (s.gate < 0 ? Math.sin(this.v.time / 40) * 1.4 : t * t * .06)), i = this.v.ink, c = this.v.g; if (s.gate < 0) this.chain(x, 0, y - 10, 0); else this.chain(x, 0, 74, Math.sin(t / 9) * 5 * Math.exp(-t / 60));
-    for (let v = -10; v <= 10; v += .5) for (let u = -13; u <= 13; u += .5) { const edge = Math.abs(u) + Math.abs(v) * .9; if (edge > 18.5) continue; const n = grain(u * .4 + 7, v * .4) * .5 + grain(u * 1.9, v * 1.9) * .5, k = edge > 17.2 ? .12 : (v < -8 ? 1.1 : .62) + (n - .5) * .5 - u * .012; i.speck(x + u, y + v, i.color(k < .3 ? '#0c1412' : k < .5 ? '#2a3230' : k < .68 ? '#434a44' : k < .9 ? '#5f665c' : '#8d9484')); }
+    for (let v = -10; v <= 10; v++) for (let u = -13; u <= 13; u++) { const edge = Math.abs(u) + Math.abs(v) * .9; if (edge > 18.5) continue; const n = grain(u * .4 + 7, v * .4) * .5 + grain(u * 1.9, v * 1.9) * .5, k = edge > 17.2 ? .12 : (v < -8 ? 1.1 : .62) + (n - .5) * .5 - u * .012; i.dot(x + u, y + v, i.color(k < .3 ? '#0c1412' : k < .5 ? '#2a3230' : k < .68 ? '#434a44' : k < .9 ? '#5f665c' : '#8d9484')); }
     for (let r = 0; r < 6.3; r += .12) i.dot(x + Math.cos(r) * 4, y - 13 + Math.sin(r) * 4, i.color(r > 3.1 ? '#8a5a3a' : '#3c2618')); i.flush(c);
   }
   /** Rusted links from here to there. */
   private chain(x: number, y0: number, y1: number, bow: number) {
-    const i = this.v.ink, n = Math.abs(y1 - y0), way = Math.sign(y1 - y0) || 1; for (let d = 0; d < n; d += .5) { const k = d % 9, at = x + Math.sin(d / Math.max(1, n) * Math.PI) * bow, y = y0 + d * way; if (k < 6) { const o = k < 1 || k > 5 ? 1 : 2; i.speck(at - o, y, i.color('#8a5434')); i.speck(at - o - .5, y, i.color('#20140e')); i.speck(at + o, y, i.color('#5a3420')); i.speck(at + o + .5, y, i.color('#20140e')); } else { i.speck(at, y, i.color('#a86a40')); i.speck(at + .5, y, i.color('#54301c')); i.speck(at - .5, y, i.color('#20140e')); } }
+    const i = this.v.ink, n = Math.abs(y1 - y0), way = Math.sign(y1 - y0) || 1; for (let d = 0; d < n; d++) { const k = d % 9, at = Math.round(x + Math.sin(d / Math.max(1, n) * Math.PI) * bow), y = Math.round(y0 + d * way); if (k < 6) { const o = k % 5 ? 2 : 1; i.dot(at - o, y, i.color('#8a5434')); i.dot(at + o, y, i.color('#5a3420')); if (!(k % 5)) i.dot(at, y, i.color('#a86a40')); } else i.dot(at, y, i.color(k === 7 ? '#a86a40' : '#6e4228')); }
   }
   private soul(q: Soul, cam: number, s: Sunk) {
     const c = this.v.g, name = q.who ? 'sb' : 'sa', still = q.state === 'sleeps' || q.state === 'dazed', at = q.state === 'free' ? 3 : still ? (q.t >> 5) % 4 < 2 ? 0 : 1 : 2, lean = still ? Math.sin(q.t / 38 + q.id) * 3 - s.flow * 9 : 0, x = q.x - cam + lean, y = LINE - q.y;
@@ -117,18 +117,18 @@ export class Silt {
   private airs(s: Sunk, cam: number) {
     const i = this.v.ink, c = this.v.g, time = this.v.time;
     for (const b of s.breaths) { const x = b.x - cam + Math.sin(b.t / 17) * 2, y = LINE - b.y, r = Math.min(9, 3 + b.t * .3); if (b.spent) { if (b.spent < 7) i.ring(x, y, r + b.spent * 1.4, r + b.spent * 1.4, i.color('#bff6ff')); continue; }
-      this.v.cold(x, y, 40, .75); const sq = 1 + Math.sin(b.t / 8) * .07; i.ring(x, y, r * sq, r / sq, i.color('#dffcff')); i.ring(x, y, r * sq - 1, r / sq - 1, i.color('#80abb3')); for (let q = 0; q < 5; q++) i.dot(x - r * .5 + q * .5, y - r * .45 - q * .4, i.color('#ffffff')); i.dot(x + r * .45, y + r * .5, i.color('#9fe8f5')); }
-    for (const b of this.bubbles) { const x = b.x - cam; if (x < -6 || x > W + 6) continue; if (b.r < 1.1) i.speck(x, b.y, i.color('#a9dfe0')); else { i.ring(x, b.y, b.r, b.r, i.color('#8fd0d2')); i.speck(x - b.r * .5, b.y - b.r * .5, i.color('#ffffff')); } }
+      this.v.cold(x, y, 40, .75); const sq = 1 + Math.sin(b.t / 8) * .07; i.ring(x, y, r * sq, r / sq, i.color('#dffcff')); i.ring(x, y, r * sq - 1, r / sq - 1, i.color('#80abb3')); for (let q = 0; q < 3; q++) i.dot(x - r * .5 + q, y - r * .4 - q, i.color('#ffffff')); i.dot(x + r * .45, y + r * .5, i.color('#9fe8f5')); }
+    for (const b of this.bubbles) { const x = b.x - cam; if (x < -6 || x > W + 6) continue; if (b.r < 1.1) i.dot(x, b.y, i.color('#a9dfe0')); else { i.ring(x, b.y, b.r, b.r, i.color('#8fd0d2')); i.dot(x - b.r * .5, b.y - b.r * .5, i.color('#ffffff')); } }
     if (s.boat < 0) { const x = SUNK.boat - cam, y = 41 + Math.sin(time / 23) * 1.6; if (x > -40 && x < W + 40) { this.v.warmth(x, y - 4, 46, .3 + Math.sin(time / 31) * .06); c.save(); c.translate(px(x), px(y)); c.rotate(Math.sin(time / 29) * .1); this.stamp('sunk', 'toy'); c.restore(); } } i.flush(c);
   }
   private motes(cam: number, near: number, n: number, color: string) {
-    const c = this.v.g, wide = W + 60, run = this.push * near; c.fillStyle = color; for (let k = 0; k < n; k++) { const a = grain(k * 7.3 + near * 50, 3.1), b = grain(k * 3.7, 9 + near * 40), x = ((a * 9973 + k * 61 - cam * near - run) % wide + wide) % wide - 30, y = ((b * 7919 + k * 37 + Math.sin(this.mote * .5 + k) * 8 + this.mote * near * 2) % 300) + 14; c.fillRect(px(x), px(y), k % 3 ? .5 : 1, .5); }
+    const c = this.v.g, wide = W + 60, run = this.push * near; c.fillStyle = color; for (let k = 0; k < n; k++) { const a = grain(k * 7.3 + near * 50, 3.1), b = grain(k * 3.7, 9 + near * 40), x = ((a * 9973 + k * 61 - cam * near - run) % wide + wide) % wide - 30, y = ((b * 7919 + k * 37 + Math.sin(this.mote * .5 + k) * 8 + this.mote * near * 2) % 300) + 14; c.fillRect(Math.round(x), Math.round(y), 1, 1); }
   }
 
   /* ---------- over him ---------- */
   front(w: World, s: Sunk) {
     const time = this.v.time, i = this.v.ink, c = this.v.g; this.motes(w.cam, 1.3, 30, '#7fa8a0');
-    for (const at of POCKETS) { const x = at - w.cam; if (x < -50 || x > W + 50) continue; for (let u = -40; u <= 40; u += .5) { const y = 21 + Math.sin(u * .21 + time * .06) * 1.3 + Math.sin(u * .47 - time * .09) * .8, on = grain(u * .3 + time * .02, 5); if (on > .34) i.speck(x + u, y, i.color(on > .62 ? '#f2ffff' : '#8fd8dc')); } } i.flush(c); this.gloom(w, s);
+    for (const at of POCKETS) { const x = at - w.cam; if (x < -50 || x > W + 50) continue; for (let u = -40; u <= 40; u++) { const y = 21 + Math.sin(u * .21 + time * .06) * 1.3 + Math.sin(u * .47 - time * .09) * .8, on = grain(u * .3 + time * .02, 5); if (on > .34) i.dot(x + u, y, i.color(on > .62 ? '#f2ffff' : '#8fd8dc')); } } i.flush(c); this.gloom(w, s);
   }
   /** Where no light falls he sees only what is near him, and breath that shines. */
   private gloom(w: World, s: Sunk) {

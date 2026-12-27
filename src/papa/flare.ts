@@ -1,46 +1,55 @@
-// Whatever bursts, splashes, strikes or cries out: drawn by hand in six pictures each, kept in the sheet as five numbers and coloured by the place.
-// A picture is held for a few ticks and stands on whole pixels. It is never turned, stretched or faded: when it is over it has fallen to pieces.
-import { FINE, TONES, type Tone } from './ink';
+// Whatever bursts, splashes, strikes or cries out: many pictures one after the other, each size drawn for itself in the dots of those who fight, kept in the sheet as five numbers and coloured by the place.
+// A picture is held for a tick or two and stands in the net of the picture. It is never turned, stretched or faded: when it is over it has fallen to pieces.
+import { on, type Ink, type Tone } from './ink';
 
-/** A sword in flesh, steel on steel, a heavy blow. On the ground: dust, water, lightning, iron, a step. Then fire, a cry, a spark that jumps, a ring on the water, steel that catches the light, and lightning from the sky. */
-export type Flare = 'hit' | 'clash' | 'crush' | 'land' | 'crown' | 'shock' | 'melt' | 'dust' | 'flame' | 'howl' | 'spark' | 'ripple' | 'glint' | 'bolt';
+/** A sword in flesh, steel on steel, a heavy blow. On the ground: dust, water, lightning, iron, a step. Then fire, a cry, a spark that jumps, a ring on the water, a closed ring that marks a place, steel that catches the light, and lightning from the sky. */
+export type Flare = 'hit' | 'clash' | 'crush' | 'land' | 'crown' | 'shock' | 'melt' | 'dust' | 'flame' | 'howl' | 'spark' | 'ripple' | 'ring' | 'glint' | 'bolt';
 /** For how many ticks each picture is seen. */
-const HOLD: Record<Flare, readonly number[]> = {
-  hit: [2, 2, 3, 3, 3, 3], clash: [2, 2, 3, 3, 3, 3], crush: [2, 3, 3, 3, 4, 4], land: [2, 3, 3, 4, 4, 5], crown: [2, 3, 3, 4, 4, 5], shock: [2, 2, 3, 3, 3, 4], melt: [2, 3, 3, 4, 4, 5],
-  dust: [3, 3, 4, 4, 5, 5], flame: [5, 5, 5, 5, 5, 5], howl: [2, 3, 3, 4, 4, 4], spark: [2, 2, 2, 2, 3, 3], ripple: [4, 4, 6, 7, 7, 6], glint: [2, 2, 4, 2, 2, 3], bolt: [2, 2, 3, 4],
-};
-/** How large it is seen: a small one and its finer drawing, both in the pixels of those who fight, and the same with its pixels doubled, for whatever is larger than a man. The largest is three of these beside each other. */
+const HELD: Partial<Record<Flare, number>> = { spark: 1, glint: 1 };
+/** How large it is seen: up to a man's chest, as large as a man, twice that, and what only the greatest do. Whoever asks for a size that nobody has drawn sees the next smaller one. */
 export type Size = 1 | 2 | 3 | 4;
-const TIMES = [0, 1, 1, 2, 2];
 /** Those that lie on the ground, behind whoever stands there. */
-const LOW: ReadonlySet<Flare> = new Set(['land', 'dust', 'ripple']);
+const LOW: ReadonlySet<Flare> = new Set(['land', 'dust', 'ripple', 'ring']);
+/** Those that look the same from both sides: now one side is left, now the other. */
+const EVEN: ReadonlySet<Flare> = new Set(['clash', 'crush', 'land', 'crown', 'shock', 'melt', 'flame']);
 
-interface Seen { name: Flare; x: number; y: number; size: Size; tone: Tone; face: 1 | -1; flip: boolean; age: number; from: number; back: boolean }
 type Box = readonly [x: number, y: number, w: number, h: number, ax: number, ay: number];
+/** One burst from its first picture to its last. */
+type Strip = readonly Box[];
+interface Seen { name: Flare; x: number; y: number; strip: string; tone: Tone; face: 1 | -1; age: number; back: boolean }
 
 export class Flares {
-  private all: Seen[] = []; private sheets = new Map<Tone, HTMLCanvasElement>();
-  constructor(private sheet: () => HTMLImageElement, private box: (pic: string) => Box | undefined) {}
-  fresh() { this.all = []; }
+  private all: Seen[] = []; private strips = new Map<string, Strip>(); private sheets = new Map<string, { s: HTMLCanvasElement; at: Strip }>();
+  constructor(private sheet: () => HTMLImageElement, private box: (pic: string) => Box | undefined, private ink: Pick<Ink, 'tones' | 'where'>) {}
+  fresh() { this.all = []; if (this.sheets.size > 60) this.sheets.clear(); }
   /** Something happens at x, y, and runs to the right or to the left. `wait`: only after so many ticks. `back`: behind whoever stands there, so that he is seen against it. */
   add(name: Flare, x: number, y: number, size: Size, tone: Tone, face: 1 | -1 = 1, wait = 0, back = false) {
-    if (size > 3) { const far = this.wide(name, 2, 3) * .42; this.add(name, x - far, y, 3, tone, -1, wait + 2, back); this.add(name, x + far, y, 3, tone, 1, wait + 2, back); size = 3; }
-    const any = name === 'hit' || name === 'clash' || name === 'crush' || name === 'glint'; this.all.push({ name, x, y, size, tone, face: any && name !== 'hit' && Math.random() < .5 ? -1 : face, flip: any && Math.random() < .5, age: -wait, from: 0, back });
+    this.all.push({ name, x, y, strip: this.one(name, size, Math.random()), tone, face: EVEN.has(name) && Math.random() < .5 ? -1 : face, age: -wait, back });
   }
-  tick() { this.all = this.all.filter(f => at(f.name, ++f.age) >= 0); }
-  draw(c: CanvasRenderingContext2D, cam: number, low: boolean) { for (const f of this.all) if (f.age >= 0 && (f.back || LOW.has(f.name)) === low) this.put(c, f.name, at(f.name, f.age), f.x - cam, f.y, f.size, f.tone, f.face, f.flip); }
-  /** One picture with its middle, its foot or its root at x, y. */
-  put(c: CanvasRenderingContext2D, name: Flare, pic: number, x: number, y: number, size: Size, tone: Tone, face: 1 | -1 = 1, flip = false) {
-    const f = this.box(`${name}${pic}${size > 1 ? '+' : ''}`); if (!f) return; const m = TIMES[size] / FINE, px = Math.round(x * FINE) / FINE, py = Math.round(y * FINE) / FINE;
-    c.save(); c.translate(px, py); if (face < 0 || flip) c.scale(face, flip ? -1 : 1); c.drawImage(this.toned(tone), f[0], f[1], f[2], f[3], -f[4] * m, -f[5] * m, f[2] * m, f[3] * m); c.restore();
+  tick() { this.all = this.all.filter(f => ++f.age < this.long(f.name, f.strip)); }
+  draw(c: CanvasRenderingContext2D, cam: number, low: boolean) { for (const f of this.all) if (f.age >= 0 && (f.back || LOW.has(f.name)) === low) this.show(c, f.strip, Math.floor(f.age / (HELD[f.name] ?? 2)), f.x - cam, f.y, f.tone, f.face); }
+  /** One picture with its middle, its foot or its root at x, y. `at`: how far along it is, from 0 to 6; a ring goes around once in 6 and never ends. */
+  put(c: CanvasRenderingContext2D, name: Flare, at: number, x: number, y: number, size: Size, tone: Tone, face: 1 | -1 = 1) {
+    const strip = this.one(name, size, 0), n = this.strip(strip).length, i = Math.floor((at + (name === 'ring' ? 0 : .5)) / 6 * n); this.show(c, strip, name === 'ring' ? (i % n + n) % n : Math.min(n - 1, i), x, y, tone, face);
   }
-  /** How wide a picture is, in units. */
-  wide(name: Flare, pic: number, size: Size) { const f = this.box(`${name}${pic}${size > 1 ? '+' : ''}`); return f ? f[2] * TIMES[size] / FINE : 0; }
-  /** The sheet in one of the palettes. Each is painted when it is first needed. */
-  private toned(tone: Tone) {
-    const old = this.sheets.get(tone); if (old) return old; const im = this.sheet(), s = document.createElement('canvas'); s.width = im.width; s.height = im.height; const g = s.getContext('2d')!; g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, s.width, s.height), p = new Uint32Array(d.data.buffer);
-    const ink = TONES[tone].map(h => { const n = parseInt(h.slice(1), 16); return (0xff000000 | (n & 255) << 16 | n & 0xff00 | n >> 16) >>> 0; }); for (let i = 0; i < p.length; i++) p[i] = p[i] >>> 24 ? ink[Math.max(0, Math.min(4, 5 - Math.round((p[i] & 255) / 50)))] : 0; g.putImageData(d, 0, 0); this.sheets.set(tone, s); return s;
+  /** Lightning over the whole height of the picture, one of three: it feels its way down, strikes, dies away, and is crumbs. */
+  bolt(c: CanvasRenderingContext2D, which: number, pic: number, x: number, y: number, tone: Tone, face: 1 | -1 = 1) { this.show(c, 'bolt3' + 'abc'[which % 3], pic, x, y, tone, face); }
+
+  private show(c: CanvasRenderingContext2D, strip: string, pic: number, x: number, y: number, tone: Tone, face: 1 | -1) {
+    const of = this.toned(strip, tone), f = of?.at[pic]; if (!f) return;
+    c.save(); c.translate(on(x), Math.round(y)); if (face < 0) c.scale(-1, 1); c.drawImage(of!.s, f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]); c.restore();
+  }
+  /** How long it lasts, in ticks. */
+  private long(name: Flare, strip: string) { return this.strip(strip).length * (HELD[name] ?? 2); }
+  /** Each has been drawn in one, two or three ways: which one is seen, `k` from 0 to 1. */
+  private one(name: Flare, size: Size, k: number): string { for (let s: number = size; s > 0; s--) { const ways = ['a', 'b', 'c'].filter(q => this.box(`${name}${s}${q}.0`)); if (ways.length) return name + s + ways[Math.floor(k * ways.length)]; } return name + size + 'a'; }
+  private strip(of: string): Strip { let l = this.strips.get(of); if (!l) { const n: Box[] = []; for (let b; (b = this.box(`${of}.${n.length}`));) n.push(b); if ((l = n).length) this.strips.set(of, l); } return l; }
+  /** A strip in one of the palettes and in the light of this place, painted when it is first needed. */
+  private toned(of: string, tone: Tone) {
+    const ink = this.ink.tones[tone], key = of + tone + this.ink.where, old = this.sheets.get(key); if (old) return old; const l = this.strip(of); if (!l.length) return undefined;
+    let x = 0, y = 0, row = 0, w = 0; const at = l.map(([, , a, b, ax, ay]): Box => { if (x + a > 1024) { x = 0; y += row + 1; row = 0; } const q: Box = [x, y, a, b, ax, ay]; x += a + 1; w = Math.max(w, x); row = Math.max(row, b); return q; });
+    const s = document.createElement('canvas'), im = this.sheet(); s.width = w; s.height = y + row; const g = s.getContext('2d', { willReadFrequently: true })!; for (const [i, q] of at.entries()) g.drawImage(im, l[i][0], l[i][1], q[2], q[3], q[0], q[1], q[2], q[3]);
+    const d = g.getImageData(0, 0, s.width, s.height), p = new Uint32Array(d.data.buffer);
+    for (let i = 0; i < p.length; i++) p[i] = p[i] >>> 24 ? ink[Math.max(0, Math.min(4, 5 - Math.round((p[i] & 255) / 50)))] : 0; g.putImageData(d, 0, 0); const made = { s, at }; this.sheets.set(key, made); return made;
   }
 }
-/** Which picture is seen after so many ticks; -1 when it is over. */
-export function at(name: Flare, age: number) { const h = HOLD[name]; for (let i = 0; i < h.length; i++) if ((age -= h[i]) < 0) return i; return -1; }

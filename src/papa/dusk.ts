@@ -35,7 +35,7 @@ export class Dusk {
       c.fillStyle = color;
       for (let i = part; i < n; i += 2) { const v = 8 + i % 6, far = part ? 1 : .55, x = ((i * 97.3 - t * lean * .9 * far - cam * (part ? 1.1 : .55)) % 760 + 760) % 760 - 40, y = (i * 53.7 + t * v * (1 - this.wind * .4)) % 400 - 20; streak(c, x, y, lean * far, 11 * far * (1 - this.wind * .5)); }
     }
-    c.fillStyle = 'rgba(190,180,240,.5)'; for (let i = 0; i < 26 * k; i++) { const q = Math.floor(t / 7 + i * .37), age = (t / 7 + i * .37) % 1, x = Math.round(grain(q * 3.7, i * 5.1) * 700 - 30), y = TOP - 6 + Math.round(grain(i * 7.7, q * 2.3) * 92); if (age < .5) c.fillRect(x, y - 1, 1, 1); else { c.fillRect(x - 1.5, y, 1, .5); c.fillRect(x + 1.5, y, 1, .5); } }
+    c.fillStyle = 'rgba(190,180,240,.5)'; for (let i = 0; i < 26 * k; i++) { const q = Math.floor(t / 7 + i * .37), age = (t / 7 + i * .37) % 1, x = Math.round(grain(q * 3.7, i * 5.1) * 700 - 30), y = TOP - 6 + Math.round(grain(i * 7.7, q * 2.3) * 92); if (age < .5) c.fillRect(x, y - 1, 1, 1); else { c.fillRect(x - 1, y, 1, 1); c.fillRect(x + 1, y, 1, 1); } }
   }
 
   /* ---------- on the ground, under the figures ---------- */
@@ -43,14 +43,14 @@ export class Dusk {
     const v = this.v, i = v.ink, cam = w.cam, t = v.time;
     for (const f of w.storm.falls) if (f.t > 0 && f.t < f.wait) { const k = f.t / f.wait; this.spot(f.x - cam, TOP + f.z, f.r, k); }
     for (const r of w.storm.rods) { const k = r.t / ROD.waits; if (r.state !== 'fly' && (k > .3 || t % 6 < 3)) this.spot(r.x - cam, TOP + r.z, ROD.r, k); }
-    const s = w.veyra; if (s && !w.mother.dark && (s.move === 'soar' || s.move === 'stoop')) { const near = s.move === 'stoop' ? s.y / 104 : 1, x = s.x - cam, y = TOP + s.z; v.falls(x, y, 16 + (1 - near) * 16); v.flares.put(v.g, 'ripple', near < 1 || t % 8 < 4 ? 3 : 4, x, y, near > .5 ? 3 : 2, 'storm'); }
+    const s = w.veyra; if (s && !w.mother.dark && (s.move === 'soar' || s.move === 'stoop')) { const near = s.move === 'stoop' ? s.y / 104 : 1, x = s.x - cam, y = TOP + s.z; v.falls(x, y, 16 + (1 - near) * 16); v.flares.put(v.g, 'ring', t / (near < 1 ? 4 : 8), x, y, near > .5 ? 3 : 2, 'storm'); }
     for (const q of w.quills.all) if (q.state === 'stone') this.lying(q, cam);
     i.flush(v.g); for (const r of w.storm.rods) if (r.state === 'stand' && r.z <= w.hero.z) this.rod(r.x - cam, TOP + r.z, r.t);
   }
   /** Here it will come down: a ring that closes, and small sparks that already know. */
   private spot(x: number, y: number, r: number, k: number) {
     const v = this.v, t = v.time; if (x < -r - 10 || x > W + r) return; const now = k > .7, big = r > 52 ? 3 : 2; shed(v.g, 'violet', x, y, r * (now ? 1.1 : .5 + Math.floor(k * 4) * .15), r * (now ? .42 : .2 + Math.floor(k * 4) * .06), now ? t % 6 < 3 ? 1 : .6 : .3 + k * .5);
-    v.flares.put(v.g, 'ripple', now ? 3 : k > .35 ? 4 : 5, x, y, big, 'storm'); for (let n = 0; n < 1 + Math.floor(k * 3.9); n++) { const q = Math.floor(t / 4 + n * 1.7); v.flares.put(v.g, 'shock', now && !n ? 0 : 3 + (q + n) % 2, x + (grain(q * 2.3, n * 4.7) - .5) * r * 1.3, y + (grain(n * 3.3, q * 1.9) - .5) * r * .4, now ? 2 : 1, 'storm', q % 2 ? 1 : -1); }
+    v.flares.put(v.g, k > .35 ? 'ring' : 'ripple', k > .35 ? t / (now ? 3 : 8) : 4.4, x, y, big, 'storm'); for (let n = 0; n < 1 + Math.floor(k * 3.9); n++) { const q = Math.floor(t / 4 + n * 1.7); v.flares.put(v.g, 'shock', now && !n ? 0 : 3 + (q + n) % 2, x + (grain(q * 2.3, n * 4.7) - .5) * r * 1.3, y + (grain(n * 3.3, q * 1.9) - .5) * r * .4, now ? 2 : 1, 'storm', q % 2 ? 1 : -1); }
   }
   private lying(q: Quill, cam: number) {
     const i = this.v.ink, x = q.x - cam, y = TOP + q.z; if (x < -12 || x > W + 12) return; const old = q.his ? 1 - q.t / 900 : 1 - q.t / 420; if (old < .12 && this.v.time % 6 < 3) return;
@@ -69,7 +69,7 @@ export class Dusk {
   }
   /** Lightning from the clouds to the stones: first a thin line that feels its way down, then the bolt, and in the end only crumbs of it. */
   private fall(x: number, y: number, age: number, all: boolean, other: number) {
-    const pic = age < 0 ? 0 : 1 + [2, 5, 9].findIndex(n => age < n); if (pic < 1 && age >= 0) return; const f = this.v.flares, c = this.v.g; f.put(c, 'bolt', pic + other * 4, x, y + 3, 3, 'storm', other ? -1 : 1); if (all) f.put(c, 'bolt', pic + (1 - other) * 4, x + 34, y + 2, 3, 'storm');
+    const pic = age < 0 ? 0 : 1 + [2, 5, 9].findIndex(n => age < n); if (pic < 1 && age >= 0) return; const f = this.v.flares, c = this.v.g; f.bolt(c, other, pic, x, y + 3, 'storm', other ? -1 : 1); if (all) f.bolt(c, 2 - other, pic, x + 34, y + 2, 'storm');
   }
   /** One iron feather: on its way it is a thin dark blade with light on it, in somebody's body only the end of it is seen. */
   private feather(q: Quill, cam: number) {
@@ -93,7 +93,7 @@ export class Dusk {
     const v = this.v, i = v.ink, a = w.veyra, cam = w.cam; if (!a || k < .3 || !w.mother.dark) return; const x = a.x - cam, y = TOP + a.z - a.y, m = w.mother;
     if (a.hp > 0) this.v.shape(a, x, y, w.now(a).pic, m.hum ? '#8a7bb6' : '#595079', (m.hum ? .16 + Math.sin(v.time / 4) * .05 : .07) * k);
     for (const d of this.drops) { const c = i.color(d.age < 3 ? '#e6deff' : d.age < 6 ? '#978cb6' : '#534c6c'); i.dot(d.x - cam, d.y, c); if (d.age > 2) { i.dot(d.x - cam - 1.5, d.y - 1, c); i.dot(d.x - cam + 1.5, d.y - 1, c); } }
-    if (m.hum) for (const o of [0, 17, 34]) { const at = m.hum - o, pic = Math.floor(at / 7); if (at > 0 && pic < 6) for (const f of [1, -1] as const) v.flares.put(v.g, 'howl', pic, x + a.face * 4 + f * 6, y - 66, 2, 'storm', f); }
+    if (m.hum) for (const o of [0, 17, 34]) { const at = m.hum - o, pic = at / 7 - .5; if (at > 0 && at < 42) for (const f of [1, -1] as const) v.flares.put(v.g, 'howl', pic, x + a.face * 4 + f * 6, y - 66, 2, 'storm', f); }
     if (m.hum > DARK.hum - 14 && v.time % 4 < 2) v.flares.put(v.g, 'glint', 2, x + a.face * 6, y - 70, 1, 'storm');
     for (const q of w.quills.all) if (q.state === 'flesh' && q.foe === a && (v.time + q.id * 13) % 34 < 9) v.flares.put(v.g, 'glint', 1, q.x - cam, TOP + q.z - q.y, 1, 'storm');
     i.flush(v.g);

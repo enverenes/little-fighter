@@ -1,6 +1,6 @@
 // Light, haze, rain and the dark at the rim, laid on in a few flat steps with hard edges.
 // Nothing here is smooth and nothing is mixed out of dots. A dot is one unit, two pixels wide. A light that flickers changes between sizes and strengths that differ enough to be seen as steps.
-import { cut, FINE, grain } from './ink';
+import { cut, FINE, grain, patch } from './ink';
 
 const W = 640, H = 360;
 export type Glow = 'cold' | 'warm' | 'fire' | 'violet' | 'dark';
@@ -64,8 +64,8 @@ export function haze(rgb: readonly [number, number, number], high: number, seed:
 /** Lets it drift: `at` is how far it has got. */
 export function drift(c: CanvasRenderingContext2D, im: HTMLCanvasElement, at: number, y: number, a: number) { c.imageSmoothingEnabled = false; c.globalAlpha = a; const x = ((px(at) % HAZE) + HAZE) % HAZE; for (let i = -1; i * HAZE - x < W; i++) if (i * HAZE + HAZE - x > 0) c.drawImage(im, i * HAZE - x, px(y), HAZE, im.height / FINE); c.globalAlpha = 1; }
 
-/** One streak of rain, a stair of whole pixels that leans to the left on its way down. */
+/** One streak of rain, a stair of whole dots that leans to the left on its way down. */
 export function streak(c: CanvasRenderingContext2D, x: number, y: number, lean: number, long: number, wide = 1) {
-  const a = Math.max(1, Math.round(Math.abs(lean) * FINE)), b = Math.max(1, Math.round(long * FINE)), n = Math.min(a, b, 9), s = lean < 0 ? 1 : -1, w = Math.max(wide, Math.ceil(a / n)) / FINE, h = Math.ceil(b / n) / FINE; if (a <= 1) { c.fillRect(px(x), px(y), wide / FINE, b / FINE); return; }
-  for (let i = 0; i < n; i++) c.fillRect(px(x + s * a * i / n / FINE), px(y + b * i / n / FINE), w, h);
+  const a = Math.round(Math.abs(lean)), b = Math.max(1, Math.round(long)), n = Math.min(a + 1, b, 9), s = lean < 0 ? 1 : -1; if (n < 2) { patch(c, x, y, wide, b); return; } y = Math.round(y);
+  for (let i = 0; i < n; i++) { const from = Math.round(b * i / n); patch(c, x + s * Math.round(a * i / (n - 1)), y + from, wide, Math.round(b * (i + 1) / n) - from); }
 }

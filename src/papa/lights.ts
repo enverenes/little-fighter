@@ -1,4 +1,5 @@
 // What a run shows in the fight: the lights with something in them, the scars he carries, and whoever is larger than life. Signs only, the same ones the menu uses.
+import { patch } from './ink';
 import { signsOf, type Prize, type Run } from './run';
 import type { Scars } from './scars';
 import { SIGNS, type Sign } from './signs';
@@ -20,7 +21,7 @@ export class Lights {
     for (const l of w.lights) {
       const [x, y, k, on] = this.at(w, l); if (k <= 0) continue; const c = this.v.g, high = 92 * k; this.v.warmth(x, y, 34 * k, .5 * k);
 const cold = l.prize.k === 'gift' || l.prize.k === 'arm', wide = on ? 30 : 22; this.v.shaft(x, y, wide, high, (on ? .95 : .55) * k, cold);
-      c.globalCompositeOperation = 'lighter'; c.fillStyle = TONE[l.prize.k]; for (let i = 0; i < 6; i++) { const long = 60 + i * 11, at = (this.v.time + i * 23) % long / long; c.globalAlpha = Math.sin(at * Math.PI) * .9 * k; c.fillRect(half(x + Math.sin(i * 2.4 + at * 3) * wide * .4), half(y - at * high * .9), 1, 1.5); } c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+      c.globalCompositeOperation = 'lighter'; c.fillStyle = TONE[l.prize.k]; for (let i = 0; i < 6; i++) { const long = 60 + i * 11, at = (this.v.time + i * 23) % long / long; c.globalAlpha = Math.sin(at * Math.PI) * .9 * k; patch(c, x + Math.sin(i * 2.4 + at * 3) * wide * .4, y - at * high * .9, 1, 2); } c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     }
   }
   private at(w: World, l: Light): [number, number, number, boolean] { return [l.x - w.cam, TOP + l.z, l.gone ? 1 - l.gone / 30 : Math.min(1, Math.max(0, l.t / 26)), w.atLight === l]; }
@@ -31,7 +32,7 @@ const cold = l.prize.k === 'gift' || l.prize.k === 'arm', wide = on ? 30 : 22; t
       const [x, y, k, on] = this.at(w, l); if (k <= 0) continue; const tone = TONE[l.prize.k], s = signsOf(l.prize, w.run!), up = y - 78 - Math.sin(t / 19 + l.x) * 2 - (l.gone ? l.gone * .6 : (1 - k) * -30); c.globalAlpha = k; this.pill(c, s.signs, x, up, tone, on, s.n); c.globalAlpha = 1;
       if (on && w.atLight === l) this.v.hud.want(c, { keys: ['attack'] }, x * 2, (up + 44) * 2);
     }
-    for (const a of w.actors) if (a.grim && a.hp > 0 && !w.now(a).safe) { const x = a.x - w.cam, y = TOP + a.z - a.y - (a.who === 'husk' || a.who === 'bearer' ? 78 : 72); glyph(this.v, 'skull', x, y - 7); c.fillStyle = 'rgba(0,0,0,.7)'; c.fillRect(x - 15, y + 1.5, 30, 3); c.fillStyle = '#d2404a'; c.fillRect(x - 14.5, y + 2, 29 * Math.max(0, a.hp / a.max), 2); }
+    for (const a of w.actors) if (a.grim && a.hp > 0 && !w.now(a).safe) { const x = a.x - w.cam, y = TOP + a.z - a.y - (a.who === 'husk' || a.who === 'bearer' ? 78 : 72); glyph(this.v, 'skull', x, y - 7); c.fillStyle = 'rgba(0,0,0,.7)'; patch(c, x - 15, Math.round(y) + 1, 30, 4); c.fillStyle = '#d2404a'; if (a.hp > 0) patch(c, x - 14, Math.round(y) + 2, 28 * a.hp / a.max, 2); }
   }
   /** Signs side by side on something dark, with a dot for every depth. */
   private pill(c: CanvasRenderingContext2D, signs: readonly Sign[], x: number, y: number, tone: string, on: boolean, n: number) {
@@ -42,7 +43,7 @@ const cold = l.prize.k === 'gift' || l.prize.k === 'arm', wide = on ? 30 : 22; t
   /** What he carries: small, under his bars. Whatever has just done something is bright. */
   carried(w: World, run: Run, scars: Scars) {
     const c = this.v.g, a = c.globalAlpha; let x = 17, y = w.gifts.size || w.rage >= 100 ? 88 : 56; const lit = scars.lit;
-    const one = (signs: readonly Sign[], n: number, on: boolean, tone: string) => { if (x > 250) { x = 17; y += 18; } c.globalAlpha = a * (on ? 1 : .68); for (const s of signs) { glyph(this.v, s, x + 6, y); if (on) { c.globalCompositeOperation = 'lighter'; glyph(this.v, s, x + 6, y); c.globalCompositeOperation = 'source-over'; } x += 13; } c.fillStyle = tone; for (let i = 0; i < n; i++) c.fillRect(x - signs.length * 6.5 - n * 1.5 + i * 3 - .5, y + 8, 2, 1.5); x += 7; };
+    const one = (signs: readonly Sign[], n: number, on: boolean, tone: string) => { if (x > 250) { x = 17; y += 18; } c.globalAlpha = a * (on ? 1 : .68); for (const s of signs) { glyph(this.v, s, x + 6, y); if (on) { c.globalCompositeOperation = 'lighter'; glyph(this.v, s, x + 6, y); c.globalCompositeOperation = 'source-over'; } x += 13; } c.fillStyle = tone; for (let i = 0; i < n; i++) c.fillRect(Math.round(x - signs.length * 6.5 - n * 1.5) + i * 3, y + 8, 2, 2); x += 7; };
     for (const s of run.scars) one([signsOf({ k: 'scar', when: s.when, what: s.what }).signs[0], signsOf({ k: 'scar', when: s.when, what: s.what }).signs[2]], s.n, !!lit && lit.when === s.when && lit.what === s.what && w.tick - lit.at < 34, TONE.scar);
     for (const [k, n] of Object.entries(run.more)) if (n > 0 && k !== 'heart') one([k === 'edge' ? 'attack' : k as Sign], Math.min(5, n), false, TONE.more); c.globalAlpha = a;
   }
@@ -57,6 +58,6 @@ const cold = l.prize.k === 'gift' || l.prize.k === 'arm', wide = on ? 30 : 22; t
       if (++d.age < 8) { if (d.age > 0) { d.x += d.vx; d.y += d.vy; d.vy += .16; } return true; } const dx = tx - d.x, dy = ty - d.y, far = Math.hypot(dx, dy), v = 1 + (d.age - 8) * .5; if (far < v + 4 || d.age > 70) { this.v.warmth(h.x - w.cam, ty, 20, .5); return false; } d.x += d.vx = dx / far * v; d.y += d.vy = dy / far * v; return true;
     });
   }
-  drawn(w: World) { const c = this.v.g; for (const d of this.drops) { if (d.age < 0) continue; const x = half(d.x - w.cam), y = half(d.y); c.fillStyle = '#8c2a1c'; c.fillRect(half(x - d.vx * .9), half(y - d.vy * .9), 1.5, 1.5); c.fillStyle = '#ff7a4a'; c.fillRect(half(x - d.vx * .45), half(y - d.vy * .45), 2, 2); c.fillStyle = '#ffe2b8'; c.fillRect(x, y, 2, 2); } }
+  drawn(w: World) { const c = this.v.g; for (const d of this.drops) { if (d.age < 0) continue; const x = half(d.x - w.cam), y = half(d.y); c.fillStyle = '#8c2a1c'; patch(c, x - d.vx * .9, y - d.vy * .9, 1, 1); c.fillStyle = '#ff7a4a'; patch(c, x - d.vx * .45, y - d.vy * .45, 2, 2); c.fillStyle = '#ffe2b8'; patch(c, x, y, 2, 2); } }
   mended(x: number, z: number) { const v = this.v; v.spray(x, TOP + z - 26, 12, ['#ffb0a0', '#ff6a55', BONE], 0, TOP + z); v.warmth(x - v.cam, TOP + z - 30, 30, .5); }
 }

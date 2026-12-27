@@ -1,5 +1,5 @@
 // What the reeds look like: the wind runs through them, their tips shake where somebody sits, they fall where a blade goes through, and birds fly up. The rules are in reeds.ts.
-import { FINE, grain } from './ink';
+import { FINE, grain, patch } from './ink';
 import type { Clump } from './stand';
 import type { Frame, View } from './view';
 import { STREET, type World } from './world';
@@ -50,7 +50,7 @@ export class Sedge {
   /* ---------- between everybody else ---------- */
   under(w: World) {
     const r = w.stand; this.at = 0; this.red = w.place === 'village' && !w.empty; this.late = w.empty; this.gold = !!w.hide; if (!r) { this.order = []; return; } const v = this.v, c = v.g; this.order = r.clumps.filter(q => Math.abs(q.x - w.cam - 320) < 440).sort((a, b) => a.z - b.z);
-    c.fillStyle = '#04080a'; for (const q of this.order) { const x = q.x - w.cam, y = TOP + q.z, n = q.cut > 15 ? 38 : 46; c.globalAlpha = q.cut > 15 ? .28 : .42; for (let i = -2; i <= 2; i++) c.fillRect(half(x - n * (1 - Math.abs(i) * .14)), half(y + i * .75), half(2 * n * (1 - Math.abs(i) * .14)), .75); } c.globalAlpha = 1;
+    c.fillStyle = '#04080a'; for (const q of this.order) { const x = q.x - w.cam, y = TOP + q.z, n = q.cut > 15 ? 38 : 46; c.globalAlpha = q.cut > 15 ? .28 : .42; for (let i = -2; i <= 2; i++) patch(c, x - n * (1 - Math.abs(i) * .14), Math.round(y) + i, 2 * n * (1 - Math.abs(i) * .14), 1); } c.globalAlpha = 1;
     const s = w.reeds?.seeker, l = s && LAMP[w.now(s.a).pic]; if (s && !s.hidden && l) v.cold(s.a.x + s.a.face * l[0] - w.cam, TOP + s.a.z, 44, .34);
   }
   /** Everything that stands further back than `depth`, and has not been drawn yet. */
@@ -59,7 +59,7 @@ export class Sedge {
     const v = this.v, c = v.g, h = w.hero, x = q.x - w.cam, y = TOP + q.z, [pic, flip] = this.pic(q), f = v.frames.sedge[pic]; const before = !q.cut && q.z > h.z + 1 && Math.abs(q.x - h.x) < 50 && h.hp > 0; // he can be seen through them
     if (before) this.around(h.x - w.cam, TOP + h.z - h.y - THIN.up, thin => this.put(f, x, y, flip, thin, false)); else this.put(f, x, y, flip, false, q.cut > 15); if (q.cut) return; const s = w.reeds?.seeker;
     if (s?.part === 'in' && s.a.z === q.z && Math.abs(s.a.x - q.x) < 9) { const k = .5 + (grain(v.time * .13, 7) - .5) * .3; v.cold(x + 8, y - 21, 22, k); v.cold(x + 8, y - 21, 50, k * .5); }
-    if (q.by && q.stirs > 0 && v.time % 23 > 4) { c.fillStyle = '#c9f5e4'; for (const d of [-3.5, 2.5]) c.fillRect(half(x + d), half(y - 33), 1.5, 1); c.fillStyle = '#7aa399'; for (const d of [-3.5, 2.5]) c.fillRect(half(x + d), half(y - 32), 1.5, .5); }
+    if (q.by && q.stirs > 0 && v.time % 23 > 4) { c.fillStyle = '#c9f5e4'; for (const d of [-4, 2]) patch(c, x + d, y - 33, 2, 1); c.fillStyle = '#7aa399'; for (const d of [-4, 2]) patch(c, x + d, y - 32, 2, 1); }
   }
   /** Draws something twice: thin inside a ragged spot around here, and as it is everywhere else. */
   private around(x: number, y: number, draw: (thin: boolean) => void) {
@@ -84,8 +84,8 @@ export class Sedge {
     const v = this.v, c = v.g, r = w.reeds; if (r) {
       const s = r.seeker, l = LAMP[w.now(s.a).pic]; if (!s.hidden && l) { const x = s.a.x + s.a.face * l[0] - w.cam, y = TOP + s.a.z - l[1], k = .82 + (grain(v.time * .11, 3) - .5) * .2; v.cold(x, y, 13, k); v.cold(x, y, 40, k * .5); if (s.part === 'looks') v.cold(w.hero.x + w.hero.face * 8 - w.cam, TOP + w.hero.z - 36, 30, .4); if (w.now(s.a).pic === 'xa5') v.cold(s.a.x + s.a.face * SHOE[0] - w.cam, TOP + s.a.z - SHOE[1], 12, .26); }
       const t = w.yard?.get('twig'); if (t) v.cold(t.x - w.cam, TOP + t.z - t.y - 10, 24, .5 + (grain(v.time * .11, 3) - .5) * .16);
-      for (let i = 0; i < 16; i++) { const on = (v.time + i * 57) % 170; if (on > 60) continue; const x = ((i * 131.7 - w.cam * (.8 + i % 3 * .1) + Math.sin(v.time / 60 + i) * 16) % 680 + 680) % 680 - 20, y = 196 + i * 37 % 130 + Math.sin(v.time / 43 + i * 2) * 7; c.fillStyle = on > 12 && on < 46 ? '#f0ec9e' : '#8d8c4e'; c.fillRect(half(x), half(y), on > 20 && on < 40 ? 1 : .5, .5); }
+      for (let i = 0; i < 16; i++) { const on = (v.time + i * 57) % 170; if (on > 60) continue; const x = ((i * 131.7 - w.cam * (.8 + i % 3 * .1) + Math.sin(v.time / 60 + i) * 16) % 680 + 680) % 680 - 20, y = 196 + i * 37 % 130 + Math.sin(v.time / 43 + i * 2) * 7; c.fillStyle = on > 12 && on < 46 ? '#f0ec9e' : '#8d8c4e'; patch(c, x, y, 1, 1); }
     }
-    for (const b of this.birds) { if (b.late > 0) continue; const p = WINGS[Math.floor(b.t / 4) % 4 === 3 ? 1 : Math.floor(b.t / 4) % 4], x = half(b.x - w.cam), y = half(b.y), left = b.vx < 0; p.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const q = FEATHER[row[i]]; if (!q) continue; c.fillStyle = q; c.fillRect(x + (left ? 6 - i : i) - 3.5, y + j - 2, 1, 1); } }); }
+    for (const b of this.birds) { if (b.late > 0) continue; const p = WINGS[Math.floor(b.t / 4) % 4 === 3 ? 1 : Math.floor(b.t / 4) % 4], x = half(b.x - w.cam), y = half(b.y), left = b.vx < 0; p.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const q = FEATHER[row[i]]; if (!q) continue; c.fillStyle = q; patch(c, x + (left ? 6 - i : i) - 3, y + j - 2, 1, 1); } }); }
   }
 }

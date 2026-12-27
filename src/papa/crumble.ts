@@ -72,7 +72,7 @@ export class Crumble {
   /** Light along the broken edges, so that nobody can mistake where the ground ends. */
   private lips(shown: Hole[], cam: number, e: number) {
     const i = this.v.ink, pale = i.color('#b1a8cb'), mid = i.color('#6c6489'), black = i.color('#07060f');
-    for (const q of shown) if (q.t >= q.wait) { this.rows(q, (y, a, b) => { i.dot(a - cam - 1, y, mid); i.dot(b - cam, y, pale); i.dot(b - cam + 1, y, mid); i.speck(a - cam + .5, y, black); }); if (q.z1 < 74) { const y = TOP + q.z1; for (let x = q.x0 + 8; x < q.x1 - 8; x++) i.dot(x - cam, y + Math.round(jag(Math.floor(x / 9), q.id, 1.2)), x % 9 < 7 ? pale : mid); } }
+    for (const q of shown) if (q.t >= q.wait) { this.rows(q, (y, a, b) => { i.dot(a - cam - 1, y, mid); i.dot(b - cam, y, pale); i.dot(b - cam + 1, y, mid); i.dot(a - cam, y, black); }); if (q.z1 < 74) { const y = TOP + q.z1; for (let x = q.x0 + 8; x < q.x1 - 8; x++) i.dot(x - cam, y + Math.round(jag(Math.floor(x / 9), q.id, 1.2)), x % 9 < 7 ? pale : mid); } }
     if (e > cam - 40) for (let y = LINE; y < H; y += 2) { const x = e + 12 + jag(Math.floor(y / ROW), e, 13) + jag(y, e + 9, 1.6) - cam; i.dot(x, y, pale); i.dot(x + 1, y, mid); }
     i.flush(this.v.g);
   }
@@ -106,7 +106,7 @@ export class Crumble {
   /** The chain on the stones: it lies there, it trembles, it is gone. */
   private tows(w: World, front: boolean) {
     const f = this.v.ruins.link, c = this.v.g; for (const q of w.ruin!.tows) {
-      if (q.z > w.hero.z !== front) continue; const pulled = q.t >= CHAIN_PULL.wait, k = Math.min(1, q.t / CHAIN_PULL.wait), y = TOP + q.z, x = q.x - w.cam, up = pulled ? 13 : 2 + k * k * 7; c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(px(x), y, CHAIN_PULL.long, 2.5);
+      if (q.z > w.hero.z !== front) continue; const pulled = q.t >= CHAIN_PULL.wait, k = Math.min(1, q.t / CHAIN_PULL.wait), y = TOP + q.z, x = q.x - w.cam, up = pulled ? 13 : 2 + k * k * 7; c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(px(x), y, CHAIN_PULL.long, 3);
       for (let n = 0; n * 23 < CHAIN_PULL.long; n++) { const at = x + n * 23 + 14, wave = pulled ? Math.sin(n * 1.9 + this.v.time * 1.7) * 4 : Math.sin(n * 2.3 + this.v.time * 1.5) * 3 * k * k; if (at < -20 || at > W + 20) continue; c.drawImage(this.v.img.ruin, f[0], f[1], f[2], f[3], px(at - f[4] / FINE), px(y - up - wave - f[5] / FINE), f[2] / FINE, f[3] / FINE); }
     }
   }

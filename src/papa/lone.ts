@@ -23,10 +23,10 @@ export class Lone {
     if (a.who === 'yoke') {
       if (name === 'qslam') { const x = ahead(a.move === 'crash' ? 30 : 46); v.spray(x, y, 46, STONE, 0, y); v.dust(x, y, 14); v.kick(x, y, 1.6); v.kick(x, y, -1.6); v.flares.add('land', x, y + 2, 4, v.dirt); v.flares.add('clash', x, y - 6, 2, 'iron'); v.hush = .45; }
       if (name === 'qswing') { sweep(2.5, -.12, 80, 2, 30, 46); v.kick(ahead(56), y, a.face); }
-      if (name === 'qwhip') { if (a.move === 'spin') { sweep(a.step % 4 === 1 ? 3.1 : 0, a.step % 4 === 1 ? -3.1 : -6.2, 64, 1, 12, 40, 34); v.kick(a.x, y, a.face); v.kick(a.x, y, -a.face); } else { sweep(2.2, -.05, 86, 1, 16, 52); v.flares.add('hit', ahead(56), y - 50, 2, 'smoke', a.face); } }
+      if (name === 'qwhip') { if (a.move === 'spin') { sweep(a.step % 4 === 1 ? 3.1 : 0, a.step % 4 === 1 ? -3.1 : -6.2, 64, 1, 12, 40, 34); v.kick(a.x, y, a.face); v.kick(a.x, y, -a.face); } else { sweep(2.2, -.05, 86, 1, 16, 52); v.flares.add('hit', ahead(56), y - 50, 2, 'cold', a.face); } }
       if (name === 'qstep') v.dust(a.x, y, w.phase === 2 ? 4 : 7); if (name === 'qdrag' && (a.move === 'walk' || a.move === 'lurch')) v.spray(ahead(34), y - 2, a.move === 'lurch' ? 14 : 5, ['#ffc65c', '#8a93a3', '#5b6478'], -a.face, y);
       if (name === 'qroar') v.howl(ahead(18), y - a.y - 78, 4, 'sea', 14);
-      if (name === 'qshove') { v.flares.add('crush', ahead(48), y - 58, 2, 'smoke'); v.kick(ahead(20), y, a.face * 1.4); }
+      if (name === 'qshove') { v.flares.add('crush', ahead(48), y - 58, 2, 'cold'); v.kick(ahead(20), y, a.face * 1.4); }
       if (name === 'qrope') v.spray(ahead(8), y - 40, 8, ['#8a7a5a', '#5b4d38', '#a4d6d8'], 0, y); if (name === 'qhurt' && a.move !== 'lift') v.spray(ahead(6), y - 52, 14, ['#a4d6d8', '#59858c', '#d6fbff'], -a.face, y);
     } else if (a.who === 'stoker') {
       const [dx, dy] = this.door(w, a);
@@ -81,11 +81,11 @@ export class Lone {
   private flame(x: number, y: number, face: number, t: number, size: number) {
     const v = this.v, i = v.ink, c = v.g, tone = TONES.iron.map(s => i.color(s)), grow = Math.min(1, Math.max(.06, (t - 4) / 8)), gone = Math.max(0, (t - FLAME.burns) / 8), long = FLAME.long * size * grow, from = FLAME.from + gone * long * .8, high = 42; if (gone >= 1) return;
     shed(c, 'fire', x + face * (from + long * .5), y - high + 6, long * .8, 80, .7 * (1 - gone));
-    for (let p = from * FINE; p < (FLAME.from + long) * FINE; p++) {
-      const u = (p / FINE - FLAME.from) / long, wide = (7 + Math.pow(u, .7) * 34 * size) * (1 - Math.pow(u, 6) * .5), mid = y - high + u * 13, n = Math.ceil(wide * FINE);
+    for (let p = Math.ceil(from); p < FLAME.from + long; p++) {
+      const u = (p - FLAME.from) / long, wide = (7 + Math.pow(u, .7) * 34 * size) * (1 - Math.pow(u, 6) * .5), mid = y - high + u * 13, n = Math.ceil(wide);
       for (let q = -n; q <= n; q++) {
-        const e = q / n, py = mid + q / FINE; if (py > y + 5) break; const roll = grain(p * .034 - t * .95, q * .055 + t * .05) * .66 + grain(p * .1 - t * 1.7, q * .13) * .34, deep = Math.abs(e) * 1.25 + u * 1.5 + gone * 1.2 - roll * 1.5; if (deep > 1.25 - u * .25) continue;
-        i.speck(x + face * p / FINE, py, tone[deep < -.35 ? 0 : deep < .1 ? 1 : deep < .55 ? 2 : deep < .95 ? 3 : 4]);
+        const e = q / n, py = mid + q; if (py > y + 5) break; const roll = grain(p * .068 - t * .95, q * .11 + t * .05) * .66 + grain(p * .2 - t * 1.7, q * .26) * .34, deep = Math.abs(e) * 1.25 + u * 1.5 + gone * 1.2 - roll * 1.5; if (deep > 1.25 - u * .25) continue;
+        i.dot(x + face * p, py, tone[deep < -.35 ? 0 : deep < .1 ? 1 : deep < .55 ? 2 : deep < .95 ? 3 : 4]);
       }
     }
     i.flush(c);

@@ -41,13 +41,13 @@ import { Feats } from './feats';
 import type { Bolt } from './foes';
 import { Heat } from './heat';
 import { Iron } from './iron';
-import { FINE, grain, Ink, TRAIL, type Slice, type Tone } from './ink';
+import { FINE, grain, Ink, nets, patch, type Slice, type Tone, TRAIL } from './ink';
 import { Flares, type Size } from './flare';
 import { Flow } from './flow';
 import { Gore } from './gore';
 import { Bolts } from './bolt';
 import { drift, haze, open, rim, shed, wisp, streak } from './glow';
-import { EARTH, FLAME, GROUND, Strokes, COLD, SILK, WATER, shines, type Glow, type Ground } from './strokes';
+import { EARTH, FLAME, Strokes, COLD, SILK, WATER, shines, type Glow, type Ground } from './strokes';
 import { Struck, type Cut } from './struck';
 import { INK, Stark } from './stark';
 import { Outcry } from './outcry';
@@ -57,7 +57,7 @@ import { HIGH, Painter, ROW, scratched, WIDE } from './paint';
 import { Reels } from './reels';
 import { STRIPS } from './strips';
 import { FILM, FILMS, type Panel } from './tale';
-import { Shine, SOAKED, type Sky } from './shine';
+import { inLight, Shine, SOAKED, tonesIn, type Sky } from './shine';
 import { SHORE, shore } from './title';
 import { PLEA } from './nest';
 import { FLIT, flies } from './flash';
@@ -104,7 +104,7 @@ const NEAR: Record<Place, readonly (readonly [thing: string, x: number, deep: nu
 export const HORIZON: Record<Place, number> = { home: 226, village: 224, wreck: 226, church: 240, cells: 240, sunk: 299, rise: 299, den: 240, wheel: 236, foundry: 240, mill: 251, crucible: 240, night: 224, flooded: 240, bridge: 240, pier: 240, sea: 225, deep: 237, raft: 218, shells: 240, lift: 252, reeds: 238, hide: 238, cove: 256, ...each(p => p.line) };
 /** Prisoners who no longer get up: where along the street they sit with their backs to the wall, and which way they face. They lift their heads when he comes by. */
 const SEATED: Partial<Record<Place, readonly (readonly [x: number, face: number])[]>> = { cells: [[236, -1], [596, 1], [742, -1], [1190, 1], [1316, 1], [1742, -1], [1880, 1], [2330, -1], [2462, 1]] };
-interface Bit { x: number; y: number; vx: number; vy: number; life: number; age: number; size: number; color: string; fall: number; floor: number }
+interface Bit { x: number; y: number; vx: number; vy: number; life: number; age: number; size: number; /** As it is said, or already as it is seen here. */ color: string | number; fall: number; floor: number }
 /** A ball of smoke or steam that rises for a while. Everything quicker is drawn by hand: flare.ts. */
 interface Mark { x: number; y: number; age: number; life: number; size: number; tone: Tone; turn: number; vx: number; vy: number }
 /** Small signs, painted pixel by pixel: `#` is a pixel. They stand for keys, never for words. */
@@ -138,10 +138,12 @@ export class View {
   private ember(f: Frame, of: Frame) { let c = this.embers.get(f); if (c) return c; this.embers.set(f, c = this.heat2.kindled(this.leaf('hero', of), of)); if (this.embers.size > 200) this.embers.delete(this.embers.keys().next().value!); return c; }
   /** A drawing of light as it is to be seen here: the dust and the stone in it have the colour of the ground, and the rest burns if his blade does. `made`: the tones it has instead, for the light of his doubles and for that of a flash. */
   private lit(pic: string, f: Frame, on: Ground, hot: boolean, made?: readonly string[]) {
-    const key = pic + on + hot + (made?.[0] ?? ''), old = this.glowing.get(key); if (old) return old; const [x, y, w, h] = f; let c: HTMLCanvasElement; if (hot) c = this.heat2.kindled(this.img.glow, f); else { c = this.sheet(w, h); c.getContext('2d')!.drawImage(this.img.glow, x, y, w, h, 0, 0, w, h); }
-    if (made || /^[BKDAR]/.test(pic)) { const g = c.getContext('2d', { willReadFrequently: true })!, d = g.getImageData(0, 0, w, h), p = new Uint32Array(d.data.buffer), to = new Map([...EARTH.map((e, i) => [e, GROUND[on][i]] as const), ...(made ? FLAME.map((e, i) => [e, made[i]] as const) : [])].map(([e, q]) => [this.ink.color(e), this.ink.color(q)])); for (let i = 0; i < p.length; i++) p[i] = to.get(p[i]) ?? p[i]; g.putImageData(d, 0, 0); }
+    const key = pic + on + hot + this.ink.where + (made?.[0] ?? ''), old = this.glowing.get(key); if (old) return old; const [x, y, w, h] = f; let c: HTMLCanvasElement; if (hot) c = this.heat2.kindled(this.img.glow, f); else { c = this.sheet(w, h); c.getContext('2d')!.drawImage(this.img.glow, x, y, w, h, 0, 0, w, h); }
+    if (made || /^[BKDAR]/.test(pic)) { const g = c.getContext('2d', { willReadFrequently: true })!, d = g.getImageData(0, 0, w, h), p = new Uint32Array(d.data.buffer), earth = this.earth(on), to = new Map([...EARTH.map((e, i) => [this.ink.color(e), earth[i]] as const), ...(made ? FLAME.map((e, i) => [this.ink.color(e), this.ink.color(made[i])] as const) : [])]); for (let i = 0; i < p.length; i++) p[i] = to.get(p[i]) ?? p[i]; g.putImageData(d, 0, 0); }
     this.glowing.set(key, c); if (this.glowing.size > 160) this.glowing.delete(this.glowing.keys().next().value!); return c;
   }
+  /** What rises under his feet: the ground of this place itself, only a little lighter, and at sea the water. */
+  private earth(on: Ground = this.soil) { return this.ink.tones[on === 'sea' ? 'tide' : on === 'soot' ? 'soot' : 'smoke']; }
   private readonly glowing = new Map<string, HTMLCanvasElement>();
   /** What the ground is made of where he stands, and whether it is she who has the sword. */
   private soil: Ground = 'stone'; private silk = false;
@@ -152,7 +154,7 @@ export class View {
   }
   /** The sheet on which a drawing lies. */
   leaf(who: string, f: Frame): CanvasImageSource { return who === 'blaze' ? this.ember(f, this.fires.get(f)!) : f.length < 7 ? this.img[who] : (f as readonly number[])[6] === 2 ? this.flow.sway.draw(f) : this.flow.sheet(who as Who); }
-  private bits: Bit[] = []; private marks: Mark[] = []; readonly hud: Hud = new Hud(this); /** He as lightning. */ readonly levin = new Bolts(this); readonly gore = new Gore(); readonly flares = new Flares(() => this.img.fx, pic => this.frames.fx[pic] as Spot | undefined);
+  private bits: Bit[] = []; private marks: Mark[] = []; readonly hud: Hud = new Hud(this); /** He as lightning. */ readonly levin = new Bolts(this); readonly gore = new Gore(); readonly flares = new Flares(() => this.img.fx, pic => this.frames.fx[pic] as Spot | undefined, this.ink);
   /** What a boot or a hammer throws up from the ground here. */
   dirt: Tone = 'smoke'; private ghosts: Ghost[] = [];
   private quake = 0; private flash = 0; private struck = new Struck(); private stark = new Stark(); /** The light his blows leave in the air. */ readonly strokes = new Strokes(); /** And the light of those who look like him. */ private readonly others = new Map<number, Strokes>(); private bars = 0; private storm = 0; time = 0; private hpShown = 100; private bossShown = 1; hush = 0; private words = 0;
@@ -211,7 +213,7 @@ export class View {
       const steel = b.kind === 'iron', way = b.dir < 0 ? -1 : 1;
       if (w.great && w.great.kind !== 'shade') { if (!bleeds) this.spray(b.x, y, 8, col, b.dir * 1.6, STREET.top + b.z); return; } // those two paint their own blood
       const back = b.big ? 3 : 2; this.flares.add('hit', b.x, y, 1, steel || w.hot > 0 ? 'iron' : 'cold', way); // the point itself is small; all that is large bursts behind them, so that one sees both of them against it
-      if (steel) this.flares.add('clash', b.x, y, back, 'iron', way, 0, b.big); else if (b.kind === 'stone') { this.flares.add('crush', b.x, y, back, 'smoke', way, 0, true); this.flares.add('clash', b.x, y, 2, 'iron', way); }
+      if (steel) this.flares.add('clash', b.x, y, back, 'iron', way, 0, b.big); else if (b.kind === 'stone') { this.flares.add('crush', b.x, y, back, 'cold', way, 0, true); this.flares.add('clash', b.x, y, 2, 'iron', way); }
       else { this.flares.add(b.big ? 'crush' : 'hit', b.x, y, back, w.hot > 0 ? 'iron' : 'cold', way, 0, true); const of = b.kind === 'water' ? 'sea' : 'blood'; if (w.sunk || w.rise) this.gore.cloud(of, b.x, y, b.big ? 90 : 50, b.dir * 1.3); else this.gore.burst(of, b.x + way * 21, y - 3, STREET.top + b.z, b.dir, b.big ? 2 : 1, !onWater(w.place), 21); }
       this.hush = Math.max(this.hush, b.big ? .62 : .26);
       if (!bleeds) this.spray(b.x, y, b.big ? 26 : 13, col, b.dir * 1.6, STREET.top + b.z);
@@ -341,7 +343,7 @@ export class View {
     if (first) { this.dust(x, floor, 14); this.flares.add('land', x, floor + 2, 3, this.dirt); this.hush = Math.max(this.hush, .8); } else this.hush = Math.max(this.hush, out ? .6 : .3);
   }
   dust(x: number, y: number, n: number) {
-    for (let i = 0; i < n; i++) this.bits.push({ x: x + (Math.random() - .5) * 26, y: y - 1, vx: (Math.random() - .5) * 2.2, vy: -Math.random() * .7, life: 18 + Math.random() * 18, age: 0, size: 2, color: GROUND[this.soil][1], fall: -.005, floor: 999 });
+    for (let i = 0; i < n; i++) this.bits.push({ x: x + (Math.random() - .5) * 26, y: y - 1, vx: (Math.random() - .5) * 2.2, vy: -Math.random() * .7, life: 18 + Math.random() * 18, age: 0, size: 2, color: this.earth()[1], fall: -.005, floor: 999 });
   }
 
   /** While he screams: dust is pushed out over the ground in rings and embers are torn upward. */
@@ -383,8 +385,9 @@ export class View {
   private look(w: World) { return w.stretch ? this.looks[w.place as Name] : undefined; }
   /* ---------- one picture ---------- */
   draw(w: World) {
+    const sky = this.sky = w.carry ? w.carry.lost ? 'lost' : 'dusk' : w.empty ? 'late' : w.place; this.ink.comes(sky, (c, t) => tonesIn(c, sky, t), c => inLight(c, sky)); nets(w.cam);
     this.reels.want([]); if (w.sunk) { this.under(w, w.sunk); return; } if (w.rise) { this.ascent(w, w.rise); return; } const cut = this.struck.now; if (cut) { this.cut(w, cut); return; } if (this.stark.now >= 0) { this.lightning(w, this.stark.now); return; }
-    if (this.calm) this.quake = 0; const c = this.g, q = this.quake, sx = (Math.random() - .5) * q, sy = (Math.random() - .5) * q * .8, cam = w.cam, line = HORIZON[w.place], sky = this.sky = w.carry ? w.carry.lost ? 'lost' : 'dusk' : w.empty ? 'late' : w.place;
+    if (this.calm) this.quake = 0; const c = this.g, q = this.quake, sx = (Math.random() - .5) * q, sy = (Math.random() - .5) * q * .8, cam = w.cam, line = HORIZON[w.place];
     c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.fillStyle = '#05070c'; c.fillRect(0, 0, W, H);
     c.save(); c.translate(half(sx), half(sy));
     const far = this.img[sky + '-far'], floor = this.ground(sky), room = (w.ruin ? RUIN.wide : w.turned ? w.wide : WIDTH[w.place]) - W;
@@ -611,7 +614,7 @@ export class View {
   private rigged(a: Actor, cam: number) {
     const x = a.x - cam, y = STREET.top + a.z - a.y, i = this.ink; if (a.move === 'fall') return; const [tx, ty] = a.move === 'climb' ? [a.face * 25, 112] : [-a.face * 2, 104];
     if (y - ty > 0) for (let v = 0; v < y - ty; v++) { const s = Math.round(Math.sin((v + this.time * 2) * .02) * 1.5 * (1 - v / (y - ty))); i.dot(x + tx + s, v, i.color(v % 4 < 2 ? '#8f8062' : '#5b4d38')); i.dot(x + tx + s + 1, v, i.color('#0d0f14')); }
-    if (a.move === 'climb') return; const k = a.move === 'aim' ? 1 - a.t / 19 : 1, f = STREET.top + a.z; i.flush(this.g); this.flares.put(this.g, 'ripple', a.move === 'aim' ? 3 : 4, x, f, 2, a.move === 'aim' && this.time % 6 < 3 ? 'smoke' : 'sea'); this.falls(x, f, 10 + k * 14);
+    if (a.move === 'climb') return; const k = a.move === 'aim' ? 1 - a.t / 19 : 1, f = STREET.top + a.z; i.flush(this.g); this.flares.put(this.g, 'ring', this.time / (a.move === 'aim' ? 3 : 8), x, f, 2, a.move === 'aim' && this.time % 6 < 3 ? 'smoke' : 'sea'); this.falls(x, f, 10 + k * 14);
   }
   /** She has put out the lights. Only lanterns, the blade and a little of the moon are left, in flat steps like everything else here. */
   /** What stands between the eye and the street. Of what stands below only the tips are seen, so it never hides a fight. */
@@ -672,7 +675,7 @@ export class View {
   }
   private loose(cam: number) {
     for (const b of this.bits) {
-      if (b.life - b.age < 7 && b.age % 2) continue; const c = this.ink.color(b.color), x = Math.round(b.x) - cam, y = Math.round(b.y), v = Math.max(Math.abs(b.vx), Math.abs(b.vy)), n = Math.min(4, Math.round(v * 1.1)), sx = Math.abs(b.vx) > v * .4 ? Math.sign(b.vx) : 0, sy = Math.abs(b.vy) > v * .4 ? Math.sign(b.vy) : 0;
+      if (b.life - b.age < 7 && b.age % 2) continue; const c = typeof b.color === 'number' ? b.color : this.ink.seen(b.color), x = Math.round(b.x) - cam, y = Math.round(b.y), v = Math.max(Math.abs(b.vx), Math.abs(b.vy)), n = Math.min(4, Math.round(v * 1.1)), sx = Math.abs(b.vx) > v * .4 ? Math.sign(b.vx) : 0, sy = Math.abs(b.vy) > v * .4 ? Math.sign(b.vy) : 0;
       for (let i = 0; i <= n; i++) this.ink.dot(x - sx * i, y - sy * i, c); if (b.size > 1) { this.ink.dot(x + 1, y, c); this.ink.dot(x, y + 1, c); this.ink.dot(x + 1, y + 1, c); } // level, upright or straight across: never a slanted line
     }
     this.gore.flying(this.ink, cam, false);
@@ -726,7 +729,7 @@ export class View {
   wall(n: number, wins: number, k: number, seen: number) {
     this.reels.want([]); const c = this.ctx, t = this.time; c.setTransform(FINE, 0, 0, FINE, 0, 0); c.imageSmoothingEnabled = false; scratched(c, this.img, n, k);
     if (wins) { const p = Math.min(1, .45 + wins * .12) * (.86 + Math.sin(t / 31) * .07 + Math.sin(t / 73) * .07); this.warmth(238, 118, 170, p * .8); this.warmth(232, 112, 96, p * .8); }
-    for (let i = 0; i < 7; i++) { const long = 170 + i * 37 % 90, at = (t + i * 61) % long / long, x = [54, 121, 366, 414, 451, 534, 587][i], y = 40 + i * 53 % 120; c.globalAlpha = Math.min(1, at * 6) * .8; c.fillStyle = '#a8d4e0'; if (at < .55) c.fillRect(x, y, 1, 1 + at * 3); else c.fillRect(x, half(y + (at - .55) ** 2 * 1500), 1, 2.5); } c.globalAlpha = 1; // water beads, and falls
+    for (let i = 0; i < 7; i++) { const long = 170 + i * 37 % 90, at = (t + i * 61) % long / long, x = [54, 121, 366, 414, 451, 534, 587][i], y = 40 + i * 53 % 120; c.globalAlpha = Math.min(1, at * 6) * .8; c.fillStyle = '#a8d4e0'; if (at < .55) patch(c, x, y, 1, 1 + at * 3); else patch(c, x, y + (at - .55) ** 2 * 1500, 1, 2); } c.globalAlpha = 1; // water beads, and falls
     c.drawImage(this.edge, 0, 0, W, H); this.dark(1 - seen);
   }
   /** One film going on behind something else. */

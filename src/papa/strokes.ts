@@ -25,9 +25,9 @@ export const LIGHTS: readonly Light[] = [
   light('B13-33/2', '', { rises: 'B13' }), light('B13-33/2', '', { rises: 'Bu13' }), light('K34-97/3', '', { rises: 'K33' }), light('K34-97/3', '', { rises: 'Ku35' }),
 ];
 /** Some films begin with the end of the blow before: there every blow has a light of its own that falls to pieces by itself (Af, Ag, Ai). */
-/** The four colours in which dust and stone are drawn, light to dark, and what becomes of them: they have the colour of the ground he stands on. */
-export const EARTH = ['#ddd0c2', '#ab9d93', '#867970', '#6b5c52'], GROUND = { stone: ['#a0959a', '#746a72', '#50494f', '#352f3a'], soot: ['#77706e', '#575053', '#3d373c', '#2a252b'], sea: ['#c8d8e4', '#8aa5bd', '#506f8c', '#2a425c'] } as const;
-export type Ground = keyof typeof GROUND;
+/** The four colours in which dust and stone are drawn, light to dark. They are seen in those of the ground he stands on. */
+export const EARTH = ['#ddd0c2', '#ab9d93', '#867970', '#6b5c52'];
+export type Ground = 'stone' | 'soot' | 'sea';
 /** The six tones of his light, those the light of his doubles has, who are made of water, what is left of it where he comes out of a flash, and those of her light, when she has his sword. */
 export const FLAME = ['#fff0e6', '#f8b0a0', '#ec6252', '#c6262a', '#76101a', '#540b15'], WATER = ['#eafcf6', '#9fe3dc', '#4fb0b6', '#24798c', '#134a60', '#0b3040'] as const, COLD = ['#ffffff', '#c4f7ff', '#6be6f7', '#3fa6ea', '#4a62d8', '#26356f'] as const, SILK = ['#ffffff', '#f6ede2', '#e2d2cd', '#b7a4b0', '#776f8c', '#474263'] as const;
 /** Every drawing of light there is. */

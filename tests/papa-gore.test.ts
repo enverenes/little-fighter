@@ -4,7 +4,7 @@ import { Gore } from '../src/papa/gore';
 import type { Ink } from '../src/papa/ink';
 
 /** Paper that only remembers where somebody has put a dot. */
-const paper = () => { const dots = new Map<string, number>(); return { dots, ink: { color: (s: string) => parseInt(s.slice(1), 16), dot: (x: number, y: number, c: number) => { assert.ok(Number.isInteger(x) && Number.isInteger(y), `half a dot at ${x}, ${y}`); dots.set(`${x},${y}`, c); } } as unknown as Ink }; };
+const paper = () => { const dots = new Map<string, number>(), color = (s: string) => parseInt(s.slice(1), 16); return { dots, ink: { color, seen: color, dot: (x: number, y: number, c: number) => { assert.ok(Number.isInteger(x) && Number.isInteger(y), `half a dot at ${x}, ${y}`); dots.set(`${x},${y}`, c); } } as unknown as Ink }; };
 const on = (g: Gore, ticks: number, bare?: (x: number, y: number) => boolean) => { for (let i = 0; i < ticks; i++) g.tick(bare); };
 const heights = (dots: Map<string, number>) => [...dots.keys()].map(k => +k.split(',')[1]);
 

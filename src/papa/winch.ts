@@ -3,7 +3,7 @@
 import { FAR, JAM, SPOUTS, TEETH, YARD, type Gate as Rules } from './gate';
 import { Feats } from './feats';
 import { shed } from './glow';
-import { FINE, grain } from './ink';
+import { FINE, grain, patch } from './ink';
 import { MOVES } from './moves';
 import type { Look } from './stretch';
 import type { View } from './view';
@@ -37,8 +37,8 @@ export class Gate implements Look {
   far(w: World, pan: number) {
     const g = this.rules(w), c = this.v.g, x = FAR.gate + pan, t = this.v.time;
     // what runs in the gutter
-    for (let i = 0; i < 34; i++) { const s = 490 + ((i * 97 + t * (.35 + i % 3 * .12)) % 540), sx = s + pan; if (sx < -4 || sx > W + 4) continue; c.fillStyle = AMBER[i % 3 ? 1 : 0]; c.fillRect(px(sx), HIGH.gutter + i % 2 * .5, 3 + i % 4, .5); }
-    for (const s of SPOUTS) { const sx = s - 320 + pan, on = this.pours.x === s && this.pours.t < 96; if (on || (t + s) % 170 < 9) { c.fillStyle = AMBER[on ? 0 : 1]; c.fillRect(px(sx) - (on ? 4 : 1), HIGH.mouth - 1, on ? 8 : 2, on ? 3 : 1.5); } if (on) shed(c, 'fire', sx, HIGH.mouth, 34, 26, .7); }
+    for (let i = 0; i < 34; i++) { const s = 490 + ((i * 97 + t * (.35 + i % 3 * .12)) % 540), sx = s + pan; if (sx < -4 || sx > W + 4) continue; c.fillStyle = AMBER[i % 3 ? 1 : 0]; patch(c, sx, HIGH.gutter + i % 2, 3 + i % 4, 1); }
+    for (const s of SPOUTS) { const sx = s - 320 + pan, on = this.pours.x === s && this.pours.t < 96; if (on || (t + s) % 170 < 9) { c.fillStyle = AMBER[on ? 0 : 1]; c.fillRect(px(sx) - (on ? 4 : 1), HIGH.mouth - 1, on ? 8 : 2, on ? 3 : 2); } if (on) shed(c, 'fire', sx, HIGH.mouth, 34, 26, .7); }
     if (x < -90 || x > W + 90) return;
     // the fire inside breathes, and ash rises in it
     shed(c, 'fire', x, 208, 62 + Math.floor(grain(t * .05, 3) * 3) * 5, 60, .2 + .12 * Math.round(grain(t * .09, 1) * 3) / 3);
@@ -47,7 +47,7 @@ export class Gate implements Look {
     // the gate itself, as far as it still hangs in the opening
     const f = this.v.frames.gate.bars, stir = g.part === 'open' || g.part === 'goes' || g.hands === 'gripped' ? Math.round(grain(t * .6, 5) * 2) / 2 : 0, foot = px(LINE - 8 - g.high + stir), top = foot - f[5] / FINE, cut = Math.max(0, HIGH.top - top), rest = f[3] / FINE - cut;
     if (rest > 0) c.drawImage(this.v.img.gate, f[0], f[1] + cut * FINE, f[2], rest * FINE, px(x) - f[4] / FINE, top + cut, f[2] / FINE, rest);
-    if (g.hands === 'lets' && g.since % 8 < 4) for (let i = 0; i < 8; i++) { c.fillStyle = AMBER[0]; c.fillRect(px(x - 47.5 + i * 13.5), foot + 5, 1.5, 2.5); } // a warning runs along the points
+    if (g.hands === 'lets' && g.since % 8 < 4) for (let i = 0; i < 8; i++) { c.fillStyle = AMBER[0]; patch(c, x - 48 + i * 13.5, foot + 5, 2, 3); } // a warning runs along the points
     this.chain(x, HIGH.roll, HIGH.arch + 4, -g.high); this.put('frame', x, LINE);
     this.lain(x, FAR.wheel + pan, HIGH.roll - 8, -g.high); this.put('roll', x, HIGH.roll); this.put('roll', FAR.wheel + pan, HIGH.roll);
   }
@@ -57,7 +57,7 @@ export class Gate implements Look {
     if (this.gone(w)) return;
     const g = this.rules(w), c = this.v.g, pan = this.v.pan, x = FAR.gate + pan, wx = FAR.wheel + pan, t = this.v.time, run = g.high;
     const lit = .34 + .5 * g.up / TEETH; for (const [k, y] of [[1, 246], [1.5, 268], [2, 296]] as const) shed(c, 'fire', x, y, 58 * k, 13 * k, lit / k);
-    if (g.crash < 40) { c.fillStyle = '#0a0405'; for (let i = 0; i < 8; i++) c.fillRect(px(x - 48 + i * 13.5), LINE + 1, 2.5, 1.5); }
+    if (g.crash < 40) { c.fillStyle = '#0a0405'; for (let i = 0; i < 8; i++) patch(c, x - 48 + i * 13.5, LINE + 1, 3, 2); }
     if (wx > -80 && wx < W + 80) {
       shed(c, 'warm', wx - 14, 226, 74, 60, .34 + .04 * Math.round(grain(t * .07, 9) * 3)); this.shade(wx, TOP - 1, 44, 5); this.put('stand', wx, TOP - 2); this.chain(wx, HIGH.roll + 4, HIGH.hub - 4, run); const at = Math.floor(((g.round * SPOKES / 5 * TURNS) % TURNS + TURNS) % TURNS), tremble = g.hands === 'gripped' || this.jolt > 0 ? (t % 4 < 2 ? .5 : -.5) : 0;
       this.put('wheel' + at, wx + tremble, HIGH.hub); if (g.wedge) this.put('wedge', wx + 21, HIGH.hub + 21); else if (g.broke >= 0 && g.broke < 400) { const k = Math.min(26, g.broke - 12); if (k > 0) { this.put('wedge1', wx + 20 - k * .6, Math.min(TOP - 2, HIGH.hub + 21 + k * k * .05)); this.put('wedge2', wx + 24 + k * .9, Math.min(TOP + 1, HIGH.hub + 21 + k * k * .06)); } else this.put('wedge', wx + 21, HIGH.hub + 21); }
@@ -65,7 +65,7 @@ export class Gate implements Look {
     }
     if (this.jolt > 0) this.jolt--;
     // whoever goes for the boy: his way is marked on the stones in front of him
-    for (const a of w.foes()) if (g.hunts.has(a.id) && g.by !== a.id && a.move !== 'rise') { const to = YARD.wheel - 24, d = Math.sign(to - a.x), far = Math.min(96, Math.abs(to - a.x) - 10); for (let i = 14 + (t * .6) % 8; i < far; i += 8) { const k = i / 104, dx = px(a.x - w.cam + d * i), dy = px(TOP + a.z + (Math.abs(to - a.x) < 92 ? (7 - a.z) * i / Math.max(30, Math.abs(to - a.x)) : 0)); c.fillStyle = '#12060a'; c.fillRect(dx - 2, dy - .5, 4.5, 2.5); c.fillStyle = AMBER[k < .35 ? 0 : k < .75 ? 1 : 2]; c.fillRect(dx - 1.5, dy, 3.5, 1.5); } }
+    for (const a of w.foes()) if (g.hunts.has(a.id) && g.by !== a.id && a.move !== 'rise') { const to = YARD.wheel - 24, d = Math.sign(to - a.x), far = Math.min(96, Math.abs(to - a.x) - 10); for (let i = 14 + (t * .6) % 8; i < far; i += 8) { const k = i / 104, dx = px(a.x - w.cam + d * i), dy = px(TOP + a.z + (Math.abs(to - a.x) < 92 ? (7 - a.z) * i / Math.max(30, Math.abs(to - a.x)) : 0)); c.fillStyle = '#12060a'; patch(c, dx - 2, Math.round(dy) - 1, 5, 3); c.fillStyle = AMBER[k < .35 ? 0 : k < .75 ? 1 : 2]; patch(c, dx - 1, Math.round(dy), 3, 1); } }
   }
   private shade(x: number, y: number, rx: number, ry: number) { const c = this.v.g; c.fillStyle = 'rgba(0,0,0,.45)'; for (let v = -ry; v <= ry; v++) { const e = Math.round(rx * Math.sqrt(1 - v * v / (ry * ry + ry))); c.fillRect(px(x) - e, Math.round(y) + v, e * 2, 1); } }
 

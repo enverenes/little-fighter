@@ -19,6 +19,11 @@ export const mood = (light: string, dark: string, air: string, thick: number, br
 /** Blood, and the red of his cloak: the one colour that no moon takes away. */
 const red = (r: number, g: number, b: number) => r > 70 && r > 2.1 * Math.max(g, b);
 
+/** The same for one colour in the air, a drop, a grain of dust, a splinter: it takes on the light of the place, and what burns stays what it is. */
+export function airy(hex: string, m: Mood): string {
+  const c = [...tone(hex)], most = Math.max(...c); if (burns(most, Math.min(...c))) return hex; const grey = c[0] * .3 + c[1] * .59 + c[2] * .11, by = Math.max(.5, m.wash);
+  return '#' + c.map((v, j) => { v = (v + (grey - v) * by) * m.light[j] * 1.14; v += (m.air[j] - v) * m.thick; return Math.min(255, Math.round(v)).toString(16).padStart(2, '0'); }).join('');
+}
 /** So much of a dot has nothing beside it on the side of the lamp: from here on it is lit, from here on fully. */
 const LIT = .44, FULL = .74, SHADE = .5;
 /** The lowest parts of him, from the ground up: so far, and what is left there. */

@@ -2,7 +2,7 @@
 // and at the end the gate, the great face and the one at the chain. The rules are in mill.ts, hammer.ts and ram.ts.
 import { shed } from './glow';
 import { DROP, MILL, RAM, type Hammer } from './hammer';
-import { FINE, grain } from './ink';
+import { FINE, grain, patch } from './ink';
 import { BELT, CUPS, POUR } from './mill';
 import type { View } from './view';
 import { STREET, type Actor, type World } from './world';
@@ -48,9 +48,9 @@ export class Press {
   /** Where it falls, one can always see: a worn plate with a bolt in every corner. Before it falls its shadow gathers there, dot by dot, and four corners of heat run towards each other. */
   private plate(p: Hammer, cam: number, near: number, bare = false) {
     const c = this.v.g, x = p.x - cam, y0 = TOP + Math.max(-7, p.z - p.deep), y1 = TOP + Math.min(84, p.z + p.deep), wide = p.half, k = Math.max(0, Math.min(1, near)), corner = (y: number) => Math.max(0, 5 - Math.min(y - y0, y1 - 1 - y));
-    if (!bare) { for (let y = Math.round(y0); y < y1; y++) { const e = wide - corner(y) - grain(y * .9, p.x) * 5, n = grain(y * .7, p.x * .13); c.fillStyle = `rgba(6,5,8,${.16 + n * .1})`; c.fillRect(px(x - e), y, px(e * 2), 1); if (n > .6) { c.fillStyle = 'rgba(150,140,144,.3)'; c.fillRect(px(x - e + grain(y, p.x) * e * 1.8), y, 5 + n * 9, .5); } } for (const s of [-1, 1]) for (const y of [y0 + 5, y1 - 6]) { c.fillStyle = '#0c090b'; c.fillRect(px(x + s * (wide - 9)) - 1, Math.round(y), 2.5, 2.5); c.fillStyle = '#8d7f82'; c.fillRect(px(x + s * (wide - 9)) - .5, Math.round(y), 1.5, 1); } }
+    if (!bare) { for (let y = Math.round(y0); y < y1; y++) { const e = wide - corner(y) - grain(y * .9, p.x) * 5, n = grain(y * .7, p.x * .13); c.fillStyle = `rgba(6,5,8,${.16 + n * .1})`; c.fillRect(px(x - e), y, px(e * 2), 1); if (n > .6) { c.fillStyle = 'rgba(150,140,144,.3)'; patch(c, x - e + grain(y, p.x) * e * 1.8, y, 5 + n * 9, 1); } } for (const s of [-1, 1]) for (const y of [y0 + 5, y1 - 6]) { c.fillStyle = '#0c090b'; patch(c, x + s * (wide - 9) - 1, y, 3, 3); c.fillStyle = '#8d7f82'; patch(c, x + s * (wide - 9) - 1, y, 2, 1); } }
     if (k > 0) { const s = .55 + k * .45, my = (y0 + y1) / 2, im = this.dusk(Math.round(wide), Math.round((y1 - y0) / 2)); c.globalAlpha = Math.round((.3 + k * .5) * 8) / 8; c.drawImage(im, px(x - wide * s), px(my + (y0 - my) * s), px(wide * 2 * s), px((y1 - y0) * s)); c.globalAlpha = 1; }
-    if (k > .02) { const hot = k > .78 && this.v.time % 6 < 3, long = px(6 + k * wide * .62), high = px(4 + k * (y1 - y0) * .34); for (const [d, tone] of [[1, '#160a06'], [0, hot ? '#fff0b4' : k > .5 ? '#ffb340' : k > .22 ? '#e2621e' : '#8c3a1c']] as const) { c.fillStyle = tone; for (const s of [-1, 1]) for (const u of [-1, 1]) { const cx = px(x + s * wide), cy = Math.round(u < 0 ? y0 : y1) + d; c.fillRect(s < 0 ? cx : cx - long, cy - (u < 0 ? 0 : 1.5), long, 1.5); c.fillRect(s < 0 ? cx : cx - 2, u < 0 ? cy : cy - high, 2, high); } } }
+    if (k > .02) { const hot = k > .78 && this.v.time % 6 < 3, long = px(6 + k * wide * .62), high = px(4 + k * (y1 - y0) * .34); for (const [d, tone] of [[1, '#160a06'], [0, hot ? '#fff0b4' : k > .5 ? '#ffb340' : k > .22 ? '#e2621e' : '#8c3a1c']] as const) { c.fillStyle = tone; for (const s of [-1, 1]) for (const u of [-1, 1]) { const cx = px(x + s * wide), cy = Math.round(u < 0 ? y0 : y1) + d; c.fillRect(s < 0 ? cx : cx - long, cy - (u < 0 ? 0 : 2), long, 2); c.fillRect(s < 0 ? cx : cx - 2, u < 0 ? cy : cy - high, 2, high); } } }
   }
   private readonly shades = new Map<string, HTMLCanvasElement>();
   /** A shadow that frays towards its edge, in the dots of everybody else. */
@@ -68,7 +68,7 @@ export class Press {
   /** A ladle over the street. It tips, and what runs out of it is iron. */
   private pours(x: number, z: number, since: number, long: number) {
     const v = this.v, y = TOP + z, up = 176 + z * .3, runs = since >= 0 && since < POUR.runs; for (const s of [-19, 19]) this.pole('link', x + s, up - 38); this.put('cup', x, up); if (since < 0) return;
-    if (runs || since > long - 34) { const c = v.g, thin = runs ? 1 : (since - long + 34) / 34 * .35; for (let q = up - 6; q < y; q += .5) { const u = (q - up) / (y - up), e = (runs ? 3.4 + Math.sin(q * .3 - v.time * .9) * .8 + u * 1.4 : grain(q * .35 - v.time * .5, x) > 1 - thin ? 1.2 : 0); if (e <= 0) continue; for (const [k, col] of [[1, '#e2621e'], [.66, '#ffb340'], [.3, '#fff0b4']] as const) { c.fillStyle = col; c.fillRect(px(x - e * k), q, px(e * k * 2), .5); } } }
+    if (runs || since > long - 34) { const c = v.g, thin = runs ? 1 : (since - long + 34) / 34 * .35; for (let q = Math.round(up - 6); q < y; q++) { const u = (q - up) / (y - up), e = (runs ? 3.4 + Math.sin(q * .3 - v.time * .9) * .8 + u * 1.4 : grain(q * .35 - v.time * .5, x) > 1 - thin ? 1.2 : 0); if (e <= 0) continue; for (const [k, col] of [[1, '#e2621e'], [.66, '#ffb340'], [.3, '#fff0b4']] as const) { c.fillStyle = col; const h = Math.max(1, Math.round(e * k)); c.fillRect(px(x) - h, q, h * 2, 1); } } }
   }
 
   /* ---------- the gate and the one before it ---------- */

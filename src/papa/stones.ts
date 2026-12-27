@@ -1,14 +1,14 @@
 // What a stone looks like on its way over the water: its shadow under it, a ring that closes where it is going to touch, and the rings it leaves behind. The rules are in cove.ts.
 import type { Ring, Stone } from './cove';
 import { Hole } from './hole';
-import { FINE, grain } from './ink';
+import { FINE, grain, patch } from './ink';
 import { COVE } from './kin';
 import type { View } from './view';
 import { STREET, type World } from './world';
 
 const half = (v: number) => Math.round(v * FINE) / FINE;
 /** Flat, seen from the side, near and further and further away; the sun lies on top of it. */
-const STONE = [['..oooo..', '.######.', '########', '.######.'], ['.ooo.', '#####', '.###.'], ['oo.', '###']] as const, TINT = { o: '#d99a6a', '#': '#2c2430' } as Record<string, string>;
+const STONE = [['.oo.', '####'], ['oo.', '###'], ['o#']] as const, TINT = { o: '#d99a6a', '#': '#2c2430' } as Record<string, string>;
 /** What the water is when something breaks it: where the sun lies on it, where the sky does, and in the hollow. */
 const LIGHT = '#ffe6ac', WARM = '#f0a868', COLD = '#3c6a70', DEEP = '#24464e';
 /** From how far away the ring closes, and for how many ticks. How long the ones it leaves can be seen. */
@@ -21,7 +21,7 @@ export class Stones {
   fresh() { this.before = this.far = 0; }
   /** How much smaller something is out there. */
   private near(y: number) { return Math.max(.3, (y - 158) / 90); }
-  private dash(x: number, y: number, color: string) { const c = this.v.g; c.fillStyle = color; c.fillRect(half(x), half(y), 1, .5); }
+  private dash(x: number, y: number, color: string) { const c = this.v.g; c.fillStyle = color; patch(c, x, y, 1, 1); }
   /** A flat ring, in whole pixels: its front half and its back half are different water. */
   private round(x: number, y: number, r: number, back: string, front: string, gaps = 0) {
     const flat = r * .27, n = Math.max(8, Math.ceil(r * 6.5)); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; if (gaps && grain(i * .37, r * .21 + x) < gaps) continue; const s = Math.sin(a); this.dash(x + Math.cos(a) * r - .5, y + s * flat, s > 0 ? front : back); }
@@ -44,9 +44,9 @@ export class Stones {
   }
   /** The stone, its shadow, and the ring that says when. */
   private one(s: Stone, [x, y, high]: readonly [number, number, number], cam: number, asks: boolean) {
-    const c = this.v.g, sx = x - cam, big = y > 236 ? 0 : y > 208 ? 1 : 2, on = y < 257; if (on) { const l = [4, 3, 1.5][big]; c.fillStyle = DEEP; c.globalAlpha = .75; c.fillRect(half(sx - l / 2), half(y), l, .5); c.globalAlpha = 1; }
+    const c = this.v.g, sx = x - cam, big = y > 236 ? 0 : y > 208 ? 1 : 2, on = y < 257; if (on) { const l = [4, 3, 1][big]; c.fillStyle = DEEP; c.globalAlpha = .75; patch(c, sx - l / 2, y, l, 1); c.globalAlpha = 1; }
     const left = s.long - s.t; if (asks && left <= CLOSES.last) { const k = this.near(s.to[1]), r = (4 + Math.max(0, left) / CLOSES.last * CLOSES.from) * k; this.round(s.to[0] - cam, s.to[1], r, left < 12 ? LIGHT : WARM, left < 12 ? '#fffbe6' : LIGHT, left > 24 ? .5 : 0); if (left < 12) this.round(s.to[0] - cam, s.to[1], r + .5, LIGHT, LIGHT); }
-    const p = STONE[big], up = y - high - p.length / 4; p.forEach((row, j) => [...row].forEach((q, i) => { if (q !== '.') { c.fillStyle = TINT[q]; c.fillRect(half(sx - row.length / 4 + i / 2), half(up + j / 2), .5, .5); } }));
+    const p = STONE[big], up = Math.round(y - high - p.length / 2); p.forEach((row, j) => [...row].forEach((q, i) => { if (q !== '.') { c.fillStyle = TINT[q]; patch(c, sx - row.length / 2 + i, up + j, 1, 1); } }));
     if (s.t % 6 < 3 && high > 2) this.dash(sx, up, LIGHT);
   }
 }

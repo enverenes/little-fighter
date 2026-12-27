@@ -75,11 +75,11 @@ export class Feats {
   private foam(x: number, wide: number, see: number) {
     const i = this.v.ink, t = this.v.time; for (let n = 3; n >= 0; n--) {
       const k = n ? (t * .009 + n / 3) % 1 : 0, r = wide * (1.02 + k * .8), ry = DIP * (1.02 + k * 1.6), gap = n ? .4 + k * .45 : .16, near = i.color(k < .35 ? '#a8c4e8' : k < .7 ? '#6c7f9d' : '#37415c');
-      for (let a = -.42, last = -1e4; a <= Math.PI + .42; a += .3 / r) { const px = half(x + Math.cos(a) * r); if (px === last) continue; last = px; const g = grain(a * (n ? 6 : 11) + n * 7.1, t * (n ? .01 : .05)); if (g < gap || !n && see < .4) continue; const py = half(SEA + Math.sin(a) * ry + (n ? 0 : (grain(a * 23, t * .07) - .5) * 2)); i.speck(px, py, n ? near : i.color(g > .45 ? '#f2faff' : '#a8c4e8')); if (!n) { i.speck(px, py + .5, i.color(g > .55 ? '#a8c4e8' : '#5c6b8c')); if (g > .62) i.speck(px, py - .5, i.color('#dcebfa')); } }
+      for (let a = -.42, last = -1e4; a <= Math.PI + .42; a += .3 / r) { const px = Math.round(x + Math.cos(a) * r); if (px === last) continue; last = px; const g = grain(a * (n ? 6 : 11) + n * 7.1, t * (n ? .01 : .05)); if (g < gap || !n && see < .4) continue; const py = Math.round(SEA + Math.sin(a) * ry + (n ? 0 : (grain(a * 23, t * .07) - .5) * 2)); i.dot(px, py, n ? near : i.color(g > .45 ? '#f2faff' : '#a8c4e8')); if (!n) { i.dot(px, py + 1, i.color(g > .55 ? '#a8c4e8' : '#5c6b8c')); if (g > .62) i.dot(px, py - 1, i.color('#dcebfa')); } }
     }
     for (let m = 0; m < 23; m++) { const a = -.12 + (m + grain(m * 5.3, 2.1) * .8) / 23 * (Math.PI + .24), s = (t * .021 + grain(m * 1.9, 7.7) * 3) % 1, h = Math.sin(s * Math.PI) * (3 + grain(m * 3.7, 5.5) * 13) * see, bx = x + Math.cos(a) * wide * 1.02, by = SEA + Math.sin(a) * DIP + 1.5, lean = Math.cos(a) * .55 + (grain(m * 8.1, 3.3) - .5) * .5; if (h < 1.5) continue;
-      for (let up = 0; up <= h; up += .5) { const u = up / h, hw = (1 - u) ** 1.4 * (1.2 + h * .2), mx = bx + lean * up * (.5 + u * .8); for (let q = -hw; q <= hw; q += .5) { const rim = Math.abs(q) > hw - .75 || u > .8; if (rim || grain(q * 1.9 + m, up * 1.1 - t * .05) > .62) i.speck(half(mx + q), half(by - up), i.color(rim ? u > .45 ? '#f2faff' : '#a8c4e8' : '#6c7f9d')); else i.speck(half(mx + q), half(by - up), i.color('#101d36')); } }
-      if (s > .45 && s < .9) i.speck(half(bx + lean * h * 1.6), half(by - h - 2 - (s - .45) * 9), i.color('#dcebfa')); }
+      for (let up = 0; up <= h; up++) { const u = up / h, hw = (1 - u) ** 1.4 * (1.2 + h * .2), mx = bx + lean * up * (.5 + u * .8); for (let q = -Math.round(hw); q <= hw; q++) { const rim = Math.abs(q) > hw - 1 || u > .8; if (rim || grain(q * 1.9 + m, up * 1.1 - t * .05) > .62) i.dot(mx + q, by - up, i.color(rim ? u > .45 ? '#f2faff' : '#a8c4e8' : '#6c7f9d')); else i.dot(mx + q, by - up, i.color('#101d36')); } }
+      if (s > .45 && s < .9) i.dot(bx + lean * h * 1.6, by - h - 2 - (s - .45) * 9, i.color('#dcebfa')); }
     i.flush(this.v.g);
   }
   /** Returns whether there were any, because he stands in front of them. */
@@ -113,7 +113,7 @@ export class Feats {
     if (f.t > T.call && f.t < T.up + 4) { const x = Math.round(x0 + (gx - x0) * go), y = Math.round(y0 + 10 + (308 - y0 - 10) * go), R = 34 + Math.sin(v.time / 5) * 3; shed(c, 'warm', x, y, R, R * .4); c.fillStyle = '#ffd48a'; c.fillRect(x - 3, y, 7, 1); c.fillStyle = '#fff6dc'; c.fillRect(x - 1, y - 1, 3, 2); }
     c.restore();
     if (r < 700) { v.ink.surge(x0, y0, r, Math.max(.25, 1 - r / 640)); v.ink.flush(c); }
-    if (f.t > T.up && f.t < T.sink + 20) { const s = Math.floor(f.t / 7) % 3; v.flares.put(c, 'ripple', 2 + s, gx, SEA - 1, 4, 'cold'); }
+    if (f.t > T.up && f.t < T.sink + 20) { v.flares.put(c, 'ring', f.t / 7, gx, SEA - 1, 4, 'cold'); }
     if (f.t >= T.up && f.t < T.shut - 3) { const up = soft(part(f.t, T.up, T.up + 15)); this.claw(0, gx + (f.t > T.up + 15 ? v.time >> 2 & 1 : 0), CLAW * (1 - up), this.v.img.claw, 34 + 34 * up); this.foam(gx, 34 + 34 * up, .5 + up * .5); }
   }
   /** Pale paper, one dark sun, and nobody moves. */
@@ -179,7 +179,7 @@ export class Feats {
     }
     if (f.kind === 'line') {
       const T = TIMES.line, since = f.t - T.cut, a = this.slope(h.face), y = TOP + 8;
-      if (f.t > T.cut - 14 && f.t <= T.cut) v.flares.put(c, 'glint', Math.min(5, Math.floor((f.t - T.cut + 14) / 2.4)), h.x - w.cam - h.face * 56, TOP + h.z - 11, 3, 'cold');
+      if (f.t > T.cut - 14 && f.t <= T.cut) v.flares.put(c, 'glint', (f.t - T.cut + 14) / 2.4 - .5, h.x - w.cam - h.face * 56, TOP + h.z - 11, 3, 'cold');
       if (since > 0 && since < 3) { all('#04050a'); v.ink.needle(W / 2, y, a, 900, since === 1 ? 4 : 10, v.ink.color('#ffffff'), v.ink.color('#cfeaff')); }
       else if (since >= 3 && since < 5) all('#ffffff'); else if (since >= 5 && since < 29) { const s = v.ink.color(['#2a2e38', '#6b7683', '#9ba6b0'][(since - 5) / 8 | 0]); v.ink.needle(W / 2, y, a, 900, 1, s, s); }
     }

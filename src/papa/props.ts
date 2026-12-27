@@ -1,4 +1,5 @@
 // What yard.ts puts into the street, drawn: doors and openings stand behind everybody, everything else in its place among them.
+import { on, patch } from './ink';
 import { HORIZON, type View } from './view';
 import { STREET, type World } from './world';
 import { THRESHOLD, type Thing } from './yard';
@@ -42,7 +43,7 @@ export class Props {
   upto(w: World, depth: number) { while (this.at < this.order.length && this.order[this.at].z <= depth) this.one(w, this.order[this.at++]); }
   private one(w: World, t: Thing) {
     if (!t.pic) return; const c = this.v.g, time = this.v.time, x = t.x - w.cam, y = TOP + t.z - t.y; if (x < -90 || x > 730) return;
-    if (t.y < 20) { c.globalAlpha = .45; c.fillStyle = '#04060c'; const f = this.v.frames.props[t.pic], n = Math.round(f[2] / 4) * .8; for (let i = -2; i <= 2; i++) c.fillRect(half(x - n * (1 - Math.abs(i) * .22)), half(TOP + t.z + i * .5), half(2 * n * (1 - Math.abs(i) * .22)), .5); c.globalAlpha = 1; }
+    if (t.y < 20) { c.globalAlpha = .45; c.fillStyle = '#04060c'; const f = this.v.frames.props[t.pic], n = Math.round(f[2] / 4) * .8; for (let i = -1; i <= 1; i++) patch(c, x - n * (1 - Math.abs(i) * .36), Math.round(TOP + t.z) + i, 2 * n * (1 - Math.abs(i) * .36), 1); c.globalAlpha = 1; }
     if (t.pic === 'mound2') this.v.warmth(x - 8, y - 10, 34, .42); const bob = t.y > 0 && t.y < 30 && !t.stays ? Math.sin(time / 22 + t.x) * 1.5 : 0; this.piece(t.pic, x, y - bob + (t.y ? 0 : 1)); if (t.pic === 'shackles' && t.how === 'strike') this.v.warmth(x, y - 6, 20, .8); if (t.pic === 'anvil') this.v.warmth(x + 20, y - 18, 22, .35 + Math.sin(time / 7) * .06);
     if (!t.still && (!t.stays || t.how !== 'strike')) this.glint(x, y - this.v.frames.props[t.pic][3] / 4, time + t.x * 7);
     if (t.pic === 'key') { const middle = y - this.v.frames.props.key[3] / 4; this.v.warmth(x, middle, 26 + Math.floor(time / 8 % 4), .5); this.halo(x, middle, time); }
@@ -53,8 +54,8 @@ export class Props {
   }
   /** Now and then light runs over what can be taken. */
   private glint(x: number, y: number, time: number) {
-    const n = Math.floor(time % 96 / 4); if (n > 5) return; const c = this.v.g, r = [1, 2, 4, 3, 2, 1][n]; c.fillStyle = '#ffffff'; x = half(x + 5); y = half(y - 5);
-    c.fillRect(x - r, y - .5, r * 2 + .5, 1); c.fillRect(x - .25, y - r, 1, r * 2); if (r > 2) { c.fillStyle = '#ffe9b8'; c.fillRect(x - 1, y - 1.5, 2.5, 3); }
+    const n = Math.floor(time % 96 / 4); if (n > 5) return; const c = this.v.g, r = [1, 2, 4, 3, 2, 1][n]; c.fillStyle = '#ffffff'; x = on(x + 5); y = Math.round(y - 5);
+    c.fillRect(x - r, y, r * 2 + 1, 1); c.fillRect(x, y - r, 1, r * 2 + 1); if (r > 2) { c.fillStyle = '#ffe9b8'; c.fillRect(x - 1, y - 1, 3, 3); }
   }
   /** In front of everybody: what flies to him, and the key that belongs to what he stands at. */
   front(w: World) {

@@ -1,7 +1,7 @@
 // The light in the shells, everything one can see of a sound, and the voices that get away. The rules are in market.ts, ears.ts and hoard.ts.
 import { FLAT } from './ears';
 import { TOSS } from './hoard';
-import { FINE, grain, TONES } from './ink';
+import { FINE, grain, on, TONES } from './ink';
 import { MART } from './kin';
 import type { View } from './view';
 import { STREET, type Actor, type World } from './world';
@@ -25,7 +25,7 @@ export class Pearls {
   /** So many voices get away there. */
   frees(x: number, z: number, y: number, n: number) { const f = TOP + z; for (let i = 0; i < n; i++) this.lights.push({ x: x + (Math.random() - .5) * 26, y: f - y + (Math.random() - .5) * 22, vx: (Math.random() - .5) * 1.1, vy: -.6 - Math.random() * 1.1, t: 0, long: 150 + Math.random() * 90, seed: Math.random() * 99, floor: f }); }
   /** A shell breaks. */
-  shards(x: number, z: number, y: number, n: number) { const v = this.v, f = TOP + z; v.spray(x, f - y, n, SHELL, 0, f); v.flares.add('land', x, f, 2, 'smoke'); if (y > 8) v.flares.add('crush', x, f - y, 2, 'smoke'); }
+  shards(x: number, z: number, y: number, n: number) { const v = this.v, f = TOP + z; v.spray(x, f - y, n, SHELL, 0, f); v.flares.add('land', x, f, 2, 'smoke'); if (y > 8) v.flares.add('crush', x, f - y, 2, 'cold'); }
 
   tick(w: World) {
     const v = this.v, t = v.time; for (const l of this.lights) { l.t++; l.vx += Math.sin(l.t / 17 + l.seed) * .035; l.x += l.vx; l.y += l.vy; } this.lights = this.lights.filter(l => l.t < l.long && l.y > -20);
@@ -50,7 +50,7 @@ export class Pearls {
   under(w: World) {
     const v = this.v, c = v.g, i = v.ink, cam = w.cam; for (const r of w.ears.rings) { // one can see how far he can be heard
       const k = 1 - r.r / r.far, n = Math.max(24, Math.round(r.r * 1.15)), col = i.color(r.loud ? k > .5 ? '#ffe9cf' : '#b39a92' : k > .5 ? '#cdb9b4' : '#7d6c72'); if (k <= .04) continue;
-      for (let q = 0; q < n; q++) { if (grain(q * 1.7, r.x * .01 + (v.time >> 2)) > k * 1.1 + .12) continue; const a = q / n * Math.PI * 2, x = r.x - cam + Math.cos(a) * r.r, y = TOP + r.z + Math.sin(a) * r.r * FLAT; if (y < TOP - 18 || y > 356) continue; if (r.loud) i.dot(half(x), half(y), col); else i.speck(half(x), half(y), col); }
+      for (let q = 0; q < n; q++) { if (grain(q * 1.7, r.x * .01 + (v.time >> 2)) > k * 1.1 + .12) continue; const a = q / n * Math.PI * 2, x = r.x - cam + Math.cos(a) * r.r, y = TOP + r.z + Math.sin(a) * r.r * FLAT; if (y < TOP - 18 || y > 356) continue; i.dot(x, y, col); }
     }
     const h = w.market?.hoard; if (h) for (const s of h.shells) { if (s.t < 0) continue; v.lands(s.x - cam, TOP + s.z, s.t / s.long); }
     i.flush(c); const g = w.market?.her; if (g) { v.warmth(g.x - cam, TOP + g.z + 3, 26, .34); this.mote(g.x - cam, TOP + g.z + 6 + g.y * .16, 1, .3); }
@@ -76,7 +76,7 @@ export class Pearls {
     if (m?.her) { const g = m.her, x = g.x - cam, y = TOP + g.z - g.y, k = 1 + Math.sin(g.t / 21) * .08 + Math.min(.45, g.stays / 160); v.warmth(x, y, 36 * k, .9); v.warmth(x, y, 15 * k, 1); this.mote(x, y, g.stays > 60 ? 3.5 : 2.5, 1); }
   }
   /** A small light: white in the middle, with four short arms. */
-  private mote(x: number, y: number, r: number, a: number) { const c = this.v.g, was = c.globalAlpha, u = half(x), n = half(y), e = half(r); c.globalAlpha = was * a; c.fillStyle = WARM[2]; c.fillRect(u - e - .5, n - .5, e * 2 + 1, 1); c.fillRect(u - .5, n - e - .5, 1, e * 2 + 1); c.fillStyle = WARM[1]; c.fillRect(u - e, n - .5, e * 2, 1); c.fillRect(u - .5, n - e, 1, e * 2); c.fillStyle = WARM[0]; c.fillRect(u - Math.max(.5, e / 2), n - Math.max(.5, e / 2), Math.max(1, e), Math.max(1, e)); c.globalAlpha = was; }
+  private mote(x: number, y: number, r: number, a: number) { const c = this.v.g, was = c.globalAlpha, u = on(x), n = Math.round(y), e = Math.round(r); c.globalAlpha = was * a; if (e) { c.fillStyle = WARM[2]; c.fillRect(u - e, n, e * 2 + 1, 1); c.fillRect(u, n - e, 1, e * 2 + 1); c.fillStyle = WARM[1]; c.fillRect(u - e + 1, n, e * 2 - 1, 1); c.fillRect(u, n - e + 1, 1, e * 2 - 1); } c.fillStyle = WARM[0]; c.fillRect(u, n, 1, 1); c.globalAlpha = was; }
   /** Bows that run away from a mouth, one after the other, wider and fainter the further they are. `age` in ticks since it opened, `long` until it falls silent.
    *  `thick`: how strong they are in the middle, `tilt`: how far they look down, `ground`: where the street ends them. */
   private voice(x: number, y: number, face: 1 | -1, reach: number, age: number, long: number, open: number, tone: readonly string[], thick: number, tilt = 0, ground = 354) {

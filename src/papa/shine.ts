@@ -1,8 +1,8 @@
 // What a place does to the figures in it: every place has its own lights, and they fall on whoever comes near them.
 // The wet ground shows everybody a second time, upside down.
-import { dress, mood, type Lit, type Mood } from './dress';
+import { airy, dress, mood, tone, type Lit, type Mood } from './dress';
 import { each, NAMES, STRETCHES } from './stretches';
-import { FINE, grain } from './ink';
+import { FINE, grain, patch } from './ink';
 import { bleed, type Wound } from './wound';
 import type { Frame } from './view';
 import type { Place } from './world';
@@ -70,6 +70,20 @@ const GLINTS: Record<Sky, readonly Glint[]> = {
   pier: [{ on: 'far', at: [490, 158, 86, 66], n: 26, color: '#e6d8ff' }, { on: 'far', at: [0, 176, 1080, 50], n: 34, color: '#a499c0' }, { on: 'floor', at: [478, 240, 120, 116], n: 44, color: '#d1c1e8' }, { on: 'floor', at: [0, 244, 1080, 110], n: 26, color: '#8b81a8' }],
   sea: [{ on: 'floor', at: [440, 228, 210, 100], n: 46, color: '#ffd690' }, { on: 'floor', at: [0, 230, 1080, 120], n: 40, color: '#8fb0d8' }],
   deep: [{ on: 'floor', at: [476, 239, 130, 118], n: 60, color: '#ffc0a0' }, { on: 'floor', at: [0, 242, 1080, 112], n: 36, color: '#8d8fb1' }], ...Object.fromEntries(NAMES.flatMap(n => STRETCHES[n].back ? [[n, STRETCHES[n].back]] : [])), ...each(p => p.glints ?? []), };
+const aired = new Map<string, string>(), grey = (c: readonly number[]) => c[0] * .3 + c[1] * .59 + c[2] * .11, hex = (c: readonly number[]) => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+/** A colour in the light of a place, for whatever flies through its air. */
+export function inLight(color: string, s: Sky): string { const key = s + color; let c = aired.get(key); if (!c) aired.set(key, c = airy(color, moodOf(s))); return c; }
+/** What the ground looks like: the middle of all its dots (measured); where nothing is said, plain wet stone. */
+const SOIL: Partial<Record<Sky, string>> = { bridge: '#282a4b', causeway: '#16263f', cells: '#1e2530', church: '#1c2532', cove: '#644e42', crucible: '#3a2c2c', deep: '#192442', den: '#1f252d', dusk: '#111426', ebb: '#302d4d', flooded: '#2b2f37', foundry: '#3e3235', frost: '#a2b2c4', gate: '#1d0f16', hide: '#4a3522', home: '#3b2a1f', late: '#0b131f', lift: '#2e2628', lost: '#20252a', mill: '#2c2023', night: '#1d0c0c', pier: '#2d2b4c', raft: '#403a3c', rails: '#4a291e', reeds: '#2a2d2a', sea: '#21344f', shells: '#635354', sluice: '#2c2024', vein: '#111a29', village: '#160f15', wheel: '#20242e', wreck: '#22242a' };
+const soil = (s: Sky) => tone(SOIL[s] ?? '#23242a');
+/** What is thrown up from the ground has the colours of the ground, and where that lies in the dark, of the light: a cloud is only a little lighter than what it lies over, soot hardly at all. */
+const dusty = (s: Sky, over: number, first: number): string[] => { const own = soil(s), sky = tone((HUES[s] ?? AIR[s])[0]), g = grey(own), k = grey(sky), a = Math.min(1, Math.max(0, (g - 15) / 45)), l = g + over; return [l + first, l, l * .77, l * .57, l * .4].map(v => hex(own.map((q, i) => (.35 + (q / g * a + sky[i] / k * (1 - a)) * .65) * v))); };
+/** Five tones in the light of a place. Water has the brightest there is on its crests: what glints on the ground there. */
+export function tonesIn(colors: readonly string[], s: Sky, of: 'sea' | 'tide' | 'smoke' | 'soot'): string[] {
+  if (of === 'smoke') return dusty(s, 62, 40); if (of === 'soot') return dusty(s, 30, 22);
+  const sky = tone((HUES[s] ?? AIR[s])[0]), glint = GLINTS[s]?.find(g => g.on === 'floor')?.color, crest = glint ? tone(glint) : null, body = grey(soil(s)) < 61 ? .84 : 1; // where it is dark, only the crests are bright
+  return colors.map((c, n) => { const own = tone(inLight(c, s)), k = grey(own) / grey(sky); return hex(own.map((v, i) => { v += (sky[i] * k - v) * .5; return n === 1 ? v * body : n || !crest ? v : (v + crest[i]) / 2; })); });
+}
 /** How much of a figure the wet ground gives back. */
 const WET: Record<Sky, number> = { late: .22, dusk: .16, lost: .1, reeds: .2, home: .13, hide: .16, cove: .08, village: .2, wreck: .15, church: .34, cells: .25, sunk: 0, rise: 0, den: .25, raft: .1, shells: .24, lift: .16, wheel: .28, foundry: .16, mill: .18, crucible: .2, night: .3, flooded: .42, bridge: .36, pier: .38, sea: .52, deep: .5, ...each(p => p.wet ?? .1) };
 /** So much of the light of a place he takes on, because he has to be seen everywhere, and so much whatever lies there. */
@@ -127,7 +141,7 @@ export class Shine {
     const was = c.globalAlpha; c.globalCompositeOperation = 'lighter';
     for (const [z, l] of GLINTS[place].entries()) if (l.on === on) { c.fillStyle = l.color; for (let i = 0; i < l.n; i++) {
       const long = 34 + i * 7 % 40, at = time / long + i * .618, turn = Math.floor(at), k = at - turn, u = grain(turn * 7.31 + i * 3.7, z * 5.1 + i), v = grain(i * 9.13 + z, turn * 5.77 + i * 1.9), x = to(l.at[0] + l.at[2] * Math.max(0, Math.min(1, u * 1.7 - .35)));
-      if (x < -8 || x > 648) continue; const wide = (3 + (i * 5 + turn) % 7) / FINE; c.globalAlpha = was * Math.sin(k * Math.PI) * .8; c.fillRect(Math.round((x - wide / 2) * FINE) / FINE, Math.round((l.at[1] + l.at[3] * v) * FINE) / FINE, wide, 1 / FINE);
+      if (x < -8 || x > 648) continue; const wide = (3 + (i * 5 + turn) % 7) / FINE; c.globalAlpha = was * Math.sin(k * Math.PI) * .8; patch(c, x - wide / 2, l.at[1] + l.at[3] * v, wide, 1);
     } }
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = was;
   }

@@ -1,6 +1,6 @@
 // What the open sea looks like: the mirror one walks on, what lies under it, and the last one, who stands behind the street up to her waist in it.
 // The rules are in mirror.ts and waif.ts, the pictures of the others in tide.ts.
-import { FINE, grain, TONES } from './ink';
+import { FINE, grain, patch, TONES } from './ink';
 import { way } from './flow';
 import { sunken } from './mirror';
 import type { View } from './view';
@@ -83,8 +83,8 @@ export class Brine {
     const hull = (down: boolean) => { c.save(); c.translate(x, down ? y + ht - BOAT.low : y - ht + BOAT.low); c.scale(a.face, down ? -1 : 1); c.drawImage(v.img.props, f[0], f[1], f[2], f[3], -half(wd / 2), 0, wd, ht); c.restore(); };
     c.save(); c.beginPath(); c.rect(x - 70, y, 140, 34); c.clip(); c.globalAlpha = .34; hull(true); c.restore(); c.globalAlpha = 1;
     c.save(); c.beginPath(); c.rect(x - 90, y - 90, 180, 90); c.clip(); v.standing(a, pic, x - a.face * 6, y - BOAT.seat, w.place, 1); hull(false); c.restore();
-    if (oar) { const hx = x + a.face * 4, hy = y - 21, ex = x + a.face * oar, ey = y + 3; for (const [d, tone] of [[0, '#1b1512'], [.5, '#7a5c3c'], [1, '#3d2b1e']] as const) i.line(hx, hy + d, ex, ey + d, i.color(tone)); for (let k = 0; k < 4; k++) i.speck(ex + a.face * (k - 1), ey + 1, i.color(k % 2 ? '#dcecf6' : '#7f9fbe')); }
-    i.flush(c); v.flares.put(c, 'ripple', 2 + (Math.floor(t / 13) & 1), x, y, 2, 'tide');
+    if (oar) { const hx = x + a.face * 4, hy = y - 21, ex = x + a.face * oar, ey = y + 3; for (const [d, tone] of [[0, '#7a5c3c'], [1, '#2f2018']] as const) i.line(hx, hy + d, ex, ey + d, i.color(tone)); for (let k = 0; k < 4; k++) i.dot(ex + a.face * (k - 1), ey + 1, i.color(k % 2 ? '#dcecf6' : '#7f9fbe')); }
+    i.flush(c); v.flares.put(c, 'ring', t / 13, x, y, 2, 'tide');
   }
 
   /** The water runs past under him, although the painting of it hardly moves: the sun on it belongs to the horizon, not to him. */
@@ -92,12 +92,12 @@ export class Brine {
     const c = this.v.g, place = w.place as 'sea' | 'deep', t = this.v.time, cam = w.cam, tones = SHEEN[place], was = c.globalAlpha;
     for (let i = 0; i < 150; i++) {
       const v = grain(i * 5.31, 3.7), y = line + 5 + Math.pow(grain(i * 2.17, i * .73), 1.5) * (H - line - 4), near = Math.min(1, .3 + (y - line) / (TOP - line + 6) * .7), wide = (4 + v * 26) * near, x = ((i * 91.7 - cam * near) % 740 + 740) % 740 - 50, k = grain(t * .017 + i * 3.1, i * 7.7); if (k < .32) continue;
-      c.globalAlpha = Math.min(.85, (k - .3) * 1.7); c.fillStyle = tones[Math.abs(x - 320 - (540 - 320) + cam * .2) < 60 && i % 3 === 0 ? 3 : i % 7 === 0 ? 2 : i % 2]; const px = Math.round(x * FINE) / FINE, py = Math.round(y * FINE) / FINE; c.fillRect(px, py, Math.round(wide * FINE) / FINE, 1 / FINE); if (i % 3 === 0) c.fillRect(px + Math.round(wide * .3), py + 1 / FINE, Math.round(wide * .4 * FINE) / FINE, 1 / FINE);
+      c.globalAlpha = Math.min(.85, (k - .3) * 1.7); c.fillStyle = tones[Math.abs(x - 320 - (540 - 320) + cam * .2) < 60 && i % 3 === 0 ? 3 : i % 7 === 0 ? 2 : i % 2]; patch(c, x, y, wide, 1); if (i % 3 === 0) patch(c, x + Math.round(wide * .3), y + 1, wide * .4, 1);
     }
     c.globalAlpha = was; for (const [x, z, long] of PLANKS[place]) this.plank(x - cam, TOP + z, long, x);
   }
   private plank(x: number, y: number, long: number, seed: number) {
-    if (x < -long - 4 || x > W + 4) return; const i = this.v.ink; for (let k = 0; k < long; k += .5) { const up = Math.round(grain(seed, k * .3) * 1.4) / 2; i.speck(x + k, y - 1 - up, i.color(k % 6 < .5 ? '#8a7a5e' : '#5d4d3c')); for (let j = 0; j < 4; j++) i.speck(x + k, y - .5 - up + j / 2, i.color(j < 2 ? '#3d3127' : '#1b171a')); if (grain(k * .5, seed + this.v.time * .03) > .42) i.speck(x + k, y + 2.5, i.color('#0b1322')); }
+    if (x < -long - 4 || x > W + 4) return; const i = this.v.ink; for (let k = 0; k < long; k++) { const up = grain(seed, k * .3) > .6 ? 1 : 0; i.dot(x + k, y - 1 - up, i.color(k % 6 < 1 ? '#8a7a5e' : '#5d4d3c')); for (let j = -up; j < 2; j++) i.dot(x + k, y + j, i.color(j < 1 ? '#3d3127' : '#1b171a')); if (grain(k * .5, seed + this.v.time * .03) > .42) i.dot(x + k, y + 2, i.color('#0b1322')); }
   }
 
   /* ---------- under the figures ---------- */
@@ -108,21 +108,21 @@ export class Brine {
   }
   /** Those around her lie behind her, all others in front of her. */
   private rings(cam: number, hers: boolean) {
-    const { flares, ink } = this.v, tone = this.gold ? 'amber' : 'tide'; for (const r of this.ripples) { if (r.y < TOP !== hers) continue; const k = r.age / r.life; if (r.r < 90) flares.put(this.v.g, 'ripple', Math.min(5, Math.floor(k * 6)), r.x - cam, r.y, r.r < 34 ? 1 : 2, tone); else ink.swell(r.x - cam, r.y, r.r * .72, Math.floor(r.age / 4) * 4 / r.life, r.seed, tone); }
+    const { flares, ink } = this.v, tone = this.gold ? 'amber' : 'tide'; for (const r of this.ripples) { if (r.y < TOP !== hers) continue; const k = r.age / r.life; if (r.r < 90) flares.put(this.v.g, 'ripple', k * 6 - .5, r.x - cam, r.y, r.r < 34 ? 1 : 2, tone); else ink.swell(r.x - cam, r.y, r.r * .72, Math.floor(r.age / 4) * 4 / r.life, r.seed, tone); }
     ink.flush(this.v.g);
   }
   /** A dark place under the mirror, in three flat steps. */
   private pool(x: number, y: number, r: number, ry: number, a: number) {
-    const c = this.v.g; for (const [part, k] of [[1, .4], [.78, .5], [.5, .7]] as const) { c.fillStyle = `rgba(2,5,14,${a * k})`; const q = r * part, h = ry * part; for (let v = -Math.round(h * FINE); v <= h * FINE; v++) { const e = Math.round(q * FINE * Math.sqrt(Math.max(0, 1 - v * v / (h * h * FINE * FINE + 1)))) / FINE; c.fillRect(Math.round(x * FINE) / FINE - e, Math.round(y * FINE) / FINE + v / FINE, e * 2, 1 / FINE); } }
+    const c = this.v.g; for (const [part, k] of [[1, .4], [.78, .5], [.5, .7]] as const) { c.fillStyle = `rgba(2,5,14,${a * k})`; const q = r * part, h = ry * part; for (let v = -Math.round(h); v <= h; v++) { const e = Math.round(q * Math.sqrt(Math.max(0, 1 - v * v / (h * h + 1)))); if (e) patch(c, x - e, Math.round(y) + v, e * 2, 1); } }
   }
   /** Her hand, on its way up: five fingers and the palm, always a little larger, and a ring that closes around the place. */
   private lurks(w: World, cam: number) {
     const s = w.waif, a = w.child!, k = s.shade, v = this.v, i = v.ink, t = v.time; if (k <= .02 || w.scene && !w.turned) return; const x = a.x - cam, y = TOP + a.z, wild = Math.sin(t / 3) * k * .8;
     if (x < 4 || x > W - 4) { // it comes along the whole street, from out there
-      const side = x < 4 ? 1 : -1, edge = side > 0 ? 0 : W; for (let n = 0; n < 60 * k; n++) { const z = grain(n * 3.3, Math.floor(t / 2) * .7) * STREET.depth, far = grain(n * 7.1, t * .21) * 44 * k; i.line(edge + side * far, TOP + z, edge + side * (far + 5 + 12 * k), TOP + z, i.color(n % 3 ? TEAL : WHITE)); } i.flush(v.g); this.pool(edge, TOP + 37, 60 * k, 40, .7 * k); return;
+      const side = x < 4 ? 1 : -1, edge = side > 0 ? 0 : W; for (let n = 0; n < 60 * k; n++) { const z = grain(n * 3.3, Math.floor(t / 2) * .7) * STREET.depth, far = grain(n * 7.1, t * .21) * 44 * k; i.line(edge + side * far, TOP + z, edge + side * (far + 5 + 12 * k), TOP + z, i.seen(n % 3 ? TEAL : WHITE)); } i.flush(v.g); this.pool(edge, TOP + 37, 60 * k, 40, .7 * k); return;
     }
     const big = .45 + k * .75; this.pool(x, y, 25 * big, 8 * big, .5 + k * .4); for (let f = 0; f < 5; f++) { const q = -2.75 + f * .56 + wild * .05, far = 27 * big; this.pool(x + Math.cos(q) * far, y + Math.sin(q) * far * .34, 9.5 * big, 3.2 * big, .45 + k * .4); }
-    v.flares.put(v.g, 'ripple', k > .72 ? 3 : 4, x, y, 2, k > .72 && t % 4 < 2 ? 'smoke' : 'sea');
+    v.flares.put(v.g, 'ring', t / (k > .72 ? 3 : 8), x, y, 2, k > .72 && t % 4 < 2 ? 'smoke' : 'sea');
   }
   /** The drawing she is at: on her way from one pose into the next, never two of her at once. */
   private get shown(): readonly [pic: string, side: 1 | -1] {
@@ -131,10 +131,10 @@ export class Brine {
   /** Her chest opens. A crack with light in it runs up and down, then what she wears is torn aside, drawing after drawing, and threads still hold across it for a while. */
   private tear(x: number, y: number) {
     const k = this.fade; if (this.pic !== CHEST.pic || k >= CHEST.wide || this.from === this.pic) return; const v = this.v, c = v.g, i = v.ink, s = this.side, n = Math.floor(k / CHEST.wide * CHEST.steps), q = (n + 1) / CHEST.steps, cx = x - 2 * s, wide = Math.pow(Math.max(0, (q - .24) / .76), 1.5), long = Math.min(1, .3 + q * 1.9) * CHEST.long, rows: [number, number, number][] = [];
-    for (let e = -long; e <= long; e += .5) { const u = (e + long) / (2 * long), mid = (grain(e * .11, 4.7) - .5) * 9 * (1 - wide), full = Math.pow(Math.sin(Math.PI * u), .8), hw = full * (.6 + wide * CHEST.half) + (grain(e * .42, n * 3.7) - .35) * 5.2 * full * Math.min(1, wide * 4) * (1 - wide * .7), l = half(cx + mid - hw), r = half(cx + mid + hw + grain(e * .37, n * 5.1) * full * wide * 3); if (r - l >= .5) rows.push([half(y - CHEST.up + e), l, r]); }
-    c.save(); c.beginPath(); for (const [ry, l, r] of rows) c.rect(l, ry, r - l, .5); c.clip(); v.grand(CHEST.pic, x, y, s, 1); c.restore();
-    for (const [j, [ry, l, r]] of rows.entries()) { const hot = i.color(wide < .12 ? '#fff0c4' : j % 5 ? '#e79a3c' : '#ffd98a'); i.speck(l, ry, hot); i.speck(r - .5, ry, hot); i.speck(l - .5, ry, i.color('#150e10')); i.speck(r, ry, i.color('#150e10')); if (wide < .12) for (let f = l; f < r; f += .5) i.speck(f, ry, hot); }
-    for (let m = 0; m < 11; m++) { const row = rows[Math.floor((.12 + grain(m * 7.3, 1.9) * .74) * rows.length)], snap = .42 + grain(m * 3.1, 8.3) * .5; if (!row || wide < .06) continue; const [ry, l, r] = row, d = (r - l) * .16, tone = i.color(m % 3 ? '#241c1c' : '#4a4032'), sag = (f: number) => ry + half(Math.sin(f * Math.PI) * d + grain(m, f * 6) * .8); if (q < snap) for (let f = 0; f <= 1; f += .5 / Math.max(1, r - l)) i.speck(l + f * (r - l), sag(f), tone); else if (q < snap + .22) for (let f = 0; f < 5 * (1 - (q - snap) / .3); f += .5) { i.speck(l + f * .3, ry + f, tone); i.speck(r - .5 - f * .3, ry + f, tone); } }
+    for (let e = -Math.floor(long); e <= long; e++) { const u = (e + long) / (2 * long), mid = (grain(e * .11, 4.7) - .5) * 9 * (1 - wide), full = Math.pow(Math.sin(Math.PI * u), .8), hw = full * (.6 + wide * CHEST.half) + (grain(e * .42, n * 3.7) - .35) * 5.2 * full * Math.min(1, wide * 4) * (1 - wide * .7), l = Math.round(cx + mid - hw), r = Math.round(cx + mid + hw + grain(e * .37, n * 5.1) * full * wide * 3); if (r - l >= 1) rows.push([Math.round(y - CHEST.up + e), l, r]); }
+    c.save(); c.beginPath(); for (const [ry, l, r] of rows) c.rect(l, ry, r - l, 1); c.clip(); v.grand(CHEST.pic, x, y, s, 1); c.restore();
+    for (const [j, [ry, l, r]] of rows.entries()) { const hot = i.color(wide < .12 ? '#fff0c4' : j % 5 ? '#e79a3c' : '#ffd98a'); i.dot(l, ry, hot); i.dot(r - 1, ry, hot); i.dot(l - 1, ry, i.color('#150e10')); i.dot(r, ry, i.color('#150e10')); if (wide < .12) for (let f = l; f < r; f++) i.dot(f, ry, hot); }
+    for (let m = 0; m < 11; m++) { const row = rows[Math.floor((.12 + grain(m * 7.3, 1.9) * .74) * rows.length)], snap = .42 + grain(m * 3.1, 8.3) * .5; if (!row || wide < .06) continue; const [ry, l, r] = row, d = (r - l) * .16, tone = i.color(m % 3 ? '#241c1c' : '#4a4032'), sag = (f: number) => ry + Math.round(Math.sin(f * Math.PI) * d + grain(m, f * 6) * .8); if (q < snap) for (let f = 0; f <= 1; f += 1 / Math.max(1, r - l)) i.dot(Math.round(l + f * (r - l)), sag(f), tone); else if (q < snap + .22) for (let f = 0; f < 5 * (1 - (q - snap) / .3); f++) { i.dot(l + Math.round(f * .3), ry + f, tone); i.dot(r - 1 - Math.round(f * .3), ry + f, tone); } }
     i.flush(c);
   }
   /** She herself. */
@@ -143,7 +143,7 @@ export class Brine {
     const [pic, side] = this.shown, jolt = v.jolts.x(w.child); this.pool(x, y + 1, 92, 7, .7);
     if (low < 200) { c.globalAlpha = 1 - w.warm * .85; v.shine.mirror(c, 'deep', 'child', pic, x, y, low * .34, side > 0, v.time, 34); c.globalAlpha = 1; }
     c.save(); c.beginPath(); c.rect(-20, -40, W + 40, y + 40); c.clip(); v.grand(pic, x + jolt * .6, y + low + FOOT, side, 1); this.tear(x + jolt * .6, y + low + FOOT); for (const f of this.falls) if (f.wait <= 0) v.props.piece(f.name, f.x - w.cam, f.y); c.restore();
-    const i = v.ink, t = v.time; for (let q = -78; q <= 78; q += .5) { const e = Math.sqrt(1 - (q / 80) ** 2), h = grain(q * .21 + t * .05, t * .03) * (s.sinks ? 11 : 4.4) * e; if (h > 1.5) { i.speck(x + q, y + 1.5 - h * .5, i.color(h > 2.8 ? '#dcecf6' : '#7f9fbe')); if (h > 4.4) for (let up = 1; up < h * .5; up += .5) i.speck(x + q, y + 1.5 - h * .5 + up, i.color(up < 2 ? '#a9c4dc' : '#5f82a6')); if (h > 2.4) i.speck(x + q, y + 2, i.color('#46638a')); } } i.flush(c);
+    const i = v.ink, t = v.time; for (let q = -78; q <= 78; q++) { const e = Math.sqrt(1 - (q / 80) ** 2), h = grain(q * .21 + t * .05, t * .03) * (s.sinks ? 11 : 4.4) * e; if (h > 1.5) { const top = Math.round(h * .5) - 1; i.dot(x + q, y - top, i.color(h > 2.8 ? '#dcecf6' : '#7f9fbe')); for (let up = 1; up <= top; up++) i.dot(x + q, y - top + up, i.color(up < 2 ? '#a9c4dc' : '#5f82a6')); if (h > 2.4) i.dot(x + q, y + 1, i.color('#46638a')); } } i.flush(c);
     if (s.body !== 'open' && s.body !== 'sing') return; const open = s.body === 'open', up = 118 - low, on = Math.max(0, Math.min(1, (up + 20) / 80)), glow = (open ? .34 + .28 * this.fade : .34) * (.88 + Math.sin(t / 17) * .12); // the light in her chest goes down with her
     if (on > 0) v.warmth(x, y - Math.max(up, 0), (open ? 62 + 58 * this.fade : 62) * (.4 + on * .6), glow * on); if (low > 60) v.warmth(x, y + 12 + low * .06, 84 - low * .22, glow * .8 * Math.min(1, (low - 60) / 60));
   }
@@ -159,7 +159,7 @@ export class Brine {
   }
   over(w: World) {
     const v = this.v, i = v.ink, t = v.time;
-    for (const a of w.everybody) { const low = this.sunk(a, w); if (low < 1.5 || low > 50) continue; const x = a.x - w.cam, y = TOP + a.z, r = 7 + Math.min(8, low * .28); this.v.flares.put(this.v.g, 'ripple', 1 + (Math.floor(t / 11 + a.x * .05) & 1), x, y, r > 11 ? 2 : 1, 'tide'); }
+    for (const a of w.everybody) { const low = this.sunk(a, w); if (low < 1.5 || low > 50) continue; const x = a.x - w.cam, y = TOP + a.z, r = 7 + Math.min(8, low * .28); this.v.flares.put(this.v.g, 'ripple', .8 + (t + Math.floor(a.x)) % 34 / 13, x, y, r > 11 ? 2 : 1, 'tide'); }
     const h = w.hero; if (h.move === 'lays' && w.waif.laid > 0 && !w.scene) { const x = h.x - w.cam, y = TOP + h.z - 65, n = 22, on = w.waif.laid / LAY.open; for (let k = 0; k < n; k++) { const q = -Math.PI / 2 + k / n * Math.PI * 2, c = i.color(k / n < on ? '#fff0c8' : '#2b3a55'); i.dot(x + Math.cos(q) * 16, y + Math.sin(q) * 16, c); } }
     i.flush(v.g);
   }

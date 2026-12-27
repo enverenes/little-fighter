@@ -1,5 +1,5 @@
 // How tall she was. A scratch in the stones beside the door for every year, and on top the one from that evening (eve.ts).
-import { FINE, grain } from './ink';
+import { FINE, grain, patch } from './ink';
 import { LIGHTS, POST } from './kin';
 import type { View } from './view';
 
@@ -15,11 +15,11 @@ export class Post {
   constructor(private v: View) {}
   /** One line at this height, so much of it. */
   private line(x: number, y: number, i: number, k: number, [light, edge]: readonly string[]) {
-    const c = this.v.g, a = FROM[i % 4], long = Math.round((TO[i % 4] - a) * FINE * k);
-    for (let n = 0; n < long; n++) { const lift = grain(n * .23, i * 7.1) > .62 ? .5 : 0, at = px(x + a) + n / FINE, up = px(y) - lift; c.fillStyle = edge; c.fillRect(at, up + 1, .5, .5); c.fillStyle = light; c.fillRect(at, up, .5, 1); }
+    const c = this.v.g, a = FROM[i % 4], long = Math.round((TO[i % 4] - a) * k);
+    for (let n = 0; n < long; n++) { const lift = grain(n * .46, i * 7.1) > .66 ? 1 : 0, at = px(x + a) + n, up = px(y) - lift; c.fillStyle = edge; c.fillRect(at, up + 1, 1, 1); c.fillStyle = light; c.fillRect(at, up, 1, 1); }
   }
   /** A small star that comes and goes, `t` ticks old. */
-  private star(x: number, y: number, t: number, color: string) { const r = [1, 2, 4, 5, 4, 3, 2, 1][Math.floor(t / 3)]; if (t < 0 || !r) return; const c = this.v.g; c.fillStyle = color; c.fillRect(px(x) - r, px(y), r * 2 + .5, .5); c.fillRect(px(x), px(y) - r, .5, r * 2 + .5); c.fillStyle = '#ffffff'; c.fillRect(px(x) - .5, px(y) - .5, 1.5, 1.5); }
+  private star(x: number, y: number, t: number, color: string) { const r = [1, 2, 4, 5, 4, 3, 2, 1][Math.floor(t / 3)]; if (t < 0 || !r) return; const c = this.v.g; c.fillStyle = color; patch(c, x - r, y, r * 2 + 1, 1); patch(c, x, Math.round(y) - r, 1, r * 2 + 1); c.fillStyle = '#ffffff'; const e = r > 3 ? 1 : 0; patch(c, x - e, y, e * 2 + 1, 1); patch(c, x, Math.round(y) - e, 1, e * 2 + 1); }
 
   /** Beside the door, from the first evening on (eve.ts). When he carries her home all of them are there (carry.ts), as dark as the stones at that hour, and none when he has forgotten her. */
   home(e: { readonly mark: number; readonly part: string; readonly t: number }, late = false) {

@@ -2,7 +2,7 @@
 // The rules are in raft.ts and maw.ts.
 import { facing, GLOWS } from './angler';
 import { hand } from './hand';
-import { FINE, grain, TONES } from './ink';
+import { FINE, grain, patch, TONES } from './ink';
 import { RAFT } from './kin';
 import type { View } from './view';
 import { STREET, type Actor, type World } from './world';
@@ -56,7 +56,7 @@ export class Boards {
     for (let i = 0; i < 190; i++) {
       const far = Math.pow(grain(i * 2.17, i * .73), 1.35), y = line + 2 + far * (H - line - 3), near = .22 + far * .78, wide = (4 + grain(i * 5.31, 3.7) * 30) * near, x = ((i * 91.7 - (this.flow + w.cam * .8) * near) % 760 + 760) % 760 - 60, k = grain(t * .019 + i * 3.1, i * 7.7); if (k < .34) continue;
       const moon = Math.abs(x - MOON - pan) < 14 + far * 46 && i % 2 === 0, fire = Math.abs(x - TOWER - pan) < 12 + far * 50 && i % 2 === 0;
-      c.globalAlpha = Math.min(.9, (k - .32) * (moon || fire ? 2.4 : 1.3)); c.fillStyle = moon ? '#dbe8ff' : fire ? '#ff9a4e' : i % 7 === 0 ? '#7fa3c4' : i % 2 ? '#2d4a68' : '#1d3450'; c.fillRect(half(x), half(y), half(wide), 1 / FINE); if (i % 3 === 0) c.fillRect(half(x + wide * .3), half(y) + 1 / FINE, half(wide * .4), 1 / FINE);
+      c.globalAlpha = Math.min(.9, (k - .32) * (moon || fire ? 2.4 : 1.3)); c.fillStyle = moon ? '#dbe8ff' : fire ? '#ff9a4e' : i % 7 === 0 ? '#7fa3c4' : i % 2 ? '#2d4a68' : '#1d3450'; patch(c, x, y, wide, 1); if (i % 3 === 0) patch(c, x + wide * .3, y + 1, wide * .4, 1);
     }
     c.globalAlpha = was; this.roofs(w, line);
   }
@@ -65,19 +65,19 @@ export class Boards {
     const v = this.v, c = v.g, i = v.ink, t = v.time, was = c.globalAlpha; for (const [at, name, near, face] of LOST_ROOFS) {
       const f = v.frames.raft[name], go = (this.flow + w.cam * .8) * near, x = half(((at - go) % WAY + WAY) % WAY - 160), y = Math.round(line + 2 + (near - .22) / .78 * (H - line - 3)), wide = f[2] / FINE, high = f[3] / FINE; if (x < -wide || x > W + wide) continue;
       const put = (dx: number, sy: number, rows: number, to: number) => { c.save(); c.translate(x + dx, 0); if (face < 0) c.scale(-1, 1); c.drawImage(v.img.raft, f[0], f[1] + sy, f[2], rows, half(-wide / 2), to, wide, rows / FINE); c.restore(); };
-      put(0, 0, f[3], y - high); for (let k = 0; k < 13; k++) { c.globalAlpha = was * (.5 - k * .034); put(half(Math.sin(t / 19 + k * 1.3) * (.5 + k * .16)), Math.max(0, f[3] - (k + 1) * 4), 3, y + k * 2); } c.globalAlpha = was; // it lies upside down in the water, in strips
-      for (let q = -wide / 2 - 3; q < wide / 2 + 3; q += .5) { const n = grain(q * .23 + at + t * .021, t * .017 + near * 40); if (n > .5) { i.speck(x + q, y - (n > .7 ? .5 : 0), i.color(n > .72 ? '#a9c0e4' : '#5b7298')); if (n > .8) i.speck(x + q, y + .5, i.color('#39496c')); } }
+      put(0, 0, f[3], y - high); for (let k = 0; k < 13; k++) { c.globalAlpha = was * (.5 - k * .034); put(Math.round(Math.sin(t / 19 + k * 1.3) * (.5 + k * .16)), Math.max(0, f[3] - (k + 1) * 4), 2, y + k * 2); } c.globalAlpha = was; // it lies upside down in the water, in strips
+      for (let q = -wide / 2 - 3; q < wide / 2 + 3; q++) { const n = grain(q * .23 + at + t * .021, t * .017 + near * 40); if (n > .5) { i.dot(x + q, y - (n > .7 ? 1 : 0), i.color(n > .72 ? '#a9c0e4' : '#5b7298')); if (n > .8) i.dot(x + q, y, i.color('#39496c')); } }
     }
     i.flush(c);
   }
   /** The way it swims, seen from above: a light down there, and the water that lifts over it. */
   private swims(w: World, front: boolean) {
     const v = this.v, c = v.g, a = w.raft!.maw.a, t = v.time; if (!a || a.hp <= 0 || a.move !== 'idle' && a.move !== 'heave') return; const x = a.x - this.cam, y = front ? LINE + 7 : BACK - 7, low = .5 + Math.sin(t / 15) * .08;
-    c.save(); c.beginPath(); if (front) c.rect(-20, LINE, W + 40, 40); else c.rect(-20, 214, W + 40, 60); c.clip(); v.warmth(x, y, 52, low); if (!front) v.flares.put(c, 'ripple', 2 + (Math.floor(t / 9) & 1), x, y, 3, 'sea'); c.restore();
+    c.save(); c.beginPath(); if (front) c.rect(-20, LINE, W + 40, 40); else c.rect(-20, 214, W + 40, 60); c.clip(); v.warmth(x, y, 52, low); if (!front) v.flares.put(c, 'ring', t / 9, x, y, 3, 'sea'); c.restore();
   }
   /** Where the sea licks at the wood: a restless white seam. */
   private seam(from: number, to: number, y: number, seed: number) {
-    const i = this.v.ink, t = this.v.time; for (let x = half(from); x < to; x += .5) { const h = grain(x * .11 + seed + t * .03, t * .021 + seed) * 4; if (h > 1.3) { i.speck(x, y + .5 - h * .4, i.color(h > 2.7 ? '#dcecf6' : '#7f9fbe')); if (h > 2.2) i.speck(x, y + .5, i.color('#46638a')); } }
+    const i = this.v.ink, t = this.v.time; for (let x = Math.round(from); x < to; x++) { const h = grain(x * .16 + seed + t * .03, t * .021 + seed) * 4 * (.78 + grain(x * .83, seed + Math.floor(t / 11)) * .3); if (h > 1.75) i.dot(x, y - (h > 2.6 ? 1 : 0), i.color(h > 2.95 ? '#dcecf6' : h > 2.2 ? '#7f9fbe' : '#46638a')); if (h > 2.6) i.dot(x, y, i.color('#46638a')); }
   }
 
   /* ---------- behind everybody ---------- */
@@ -89,14 +89,14 @@ export class Boards {
     c.globalAlpha = seen; this.seam(r.port - this.cam - 2, r.shore - this.cam + 2, BACK - 1, 3); i.flush(c);
     for (const [n, side] of [[0, -1], [1, 1]] as const) if (r.lost[n]) { const t = r.torn[n]; if (t < 240) { c.save(); c.beginPath(); c.rect(-20, 200, W + 40, LINE - 200 - Math.max(0, t - 60) * .3); c.clip(); const x = (n ? (RAFT.right + RAFT.to) / 2 : (RAFT.from + RAFT.left) / 2) - this.cam + side * (6 + t * .8), y = BACK + 45 + t * .24; c.translate(half(x), half(y)); c.rotate(side * Math.min(.3, Math.floor(t / 5) * .008)); c.translate(-half(x), -half(y)); this.piece(n ? 'right' : 'left', side * (6 + t * .8), t * .24); c.restore(); } } else this.piece(n ? 'right' : 'left');
     this.piece('mid'); if (r.lost[0]) this.piece('sl'); if (r.lost[1]) this.piece('sr'); dark(r.port - this.cam, BACK, r.shore - r.port, LINE - BACK); this.mast(w); const lies = w.yard?.get('lamp'); if (lies && !lies.gone) this.light(lies.x - this.cam, TOP + lies.z - 33); c.globalAlpha = 1;
-    if (a?.move === 'heave' && a.step === 1) { const x = a.x - this.cam; v.warmth(x, TOP + 36, 60, .5 + a.t / 80); v.flares.put(c, 'ripple', a.t > 13 ? 3 : 4, x, TOP + 36, 3, v.time % 6 < 3 ? 'smoke' : 'sea'); } if (a?.move === 'over' && !a.step || a?.move === 'loom') v.falls(a.x - this.cam, TOP + a.z + 6, a.move === 'loom' ? 30 : 40 + a.t);
+    if (a?.move === 'heave' && a.step === 1) { const x = a.x - this.cam; v.warmth(x, TOP + 36, 60, .5 + a.t / 80); v.flares.put(c, 'ring', v.time / (a.t > 13 ? 3 : 7), x, TOP + 36, 3, v.time % 6 < 3 ? 'smoke' : 'sea'); } if (a?.move === 'over' && !a.step || a?.move === 'loom') v.falls(a.x - this.cam, TOP + a.z + 6, a.move === 'loom' ? 30 : 40 + a.t);
   }
   /** The lantern of the beast, by itself. It has never gone out. */
   private light(x: number, y: number, near = 1) { const v = this.v, l = v.frames.raft.lamp, k = .8 + Math.sin(v.time / 8) * .06; v.warmth(x, y + 20, 46, k * near); v.g.drawImage(v.img.raft, l[0], l[1], l[2], l[3], half(x - l[4] / FINE), half(y), l[2] / FINE, l[3] / FINE); v.warmth(x, y + 20, 18, k * near); }
   /** Mast, sail and lantern. */
   private mast(w: World) {
     const v = this.v, c = v.g, r = w.raft!, m = v.frames.raft.mast, l = v.frames.raft.lamp, x = RAFT.mast - this.cam + (r.jolt > 9 ? 1 : r.jolt > 0 ? .5 : 0), t = v.time, sway = half(Math.sin(t / 41) * 1.4 + (r.jolt ? Math.sin(r.jolt * .9) * 1.6 : 0)), lx = x + MAST.lamp + sway, ly = MAST.y - MAST.high, was = c.globalAlpha;
-    c.fillStyle = '#0d0a0c'; for (let n = -5; n <= 5; n++) { const e = 13 * Math.sqrt(1 - n * n / 36); c.fillRect(half(RAFT.mast - this.cam + 2 - e), MAST.y - .5 + n / 2, half(e * 2), .5); } // the hole it stands in
+    c.fillStyle = '#0d0a0c'; for (let n = -3; n < 3; n++) { const e = 13 * Math.sqrt(1 - (n + .5) ** 2 / 9); patch(c, RAFT.mast - this.cam + 2 - e, MAST.y + n, e * 2, 1); } // the hole it stands in
     c.drawImage(v.img.raft, m[0], m[1], m[2], m[3], half(x - m[4] / FINE), MAST.y - m[5] / FINE, m[2] / FINE, m[3] / FINE); c.drawImage(v.img.raft, l[0], l[1], l[2], l[3], half(lx - l[4] / FINE), half(ly), l[2] / FINE, l[3] / FINE);
     if (r.wood === 'driven' || r.wood === 'broken') v.props.piece(r.wood === 'driven' ? 'twig3' : 'twig5', RAFT.mast - this.cam + HOLE.x, MAST.y + HOLE.y + (r.wood === 'driven' && r.hits ? 1.5 : 0));
     if (r.lamp) { v.warmth(lx, ly + 20, 54, .62 + Math.sin(t / 7) * .03 + Math.sin(t / 3.1) * .02); c.save(); c.beginPath(); c.rect(r.port - this.cam, BACK, r.shore - r.port, LINE - BACK); c.clip(); v.warmth(lx, TOP + 18, 150, .3); c.restore(); }
@@ -107,15 +107,15 @@ export class Boards {
   /** Somebody has left a light on. First it is only a spark, then four small panes, then one could touch it. */
   private shines(w: World) {
     if (w.raft!.shine === null) return; const v = this.v, c = v.g, t = v.time, [wx, y, k] = this.window(w), x = half(wx - this.cam), warm = .85 + Math.sin(t / 9) * .06 + Math.sin(t / 3.7) * .03;
-    for (let n = 0; n < 9 + k * 16; n++) { const at = grain(n * 3.3, Math.floor(t / 7 + n) * .7), low = y + 10 + n * (1.6 + k * 1.1); if (low > BACK + 4 || at < .35) continue; c.globalAlpha = (at - .2) * (1 - n / 30); c.fillStyle = n % 3 ? '#ffb45a' : '#ffe2a4'; const wide = (2 + at * 9) * (.4 + k); c.fillRect(half(x - wide / 2 + Math.sin(t / 11 + n) * 1.5), half(low), half(wide), 1 / FINE); } c.globalAlpha = 1;
+    for (let n = 0; n < 9 + k * 16; n++) { const at = grain(n * 3.3, Math.floor(t / 7 + n) * .7), low = y + 10 + n * (1.6 + k * 1.1); if (low > BACK + 4 || at < .35) continue; c.globalAlpha = (at - .2) * (1 - n / 30); c.fillStyle = n % 3 ? '#ffb45a' : '#ffe2a4'; const wide = (2 + at * 9) * (.4 + k); patch(c, x - wide / 2 + Math.sin(t / 11 + n) * 1.5, low, wide, 1); } c.globalAlpha = 1;
     v.warmth(x, y, 14 + k * 62, (.35 + k * .5) * warm); if (k > .82) { const l = v.frames.raft.lamp; c.drawImage(v.img.raft, l[0], l[1], l[2], l[3], half(x - l[4] / FINE), half(y - 17), l[2] / FINE, l[3] / FINE); v.warmth(x, y, 26, .7 * warm); return; }
-    const s = k < .22 ? 1 : k < .42 ? 2 : k < .62 ? 3 : 4.5; c.fillStyle = '#ffd98e'; c.fillRect(x - s, half(y - s), s * 2, s * 2); if (s > 1) { c.fillStyle = '#fff4cf'; c.fillRect(x - s + .5, half(y - s) + .5, s - .75, s - .75); c.fillStyle = '#5a3414'; c.fillRect(x - .25, half(y - s), .5, s * 2); c.fillRect(x - s, half(y) - .25, s * 2, .5); }
+    const s = k < .22 ? 1 : k < .42 ? 2 : k < .62 ? 3 : 4; c.fillStyle = '#ffd98e'; patch(c, x - s, y - s, s * 2, s * 2); if (s > 1) { c.fillStyle = '#fff4cf'; patch(c, x - s + 1, y - s + 1, s - 1, s - 1); c.fillStyle = '#5a3414'; patch(c, x, y - s, 1, s * 2); patch(c, x - s, y, s * 2, 1); }
   }
   /** Iron plates, chains, and the end of the sea. */
   private quay(w: World) {
     const r = w.raft!; if (r.quay <= 0) return; const v = this.v, c = v.g, e = 1 - (1 - r.quay) ** 2, x = half(r.shore + (1 - e) * 430 - this.cam + 1), im = v.img['foundry-floor'], wide = 520; if (x > W) return;
-    c.drawImage(im, 40, 26, wide * FINE, 178, x, BACK - 4, wide, 89); c.fillStyle = '#0a0c12'; c.fillRect(x, LINE - 5, wide, 30); c.fillStyle = '#343a46'; c.fillRect(x, LINE - 5, wide, 1); for (let k = 6; k < wide; k += 22) { c.fillStyle = '#4b5260'; c.fillRect(half(x + k), LINE + 1, 2, 2); c.fillStyle = '#1b1f29'; c.fillRect(half(x + k) + .5, LINE + 3, 2, .5); }
-    c.fillStyle = '#05070c'; c.fillRect(x - 1.5, BACK - 4, 2, 110); c.fillStyle = '#59616f'; c.fillRect(x + .5, BACK - 4, 1, 88); v.props.piece('winch', x + 74, BACK + 8); v.props.piece('lamp', x + 196, BACK + 6); v.props.piece('anchor', x + 268, BACK + 22); this.seam(x, x + wide, LINE + 9, 11);
+    c.drawImage(im, 40, 26, wide * FINE, 178, x, BACK - 4, wide, 89); c.fillStyle = '#0a0c12'; c.fillRect(x, LINE - 5, wide, 30); c.fillStyle = '#343a46'; c.fillRect(x, LINE - 5, wide, 1); for (let k = 6; k < wide; k += 22) { c.fillStyle = '#4b5260'; patch(c, x + k, LINE + 1, 2, 2); c.fillStyle = '#1b1f29'; patch(c, x + k, LINE + 3, 2, 1); }
+    c.fillStyle = '#05070c'; c.fillRect(x - 2, BACK - 4, 2, 110); c.fillStyle = '#59616f'; c.fillRect(x, BACK - 4, 1, 88); v.props.piece('winch', x + 74, BACK + 8); v.props.piece('lamp', x + 196, BACK + 6); v.props.piece('anchor', x + 268, BACK + 22); this.seam(x, x + wide, LINE + 9, 11);
   }
 
   /* ---------- it, and those who climb ---------- */
@@ -128,7 +128,7 @@ export class Boards {
     if (a.who === 'angler') { if (!this.behind(a)) this.beast(w, a, dusk); return true; } if (this.hangs(w, a)) return true; const up = w.raft!.climbs.get(a.id); if (!up || up.back) return false; this.climber(a, w, dusk); return true;
   }
   private climber(a: Actor, w: World, dusk: number) {
-    const v = this.v, c = v.g, s = w.now(a), x = a.x - this.cam, y = TOP + a.z - a.y, front = !w.raft!.climbs.get(a.id)!.back; if (s.gone) return; c.save(); c.beginPath(); c.rect(x - 90, y - 150, 180, (front ? LINE + 1 : BACK + 14) - y + 150); c.clip(); v.standing(a, s.pic, x, y, 'raft', 1 - Math.min(1, dusk)); c.restore(); if (front) v.flares.put(c, 'ripple', 1 + (Math.floor(v.time / 8) & 1), x, LINE + 1, 2, 'tide');
+    const v = this.v, c = v.g, s = w.now(a), x = a.x - this.cam, y = TOP + a.z - a.y, front = !w.raft!.climbs.get(a.id)!.back; if (s.gone) return; c.save(); c.beginPath(); c.rect(x - 90, y - 150, 180, (front ? LINE + 1 : BACK + 14) - y + 150); c.clip(); v.standing(a, s.pic, x, y, 'raft', 1 - Math.min(1, dusk)); c.restore(); if (front) v.flares.put(c, 'ripple', .8 + v.time % 28 / 10, x, LINE + 1, 2, 'tide');
   }
   /** It itself. Beyond the wood it stands in the sea up to its teeth, and what of it lies on the planks lies on them. */
   private beast(w: World, a: Actor, dusk: number) {
@@ -141,7 +141,7 @@ export class Boards {
   }
   /** What lies on the planks throws a shadow on them. */
   private shadow(a: Actor, x: number, foot: number, edge: number, side: number) {
-    const mouth = x + a.face * 84, far = (mouth - edge) * -side; if (far < 4 || a.y < -6) return; const c = this.v.g; c.fillStyle = 'rgba(0,0,0,.34)'; for (let n = 0; n < 5; n++) { const long = far - n * 3; if (long > 0) c.fillRect(half(side < 0 ? edge : edge - long), foot - WATER + n * .5, half(long), .5); }
+    const mouth = x + a.face * 84, far = (mouth - edge) * -side; if (far < 4 || a.y < -6) return; const c = this.v.g; c.fillStyle = 'rgba(0,0,0,.34)'; for (let n = 0; n < 3; n++) { const long = far - n * 6; if (long > 0) patch(c, side < 0 ? edge : edge - long, foot - WATER + n, long, 1); }
   }
 
   /* ---------- in front of everybody ---------- */
@@ -173,7 +173,7 @@ export class Boards {
     if (name === 'raftbump') { v.spray(r.shore, LINE, 40, [...sea, '#8a93a3'], 0, LINE + 6); v.kick(r.shore, TOP + 60, 1.2); return; } if (!a || Math.abs(a.x - x) > .01) return; const front = facing(a.move), end = r.maw.end, edge = end < 0 ? r.port : r.shore, bx = front || a.move === 'heave' || a.move === 'belly' ? a.x : edge + end * 46, y = front || a.move === 'belly' ? BACK - 2 : floor, mouth = a.x + a.face * 78;
     if (name === 'emerge') { v.spray(bx, y, 90, sea, 0, y + 4); v.spray(bx, y - 30, 50, sea, 0, y + 4); v.flares.add('crown', bx, y + 2, 4, 'sea'); v.flares.add('crown', bx - 40, y + 2, 3, 'sea', 1, 4); v.flares.add('crown', bx + 40, y + 2, 3, 'sea', 1, 7); }
     if (name === 'osink') { v.spray(bx, y, 40, sea, 0, y + 4); v.flares.add('crown', bx, y + 2, 3, 'sea'); }
-    if (name === 'mawsnap') { const px = front ? a.x : mouth, py = front ? TOP + a.z + 4 : floor; v.spray(px, py - 6, 50, WOOD, -a.face * .8, py); v.spray(px, py - 20, 30, sea, a.face * 2, py); v.flares.add('crush', px, py - 14, 3, 'smoke'); v.flares.add('land', px, py + 2, 3, v.dirt); v.kick(px, py, 1.5); v.kick(px, py, -1.5); v.hush = .5; }
+    if (name === 'mawsnap') { const px = front ? a.x : mouth, py = front ? TOP + a.z + 4 : floor; v.spray(px, py - 6, 50, WOOD, -a.face * .8, py); v.spray(px, py - 20, 30, sea, a.face * 2, py); v.flares.add('crush', px, py - 14, 3, 'cold'); v.flares.add('land', px, py + 2, 3, v.dirt); v.kick(px, py, 1.5); v.kick(px, py, -1.5); v.hush = .5; }
     if (name === 'mawslap') { const px = edge - end * 8; v.spray(px, floor - 4, 80, sea, -end * 3, floor); v.flares.add('crown', px, floor + 2, 4, 'sea'); v.flares.add('land', px, floor + 2, 4, v.dirt); v.kick(px, floor, 1.6); v.kick(px, floor, -1.6); v.hush = .4; }
     if (name === 'spurt') { for (const d of [-34, 0, 34]) { v.spray(a.x + d, floor + d * .3, 44, sea, 0, floor + 8); v.flares.add('crown', a.x + d, floor + d * .3 + 2, d ? 3 : 4, 'sea', 1, Math.abs(d) / 12); } v.spray(a.x, floor - 4, 26, WOOD, 0, floor); v.kick(a.x, floor, 1.6); v.kick(a.x, floor, -1.6); v.hush = .4; }
     if (name === 'mawtear') { v.spray(edge, floor, 90, WOOD, end * 2, floor + 10); v.spray(edge, floor - 20, 60, sea, 0, floor + 10); for (let n = 0; n < 6; n++) v.puff(edge + (Math.random() - .5) * 50, BACK + 14 + n * 14, 40 + Math.random() * 20, 9 + Math.random() * 7, 'smoke', Math.random() * 6, end * .5, -.3); v.flares.add('crown', edge, floor + 2, 4, 'sea'); v.hush = .5; }

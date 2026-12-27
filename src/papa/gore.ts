@@ -10,6 +10,8 @@ const INSIDE = {
   fire: ['#fff0b4', '#ffb340', '#e2621e', '#8c3a1c', '#4a1c14'],
 } as const;
 export type Inside = keyof typeof INSIDE;
+/** Blood is red under every moon and fire shines by itself, but the sea has the light of the place. */
+const seen = (ink: Ink, of: Inside, t: number) => of === 'sea' ? ink.seen(INSIDE.sea[t]) : ink.color(INSIDE[of][t]);
 /** A light cut, a heavy blow, what ends a man, and what ends something as large as a house. */
 export type Force = 1 | 2 | 3 | 4;
 /** Strings, single dots, clots, and for how long the wound goes on giving. */
@@ -108,14 +110,14 @@ export class Gore {
   /** The ground leans: what is still wet runs a little way to the lower side, dot by dot. */
   leans(dir: number) { for (const s of [...this.ground.values()]) if (s.age < s.dries * 5 && Math.random() < .1) this.stain(s.x + dir, s.y, Math.min(4, s.tone + (Math.random() < .5 ? 1 : 0)), s.of, s.gone); }
   /** What lies on the ground. It is dark after a while. */
-  lying(ink: Ink, cam: number) { for (const s of this.ground.values()) { const x = s.x - cam; if (x > -3 && x < 643) ink.dot(x, s.y, ink.color(INSIDE[s.of][Math.min(4, s.tone + (s.age > s.dries * 5 ? 2 : s.age > s.dries ? 1 : 0))])); } }
+  lying(ink: Ink, cam: number) { for (const s of this.ground.values()) { const x = s.x - cam; if (x > -3 && x < 643) ink.dot(x, s.y, seen(ink, s.of, Math.min(4, s.tone + (s.age > s.dries * 5 ? 2 : s.age > s.dries ? 1 : 0)))); } }
   /** What is in the air, behind them or in front of them. */
   flying(ink: Ink, cam: number, back: boolean) {
     for (const d of this.drops) {
-      if (d.back !== back || d.floats && d.floats - d.age < 12 && d.age % 4 < 2) continue; const c = INSIDE[d.of], x = Math.round(d.x) - cam, y = Math.round(d.y);
-      const t = Math.max(1, Math.min(4, d.tone + (d.floats && d.age > d.floats * .45 ? 1 : d.age < 6 ? -1 : 0))); if (!d.size) { ink.dot(x, y, ink.color(c[t])); continue; } // fresh it is bright
-      if (d.size === 1) { const flat = Math.abs(d.vx) > Math.abs(d.vy), s = d.vx < 0 ? 1 : -1, up = d.vy < 0 ? 1 : -1; ink.dot(x, y, ink.color(c[t])); ink.dot(flat ? x + s : x, flat ? y : y + up, ink.color(c[Math.min(4, t + 1)])); continue; } // two dots, the darker one behind
-      const pic = FLYING[d.size][d.age >> 2 & 1], left = d.vx < 0; pic.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const t = row[left ? row.length - 1 - i : i]; if (t !== '.') ink.dot(x + i - (row.length >> 1), y + j - (pic.length >> 1), ink.color(c[+t])); } });
+      if (d.back !== back || d.floats && d.floats - d.age < 12 && d.age % 4 < 2) continue; const c = (t: number) => seen(ink, d.of, t), x = Math.round(d.x) - cam, y = Math.round(d.y);
+      const t = Math.max(1, Math.min(4, d.tone + (d.floats && d.age > d.floats * .45 ? 1 : d.age < 6 ? -1 : 0))); if (!d.size) { ink.dot(x, y, c(t)); continue; } // fresh it is bright
+      if (d.size === 1) { const flat = Math.abs(d.vx) > Math.abs(d.vy), s = d.vx < 0 ? 1 : -1, up = d.vy < 0 ? 1 : -1; ink.dot(x, y, c(t)); ink.dot(flat ? x + s : x, flat ? y : y + up, c(Math.min(4, t + 1))); continue; } // two dots, the darker one behind
+      const pic = FLYING[d.size][d.age >> 2 & 1], left = d.vx < 0; pic.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const t = row[left ? row.length - 1 - i : i]; if (t !== '.') ink.dot(x + i - (row.length >> 1), y + j - (pic.length >> 1), c(+t)); } });
     }
   }
 }

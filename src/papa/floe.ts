@@ -1,7 +1,7 @@
 // The frozen sea: the snow and the thin ice, what cracks and what opens, those who have stopped there, the fires in the boats, and the cold that grows into the picture from its corners.
 // The rules are in frost.ts.
 import { DIP, FIELD, LAST, OPEN, RIME, type Field, type Frost as Rules, type Still } from './frost';
-import { cut, FINE, grain } from './ink';
+import { cut, FINE, grain, patch } from './ink';
 import { MOVES, type Who } from './moves';
 import type { Look } from './stretch';
 import type { View } from './view';
@@ -93,11 +93,11 @@ export class Frost implements Look {
     const holes = all.filter(q => q.f.s === 4); if (holes.length) lay(f => f.s === 4, () => 0);
     for (const q of holes) for (let i = 0; i < 3; i++) { const kind = q.k * 3 + i, im = this.piece(kind), u = grain(kind, 11), v = grain(kind, 13), rise = q.f.t < 24 ? (q.f.t - 24) * .2 : 0, x = q.x + 8 + u * (FIELD.w - 30) + Math.sin((this.v.time + kind * 40) / 90) * 2.5, y = q.y + 6 + v * (FIELD.d - 15) + Math.round(Math.sin((this.v.time + kind * 31) / 26)) * .5 - rise; put(im, x, y); }
     if (holes.some(q => q.f.t > OPEN - 120)) lay(f => f.s === 4, closes(0)); if (holes.some(q => q.f.t > OPEN - 134)) lay(f => f.s === 4, closes(14), 2);
-    for (const g of this.rings) { const k = g.t / 34, e = 8 + k * 20; for (let i = 0; i < 40; i++) if ((i + (g.t >> 2)) % 5) this.v.ink.speck(g.x - cam + Math.cos(i / 40 * 6.283) * e, g.y + Math.sin(i / 40 * 6.283) * e * .36, this.v.ink.color(k < .5 ? '#cfe9f4' : '#6fa3bd')); } this.v.ink.flush(c);
+    for (const g of this.rings) { const k = g.t / 34, e = 8 + k * 20; for (let i = 0; i < 40; i++) if ((i + (g.t >> 2)) % 5) this.v.ink.dot(g.x - cam + Math.cos(i / 40 * 6.283) * e, g.y + Math.sin(i / 40 * 6.283) * e * .36, this.v.ink.color(k < .5 ? '#cfe9f4' : '#6fa3bd')); } this.v.ink.flush(c);
   }
   /** The boy's feet, one after the other. */
   private steps(r: Rules, cam: number) {
-    const c = this.v.g; for (const [i, p] of r.prints.entries()) { const x = half(p.x - cam), y = half(TOP + p.z + (i % 2 ? 1.5 : -1.5)); if (x < -4 || x > 644) continue; const f = r.fields[r.index(p.x, p.z)]; if (f?.s === 4) continue; c.fillStyle = '#6f97b4'; c.fillRect(x - 2.5, y - .5, 4, 1.5); c.fillRect(x + 2, y - .5, 1, 1); c.fillStyle = '#fdfeff'; c.fillRect(x - 2.5, y + 1, 5, .5); }
+    const c = this.v.g; for (const [i, p] of r.prints.entries()) { const x = half(p.x - cam), y = half(TOP + p.z + (i % 2 ? 1.5 : -1.5)); if (x < -4 || x > 644) continue; const f = r.fields[r.index(p.x, p.z)]; if (f?.s === 4) continue; c.fillStyle = '#6f97b4'; patch(c, x - 2, y - 1, 4, 2); patch(c, x + 2, y - 1, 1, 1); c.fillStyle = '#fdfeff'; patch(c, x - 2, y + 1, 5, 1); }
   }
 
   /* ---------- who and what stands there ---------- */
@@ -122,8 +122,8 @@ export class Frost implements Look {
   private boat(x: number, y: number, t: number) {
     const v = this.v, c = v.g, im = this.snowed('skiff'), wide = im.width / FINE; c.save(); c.translate(half(x), 0); c.drawImage(im, 0, 0, im.width, im.height - 12, -wide / 2, half(y - 30), wide, (im.height - 12) / FINE); c.restore();
     // a basket of iron that hangs between two oars
-    c.fillStyle = '#1c2430'; c.fillRect(half(x) - 9, half(y) - 41, 18, 1); c.fillRect(half(x) - 7, half(y) - 34, 14, 1); for (const d of [-9, -4.5, 0, 4.5, 8.5]) c.fillRect(half(x + d * (d < 0 ? 1 : 1)), half(y) - 41, .5, 8); c.fillStyle = '#6c7a8c'; c.fillRect(half(x) - 9, half(y) - 41.5, 18, .5); for (const d of [-15, 14]) { c.fillStyle = '#4a4038'; for (let i = 0; i < 26; i++) c.fillRect(half(x + d * (1 - i / 60)), half(y) - 22 - i, 1.5, 1); }
-    if (t < 0) { c.fillStyle = '#f6fafc'; c.fillRect(half(x) - 7, half(y) - 42.5, 14, 1.5); c.fillStyle = '#39332f'; for (const [d, h] of [[-5, 3], [-1, 4], [3, 3.5]]) c.fillRect(half(x + d), half(y) - 41 - h, 2, h); return; }
+    c.fillStyle = '#1c2430'; c.fillRect(half(x) - 9, half(y) - 41, 18, 1); c.fillRect(half(x) - 7, half(y) - 34, 14, 1); for (const d of [-9, -4.5, 0, 4.5, 8.5]) patch(c, x + d, y - 41, 1, 8); c.fillStyle = '#6c7a8c'; patch(c, x - 9, y - 42, 18, 1); for (const d of [-15, 14]) { c.fillStyle = '#4a4038'; for (let i = 0; i < 26; i++) patch(c, x + d * (1 - i / 60), y - 22 - i, 1, 1); }
+    if (t < 0) { c.fillStyle = '#f6fafc'; patch(c, x - 7, y - 43, 14, 2); c.fillStyle = '#39332f'; for (const [d, h] of [[-5, 3], [-1, 4], [3, 3]]) patch(c, x + d, y - 41 - h, 2, h); return; }
     const big = Math.min(1, t / 26), tick = v.time; for (let i = -8; i <= 8; i++) { const e = 1 - (i / 9) ** 2, high = (6 + e * 17 + (grain(i * 3.3, Math.floor(tick / 4)) - .3) * 9 * e) * big; for (let d = 0; d < high; d++) { const k = d / high, sway = Math.round(Math.sin(tick / 7 + d / 4 + i) * k * 2); if (grain(i * 7 + d * 3, Math.floor(tick / 5)) > 1.08 - k * .28) continue; c.fillStyle = FLAME[Math.min(4, Math.floor(k * 3.4 + Math.abs(i) / 4.4))]; c.fillRect(half(x) + i + sway, half(y) - 41 - d, 1, 1); } }
     if (tick % 9 === 0) v.bit(x + v.cam + (Math.random() - .5) * 10, y - 54, (Math.random() - .3) * .5, -.7 - Math.random() * .6, 60, tick % 2 ? '#ffb45a' : '#7d8b9c', -.003);
   }
@@ -157,7 +157,7 @@ export class Frost implements Look {
   /** The air is full of it. */
   private veil(n: number) { return this.once(`veil${n}`, () => dots(W, H, (x, y) => { const flows = (at: number, many: number, row: number) => { const u = at % W / W * many, i = Math.floor(u), f = u - i, s = f * f * (3 - 2 * f); return grain(i, row) * (1 - s) + grain((i + 1) % many, row) * s; }, k = flows(x + y * 1.4, 14, Math.floor(y / 2)) * .62 + flows(x + y, 5, Math.floor(y / 11)) * .6; const least = 1.04 - n * .076; return k > least + .1 ? [255, 255, 255, 215] : k > least ? [226, 237, 244, 130] : null; })); }
   over(w: World) {
-    const i = this.v.ink, white = i.color('#ffffff'), blue = i.color('#9dbbd2'), cam = w.cam, b = this.blast, n0 = Math.round(b * 5); if (n0) { const c = this.v.g, im = this.veil(n0), at = Math.round(this.swept) % W; c.drawImage(im, -at, 0, W, H); c.drawImage(im, W - at, 0, W, H); } for (const [n, f] of this.flakes.entries()) { const x = ((f.x - cam * (.5 + f.d * .35)) % 700 + 700) % 700 - 30, c = n % 5 < 3 ? white : blue; if (b > .2) { const long = (2 + f.d * 4) * b; for (let q = 0; q < long; q++) i.speck(x + q * .5, f.y, c); if (f.d === 2) for (let q = 0; q < long; q++) i.speck(x + q * .5 + 1, f.y + .5, c); } else if (f.d === 2) i.dot(x, f.y, c); else { i.speck(x, f.y, c); if (f.d) i.speck(x + .5, f.y, c); } }
+    const i = this.v.ink, white = i.color('#ffffff'), blue = i.color('#9dbbd2'), cam = w.cam, b = this.blast, n0 = Math.round(b * 5); if (n0) { const c = this.v.g, im = this.veil(n0), at = Math.round(this.swept) % W; c.drawImage(im, -at, 0, W, H); c.drawImage(im, W - at, 0, W, H); } for (const [n, f] of this.flakes.entries()) { const x = ((f.x - cam * (.5 + f.d * .35)) % 700 + 700) % 700 - 30, c = n % 5 < 3 ? white : blue; if (b > .2) { const long = (1 + f.d * 2) * b; for (let q = 0; q < long; q++) i.dot(x + q, f.y, c); } else i.dot(x, f.y, f.d ? c : blue); }
   }
 
   /* ---------- the cold in the picture ---------- */

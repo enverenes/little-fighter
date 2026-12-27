@@ -1,7 +1,7 @@
 // What the night they came looks like: roofs that burn, lanterns that search, beams that come down, and everybody who walks behind them.
 // The rules are in night.ts. The fire is worked out pixel by pixel and kept as pictures, one after the other, never bent.
 import { shed } from './glow';
-import { FINE, grain } from './ink';
+import { FINE, grain, patch } from './ink';
 import { HOME } from './kin';
 import { MOVES, type Who } from './moves';
 import { across, COVERS, LIGHT, NIGHT, type Beam, type Night } from './night';
@@ -49,8 +49,8 @@ export class Burning {
   /** Where the street ends there is only water. */
   water(cam: number, pan: number) {
     const c = this.v.g, t = this.v.time; if (NIGHT.shore - cam > W + 30) return; const edge = (z: number, lag = 0) => NIGHT.shore - cam + 26 - z * .34 + Math.round(Math.sin((t - lag) / 38 + z * .05) * 5) + grain(Math.floor(z / 3), 7) * 7;
-    for (let y = LINE; y < H; y += 1) { const z = y - STREET.top, x = half(edge(z)); c.fillStyle = '#07080d'; c.fillRect(x, y, W + 20 - x, 1); const d = y - LINE, from = LINE - 1 - d * 1.1; if (x < W) { const shift = Math.round(Math.sin(t / 15 + y * .9) * (.4 + d * .02) * FINE) / FINE; const sx = (x - pan - shift) * FINE, wide = Math.min(2160 - sx, (W + 20 - x) * FINE); if (wide > 0) { c.globalAlpha = .62 - d * .0024; c.drawImage(this.v.img['night-far'], sx, from * FINE, wide, FINE, x, y, wide / FINE, 1); c.globalAlpha = 1; } } c.fillStyle = '#3a1c14'; c.fillRect(x - 8, y, 8, 1); if (grain(y, Math.floor(t / 9)) > .3) { c.fillStyle = grain(y * 3, Math.floor(t / 14)) > .5 ? '#caa08a' : '#7a4a3a'; c.fillRect(x, y, 2.5, 1); } }
-    c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 90; i++) { const long = 40 + i * 7 % 50, at = t / long + i * .618, turn = Math.floor(at), y = LINE + 3 + grain(i * 9.1, turn * 3.3) * (H - LINE), x = edge(y - STREET.top) + 8 + grain(turn * 7.3 + i, i * 3.1) * 300; if (x > W) continue; c.globalAlpha = Math.sin((at - turn) * Math.PI) * .75; c.fillStyle = i % 6 ? '#d8602a' : '#89c8c4'; c.fillRect(half(x), Math.round(y), 3 + i % 7, .5); }
+    for (let y = LINE; y < H; y += 1) { const z = y - STREET.top, x = half(edge(z)); c.fillStyle = '#07080d'; c.fillRect(x, y, W + 20 - x, 1); const d = y - LINE, from = LINE - 1 - d * 1.1; if (x < W) { const shift = Math.round(Math.sin(t / 15 + y * .9) * (.4 + d * .02) * FINE) / FINE; const sx = (x - pan - shift) * FINE, wide = Math.min(2160 - sx, (W + 20 - x) * FINE); if (wide > 0) { c.globalAlpha = .62 - d * .0024; c.drawImage(this.v.img['night-far'], sx, from * FINE, wide, FINE, x, y, wide / FINE, 1); c.globalAlpha = 1; } } c.fillStyle = '#3a1c14'; c.fillRect(x - 8, y, 8, 1); if (grain(y, Math.floor(t / 9)) > .3) { c.fillStyle = grain(y * 3, Math.floor(t / 14)) > .5 ? '#caa08a' : '#7a4a3a'; c.fillRect(x, y, 2, 1); } }
+    c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 90; i++) { const long = 40 + i * 7 % 50, at = t / long + i * .618, turn = Math.floor(at), y = LINE + 3 + grain(i * 9.1, turn * 3.3) * (H - LINE), x = edge(y - STREET.top) + 8 + grain(turn * 7.3 + i, i * 3.1) * 300; if (x > W) continue; c.globalAlpha = Math.sin((at - turn) * Math.PI) * .75; c.fillStyle = i % 6 ? '#d8602a' : '#89c8c4'; patch(c, x, y, 3 + i % 7, 1); }
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
 

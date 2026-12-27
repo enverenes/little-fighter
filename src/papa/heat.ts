@@ -44,7 +44,7 @@ export class Heat {
       for (const p of w.slag.pools) { const k = Math.min(1, p.t / 8, (p.life - p.t) / 60), r = p.r * 2.6; shed(c, 'fire', p.x - cam, TOP + p.z, r, r * .42, .34 * k * (.86 + Math.sin(t / 5 + p.x) * .14)); }
       for (const p of [...w.slag.pools].sort((a, b) => a.z - b.z)) this.pool(p.x - cam, TOP + p.z, p.r, p.t, p.life);
     }
-    for (const b of w.slag.blobs) if (b.t > 0 && !b.home) { const k = b.t / b.long, x = b.to[0] - cam, y = TOP + b.to[1]; shed(c, 'fire', x, y, 18 + Math.floor(k * 4) * 5, 7 + Math.floor(k * 4) * 2, .5 + k * .5); v.flares.put(c, 'ripple', k > .7 || t % 8 < 4 ? 3 : 4, x, y, 2, 'iron'); v.falls(x, y, 6 + k * 8); }
+    for (const b of w.slag.blobs) if (b.t > 0 && !b.home) { const k = b.t / b.long, x = b.to[0] - cam, y = TOP + b.to[1]; shed(c, 'fire', x, y, 18 + Math.floor(k * 4) * 5, 7 + Math.floor(k * 4) * 2, .5 + k * .5); v.flares.put(c, 'ring', t / (k > .7 ? 3 : 8), x, y, 2, 'iron'); v.falls(x, y, 6 + k * 8); }
     const s = w.sevrin; if (s?.move === 'pour' && s.step < 2) { const y = TOP + w.smith.lane, from = s.x - cam + s.face * 66; for (let i = 0; i < 330; i += 1) if (grain(i * .21 - t * .5, 3) > .62 - (s.step ? .2 : s.t / 90)) v.ink.dot(from + s.face * i, y + Math.sin(i * .3) * .6, v.ink.color(i % 7 < 3 ? '#ffb340' : '#e2621e')); }
     v.ink.flush(c); if (w.smith.grasp) this.dark(w, true); if (w.scene && w.hero.move === 'under' && w.place === 'flooded') this.coming(w, w.scene.t);
   }
@@ -60,12 +60,12 @@ export class Heat {
   /** Molten iron on the plates: white where it is thickest, and a black skin that closes over it from the edge. */
   private pool(x: number, y: number, r: number, age: number, life: number) {
     const i = this.v.ink, tone = TONES.iron, open = Math.min(1, age / 7), cool = Math.max(0, (age / life - .5) * 2), R = r * open, ry = R * .34; if (R <= 0 || x < -R - 4 || x > 644 + R) return;
-    for (let dy = -Math.ceil(ry * FINE); dy <= ry * FINE; dy++) for (let dx = -Math.ceil(R * FINE); dx <= R * FINE; dx++) {
-      const u = dx / (R * FINE), q = dy / (ry * FINE), edge = grain(dx * .11 + x * .4, dy * .2 + 7), d = Math.sqrt(u * u + q * q) + (edge - .5) * .42; if (d > 1) continue;
-      const n = grain((dx + x * FINE) * .1 + age * .035, dy * .22 - age * .02), deep = d * 2 + (n - .5) * 1.9 + cool * 2.6; if (cool > .82 && n > 1.6 - cool) continue;
-      i.speck(x + dx / FINE, y + dy / FINE, i.color(deep > 3.6 ? '#1c0f10' : tone[Math.max(0, Math.min(4, Math.floor(deep + .6)))]));
+    for (let dy = -Math.ceil(ry); dy <= ry; dy++) for (let dx = -Math.ceil(R); dx <= R; dx++) {
+      const u = dx / R, q = dy / ry, edge = grain(dx * .22 + x * .4, dy * .4 + 7), d = Math.sqrt(u * u + q * q) + (edge - .5) * .42; if (d > 1) continue;
+      const n = grain((dx + x) * .2 + age * .035, dy * .44 - age * .02), deep = d * 2 + (n - .5) * 1.9 + cool * 2.6; if (cool > .82 && n > 1.6 - cool) continue;
+      i.dot(x + dx, y + dy, i.color(deep > 3.6 ? '#1c0f10' : tone[Math.max(0, Math.min(4, Math.floor(deep + .6)))]));
     }
-    if (cool < .7) for (let f = 0; f < 4; f++) { const at = (age * .9 + f * 13) % 34, h = Math.sin(at / 34 * Math.PI) * (6 + (f * 7 + Math.floor(x)) % 6) * (1 - cool), fx = x + (grain(f * 3.1, x * .2) - .5) * R * 1.5; for (let k = 0; k < h; k += .5) i.dot(fx + Math.sin((age + k * 5) / 6 + f) * k * .16, y - k, i.color(tone[k < h * .3 ? 1 : k < h * .7 ? 2 : 3])); }
+    if (cool < .7) for (let f = 0; f < 4; f++) { const at = (age * .9 + f * 13) % 34, h = Math.sin(at / 34 * Math.PI) * (6 + (f * 7 + Math.floor(x)) % 6) * (1 - cool), fx = x + (grain(f * 3.1, x * .2) - .5) * R * 1.5; for (let k = 0; k < h; k++) i.dot(fx + Math.sin((age + k * 5) / 6 + f) * k * .16, y - k, i.color(tone[k < h * .3 ? 1 : k < h * .7 ? 2 : 3])); }
   }
 
   /* ---------- in front of them ---------- */
@@ -73,7 +73,7 @@ export class Heat {
     const v = this.v, i = v.ink, cam = w.cam;
     for (const b of w.slag.blobs) if (b.t > 0) {
       const x = b.x - cam, y = TOP + b.z - b.y, u = b.t / b.long, vx = (b.to[0] - b.from[0]) / b.long, vy = b.cold ? -b.from[2] * 2 * u / b.long : -b.from[2] / b.long + 4 * b.high * (1 - 2 * u) / b.long, tone = TONES.iron;
-      for (let k = 16; k >= 0; k--) { const r = 4.6 * (1 - k / 20) * (k ? .8 + grain(k, b.t * .7) * .4 : 1), px = x - vx * k * .55, py = y + vy * k * .55, c = i.color(b.cold && k > 5 ? tone[4] : tone[k < 4 ? 1 : k < 9 ? 2 : 3]); if (k > 7 && grain(k * .7, b.t) < .4) continue; for (let dy = -r; dy <= r; dy += .5) for (let dx = -r; dx <= r; dx += .5) if (dx * dx + dy * dy <= r * r) i.speck(px + dx, py + dy, c); }
+      for (let k = 16; k >= 0; k--) { const r = 4.6 * (1 - k / 20) * (k ? .8 + grain(k, b.t * .7) * .4 : 1), px = x - vx * k * .55, py = y + vy * k * .55, c = i.color(b.cold && k > 5 ? tone[4] : tone[k < 4 ? 1 : k < 9 ? 2 : 3]); if (k > 7 && grain(k * .7, b.t) < .4) continue; for (let dy = -Math.floor(r); dy <= r; dy++) for (let dx = -Math.floor(r); dx <= r; dx++) if (dx * dx + dy * dy <= r * r) i.dot(px + dx, py + dy, c); }
     }
     i.flush(v.g); if (w.smith.grasp) this.dark(w, false);
   }
@@ -81,7 +81,7 @@ export class Heat {
   marks(w: World, s: Actor) {
     const m = w.smith, v = this.v, i = v.ink; if (!m.marks || m.age > (m.marks === 3 ? 54 : 900) || m.grasp || s.hp <= 0 || w.scene || w.great) return;
     const done = m.marks === 3, x = done ? Math.round(s.x - w.cam) : 168, y = done ? Math.round(TOP + s.z - 137) : 332, fresh = m.age < 12, black = i.color('#0a0608'), sx0 = done ? x - 14 : x - 50;
-    for (let k = 0; k < 3; k++) { const lit = k < m.marks, sx = sx0 + k * 11, new1 = k === m.marks - 1 && fresh, c = i.color(done ? m.age % 8 < 4 ? '#ffffff' : '#f0304a' : lit ? new1 ? '#ffffff' : '#ffb340' : '#3a2724'); for (let q = -1; q < 14; q += .5) for (let o = -2; o <= 3; o++) i.dot(sx + 3 - q * .22 + o * .5, y + q, o < -1 || o > 2 || q < 0 || q > 13 ? black : c); }
+    for (let k = 0; k < 3; k++) { const lit = k < m.marks, sx = sx0 + k * 11, new1 = k === m.marks - 1 && fresh, c = i.color(done ? m.age % 8 < 4 ? '#ffffff' : '#f0304a' : lit ? new1 ? '#ffffff' : '#ffb340' : '#3a2724'); for (let q = -1; q <= 13; q++) for (let o = -1; o <= 2; o++) i.dot(sx + 3 - Math.round(q * .22) + o, y + q, o < 0 || o > 1 || q < 0 || q > 12 ? black : c); }
     i.flush(v.g); const sign = KIND[m.of]; if (sign && !(done && m.age % 8 < 4)) { const c = v.g; c.setTransform(1, 0, 0, 1, 0, 0); const by = done ? y * 2 - 50 : y * 2 - 8; v.hud.put(c, fresh || done ? 'box1' : 'box', x * 2 - 22, by); v.hud.icon(c, sign, x * 2, by + 21); c.setTransform(2, 0, 0, 2, 0, 0); }
   }
   /** Black water in the floor and the hands in it. */
@@ -92,7 +92,7 @@ export class Heat {
   private dark(w: World, behind: boolean) {
     const g = w.smith.grasp!, v = this.v, i = v.ink, age = g.t - DRAG.come; if (age < 0) return; const x = g.x - w.cam, y = TOP + g.z, shut = Math.max(0, g.after - 30) / 60, wide = Math.min(1, age / 26) * Math.max(0, 1 - shut); if (wide <= 0) return;
     if (behind) {
-      const R = 78 * wide, ry = 20 * wide; for (let dy = -Math.ceil(ry * FINE); dy <= ry * FINE; dy++) { const q = dy / FINE / ry, e = R * Math.sqrt(Math.max(0, 1 - q * q)) * (.93 + grain(dy * .3, age * .04) * .12), n = Math.round(e * FINE); for (let dx = -n; dx <= n; dx++) { const rim = Math.abs(dx) > n - 3 || Math.abs(q) > .93, wave = grain((dx + age * .5) * .03, dy * .3 + age * .03); i.speck(x + dx / FINE, y + dy / FINE, i.color(rim ? '#2c4a5c' : wave > .72 ? '#14303c' : '#03060a')); } } i.flush(v.g);
+      const R = 78 * wide, ry = 20 * wide; for (let dy = -Math.ceil(ry); dy <= ry; dy++) { const q = dy / ry, e = R * Math.sqrt(Math.max(0, 1 - q * q)) * (.93 + grain(dy * .6, age * .04) * .12), n = Math.round(e); for (let dx = -n; dx <= n; dx++) { const rim = Math.abs(dx) > n - 2 || Math.abs(q) > .93, wave = grain((dx + age * .25) * .06, dy * .6 + age * .03); i.dot(x + dx, y + dy, i.color(rim ? '#2c4a5c' : wave > .72 ? '#14303c' : '#03060a')); } } i.flush(v.g);
     }
     for (const [n, [dx, dz, late, face, big]] of HANDS.entries()) {
       if (dz < 0 !== behind) continue; const t = age - late; if (t < 0) continue; const calm = Math.floor((t + n * 9) / 13) % 4, lost = g.depth, deep = lost > .97 ? 5 : lost > .84 ? 4 : lost > .62 ? 3 : 2;

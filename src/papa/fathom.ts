@@ -67,11 +67,11 @@ export class Fathom {
   }
   /** Fine as a hair and as long as the way: far down somebody holds the other end. */
   private thread(l: Light) {
-    const i = this.v.ink, time = this.v.time, from = this.y(l.high) + 4; if (from > H) return; const tight = l.hits ? 0 : 1; for (let y = Math.max(0, from); y < H; y += .5) { const d = y - from, x = l.x + Math.sin((y - this.up) / 46 + time / 60 + l.id) * 1.8 * Math.min(1, d / 40) * tight + (l.hits && l.s === 'hangs' ? Math.sin(time * 1.7 + y * .2) * .8 : 0);
-      if (l.iron) { const k = (y - this.up) % 7; i.speck(x - (k < 4 ? 1 : 0), y, i.color('#6a5038')); i.speck(x + (k < 4 ? 1 : 0), y, i.color(k < 4 ? '#a07c50' : '#4a3626')); if (k < 4 && k > 3.4) i.speck(x, y, i.color('#d8b070')); } else i.speck(x, y, i.color(d < 16 ? '#ffe6b0' : d < 60 ? '#a8926a' : (d + time * 1.4) % 90 < 5 ? '#d8c088' : '#4c6468')); }
+    const i = this.v.ink, time = this.v.time, from = this.y(l.high) + 4; if (from > H) return; const tight = l.hits ? 0 : 1; for (let y = Math.max(0, Math.ceil(from)); y < H; y++) { const d = y - from, x = l.x + Math.sin((y - this.up) / 46 + time / 60 + l.id) * 1.8 * Math.min(1, d / 40) * tight + (l.hits && l.s === 'hangs' ? Math.sin(time * 1.7 + y * .2) * .8 : 0);
+      if (l.iron) { const k = ((y - Math.round(this.up)) % 7 + 7) % 7, at = Math.round(x); i.dot(at - (k < 4 ? 1 : 0), y, i.color('#6a5038')); i.dot(at + (k < 4 ? 1 : 0), y, i.color(k < 4 ? '#a07c50' : '#4a3626')); if (k === 3) i.dot(at, y, i.color('#d8b070')); } else i.dot(x, y, i.color(d < 16 ? '#ffe6b0' : d < 60 ? '#a8926a' : (d + time * 1.4) % 90 < 5 ? '#d8c088' : '#4c6468')); }
   }
   /** What is left of a thread that has been cut runs back into the dark. */
-  private falls() { const i = this.v.ink; for (const q of this.cuts) { const from = this.y(q.high) + 6 + q.t * q.t * .16; for (let y = from; y < H; y += .5) { const d = y - from; i.speck(q.x + Math.sin(d / 9 + q.t / 3) * Math.max(0, 7 - d * .05), y, i.color(d < 10 ? '#ffd890' : '#6d7f78')); } } }
+  private falls() { const i = this.v.ink; for (const q of this.cuts) { const from = this.y(q.high) + 6 + q.t * q.t * .16; for (let y = Math.ceil(from); y < H; y++) { const d = y - from; i.dot(q.x + Math.sin(d / 9 + q.t / 3) * Math.max(0, 7 - d * .05), y, i.color(d < 10 ? '#ffd890' : '#6d7f78')); } } }
   /** Somebody who has hung in the wall for a long time. */
   private arm(a: Arm) {
     const y = this.y(a.high); if (y < -40 || y > H + 40 || a.out < .06) return; const c = this.v.g, holds = a.s === 'holds', pic = holds ? 'ha6' : a.out > .45 ? 'ha4' : 'ha1', im = this.v.shine.dressed('hands', pic, 'rise', PALE), f = this.v.frames.hands[pic], in_ = holds ? 10 + Math.sin(this.v.time * 1.1) : a.out > .45 ? -40 + a.out * 40 : -20 + a.out * 46; if (!im) return;
@@ -89,13 +89,13 @@ export class Fathom {
   private fingers(r: Rise) {
     const c = this.v.g; this.palm(r); c.beginPath(); for (const f of FINGERS) { f.forEach(([u, v], i) => i ? c.lineTo(u, v) : c.moveTo(u, v)); c.closePath(); } c.clip(); c.drawImage(this.v.img['claw-sea'], HAND * FINE, 0, HAND * FINE, HAND * FINE, 0, 0, HAND, HAND); c.restore();
   }
-  private motes(near: number, n: number, color: string) { const c = this.v.g, t = this.v.time; c.fillStyle = color; for (let k = 0; k < n; k++) { const x = (grain(k * 7.3, 3.1 + near) * 9973 + k * 61 + Math.sin(t / 90 + k) * 9) % W, y = ((grain(k * 3.7, 9 + near) * 7919 + k * 37 + this.up * near - t * .12) % H + H) % H; c.fillRect(px(x), px(y), k % 3 ? .5 : 1, .5); } }
+  private motes(near: number, n: number, color: string) { const c = this.v.g, t = this.v.time; c.fillStyle = color; for (let k = 0; k < n; k++) { const x = (grain(k * 7.3, 3.1 + near) * 9973 + k * 61 + Math.sin(t / 90 + k) * 9) % W, y = ((grain(k * 3.7, 9 + near) * 7919 + k * 37 + this.up * near - t * .12) % H + H) % H; c.fillRect(Math.round(x), Math.round(y), 1, 1); } }
 
   /* ---------- him, and what is with him ---------- */
   swim(w: World, r: Rise) {
     const c = this.v.g, h = w.hero, inside = r.shut >= 80 && r.out < 0; for (const l of r.lights) if (l.s === 'loose' || l.iron && l.s !== 'near') this.were(l, w); if (!inside) this.him(w, r); if (r.claw.s === 'holds') this.fingers(r); for (const a of r.arms) if (a.s === 'holds') this.arm(a); if (r.floor) this.ground(r, h);
     if (inside) this.shines(r); else for (const l of r.lights) { this.trail(l, r); if (l.s !== 'loose' || l.t > 8) this.light(l); } if (r.out >= 0) this.bursts(r, h); this.v.ink.flush(c); this.iron(r);
-    const i = this.v.ink; for (const b of this.bubbles) { const y = this.y(b.high); if (b.r < 1.1) i.speck(b.x, y, i.color('#a9dfe0')); else { i.ring(b.x, y, b.r, b.r, i.color('#8fd0d2')); i.speck(b.x - b.r * .5, y - b.r * .5, i.color('#ffffff')); } } i.flush(c);
+    const i = this.v.ink; for (const b of this.bubbles) { const y = this.y(b.high); if (b.r < 1.1) i.dot(b.x, y, i.color('#a9dfe0')); else { i.ring(b.x, y, b.r, b.r, i.color('#8fd0d2')); i.dot(b.x - b.r * .5, y - b.r * .5, i.color('#ffffff')); } } i.flush(c);
   }
   private him(w: World, r: Rise) {
     const a = w.hero, c = this.v.g, pic = w.now(a).pic, y = LINE - a.y + (a.move === 'idle' ? Math.sin(this.v.time / 26) * 1.6 : 0), f = this.v.box('diver', pic), white = a.flash > 2, im = white ? this.lit.over('diver', pic, '#fff0d0') : this.lit.dressed('diver', pic, 'rise', RIM); this.v.warmth(a.x, y, 40 + w.rage * .3 + this.kick * 34, .3 + w.rage * .003 + this.kick * .4); if (!im) return; const o = white ? 0 : 1;
@@ -108,7 +108,7 @@ export class Fathom {
   /** One light: white in the middle, and its edge is never still. */
   private light(l: Light) {
     if (l.s === 'near' && l.t < 0) return; const y = this.y(l.high); if (y < -20 || y > H + 20) return; const i = this.v.ink, t = this.v.time, k = (l.s === 'near' ? 2.4 : 3.4) + Math.sin(t / 11 + l.id * 2) * .5; this.v.warmth(l.x, y, l.s === 'near' ? 20 : 34, .7);
-    for (let v = -5; v <= 5; v += .5) for (let u = -5; u <= 5; u += .5) { const d = Math.abs(u) + Math.abs(v); if (d > k + 1.6) continue; if (d > k && grain(u * 2 + l.id * 7, v * 2 + (t >> 3)) < .55) continue; i.speck(l.x + u, y + v, i.color(d < k * .45 ? '#ffffff' : d < k * .8 ? '#fff0c0' : d < k ? '#ffce74' : '#ff9a3c')); }
+    for (let v = -5; v <= 5; v++) for (let u = -5; u <= 5; u++) { const d = Math.abs(u) + Math.abs(v); if (d > k + 1.6) continue; if (d > k && grain(u * 2 + l.id * 7, v * 2 + (t >> 3)) < .55) continue; i.dot(l.x + u, y + v, i.color(d < k * .45 ? '#ffffff' : d < k * .8 ? '#fff0c0' : d < k ? '#ffce74' : '#ff9a3c')); }
   }
   private trail(l: Light, r: Rise) { const t = this.trails.get(l.id); if (!t || l.s === 'gone' || l.s === 'hangs') return; const i = this.v.ink; for (let n = 1; n < t.length; n++) { const [x, a] = t[n - 1], [x2, b] = t[n]; if (Math.abs(a - b) + Math.abs(x - x2) < .4) continue; i.line(x, this.y(a), x2, this.y(b), i.color(n < 3 ? '#ffe6b0' : r.out >= 0 && n < 9 ? '#ffb050' : '#9a5a24')); } }
   /** For a moment one sees what it was. */
@@ -120,8 +120,8 @@ export class Fathom {
   private iron(r: Rise) {
     const i = this.v.ink, c = this.v.g, t = this.v.time; for (const d of r.drops) {
       const y = this.y(d.high); if (d.spent) { if (d.spent < 9) for (let n = 0; n < 9; n++) { const a = n * .7 + d.x; i.dot(d.x + Math.cos(a) * d.spent * 2.2, y + Math.sin(a) * d.spent * 1.8, i.color(n % 2 ? '#ffb340' : '#e2621e')); } continue; }
-      if (d.t <= SLAG.glows) { const k = d.t / SLAG.glows; shed(c, 'fire', d.x, 2, 12 + k * 26, 8 + k * 14, .5 + k * .5); for (let v = 8; v < 40 + k * 190; v += 5) if (grain(v, d.x) > .3) i.speck(d.x + (grain(d.x, v) - .5) * 3, v, i.color(k > .7 && t % 6 < 3 ? '#ffe0a0' : '#d86a2a')); continue; }
-      shed(c, 'fire', d.x, y, 26, 26, .9); for (let v = -9; v <= 5; v += .5) for (let u = -3.5; u <= 3.5; u += .5) { const e = Math.abs(u) / (v > 0 ? 3.6 - v * .3 : 3.6 + v * .34) + Math.max(0, v) * .06; if (e > 1) continue; i.speck(d.x + u, y + v, i.color(v < -4 && grain(u, v + t) > .5 ? '#ff7a1e' : e < .4 ? '#fff3c4' : e < .74 ? '#ffc04a' : '#e2561a')); }
+      if (d.t <= SLAG.glows) { const k = d.t / SLAG.glows; shed(c, 'fire', d.x, 2, 12 + k * 26, 8 + k * 14, .5 + k * .5); for (let v = 8; v < 40 + k * 190; v += 5) if (grain(v, d.x) > .3) i.dot(d.x + (grain(d.x, v) - .5) * 3, v, i.color(k > .7 && t % 6 < 3 ? '#ffe0a0' : '#d86a2a')); continue; }
+      shed(c, 'fire', d.x, y, 26, 26, .9); for (let v = -9; v <= 5; v++) for (let u = -3; u <= 3; u++) { const e = Math.abs(u) / (v > 0 ? 3.6 - v * .3 : 3.6 + v * .34) + Math.max(0, v) * .06; if (e > 1) continue; i.dot(d.x + u, y + v, i.color(v < -4 && grain(u, v + t) > .5 ? '#ff7a1e' : e < .4 ? '#fff3c4' : e < .74 ? '#ffc04a' : '#e2561a')); }
     } i.flush(c);
   }
   /** Shut in its fist. All one sees is what gets out between the fingers. */
@@ -138,17 +138,17 @@ export class Fathom {
   }
   /** One beam: it widens and comes apart into dots the further it gets. */
   private beam(x: number, y: number, a: number, long: number, wide: number, k: number) {
-    const i = this.v.ink, ux = Math.cos(a), uy = Math.sin(a), core = i.color('#fff3cc'), mid = i.color('#ffcf7a'), far = i.color('#b8772e'); for (let s = 0; s < long; s += .5) { const q = s / long, h = .5 + wide * q; for (let e = -h; e <= h; e += .5) { const px = x + ux * s - uy * e, py = y + uy * s + ux * e, m = Math.round(px * 2) + Math.round(py * 2) * 2 & 3; if (m > (1 - q) * 3.4 * (.35 + k * .65) - Math.abs(e) / h * .9) continue; i.speck(px, py, q < .2 ? core : q < .55 ? mid : far); } }
+    const i = this.v.ink, ux = Math.cos(a), uy = Math.sin(a), core = i.color('#fff3cc'), mid = i.color('#ffcf7a'), far = i.color('#b8772e'); for (let s = 0; s < long; s += .8) { const q = s / long, h = .5 + wide * q; for (let e = -h; e <= h; e += .8) { const px = Math.round(x + ux * s - uy * e), py = Math.round(y + uy * s + ux * e), m = px + py * 2 & 3; if (m > (1 - q) * 3.4 * (.35 + k * .65) - Math.abs(e) / h * .9) continue; i.dot(px, py, q < .2 ? core : q < .55 ? mid : far); } }
   }
   /** Its hand flies open, and for a moment there is more light down here than there ever was. */
   private bursts(r: Rise, h: Actor) {
-    const i = this.v.ink, k = r.out, y = LINE - h.y; if (k > 34) return; for (const [late, color, thick] of [[0, '#fff6d8', 2.5], [4, '#ffc04a', 2], [9, '#d8601e', 1.5]] as const) { const d = (k - late) * 11; if (d <= 0) continue; const n = Math.ceil(d * 9), whole = 1 - k / 40; for (let q = 0; q < n; q++) { const a = q / n * Math.PI * 2, torn = grain(Math.floor(a * 9), late + 1) * .6 + grain(q * .05, k * .3) * .6; if (torn > whole) continue; for (let e = 0; e < thick * whole; e += .5) i.speck(h.x + Math.cos(a) * (d + e), y + Math.sin(a) * (d + e) * .82, i.color(color)); } }
+    const i = this.v.ink, k = r.out, y = LINE - h.y; if (k > 34) return; for (const [late, color, thick] of [[0, '#fff6d8', 2.5], [4, '#ffc04a', 2], [9, '#d8601e', 1.5]] as const) { const d = (k - late) * 11; if (d <= 0) continue; const n = Math.ceil(d * 7), whole = 1 - k / 40; for (let q = 0; q < n; q++) { const a = q / n * Math.PI * 2, torn = grain(Math.floor(a * 9), late + 1) * .6 + grain(q * .05, k * .3) * .6; if (torn > whole) continue; for (let e = 0; e < thick * whole; e++) i.dot(h.x + Math.cos(a) * (d + e), y + Math.sin(a) * (d + e) * .82, i.color(color)); } }
     if (k < 20) for (let n = 0; n < 14; n++) this.beam(h.x, y, n * .449 + .2, 50 + k * 13 + grain(n, 4) * 60, 2 + k * .5, 1 - k / 26);
   }
 
   /* ---------- over him ---------- */
   front(w: World, r: Rise) {
-    const i = this.v.ink, c = this.v.g; this.motes(1.4, 26, '#8fb6b4'); for (const [x, gap] of [[18, 0], [621, 5]]) for (let y = 0; y < H; y += .5) { const k = ((y - r.up * 1.45 + gap) % 13 + 1300) % 13, wide = k < 8 ? k < 1.5 || k > 6.5 ? 2 : 3 : .5; i.speck(x - wide, y, i.color('#0b161a')); i.speck(x - wide + .5, y, i.color('#1d3036')); i.speck(x + wide, y, i.color('#05090b')); i.speck(x + wide - .5, y, i.color('#0b161a')); } i.flush(c); this.gloom(w, r); if (r.shut >= 80 && r.out < 0) this.rays(r); this.below(r); if (r.claw.way) this.beside(r);
+    const i = this.v.ink, c = this.v.g; this.motes(1.4, 26, '#8fb6b4'); for (const [x, gap] of [[18, 0], [621, 5]]) for (let y = 0; y < H; y++) { const k = ((y - Math.round(r.up * 1.45) + gap) % 13 + 1300) % 13, wide = k < 8 ? k < 1 || k > 6 ? 2 : 3 : 0; i.dot(x + wide, y, i.color('#0b161a')); i.dot(x - wide, y, i.color('#1d3036')); } i.flush(c); this.gloom(w, r); if (r.shut >= 80 && r.out < 0) this.rays(r); this.below(r); if (r.claw.way) this.beside(r);
   }
   /** He sees only what is near a light. The higher he gets the less he needs one. */
   private gloom(w: World, r: Rise) {
