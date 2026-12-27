@@ -6,7 +6,7 @@ import { KNEES, type Dead } from './keeper';
 import { sunken } from './mirror';
 import type { View } from './view';
 import { WADE } from './turned';
-import { LAY, WAY, type Body } from './waif';
+import { BESIDE, LAY, WAY, type Body } from './waif';
 import { STREET, type Actor, type Place, type World } from './world';
 
 const TOP = STREET.top, W = 640, H = 360, half = (v: number) => Math.round(v * FINE) / FINE, [WHITE, PALE, TEAL, DEEP, LAST] = TONES.sea;
@@ -43,7 +43,7 @@ interface Falls { name: string; x: number; y: number; vy: number; wait: number }
 interface Ripple { x: number; y: number; age: number; r: number; life: number; seed: number }
 
 export class Brine {
-  private ripples: Ripple[] = []; private falls: Falls[] = []; /** There is evening light in the water. */ private gold = false; private last = new Map<number, number>(); private pic = 'ga0'; private from = 'ga0'; private fade = 1; private speed = 1; private side: 1 | -1 = -1; private was: 1 | -1 = -1;
+  private ripples: Ripple[] = []; private falls: Falls[] = []; /** There is evening light in the water. */ private gold = false; private last = new Map<number, number>(); private wake = 0; private pic = 'ga0'; private from = 'ga0'; private fade = 1; private speed = 1; private side: 1 | -1 = -1; private was: 1 | -1 = -1;
   constructor(private v: View) {}
   fresh() { this.ripples = []; this.falls = []; this.last.clear(); this.pic = this.from = 'ga0'; this.fade = 1; this.side = this.was = -1; }
   ripple(x: number, y: number, r: number, life = 46) { this.ripples.push({ x, y, age: 0, r, life, seed: Math.random() * 60 }); }
@@ -55,8 +55,8 @@ export class Brine {
       if (a.y > 4 || w.now(a).gone) continue; const was = this.last.get(a.id) ?? -99; if (Math.abs(a.x - was) > 19) { this.last.set(a.id, a.x); this.ripple(a.x, TOP + a.z, sunken(a) ? 20 : a.who === 'child' ? 46 : 25); } else if ((t + a.id * 23) % 84 === 0) this.ripple(a.x, TOP + a.z, a.who === 'child' ? 50 : 17, 64);
     }
     const m = w.turned?.man; if (m && (w.turned!.below.hugs || w.turned!.homewards) && t % 5 === 0) this.v.bit(m.x + (Math.random() - .3) * 70, TOP + m.z - Math.random() * 8, (Math.random() - .5) * .25, -.3 - Math.random() * .35, 150, ['#ffe2a8', '#ffc27a', '#fff6d8'][t % 3], -.001); // whoever has come home gives off light
-    const s = w.waif; if (!w.child) return; if (s.sinks && s.up > 0 && t % 5 === 0) { this.ripple(s.x + (Math.random() - .5) * 90, TOP - BEHIND, 120 + Math.random() * 90, 80); this.v.spray(s.x + (Math.random() - .5) * 120, TOP - 6, 5, [WHITE, PALE, TEAL], 0, TOP); } if (s.up > 0 && t % 58 === 0) this.ripple(s.x, TOP - BEHIND, 150, 120); if (s.rising > 0 && s.up < 1 && t % 9 === 0) this.ripple(s.x, TOP - BEHIND, 190, 70);
-    const p = POSE[s.body], at = p.pics[Math.floor(s.since / p.stay) % p.pics.length]; if (this.fade < 1) this.fade = Math.min(1, this.fade + this.speed); else if (at !== this.pic || s.face !== this.side) { const via = (LOW.has(at) !== LOW.has(this.pic) || s.face !== this.side) && this.pic !== HALF && s.up >= 1; this.from = this.pic; this.was = this.side; this.pic = via ? HALF : at; if (!via) this.side = s.face; this.fade = 0; this.speed = 1 / (via || this.from === HALF && p.fade < 30 ? QUICK : p.fade); }
+    const s = w.waif; if (!w.child) return; if (s.sinks && s.up > 0 && t % 5 === 0) { this.ripple(s.x + (Math.random() - .5) * 90, TOP - BEHIND, 120 + Math.random() * 90, 80); this.v.spray(s.x + (Math.random() - .5) * 120, TOP - 6, 5, [WHITE, PALE, TEAL], 0, TOP); } if (s.up > 0 && (t % 58 === 0 || Math.abs(s.x - this.wake) > 26)) { this.ripple(s.x + (s.x - this.wake), TOP - BEHIND, 150, 120); this.wake = s.x; } if (s.rising > 0 && s.up < 1 && t % 9 === 0) this.ripple(s.x, TOP - BEHIND, 190, 70);
+    const p = POSE[s.body], at = p.pics[Math.floor(s.since / p.stay) % p.pics.length]; if (s.sudden) { s.sudden = false; this.pic = this.from = at; this.side = this.was = s.face; this.fade = 1; } if (this.fade < 1) this.fade = Math.min(1, this.fade + this.speed); else if (at !== this.pic || s.face !== this.side) { const via = (LOW.has(at) !== LOW.has(this.pic) || s.face !== this.side) && this.pic !== HALF && s.up >= 1; this.from = this.pic; this.was = this.side; this.pic = via ? HALF : at; if (!via) this.side = s.face; this.fade = 0; this.speed = 1 / (via || this.from === HALF && p.fade < 30 ? QUICK : p.fade); }
     if (w.keeper && EMBER[s.body] && t % 6 === 0) this.v.bit(s.x + (Math.random() - .5) * 56, TOP - 14 - Math.random() * 60, (Math.random() - .5) * .3, -.3 - Math.random() * .35, 130, ['#ffe2a8', '#ffc27a', '#fff6d8'][t % 3], -.001); // and sparks go up from him
     if (s.up < 1 && t % 2 === 0) this.v.bit(s.x + (Math.random() - .5) * 150, TOP - BEHIND - Math.random() * TALL * s.up, 0, .6, 40, ['#7fa9b8', '#4d6f80', '#d6fbff'][t % 3], .16); // the sea runs down from her
     if ((s.body === 'open' || s.body === 'sing') && t % 7 === 0) this.v.bit(s.x + (Math.random() - .5) * 70, TOP - 90 - Math.random() * 110, (Math.random() - .5) * .3, -.25 - Math.random() * .3, 130, ['#ffe2a8', '#ffc27a', '#fff6d8'][t % 3], -.001);
@@ -155,7 +155,7 @@ export class Brine {
   }
   /** She herself. */
   behind(w: World) {
-    const s = w.waif, v = this.v, c = v.g; if (!w.child) return; this.rings(w.cam, true); if (s.up <= 0) return; const x = s.x - w.cam, y = TOP - BEHIND, low = (1 - s.up) * TALL; if (x < -140 || x > W + 140) return;
+    const s = w.waif, v = this.v, c = v.g; if (!w.child) return; this.rings(w.cam, true); if (s.up <= 0) return; const x = s.x - w.cam, y = TOP - BEHIND, low = (1 - s.up) * TALL + Math.round(Math.abs(Math.sin(s.waded / BESIDE.step * Math.PI)) * Math.min(1, Math.abs(s.pace)) * 5); if (x < -140 || x > W + 140) return;
     const [pic, side] = this.shown, jolt = v.jolts.x(w.child); this.pool(x, y + 1, 92, 7, .7);
     if (low < 200) { c.globalAlpha = 1 - w.warm * .85; v.shine.mirror(c, 'deep', 'child', pic, x, y, low * .34, side > 0, v.time, 34); c.globalAlpha = 1; }
     c.save(); c.beginPath(); c.rect(-20, -40, W + 40, y + 40); c.clip(); v.grand(pic, x + jolt * .6, y + low + FOOT, side, 1); this.tear(x + jolt * .6, y + low + FOOT); const left = w.keeper?.stuck; if (left) v.grand('gq0', left.x - w.cam, TOP + KNEES.z + low - (1 - KNEES.up) * TALL, -left.face as 1 | -1, 1); for (const f of this.falls) if (f.wait <= 0) v.props.piece(f.name, f.x - w.cam, f.y); c.restore();

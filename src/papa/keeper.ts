@@ -15,6 +15,8 @@ const LATE = { first: 42, last: 17 } as const;
 const FINDS = .6;
 /** But for so many ticks before its hand comes down the dark place stays where it is: that is when he has to go. */
 const HANGS = 8;
+/** Who holds the key begins with a light cut, and so many ticks later it has become a heavy one (world.ts). */
+const BECOMES = 24;
 /** How many of his it can keep in mind. */
 const KEEPS = 3;
 /** What he was still doing when half of it went doesn't count: from this moment of the scene on it looks at him (scenes.ts, itListens). */
@@ -58,7 +60,7 @@ const DOWN = { first: 1, last: 1.62, fast: .0075 } as const;
 
 /** `learns`: it shows him. `open`: somebody is asleep in it. `falls`: nothing holds it any more. `bows`: the way to her. `sails`: he brings her to the boat. `wakes`: it is he who stands there now. */
 export type Part = 'learns' | 'fights' | 'kneels' | 'open' | 'falls' | 'bows' | 'sails' | 'taken' | 'wakes' | 'over';
-interface Echo { at: number; does: Does; x: number; z: number; face: 1 | -1; on: boolean }
+interface Echo { at: number; does: Does; x: number; z: number; face: 1 | -1; on: boolean; born: number }
 /** One of those he has struck down: which drawings, one after the other, how far he has come up, and how far down he has gone. */
 export interface Dead { who: Who; pics: readonly string[]; x: number; z: number; face: 1 | -1; up: number; t: number; down: number; cue: string }
 /** Where they stand: how far along the way and at which depth of the street, who, how he looks standing and then kneeling, and what one hears of it. The great ones come last. */
@@ -108,8 +110,8 @@ export class Keeper {
     else if (this.part === 'taken') this.drags(w, h); else if (this.part === 'bows') this.rise(w, h); else if (this.part === 'open' && !w.scene && this.gap(w) < KNEES.calls && /^(walk|run)$/.test(h.move)) h.z += within(KNEES.z - h.z, .9);
     if (this.strikes) { const side = h.x < w.waif.x ? -1 : 1; h.x += within(w.waif.x + side * KNEES.stands - h.x, 2.6); h.z += within(KNEES.z - h.z, 2.4); }
   }
-  /** Where he goes, it goes. */
-  private walks(w: World, h: Actor) { const s = w.waif; s.x += within(h.x * .6 + 280 - s.x, 2.4); if (Math.abs(h.x - s.x) > 60) s.face = h.x > s.x ? 1 : -1; }
+  /** Where he goes, it goes: always as far from him as he is from it. */
+  private walks(w: World, h: Actor) { const s = w.waif; s.wades(w, s.stands(w, h), 2.2); if (Math.abs(h.x - s.x) > 60) s.face = h.x > s.x ? 1 : -1; }
 
   /* ---------- it does what he does ---------- */
   /** What he has just begun. */
@@ -118,7 +120,8 @@ export class Keeper {
     const does = DEEDS.find(([is]) => is.test(h.move))?.[1]; if (does && LIGHT.test(h.move) && (this.light = !this.light)) return; if (does) this.minds(w, h, does, this.late(w) + Math.max(0, lands(h.move) - CUT));
   }
   private minds(w: World, h: Actor, does: Does, late: number) {
-    const e: Echo = { at: w.tick + late, does, x: h.x, z: h.z, face: h.face, on: false }, last = this.echo[this.echo.length - 1]; if (does === 'raises' && this.echo.length) return;
+    const e: Echo = { at: w.tick + late, does, x: h.x, z: h.z, face: h.face, on: false, born: w.tick }, last = this.echo[this.echo.length - 1]; if (does === 'raises' && this.echo.length) return;
+    if (h.move === 'slam' && last && w.tick - last.born < BECOMES) { this.echo[this.echo.length - 1] = e; return; } // his heavy blow begins like a light one, and that is no blow of its own
     if (this.echo.length < KEEPS) this.echo.push(e); else if (does === 'hammers' && !last.on) this.echo[this.echo.length - 1] = { ...e, at: last.at }; // of a long string it keeps the last, heavy one
   }
   /** His full bar: it can do that as well (world.ts, when his has run its course). */

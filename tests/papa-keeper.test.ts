@@ -62,6 +62,9 @@ test('from wherever he strikes, he is the one who did it, and the sword stays in
     assert.match(readFileSync('src/papa/child.ts', 'utf8'), /pierces:/); assert.ok(MOVES.hero.leaves);
   }
 });
+test('its hand lies there and doesn’t bar his way to it, on whichever side it has fallen', () => {
+  for (const side of [-1, 1] as const) { const { w, h, a, k } = open(); h.x = w.waif.x + side * 170; h.z = 3; a.x = w.waif.x + side * 118; a.z = 3; run(w, 260, () => ({ x: -side as 1 | -1 }), () => Math.abs(w.waif.x - h.x) < KNEES.near - 6); assert.ok(Math.abs(w.waif.x - h.x) < KNEES.near, `${side}: ${Math.abs(w.waif.x - h.x)}`); assert.equal(k.part, 'open'); }
+});
 test('nobody is hurt any more on his way to her, and everybody he has struck down kneels', () => {
   const { w, h, k } = start({ half: 'bows' }); const from = h.x; run(w, 1100, () => ({ x: 1 }), () => !!w.scene); assert.ok(h.x - from > ALLEY.far - ALLEY.near - 30, `${h.x - from}`); assert.equal(k.dead.length, 14); assert.ok(k.dead.every(d => d.up > .5), 'they are all there'); assert.equal(h.hp, h.max);
   const names = new Set(k.dead.map(d => d.who)); for (const who of ['morrow', 'giant', 'sevrin', 'veyra'] as const) assert.ok(names.has(who), who); for (const d of k.dead) for (const p of d.pics) assert.ok(frames[d.who][p], `${d.who} ${p}`);

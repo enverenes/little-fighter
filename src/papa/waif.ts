@@ -18,6 +18,8 @@ export type Body = 'calm' | 'look' | 'lift' | 'scream' | 'reach' | 'deep' | 'pai
 export const SPARE = 9;
 /** How long he has to stand still before the point of the sword goes down, and how long he has to hold his guard before his hand opens. */
 export const LAY = { still: 130, open: 84 } as const;
+/** How near its body comes to him and how far away it stays, how close to the end of the place it goes, and how long one of its steps is. */
+export const BESIDE = { near: 150, far: 215, edge: 110, step: 56 } as const;
 /** The last way: how far from him she stands, how near he has to come, how fast he gets on, how deep he and she stand in it at the end, and in how many ticks what was around her has gone under. */
 export const WAY = { far: 470, near: 34, step: .92, deep: 33, small: 13, sinks: 230 } as const;
 /** So many times his blade has to have hurt her, or met her stick, until he is shown what else he can do. */
@@ -44,17 +46,29 @@ export class Waif {
   way: { t: number; said: number; from: number; dir: 1 | -1 } | null = null; sunk = 0;
   private want: Want | null = null; private deck: Want[] = []; private last: Want | null = null; private left = 0; private aim = 0; private dir: 1 | -1 = 1; private whispered = 0; private drowns = false; private cried = -99;
 
+  /** How far it has waded, and how fast it goes just now. */
+  waded = 0; pace = 0;
+  /** Where it wants to stand: beside him, never behind him, so that he has the light at his back and not its body. It only goes over to his other side when there is no room left on this one. */
+  stands(w: World, h: Actor) {
+    const room = (s: number) => s > 0 ? w.wide - BESIDE.edge - h.x : h.x - BESIDE.edge; let side = this.x >= h.x ? 1 : -1; if (room(side) < BESIDE.near - 40) side = -side;
+    const far = (this.x - h.x) * side; return far < BESIDE.near ? h.x + side * BESIDE.near : far > BESIDE.far ? h.x + side * BESIDE.far : this.x;
+  }
+  /** One tick on its way there. */
+  wades(w: World, to: number, most: number) { this.pace += within(within((to - this.x) * .07, most) - this.pace, most * .06); const n = Math.floor(this.waded / BESIDE.step); this.x += this.pace; this.waded += Math.abs(this.pace); if (Math.floor(this.waded / BESIDE.step) !== n) w.cue('wade', this.x, .5, .55); }
+
   /** From here on he knows that somebody is in there. */
   begins(w: World) { this.known = true; this.once = new Once(w); this.show('sing'); }
   /** The bar is hers only as long as there is something to win. */
   get beyond() { return this.bare >= 0 || !!this.small; }
 
   show(b: Body, ticks = 0) { if (this.body !== b) { this.body = b; this.since = 0; } this.till = ticks; }
+  /** While one saw something else it has happened: no way over to it any more. */
+  sudden = false;
   /** Everything of hers that isn't the hand. */
   fly(w: World) {
     const a = w.child; if (!a) return; const h = w.hero; this.since++; if (this.till > 0 && --this.till === 0) this.show(this.known ? 'sing' : 'calm');
     if (this.sinks) this.up = Math.max(0, this.up - 1 / WAY.sinks); else if (this.rising > 0 && this.up < 1) this.up = Math.min(1, this.up + 1 / this.rising); else if (this.up > this.knees) this.up = Math.max(this.knees, this.up - 1 / WAY.sinks); if (this.small) { w.moves(this.small); if (!w.keeper) this.floats(w); return; }
-    if (w.turned || w.keeper) return; if (!w.scene) { this.x += within((h.x * .6 + 280 - this.x) * .008, .5); if (Math.abs(h.x - this.x) > 60) this.face = h.x > this.x ? 1 : -1; if (this.bare >= 0) this.bare++; else if (this.once?.known) this.lay(w, h); }
+    if (w.turned || w.keeper) return; if (!w.scene) { this.wades(w, this.stands(w, h), 1.1); if (Math.abs(h.x - this.x) > 60) this.face = h.x > this.x ? 1 : -1; if (this.bare >= 0) this.bare++; else if (this.once?.known) this.lay(w, h); }
     this.once?.tick(w); if (this.shade > 0 && a.move !== 'idle') this.shade = Math.max(0, this.shade - .07);
   }
 
