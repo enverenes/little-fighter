@@ -1,4 +1,4 @@
-// One of the drowned comes up out of the sea like all the others, and he wants nothing from anybody. He goes to where his house stood. Only the door is left of it.
+// One of the drowned comes up out of the sea like all the others, and he wants nothing from anybody. He goes to where his house stood. One wall is left of it, and the door in it.
 // Nobody ever says what it means. Whoever lets him go sees it: when his hand is on it the sea runs off him, and he is a man. Then a light leaves him, as they leave the net (forty.ts), and nobody comes up after him.
 // Whoever strikes him sees him get up and go on. Whoever strikes him down sees what he always sees.
 import { CREW } from './forty';
@@ -8,7 +8,7 @@ import { atHisDoor } from './scenes';
 import type { Actor, World } from './world';
 
 /** After which fight and from where on he comes, how far before the other one he gets up, and how fast he goes. Where the door stands, and where he kneels down before it. How near one has to be to be shown it, and how long after his arrival the light leaves him. */
-export const DOOR = { after: 2, from: 1490, ahead: 118, pace: .74, x: 1838, z: 4, at: 1813, kneels: 11, near: 280, light: 268 } as const;
+export const DOOR = { after: 2, from: 1490, ahead: 118, pace: .74, x: 1838, z: -6, at: 1813, kneels: 11, near: 280, light: 268 } as const;
 
 /** The step of the last drawing of him (asked for late: the moves are read after this file). */
 const last = () => MOVES.fisher.homes.steps.length - 1;
@@ -19,7 +19,7 @@ export class Homing {
   private part: 'sea' | 'goes' | 'home' | 'over' = 'over'; private t = 0;
   /** `homed`: how it went the first time, or null. `late`: it was before that part of the street. */
   constructor(w: World, homed: boolean | null, late: boolean) {
-    w.yard!.put({ name: 'house', pic: 'house', x: DOOR.x, z: DOOR.z, still: true, stays: true }); if (homed === null && !late) this.part = 'sea'; if (!homed) return;
+    w.yard!.put({ name: 'house', pic: w.empty ? 'house1' : 'house', x: DOOR.x, z: DOOR.z, still: true, stays: true }); if (homed === null && !late) this.part = 'sea'; if (!homed) return;
     const a = this.a = w.spawn('fisher', DOOR.at, DOOR.kneels, 1, 1); a.meek = true; a.move = 'homes'; a.step = last(); a.t = 0; w.beats = [];
   }
   fly(w: World) {

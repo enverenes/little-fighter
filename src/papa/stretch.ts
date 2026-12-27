@@ -26,6 +26,8 @@ export interface Stretch {
   /** Somebody else than the father goes here (Plan.who): what his keys do. Then nobody fights, everybody else has only a `mind`, and what he does when a move has run its course stands in `after`. */
   leads?(w: World, a: Actor, p: Pad): void;
   after?(w: World, a: Actor): void;
+  /** How much of a figure the ground gives back at this place (shine.ts, mirror). Without it, what the whole street gives back. */
+  sheen?(x: number, z: number): number;
   /** Where somebody can stand. Asked for everybody after each step he takes. */
   holds?(w: World, a: Actor): void;
   /** The boy, unless he has been told something (lad.ts, go and does). Says whether he has been looked after for this tick. */

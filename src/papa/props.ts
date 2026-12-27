@@ -5,9 +5,11 @@ import { HORIZON, type View } from './view';
 import { STREET, type World } from './world';
 import { THRESHOLD, type Thing } from './yard';
 
-const TOP = STREET.top, half = (v: number) => Math.round(v * 2) / 2;
+const TOP = STREET.top, W = 640, half = (v: number) => Math.round(v * 2) / 2;
 /** Where the opening of a wall lies, seen from the middle of its drawing, in units. */
 const MOUTH: Record<string, number> = { hull: 4, plank: 6, steps: -12, door1: 12 };
+/** What is left of a house is wider than its door, and its beams lie out into the street: how far the middle of the drawing is from the door, and how far its lowest stone lies before the foot of the wall. */
+const LIES: Record<string, readonly [dx: number, dy: number]> = { house: [18.5, 21], house1: [18.5, 21] };
 /** These glow a little by themselves. */
 const WARM = new Set(['iron', 'iron1', 'anvil']);
 /** Both gates are painted into the hall of the wheel, half open: the piece of them that has to come down, in pixels of that picture, and how far. */
@@ -43,7 +45,8 @@ export class Props {
   /** Everything that stands further back than `depth`, and has not been drawn yet. */
   upto(w: World, depth: number) { while (this.at < this.order.length && this.order[this.at].z <= depth) this.one(w, this.order[this.at++]); }
   private one(w: World, t: Thing) {
-    if (!t.pic) return; const c = this.v.g, time = this.v.time, x = t.x - w.cam, y = TOP + t.z - t.y; if (x < -90 || x > 730) return;
+    if (!t.pic) return; const c = this.v.g, time = this.v.time, x = t.x - w.cam, y = TOP + t.z - t.y, own = LIES[t.pic], far = 90 + (own ? this.v.frames.props[t.pic][2] / 4 : 0); if (x < -far || x > W + far) return;
+    if (own) { this.piece(t.pic, x + own[0], y + own[1]); return; }
     if (t.y < 20) { c.globalAlpha = .45; c.fillStyle = '#04060c'; const f = this.v.frames.props[t.pic], n = Math.round(f[2] / 4) * .8; for (let i = -1; i <= 1; i++) patch(c, x - n * (1 - Math.abs(i) * .36), Math.round(TOP + t.z) + i, 2 * n * (1 - Math.abs(i) * .36), 1); c.globalAlpha = 1; }
     if (t.pic === 'mound2') shed(this.v.g, 'warm', x - 6, y + 1, 40, 9, .42); const bob = t.y > 0 && t.y < 30 && !t.stays ? Math.sin(time / 22 + t.x) * 1.5 : 0; this.piece(t.pic, x, y - bob + (t.y ? 0 : 1), t.turned); if (t.pic === 'shackles' && t.how === 'strike') this.v.warmth(x, y - 6, 20, .8); if (t.pic === 'anvil') this.v.warmth(x + 20, y - 18, 22, .35 + Math.sin(time / 7) * .06);
     if (!t.still && (!t.stays || t.how !== 'strike')) this.glint(x, y - this.v.frames.props[t.pic][3] / 4, time + t.x * 7);

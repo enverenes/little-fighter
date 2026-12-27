@@ -57,7 +57,7 @@ import { HIGH, Painter, ROW, scratched, WIDE } from './paint';
 import { Reels } from './reels';
 import { STRIPS } from './strips';
 import { FILM, FILMS, TALES, type Panel } from './tale';
-import { inLight, Shine, SOAKED, tonesIn, type Sky } from './shine';
+import { inLight, shadeOn, Shine, SOAKED, tonesIn, type Sky } from './shine';
 import { SHORE, shore } from './title';
 import { PLEA } from './nest';
 import { FLIT, flies } from './flash';
@@ -483,7 +483,9 @@ export class View {
   private sky: Sky = 'village';
   /** How far behind the street somebody stands: on the step in front of his door. */
   private stair(a: Actor, w: World) { const m = w.carry; return m ? a === m.wife ? m.sill : m.up : w.eve && a !== w.eve.wife ? w.eve.up : 0; }
-  private mirrored(a: Actor, w: World, cam: number, low = 0) { const lost = w.turned ? w.warm : a === w.hero ? Math.max(this.props.dim(w), w.waif.once?.warm ?? Math.min(1, this.stair(a, w) / 20)) : Math.min(1, this.stair(a, w) / 20); if (lost >= 1) return; this.g.globalAlpha = 1 - lost; this.shine.mirror(this.g, this.sky, w.turned && a === w.hero ? 'heir' : a.who, this.shows(a, w), half(a.x - cam + this.jolts.x(a)), half(STREET.top + a.z), Math.max(a.y, low * .8), this.flipped(a.who, a.face), this.time); this.g.globalAlpha = 1; }
+  private mirrored(a: Actor, w: World, cam: number, low = 0) { const lost = w.turned ? w.warm : a === w.hero ? Math.max(this.props.dim(w), w.waif.once?.warm ?? Math.min(1, this.stair(a, w) / 20)) : Math.min(1, this.stair(a, w) / 20); if (lost >= 1) return;
+    const s = w.stretch, much = s?.sheen?.(a.x, a.z); let far = 15; if (much !== undefined) { if (!much) return; far = 1; while (far < 15 && s!.sheen!(a.x, a.z + far * 3)) far++; } // the picture ends where the ice does
+    this.g.globalAlpha = 1 - lost; this.shine.mirror(this.g, this.sky, w.turned && a === w.hero ? 'heir' : a.who, this.shows(a, w), half(a.x - cam + this.jolts.x(a)), half(STREET.top + a.z), Math.max(a.y, low * .8), this.flipped(a.who, a.face), this.time, far, much); this.g.globalAlpha = 1; }
   /** Somebody who is only down there: he stands in the water with his feet at y, and nobody stands on them. */
   below(who: Who, pic: string, x: number, y: number, up: number, face: number, seen: number) { this.g.globalAlpha = seen; this.shine.mirror(this.g, 'deep', who, pic, half(x), half(y), up, this.flipped(who, face), this.time, 24, .96, .2, '#ffdf9c'); this.g.globalAlpha = 1; }
   /** One figure on any sheet, with its feet at x, y, and the light that this drawing of him has. */
@@ -675,7 +677,7 @@ export class View {
   /** Something is about to come down here: its shadow, in whole rows. */
   falls(x: number, y: number, r: number) { const c = this.g, h = Math.round(r * .24); c.fillStyle = 'rgba(0,0,0,.5)'; for (let v = -h; v <= h; v++) { const e = Math.round(r * Math.sqrt(1 - v * v / (h * h + h))); c.fillRect(Math.round(x) - e, Math.round(y) + v, e * 2, 1); } }
   private shadow(a: Actor, cam: number, step = 0) {
-    const c = this.g, k = Math.max(.35, 1 - a.y / 110) * (a.who === 'giant' ? 46 : a.who === 'morrow' ? 42 : a.who === 'sevrin' ? 36 : a.who === 'stoker' ? 38 : a.who === 'yoke' ? 27 : a.who === 'husk' ? 26 : a.who === 'wretch' ? 27 : a.who === 'mender' ? 30 : a.who === 'bearer' ? 25 : a.who === 'veyra' ? 27 : a.who === 'shrike' ? 24 : a.who === 'girl' ? 12 : a.who === 'boy' ? 14 : a.who === 'wife' ? 16 : 20); c.fillStyle = 'rgba(0,0,0,.42)';
+    const c = this.g, k = Math.max(.35, 1 - a.y / 110) * (a.who === 'giant' ? 46 : a.who === 'morrow' ? 42 : a.who === 'sevrin' ? 36 : a.who === 'stoker' ? 38 : a.who === 'yoke' ? 27 : a.who === 'husk' ? 26 : a.who === 'wretch' ? 27 : a.who === 'mender' ? 30 : a.who === 'bearer' ? 25 : a.who === 'veyra' ? 27 : a.who === 'shrike' ? 24 : a.who === 'girl' ? 12 : a.who === 'boy' ? 14 : a.who === 'wife' ? 16 : 20); c.fillStyle = shadeOn(this.sky);
     const y = Math.round(STREET.top + a.z + 1 - step), x = Math.round(a.x - cam), h = Math.round(k * .2); for (let i = -h; i <= h; i++) { const r = Math.round(k * Math.sqrt(1 - i * i / (h * h + h))); c.fillRect(x - r, y + i, r * 2, 1); }
   }
   private loose(cam: number) {

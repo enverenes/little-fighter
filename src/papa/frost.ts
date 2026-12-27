@@ -88,6 +88,8 @@ export class Frost implements Stretch {
   /* ---------- the ice ---------- */
   index(x: number, z: number) { const c = Math.floor(x / FIELD.w), r = Math.max(0, Math.min(2, Math.floor(z / FIELD.d))); return c < 0 || c >= FIELD.cols ? -1 : r * FIELD.cols + c; }
   isThin(i: number) { return i >= 0 && this.thins[i] === 1; }
+  /** Bare ice is a mirror, snow gives nothing back. */
+  sheen(x: number, z: number) { const i = this.index(x, z); return this.isThin(i) && this.fields[i].hid < 0 ? .4 : 0; }
   /** Water under these feet? */
   open(x: number, z: number) { const i = this.index(x, z); return i >= 0 && this.fields[i].s === 4; }
   /** So many cracks more. The third one can't be stopped. */
