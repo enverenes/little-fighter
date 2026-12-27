@@ -27,7 +27,7 @@ export class Lone {
       if (name === 'qstep') v.dust(a.x, y, w.phase === 2 ? 4 : 7); if (name === 'qdrag' && (a.move === 'walk' || a.move === 'lurch')) v.spray(ahead(34), y - 2, a.move === 'lurch' ? 14 : 5, ['#ffc65c', '#8a93a3', '#5b6478'], -a.face, y);
       if (name === 'qroar') v.howl(ahead(18), y - a.y - 78, 4, 'sea', 14);
       if (name === 'qshove') { v.flares.add('crush', ahead(48), y - 58, 2, 'cold'); v.kick(ahead(20), y, a.face * 1.4); }
-      if (name === 'qrope') v.spray(ahead(8), y - 40, 8, ['#8a7a5a', '#5b4d38', '#a4d6d8'], 0, y); if (name === 'qhurt' && a.move !== 'lift') v.spray(ahead(6), y - 52, 14, ['#a4d6d8', '#59858c', '#d6fbff'], -a.face, y);
+      if (name === 'qrope') v.spray(ahead(8), y - 40, 8, ['#8a7a5a', '#5b4d38', '#a4d6d8'], 0, y); if (name === 'qhurt' && a.move !== 'lift') v.bleeds(a, 6, 52, 14, ['#a4d6d8', '#59858c', '#d6fbff']);
     } else if (a.who === 'stoker') {
       const [dx, dy] = this.door(w, a);
       if (name === 'tstep') v.dust(a.x, y, 8); if (name === 'tswing' && a.move === 'sweep') { sweep(2.6, 0, 86, 1, 12, 8, 32); v.kick(ahead(64), y, a.face * 1.5); v.spray(ahead(60), y - 4, 22, ['#ffb340', '#8a93a3', '#5b6478'], a.face * 2, y); }
