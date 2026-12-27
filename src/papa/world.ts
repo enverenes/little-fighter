@@ -564,7 +564,7 @@ export class World {
     if (!still) { this.owed.tick(this); this.two.tick(); this.mount.tick(); this.lad?.tick(this); this.den?.fly(this); this.raft?.fly(this); this.lift?.fly(this); this.market?.fly(this); this.stand?.fly(this); this.stretch?.fly(this); this.heel?.fly(this); this.homing?.fly(this); this.ears.tick(this); }
     if (!still) { for (const a of this.actors) if (a.freeze === 0 && a.daze === 0) this.strike(a); this.ripple(); fly(this); this.snare.fly(this); this.gaol.fly(this); this.chain.fly(this); this.slag.fly(this); this.storm.fly(this); this.quills.fly(this); this.flight.fly(this); this.mother.fly(this); this.waif.fly(this); this.keeper?.fly(this); this.turned?.fly(this); this.bond.fly(this); this.furnace.fly(this); this.ruin?.fly(this); this.mill?.fly(this); this.smith.drag(this, this.want.attack === 0 || this.want.jump === 0 || this.want.guard === 0); this.crowd(); this.stage(); this.scars?.watch(this); }
     this.actors = this.actors.filter(a => !a.gone);
-    if (!this.great && !this.lens) this.cam += (this.camGoal() - this.cam) * (this.locked ? .05 : .09);
+    if (!this.great && !this.lens) { if (this.land) this.land.pans(this); else this.cam += (this.camGoal() - this.cam) * (this.locked ? .05 : .09); }
   }
 
   /** One tick of the evening. */

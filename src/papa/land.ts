@@ -25,6 +25,8 @@ export class Land {
   readonly cols: number; readonly rows: number; readonly slabs: Slab[] = [];
   /** How high the lower edge of the picture has been moved. And how far he looks up or down. */
   high = 0; private looks = 0; private goal = 0;
+  /** How far ahead of him the picture looks, and how fast it goes sideways and up just now: it never starts or stops all at once. */
+  private ahead = 0; private pan = 0; private climb = 0;
   /** Where he last stood on something that stays. */ safe = { x: 0, at: 0 };
   private readonly map: readonly string[];
   /** The first line of the plan is its highest one. `#` is stone, `=` a plank, everything else is air. */
@@ -147,8 +149,10 @@ export class Land {
   eye(w: World) {
     const h = w.hero, y = h.at! + h.y, r = this.room(h.x, y) ?? this.rooms[0], l = r.x0 * CELL, e = Math.max(l, r.x1 * CELL - 640), by = h.x - 320;
     for (const [end, stop, s] of [[r.x1 * CELL, e, 1], [l, l, -1]] as const) { const d = (end - h.x) * s; if (d < DOOR && this.room(end + s, y) && this.through(h.x, end, h.at!)) return stop + (by - stop) * (1 - d / DOOR); }
-    return Math.max(l, Math.min(e, by + h.face * 34));
+    return Math.max(l, Math.min(e, by + this.ahead));
   }
+  /** The picture goes with him. Whoever turns round in a fight doesn't throw it from side to side. */
+  pans(w: World) { this.ahead += (w.hero.face * PIC.ahead - this.ahead) * PIC.turns; this.pan += ((this.eye(w) - w.cam) * PIC.goes - this.pan) * PIC.soft; w.cam += this.pan; }
   /** Whether one can walk from there to there on that floor. */
   private through(x: number, to: number, at: number) { const s = to < x ? -1 : 1; for (let q = x; (to - q) * s > 0; q += 8 * s) if (this.blocked(q, at, 1, 30)) return false; return true; }
   /** It goes up and down with him once he stands somewhere else, and at once if he would be too near its edge. */
@@ -156,11 +160,15 @@ export class Land {
     const h = w.hero, feet = (h.at ?? 0) + h.y; if (w.great) { const d = feet + 30 - this.high; this.goal = feet; this.high += Math.sign(d) * Math.min(Math.abs(d) * .14, 8); return; } // a great blow has the whole picture, and he stands in the middle of it
     const r = this.room(h.x, feet) ?? this.rooms[0], still = h.y <= 0 && Math.abs(w.held.z) > .5 && /^(idle)$/.test(h.move); this.looks += ((still ? -Math.sign(w.held.z) * 92 : 0) - this.looks) * .06;
     if (h.y <= 0 || h.grip || now) this.goal = feet; else if (feet < this.goal - 24) this.goal = feet + 24; else if (feet > this.goal + 118) this.goal = feet - 118;
-    const lo = r.low ?? r.y0 * CELL + FOOT, hi = Math.max(lo, r.y1 * CELL - (360 - FOOT)), at = Math.max(lo, Math.min(hi, this.goal + this.looks + 30)); if (now) this.high = at; else { const d = at - this.high; this.high += Math.sign(d) * Math.min(Math.abs(d) * .1, h.vy < -6 ? 12 : 7); }
+    const fast = h.y > 0 && !h.grip && !h.hook ? Math.max(0, Math.min(1, (-h.vy - 4) / 5)) : 0; // whoever falls sees what is under him
+    const lo = r.low ?? r.y0 * CELL + FOOT, hi = Math.max(lo, r.y1 * CELL - (360 - FOOT)), at = Math.max(lo, Math.min(hi, this.goal + this.looks + 30 - PIC.falls * fast)); if (now) { this.high = at; this.climb = this.pan = 0; this.ahead = h.face * PIC.ahead; return; }
+    const d = at - this.high; this.climb += (Math.sign(d) * Math.min(Math.abs(d) * (PIC.rises + .04 * fast), 7 + 7 * fast) - this.climb) * PIC.soft; this.high += this.climb;
   }
 }
 /** So far before the end of a room the picture begins to go through the doorway with him: in the doorway he stands in its middle. */
 const DOOR = 130;
+/** So far ahead of him the picture looks and so quickly it turns its look when he turns; so quickly it goes after him sideways and up and down, and how softly it starts and stops; and so far under him it looks when he falls. */
+const PIC = { ahead: 34, turns: .05, goes: .09, rises: .1, soft: .3, falls: 70 } as const;
 /** What carries him forward and stops where the ground does. */
 const BLOWS = /^(cut\d|quick\d|haul\d|stab|slam|guard|parry|hurt|land|howl|rage|yank)$/;
 /** With the picture on the ground of the plan, this much of what lies below his line is seen: the figures' line is 262 units down. */
