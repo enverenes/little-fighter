@@ -47,7 +47,7 @@ import { Flow } from './flow';
 import { Gore } from './gore';
 import { Bolts } from './bolt';
 import { drift, haze, open, rim, shed, wisp, streak } from './glow';
-import { EARTH, FLAME, GROUND, Strokes, COLD, WATER, shines, type Glow, type Ground } from './strokes';
+import { EARTH, FLAME, GROUND, Strokes, COLD, SILK, WATER, shines, type Glow, type Ground } from './strokes';
 import { Struck, type Cut } from './struck';
 import { INK, Stark } from './stark';
 import { Outcry } from './outcry';
@@ -57,7 +57,7 @@ import { HIGH, Painter, ROW, scratched, WIDE } from './paint';
 import { Reels } from './reels';
 import { STRIPS } from './strips';
 import { FILM, FILMS, type Panel } from './tale';
-import { Shine, type Sky } from './shine';
+import { Shine, SOAKED, type Sky } from './shine';
 import { SHORE, shore } from './title';
 import { PLEA } from './nest';
 import { FLIT, flies } from './flash';
@@ -131,7 +131,7 @@ export class View {
   /** What is shown. The fight paints on it in units. */
   readonly ctx: CanvasRenderingContext2D; readonly g: CanvasRenderingContext2D; readonly ink = new Ink();
   readonly img: Record<string, HTMLImageElement> = {}; /** He with his sword on fire: a drawing is only kindled when it is seen for the first time, each on a small sheet of its own. */ private readonly fires = new Map<Frame, Frame>(); private readonly embers = new Map<Frame, HTMLCanvasElement>();
-  frames!: Record<Who | 'hands' | 'blaze' | 'glow' | Name, Record<string, Frame>> & { shade: Record<string, Giant>; front: Record<string, Frame>; iron: Record<string, Frame>; ruin: Record<string, Frame>; night: Record<string, Frame>; mill: Record<string, Frame>; sunk: Record<string, Frame>; fx: Record<string, Frame>; ui: Record<string, Frame>; props: Record<string, readonly number[]>; raft: Record<string, Frame>; lift: Record<string, Frame>; sedge: Record<string, Frame>; heel: Record<string, readonly [x: number, y: number, w: number, h: number, ax: number, ay: number]>; latch: Record<string, Frame> };
+  frames!: Record<Who | 'hands' | 'blaze' | 'glow' | 'heir' | Name, Record<string, Frame>> & { shade: Record<string, Giant>; front: Record<string, Frame>; iron: Record<string, Frame>; ruin: Record<string, Frame>; night: Record<string, Frame>; mill: Record<string, Frame>; sunk: Record<string, Frame>; fx: Record<string, Frame>; ui: Record<string, Frame>; props: Record<string, readonly number[]>; raft: Record<string, Frame>; lift: Record<string, Frame>; sedge: Record<string, Frame>; heel: Record<string, readonly [x: number, y: number, w: number, h: number, ax: number, ay: number]>; latch: Record<string, Frame> };
   readonly shine = new Shine((who, f) => this.leaf(who, f), (who, pic) => this.frames[who as Who][pic]);
   readonly flow = new Flow(who => this.frames[who], (who, f) => this.leaf(who, f));
   private kindles() { const { hero, blaze } = this.frames; for (const n in hero) if (!blaze[n]) { const f = hero[n], own: Frame = [0, 0, f[2], f[3], f[4], f[5]]; this.fires.set(own, f); blaze[n] = own; } }
@@ -143,8 +143,8 @@ export class View {
     this.glowing.set(key, c); if (this.glowing.size > 160) this.glowing.delete(this.glowing.keys().next().value!); return c;
   }
   private readonly glowing = new Map<string, HTMLCanvasElement>();
-  /** What the ground is made of where he stands. */
-  private soil: Ground = 'stone';
+  /** What the ground is made of where he stands, and whether it is she who has the sword. */
+  private soil: Ground = 'stone'; private silk = false;
   /** A dot of the steel that burns in his hand, in units from his feet and the way he looks. */
   steel(w: World): readonly [number, number] | null {
     const f = this.frames.blaze[this.shows(w.hero, w)], of = f && this.fires.get(f), hot = of && this.heat2.steel(this.ember(f, of)); if (!hot?.length) return null;
@@ -180,7 +180,7 @@ export class View {
       const i = new Image(); i.onload = () => { this.img[n] = i; progress(++done / names.length); ok(); }; i.onerror = () => no(new Error('picture missing: ' + n)); i.src = `${ART}${n}.webp`;
     });
     await this.reels.all([this.dawn ? SHORE.dawn : SHORE.night]); await Promise.all(names.map(one)); void this.flow.open(ART); void this.reels.fetch(FILMS); // something to look at first, and what is seen last comes last
-    this.feats.prepare(); this.burning.prepare(); this.frames.blaze = {}; this.kindles(); this.frames.echo = this.frames.twin = this.frames.hero; this.img.echo = this.img.twin = this.img.hero;
+    this.feats.prepare(); this.burning.prepare(); this.frames.blaze = {}; this.kindles(); this.frames.echo = this.frames.twin = this.frames.heir = this.frames.man = this.frames.hero; this.img.echo = this.img.twin = this.img.heir = this.img.man = this.img.hero;
     const bell = this.img.knell; this.bells = Array.from({ length: TOLL.stages }, (_, i) => { // it is eaten away from the rim up, pixel by pixel
       const c = this.sheet(bell.width, bell.height), g = c.getContext('2d')!; g.drawImage(bell, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), k = i / (TOLL.stages - 1);
       for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (grain(x * .08, y * .035) * .75 + (1 - y / c.height) * .35 < k * 1.15 - .06) d.data[(y * c.width + x) * 4 + 3] = 0; g.putImageData(d, 0, 0); return c;
@@ -197,7 +197,7 @@ export class View {
     if (b.k === 'taken') this.props.taken(b.pic, b.x, STREET.top + b.z - b.y); if (b.k === 'won') { const h = w.hero, x = b.x ?? h.x, y = STREET.top + h.z - (b.up ?? 30); const warm = b.arm && b.arm !== 'sword'; this.flares.add('crush', x, y, 2, warm ? 'iron' : 'cold'); this.spray(x, y, 40, ['#fff3d6', '#9fe3f0', warm ? '#ffb04a' : '#6e96ba'], 0, STREET.top + h.z); this.hit(4); }
     if (b.k === 'knock') this.rooms.knock(b.x, STREET.top + b.z - b.y, !!w.eve); if (b.k === 'breach') this.rooms.breach(b.x); if (w.den && b.k === 'spark' && b.kind === 'stone') this.rooms.struck(b.x);
     if (b.k === 'back') this.lights.back(b.x, b.z, b.n); if (b.k === 'turn') { const h = w.hero, y = STREET.top + b.z - b.y; this.flares.add('glint', b.x + h.face * 10, y - 34, b.strikes ? 3 : 2, 'iron'); if (b.strikes) { this.flares.add('clash', b.x + h.face * 16, y - 32, 2, 'iron', h.face); this.spray(b.x + h.face * 12, y - 32, 18, ['#fff3d6', '#cfeaff', '#ffd27a'], h.face * 1.6, y); } }
-    if (b.k === 'stab') this.stabbed(b.x, STREET.top + b.z - b.y, STREET.top + b.z, b.n, b.who, w.hero.face);
+    if (b.k === 'shed') this.brine.shed(b.n, b.x); if (b.k === 'stab') this.stabbed(b.x, STREET.top + b.z - b.y, STREET.top + b.z, b.n, b.who, w.hero.face);
     if (b.k === 'took') this.lights.took(b.prize, b.x, b.z); if (b.k === 'mend') this.lights.mended(b.x, b.z);
     if (b.k === 'shake') this.quake = Math.max(this.quake, b.v);
     if (b.k === 'flash') { this.flash = Math.max(this.flash, b.v); if (!this.calm) this.struck.hit(b.v, b.rage); }
@@ -387,7 +387,7 @@ export class View {
     if (this.calm) this.quake = 0; const c = this.g, q = this.quake, sx = (Math.random() - .5) * q, sy = (Math.random() - .5) * q * .8, cam = w.cam, line = HORIZON[w.place], sky = this.sky = w.carry ? w.carry.lost ? 'lost' : 'dusk' : w.empty ? 'late' : w.place;
     c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.fillStyle = '#05070c'; c.fillRect(0, 0, W, H);
     c.save(); c.translate(half(sx), half(sy));
-    const far = this.img[sky + '-far'], floor = this.ground(sky), room = (w.ruin ? RUIN.wide : WIDTH[w.place]) - W;
+    const far = this.img[sky + '-far'], floor = this.ground(sky), room = (w.ruin ? RUIN.wide : w.turned ? w.wide : WIDTH[w.place]) - W;
     const pan = w.lift ? 0 : w.raft ? this.boards.pan(w) : half(-cam / room * (1080 - W)), back = () => c.drawImage(far, pan, 0, 1080, line); this.pan = pan; if (w.ruin) this.crumble.far(w, pan, this.storm); else if (w.lift) this.cradle.wall(w); else back(); const look = this.look(w); if (w.heel) this.casks.far(w, pan); look?.far?.(w, pan); if (w.night) this.burning.far(pan);
     if (w.veyra && w.scene && w.scene.t < 9) { this.stark.of(sky + '-far', far as HTMLImageElement, 0); this.stark.of(sky + '-floor', floor, 0, true); }
     if (this.storm > .05 && !w.ruin && w.place !== 'rails') { c.globalCompositeOperation = 'lighter'; c.globalAlpha = this.storm * .5; back(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
@@ -399,7 +399,7 @@ export class View {
     if (!water && !w.ruin && !w.raft && !look?.street) for (let i = Math.floor(cam / 1080); i * 1080 < cam + W; i++) this.shine.glitter(c, sky, 'floor', x => i * 1080 + (i % 2 ? 1080 - x : x) - cam, this.time + i * 400);
     c.fillStyle = '#05070c'; c.fillRect(-10, H, W + 20, 12); if (w.raft) c.translate(0, half(this.boards.bob)); // everything that stands on the planks goes along with them
     const great = w.great, dusk = Feats.hold(great), him = w.hero;
-    const smoky = SMOKY.has(sky); this.dirt = w.place !== 'village' && smoky ? 'soot' : 'smoke'; this.soil = water ? 'sea' : smoky ? 'soot' : 'stone'; if (!w.lift && w.place !== 'rails') this.mist(sky, cam, line - 26, smoky ? .55 : water || w.raft ? .45 : w.past ? .2 : .8, .3); if (w.child) this.brine.behind(w); this.lantern(w, cam);
+    const smoky = SMOKY.has(sky); this.dirt = w.place !== 'village' && smoky ? 'soot' : 'smoke'; this.soil = water ? 'sea' : smoky ? 'soot' : 'stone'; this.silk = !!w.turned; if (!w.lift && w.place !== 'rails') this.mist(sky, cam, line - 26, smoky ? .55 : water || w.raft ? .45 : w.past ? .2 : .8, .3); if (w.child) this.brine.behind(w); this.lantern(w, cam);
     this.gore.lying(this.ink, cam); this.ink.flush(c); if (great) this.feats.back(w, great, line);
     if (w.mood === 'cold') { c.globalCompositeOperation = 'multiply'; c.fillStyle = '#d2dbf1'; c.fillRect(-12, -12, W + 24, H + 24); c.globalCompositeOperation = 'source-over'; } // the place goes cold, never the two who stand in it
     const crawl = w.slow > 0 && !great ? Math.min(.5, w.slow / 24) : 0; if (this.hush > .03 && !great && !w.raft) { c.fillStyle = `rgba(6,6,16,${this.hush})`; c.fillRect(-12, -12, W + 24, H + 24); }
@@ -410,11 +410,11 @@ export class View {
     if (!great) { for (const a of w.actors) if (a.y > 20 && a.hp > 0 && (a.move === 'tumble' || a.who === 'shrike' && a.move === 'rise')) this.lands(a.x - cam, STREET.top + a.z, 1 - Math.min(1, a.y / 230)); this.ink.flush(c); } // whoever comes from above is announced on the ground
     this.levin.under(w); this.glows(cam, true, w.hot > 0); for (const g of this.ghosts) { c.globalAlpha = .38 * (1 - g.age / 13); this.sprite(g.who, g.pic, g.x - cam, g.y, g.face, '#8ea5c2'); } c.globalAlpha = 1;
     if (w.mill) this.stamps.begin(w); const taken = this.stamps.taken(w); if (w.night) this.burning.all(w, w.night); else for (const a of [...w.everybody].sort((a, b) => depth(a) - depth(b))) { if (w.mill) this.stamps.upto(w, depth(a)); if (w.yard && dusk < .5) this.props.upto(w, a.z); if (w.stand) this.sedge.upto(w, a.z); look?.upto?.(w, a.z); if (w.heel && dusk < .5) this.casks.upto(w, a.z); if (a.who === 'ram') this.stamps.rod(w, a); if (great && this.feats.figure(a, w, great)) continue; this.actor(a, w, cam, a === him ? taken : great?.kind === 'hand' && a.y > 12 ? dusk * .3 : dusk); } this.doorway.over(w); if (w.mill) this.stamps.upto(w, 999); if (w.stand) this.sedge.upto(w, 999); look?.upto?.(w, 999); if (w.heel && dusk < .5) this.casks.upto(w, 999); if (w.yard && dusk < .5) { this.props.upto(w, 999); this.props.front(w); } if (!great && !w.night && !w.past && !w.empty) this.through.over(w, cam);
-    if (w.mender && w.mender.y > 0) this.rigged(w.mender, cam); for (const b of w.bolts) this.harpoon(b, cam); this.iron.over(w); this.heat2.over(w); this.lone.over(w); this.crumble.over(w); if (w.heel && dusk < .5) this.casks.over(w); for (const n of w.snare.nets) this.net(n, cam); if (him.move === 'caught') this.meshed(him, w, cam); if (w.night) this.burning.over(w, w.night); if (/^(caught|gripped|dragged|seized)$/.test(him.move) || him.move === 'sink' && w.beat(him) > 0 && w.smith.grasp!.depth < .8) this.tap(him, cam); this.levin.over(w); this.dusk.over(w); if (!great || dusk < .5) { this.pearls.over(w); this.sedge.over(w); } if (water) this.brine.over(w); for (const l of this.arcs) this.ink.stroke(l, cam, w.sevrin ? 'iron' : inStorm(w) ? 'storm' : 'sea'); this.ink.flush(c);
+    if (w.mender && w.mender.y > 0) this.rigged(w.mender, cam); for (const b of w.bolts) this.harpoon(b, cam); this.iron.over(w); this.heat2.over(w); this.lone.over(w); this.crumble.over(w); if (w.heel && dusk < .5) this.casks.over(w); for (const n of w.snare.nets) this.net(n, cam); if (him.move === 'caught') this.meshed(him, w, cam); if (w.night) this.burning.over(w, w.night); if (/^(caught|gripped|dragged|seized)$/.test(him.move) || him.move === 'sink' && !w.turned && w.beat(him) > 0 && w.smith.grasp!.depth < .8) this.tap(him, cam); this.levin.over(w); this.dusk.over(w); if (!great || dusk < .5) { this.pearls.over(w); this.sedge.over(w); } if (water) this.brine.over(w); for (const l of this.arcs) this.ink.stroke(l, cam, w.sevrin ? 'iron' : inStorm(w) ? 'storm' : 'sea'); this.ink.flush(c);
     if (this.feats.drawWaves(cam)) this.actor(him, w, cam); if (great) this.feats.front(w, great); this.ink.flush(c); if (dusk < 1 || great?.kind !== 'line') this.glows(cam, false, w.hot > 0); this.outcry.ring(this.ink, cam, STREET.top, false); this.forty.over(this.ink, cam); this.hum.over(this.ink, cam); this.loose(cam); this.marked(cam, false); this.ink.flush(c); if (w.place === 'church') this.rain(cam); if (inStorm(w)) this.dusk.rain(w);
-    look?.over?.(w); this.ink.flush(c); if (!w.lift && w.place !== 'rails') this.mist(sky, cam * 1.25, H - 36, smoky ? .4 : w.past ? .15 : w.raft ? .3 : .85, .5); if (!w.ruin) this.near(w.place, cam, great ? 1 - dusk : 1); if (w.den) this.rooms.over(w, great ? 1 - dusk : 1); if (w.raft) this.boards.over(w, great ? 1 - dusk : 1); if (w.lift) this.cradle.over(w, great ? 1 - dusk : 1); this.gloom(w, cam);
+    look?.over?.(w); this.ink.flush(c); if (!w.lift && w.place !== 'rails') this.mist(sky, cam * 1.25, H - 36, smoky ? .4 : w.past ? .15 : w.raft ? .3 : .85, .5); if (!w.ruin && !w.turned) this.near(w.place, cam, great ? 1 - dusk : 1); if (w.den) this.rooms.over(w, great ? 1 - dusk : 1); if (w.raft) this.boards.over(w, great ? 1 - dusk : 1); if (w.lift) this.cradle.over(w, great ? 1 - dusk : 1); this.gloom(w, cam);
     c.restore(); if (w.lens) this.closer(w.lens, cam);
-    look?.light?.(w); this.light(w); if (w.den) this.rooms.shut(w); if (w.run) this.lights.over(w); this.lights.drawn(w); if (w.past) this.evening(w, w.past); else if (w.night) { const s = this.burning.signs(w, w.night); if (s) this.ask(w, s[0], !!s[1]); } else { this.hud.sees = a => (this.night < .5 || !!w.raft) && !veiled(w, a) && !hidden(a); this.hud.warn(w); this.hud.takes(w.hero, w); this.unarmed = w.surf && !w.surf.taken ? 1 : this.unarmed + ((w.waif.beyond ? 1 : 0) - this.unarmed) * .06; this.hud.gauges(w, this.hpShown, this.bossShown, (1 - this.bars) * (1 - this.unarmed)); if (w.sevrin) this.heat2.marks(w, w.sevrin); } if (!w.run && !w.night && !w.past) { this.props.signs(w); const k = look?.signs?.(w); if (k) this.ask(w, k.keys, !!k.now, k.sign, k.how, k.part); else if (!w.yard?.at(w)) this.teach(w); }
+    look?.light?.(w); this.light(w); if (w.den) this.rooms.shut(w); if (w.run) this.lights.over(w); this.lights.drawn(w); if (w.past) this.evening(w, w.past); else if (w.night) { const s = this.burning.signs(w, w.night); if (s) this.ask(w, s[0], !!s[1]); } else { this.hud.sees = a => (this.night < .5 || !!w.raft) && !veiled(w, a) && !hidden(a); this.hud.warn(w); if (w.turned?.asks && !w.scene) this.hud.over(w.turned.man ?? w.child!, w, { keys: ['right'], how: 'hold' }, w.turned.man ? 62 : 44); this.hud.takes(w.hero, w); this.unarmed = w.surf && !w.surf.taken ? 1 : this.unarmed + ((w.waif.beyond || w.turned?.part === 'man' || w.turned?.part === 'over' ? 1 : 0) - this.unarmed) * .06; this.hud.gauges(w, this.hpShown, this.bossShown, (1 - this.bars) * (1 - this.unarmed)); if (w.sevrin) this.heat2.marks(w, w.sevrin); } if (!w.run && !w.night && !w.past) { this.props.signs(w); const k = look?.signs?.(w); if (k) this.ask(w, k.keys, !!k.now, k.sign, k.how, k.part); else if (!w.yard?.at(w)) this.teach(w); }
     this.lids();
   }
   /** 1: his sword is gone for good. Nobody counts wounds any more. */ private unarmed = 0;
@@ -454,7 +454,7 @@ export class View {
   /** Something that lies or stands in the street, in the light of the place. */
   thing(name: string, x: number) { return this.shine.dressed('props', name, this.sky, this.shine.lights(this.sky, x, this.pan, this.time, 1)); }
   /** He is drawn looking to the right, everybody else to the left. */
-  flipped(who: Who, face: number) { return (who === 'hero' || who === 'diver' || who === 'pair' || who === 'dad' || who === 'girl' || who === 'boy' || who === 'echo' || who === 'twin' || who === 'angler' || who === 'listener' || who === 'collector' || who === 'mower' || who === 'searcher') !== face > 0; }
+  flipped(who: Who, face: number) { return (who === 'hero' || who === 'diver' || who === 'pair' || who === 'dad' || who === 'girl' || who === 'boy' || who === 'echo' || who === 'twin' || who === 'angler' || who === 'listener' || who === 'collector' || who === 'mower' || who === 'searcher' || who === 'man') !== face > 0; }
   private readonly grounds = new Map<Sky, HTMLCanvasElement>();
   /** The ground of a place, darker than it was painted where fights are hard to see on it: whoever stands there has to stand out. */
   ground(sky: Sky): HTMLCanvasElement | HTMLImageElement {
@@ -476,7 +476,7 @@ export class View {
   private sky: Sky = 'village';
   /** How far behind the street somebody stands: on the step in front of his door. */
   private stair(a: Actor, w: World) { const m = w.carry; return m ? a === m.wife ? m.sill : m.up : w.eve && a !== w.eve.wife ? w.eve.up : 0; }
-  private mirrored(a: Actor, w: World, cam: number, low = 0) { const lost = a === w.hero ? Math.max(this.props.dim(w), w.waif.once?.warm ?? Math.min(1, this.stair(a, w) / 20)) : Math.min(1, this.stair(a, w) / 20); if (lost >= 1) return; this.g.globalAlpha = 1 - lost; this.shine.mirror(this.g, this.sky, a.who, this.shows(a, w), half(a.x - cam + this.jolts.x(a)), half(STREET.top + a.z), Math.max(a.y, low * .8), this.flipped(a.who, a.face), this.time); this.g.globalAlpha = 1; }
+  private mirrored(a: Actor, w: World, cam: number, low = 0) { const lost = w.turned ? w.warm : a === w.hero ? Math.max(this.props.dim(w), w.waif.once?.warm ?? Math.min(1, this.stair(a, w) / 20)) : Math.min(1, this.stair(a, w) / 20); if (lost >= 1) return; this.g.globalAlpha = 1 - lost; this.shine.mirror(this.g, this.sky, w.turned && a === w.hero ? 'heir' : a.who, this.shows(a, w), half(a.x - cam + this.jolts.x(a)), half(STREET.top + a.z), Math.max(a.y, low * .8), this.flipped(a.who, a.face), this.time); this.g.globalAlpha = 1; }
   /** Somebody who is only down there: he stands in the water with his feet at y, and nobody stands on them. */
   below(who: Who, pic: string, x: number, y: number, up: number, face: number, seen: number) { this.g.globalAlpha = seen; this.shine.mirror(this.g, 'deep', who, pic, half(x), half(y), up, this.flipped(who, face), this.time, 24, .96, .2, '#ffdf9c'); this.g.globalAlpha = 1; }
   /** One figure on any sheet, with its feet at x, y, and the light that this drawing of him has. */
@@ -496,7 +496,7 @@ export class View {
   /** The light of his blows, in front of everybody, or the dust from under his boots, behind them. `over`: as one flat shape. */
   private glows(cam: number, low: boolean, hot: boolean, over = '') {
     const c = this.g, put = (g: Glow, of: Strokes) => {
-      const pic = g.of.l[g.i], f = this.frames.glow[pic]; if (!f || g.t < 0) return; const im = over ? this.shine.over('glow', pic, over) : this.lit(pic, f, this.soil, hot && of === this.strokes, of !== this.strokes ? WATER : g.flash ? COLD : undefined); if (!im) return;
+      const pic = g.of.l[g.i], f = this.frames.glow[pic]; if (!f || g.t < 0) return; const im = over ? this.shine.over('glow', pic, over) : this.lit(pic, f, this.soil, hot && of === this.strokes, of !== this.strokes ? WATER : g.flash ? COLD : this.silk ? SILK : undefined); if (!im) return;
       c.save(); c.translate(half(g.x - cam), half(STREET.top + g.z - g.y)); if (g.face < 0) c.scale(-1, 1); const blade = g !== of.own && g.of.own, part = (u: number, v: number, w: number, h: number) => { if (w > 0 && h > 0) c.drawImage(im, u, v, w, h, u - f[4], v + .5 - f[5], w, h); };
       if (blade) { const v = Math.max(0, Math.min(f[3], f[5] - blade[1])), u = Math.max(0, Math.min(f[2], f[4] + blade[0])); part(0, 0, f[2], v); part(u, v, f[2] - u, f[3] - v); } else part(0, 0, f[2], f[3]); c.restore();
     };
@@ -531,7 +531,7 @@ export class View {
     const his = a.who === 'hero', gone = a === w.hero ? this.props.dim(w) : 0; if (gone) { y -= Math.round(this.props.into(w)); dusk = Math.max(dusk, gone * 1.4); if (gone > .7) c.globalAlpha = (1 - gone) / .3; }
     const ends = isSmall(a.who) && a.move === 'dying' ? (a.step + a.t / s.ticks) / MOVES[a.who].dying.steps.length : 0;
     if (this.only) { if (this.only.rim) this.lined(a, pic, x, y, this.only.rim); this.sprite(a.who, pic, x, y, a.face, his ? this.only.him : this.only.them); return; }
-    this.standing(a, pic, x, y, this.sky, ends ? 0 : 1 - Math.min(1, dusk), (a.who === 'hero' && w.hot > 0 ? 'blaze' : a.grim ? a.who + '!' : a.who) + (his && a === w.hero && wounded(a.hp, a.max) ? '~' + wounded(a.hp, a.max) : '')); this.lone.skin(a, w, x, y, pic); if (a.who === 'ram') this.stamps.glow(w, a, x, y);
+    this.standing(a, pic, x, y, this.sky, ends ? 0 : 1 - Math.min(1, dusk), (his && w.turned ? 'heir' : his && w.hot > 0 ? 'blaze' : a.who === 'man' ? 'man~' + Math.round(w.turned!.sunk * SOAKED) : w.turned && a.who === 'child' ? 'child*' : a.grim ? a.who + '!' : a.who) + (his && a === w.hero && wounded(a.hp, a.max) ? '~' + wounded(a.hp, a.max) : '')); this.lone.skin(a, w, x, y, pic); if (a.who === 'ram') this.stamps.glow(w, a, x, y);
     if (ends) { const was = c.globalAlpha; c.globalAlpha = was * Math.round(Math.min(.78, .2 + ends * 1.1) * 8) / 8; this.sprite(a.who, pic, x, y, a.face, '#07080f'); c.globalAlpha = was; } // whoever rises out of the water glows, whoever falls back into it goes out
     if (dusk > 0) { c.globalAlpha = Math.min(1, dusk * .62) * (gone > .7 ? (1 - gone) / .3 : 1); this.sprite(a.who, pic, x, y, a.face, gone && WARM.has(this.sky) ? '#170d07' : '#0a1424'); c.globalAlpha = 1; }
     // a blow turns the whole body white for two or three pictures. On somebody large it is only light on him, and he himself stays red for a moment longer, with everything on him still to be seen

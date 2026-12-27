@@ -28,8 +28,8 @@ export const LIGHTS: readonly Light[] = [
 /** The four colours in which dust and stone are drawn, light to dark, and what becomes of them: they have the colour of the ground he stands on. */
 export const EARTH = ['#ddd0c2', '#ab9d93', '#867970', '#6b5c52'], GROUND = { stone: ['#a0959a', '#746a72', '#50494f', '#352f3a'], soot: ['#77706e', '#575053', '#3d373c', '#2a252b'], sea: ['#c8d8e4', '#8aa5bd', '#506f8c', '#2a425c'] } as const;
 export type Ground = keyof typeof GROUND;
-/** The six tones of his light, those the light of his doubles has, who are made of water, and what is left of it where he comes out of a flash. */
-export const FLAME = ['#fff0e6', '#f8b0a0', '#ec6252', '#c6262a', '#76101a', '#540b15'], WATER = ['#eafcf6', '#9fe3dc', '#4fb0b6', '#24798c', '#134a60', '#0b3040'] as const, COLD = ['#ffffff', '#c4f7ff', '#6be6f7', '#3fa6ea', '#4a62d8', '#26356f'] as const;
+/** The six tones of his light, those the light of his doubles has, who are made of water, what is left of it where he comes out of a flash, and those of her light, when she has his sword. */
+export const FLAME = ['#fff0e6', '#f8b0a0', '#ec6252', '#c6262a', '#76101a', '#540b15'], WATER = ['#eafcf6', '#9fe3dc', '#4fb0b6', '#24798c', '#134a60', '#0b3040'] as const, COLD = ['#ffffff', '#c4f7ff', '#6be6f7', '#3fa6ea', '#4a62d8', '#26356f'] as const, SILK = ['#ffffff', '#f6ede2', '#e2d2cd', '#b7a4b0', '#776f8c', '#474263'] as const;
 /** Every drawing of light there is. */
 export const LIT: readonly string[] = [...new Set([...LIGHTS.flatMap(s => s.l), ...cels('Gb1-7')])];
 /** Only the blade that stands in the ground burns, on and on: the first four go round, and then come those in which he pulls it out again. */

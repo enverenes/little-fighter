@@ -104,6 +104,7 @@ export class Hud {
   /* ---------- the fight ---------- */
   /** Whoever is about to strike him carries a sign: a shield where his guard holds, somebody running where only getting away helps, somebody leaping where it comes along the ground. */
   warn(w: World) {
+    if (w.turned) return; // it is his own hand
     if (w.scene || w.great || w.hero.hp <= 0) return; const c = this.v.g; c.setTransform(1, 0, 0, 1, 0, 0);
     for (const a of w.actors) {
       if (a === w.hero || !this.sees(a)) continue; const n = threat(a, w); if (n) this.mark(a, w, n.help, n.wait);
@@ -135,7 +136,7 @@ export class Hud {
     const Z = Y + 35, deep = w.sunk ? w.sunk.air / AIR.most : w.rage / 100, full = !w.sunk && !w.rise && w.rage >= 100; c.fillStyle = '#0e0f13'; c.fillRect(X + 30, Z + 15, 160, 10); this.fill(c, X + 32, Z + 16, 158, 8, deep, w.sunk ? deep < .26 && this.bob % 20 < 10 ? ['#ffffff', '#e8fdff', '#8fd0d2'] : BREATH : full ? this.bob % 16 < 8 ? FULL : ['#ffffff', '#ffd27a', '#f08a2c'] : EMBERS);
     if (w.hot > 0) { c.fillStyle = '#ffeaa4'; c.fillRect(X + 32, Z + 21, Math.round(158 * w.hot / EMBER.burns), 3); } this.frameHoles(c, 'thin', X, Z, 217, 50, 50, [32, 16, 158, 8]);
     this.put(c, 'slot', 14, Y + 10); this.icon(c, w.sunk ? 'i_air' : ARMED[w.arm], 42, Y + 38, w.sunk ? 1 : 1);
-    if (!w.sunk && !w.rise && w.two.spare) this.spare(c, w, w.two.spare, 20, Z + 38); if (!w.sunk && !w.rise) this.powers(c, w, X + 12, Z + 38, full); if (w.run) { c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = see; this.v.lights.carried(w, w.run, w.scars!); c.globalAlpha = 1; c.setTransform(1, 0, 0, 1, 0, 0); }
+    if (!w.sunk && !w.rise && !w.turned) { if (w.two.spare) this.spare(c, w, w.two.spare, 20, Z + 38); this.powers(c, w, X + 12, Z + 38, full); } if (w.run) { c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = see; this.v.lights.carried(w, w.run, w.scars!); c.globalAlpha = 1; c.setTransform(1, 0, 0, 1, 0, 0); }
     this.lord(c, w, boss, Math.round((1 - see) * 100)); c.setTransform(FINE, 0, 0, FINE, 0, 0);
   }
   /** The frame, but not over what fills it. */

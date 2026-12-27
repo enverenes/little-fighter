@@ -30,10 +30,10 @@ test('whatever has been recorded is loaded, and nothing else lies around', () =>
   assert.deepEqual(have.filter(f => !want.includes(f)), [], 'nobody would ever hear these'); assert.deepEqual(want.filter(f => !have.includes(f)), []);
 });
 test('every spoken line and picture exists', () => {
-  const code = ['world', 'main', 'scenes', 'gaoler', 'snare', 'mill', 'ram', 'hammer', 'sunk', 'eel', 'breath', 'smith', 'nest', 'waif', 'twin', 'scars', 'run'].map(f => readFileSync(`src/papa/${f}.ts`, 'utf8')).join('');
+  const code = ['world', 'main', 'scenes', 'gaoler', 'snare', 'mill', 'ram', 'hammer', 'sunk', 'eel', 'breath', 'smith', 'nest', 'waif', 'twin', 'scars', 'run', 'turned', 'below', 'heir'].map(f => readFileSync(`src/papa/${f}.ts`, 'utf8')).join('');
   for (const m of code.matchAll(/voice\('(\w+)'/g)) assert.ok(existsSync(`public/papa/sound/voice_${m[1]}.mp3`), m[1]);
   for (const m of code.matchAll(/\bcue\('(\w+)'/g)) assert.ok(list.takes[m[1]] !== undefined, `nobody recorded ${m[1]}`);
-  for (const { who, name, move } of all) for (const s of move.steps) assert.ok(frames[who === 'echo' || who === 'twin' ? 'hero' : who][s.pic], `${who} ${name} ${s.pic}`);
+  for (const { who, name, move } of all) for (const s of move.steps) assert.ok(frames[who === 'echo' || who === 'twin' || who === 'man' ? 'hero' : who][s.pic], `${who} ${name} ${s.pic}`);
 });
 test('every story picture and everything heard over it exists, in order and in time', () => {
   for (const p of [...FILMS, ...Object.values(SHORE), ...Object.values(TALES).flatMap(t => t.shots.map(s => s.pic)), 'home-bed']) assert.ok(existsSync(`public/papa/art/${p}.webp`), p);

@@ -77,6 +77,12 @@ const HIS = .62, THINGS = .8;
 const STRIP = 3;
 /** So many pixels of dressed figures are kept, the ones not seen for longest go first. */
 const KEEP = 30e6;
+/** She who comes for him, as long as she has no drawings of her own: his, with her mother's white shawl for a cloak and her red-brown hair. */
+const HERS = new Map(([['#171719', '#4a2219'], ['#272528', '#847d88'], ['#39373a', '#b7afb1'], ['#524f50', '#e4dcd2'], ['#270f12', '#5a5463'], ['#370e13', '#8b8590'], ['#4c1215', '#b5adb2'], ['#691b19', '#d9d0cb'], ['#8a1e1f', '#f2eae0']] as const).map(([a, b]) => [parseInt(a.slice(1), 16), parseInt(b.slice(1), 16)]));
+const wears = (d: Uint8ClampedArray) => { for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; const to = HERS.get(d[i] << 16 | d[i + 1] << 8 | d[i + 2]); if (to !== undefined) { d[i] = to >> 16; d[i + 1] = to >> 8 & 255; d[i + 2] = to & 255; } } };
+/** In so many steps the sea runs off somebody whom it gives back: at the last one he has the colours it gives everything that lies in it, at 0 his own. */
+export const SOAKED = 6; const DROWNED = [[9, 18, 27], [24, 47, 58], [58, 92, 108], [126, 160, 178]] as const;
+const soaks = (d: Uint8ClampedArray, k: number) => { for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; const v = Math.min(2.999, (d[i] * .4 + d[i + 1] * .45 + d[i + 2] * .15) / 66), n = Math.floor(v), u = v - n; for (let j = 0; j < 3; j++) d[i + j] += (DROWNED[n][j] + (DROWNED[n + 1][j] - DROWNED[n][j]) * u - d[i + j]) * k * .92; } };
 const sheet = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d')!; };
 
 export class Shine {
@@ -94,11 +100,11 @@ export class Shine {
     const key = who + pic + color, old = this.seen(key); if (old) return old; const f = this.frame(who, pic); if (!f) return null;
     const g = sheet(f[2], f[3]); this.put(g, who, f, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, f[2], f[3]); return this.keep(key, g.canvas);
   }
-  /** A picture the way it looks in a place: its light on him, dot by dot (dress.ts). `as`: who it is, with `!` behind him who is grim, or `~` and how badly he is hurt. It is one pixel larger on every side. */
+  /** A picture the way it looks in a place: its light on him, dot by dot (dress.ts). `as`: who it is, with `!` behind him who is grim, or `~` and how badly he is hurt, or `*` behind something large that belongs to whoever plays: it has to be seen as well as he. It is one pixel larger on every side. */
   dressed(as: string, pic: string, place: Sky, lit: readonly Lit[]): HTMLCanvasElement | null {
-    const grim = as.endsWith('!'), [who, hurt] = (grim ? as.slice(0, -1) : as).split('~'), key = as + pic + place + lit.map(l => l.color + l.side + l.a).join(), old = this.seen(key); if (old) return old; const f = this.frame(who, pic); if (!f) return null;
-    const [, , fw, fh, ax, ay] = f, water = who === 'echo' || who === 'twin', his = who === 'hero' || who === 'blaze', thing = who === 'props', ox = his || water || thing ? 0 : ax & 1, oy = his || water || thing ? 0 : ay & 1, own = document.createElement('canvas'); own.width = fw; own.height = fh; const g = own.getContext('2d', { willReadFrequently: true })!; this.put(g, who, f, 0, 0);
-    const d = g.getImageData(0, 0, fw, fh); if (hurt) bleed(d.data, fw, fh, ox, oy, +hurt as Wound); if (!water && !grim && !(place === 'lost' && who === 'pair')) dress(d.data, fw, fh, ox, oy, thing ? fh : ay, moodOf(place), lit, { all: his || who === 'diver' ? HIS : thing ? THINGS : 1, rim: thing ? fh > 100 : !his, steel: his, lamps: who === 'child' }); g.putImageData(d, 0, 0);
+    const grim = as.endsWith('!'), mine = as.endsWith('*'), [who, hurt] = (grim || mine ? as.slice(0, -1) : as).split('~'), key = as + pic + place + lit.map(l => l.color + l.side + l.a).join(), old = this.seen(key); if (old) return old; const f = this.frame(who, pic); if (!f) return null;
+    const [, , fw, fh, ax, ay] = f, water = who === 'echo' || who === 'twin', his = who === 'hero' || who === 'blaze' || who === 'heir' || who === 'man', thing = who === 'props', ox = his || water || thing ? 0 : ax & 1, oy = his || water || thing ? 0 : ay & 1, own = document.createElement('canvas'); own.width = fw; own.height = fh; const g = own.getContext('2d', { willReadFrequently: true })!; this.put(g, who, f, 0, 0);
+    const d = g.getImageData(0, 0, fw, fh); if (who === 'heir') wears(d.data); if (who === 'man') soaks(d.data, +(hurt ?? 0) / SOAKED); else if (hurt) bleed(d.data, fw, fh, ox, oy, +hurt as Wound); if (!water && !grim && !(place === 'lost' && who === 'pair')) dress(d.data, fw, fh, ox, oy, thing ? fh : ay, moodOf(place), lit, { all: his || mine || who === 'diver' ? HIS : thing ? THINGS : 1, rim: thing ? fh > 100 : !his, steel: his, lamps: who === 'child' }); g.putImageData(d, 0, 0);
     const out = sheet(fw + 2, fh + 2); if (grim) { for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]]) this.put(out, who, f, x, y); out.globalCompositeOperation = 'source-in'; out.fillStyle = '#e23a2c'; out.fillRect(0, 0, fw + 2, fh + 2); out.globalCompositeOperation = 'source-over'; } out.drawImage(own, 1, 1);
     if (grim || water) { out.globalCompositeOperation = 'source-atop'; out.globalAlpha = water ? .84 : .34; out.fillStyle = water ? '#06141f' : '#3a0408'; out.fillRect(0, 0, fw + 2, fh + 2); } // he is made of what he stands on
     return this.keep(key, out.canvas);

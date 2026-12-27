@@ -54,7 +54,7 @@ export class Waif {
   fly(w: World) {
     const a = w.child; if (!a) return; const h = w.hero; this.since++; if (this.till > 0 && --this.till === 0) this.show(this.known ? 'sing' : 'calm');
     if (this.sinks) this.up = Math.max(0, this.up - 1 / WAY.sinks); else if (this.rising > 0 && this.up < 1) this.up = Math.min(1, this.up + 1 / this.rising); if (this.small) { w.moves(this.small); this.floats(w); return; }
-    if (!w.scene) { this.x += within((h.x * .6 + 280 - this.x) * .008, .5); if (Math.abs(h.x - this.x) > 60) this.face = h.x > this.x ? 1 : -1; if (this.bare >= 0) this.bare++; else if (this.once?.known) this.lay(w, h); }
+    if (w.turned) return; if (!w.scene) { this.x += within((h.x * .6 + 280 - this.x) * .008, .5); if (Math.abs(h.x - this.x) > 60) this.face = h.x > this.x ? 1 : -1; if (this.bare >= 0) this.bare++; else if (this.once?.known) this.lay(w, h); }
     this.once?.tick(w); if (this.shade > 0 && a.move !== 'idle') this.shade = Math.max(0, this.shade - .07);
   }
 

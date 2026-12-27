@@ -9,6 +9,11 @@ const FIST: Hit = { dmg: 11, from: -38, to: 40, depth: 20, push: 5, lift: 3.4, s
 const RAKE: Hit = { dmg: 11, from: -44, to: 56, depth: 60, up: 13, push: 6, lift: 3, stop: 7, shake: 6, breaks: true };
 /** What a stick can do, if it is held by somebody as big as that. A blade in its way is enough. */
 const PLAY: Hit = { dmg: 6, from: -24, to: 60, depth: 20, push: 3, stop: 5, shake: 3 };
+/* and when it is his: the first blow she can stop, over the second she can jump, and from the others she has to get away */
+const SWAT: Hit = { dmg: 7, from: -34, to: 58, depth: 21, push: 6, stop: 8, shake: 8 };
+const SWIPE: Hit = { dmg: 6, from: -46, to: 54, depth: 40, up: 13, push: 9, stop: 7, shake: 6, breaks: true };
+const POUND: Hit = { dmg: 10, from: -38, to: 44, depth: 21, push: 5, lift: 4.2, stop: 10, shake: 10, breaks: true };
+const CLUTCH: Hit = { dmg: 11, from: -32, to: 36, depth: 17, push: 3, lift: 4.8, stop: 11, shake: 9, breaks: true };
 
 export const child: Record<string, Move> = {
   /** Somewhere under the mirror. Only a shadow shows where. */
@@ -43,6 +48,38 @@ export const child: Record<string, Move> = {
   offer: { loop: true, steps: safe([{ pic: 'gh3', ticks: 20, cue: ['odrip'] }, { pic: 'gh11', ticks: 900, cue: ['oclaw'] }]) },
   /** She pulls it back to herself. */
   leave: { steps: safe([{ pic: 'gh10', ticks: 30, cue: ['ohurt'] }, { pic: 'gh1', ticks: 14 }, { pic: 'gh0', ticks: 12, cue: ['osink'] }]) },
+  /* when it is his own (turned.ts) */
+  /** It comes up out of the water in front of him. He holds it up and looks at it. */
+  rises: { steps: [{ pic: 'gh0', ticks: 7, cue: ['orise'] }, { pic: 'gh1', ticks: 9, cue: ['oclaw'] }, { pic: 'gh2', ticks: 44, cue: ['odrip'] }, { pic: 'gh3', ticks: 9 }, { pic: 'gh7', ticks: 8, cue: ['oclaw'], free: true }] },
+  /** On its fingertips, ready to jump. */
+  lies: { loop: true, steps: [{ pic: 'gh7', ticks: 170, cue: ['odrip'], free: true }] },
+  /** It pulls itself along over the water, and stretches out again. */
+  creeps: { loop: true, stride: 66, steps: [{ pic: 'gh7', ticks: 9, cue: ['wade'], free: true }, { pic: 'gh6', ticks: 9, free: true }] },
+  /** It goes under and comes up again the other way round. */
+  turns: { steps: [{ pic: 'gh0', ticks: 4, cue: ['odrip'] }, { pic: 'gh0', ticks: 4 }] },
+  /** Three blows, one out of the other: flat down, along the water, and with the fist. */
+  swats: { steps: [{ pic: 'gh3', ticks: 12, cue: ['oclaw'] }, { pic: 'gh4', ticks: 4, cue: ['oslam'], shake: 7, hit: SWAT }, { pic: 'gh5', ticks: 5 }, { pic: 'gh5', ticks: 5, free: true }, { pic: 'gh6', ticks: 12, cue: ['odrip'], free: true }] },
+  swipes: { steps: [{ pic: 'gh8', ticks: 9, cue: ['oclaw'], move: -14 }, { pic: 'gh8', ticks: 13, cue: ['osweep'], move: 112, hit: SWIPE }, { pic: 'gh8', ticks: 5 }, { pic: 'gh6', ticks: 14, cue: ['odrip'], free: true }] },
+  pounds: { steps: [{ pic: 'gh1', ticks: 5, cue: ['oclaw'] }, { pic: 'gh9', ticks: 13, cue: ['odrip'] }, { pic: 'gh5', ticks: 5, cue: ['oslam'], shake: 10, hit: POUND }, { pic: 'gh5', ticks: 10 }, { pic: 'gh6', ticks: 16, cue: ['odrip'] }, { pic: 'gh7', ticks: 10, cue: ['oclaw'], free: true }] },
+  /** Down, along under her feet, and up again closed around whoever is there. */
+  dives: { steps: [{ pic: 'gh0', ticks: 8, cue: ['osink'], safe: true }] },
+  under: { loop: true, steps: [{ pic: 'gh0', ticks: 90, cue: ['oshade'], safe: true, gone: true }] },
+  grasps: { steps: [{ pic: 'gh0', ticks: 4, cue: ['orise'], hit: CLUTCH, shake: 5 }, { pic: 'gh1', ticks: 6, hit: CLUTCH }, { pic: 'gh9', ticks: 17, cue: ['oclaw'] }, { pic: 'gh1', ticks: 8 }, { pic: 'gh7', ticks: 10, free: true }] },
+  /** The palm between him and her. Whoever strikes it at the wrong moment is thrown back. */
+  wards: { steps: [{ pic: 'gh3', ticks: 3, cue: ['oclaw'] }, { pic: 'gh2', ticks: 6 }] },
+  shields: { loop: true, steps: [{ pic: 'gh2', ticks: 120, cue: ['odrip'], free: true }] },
+  lowers: { steps: [{ pic: 'gh3', ticks: 6, cue: ['odrip'], free: true }] },
+  flings: { steps: [{ pic: 'gh2', ticks: 4 }, { pic: 'gh3', ticks: 5, cue: ['osweep'] }, { pic: 'gh4', ticks: 12, cue: ['nslap'] }, { pic: 'gh7', ticks: 8, free: true }] },
+  /** Up to the sky. */
+  calls: { steps: [{ pic: 'gh1', ticks: 6, cue: ['oclaw'] }, { pic: 'gh2', ticks: 66, cue: ['odrip'] }, { pic: 'gh3', ticks: 9 }, { pic: 'gh7', ticks: 8, free: true }] },
+  winces: { steps: [{ pic: 'gh10', ticks: 15, cue: ['ohurt'], shake: 4 }, { pic: 'gh6', ticks: 26, cue: ['oslam'] }, { pic: 'gh7', ticks: 9, cue: ['oclaw'], free: true }] },
+  /** All of her has room in it. And then it opens again. */
+  clutches: { steps: safe([{ pic: 'gh0', ticks: 5, cue: ['orise'], shake: 5 }, { pic: 'gh1', ticks: 7 }, { pic: 'gh9', ticks: 12, cue: ['oclaw'] }]) },
+  holds: { loop: true, steps: safe([{ pic: 'gh9', ticks: 150, cue: ['odrip'] }]) },
+  lets: { steps: safe([{ pic: 'gh10', ticks: 26, cue: ['ohurt'], shake: 4 }, { pic: 'gh2', ticks: 34, cue: ['odrip'] }, { pic: 'gh3', ticks: 9 }, { pic: 'gh7', ticks: 8, cue: ['oclaw'] }]) },
+  /** Flat on the water, and it doesn't rise any more. */
+  rests: { loop: true, steps: [{ pic: 'gh6', ticks: 170, cue: ['odrip'], free: true }] },
+  sinks: { steps: safe([{ pic: 'gh6', ticks: 40, cue: ['odrip'] }, { pic: 'gh7', ticks: 16 }, { pic: 'gh0', ticks: 14, cue: ['osink'] }]) },
 };
 
 /** Without the sword. */
@@ -59,6 +96,13 @@ export const father: Record<string, Move> = {
   struck: { steps: safe(beats([24, 'St10-24', { cue: ['hurt', 'wade'] }], [18, 'St25-31'], [8, 'St32-36', { cue: ['cloth'] }])) },
   /** His arms before his face, and not one step back. */
   endure: swings('St31-39', 7, 'cloth'),
+  /** In a fist as big as a house. */
+  clutched: { loop: true, hum: 'breath', steps: safe(beats([14, 'T16-22'], [14, 'T21-17'])) },
   /** He holds out his hand. */
   palm: { loop: true, steps: safe(beats([30, 'Ba67-81', { cue: ['cloth'] }], [900, 'Ba82-97'])) },
+  /** Low, and open: so one holds it out to somebody who is six. */
+  offers: { loop: true, steps: safe(beats([34, 'Ba58-65 Ba67-69', { cue: ['cloth'] }], [900, 'Ba69 Ba70 Ba69 Ba68 Ba69 Ba70 Ba69 Ba68 Ba69 Ba70 Ba69 Ba68'])) },
 };
+
+/** The same, when the sea gives him back (turned.ts), and somebody else has his sword. */
+export const man: Record<string, Move> = { idle: father.bare, bare: father.bare, wade: father.wade, struck: father.struck, offers: father.offers };

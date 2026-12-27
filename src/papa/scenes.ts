@@ -580,6 +580,60 @@ export function theyMeet(): Script {
   };
 }
 
+/* ---------- the same fight years later, and the other one is he (turned.ts) ---------- */
+/** She comes over the water with his sword behind her. What gets up in front of her has got up like this before, and he remembers how it was to stand where she stands. It doesn't scream. It bends down to her. */
+export function sheComes(): Script {
+  return {
+    len: 620, beats: [
+      { at: 0, act: w => { const h = w.hero; w.waif.up = 0; w.waif.show('fallen'); h.x = 1074; h.face = -1; } }, { at: 6, act: w => { w.lead = 790; } },
+      { at: 70, act: w => w.cue('deep', w.waif.x) }, { at: 110, act: w => { w.shake(5); w.cue('oshade', w.waif.x); } }, { at: 130, act: w => { w.waif.rising = 210; w.cue('orise', w.waif.x, .7); w.cue('obell', w.waif.x); } },
+      { at: 210, act: w => { w.shake(4); w.cue('ochain', w.waif.x); } }, { at: 300, act: w => { w.waif.show('rise'); w.cue('oiron', w.waif.x); w.shake(4); } }, { at: 330, act: w => { w.hero.face = -1; w.set(w.hero, 'lower'); } }, { at: 396, act: w => { w.waif.show('look'); w.cue('ostorm', w.waif.x, 1, .5); } },
+      { at: 506, act: w => { w.set(w.hero, 'idle'); w.cue('cloth', w.hero.x); } },
+    ], done: w => { const h = w.hero; h.x = 790; h.face = -1; w.set(h, 'idle'); w.waif.up = 1; w.waif.rising = 0; w.waif.show('look'); w.turned!.look = null; w.turned!.t = 0; },
+  };
+}
+/** His hand closes around her, and the water under it is an evening. Down there it is a man who has caught his little girl, and she wants him to do it again. */
+export function heHoldsHer(): Script {
+  return {
+    len: 560, beats: [
+      { at: 0, act: w => { w.say({ k: 'quiet' }); w.slow = 26; const a = w.child!; a.y = 0; a.move = ''; w.set(a, 'dives'); w.waif.show('deep'); } }, { at: 18, act: w => { w.cue('oshade', w.hero.x); w.turned!.goesUnder(w); } },
+      { at: 62, act: w => { w.turned!.takesHer(w, w.child!); w.waif.show('look'); } }, { at: 96, act: w => { w.turned!.below.begun = true; w.cue('under', w.hero.x, 1.5, .7); } },
+      { at: 150, act: w => w.closer(w.child!, 23, 8) }, { at: 176, act: w => w.cue('giggle', w.child!.x) }, { at: 204, act: w => w.voice('girl_again', true) },
+      { at: 330, act: w => { w.whole(); w.waif.show('press'); w.cue('osob', w.waif.x); w.shake(3); } }, { at: 384, act: w => { w.cue('flesh', w.hero.x); w.shake(6); w.turned!.opens(w, w.child!); w.waif.show('pain'); } },
+      { at: 424, act: w => { const h = w.hero; h.face = 1; h.y = 0; w.set(h, 'roll'); } }, { at: 452, act: w => { w.hero.face = -1; w.set(w.hero, 'idle'); w.waif.show('sing'); } },
+      { at: 462, act: w => { w.cue('voice_papa_here', w.waif.x, .46, 1.2); w.shake(4); } }, { at: 548, act: w => w.waif.show('look') },
+    ], done: w => { const t = w.turned!, a = w.child!, h = w.hero; t.grip = 0; t.below.begun = true; if (h.y > 0) { h.y = 0; h.vy = 0; } h.face = h.x < a.x ? 1 : -1; w.set(h, 'idle'); if (!/^(lies|creeps)$/.test(a.move)) { a.move = ''; w.set(a, 'lies'); } w.waif.show('look', 60); t.goesOn('knows'); },
+  };
+}
+/** Nothing is left of him that she could strike. What has grown on him goes back to where it came from, and so does the evening. She stands there, and the place is empty. It never is for long. */
+export function nobodyLeft(): Script {
+  return {
+    len: 850, beats: [
+      { at: 0, act: w => { w.say({ k: 'quiet' }); w.slow = 60; w.waif.show('cry'); w.cue('ocry', w.waif.x, .7, .8); const a = w.child!; a.move = ''; w.set(a, 'sinks'); } }, { at: 60, act: w => { w.set(w.hero, 'idle'); w.waif.show('fallen'); w.cue('osink', w.waif.x, .7); w.shake(6); } },
+      { at: 110, act: w => { w.waif.sinks = true; w.cue('deep', w.waif.x); } }, { at: 170, act: w => { w.cue('ochain', w.waif.x, .8); w.shake(4); } }, { at: 210, act: w => { w.turned!.below.ends = true; } }, { at: 260, act: w => { w.cue('obell', w.waif.x, .8); w.set(w.hero, 'lower'); } }, { at: 350, act: w => w.turned!.goesDown(w) },
+    ], done: w => { w.waif.up = 0; w.over = true; w.say({ k: 'lost' }); },
+  };
+}
+/** He has come as far as something like him can come. The rest of it stays behind, and under his hand somebody stands up. */
+export function fallsApart(): Script {
+  return {
+    len: 470, beats: [
+      { at: 0, act: w => { w.say({ k: 'quiet' }); w.waif.show('cry'); const a = w.child!; a.move = ''; w.set(a, 'sinks'); w.set(w.hero, 'idle'); } }, { at: 40, act: w => { w.waif.sinks = true; w.cue('osink', w.waif.x, .7); w.cue('deep', w.waif.x); w.shake(5); } },
+      { at: 90, act: w => { w.turned!.washes(w); } }, { at: 120, act: w => { w.cue('ochain', w.waif.x, .8); w.shake(4); } }, { at: 190, act: w => { w.cue('obell', w.waif.x, .8); w.shake(3); } }, { at: 200, act: w => { w.set(w.hero, 'idle'); w.hero.face = -1; } },
+      { at: 330, act: w => w.turned!.standsUp(w, w.child!) }, { at: 400, act: w => w.cue('wade', w.turned!.man!.x) },
+    ], done: w => { const h = w.hero; w.waif.up = 0; h.y = 0; h.face = -1; w.set(h, 'idle'); w.turned!.goesOn('man'); },
+  };
+}
+/** He says to her what he said to her then. And now it is a voice. */
+export function sheKnows(): Script {
+  return {
+    len: 1250, beats: [
+      { at: 0, act: w => { w.say({ k: 'quiet' }); w.set(w.turned!.man!, 'bare'); w.hero.face = -1; w.set(w.hero, 'idle'); } }, { at: 70, act: w => w.closer(w.turned!.man!, 30, 22) }, { at: 130, act: w => w.set(w.turned!.man!, 'offers') }, { at: 176, act: w => w.voice('papa_here') },
+      { at: 410, act: w => w.set(w.hero, 'yield') }, { at: 540, act: w => { w.turned!.nears = true; } }, { at: 600, act: w => { w.turned!.below.hugs = true; w.cue('phuddle', w.turned!.man!.x, 1, .5); } }, { at: 790, act: w => { const t = w.turned!; w.whole(); t.below.hugs = false; t.look = w.cam; } }, { at: 850, act: w => { w.turned!.homewards = true; w.cue('wade', w.hero.x); } },
+    ], done: w => { w.over = true; w.say({ k: 'end' }); },
+  };
+}
+
 /* ---------- the run (run.ts): the same places, and nobody tells anything any more ---------- */
 /** He walks in. Whoever sits there gets up first, and that takes `rises` ticks. */
 export function stepsIn(rises = 0): Script {

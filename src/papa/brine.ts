@@ -4,6 +4,7 @@ import { FINE, grain, TONES } from './ink';
 import { way } from './flow';
 import { sunken } from './mirror';
 import type { View } from './view';
+import { WADE } from './turned';
 import { LAY, WAY, type Body } from './waif';
 import { STREET, type Actor, type Place, type World } from './world';
 
@@ -27,21 +28,25 @@ const EVENING = { clear: .9, strip: 2 } as const;
 /** How deep the boat lies, how high in it he sits, and where his oar goes in on each of the two pictures. */
 const BOAT = { low: 6, seat: 8, oar: { bb11: 30, bb12: 14 } as Record<string, number> } as const;
 /** What still drifts there: how far along the street, how far down, how long, and which way it lies. */
-const PLANKS: Record<'sea' | 'deep', readonly (readonly [x: number, z: number, long: number])[]> = { sea: [[214, 62, 24], [520, 6, 15], [742, 70, 31], [905, 30, 12], [1188, 8, 22], [1330, 66, 16], [1690, 14, 27], [1860, 58, 13], [2060, 72, 30], [2330, 10, 18], [2510, 50, 21]], deep: [[120, 66, 20], [1010, 70, 17], [1290, 12, 25]] };
+const PLANKS: Record<'sea' | 'deep', readonly (readonly [x: number, z: number, long: number])[]> = { sea: [[214, 62, 24], [520, 6, 15], [742, 70, 31], [905, 30, 12], [1188, 8, 22], [1330, 66, 16], [1690, 14, 27], [1860, 58, 13], [2060, 72, 30], [2330, 10, 18], [2510, 50, 21]], deep: [[120, 66, 20], [1010, 70, 17], [1290, 12, 25], [1560, 68, 22], [1740, 8, 14], [1985, 71, 29], [2210, 10, 19], [2480, 64, 16], [2730, 6, 27], [3010, 69, 21]] };
+/** What falls off him on his way home, heap after heap: what it is, how far beside him it hung, and how high. */
+const SHED: readonly (readonly (readonly [name: string, dx: number, up: number])[])[] = [[['anchor', -40, 150], ['hook', 34, 128], ['cuffs', 4, 172]], [['boat', -26, 112], ['skiff', 40, 84]], [['hook', -40, 88], ['anchor', 34, 96], ['shackles', 2, 118], ['hook', 52, 60]], [['lamp', -26, 74], ['lamp', 30, 88], ['lamp', 4, 58], ['lamp', 50, 48]]];
+interface Falls { name: string; x: number; y: number; vy: number; wait: number }
 interface Ripple { x: number; y: number; age: number; r: number; life: number; seed: number }
 
 export class Brine {
-  private ripples: Ripple[] = []; /** There is evening light in the water. */ private gold = false; private last = new Map<number, number>(); private pic = 'ga0'; private from = 'ga0'; private fade = 1; private speed = 1; private side: 1 | -1 = -1; private was: 1 | -1 = -1;
+  private ripples: Ripple[] = []; private falls: Falls[] = []; /** There is evening light in the water. */ private gold = false; private last = new Map<number, number>(); private pic = 'ga0'; private from = 'ga0'; private fade = 1; private speed = 1; private side: 1 | -1 = -1; private was: 1 | -1 = -1;
   constructor(private v: View) {}
-  fresh() { this.ripples = []; this.last.clear(); this.pic = this.from = 'ga0'; this.fade = 1; this.side = this.was = -1; }
+  fresh() { this.ripples = []; this.falls = []; this.last.clear(); this.pic = this.from = 'ga0'; this.fade = 1; this.side = this.was = -1; }
   ripple(x: number, y: number, r: number, life = 46) { this.ripples.push({ x, y, age: 0, r, life, seed: Math.random() * 60 }); }
 
   tick(w: World) {
-    const t = this.v.time; this.ripples = this.ripples.filter(r => ++r.age < r.life); if (!onWater(w.place)) return; this.gold = (w.waif.once?.warm ?? 0) > .5;
+    const t = this.v.time; this.ripples = this.ripples.filter(r => ++r.age < r.life); if (!onWater(w.place)) return; this.gold = w.warm > .5; this.drops();
     if (w.lad && !w.lad.away) { const a = w.lad.a, was = this.last.get(a.id) ?? -99; if (Math.abs(a.x - was) > 13) { this.last.set(a.id, a.x); this.ripple(a.x - a.face * 30, TOP + a.z + 3, 40, 60); } else if (t % 96 === 0) this.ripple(a.x, TOP + a.z + 3, 60, 80); } if (w.waif.small && t % 74 === 0) this.ripple(w.waif.small.x, TOP + w.waif.small.z, 26, 70);
     for (const a of w.actors) { // everybody leaves rings where he walks, and small ones where he stands
       if (a.y > 4 || w.now(a).gone) continue; const was = this.last.get(a.id) ?? -99; if (Math.abs(a.x - was) > 19) { this.last.set(a.id, a.x); this.ripple(a.x, TOP + a.z, sunken(a) ? 20 : a.who === 'child' ? 46 : 25); } else if ((t + a.id * 23) % 84 === 0) this.ripple(a.x, TOP + a.z, a.who === 'child' ? 50 : 17, 64);
     }
+    const m = w.turned?.man; if (m && (w.turned!.below.hugs || w.turned!.homewards) && t % 5 === 0) this.v.bit(m.x + (Math.random() - .3) * 70, TOP + m.z - Math.random() * 8, (Math.random() - .5) * .25, -.3 - Math.random() * .35, 150, ['#ffe2a8', '#ffc27a', '#fff6d8'][t % 3], -.001); // whoever has come home gives off light
     const s = w.waif; if (!w.child) return; if (s.sinks && s.up > 0 && t % 5 === 0) { this.ripple(s.x + (Math.random() - .5) * 90, TOP - BEHIND, 120 + Math.random() * 90, 80); this.v.spray(s.x + (Math.random() - .5) * 120, TOP - 6, 5, [WHITE, PALE, TEAL], 0, TOP); } if (s.up > 0 && t % 58 === 0) this.ripple(s.x, TOP - BEHIND, 150, 120); if (s.rising > 0 && s.up < 1 && t % 9 === 0) this.ripple(s.x, TOP - BEHIND, 190, 70);
     const p = POSE[s.body], at = p.pics[Math.floor(s.since / p.stay) % p.pics.length]; if (this.fade < 1) this.fade = Math.min(1, this.fade + this.speed); else if (at !== this.pic || s.face !== this.side) { const via = (LOW.has(at) !== LOW.has(this.pic) || s.face !== this.side) && this.pic !== HALF && s.up >= 1; this.from = this.pic; this.was = this.side; this.pic = via ? HALF : at; if (!via) this.side = s.face; this.fade = 0; this.speed = 1 / (via || this.from === HALF && p.fade < 30 ? QUICK : p.fade); }
     if (s.up < 1 && t % 2 === 0) this.v.bit(s.x + (Math.random() - .5) * 150, TOP - BEHIND - Math.random() * TALL * s.up, 0, .6, 40, ['#7fa9b8', '#4d6f80', '#d6fbff'][t % 3], .16); // the sea runs down from her
@@ -50,11 +55,23 @@ export class Brine {
 
   /** That evening, upside down. It has been lying down there all along. */
   evening(w: World, line: number) {
-    const s = w.waif.once, im = this.v.img['home-deep']; if (!s || s.warm <= 0 || !im) return; const c = this.v.g, t = this.v.time, was = c.globalAlpha, from = half(w.cam / (w.wide - W) * (im.width / FINE - W - 8)) + 4, n = EVENING.strip;
-    c.globalAlpha = EVENING.clear * s.warm; for (let y = 0, k = 0; y < H - line; y += n, k++) c.drawImage(im, (from + half(Math.sin(t / 21 + k * .9) * (.3 + y * .012))) * FINE, y * FINE, W * FINE, n * FINE, 0, line + y, W, n); c.globalAlpha = was;
+    const warm = w.warm, im = this.v.img['home-deep']; if (warm <= 0 || !im) return; const c = this.v.g, t = this.v.time, was = c.globalAlpha, from = half(w.cam / (w.wide - W) * (im.width / FINE - W - 8)) + 4, n = EVENING.strip;
+    c.globalAlpha = EVENING.clear * warm; for (let y = 0, k = 0; y < H - line; y += n, k++) c.drawImage(im, (from + half(Math.sin(t / 21 + k * .9) * (.3 + y * .012))) * FINE, y * FINE, W * FINE, n * FINE, 0, line + y, W, n); c.globalAlpha = was;
+  }
+  /** Something falls off him, and the sea takes it back. */
+  shed(n: number, x: number) { for (const [i, [name, dx, up]] of (SHED[n] ?? []).entries()) this.falls.push({ name, x: x + dx, y: TOP - BEHIND - up, vy: 0, wait: i * 11 }); }
+  private drops() {
+    this.falls = this.falls.filter(f => { if (f.wait-- > 0) return true; f.vy += .3; f.y += f.vy; if (f.y < TOP - BEHIND + 6) return true; this.v.spray(f.x, TOP - BEHIND, 34, [WHITE, PALE, TEAL], 0, TOP); this.v.flares.add('crown', f.x, TOP - BEHIND + 1, 2, 'sea'); this.ripple(f.x, TOP - BEHIND, 110, 80); return false; });
+  }
+  /** The two of them in the last fight. Whoever stands up here doesn't see it. */
+  private two(w: World) {
+    const b = w.turned!.below; if (b.warm <= 0) return; const v = this.v, a = w.turned!.man ?? w.child!;
+    for (const [name, x] of b.lying) { v.g.globalAlpha = b.warm * .9; v.props.piece(name, x - w.cam, TOP + a.z + 2, true); } v.g.globalAlpha = 1;
+    for (const s of b.seen(w, a, v.time)) v.below(s.who, s.pic, s.x - w.cam, TOP + s.z, s.up, s.face, b.warm);
   }
   /** The two of them. Nobody stands up here where they stand. */
   private ones(w: World) {
+    if (w.turned) { this.two(w); return; }
     const s = w.waif.once; if (!s?.begun || s.warm <= 0) return; const v = this.v, h = w.hero, g = s.girl, y = TOP + h.z;
     for (const [name, x] of s.lying) { v.g.globalAlpha = s.warm * .9; v.props.piece(name, x - w.cam, y + 2, true); } v.g.globalAlpha = 1;
     if (s.held >= 0) { v.below('pair', 'pb11', h.x - w.cam, y, 0, g.x > h.x ? 1 : -1, s.warm); return; } // and up she goes
@@ -100,7 +117,7 @@ export class Brine {
   }
   /** Her hand, on its way up: five fingers and the palm, always a little larger, and a ring that closes around the place. */
   private lurks(w: World, cam: number) {
-    const s = w.waif, a = w.child!, k = s.shade, v = this.v, i = v.ink, t = v.time; if (k <= .02 || w.scene) return; const x = a.x - cam, y = TOP + a.z, wild = Math.sin(t / 3) * k * .8;
+    const s = w.waif, a = w.child!, k = s.shade, v = this.v, i = v.ink, t = v.time; if (k <= .02 || w.scene && !w.turned) return; const x = a.x - cam, y = TOP + a.z, wild = Math.sin(t / 3) * k * .8;
     if (x < 4 || x > W - 4) { // it comes along the whole street, from out there
       const side = x < 4 ? 1 : -1, edge = side > 0 ? 0 : W; for (let n = 0; n < 60 * k; n++) { const z = grain(n * 3.3, Math.floor(t / 2) * .7) * STREET.depth, far = grain(n * 7.1, t * .21) * 44 * k; i.line(edge + side * far, TOP + z, edge + side * (far + 5 + 12 * k), TOP + z, i.color(n % 3 ? TEAL : WHITE)); } i.flush(v.g); this.pool(edge, TOP + 37, 60 * k, 40, .7 * k); return;
     }
@@ -124,8 +141,8 @@ export class Brine {
   behind(w: World) {
     const s = w.waif, v = this.v, c = v.g; if (!w.child) return; this.rings(w.cam, true); if (s.up <= 0) return; const x = s.x - w.cam, y = TOP - BEHIND, low = (1 - s.up) * TALL; if (x < -140 || x > W + 140) return;
     const [pic, side] = this.shown, jolt = v.jolts.x(w.child); this.pool(x, y + 1, 92, 7, .7);
-    if (low < 200) { c.globalAlpha = 1 - (s.once?.warm ?? 0) * .85; v.shine.mirror(c, 'deep', 'child', pic, x, y, low * .34, side > 0, v.time, 34); c.globalAlpha = 1; }
-    c.save(); c.beginPath(); c.rect(-20, -40, W + 40, y + 40); c.clip(); v.grand(pic, x + jolt * .6, y + low + FOOT, side, 1); this.tear(x + jolt * .6, y + low + FOOT); c.restore();
+    if (low < 200) { c.globalAlpha = 1 - w.warm * .85; v.shine.mirror(c, 'deep', 'child', pic, x, y, low * .34, side > 0, v.time, 34); c.globalAlpha = 1; }
+    c.save(); c.beginPath(); c.rect(-20, -40, W + 40, y + 40); c.clip(); v.grand(pic, x + jolt * .6, y + low + FOOT, side, 1); this.tear(x + jolt * .6, y + low + FOOT); for (const f of this.falls) if (f.wait <= 0) v.props.piece(f.name, f.x - w.cam, f.y); c.restore();
     const i = v.ink, t = v.time; for (let q = -78; q <= 78; q += .5) { const e = Math.sqrt(1 - (q / 80) ** 2), h = grain(q * .21 + t * .05, t * .03) * (s.sinks ? 11 : 4.4) * e; if (h > 1.5) { i.speck(x + q, y + 1.5 - h * .5, i.color(h > 2.8 ? '#dcecf6' : '#7f9fbe')); if (h > 4.4) for (let up = 1; up < h * .5; up += .5) i.speck(x + q, y + 1.5 - h * .5 + up, i.color(up < 2 ? '#a9c4dc' : '#5f82a6')); if (h > 2.4) i.speck(x + q, y + 2, i.color('#46638a')); } } i.flush(c);
     if (s.body !== 'open' && s.body !== 'sing') return; const open = s.body === 'open', up = 118 - low, on = Math.max(0, Math.min(1, (up + 20) / 80)), glow = (open ? .34 + .28 * this.fade : .34) * (.88 + Math.sin(t / 17) * .12); // the light in her chest goes down with her
     if (on > 0) v.warmth(x, y - Math.max(up, 0), (open ? 62 + 58 * this.fade : 62) * (.4 + on * .6), glow * on); if (low > 60) v.warmth(x, y + 12 + low * .06, 84 - low * .22, glow * .8 * Math.min(1, (low - 60) / 60));
@@ -138,7 +155,7 @@ export class Brine {
       const n = w.beat(a), k = w.into(a), his = a.who === 'twin'; if (a.move === 'rise' && !n) return (1 - k / (his ? 44 : 40)) * 52; if (a.move === 'sink' && n) return n > 1 ? 60 : k / 40 * 52;
       if (a.move === 'dying') { const goes = his ? 4 : 1; if (n >= goes) return n > goes ? 60 : his ? k / 90 * 56 : k / 44 * 52; }
     }
-    return a.who === 'hero' ? a.move === 'sink' ? this.v.heat2.has(a, w) : w.waif.sunk * WAY.deep : a === w.waif.small ? WAY.small : 0;
+    return a.who === 'hero' ? a.move === 'sink' ? this.v.heat2.has(a, w) : w.waif.sunk * WAY.deep : a.who === 'man' ? w.turned!.sunk * WADE.deep : a === w.waif.small ? WAY.small : 0;
   }
   over(w: World) {
     const v = this.v, i = v.ink, t = v.time;
@@ -149,11 +166,11 @@ export class Brine {
 
   /* ---------- what it sounds like, as far as one can see it ---------- */
   splash(name: string, x: number, w: World) {
-    const v = this.v, sea = [WHITE, PALE, TEAL, DEEP], dark = ['#0b1720', '#1c3a48', LAST, '#6a6a5c'], her = w.waif;
-    if (name === 'obell') { v.howl(her.x, TOP - 176, 4, 'sea', 22); return; }
+    const v = this.v, sea = [WHITE, PALE, TEAL, DEEP], dark = ['#0b1720', '#1c3a48', LAST, '#6a6a5c'], her = w.waif, low = (1 - her.up) * TALL, there = her.up > .4; // what she cries comes from where her head is by now, and from nowhere once that is under
+    if (name === 'obell') { if (there) v.howl(her.x, TOP - 176 + low, 4, 'sea', 22); return; }
     if (name === 'oiron') { for (let k = 0; k < 4; k++) this.ripple(her.x, TOP - BEHIND, 90 + k * 40, 50 + k * 10); v.spray(her.x, TOP - 20, 60, sea, 0, TOP); return; }
-    if (name === 'ostorm') { v.howl(her.x, TOP - 210, 4, 'storm', 18); return; }
-    if (name === 'ocry' && w.child) { v.howl(her.x, TOP - 170, 4, her.known ? 'iron' : 'sea', 16); return; }
+    if (name === 'ostorm') { if (there) v.howl(her.x, TOP - 210 + low, 4, 'storm', 18); return; }
+    if (name === 'ocry' && w.child) { if (there) v.howl(her.x, TOP - 170 + low, 4, her.known ? 'iron' : 'sea', 16); return; }
     const a = w.actors.find(q => Math.abs(q.x - x) < .01 && w.now(q).cue?.includes(name)); if (!a) return; const y = TOP + a.z, ahead = (n: number) => a.x + a.face * n;
     if (name === 'orise') { v.spray(a.x, y, 60, sea, 0, y); v.flares.add('crown', a.x, y + 1, 3, 'sea'); this.ripple(a.x, y, 90, 50); }
     if (name === 'oslam') { const p = a.move === 'knock' ? a.x : ahead(24); v.spray(p, y, 80, sea, 0, y); v.flares.add('crown', p, y + 2, 4, 'sea'); for (const r of [80, 130, 180]) this.ripple(p, y, r, 40 + r * .2); }
