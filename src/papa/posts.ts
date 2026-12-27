@@ -1,6 +1,6 @@
 // The causeway out to the prison. What it looks like: fog, black water on both sides, iron lamps that have been dark for three years, and the prison, which is a little nearer after every light. The rules are in causeway.ts.
 import { BACK, CAUSE, TIDE, type Causeway as Rules } from './causeway';
-import { drift, haze, open, shed } from './glow';
+import { cast, drift, haze, open } from './glow';
 import { hand } from './hand';
 import { cut, FINE, grain } from './ink';
 import type { Look } from './stretch';
@@ -72,7 +72,7 @@ const t = r.tide, crest = t === null ? 0 : t < 0 ? LINE - 90 : TOP - 90 + t * 4.
     for (let q = 0; q < 260; q++) { const y = 164 + (q * 97 % 191), x = q * 151 % W, b = grain(q * 2.3, this.time * .03 + q); if (b > .66 && x < 175 + (y - 159) * 2.35) for (let d = 0; d < 1 + (y - 160) / 60; d++) i.dot(x + d + Math.sin(this.time * .02 + q) * 2, y, wet[b > .76 ? 1 : 0]); }
     [1, .6, .38, .24, .15, .09].forEach((k, n) => {
       const t = at - BACK.fires[n]; if (t < 0) return; const x = 167 + 305 * k, y = 159 + 121 * k, on = Math.min(1, Math.ceil(t / 5) / 6), flick = (this.time + n * 7) % 11 < 6 ? 1 : .93, fx = x + FIRE.x * k, fy = y + FIRE.y * k, r = (24 + 84 * k + (n === 5 ? 10 : 0)) * flick; c.globalAlpha = on; this.piece(n ? 'row' + n : 'lit', x, y); if (!n) this.piece('fire' + (this.time >> 2) % 3, x, y); c.globalAlpha = 1;
-      shed(c, 'fire', fx, fy, r * on, r * .8 * on, t < 14 ? .95 : .62); shed(c, 'warm', fx, fy, 6 + 15 * k, 6 + 15 * k, .9 * on); this.shines(fx - 3 * k, y + 3 + 4 * k, Math.round(7 + 34 * k), hot, on * (.35 + .75 * k));
+      cast(c, 'fire', fx, fy, r * on, r * .8 * on, t < 14 ? .95 : .62); cast(c, 'warm', fx, fy, 6 + 15 * k, 6 + 15 * k, .9 * on); this.shines(fx - 3 * k, y + 3 + 4 * k, Math.round(7 + 34 * k), hot, on * (.35 + .75 * k));
     }); i.flush(c);
   }
 
@@ -83,11 +83,11 @@ const t = r.tide, crest = t === null ? 0 : t < 0 ? LINE - 90 : TOP - 90 + t * 4.
     const r = this.rules(w), i = this.v.ink, c = this.v.g, t = r.tide, seen = r.seen(w); if (seen !== null) { this.row(seen); return; } const hot = [i.color('#ffd98a'), i.color('#d98a35'), i.color('#8a4a1c'), i.color('#4a2a1a')];
     c.globalCompositeOperation = 'multiply'; const warm = (x: number, y: number, rx: number, ry: number) => { rx = Math.max(10, Math.round(rx / 10) * 10); ry = Math.max(10, Math.round(ry / 10) * 10); c.drawImage(warmth(rx, ry), px(x) - rx, px(y) - ry); }; CAUSE.posts.forEach((x, n) => { const s = r.since[n], sx = x + FIRE.x - w.cam; if (s >= 0 && sx > -170 && sx < W + 170) warm(sx, TOP + CAUSE.foot - 26, 150 * Math.min(1, (s + 4) / 30), 112 * Math.min(1, (s + 4) / 30)); }); const l = r.light(w); if (l) warm(l.x - w.cam, TOP + l.z - 14, l.r * 1.16, l.r * .86); c.globalCompositeOperation = 'source-over';
     CAUSE.posts.forEach((x, n) => {
-      const s = r.since[n], sx = x - w.cam; if (sx < -90 || sx > W + 90) return; if (s >= 0) { const k = Math.min(1, s / 26); shed(c, 'fire', sx, TOP + CAUSE.foot + 8, 96 * k, 30 * k, .5); this.shines(sx + FIRE.x, TOP + CAUSE.foot + 3, 34, hot, k); }
+      const s = r.since[n], sx = x - w.cam; if (sx < -90 || sx > W + 90) return; if (s >= 0) { const k = Math.min(1, s / 26); cast(c, 'fire', sx, TOP + CAUSE.foot + 8, 96 * k, 30 * k, .5); this.shines(sx + FIRE.x, TOP + CAUSE.foot + 3, 34, hot, k); }
       if (t !== null && t < 0 && t > -TIDE.breath + 20 && this.time % 16 < 9) this.mark(sx, TOP + CAUSE.foot + 6); // hold on here
     });
     if (l && w.foes().length) { const tone = [i.color('#c07a30'), i.color('#6a3f1e')], n = Math.round(l.r * 2.2); for (let q = 0; q < n; q++) { const b = grain(q * .7, this.time * .02); if (b < .5) continue; const u = q / n * Math.PI * 2, z = l.z + Math.sin(u) * l.r / 1.5; if (z > -4 && z < 84) i.dot(l.x - w.cam + Math.cos(u) * l.r, TOP + z, tone[b > .62 ? 0 : 1]); } } // so far, and no further
-    if (l) { const f = this.time % 9 < 5 ? 1 : .94; shed(c, 'fire', l.x - w.cam, TOP + l.z + 1, l.r * .7 * f, l.r * .24 * f, .62); this.shines(l.x - w.cam, TOP + l.z + 3, 16, hot, .4 + r.glow * .6); }
+    if (l) { const f = this.time % 9 < 5 ? 1 : .94; cast(c, 'fire', l.x - w.cam, TOP + l.z + 1, l.r * .7 * f, l.r * .24 * f, .62); this.shines(l.x - w.cam, TOP + l.z + 3, 16, hot, .4 + r.glow * .6); }
     // foam licks over the edge
     const pale = i.color('#93a4b8'), mid = i.color('#4c5d78'), full = t === null ? 0 : t < 0 ? -Math.min(1, (t + TIDE.breath) / 50) * 5 : 0; for (let x = 0; x < W; x += 1) { const e = LINE + 2 + full + (grain((x + w.cam) * .05, this.time * .011) - .3) * 12 + Math.sin(this.time * .024 + (x + w.cam) * .013) * 2; if (grain((x + w.cam) * .4, this.time * .03) > .42) i.dot(x, e, pale); if (grain((x + w.cam) * .3 + 9, this.time * .02) > .5) i.dot(x, e + 2, mid); }
   }
@@ -97,9 +97,9 @@ const t = r.tide, crest = t === null ? 0 : t < 0 ? LINE - 90 : TOP - 90 + t * 4.
   /** What stands in the street, one after the other from the back to the front: the lamps, the light on the stones, the light in his hand. */
   upto(w: World, z: number) {
     const r = this.rules(w), c = this.v.g, d = r.down, h = w.hero;
-    if (!this.stood && z > CAUSE.foot && r.seen(w) === null) { this.stood = 1; CAUSE.posts.forEach((x, n) => { const sx = x - w.cam, s = r.since[n], y = TOP + CAUSE.foot + 2; if (sx < -60 || sx > W + 60) return; this.piece(s >= 0 ? 'lit' : 'post', sx, y); if (s >= 0) { const f = 'fire' + (this.time + n * 7 >> 2) % 3; this.piece(f, sx, y); shed(c, 'warm', sx + FIRE.x, y + FIRE.y, s < 14 ? 40 : 22, s < 14 ? 40 : 22, .9); } }); }
-    if (d && !this.laid && z > d.z) { this.laid = true; const f = this.flame(r); this.piece(f, d.x - w.cam, TOP + d.z - 31); shed(c, 'warm', d.x - w.cam, TOP + d.z - 9, 15, 15, .8); }
-    if (r.hand && !this.held && z > h.z) { this.held = true; const [x, y] = this.palm(w); this.piece(this.flame(r), x, y); shed(c, 'warm', x + this.swing * .5, y + 22, 15, 15, .5 + r.glow * .4); }
+    if (!this.stood && z > CAUSE.foot && r.seen(w) === null) { this.stood = 1; CAUSE.posts.forEach((x, n) => { const sx = x - w.cam, s = r.since[n], y = TOP + CAUSE.foot + 2; if (sx < -60 || sx > W + 60) return; this.piece(s >= 0 ? 'lit' : 'post', sx, y); if (s >= 0) { const f = 'fire' + (this.time + n * 7 >> 2) % 3; this.piece(f, sx, y); cast(c, 'warm', sx + FIRE.x, y + FIRE.y, s < 14 ? 40 : 22, s < 14 ? 40 : 22, .9); } }); }
+    if (d && !this.laid && z > d.z) { this.laid = true; const f = this.flame(r); this.piece(f, d.x - w.cam, TOP + d.z - 31); cast(c, 'warm', d.x - w.cam, TOP + d.z - 9, 15, 15, .8); }
+    if (r.hand && !this.held && z > h.z) { this.held = true; const [x, y] = this.palm(w); this.piece(this.flame(r), x, y); cast(c, 'warm', x + this.swing * .5, y + 22, 15, 15, .5 + r.glow * .4); }
     if (r.out && r.out.t < 40 && z > r.out.z && z < 900 !== (r.out.z > h.z)) { /* only smoke is left: over() */ }
   }
   private flame(r: Rules) { return r.glow < .3 && this.time % 8 < 4 ? 'hand2' : 'hand' + (this.time >> 3) % 3; }
@@ -130,11 +130,11 @@ const t = r.tide, crest = t === null ? 0 : t < 0 ? LINE - 90 : TOP - 90 + t * 4.
 
   /* ---------- how dark it is ---------- */
   light(w: World) {
-    const r = this.rules(w), g = this.v.veil, c = this.v.g, h = w.hero; if (r.seen(w) !== null) { const l = r.light(w); if (l) shed(c, 'fire', l.x - w.cam, TOP + l.z - 14, 60, 44, .4); this.closes(r.fog(w)); return; } g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'copy'; g.drawImage(this.still ??= dark(), 0, 0); g.globalCompositeOperation = 'destination-out'; const f = this.time % 10 < 5 ? 1 : .96;
+    const r = this.rules(w), g = this.v.veil, c = this.v.g, h = w.hero; if (r.seen(w) !== null) { const l = r.light(w); if (l) cast(c, 'fire', l.x - w.cam, TOP + l.z - 14, 60, 44, .4); this.closes(r.fog(w)); return; } g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'copy'; g.drawImage(this.still ??= dark(), 0, 0); g.globalCompositeOperation = 'destination-out'; const f = this.time % 10 < 5 ? 1 : .96;
     CAUSE.posts.forEach((x, n) => { const s = r.since[n]; if (s >= 0) { const k = Math.min(1, (s + 4) / 30); open(g, x + FIRE.x - w.cam, TOP + CAUSE.foot - 34, 150 * k * f, 1, 118 * k * f); } });
     const l = r.light(w); if (l) open(g, l.x - w.cam, TOP + l.z - 20, l.r * 1.25 * f, 1, l.r * .98 * f); open(g, h.x - w.cam, TOP + h.z - h.y - 24, 60, .9); for (const a of w.foes()) if (a.x > w.cam - 40 && a.x < w.cam + W + 40) open(g, a.x - w.cam, TOP + a.z - a.y - 22, 50, .92); open(g, 475 + this.v.pan, 40, 150, .8, 90); const [sx, sy] = NEARER[r.lit]; open(g, sx + this.v.pan, sy - 24 - r.lit * 9, 70 + r.lit * 22, .7, 40 + r.lit * 16);
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; c.globalAlpha = r.looks ? .36 : .4; c.drawImage(g.canvas, 0, 0); c.globalAlpha = 1;
-    CAUSE.posts.forEach((x, n) => { const s = r.since[n], sx = x + FIRE.x - w.cam; if (s >= 0) shed(c, 'fire', sx, TOP + CAUSE.foot + FIRE.y + 4, 90 * f, 74 * f, s < 20 ? .9 : .5); }); if (l) { shed(c, 'fire', l.x - w.cam, TOP + l.z - 14, l.r * .9 * f, l.r * .66 * f, .32 + r.glow * .18); }
+    CAUSE.posts.forEach((x, n) => { const s = r.since[n], sx = x + FIRE.x - w.cam; if (s >= 0) cast(c, 'fire', sx, TOP + CAUSE.foot + FIRE.y + 4, 90 * f, 74 * f, s < 20 ? .9 : .5); }); if (l) { cast(c, 'fire', l.x - w.cam, TOP + l.z - 14, l.r * .9 * f, l.r * .66 * f, .32 + r.glow * .18); }
     this.closes(r.fog(w));
   }
   /** The fog closes: flat banks of it that grow until they meet. */

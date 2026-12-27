@@ -28,6 +28,20 @@ export function shed(c: CanvasRenderingContext2D, kind: Glow, x: number, y: numb
   const k = Math.round(Math.min(1, a) * 12) / 12; if (k <= 0 || x < -rx || x > W + rx) return; const w = size(rx), h = size(ry), was = c.globalCompositeOperation, seen = c.globalAlpha; c.imageSmoothingEnabled = false;
   c.globalCompositeOperation = 'lighter'; c.globalAlpha = seen * k; c.drawImage(light(kind, w, h, 'lamp'), px(x) - w, px(y) - h, w * 2, h * 2); c.globalAlpha = seen; c.globalCompositeOperation = was;
 }
+/** The light of a lamp or a fire, `rx` by `ry` units. A little of it hangs in the air round the flame. The rest falls on what stands there: that grows brighter and warmer in its own drawing, and what is black stays black. */
+const AIR = [[0, .44], [.2, .24], [.42, .08], [.56, 0]] as const, ONTO = [[0, .8], [.28, .72], [.6, .34], [1, 0]] as const, LEVELS = 6, GAIN = 2.4, TURN = .8;
+function disc(key: string, rx: number, ry: number, l: readonly (readonly [number, number])[], n: number, top: number, tone: (k: number) => readonly number[]) {
+  key += `${rx},${ry}`; const old = painted.get(key); if (old) return old; if (painted.size > 500) painted.clear(); const c = board(rx * 2, ry * 2), g = c.getContext('2d')!, d = g.createImageData(rx * 2, ry * 2), tones = Array.from({ length: n + 2 }, (_, i) => tone(i / n * top));
+  for (let y = 0; y < ry * 2; y++) for (let x = 0; x < rx * 2; x++) { const far = Math.hypot((x + .5 - rx) / rx, (y + .5 - ry) / ry); if (far >= 1) continue; const k = step(along(l, far) / top * n, x, y); if (k > 0) d.data.set(tones[k], (y * rx * 2 + x) * 4); }
+  g.putImageData(d, 0, 0); painted.set(key, c); return c;
+}
+export function cast(c: CanvasRenderingContext2D, kind: Glow, x: number, y: number, rx: number, ry = rx, a = 1) {
+  const k = Math.round(Math.min(1, a) * 12) / 12; if (k <= 0 || x < -rx || x > W + rx) return; const w = size(rx), h = size(ry), was = c.globalCompositeOperation, seen = c.globalAlpha, most = Math.max(...RGB[kind]), hue = RGB[kind].map(v => v / most);
+  const lay = (how: GlobalCompositeOperation, im: HTMLCanvasElement) => { c.globalCompositeOperation = how; c.drawImage(im, px(x) - w, px(y) - h, w * 2, h * 2); }; c.imageSmoothingEnabled = false; c.globalAlpha = seen * k;
+  lay('multiply', disc(kind + 'turn', w, h, ONTO, LEVELS, 1, l => [...hue.map(v => Math.round(255 * (1 - l * TURN * .65 * (1 - v)))), 255])); // first out of the colour of the night
+  lay('color-dodge', disc(kind + 'onto', w, h, ONTO, LEVELS, 1, l => [...hue.map(v => { const up = l * GAIN * (.3 + .7 * v); return Math.round(255 * up / (1 + up)); }), 255]));
+  lay('lighter', disc(kind + 'air', w, h, AIR, 5, AIR[0][1], l => [...RGB[kind], Math.round(255 * l)])); c.globalAlpha = seen; c.globalCompositeOperation = was;
+}
 /** Her light: a small cold flame in four hard shades. It leans, stretches and draws itself in, and now and then a spark leaves it. */
 const WISP = [
   '....1....|....2....|...121...|...131...|...232...|..12321..|..13431..|..13431..|..12321..|...121...|....1....',

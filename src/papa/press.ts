@@ -1,6 +1,6 @@
 // What the hall of the hammers looks like: the iron that hangs over the street and the plates it falls on, the belt and what comes along it, the ladles,
 // and at the end the gate, the great face and the one at the chain. The rules are in mill.ts, hammer.ts and ram.ts.
-import { shed } from './glow';
+import { cast } from './glow';
 import { DROP, MILL, RAM, type Hammer } from './hammer';
 import { FINE, grain, patch } from './ink';
 import { askew, BELT, CUPS, POUR } from './mill';
@@ -90,7 +90,7 @@ export class Press {
     c.fillStyle = '#040407'; c.fillRect(px(x - half), top, half * 2, DOOR.high); for (let i = 0; i < 26; i++) { c.fillStyle = `rgba(52,74,104,${.008 + i * .0012})`; c.fillRect(px(x - half + i), top + i * 3, half * 2 - i * 2, DOOR.high - i * 3); } // it is cold in there
     c.save(); c.beginPath(); c.rect(px(x - half - 3), top, half * 2 + 6, DOOR.high); c.clip(); this.put('gate', x, LINE - up); c.restore();
     for (const s of [-1, 1]) for (let y = LINE; y > top - 6; y -= v.mills.thin[3] / FINE) this.put('thin', x + s * (half + 12), y); c.save(); c.translate(px(x), px(top - 10)); c.rotate(Math.PI / 2); for (let y = half + 30; y > -half - 30; y -= v.mills.thin[3] / FINE) this.put2('thin', 0, y); c.restore();
-    for (const s of [-1, 1]) shed(c, 'fire', x + s * (half + 46), LINE - 14, 50, 40, .3); this.hauls(w, x);
+    for (const s of [-1, 1]) cast(c, 'fire', x + s * (half + 46), LINE - 14, 50, 40, .3); this.hauls(w, x);
   }
   private put2(name: string, x: number, y: number) { const f = this.v.mills[name]; this.v.g.drawImage(this.v.img.mill, f[0], f[1], f[2], f[3], px(x - f[4] / FINE), px(y - f[5] / FINE), f[2] / FINE, f[3] / FINE); }
   /** Which picture of him it is. */
@@ -117,7 +117,7 @@ export class Press {
     const cam = w.cam; for (; this.gone < this.trolleys.length && this.trolleys[this.gone].z + 4 < z; this.gone++) { const q = this.trolleys[this.gone]; this.dim(q.x - cam, TOP + q.z + 8, 40, 7); this.put(q.hot ? 'glow' : 'low', q.x - cam, TOP + q.z + 13); if (q.hot) this.shines(q.x - cam, TOP + q.z, 58, .5); }
     for (; this.drawn < this.order.length && this.front(this.order[this.drawn], w) < z; this.drawn++) this.head(w, this.order[this.drawn]);
   }
-  private shines(x: number, y: number, r: number, k: number) { shed(this.v.g, 'fire', x, y, r, r * .7, k * (.88 + .12 * Math.sin(this.v.time / 5 + x))); }
+  private shines(x: number, y: number, r: number, k: number) { cast(this.v.g, 'fire', x, y, r, r * .7, k * (.88 + .12 * Math.sin(this.v.time / 5 + x))); }
   private head(w: World, p: Hammer) {
     const m = w.mill!, own = m.ram.sides.includes(p), long = own ? 999 : m.long, k = own ? m.ram.k(w) : m.k, name = p.big ? 'head' : 'small', f = this.v.mills[name], late = own ? m.ram.state === 'up' && p.c > -26 && p.c < 0 : p.c > long - 26 && p.h > 0, x = p.x - w.cam + (late ? this.v.time % 4 < 2 ? .5 : -.5 : 0), y = TOP + this.front(p) - p.h, high = f[5] / FINE;
     if (y - high > 0) this.pole(p.big ? 'rod' : 'thin', x, y - high + 5); this.put(name, x, y); const s = p.big ? 1 : .7, c = this.v.g, fresh = p.c >= 0 && p.c < 12, lit = fresh ? 3 : own ? p.c < 0 ? 2 + p.c / k : 0 : p.c / k; // three bolts that light up one after the other: on the third it falls

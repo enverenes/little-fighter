@@ -2,7 +2,7 @@
 // Behind the opening it burns. In front of that hangs the gate, in front of the gate the stones it disappears behind. The wheel stands on the ground before the wall, and one chain runs through all of it.
 import { FAR, JAM, SPOUTS, TEETH, YARD, type Gate as Rules } from './gate';
 import { Feats } from './feats';
-import { shed } from './glow';
+import { cast } from './glow';
 import { FINE, grain, patch } from './ink';
 import { MOVES } from './moves';
 import type { Look } from './stretch';
@@ -38,10 +38,10 @@ export class Gate implements Look {
     const g = this.rules(w), c = this.v.g, x = FAR.gate + pan, t = this.v.time;
     // what runs in the gutter
     for (let i = 0; i < 34; i++) { const s = 490 + ((i * 97 + t * (.35 + i % 3 * .12)) % 540), sx = s + pan; if (sx < -4 || sx > W + 4) continue; c.fillStyle = AMBER[i % 3 ? 1 : 0]; patch(c, sx, HIGH.gutter + i % 2, 3 + i % 4, 1); }
-    for (const s of SPOUTS) { const sx = s - 320 + pan, on = this.pours.x === s && this.pours.t < 96; if (on || (t + s) % 170 < 9) { c.fillStyle = AMBER[on ? 0 : 1]; c.fillRect(px(sx) - (on ? 4 : 1), HIGH.mouth - 1, on ? 8 : 2, on ? 3 : 2); } if (on) shed(c, 'fire', sx, HIGH.mouth, 34, 26, .7); }
+    for (const s of SPOUTS) { const sx = s - 320 + pan, on = this.pours.x === s && this.pours.t < 96; if (on || (t + s) % 170 < 9) { c.fillStyle = AMBER[on ? 0 : 1]; c.fillRect(px(sx) - (on ? 4 : 1), HIGH.mouth - 1, on ? 8 : 2, on ? 3 : 2); } if (on) cast(c, 'fire', sx, HIGH.mouth, 34, 26, .7); }
     if (x < -90 || x > W + 90) return;
     // the fire inside breathes, and ash rises in it
-    shed(c, 'fire', x, 208, 62 + Math.floor(grain(t * .05, 3) * 3) * 5, 60, .2 + .12 * Math.round(grain(t * .09, 1) * 3) / 3);
+    cast(c, 'fire', x, 208, 62 + Math.floor(grain(t * .05, 3) * 3) * 5, 60, .2 + .12 * Math.round(grain(t * .09, 1) * 3) / 3);
     for (let i = 0; i < 16; i++) { const k = ((t * .5 + i * 41) % 170) / 170, ax = x + (grain(i, 7) - .5) * 84 + Math.sin(k * 7 + i) * 5, ay = LINE - 4 - k * 150; c.fillStyle = AMBER[k < .25 ? 0 : k < .6 ? 1 : 2]; c.fillRect(px(ax), px(ay), 1, 1); }
     for (const [n, i] of g.inside.entries()) { const m = MOVES[i.who], s = (m.stand ?? m.walk).steps, pic = s[Math.floor(t / 22 + n * 3) % (m.stand ? s.length : 1)].pic; this.v.sprite(i.who, pic, x + i.x + Math.round(Math.sin(t / 90 + n * 2) * 2), LINE - 2, i.x > 0 ? -1 : 1, DARK); }
     // the gate itself, as far as it still hangs in the opening
@@ -56,12 +56,12 @@ export class Gate implements Look {
   under(w: World) {
     if (this.gone(w)) return;
     const g = this.rules(w), c = this.v.g, pan = this.v.pan, x = FAR.gate + pan, wx = FAR.wheel + pan, t = this.v.time, run = g.high;
-    const lit = .34 + .5 * g.up / TEETH; for (const [k, y] of [[1, 246], [1.5, 268], [2, 296]] as const) shed(c, 'fire', x, y, 58 * k, 13 * k, lit / k);
+    const lit = .34 + .5 * g.up / TEETH; for (const [k, y] of [[1, 246], [1.5, 268], [2, 296]] as const) cast(c, 'fire', x, y, 58 * k, 13 * k, lit / k);
     if (g.crash < 40) { c.fillStyle = '#0a0405'; for (let i = 0; i < 8; i++) patch(c, x - 48 + i * 13.5, LINE + 1, 3, 2); }
     if (wx > -80 && wx < W + 80) {
-      shed(c, 'warm', wx - 14, 226, 74, 60, .34 + .04 * Math.round(grain(t * .07, 9) * 3)); this.shade(wx, TOP - 1, 44, 5); this.put('stand', wx, TOP - 2); this.chain(wx, HIGH.roll + 4, HIGH.hub - 4, run); const at = Math.floor(((g.round * SPOKES / 5 * TURNS) % TURNS + TURNS) % TURNS), tremble = g.hands === 'gripped' || this.jolt > 0 ? (t % 4 < 2 ? .5 : -.5) : 0;
+      cast(c, 'warm', wx - 14, 226, 74, 60, .34 + .04 * Math.round(grain(t * .07, 9) * 3)); this.shade(wx, TOP - 1, 44, 5); this.put('stand', wx, TOP - 2); this.chain(wx, HIGH.roll + 4, HIGH.hub - 4, run); const at = Math.floor(((g.round * SPOKES / 5 * TURNS) % TURNS + TURNS) % TURNS), tremble = g.hands === 'gripped' || this.jolt > 0 ? (t % 4 < 2 ? .5 : -.5) : 0;
       this.put('wheel' + at, wx + tremble, HIGH.hub); if (g.wedge) this.put('wedge', wx + 21, HIGH.hub + 21); else if (g.broke >= 0 && g.broke < 400) { const k = Math.min(26, g.broke - 12); if (k > 0) { this.put('wedge1', wx + 20 - k * .6, Math.min(TOP - 2, HIGH.hub + 21 + k * k * .05)); this.put('wedge2', wx + 24 + k * .9, Math.min(TOP + 1, HIGH.hub + 21 + k * k * .06)); } else this.put('wedge', wx + 21, HIGH.hub + 21); }
-      if (g.jam === 'stuck') { const y = 202; shed(c, 'fire', wx, y, 30, 22, .5 + (t % 30 < 15 ? .3 : 0)); this.put(t % 30 < 15 ? 'bolt1' : 'bolt', wx + (w.yard!.get('bolt')?.part ?? 0) * 15 + tremble, y); }
+      if (g.jam === 'stuck') { const y = 202; cast(c, 'fire', wx, y, 30, 22, .5 + (t % 30 < 15 ? .3 : 0)); this.put(t % 30 < 15 ? 'bolt1' : 'bolt', wx + (w.yard!.get('bolt')?.part ?? 0) * 15 + tremble, y); }
     }
     if (this.jolt > 0) this.jolt--;
     // whoever goes for the boy: his way is marked on the stones in front of him

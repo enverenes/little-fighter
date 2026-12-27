@@ -98,7 +98,7 @@ export class Silt {
   private soul(q: Soul, cam: number, s: Sunk) {
     const c = this.v.g, name = q.who ? 'sb' : 'sa', still = q.state === 'sleeps' || q.state === 'dazed', at = q.state === 'free' ? 3 : still ? (q.t >> 5) % 4 < 2 ? 0 : 1 : 2, lean = still ? Math.sin(q.t / 38 + q.id) * 3 - s.flow * 9 : 0, x = q.x - cam + lean, y = LINE - q.y;
     if (q.state !== 'free') { this.chain(q.x - cam, LINE + 3, y + 7, lean * .5); this.v.ink.flush(c); } else if (q.t < 60) { this.chain(q.x - cam, LINE + 3, Math.min(LINE, LINE - q.high + 10 + q.t * q.t * .05), Math.sin(q.t / 6) * 8); this.v.ink.flush(c); }
-    c.globalAlpha = q.state === 'free' ? Math.max(0, Math.min(1, (190 - q.t) / 90)) : 1; if (q.state === 'free' && q.t > 30) this.v.warmth(x, y - 34, 60, .16 * c.globalAlpha); this.piece(name + at, x, y, at === 2 && q.face > 0); c.globalAlpha = 1;
+    c.globalAlpha = q.state === 'free' ? Math.max(0, Math.min(1, (190 - q.t) / 90)) : 1; if (q.state === 'free' && q.t > 30) this.v.glimmer(x, y - 34, 60, .16 * c.globalAlpha); this.piece(name + at, x, y, at === 2 && q.face > 0); c.globalAlpha = 1;
   }
   /** Its body along the way it has swum: every slice stands where the head was before it. */
   private beast(w: World, e: Eel, far: boolean) {
@@ -119,7 +119,7 @@ export class Silt {
     for (const b of s.breaths) { const x = b.x - cam + Math.sin(b.t / 17) * 2, y = LINE - b.y, r = Math.min(9, 3 + b.t * .3); if (b.spent) { if (b.spent < 7) i.ring(x, y, r + b.spent * 1.4, r + b.spent * 1.4, i.color('#bff6ff')); continue; }
       this.v.cold(x, y, 40, .75); const sq = 1 + Math.sin(b.t / 8) * .07; i.ring(x, y, r * sq, r / sq, i.color('#dffcff')); i.ring(x, y, r * sq - 1, r / sq - 1, i.color('#80abb3')); for (let q = 0; q < 3; q++) i.dot(x - r * .5 + q, y - r * .4 - q, i.color('#ffffff')); i.dot(x + r * .45, y + r * .5, i.color('#9fe8f5')); }
     for (const b of this.bubbles) { const x = b.x - cam; if (x < -6 || x > W + 6) continue; if (b.r < 1.1) i.dot(x, b.y, i.color('#a9dfe0')); else { i.ring(x, b.y, b.r, b.r, i.color('#8fd0d2')); i.dot(x - b.r * .5, b.y - b.r * .5, i.color('#ffffff')); } }
-    if (s.boat < 0) { const x = SUNK.boat - cam, y = 41 + Math.sin(time / 23) * 1.6; if (x > -40 && x < W + 40) { this.v.warmth(x, y - 4, 46, .3 + Math.sin(time / 31) * .06); c.save(); c.translate(px(x), px(y)); c.rotate(Math.sin(time / 29) * .1); this.stamp('sunk', 'toy'); c.restore(); } } i.flush(c);
+    if (s.boat < 0) { const x = SUNK.boat - cam, y = 41 + Math.sin(time / 23) * 1.6; if (x > -40 && x < W + 40) { this.v.glimmer(x, y - 4, 46, .3 + Math.sin(time / 31) * .06); c.save(); c.translate(px(x), px(y)); c.rotate(Math.sin(time / 29) * .1); this.stamp('sunk', 'toy'); c.restore(); } } i.flush(c);
   }
   private motes(cam: number, near: number, n: number, color: string) {
     const c = this.v.g, wide = W + 60, run = this.push * near; c.fillStyle = color; for (let k = 0; k < n; k++) { const a = grain(k * 7.3 + near * 50, 3.1), b = grain(k * 3.7, 9 + near * 40), x = ((a * 9973 + k * 61 - cam * near - run) % wide + wide) % wide - 30, y = ((b * 7919 + k * 37 + Math.sin(this.mote * .5 + k) * 8 + this.mote * near * 2) % 300) + 14; c.fillRect(Math.round(x), Math.round(y), 1, 1); }

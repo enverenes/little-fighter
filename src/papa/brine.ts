@@ -120,7 +120,7 @@ export class Brine {
   under(w: World) {
     const v = this.v, cam = w.cam;
     this.rings(cam, false); if (w.child) this.lurks(w, cam); this.ones(w); if (w.keeper) this.drowned(w, w.keeper.dead, false);
-    for (const a of w.actors) if (sunken(a) || a.who === 'lurer' && a.move === 'lunge' && a.step === 0) { const y = TOP + a.z + 5, x = a.x - cam, big = a.move === 'lunge' ? 1 : .75; this.pool(x, y, 34 * big, 9 * big, a.move === 'lunge' ? .75 : .42); v.warmth(x + a.face * 19, y - 20, 40, .55); v.warmth(x + a.face * 19, y + 8, 26, .35); }
+    for (const a of w.actors) if (sunken(a) || a.who === 'lurer' && a.move === 'lunge' && a.step === 0) { const y = TOP + a.z + 5, x = a.x - cam, big = a.move === 'lunge' ? 1 : .75; this.pool(x, y, 34 * big, 9 * big, a.move === 'lunge' ? .75 : .42); v.glimmer(x + a.face * 19, y - 20, 40, .55); v.glimmer(x + a.face * 19, y + 8, 26, .35); }
   }
   /** Those around her lie behind her, all others in front of her. */
   private rings(cam: number, hers: boolean) {
@@ -160,9 +160,9 @@ export class Brine {
     if (low < 200) { c.globalAlpha = 1 - w.warm * .85; v.shine.mirror(c, 'deep', 'child', pic, x, y, low * .34, side > 0, v.time, 34); c.globalAlpha = 1; }
     c.save(); c.beginPath(); c.rect(-20, -40, W + 40, y + 40); c.clip(); v.grand(pic, x + jolt * .6, y + low + FOOT, side, 1); this.tear(x + jolt * .6, y + low + FOOT); const left = w.keeper?.stuck; if (left) v.grand('gq0', left.x - w.cam, TOP + KNEES.z + low - (1 - KNEES.up) * TALL, -left.face as 1 | -1, 1); for (const f of this.falls) if (f.wait <= 0) v.props.piece(f.name, f.x - w.cam, f.y); c.restore();
     const i = v.ink, t = v.time; for (let q = -78; q <= 78; q++) { const e = Math.sqrt(1 - (q / 80) ** 2), h = grain(q * .21 + t * .05, t * .03) * (s.sinks ? 11 : 4.4) * e; if (h > 1.5) { const top = Math.round(h * .5) - 1; i.dot(x + q, y - top, i.color(h > 2.8 ? '#dcecf6' : '#7f9fbe')); for (let up = 1; up <= top; up++) i.dot(x + q, y - top + up, i.color(up < 2 ? '#a9c4dc' : '#5f82a6')); if (h > 2.4) i.dot(x + q, y + 1, i.color('#46638a')); } } i.flush(c);
-    if (w.keeper) { const on = EMBER[s.body] ?? 0; if (on && TORN.has(this.pic)) { const k = TORN.has(this.from) ? 1 : Math.max(0, (this.fade - .3) / .7), beat = .88 + Math.sin(t / 26) * .12; v.warmth(x, y + low + FOOT - CHEST.up, 92, on * k * beat); v.warmth(x, y + 13, 70, on * k * .7 * beat); } return; }
+    if (w.keeper) { const on = EMBER[s.body] ?? 0; if (on && TORN.has(this.pic)) { const k = TORN.has(this.from) ? 1 : Math.max(0, (this.fade - .3) / .7), beat = .88 + Math.sin(t / 26) * .12; v.glimmer(x, y + low + FOOT - CHEST.up, 92, on * k * beat); v.glimmer(x, y + 13, 70, on * k * .7 * beat); } return; }
     if (s.body !== 'open' && s.body !== 'sing') return; const open = s.body === 'open', up = 118 - low, on = Math.max(0, Math.min(1, (up + 20) / 80)), glow = (open ? .34 + .28 * this.fade : .34) * (.88 + Math.sin(t / 17) * .12); // the light in her chest goes down with her
-    if (on > 0) v.warmth(x, y - Math.max(up, 0), (open ? 62 + 58 * this.fade : 62) * (.4 + on * .6), glow * on); if (low > 60) v.warmth(x, y + 12 + low * .06, 84 - low * .22, glow * .8 * Math.min(1, (low - 60) / 60));
+    if (on > 0) v.glimmer(x, y - Math.max(up, 0), (open ? 62 + 58 * this.fade : 62) * (.4 + on * .6), glow * on); if (low > 60) v.glimmer(x, y + 12 + low * .06, 84 - low * .22, glow * .8 * Math.min(1, (low - 60) / 60));
   }
 
   /* ---------- in front of them ---------- */

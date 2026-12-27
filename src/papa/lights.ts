@@ -55,9 +55,9 @@ const cold = l.prize.k === 'gift' || l.prize.k === 'arm', wide = on ? 30 : 22; t
   fresh() { this.drops = []; }
   tick(w: World) {
     const h = w.hero, tx = h.x, ty = TOP + h.z - h.y - 32; this.drops = this.drops.filter(d => {
-      if (++d.age < 8) { if (d.age > 0) { d.x += d.vx; d.y += d.vy; d.vy += .16; } return true; } const dx = tx - d.x, dy = ty - d.y, far = Math.hypot(dx, dy), v = 1 + (d.age - 8) * .5; if (far < v + 4 || d.age > 70) { this.v.warmth(h.x - w.cam, ty, 20, .5); return false; } d.x += d.vx = dx / far * v; d.y += d.vy = dy / far * v; return true;
+      if (++d.age < 8) { if (d.age > 0) { d.x += d.vx; d.y += d.vy; d.vy += .16; } return true; } const dx = tx - d.x, dy = ty - d.y, far = Math.hypot(dx, dy), v = 1 + (d.age - 8) * .5; if (far < v + 4 || d.age > 70) { this.v.glimmer(h.x - w.cam, ty, 20, .5); return false; } d.x += d.vx = dx / far * v; d.y += d.vy = dy / far * v; return true;
     });
   }
   drawn(w: World) { const c = this.v.g; for (const d of this.drops) { if (d.age < 0) continue; const x = half(d.x - w.cam), y = half(d.y); c.fillStyle = '#8c2a1c'; patch(c, x - d.vx * .9, y - d.vy * .9, 1, 1); c.fillStyle = '#ff7a4a'; patch(c, x - d.vx * .45, y - d.vy * .45, 2, 2); c.fillStyle = '#ffe2b8'; patch(c, x, y, 2, 2); } }
-  mended(x: number, z: number) { const v = this.v; v.spray(x, TOP + z - 26, 12, ['#ffb0a0', '#ff6a55', BONE], 0, TOP + z); v.warmth(x - v.cam, TOP + z - 30, 30, .5); }
+  mended(x: number, z: number) { const v = this.v; v.spray(x, TOP + z - 26, 12, ['#ffb0a0', '#ff6a55', BONE], 0, TOP + z); v.glimmer(x - v.cam, TOP + z - 30, 30, .5); }
 }

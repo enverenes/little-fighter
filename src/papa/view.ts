@@ -46,7 +46,7 @@ import { Flares, type Size } from './flare';
 import { Flow } from './flow';
 import { Gore } from './gore';
 import { Bolts } from './bolt';
-import { drift, haze, open, rim, shed, wisp, streak } from './glow';
+import { cast, drift, haze, open, rim, shed, wisp, streak } from './glow';
 import { EARTH, FLAME, Strokes, COLD, SILK, WATER, shines, type Glow, type Ground } from './strokes';
 import { Struck, type Cut } from './struck';
 import { INK, Stark } from './stark';
@@ -326,8 +326,10 @@ export class View {
   }
   /** Somebody as large as she is, with her waist at x, y. */
   grand(pic: string, x: number, y: number, face: 1 | -1, seen: number) { this.g.globalAlpha = seen; this.standing({ who: 'child', face } as Actor, pic, x, y, 'deep', 1); this.g.globalAlpha = 1; }
-  /** A soft warm light. */
-  warmth(x: number, y: number, r: number, a: number) { shed(this.g, 'warm', x, y, r, r, a); }
+  /** The light of a lamp, on whatever stands near it. */
+  warmth(x: number, y: number, r: number, a: number) { cast(this.g, 'warm', x, y, r, r, a); }
+  /** A warm light that hangs in the air or in the water. */
+  glimmer(x: number, y: number, r: number, a: number) { shed(this.g, 'warm', x, y, r, r, a); }
   /** And a cold one. */
   cold(x: number, y: number, r: number, a: number) { shed(this.g, 'cold', x, y, r, r, a); }
   arc(l: Slice[]) { this.arcs.push(l); }
@@ -745,7 +747,7 @@ export class View {
   /** The wall in his cell: a stroke for every run, and the drawing of his family is the warmer the more of them he won. `k`: how far the newest stroke has got. */
   wall(n: number, wins: number, k: number, seen: number) {
     this.reels.want([]); const c = this.ctx, t = this.time; c.setTransform(FINE, 0, 0, FINE, 0, 0); c.imageSmoothingEnabled = false; scratched(c, this.img, n, k);
-    if (wins) { const p = Math.min(1, .45 + wins * .12) * (.86 + Math.sin(t / 31) * .07 + Math.sin(t / 73) * .07); this.warmth(238, 118, 170, p * .8); this.warmth(232, 112, 96, p * .8); }
+    if (wins) { const p = Math.min(1, .45 + wins * .12) * (.86 + Math.sin(t / 31) * .07 + Math.sin(t / 73) * .07); this.glimmer(238, 118, 170, p * .8); this.glimmer(232, 112, 96, p * .8); }
     for (let i = 0; i < 7; i++) { const long = 170 + i * 37 % 90, at = (t + i * 61) % long / long, x = [54, 121, 366, 414, 451, 534, 587][i], y = 40 + i * 53 % 120; c.globalAlpha = Math.min(1, at * 6) * .8; c.fillStyle = '#a8d4e0'; if (at < .55) patch(c, x, y, 1, 1 + at * 3); else patch(c, x, y + (at - .55) ** 2 * 1500, 1, 2); } c.globalAlpha = 1; // water beads, and falls
     c.drawImage(this.edge, 0, 0, W, H); this.dark(1 - seen);
   }

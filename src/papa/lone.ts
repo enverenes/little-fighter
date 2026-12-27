@@ -1,6 +1,6 @@
 // What the two look like who wait between the chapters: the iron ball and the dust it throws up, the coal along the wall, and the fire in the stoker's belly.
 // How they think is in bond.ts and furnace.ts, how they move in yoke.ts and stoker.ts.
-import { shed } from './glow';
+import { cast } from './glow';
 import { LOADS } from './furnace';
 import { FINE, grain, TONES, type Slice } from './ink';
 import type { View } from './view';
@@ -60,7 +60,7 @@ export class Lone {
   under(w: World) {
     const v = this.v, c = v.g, a = w.stoker;
     for (const p of w.furnace.heaps) { if (p.n <= 0 || a?.move === 'feed' && a.step === 0 && w.furnace.at === p) continue; const f = v.coal, high = Math.round(f[3] * [0, .5, .76, 1][Math.min(LOADS, p.n)]), x = p.x - w.cam + (p.hit > 12 ? p.hit % 2 ? 1 : -1 : 0); c.save(); c.translate(Math.round(x * FINE) / FINE, Math.round((TOP + p.z) * FINE) / FINE); c.drawImage(v.img.stoker, f[0], f[1], f[2], high, -f[4] / FINE, -high / FINE, f[2] / FINE, high / FINE); c.restore(); }
-    if (!a) return; const fire = this.warmth(w, a); if (fire <= 0) return; const [dx, dy] = this.door(w, a), r = 74 + fire * 60; const k = Math.min(.8, .2 + fire * .3) * (.88 + Math.sin(v.time / 5) * .08); shed(c, 'fire', a.x + a.face * (dx + 18) - w.cam, TOP + a.z, r, r * .3, k); shed(c, 'fire', a.x + a.face * dx - w.cam, TOP + a.z - a.y - dy, r * .7, r * .7, k * .7);
+    if (!a) return; const fire = this.warmth(w, a); if (fire <= 0) return; const [dx, dy] = this.door(w, a), r = 74 + fire * 60; const k = Math.min(.8, .2 + fire * .3) * (.88 + Math.sin(v.time / 5) * .08); cast(c, 'fire', a.x + a.face * (dx + 18) - w.cam, TOP + a.z, r, r * .3, k); cast(c, 'fire', a.x + a.face * dx - w.cam, TOP + a.z - a.y - dy, r * .7, r * .7, k * .7);
   }
   /** How much of his fire one sees, 0 to about 1.6. */
   private warmth(w: World, a: Actor) { const pic = w.now(a).pic; return pic === 'fc10' || pic === 'fc11' ? 0 : a.hp <= 0 ? .3 : a.move === 'suck' ? 1 + Math.min(.6, a.t / 100) : a.move === 'blast' && a.step < 4 ? 1.6 : a.move === 'shiver' ? .12 : .25 + w.furnace.heat * .16; }
@@ -80,7 +80,7 @@ export class Lone {
   /** The whole belly at once: white at the door, torn at its end, and it rolls along the ground. */
   private flame(x: number, y: number, face: number, t: number, size: number) {
     const v = this.v, i = v.ink, c = v.g, tone = TONES.iron.map(s => i.color(s)), grow = Math.min(1, Math.max(.06, (t - 4) / 8)), gone = Math.max(0, (t - FLAME.burns) / 8), long = FLAME.long * size * grow, from = FLAME.from + gone * long * .8, high = 42; if (gone >= 1) return;
-    shed(c, 'fire', x + face * (from + long * .5), y - high + 6, long * .8, 80, .7 * (1 - gone));
+    cast(c, 'fire', x + face * (from + long * .5), y - high + 6, long * .8, 80, .7 * (1 - gone));
     for (let p = Math.ceil(from); p < FLAME.from + long; p++) {
       const u = (p - FLAME.from) / long, wide = (7 + Math.pow(u, .7) * 34 * size) * (1 - Math.pow(u, 6) * .5), mid = y - high + u * 13, n = Math.ceil(wide);
       for (let q = -n; q <= n; q++) {

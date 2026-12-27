@@ -98,7 +98,7 @@ export class Fathom {
     const i = this.v.ink; for (const b of this.bubbles) { const y = this.y(b.high); if (b.r < 1.1) i.dot(b.x, y, i.color('#a9dfe0')); else { i.ring(b.x, y, b.r, b.r, i.color('#8fd0d2')); i.dot(b.x - b.r * .5, y - b.r * .5, i.color('#ffffff')); } } i.flush(c);
   }
   private him(w: World, r: Rise) {
-    const a = w.hero, c = this.v.g, pic = w.now(a).pic, y = LINE - a.y + (a.move === 'idle' ? Math.sin(this.v.time / 26) * 1.6 : 0), f = this.v.box('diver', pic), white = a.flash > 2, im = white ? this.lit.over('diver', pic, '#fff0d0') : this.lit.dressed('diver', pic, 'rise', RIM); this.v.warmth(a.x, y, 40 + w.rage * .3 + this.kick * 34, .3 + w.rage * .003 + this.kick * .4); if (!im) return; const o = white ? 0 : 1;
+    const a = w.hero, c = this.v.g, pic = w.now(a).pic, y = LINE - a.y + (a.move === 'idle' ? Math.sin(this.v.time / 26) * 1.6 : 0), f = this.v.box('diver', pic), white = a.flash > 2, im = white ? this.lit.over('diver', pic, '#fff0d0') : this.lit.dressed('diver', pic, 'rise', RIM); this.v.glimmer(a.x, y, 40 + w.rage * .3 + this.kick * 34, .3 + w.rage * .003 + this.kick * .4); if (!im) return; const o = white ? 0 : 1;
     c.save(); c.translate(px(a.x), px(y)); if (a.face < 0) c.scale(-1, 1); c.rotate(-r.lean); c.drawImage(im, -(f[4] + o) / FINE, -(f[5] + o) / FINE, im.width / FINE, im.height / FINE); c.restore();
   }
   /** Hands that still hold him where he lay. One after the other lets go. What shines out between them is his blade. */
@@ -107,7 +107,7 @@ export class Fathom {
   }
   /** One light: white in the middle, and its edge is never still. */
   private light(l: Light) {
-    if (l.s === 'near' && l.t < 0) return; const y = this.y(l.high); if (y < -20 || y > H + 20) return; const i = this.v.ink, t = this.v.time, k = (l.s === 'near' ? 2.4 : 3.4) + Math.sin(t / 11 + l.id * 2) * .5; this.v.warmth(l.x, y, l.s === 'near' ? 20 : 34, .7);
+    if (l.s === 'near' && l.t < 0) return; const y = this.y(l.high); if (y < -20 || y > H + 20) return; const i = this.v.ink, t = this.v.time, k = (l.s === 'near' ? 2.4 : 3.4) + Math.sin(t / 11 + l.id * 2) * .5; this.v.glimmer(l.x, y, l.s === 'near' ? 20 : 34, .7);
     for (let v = -5; v <= 5; v++) for (let u = -5; u <= 5; u++) { const d = Math.abs(u) + Math.abs(v); if (d > k + 1.6) continue; if (d > k && grain(u * 2 + l.id * 7, v * 2 + (t >> 3)) < .55) continue; i.dot(l.x + u, y + v, i.color(d < k * .45 ? '#ffffff' : d < k * .8 ? '#fff0c0' : d < k ? '#ffce74' : '#ff9a3c')); }
   }
   private trail(l: Light, r: Rise) { const t = this.trails.get(l.id); if (!t || l.s === 'gone' || l.s === 'hangs') return; const i = this.v.ink; for (let n = 1; n < t.length; n++) { const [x, a] = t[n - 1], [x2, b] = t[n]; if (Math.abs(a - b) + Math.abs(x - x2) < .4) continue; i.line(x, this.y(a), x2, this.y(b), i.color(n < 3 ? '#ffe6b0' : r.out >= 0 && n < 9 ? '#ffb050' : '#9a5a24')); } }

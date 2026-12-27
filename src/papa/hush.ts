@@ -1,6 +1,6 @@
 // Under the shaft there is no light at all. What it looks like: nothing but lines, and only where a sound has just been. The rules are in vein.ts.
 // The ore in the rock goes on glowing a little longer than everything else, those who live there have embers in them, and his blade is never quite dark.
-import { shed } from './glow';
+import { cast } from './glow';
 import { grain, laid, LONG as PIECE } from './ink';
 import type { Who } from './moves';
 import type { Look } from './stretch';
@@ -176,7 +176,7 @@ export class Vein implements Look {
 
   /** What he has come down with goes up again and takes the last light along. */
   private cage(x: number, y: number, k: number) {
-    const c = this.v.g, top = y - 66; shed(c, 'warm', x + 30, y - 34, 92, 80, .8 * k + .2); if (y > LINE - 40) shed(c, 'warm', x + 34, LINE + 26, 96 * k + 24, 20 * k + 6, .8 * k);
+    const c = this.v.g, top = y - 66; cast(c, 'warm', x + 30, y - 34, 92, 80, .8 * k + .2); if (y > LINE - 40) cast(c, 'warm', x + 34, LINE + 26, 96 * k + 24, 20 * k + 6, .8 * k);
     c.fillStyle = '#5a3a1c'; c.fillRect(x + 8, top + 3, 44, 60); c.fillStyle = '#8a5a2a'; c.fillRect(x + 10, top + 24, 40, 36); c.fillStyle = '#ffce7a'; c.fillRect(x + 27, top + 12, 6, 8); c.fillStyle = '#fff3d6'; c.fillRect(x + 28, top + 13, 4, 6); c.fillStyle = '#1a120a';
     for (const q of [8, 19, 40, 51]) c.fillRect(x + q, top, 2, 64); c.fillRect(x + 5, top, 50, 3); c.fillRect(x + 5, y - 4, 50, 4); c.fillRect(x + 8, top + 34, 44, 2); c.fillStyle = '#ffce7a'; c.fillRect(x + 5, top, 50, 1); c.fillRect(x + 5, y - 4, 50, 1); for (let q = top - 2; q > 0; q -= 4) { c.fillStyle = '#c98a48'; c.fillRect(x + 29, q, 2, 2); }
   }
@@ -184,7 +184,7 @@ export class Vein implements Look {
   private gate(w: World, s: Rules) {
     if (this.door <= 0) return; const v = this.v, c = v.g, t = (s.end - END.open + END.beat * 4) % END.beat, open = s.end >= END.open + 10, n = !open ? 0 : t < 12 ? 0 : t < 26 ? 1 : t < 37 ? 2 : t < 41 ? 3 : t < 50 ? 4 : t < 72 ? 5 : 0, f = v.frames.vein?.['door' + n]; if (!f) return;
     const x = px(DOOR - w.cam), high = Math.round(f[3] / 2 * Math.min(1, this.door * 1.1)), y = LINE + 2; c.save(); c.beginPath(); c.rect(x - 90, y - high, 180, high); c.clip(); c.drawImage(v.img.vein, f[0], f[1], f[2], f[3], x - f[4] / 2, y - f[5] / 2, f[2] / 2, f[3] / 2); c.restore();
-    const k = this.door * (.75 + (this.struck ? .25 : 0)); shed(c, 'fire', x, y - 60, 130, 100, k * .8); shed(c, 'fire', x, y + 34, 150, 34, k); shed(c, 'warm', x, y + 18, 70, 18, k * .7);
+    const k = this.door * (.75 + (this.struck ? .25 : 0)); cast(c, 'fire', x, y - 60, 130, 100, k * .8); cast(c, 'fire', x, y + 34, 150, 34, k); cast(c, 'warm', x, y + 18, 70, 18, k * .7);
     // before the fire he is as black as the other one
     const h = w.hero, near = open && h.hp > 0 ? Math.min(1, (104 - Math.abs(h.x - DOOR)) / 64) : 0; if (near <= .1) return;
     c.save(); c.globalAlpha = Math.round(near * 5) / 5; this.cuts(c, h, w, w.cam); c.restore(); this.piece(h, w, 'line', EMBER, near); this.piece(h, w, 'blade', PALE, near * .8);
