@@ -19,7 +19,7 @@ const RESTS = [[46, 34], [30, 26]] as const;
 export const TEARS = 15;
 /** So near to the edge of the picture he goes and no nearer: nobody is to see only half of him. */
 const EDGE = 54;
-/** So much, one after the other, brings him to his knee. How fast he comes nearer, and how near. For so many ticks he lets somebody stand at his feet. */
+/** So much, one after the other, brings him to his knee. How fast he comes nearer, and how near. For so many ticks he lets somebody stand at his feet, and never answers it twice with the same. */
 const FIRM = 120, FLOATS = 1.15, NEAR = 84, BEARS = 58;
 /** His blow: how far before him the point comes down and to where it comes home, how he wants somebody to stand for it and how far he goes for that in a tick, how long he waits with it at least, how much longer, and at most, how wide, high and deep the blade is on its way home, and in how many ticks it is there. */
 export const HOOK = { tip: 86, home: 38, stands: 62, goes: 43, least: 5, more: 24, waits: 60, wide: 12, high: 16, deep: 15, long: 12 } as const;
@@ -74,7 +74,7 @@ export class Crown implements Rival {
   think(w: World, a: Actor) {
     const h = w.hero; this.n++; if (a.move !== 'idle' && a.move !== 'walk') { this.acts(w, a, h); return; } if (h.hp <= 0) { w.set(a, 'idle'); return; }
     const gap = Math.abs(h.x - a.x); if ((h.x - a.x) * a.face >= 0) this.behind = 0; else if (++this.behind > 9) { this.behind = 0; a.face = a.face > 0 ? -1 : 1; }
-    this.close = gap < 44 ? this.close + 1 : Math.max(0, this.close - 2); if (this.close > BEARS && !this.behind) { this.close = 0; this.does(w, a, 'butt'); return; }
+    this.close = gap < 44 ? this.close + 1 : Math.max(0, this.close - 2); if (this.close > BEARS && !this.behind) { this.close = 0; this.does(w, a, this.last !== 'butt' ? 'butt' : this.can(w, 'fade', gap) ? 'fade' : 'lean'); return; }
     if (a.wait > 0) { a.wait--; if (gap > NEAR) { w.set(a, 'walk'); a.x += a.face * FLOATS; a.z += within(h.z - a.z, .5); } else w.set(a, 'idle'); return; }
     if (!this.behind) this.does(w, a, this.picks(w, h, gap));
   }

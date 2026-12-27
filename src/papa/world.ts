@@ -151,6 +151,10 @@ export interface Actor {
   grim?: boolean;
   /** Wants nothing from anybody (homing.ts). */
   meek?: boolean;
+  /** When it last made which sound of its own. */
+  said?: Record<string, number>;
+  /** It has just stopped walking: where in the step it was, and for how many ticks it has been standing. For so long it is still seen in that step (flow.ts), and if it walks on, it walks on from there. */
+  paused?: { move: string; step: number; t: number; n: number };
 }
 /** Something he can take, standing in its own light. Whatever he doesn't take sinks again. */
 export interface Light { x: number; z: number; prize: Prize; t: number; gone: number }
@@ -162,6 +166,10 @@ export const STREET = { top: 262, depth: 74 } as const;
 export const WIDTH: Record<Place, number> = { home: HOME.wide, village: 2900, wreck: 1780, church: 1000, cells: 2620, sunk: SUNK.wide, den: DEN.wide, wheel: 1000, foundry: 2620, mill: MILL.wide, crucible: 1000, night: NIGHT.wide, rise: 640, flooded: 1000, bridge: 2620, pier: 1000, sea: 2620, deep: 1400, raft: RAFT.wide, shells: MART.wide, reeds: REED.wide, lift: LIFT.wide, hide: REED.wide, cove: 1080, ...each(p => p.wide) };
 /** What is his own voice. Whoever else has his sword doesn't groan like him. */
 const HIS = new Set(['effort', 'hurt', 'howl']);
+/** One throat, two feet: whoever begins the same thing again at once doesn't make the same sound again at once. A breath that is taken away is taken away for longer. */
+const AGAIN = { any: 7, gasp: 45 } as const, GASPS = /gasp$|^sob$/;
+/** Whoever stops walking is seen to stand only after so many ticks. Otherwise it would twitch between the two wherever it has to decide anew at every tick. */
+const PAUSES = 5, GAIT = /^(walk|run|stroll|hurry|creeps)$/, STANDS = /^(idle|stand)$/;
 const VIEW = 640, RUN = 2.55, WALK = 1.02, GRAVITY = .33, LEAP = 6.2, BUFFER = 10;
 const BODY: Record<Who, { half: number; tall: number }> = { hero: { half: 9, tall: 48 }, pair: { half: 12, tall: 48 }, dad: { half: 11, tall: 50 }, girl: { half: 8, tall: 32 }, wife: { half: 10, tall: 48 }, boy: { half: 8, tall: 34 }, twin: { half: 11, tall: 48 }, giant: { half: 34, tall: 100 }, mender: { half: 15, tall: 84 }, fisher: { half: 11, tall: 46 }, hound: { half: 14, tall: 28 }, whaler: { half: 11, tall: 58 }, bearer: { half: 16, tall: 58 }, jailer: { half: 12, tall: 54 }, wretch: { half: 15, tall: 24 }, morrow: { half: 31, tall: 100 }, sevrin: { half: 26, tall: 104 }, ladler: { half: 12, tall: 48 }, husk: { half: 17, tall: 66 }, veyra: { half: 15, tall: 78 }, shrike: { half: 14, tall: 28 }, warden: { half: 12, tall: 52 }, child: { half: 20, tall: 66 }, echo: { half: 9, tall: 48 }, lurer: { half: 18, tall: 34 }, yoke: { half: 20, tall: 92 }, stoker: { half: 30, tall: 88 }, crowned: { half: 15, tall: 96 }, ram: { half: 42, tall: 150 }, diver: { half: 11, tall: 30 }, eel: { half: 40, tall: 44 }, angler: { half: 62, tall: 90 }, listener: { half: 11, tall: 56 }, collector: { half: 42, tall: 112 }, mower: { half: 14, tall: 40 }, searcher: { half: 11, tall: 56 }, man: { half: 9, tall: 48 } };
 const LIFE: Record<Small, number> = { fisher: 38, hound: 18, whaler: 34, bearer: 66, jailer: 50, wretch: 20, ladler: 40, husk: 70, shrike: 22, warden: 44, echo: 46, lurer: 40, listener: 36, mower: 40 };
@@ -434,15 +442,22 @@ export class World {
   }
   set(a: Actor, move: string) {
     if (a.move === move && this.def(a).loop) return;
+    const p = a.paused; a.paused = STANDS.test(move) && GAIT.test(a.move) && (a !== this.hero || this.turned) ? { move: a.move, step: a.step, t: a.t, n: 0 } : undefined;
+    if (p?.move === move) { a.move = move; a.step = p.step; a.t = p.t; a.still = 0; a.struck = []; return; }
     const m = MOVES[a.who][move], feet = m?.stride && m.rest?.[0] || 0; // a walk begins with both feet next to each other
-    a.move = move; a.step = m?.first ?? feet; a.t = 0; a.still = feet ? 1 : 0; a.struck = []; if (a.who === 'hero' && BEGINS.has(move)) this.begun(move); this.enter(a);
+    a.move = move; a.step = m?.first ?? feet; a.t = 0; a.still = feet ? 1 : 0; a.struck = []; if (a.who === 'hero' && BEGINS.has(move)) this.begun(move); this.enter(a, true);
   }
+  /** It takes the boy's breath away, once. Then he stands there like that. */
+  gapes(boy: Actor) { if (!/^(start|gapes)$/.test(boy.move)) this.set(boy, this.tick - (boy.said?.boygasp ?? -999) > 400 ? 'start' : 'gapes'); }
   /** Shows a certain picture of the move somebody is in. */
   stepTo(a: Actor, step: number) { a.step = step; a.t = 0; this.enter(a); }
-  private enter(a: Actor) {
-    const s = this.now(a);
-    s.cue?.forEach(c => { if (!(this.turned && a.who === 'hero' && HIS.has(c))) this.cue(c, a.x); });
-    if (s.shake) this.shake(s.shake);
+  /** What a step sounds like. Whoever isn't seen standing yet isn't heard to stand either. */
+  private sounds(a: Actor, fresh: boolean) {
+    if (a.paused) return; const said = a.said ??= {};
+    this.now(a).cue?.forEach(c => { if (fresh && this.tick - (said[c] ?? -99) < (GASPS.test(c) ? AGAIN.gasp : AGAIN.any)) return; said[c] = this.tick; if (!(this.turned && a.who === 'hero' && HIS.has(c))) this.cue(c, a.x); });
+  }
+  private enter(a: Actor, fresh = false) {
+    const s = this.now(a); this.sounds(a, fresh); if (s.shake) this.shake(s.shake);
     // a second blow in one move may strike the same body again, two pictures of one blow may not
     const before = this.def(a).steps[a.step - 1];
     if (s.hit && !before?.hit) a.struck = [];
@@ -561,6 +576,7 @@ export class World {
   take(k: 'attack' | 'jump' | 'guard' | 'rage' | 'swap') { if (this.want[k] > BUFFER) return false; this.want[k] = 99; return true; }
 
   private advance(a: Actor) {
+    if (a.paused && ++a.paused.n > PAUSES) { a.paused = undefined; this.sounds(a, true); }
     const m = this.def(a), s = m.steps[a.step], way = this.came(a);
     if (m.stride) { this.strides(a, m, way); return; }
     if (s.move && !(a.who === 'hero' && a.move === 'dash' && this.meets(a, 34))) a.x += a.face * s.move / s.ticks; // he comes no closer than his blade is long, so that it falls on whoever stands there and not behind him

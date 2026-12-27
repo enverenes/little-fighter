@@ -4,8 +4,8 @@ import { MOVES } from './moves';
 import { coming, helps } from './warn';
 import type { Actor, Pad, World } from './world';
 
-/** How far from the hand she waits for her moment, how near she has to be for a cut, and how much room she leaves herself behind her. */
-const KEEPS = { near: 106, far: 160, cut: 47, room: 60 } as const;
+/** How far from the hand she waits for her moment, how near she has to be for a cut, and how much room she leaves herself behind her. `slack`: whoever goes goes a good step farther than she would have to, or she would set off anew at every hand's breadth. */
+const KEEPS = { near: 106, far: 160, cut: 47, room: 60, slack: 24 } as const;
 /** How she gets to it: on foot, out of a roll, or from above. */
 type Way = 'runs' | 'thrusts' | 'falls' | 'heaves';
 type Does = 'waits' | 'comes' | 'cuts' | 'leaves';
@@ -19,7 +19,7 @@ export class Heir {
   /** The blow she has judged last, whether she has seen it in time, how early she moves, and whether she trusts his shield with it. */
   private judged = ''; private sees = true; private early = 9; private stops = false; private moment = -1; /** What follows when she has got away from it: out of the roll or out of the air. */ private answers = false;
 
-  /** She stands in its way home, to the right of it. */ private front = false;
+  /** She stands in its way home, to the right of it. */ private front = false; /** She is on her way: from it, or to it, and that one running. */ private goes: -1 | 0 | 1 = 0; private quick = false;
 
   /** Which keys she has pressed, this tick. `sure`: how many blows out of a hundred she sees coming, in hundredths. `wild`: how little she waits. `front`: it goes to the right, and she always gets in front of it again. */
   mind(w: World, a: Actor, sure: number, wild = 1, front = false): Pad {
@@ -34,7 +34,7 @@ export class Heir {
     this.rests(); const h = w.hero; if (DOWN.test(h.move) || !strikes) return this.p; const far = Math.abs(h.x - m.x), side = h.x >= m.x ? 1 : -1; this.p.z = Math.abs(m.z - h.z) > 5 ? Math.sign(m.z - h.z) * .5 : 0; if (far > KEEPS.cut) { this.p.x = -side; return this.p; } this.p.x = -side * .24; this.press('attack'); return this.p;
   }
   /** She lets it come, and only sees to it that she is in front of it. */
-  yields(w: World, a: Actor): Pad { this.rests(); const h = w.hero; if (!DOWN.test(h.move) && h.x < a.x + KEEPS.near) { this.p.x = 1; this.p.z = Math.abs(h.z - a.z) < 14 && h.x < a.x + 20 ? .5 : 0; } return this.p; }
+  yields(w: World, a: Actor): Pad { this.rests(); const h = w.hero; if (!DOWN.test(h.move) && h.x < a.x + KEEPS.near + (this.goes < 0 ? KEEPS.slack : 0)) { this.goes = -1; this.p.x = 1; this.p.z = Math.abs(h.z - a.z) < 14 && h.x < a.x + 20 ? .5 : 0; } else this.goes = 0; return this.p; }
   /** A key counts only when it goes down. */
   private press(k: Keys) { if (!this.was[k]) this.p[k] = true; }
   private turnsTo(h: Actor, side: number) { if (h.face !== -side) this.p.x = -side * .24; }
@@ -80,7 +80,8 @@ export class Heir {
   private waits(w: World, a: Actor, h: Actor, far: number, side: number, wild: number) {
     const p = this.p, n = w.turned!.blow; if (this.front && h.x < a.x + KEEPS.near * .7) { p.x = 1; p.z = Math.abs(h.z - a.z) < 14 ? .4 : 0; return; } if (this.opens(a) && this.moment !== n) { this.moment = n; if (far < 190 && w.rand() < .62 * wild || a.move === 'winces') { this.sets(w, far); return; } }
     if (this.t <= 0 && !/^(under|wards)$/.test(a.move)) { this.sets(w, far); return; }
-    if (far < KEEPS.near) { p.x = this.inside(w, h, side); p.z = h.z > 37 ? -.3 : .3; return; } if (far > KEEPS.far) { p.x = -side * (far > KEEPS.far + 70 ? 1 : .5); return; }
+    if (far < KEEPS.near + (this.goes < 0 ? KEEPS.slack : 0)) { this.goes = -1; p.x = this.inside(w, h, side); p.z = h.z > 37 ? -.3 : .3; return; }
+    if (far > KEEPS.far - (this.goes > 0 ? KEEPS.slack : 0)) { this.quick = far > KEEPS.far + (this.goes > 0 && this.quick ? 0 : 70); this.goes = 1; p.x = -side * (this.quick ? 1 : .5); return; } this.goes = 0;
     this.turnsTo(h, side); if (p.x) return; const beat = Math.floor(w.tick / 46) % 4; if (beat === 1 || beat === 3) p.z = (beat === 1) === h.z < 56 && h.z > 18 ? .42 : h.z <= 18 ? .42 : -.42; // up and down the street, and she never takes her eyes off it
   }
   /** She has made up her mind. */

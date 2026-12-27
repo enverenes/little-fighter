@@ -86,9 +86,12 @@ export const boy: Record<string, Move> = {
   walk: { loop: true, stride: 28, steps: pace(row('bb', 6), 4, 'bare', [0, 3]) },
   run: { loop: true, stride: 46, steps: pace(['ba4', 'ba5', 'ba6', 'ba7', 'ba8', 'ba9'], 3, 'bare', [0, 3]) },
   start: { steps: [{ pic: 'bb14', ticks: 46, cue: ['boygasp'] }] },
+  gapes: { loop: true, steps: [{ pic: 'bb14', ticks: 200, cue: ['cloth'] }] },
   /** Small, close to the ground, but he looks. And when it comes too near he doesn't look any more. */
   hide: { loop: true, steps: [{ pic: 'ba10', ticks: 200, cue: ['cloth'] }] },
   duck: { loop: true, steps: [{ pic: 'ba11', ticks: 200, cue: ['boygasp'] }] },
+  /** The same for longer, and nobody is to hear him. */
+  cower: { loop: true, steps: [{ pic: 'ba11', ticks: 200, cue: ['cloth'] }] },
   sit: { loop: true, steps: [{ pic: 'ba12', ticks: 200, cue: ['cloth'] }] },
   whistle: { steps: [{ pic: 'ba2', ticks: 30, cue: ['whistle'] }] },
   call: { steps: [{ pic: 'ba3', ticks: 54, cue: ['cloth'] }] },

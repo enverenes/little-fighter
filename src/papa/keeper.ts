@@ -25,7 +25,7 @@ const LOOKS_UP = 112;
 const BEARS = 62, FORGETS = .1;
 type Does = 'slaps' | 'hammers' | 'trails' | 'jumps' | 'raises' | 'calls';
 /** What it makes of what he does. A roll is nothing: from what he has done he can only get away. */
-const DEEDS: readonly (readonly [RegExp, Does])[] = [[/^(cut4|quick4|slam|crash|quake|knell)$/, 'hammers'], [/^(dash|stab|flit|yank|graze)$/, 'trails'], [/^(cut|quick|throw(?!n)|haul|skim|recall)/, 'slaps'], [/^crouch$/, 'jumps'], [/^guard$/, 'raises']];
+const DEEDS: readonly (readonly [RegExp, Does])[] = [[/^(cut4|quick4|slam|crash|quake|knell)$/, 'hammers'], [/^(dash|stab|flit|yank)$/, 'trails'], [/^(cut|quick|throw(?!n)|haul|skim|recall|graze)/, 'slaps'], [/^crouch$/, 'jumps'], [/^guard$/, 'raises']];
 /** Ticks from the first drawing of a blow to the blow. */
 const LEAD: Record<Does, number> = { slaps: 16, hammers: 18, trails: 8, jumps: 0, raises: 6, calls: 0 };
 /** Ticks from his first drawing to his blow, and how many of them a cut of the sword has: whoever strikes with something heavier is answered later by as much. */
@@ -95,7 +95,7 @@ export class Keeper {
   finds(w: World) { const a = w.child!; return a.hp < a.max / 2 * FINDS; }
 
   /** What comes down next, when and where: the dark place in the water. `falls`: so many ticks before that its hand begins to come down. */
-  get next(): { readonly at: number; readonly x: number; readonly falls: number } | null { const e = this.echo[0]; return e ? { at: this.sure + LEAD[e.does], x: e.x, falls: LEAD[e.does] } : null; }
+  get next(): { readonly at: number; readonly x: number; readonly z: number; readonly face: 1 | -1; readonly does: Does; readonly falls: number } | null { const e = this.echo[0]; return e ? { at: this.sure + LEAD[e.does], x: e.x, z: e.z, face: e.face, does: e.does, falls: LEAD[e.does] } : null; }
   /** When its hand can begin with it. From where it lies it strikes again at once; otherwise it has to be gone first. */
   private due(w: World, a: Actor, e: Echo) {
     const at = e.at - LEAD[e.does]; let n = w.tick; if (a.move === 'idle') return Math.max(at, n);

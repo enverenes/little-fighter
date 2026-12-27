@@ -5,8 +5,8 @@ import type { Actor, World } from './world';
 
 export const ULTIS = ['hand', 'line', 'shade'] as const;
 export type Ulti = typeof ULTIS[number];
-/** `x` is the point of the street where the enemies are gathered. */
-export interface Feat { kind: Ulti; t: number; x: number }
+/** `x` is the point of the street where the enemies are gathered, `up` who still hangs in the air when the palm has closed. */
+export interface Feat { kind: Ulti; t: number; x: number; up?: number[] }
 
 /** All in ticks from the start of the move. Until `free` nobody else on the street can move; at `over` it is done. */
 export const TIMES = {
@@ -32,10 +32,10 @@ export function strike(w: World, f: Feat) {
     if (f.t > T.call && f.t < T.shut) for (const a of foes) { a.x += (f.x - a.x) * .045; a.z += (36 - a.z) * .045; } // the water carries them together
     if (f.t === T.up) { w.cue('emerge', f.x); w.cue('burst', f.x); w.shake(10); for (const a of foes) if (small(a)) w.set(a, 'thrown'); else { a.move = ''; w.set(a, a.who === 'angler' ? w.raft!.maw.reels : 'hurt'); } }
     if (f.t > T.up && f.t < T.shut) for (const a of foes) a.y += ((small(a) ? 92 + a.id % 3 * 14 : 58) - a.y) * .16; // the palm lifts them
-    if (f.t === T.shut) { w.cue('bslam', f.x); w.cue('snap', f.x); w.shake(15); all(26); for (const a of foes) if (small(a)) { a.hp = 0; a.gone = true; } }
+    if (f.t === T.shut) { w.cue('bslam', f.x); w.cue('snap', f.x); w.shake(15); all(26); for (const a of foes) if (small(a)) { a.hp = 0; a.gone = true; } f.up = foes.filter(a => !small(a)).map(a => a.id); }
     if ((T.squeeze as readonly number[]).includes(f.t)) { w.cue('snap', f.x); w.shake(8); all(21); }
     if (f.t === T.sink) { w.cue('under', f.x); w.cue('burst', f.x); w.shake(9); }
-    if (f.t > T.sink) for (const a of foes) if (a.y > 0) { a.y = Math.max(0, a.y - (f.t - T.sink) * .9); if (!a.y) { w.cue('bknees', a.x); w.shake(6); } }
+    if (f.t > T.sink) for (const a of foes) if (a.y > 0 && f.up?.includes(a.id)) { a.y = Math.max(0, a.y - (f.t - T.sink) * .9); if (!a.y) { w.cue('bknees', a.x); w.shake(6); f.up = f.up.filter(n => n !== a.id); } } // each of them falls once
   }
   /** One cut. For a long moment nothing happens. */
   function line() {

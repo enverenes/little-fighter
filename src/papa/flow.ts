@@ -124,7 +124,7 @@ export class Flow {
     const turn = d.loop || a.still || all >= HOLDS ? t / breathes(this.drawn(a.who)[pic][3], SNAPS.test(a.move)) % 1 : Math.min(1, t / Math.max(8, all - 2)) ** .8 / 2; return this.sway.name(a.who, pic, Math.floor(turn * PHASES));
   }
   private shown(a: Actor, d: Move): string {
-    let move = a.move, step = a.step, t = a.t; const halt = d.stride && a.still ? MOVES[a.who].stand ?? MOVES[a.who].idle : null; if (halt) { d = halt; move = 'halt'; [step, t] = at(halt, a.still! - 1); } // whoever has stopped in the middle of a walk stands there
+    let move = a.move, step = a.step, t = a.t; if (a.paused) { ({ move, step, t } = a.paused); d = MOVES[a.who][move]; } const halt = d.stride && a.still ? MOVES[a.who].stand ?? MOVES[a.who].idle : null; if (halt) { d = halt; move = 'halt'; [step, t] = at(halt, a.still! - 1); } // whoever has stopped in the middle of a walk stands there
     const s = d.steps[step]; let l = this.last.get(a);
     if (a.who === 'hero' && RESTS.has(move)) { if (!l) { this.need(a.who); this.last.set(a, l = { move: 'ease', step, pic: s.pic, from: s.pic, was: 'ease', over: null, since: this.now, at: 0, ago: 0, seen: this.now }); } return this.rest(a, d, l); }
     if (!l) { this.need(a.who); this.last.set(a, l = { move, step, pic: s.pic, from: s.pic, was: move, over: null, since: 0, at: 0, ago: 0, seen: 0 }); } else if (l.move !== move || l.step !== step) { if (l.move !== move) { l.over = a.who === 'hero' && !(move === 'run' && l.over === brakes && this.now - l.since < 14) ? between(l.move, move) : null; l.since = l.seen = this.now; l.at = step; l.ago = 0; } l.from = l.pic; l.was = l.move; l.move = move; l.step = step; l.pic = s.pic; }

@@ -17,7 +17,7 @@ export function heStands(): Script {
     len: 424, beats: [
       { at: 0, act: w => { const c = he(w); w.say({ k: 'quiet' }); w.lead = c.a.x - 166; w.lad!.go(c.a.x + 7, 38, 'idle', 2.95); } }, { at: 50, act: w => w.lad!.does(w, 'point', -1) },
       { at: 78, act: w => { const x = he(w).a.x; w.cue('cwhum', x - FOOT, 1.3, 1.6); own(w, 'rings', x - FOOT); w.shake(2); } }, { at: 92, act: w => { w.cue('birds', w.cam + 400, .8); own(w, 'gulls', w.cam + 400, 0); w.lad!.does(w, 'start', -1); } },
-      { at: 104, act: w => { const a = he(w).a; a.move = ''; w.set(a, 'rises'); w.mood = 'cold'; } }, { at: 132, act: w => w.lad!.go(he(w).a.x + 268, 6, 'duck', 2.95) },
+      { at: 104, act: w => { const a = he(w).a; a.move = ''; w.set(a, 'rises'); w.mood = 'cold'; } }, { at: 132, act: w => w.lad!.go(he(w).a.x + 268, 6, 'hide', 2.95) },
       { at: 226, act: w => { const a = he(w).a; w.cue('cwcrown', a.x); own(w, 'crown', a.x, a.z); } }, { at: 250, act: w => w.closer(he(w).a, 84, 30) }, { at: 312, act: w => { w.whole(); w.lead = null; stands(w, 1); } },
       { at: 324, act: w => { const a = he(w).a; a.move = ''; w.set(a, 'draws'); } }, { at: 334, act: w => { const a = he(w).a; own(w, 'drawn', a.x - FOOT, a.z, -1); w.shake(4); } }, { at: 372, act: w => { w.braces = true; w.cue('cloth', w.hero.x); } },
     ], done: w => { w.lad!.free(); w.mood = 'rage'; he(w).begins(w, 34); },

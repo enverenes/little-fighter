@@ -157,7 +157,7 @@ export class Sluice implements Stretch {
   get out() { return this.end < 0 ? 0 : Math.max(0, Math.min(LAST.fires, Math.floor((this.end - LAST.first) / LAST.each) + 1)); }
   private ends(w: World, a: Actor) {
     const n = this.end, x = WAY.stone, z = 5; if (a.move === 'whistle' || a.move === 'sit') { a.y = 25; a.vy = 0; return; }
-    if (a.y > 24 && Math.abs(a.x - x) < 6) { a.x = x; a.z = z; a.y = 25; a.vy = 0; a.vx = 0; a.face = n < LAST.calls ? 1 : -1; if (n === LAST.calls) { a.move = ''; w.set(a, 'whistle'); this.calls.push({ x, z, t: 0 }); } else if (n >= LAST.sits) w.set(a, 'sit'); else w.set(a, n < LAST.breaks + 60 ? 'start' : 'idle'); return; }
+    if (a.y > 24 && Math.abs(a.x - x) < 6) { a.x = x; a.z = z; a.y = 25; a.vy = 0; a.vx = 0; a.face = n < LAST.calls ? 1 : -1; if (n === LAST.calls) { a.move = ''; w.set(a, 'whistle'); this.calls.push({ x, z, t: 0 }); } else if (n >= LAST.sits) w.set(a, 'sit'); else if (n < LAST.breaks + 60) w.gapes(a); else w.set(a, 'idle'); return; }
     if (n < 24 && a.move === 'fell') return; const dx = x - a.x, dz = z - a.z; if (Math.abs(dx) > 2) a.face = dx > 0 ? 1 : -1; if (Math.abs(dx) > 30 || Math.abs(dz) > 3) { w.set(a, 'run'); if (Math.abs(dx) > 26) a.x += within(dx, 3); a.z += within(dz, 1.6); a.y = 0; a.vy = 0; return; }
     w.set(a, 'hop'); a.x += within(dx, 2.4); a.y = Math.min(25, a.y + 2.4) + .1; a.vy = 0; if (Math.abs(dx) < 3) { a.x = x; a.y = 25; }
   }

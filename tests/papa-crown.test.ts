@@ -89,3 +89,13 @@ test('all he has is drawn and heard', () => {
 test('whoever has understood him wins, and it takes him about a minute', () => {
   let won = 0, secs = 0; for (let s = 1; s <= 10; s++) { const w = new World('ebb', { seed: s, gifts: ['bell', 'chain', 'ember'], wave: 1 }), e = w.stretch as Ebb, play = player(s, { skill: .85 }); let i = 0; for (; i < 60 * 150 && w.hero.hp > 0 && e.part !== 'run'; i++) { w.step(play(w)); w.beats = []; } if (e.part === 'run') { won++; secs += i / 60; } } assert.ok(won >= 8, `${won} of 10`); assert.ok(secs / won > 30 && secs / won < 90, `${secs / won} s`);
 });
+
+test('the boy looks on, and keeps still: he runs only when the picture has left him behind', () => {
+  const { w, e, a, h } = later(90, []); let runs = 0, was = ''; const l = w.lad!.a, all = run(w, 900, i => { a.wait = 9999; e.friends = 0; a.x = h.x + 150; h.hp = h.max; return { x: i % 200 < 60 ? 1 : 0 }; }, () => { if (l.move === 'run' && was !== 'run') runs++; was = l.move; return false; });
+  const gasps = all.filter(b => b.k === 'cue' && b.name === 'boygasp').length; assert.ok(gasps <= 3, `he gasps ${gasps} times`); assert.ok(runs >= 1 && runs <= 12, `he sets out ${runs} times`); assert.ok(l.x > w.cam + 480 && l.x < w.cam + 600, 'and one sees him');
+});
+
+test('whoever makes himself at home at his feet never gets the same answer twice', () => {
+  const { w, e, a, h } = before(30, []); const did: string[] = []; let was = ''; a.max = a.hp = 1e6; run(w, 2400, () => { h.hp = h.max; e.crown!.plan = []; a.wait = Math.max(a.wait, 40); if (a.move === 'idle') { h.x = a.x + (h.x < a.x ? -30 : 30); } return {}; }, () => { if (a.move !== was && /^(butt|lean|fade|hook|sweep)$/.test(a.move)) did.push(a.move); was = a.move; return false; });
+  assert.ok(did.includes('butt') && did.length > 3, did.join(' ')); did.forEach((m, i) => assert.ok(m !== did[i - 1], did.join(' ')));
+});

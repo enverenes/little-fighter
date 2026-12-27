@@ -58,7 +58,7 @@ export function furnish(w: World, o: { intro?: boolean; first?: boolean }) {
   if (p === 'cells' && w.out === null) { if (o.intro) passes(w, MINE, q => q.play(hisCell())); way(w, { pic: 'steps', far: 1024, near: 30, done: q => { q.cue('wade', q.hero.x); q.cue('seaplunge', q.hero.x); } }); lies(w, 'shackles', 268, 3); }
   if (p === 'cells' && w.out !== null) {
     gate(w, 1022, 'door', 'door1', ['jkeys', 'jdoor']);
-    if (!w.finds.includes('doll')) w.yard!.put({ name: 'cell', pic: 'door', then: 'door1', far: 493, back: true, how: 'hold', need: 60, near: 26, stays: true, each: (q, me, n) => { if (n % 3 === 0) q.cue('jkeys', me.x); }, done: (q, me) => { q.cue('jdoor', me.x); lies(q, 'doll', me.x + 14, 3); } });
+    if (!w.finds.includes('doll')) w.yard!.put({ name: 'cell', pic: 'door', then: 'door1', far: 493, back: true, how: 'hold', need: 60, near: 26, stays: true, each: (q, me, n) => { if (n % 9 === 0) q.cue('jkeys', me.x); }, done: (q, me) => { q.cue('jdoor', me.x); lies(q, 'doll', me.x + 14, 3); } });
   }
   if (p === 'foundry') { anvil(w); gate(w, 1000, 'iron', 'iron1', ['cgate', 'clift'], { need: 96, needs: q => q.yard!.bag.has('shard') || !o.first ? '' : 'i_shard' }); }
   if (p === 'bridge') { y.edge = true; quills(w, !!o.first); lies(w, 'ribbon', 1286, 0); }

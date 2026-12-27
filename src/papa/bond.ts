@@ -37,7 +37,7 @@ export class Bond {
     if (w.phase === 2) this.alone(w, a, dx, dz, face); else this.laden(w, a, dx, dz, face);
   }
   private go(w: World, a: Actor, x: number, z: number, v: number, on: string, off: string) {
-    const ax = Math.max(w.cam + 34, Math.min(w.cam + 606, x)) - a.x, az = Math.max(4, Math.min(68, z)) - a.z, far = Math.abs(ax) > 4 || Math.abs(az) > 2; if (Math.abs(ax) > 4) a.x += within(ax, v); if (Math.abs(az) > 2) a.z += within(az, v * .7); w.set(a, far ? on : off); return far;
+    const ax = Math.max(w.cam + 34, Math.min(w.cam + 606, x)) - a.x, az = Math.max(4, Math.min(68, z)) - a.z, slack = on === 'dash' && a.move !== on ? 6 : 0, far = Math.abs(ax) > 4 + slack || Math.abs(az) > 2 + slack * .6; /* whoever stands there already doesn't set off again for a hand's breadth, but he still has to come within reach (12) */ if (!far) { w.set(a, off); return false; } if (Math.abs(ax) > 4) a.x += within(ax, v); if (Math.abs(az) > 2) a.z += within(az, v * .7); w.set(a, on); return true;
   }
   /** With two on his feet. */
   private laden(w: World, a: Actor, dx: number, dz: number, face: () => void) {

@@ -67,6 +67,8 @@ export class Ebb implements Stretch {
   spot = 0; since = -1;
   /** Whoever holds the sea back, as long as he is there. */
   crown: Crown | null = null;
+  /** When the boy last drew his breath in: not every time. */
+  private gasped = -999;
   /** He holds on to the boat. */
   grip = 0; slipped = false;
   private hop: { from: number; to: number; t: number } | null = null; private was = 0; private heard = 0;
@@ -175,7 +177,7 @@ export class Ebb implements Stretch {
   /* ---------- the boy ---------- */
   boy(w: World, lad: Lad) {
     const a = lad.a, h = w.hero; if (h.hp <= 0) return false; if (this.part === 'boat' || this.part === 'under') { const q = this.hop; if (q) { const u = Math.min(1, ++q.t / 24); a.x = q.from + (q.to - q.from) * u; a.y = 90 * u * (1 - u) + (BOAT.deck + 1) * u; a.vy = 0; a.z = 33; a.face = 1; if (u >= 1) { this.hop = null; a.face = -1; w.set(a, 'duck'); w.cue('raftbump', a.x, 1.2); } } else { a.y = BOAT.deck + 1; a.vy = 0; } return true; }
-    if (this.part === 'run') return this.flees(w, lad, a, h); if (this.part === 'crown') { a.y = 0; if (w.tick < 4) { a.x = SPOT.left + 588; a.z = 6; } if (lad.step(w, this.crown!.half ? w.cam + 566 : SPOT.left + 588, 6, 2.95)) { a.face = -1; w.set(a, 'duck'); } return true; } if (this.part !== 'calm') return false;
+    if (this.part === 'run') return this.flees(w, lad, a, h); if (this.part === 'crown') return this.watches(w, lad, a, h); if (this.part !== 'calm') return false;
     const q = this.left.find(o => !o.home && Math.abs(o.x - h.x) < 150); if (q) { // he has never seen one of them so small
       if (!q.held) { if (lad.step(w, q.x - 46, Math.max(2, q.z - 16), 1.12)) { a.face = 1; if (a.move !== 'sad') w.set(a, 'sad'); } } else if (a.move !== 'pull' || Math.abs(a.x - q.x) > 40) { if (lad.step(w, q.x - 24, q.z - 4, 2.95)) { a.face = 1; a.move = ''; w.set(a, 'pull'); } } else a.x += HAUL.fast; return true;
     }
@@ -184,10 +186,15 @@ export class Ebb implements Stretch {
     if (this.since < 0) { if (lad.step(w, s.x, s.z, 2.95)) { this.since = 0; if (s.does !== 'splash') { a.move = ''; w.set(a, s.does === 'sees' ? 'idle' : s.does); a.face = s.does === 'listen' ? 1 : -1; if (s.does === 'listen') w.say({ k: 'cue', name: 'seasurge', x: a.x, level: .2, pitch: 1.7 }); } } return true; }
     this.since++; if (s.does === 'sit') { a.y = s.y; a.vy = 0; a.face = h.x > a.x ? 1 : -1; } else if (s.does === 'splash') { const u = this.since % 34 / 34, up = this.since < 34 * 5; if (up) { a.y = 44 * u * (1 - u); a.vy = 0; w.set(a, 'hop'); if (this.since % 34 === 0) { w.cue('plop', a.x, 1 + (this.since / 34 % 3) * .1); w.say({ k: 'own', what: 'splash', x: a.x, z: a.z, y: 0, n: 1 }); a.face = a.face > 0 ? -1 : 1; } } else { a.y = 0; if (a.move !== 'smile') w.set(a, 'smile'); a.face = h.x > a.x ? 1 : -1; } } return true;
   }
+  /** He makes himself small, far away, and looks on. When that thing comes near him he doesn't look any more. Only when the picture has left him behind he runs after it. */
+  private watches(w: World, lad: Lad, a: Actor, h: Actor) {
+    const c = this.crown!, at = c.half ? w.cam + 566 : SPOT.left + 588, near = !c.a.gone && c.a.hp > 0 && Math.abs(c.a.x - a.x) < 96; a.y = 0; if (w.tick < 4) { a.x = at; a.z = 6; }
+    if (!lad.keeps(w, at, 6, 2.95, 46)) return true; a.face = h.x > a.x ? 1 : -1; if (near && a.move !== 'cower' && this.t - this.gasped > 480) { this.gasped = this.t; w.cue('boygasp', a.x); } w.set(a, near ? 'cower' : 'hide'); return true;
+  }
   /** He is faster than he is, and he looks back at him. Until his foot stays in a chain. */
   private flees(w: World, lad: Lad, a: Actor, h: Actor) {
     if (this.led) { a.face = h.face; a.x += (h.x - 27 * h.face - a.x) * .5; a.z += (Math.min(74, h.z + 2) - a.z) * .4; a.y = h.y * .85; a.vy = 0; if (h.y > 3) w.set(a, 'hop'); else w.set(a, h.move === 'run' || h.move === 'thrown' ? 'run' : 'idle'); return true; }
-    if (this.fallen >= 0) { a.y = 0; a.x = SHORE.trips + 22; if (this.pull > 0) w.set(a, 'pull'); else if (a.move !== 'duck' && a.move !== 'start') w.set(a, 'duck'); if (this.fallen % 110 === 60) w.cue('boygasp', a.x); return true; }
+    if (this.fallen >= 0) { a.y = 0; a.x = SHORE.trips + 22; if (this.pull > 0) { if (a.move !== 'pull') w.set(a, 'pull'); } else if (a.move !== 'duck' && a.move !== 'start') w.set(a, 'duck'); if (this.fallen % 110 === 60) w.cue('boygasp', a.x); return true; }
     const g = this.hop; if (g) { const u = ++g.t / 25; a.x = g.from + (g.to - g.from) * u; a.y = 104 * u * (1 - u); a.vy = 0; if (u >= 1) { a.y = 0; this.hop = null; w.set(a, 'run'); } return true; }
     if (a.x > SHORE.trips - 6) { this.fallen = 0; a.x = SHORE.trips + 22; a.move = ''; w.set(a, 'start'); w.cue('hchain', a.x); w.cue('ptrip', a.x, 1.2); w.cue('boygasp', a.x); w.say({ k: 'own', what: 'trip', x: SHORE.trips + 20, z: a.z, y: 6, n: 2 }); return true; }
     const c = WAY.find(q => q.k === 'chain' && q.x > a.x && q.x - a.x < 34); if (c && c.x < SHORE.trips) { this.hop = { from: a.x, to: c.x + 40, t: 0 }; a.face = 1; w.set(a, 'hop'); return true; }
