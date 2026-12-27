@@ -628,7 +628,7 @@ export function sheKnows(): Script {
     len: 900, beats: [
       { at: 0, act: w => { w.say({ k: 'quiet' }); w.set(w.turned!.man!, 'bare'); w.hero.face = -1; w.set(w.hero, 'idle'); } }, { at: 46, act: w => { w.set(w.turned!.man!, 'offers'); w.say({ k: 'soon', pic: 'palm' }); } }, { at: 96, act: w => w.voice('papa_here') },
       { at: 222, act: w => { w.say({ k: 'seen', pic: 'palm' }); w.set(w.hero, 'yield'); } }, { at: 318, act: w => { w.turned!.nears = true; w.say({ k: 'soon', pic: 'arms' }); } }, { at: 372, act: w => { w.turned!.below.hugs = true; w.cue('phuddle', w.turned!.man!.x, 1, .5); } },
-      { at: 470, act: w => { const t = w.turned!; w.say({ k: 'seen', pic: 'arms' }); t.below.hugs = false; t.look = w.cam; t.homewards = true; w.cue('wade', w.hero.x); } },
+      { at: 470, act: w => { const t = w.turned!; w.say({ k: 'seen', pic: 'arms' }); t.below.hugs = false; t.look = w.cam; t.homewards = true; const h = w.hero; h.move = ''; w.set(h, 'wade'); h.step = 5; } }, // not in step with him
     ], done: w => { w.over = true; w.say({ k: 'end' }); },
   };
 }

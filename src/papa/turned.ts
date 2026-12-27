@@ -160,7 +160,7 @@ export class Turned {
   /** One moment he wasn't here, and she has got free. */
   stabs(w: World) { const h = w.hero; h.x += STABS.by - 4; h.y = STABS.on + STABS.from; h.face = -1; w.set(h, 'stabs'); }
   /** The blade is in. */
-  bleeds(w: World, a: Actor) { const h = w.hero; h.y = STABS.on; h.freeze = a.freeze = 7; a.flash = 5; w.cue('flesh', h.x); w.shake(8); w.say({ k: 'spark', x: h.x, z: a.z, y: STABS.on - 4, dir: -1, kind: 'blood', big: true }); }
+  bleeds(w: World, a: Actor) { const h = w.hero; h.y = STABS.on; h.freeze = a.freeze = 7; a.flash = 5; w.cue('flesh', h.x, .8, 1.4); w.cue('body', h.x, .6, 1.4); w.cue('skewer', h.x, .85, 1.1); w.cue('ohurt', w.waif.x, .85); w.shake(8); w.say({ k: 'spark', x: h.x, z: a.z, y: STABS.on - 4, dir: -1, kind: 'blood', big: true }); }
   /** She hangs where the fist is. */
   private hangs(w: World, a: Actor) { const h = w.hero; this.grip++; h.vx = h.vy = 0; a.z += within(REACH - a.z, .55); const down = h.move === 'stabs'; h.x = a.x + (down ? STABS.by : 4) * a.face; h.z = a.z - 9; h.y += within((down ? STABS.on : HANGS[w.now(a).pic] ?? 20) - h.y, down ? STABS.fast : 4.5); }
 
