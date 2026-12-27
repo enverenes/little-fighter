@@ -613,6 +613,8 @@ export class World {
     if (a.move !== 'idle' && a.move !== 'walk') a.wait = this.phase === 2 ? 34 : 50;
     this.set(a, 'idle');
   }
+  /** Nobody leaves the street at its ends, whoever pushes. */
+  private inside(a: Actor) { const held = this.locked && a.who === 'hero'; return Math.max(held ? this.cam + 18 : 18, Math.min(held ? this.cam + VIEW - 18 : this.wide - 18, a.x)); }
   private travel(a: Actor) {
     a.x += a.vx;
     if (hangs(a) || aloft(a)) a.vy = 0;
@@ -627,8 +629,7 @@ export class World {
         else if (a.who === 'hero' && (AIR.has(a.move) || a.move === 'skim' || a.move === 'hail')) this.set(a, 'land'); // `rise` is also how others come out of the ground
       }
     } else a.vx *= .82;
-    const lo = this.locked && a.who === 'hero' ? this.cam + 18 : 18, hi = this.locked && a.who === 'hero' ? this.cam + VIEW - 18 : this.wide - 18;
-    a.x = Math.max(lo, Math.min(hi, a.x)); if (this.den) this.den.holds(a); if (this.raft) this.raft.holds(this, a); if (this.lift) this.lift.holds(this, a); if (this.market) this.market.holds(this, a); this.stand?.holds(this, a); this.stretch?.holds?.(this, a);
+    a.x = this.inside(a); if (this.den) this.den.holds(a); if (this.raft) this.raft.holds(this, a); if (this.lift) this.lift.holds(this, a); if (this.market) this.market.holds(this, a); this.stand?.holds(this, a); this.stretch?.holds?.(this, a);
     if (this.locked && isSmall(a.who) && !((this.raft || this.lift) && a.y > 0)) a.x += within(Math.max(this.cam + 14, Math.min(this.cam + VIEW - 14, a.x)) - a.x, 3.4); // nobody waits where he can't follow
     a.z = Math.max(0, Math.min(STREET.depth, a.z));
   }
@@ -893,7 +894,7 @@ export class World {
       const need = (BODY[a.who].half + BODY[b.who].half) * .85, d = b.x - a.x;
       if (Math.abs(d) >= need) continue;
       const wall = huge(a) || huge(b), push = Math.min(4, (need - Math.abs(d)) * (wall ? .7 : .3)) * (d >= 0 ? 1 : -1), firm = (o: Actor) => huge(o) || o.who === 'mender' || o.who === 'veyra' || o.who === 'child' || o.who === 'yoke';
-      if (!firm(a)) a.x -= push; if (!firm(b)) b.x += push;
+      if (!firm(a)) { a.x -= push; a.x = this.inside(a); } if (!firm(b)) { b.x += push; b.x = this.inside(b); }
       if (isSmall(a.who) && isSmall(b.who)) { const lane = b.z >= a.z ? .35 : -.35; a.z -= lane; b.z += lane; for (const o of [a, b]) (this.raft ?? this.lift)?.holds(this, o); } // and nobody is crowded over an edge
     }
   }

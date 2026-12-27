@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MOVES } from '../src/papa/moves';
 import { TALES } from '../src/papa/tale';
-import { WADE } from '../src/papa/turned';
+import { AWAY, SKIES, WADE } from '../src/papa/turned';
 import { REST, World, type Beat, type Pad } from '../src/papa/world';
 
 const frames = JSON.parse(readFileSync('public/papa/art/frames.json', 'utf8')) as Record<string, Record<string, number[]>>;
@@ -15,7 +15,7 @@ const cues = (l: Beat[], n: string) => l.filter(b => b.k === 'cue' && b.name ===
 /** To her, and three blows whenever she is near enough. */
 const beats = (w: World): Play => i => { const a = w.child!, h = w.hero, d = Math.abs(h.x - a.x); return { x: d > 40 ? Math.sign(h.x - a.x) : 0, z: Math.abs(h.z - a.z) > 8 ? Math.sign(h.z - a.z) : 0, attack: (d < 82 || /^(swats|swipes)$/.test(a.move)) && i % 7 < 3 }; };
 /** The water has already shown them. */
-const knows = (o: ConstructorParameters<typeof World>[1] = {}) => { const s = start(o); s.t.goesOn('knows'); s.b.begun = true; s.b.warm = 1; s.w.set(s.a, 'lies'); s.h.x = 720; return s; };
+const knows = (o: ConstructorParameters<typeof World>[1] = {}) => { const s = start(o); s.t.goesOn('knows'); s.b.begun = true; s.b.warm = 1; s.w.set(s.a, 'lies'); s.h.x = s.a.x + 160; return s; };
 /** And he has her by the hand. */
 const hand = () => { const s = knows(); run(s.w, 600, () => ({}), () => s.b.joined > 60); assert.ok(s.b.joined > 60, `${s.b.down}`); return s; };
 /** He goes, and never raises it against her again. */
@@ -68,8 +68,17 @@ test('who has nothing left himself leaves the place empty, and the same hands co
   else assert.ok(l.some(q => q.k === 'lost')); assert.ok(sinks > 200, `${sinks}`);
 });
 test('whoever skips a scene is where it would have led him', () => {
-  const s = start({ intro: true }); assert.ok(s.w.scene); s.w.skip(); run(s.w, 2); assert.equal(s.w.scene, null); assert.equal(s.w.waif.up, 1); assert.equal(s.h.x, 790);
+  const s = start({ intro: true }); assert.ok(s.w.scene); s.w.skip(); run(s.w, 2); assert.equal(s.w.scene, null); assert.equal(s.w.waif.up, 1); assert.equal(s.h.x, AWAY.stands);
   const f = start(); run(f.w, 60, () => ({ x: 1 })); f.a.hp = f.a.max * .5; f.t.t = 9999; run(f.w, 200, () => ({}), () => !!f.w.scene); assert.ok(f.w.scene); f.w.skip(); run(f.w, 3); assert.equal(f.t.part, 'knows'); assert.equal(f.t.grip, 0); assert.ok(f.b.begun); run(f.w, 500, () => ({}), () => f.b.joined > 0); assert.ok(f.b.joined > 0);
   const h = hand(); run(h.w, 3200, home, () => !!h.w.scene); h.w.skip(); run(h.w, 2); assert.equal(h.t.part, 'man'); assert.ok(h.t.man); run(h.w, 1500, home, () => h.t.part === 'over'); h.w.skip(); run(h.w, 2); assert.ok(h.w.over);
 });
 test('nobody tells her what he can still do: his keys are never hers', () => { const { w, h, a } = start({ gifts: ['bell', 'chain', 'ember', 'storm'] }); run(w, 90, () => ({ x: 1 })); const l = run(w, 900, i => ({ guard: i % 40 < 20, rage: i % 90 < 5, jump: i % 70 < 9, attack: i % 13 < 3 })); assert.ok(h.hp > 0 && a.hp > 0); assert.equal(cues(l, 'peal'), 0); });
+test('at the end of the water the great hand can’t push her out of the picture while the blow still stands', () => {
+  for (const [x, side] of [[18, 1], [AWAY.wide - 18, -1]] as const) { const { w, h, a } = start(); run(w, 60, () => ({ x: 1 })); w.set(a, 'swats'); w.set(h, 'block'); h.x = x; a.x = x + side * 4; h.z = a.z; h.freeze = a.freeze = 30; h.y = 0; const l = run(w, 40, () => { assert.ok(h.x >= 18 && h.x <= AWAY.wide - 18, `${h.x}`); return {}; }); assert.ok(!l.some(b => b.k === 'cleared')); }
+});
+test('however far they have fought their way along the shore, it is never too far to go home, and the sky goes by all the way', () => {
+  for (const off of [-9000, -700, 0, 2600, 9000]) {
+    const { w, a, h, t } = start(); run(w, 60, () => ({ x: 1 })); a.x += off; h.x += off; w.waif.x += off; w.cam += off; const l = run(w, 9000, () => ({}), () => t.part === 'knows' && !w.scene); assert.ok(films(l).includes('twig')); assert.ok(Math.abs(t.behind(w.cam) - SKIES.at) < 60, `${t.behind(w.cam)}`);
+    run(w, 900, () => ({}), () => t.below.joined > 60); const from = t.behind(w.cam); run(w, 4000, home, () => t.part === 'man'); assert.equal(t.part, 'man', `${off}`); const to = t.behind(w.cam); assert.ok(to - from > 200 && to < SKIES.most, `${from} ${to}`);
+  }
+});

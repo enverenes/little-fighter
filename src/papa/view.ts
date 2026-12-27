@@ -390,8 +390,8 @@ export class View {
     if (this.calm) this.quake = 0; const c = this.g, q = this.quake, sx = (Math.random() - .5) * q, sy = (Math.random() - .5) * q * .8, cam = w.cam, line = HORIZON[w.place];
     c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.fillStyle = '#05070c'; c.fillRect(0, 0, W, H);
     c.save(); c.translate(half(sx), half(sy));
-    const far = this.img[sky + '-far'], floor = this.ground(sky), room = (w.ruin ? RUIN.wide : w.turned ? w.wide : WIDTH[w.place]) - W;
-    const pan = w.lift ? 0 : w.raft ? this.boards.pan(w) : w.wide > WIDTH.deep && w.keeper ? half(w.keeper.pan(cam)) : half(-cam / room * (1080 - W)), back = () => c.drawImage(far, pan, 0, 1080, line); this.pan = pan; if (w.ruin) this.crumble.far(w, pan, this.storm); else if (w.lift) this.cradle.wall(w); else back(); const look = this.look(w); if (w.heel) this.casks.far(w, pan); look?.far?.(w, pan); if (w.night) this.burning.far(pan);
+    const far = this.img[sky + '-far'], floor = this.ground(sky), room = (w.ruin ? RUIN.wide : WIDTH[w.place]) - W;
+    const pan = w.lift ? 0 : w.raft ? this.boards.pan(w) : w.turned ? half(-w.turned.behind(cam)) : w.wide > WIDTH.deep && w.keeper ? half(w.keeper.pan(cam)) : half(-cam / room * (1080 - W)), back = () => c.drawImage(far, pan, 0, 1080, line); this.pan = pan; if (w.ruin) this.crumble.far(w, pan, this.storm); else if (w.lift) this.cradle.wall(w); else back(); const look = this.look(w); if (w.heel) this.casks.far(w, pan); look?.far?.(w, pan); if (w.night) this.burning.far(pan);
     if (w.veyra && w.scene && w.scene.t < 9) { this.stark.of(sky + '-far', far as HTMLImageElement, 0); this.stark.of(sky + '-floor', floor, 0, true); }
     if (this.storm > .05 && !w.ruin && w.place !== 'rails') { c.globalCompositeOperation = 'lighter'; c.globalAlpha = this.storm * .5; back(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
     this.shine.lit = w.den ? this.rooms.lamps(w) : null; this.shine.hung = w.raft ? this.boards.hung(w) : w.lift ? this.cradle.hung(w) : look?.hung?.(w) ?? []; this.shine.glitter(c, sky, 'far', x => x + pan, this.time);

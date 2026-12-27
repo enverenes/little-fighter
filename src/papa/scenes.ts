@@ -8,6 +8,7 @@ import { DOOR } from './homing';
 import { KNEES } from './keeper';
 import { Lad } from './lad';
 import { Surf } from './surf';
+import { AWAY } from './turned';
 import type { Scene, World } from './world';
 
 export type Script = Omit<Scene, 't' | 'next'>;
@@ -635,11 +636,11 @@ export function itWasHe(): Script {
 export function sheComes(): Script {
   return {
     len: 620, beats: [
-      { at: 0, act: w => { const h = w.hero; w.waif.up = 0; w.waif.show('fallen'); h.x = 1074; h.face = -1; } }, { at: 6, act: w => { w.lead = 790; } },
+      { at: 0, act: w => { const h = w.hero; w.waif.up = 0; w.waif.show('fallen'); h.x = AWAY.comes; h.face = -1; } }, { at: 6, act: w => { w.lead = AWAY.stands; } },
       { at: 70, act: w => w.cue('deep', w.waif.x) }, { at: 110, act: w => { w.shake(5); w.cue('oshade', w.waif.x); } }, { at: 130, act: w => { w.waif.rising = 210; w.cue('orise', w.waif.x, .7); w.cue('obell', w.waif.x); } },
       { at: 210, act: w => { w.shake(4); w.cue('ochain', w.waif.x); } }, { at: 300, act: w => { w.waif.show('rise'); w.cue('oiron', w.waif.x); w.shake(4); } }, { at: 330, act: w => { w.hero.face = -1; w.set(w.hero, 'lower'); } }, { at: 396, act: w => { w.waif.show('look'); w.cue('ostorm', w.waif.x, 1, .5); } },
       { at: 506, act: w => { w.set(w.hero, 'idle'); w.cue('cloth', w.hero.x); } },
-    ], done: w => { const h = w.hero; h.x = 790; h.face = -1; w.set(h, 'idle'); w.waif.up = 1; w.waif.rising = 0; w.waif.show('look'); w.turned!.look = null; w.turned!.t = 0; },
+    ], done: w => { const h = w.hero; h.x = AWAY.stands; h.face = -1; w.set(h, 'idle'); w.waif.up = 1; w.waif.rising = 0; w.waif.show('look'); w.turned!.look = null; w.turned!.t = 0; },
   };
 }
 /** He has her in his fist, and he looks at her. The water under them turns into an evening, and then he isn't here any more: a girl of six hits him with a stick, he laughs, and she wants it once more. The second time it is a sword. */
@@ -648,7 +649,7 @@ export function heHoldsHer(): Script {
     len: 420, beats: [
       { at: 0, act: w => { w.say({ k: 'quiet' }); w.say({ k: 'soon', pic: 'twig' }); w.slow = 26; const a = w.child!; a.y = 0; a.move = ''; w.set(a, 'dives'); w.waif.show('deep'); } }, { at: 18, act: w => { w.cue('oshade', w.hero.x); w.turned!.goesUnder(w); } },
       { at: 62, act: w => { w.turned!.takesHer(w, w.child!); w.waif.show('look'); } }, { at: 96, act: w => { w.turned!.below.begun = true; w.cue('under', w.hero.x, 1.5, .7); } }, { at: 156, act: w => { w.waif.show('press'); w.cue('osob', w.waif.x); w.shake(3); } },
-      { at: 214, act: w => { w.say({ k: 'seen', pic: 'twig' }); w.turned!.stabs(w); } }, { at: 219, act: w => { w.turned!.bleeds(w, w.child!); w.waif.show('pain'); } }, { at: 250, act: w => w.turned!.opens(w, w.child!) },
+      { at: 214, act: w => { w.say({ k: 'seen', pic: 'twig' }); w.turned!.turnsAway(w); w.turned!.stabs(w); } }, { at: 219, act: w => { w.turned!.bleeds(w, w.child!); w.waif.show('pain'); } }, { at: 250, act: w => w.turned!.opens(w, w.child!) },
       { at: 290, act: w => { const h = w.hero; h.face = 1; h.y = 0; w.set(h, 'roll'); } }, { at: 318, act: w => { w.hero.face = -1; w.set(w.hero, 'idle'); w.waif.show('sing'); } }, { at: 328, act: w => { w.cue('voice_papa_here', w.waif.x, .46, 1.2); w.shake(4); } }, { at: 408, act: w => w.waif.show('look') },
     ], done: w => { const t = w.turned!, a = w.child!, h = w.hero; t.grip = 0; t.below.begun = true; if (h.y > 0) { h.y = 0; h.vy = 0; } h.face = h.x < a.x ? 1 : -1; w.set(h, 'idle'); if (!/^(lies|creeps)$/.test(a.move)) { a.move = ''; w.set(a, 'lies'); } w.waif.show('look', 60); t.goesOn('knows'); },
   };

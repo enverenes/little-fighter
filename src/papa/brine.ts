@@ -5,7 +5,7 @@ import { way } from './flow';
 import { KNEES, type Dead } from './keeper';
 import { sunken } from './mirror';
 import type { View } from './view';
-import { WADE } from './turned';
+import { SKIES, WADE } from './turned';
 import { BESIDE, LAY, WAY, type Body } from './waif';
 import { STREET, type Actor, type Place, type World } from './world';
 
@@ -64,7 +64,7 @@ export class Brine {
 
   /** That evening, upside down. It has been lying down there all along. */
   evening(w: World, line: number) {
-    const warm = w.warm, im = this.v.img['home-deep']; if (warm <= 0 || !im) return; const c = this.v.g, t = this.v.time, was = c.globalAlpha, from = half(w.cam / (w.wide - W) * (im.width / FINE - W - 8)) + 4, n = EVENING.strip;
+    const warm = w.warm, im = this.v.img['home-deep']; if (warm <= 0 || !im) return; const c = this.v.g, t = this.v.time, was = c.globalAlpha, from = half((w.turned ? w.turned.behind(w.cam) / SKIES.most : w.cam / (w.wide - W)) * (im.width / FINE - W - 8)) + 4, n = EVENING.strip;
     c.globalAlpha = EVENING.clear * warm; for (let y = 0, k = 0; y < H - line; y += n, k++) c.drawImage(im, (from + half(Math.sin(t / 21 + k * .9) * (.3 + y * .012))) * FINE, y * FINE, W * FINE, n * FINE, 0, line + y, W, n); c.globalAlpha = was;
   }
   /** Something falls off him, and the sea takes it back. */

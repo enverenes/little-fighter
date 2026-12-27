@@ -10,8 +10,10 @@ import { DRAG, Grasp } from './smith';
 import type { Actor, Pad, World } from './world';
 import type { Hit } from './moves';
 
-/** How long the way home is, where the hand waits, where she stands when she has come, and from where she comes. */
-export const AWAY = { wide: 3400, hand: 560, stands: 790, comes: 1074, cam: 398 } as const;
+/** How much sea there is, where in the middle of it the hand waits, where she stands when she has come, and from where she comes. Nobody ever gets to its end. */
+export const AWAY = { wide: 100000, hand: 50000, stands: 50230, comes: 50514, cam: 49838 } as const;
+/** The sky behind it: how far along it they begin, how much of it goes by with every step, how much there is, and before which part of it he comes home. */
+export const SKIES = { at: 63.5, goes: .1594, most: 440, home: 362 } as const;
 /** How much he can take: as much as he once had to take from what stood here. */
 const LIFE = 900;
 /** How fast the hand gets on, in units a tick: over the water, with the palm up, under it, on its way down, and when it goes home. */
@@ -28,8 +30,8 @@ const EARLY = 12;
 const HOLDS = { after: 840, her: 52, him: .62, calm: 640, least: 34 } as const;
 /** So many ticks without a blow of his, and he lays it down. */
 const STILL = 150;
-/** The way home: how long it is at least, how far along the street, and when something falls off him, somebody asks, and somebody answers. */
-const WAY = { least: 1450, to: 2620 } as const, SHEDS = [.2, .4, .6, .78] as const, ASKS = [.3, .64] as const;
+/** The way home: how long it is at least and at most, and when something falls off him, somebody asks, and somebody answers. */
+const WAY = { least: 1450, most: 2060 } as const, SHEDS = [.2, .4, .6, .78] as const, ASKS = [.3, .64] as const;
 /** From here on she doesn't strike any more. And how she goes backwards before him: how much room she leaves the hand, and the man, how fast at most, and from where on she lets him come. */
 const DOUBTS = .72, BACKS = { hand: 124, him: 118, pace: 1.3, stands: .74 } as const;
 /** The last of it he goes as a man: how far that is, how near he comes to her, how fast, how deep he stands in it at first, where she strikes him once more, and how near she then comes to him. */
@@ -58,13 +60,15 @@ export class Turned {
   /** For how many ticks he has had her in his fist, 0: he hasn't. */
   grip = 0;
   /** How far home he is, 0 to 1, whether he is on his way this very moment, and what has fallen off him. */
-  way = 0; going = false; shed = 0; private from = 0; private asked = 0;
+  way = 0; going = false; shed = 0; private from = 0; private long: number = WAY.least; private asked = 0;
   /** He himself, when nothing else is left of it, how deep he still stands in it, and how often she has struck him. */
   man: Actor | null = null; sunk = 0; private struck = 0;
   /** She comes to him, and then both of them go home. */
   nears = false; homewards = false;
   /** What one looks at instead of them. */
   look: number | null = null;
+  /** The sky behind was as far as this when one looked from there. */
+  private sky0: number = SKIES.at; private cam0: number = AWAY.cam;
   private sinksIn = false; private held: Pad | null = null; private want: Record<Keys, number> = { attack: 99, jump: 99, guard: 99, rage: 99 }; private sky = 0; private under = 0; private rises = 0;
 
   begins(w: World, a: Actor, intro: boolean) {
@@ -173,7 +177,7 @@ export class Turned {
   /** In the water he has her by the hand, and she waits for him to go. */
   private home(w: World, a: Actor, p: Pad) {
     const b = this.below; if (a.move !== 'creeps') w.set(a, 'rests'); if (b.joined < 0 || p.x < .3) { if (a.move === 'creeps') { a.move = ''; w.set(a, 'rests'); } return; } if (a.face < 0) { if (a.move !== 'turns') w.set(a, 'turns'); return; }
-    if (this.way <= 0) this.from = a.x; const goal = Math.max(WAY.to, this.from + WAY.least), was = this.way; this.going = true; w.set(a, 'creeps'); a.x += GAIT.home; a.z += within(30 - a.z, .3); b.goes(GAIT.home); this.way = Math.max(.001, (a.x - this.from) / (goal - this.from));
+    if (this.way <= 0) { this.from = a.x; this.long = Math.max(WAY.least, Math.min(WAY.most, (SKIES.home - this.behind(w.cam)) / SKIES.goes)); } const was = this.way; this.going = true; w.set(a, 'creeps'); a.x += GAIT.home; a.z += within(30 - a.z, .3); b.goes(GAIT.home); this.way = Math.max(.001, (a.x - this.from) / this.long);
     if (this.shed < SHEDS.length && this.way > SHEDS[this.shed]) this.sheds(w, this.shed++);
     if (this.asked < ASKS.length && was <= ASKS[this.asked] && this.way > ASKS[this.asked]) { const n = this.asked++; w.voice('girl_home', true); w.yard?.later(96, () => { w.waif.show('sing', 80); w.cue('voice_papa_almost', w.waif.x, n ? .7 : .5, 1.1); }); }
     if (this.way >= 1) { this.part = 'man'; this.t = 0; w.play(fallsApart()); }
@@ -211,6 +215,10 @@ export class Turned {
   private fell(w: World, a: Actor) { if (this.part === 'over') return; this.goesOn('over'); w.rings = []; w.storm.still(); w.waif.shade = 0; w.say({ k: 'quiet' }); w.waif.show('look'); if (!RESTS.test(a.move)) this.goes(w, a, 'lowers'); this.below.begun = true; const y = w.yard; y?.later(330, () => { w.waif.show('cry'); w.cue('osob', w.waif.x); }); y?.later(430, () => { this.below.ends = true; }); y?.later(660, () => { w.over = true; w.say({ k: 'lost' }); }); }
   /** Shows how to go on, once he has stood there long enough with her hand in his. */
   get asks() { return this.part === 'knows' && this.below.joined > 230 && this.way < .02 || this.part === 'man' && this.way < .02 && this.t > 420; }
+  /** How much of the sky lies to the left of the picture. */
+  behind(cam: number): number { return Math.max(0, Math.min(SKIES.most, this.sky0 + (cam - this.cam0) * SKIES.goes)); }
+  /** Something else is seen for a moment. Afterwards one looks from where the way home has all of the sky before it. */
+  turnsAway(w: World) { this.sky0 = SKIES.at; this.cam0 = w.cam; }
   /** He, his hand and she, as far as all three find room. */
   eye(w: World): number { if (this.look !== null) return this.look; const h = w.hero.x, a = this.man?.x ?? w.child!.x, l = Math.min(a, h, this.man ? a : w.waif.x + 30), r = Math.max(a, h), mid = (l + r) / 2 - 320; return Math.max(0, Math.min(w.wide - 640, Math.max(r + 110 - 640, Math.min(l - 90, mid)))); }
 }
