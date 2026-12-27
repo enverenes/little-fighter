@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { REST, World, type Pad } from '../src/papa/world';
-import { BEGINS, COSTS, HOLDS, POOLS, RINGS, ROOMS, ROTTEN, TOP, type Belfry } from '../src/papa/belfry';
+import { BEGINS, COSTS, HOLDS, POOLS, RINGS, ROOMS, ROTTEN, TOP, WHEEL, type Belfry } from '../src/papa/belfry';
 import { BELL } from '../src/papa/bells';
-import { HOOK } from '../src/papa/hook';
+import { NESTS } from '../src/papa/birds';
+import { HOOK, PREY, prey } from '../src/papa/hook';
 import { CELL } from '../src/papa/land';
 import { player } from './papa-player';
 
@@ -56,6 +57,24 @@ test('the great weight shoots up with him and comes back for him', () => {
 test('a rotten plank holds for a moment, falls, and is there again', () => {
   const [a, b, y] = ROTTEN[0], { w, h, l } = tower((a + b) / 2, y); const { i } = goes(w, () => ({}), 200, () => h.at !== y * CELL || h.y > 0); assert.ok(i > HOLDS * .5 && i < HOLDS * 2, `${i} ticks`); assert.equal(l.slab('rot0')!.on, false); l.stands(h, 128 * CELL, 33 * CELL); w.set(h, 'idle'); goes(w, () => ({}), 400, () => l.slab('rot0')!.on); assert.ok(l.slab('rot0')!.on);
 });
+test('the wheel takes him up on its left side, and nobody can be crushed on it', () => {
+  const { w, h, l } = tower(129.4, 62), seats = () => l.slabs.filter(s => s.id.startsWith('seat')); let low = 1e9, high = 0; for (let i = 0; i < WHEEL.round; i++) { w.step(REST); for (const s of seats()) { low = Math.min(low, s.top); high = Math.max(high, s.top); assert.ok(!l.blocked(s.x + s.w / 2, s.top, 9, 56), `there is room for him at ${s.top}`); } }
+  assert.equal(seats().length, WHEEL.n); assert.ok(low > 62 * CELL + 8 && high > low + 150, `${low} ${high}`); const s = seats().reduce((a, b) => a.x < b.x ? a : b); l.stands(h, s.x + s.w / 2, s.top); const from = h.at!; for (let i = 0; i < 60; i++) { w.step(REST); assert.equal(h.y, 0); assert.equal(h.at, s.top, 'he goes with it'); assert.ok(Math.abs(h.x - s.x - s.w / 2) < 2, 'and stays where he stood'); } assert.ok(h.at! > from + 30, 'up');
+});
+/** He in that field, and one of the birds. */
+function nest(x: number, y: number, k: number) {
+  const w = new World('belfry', { seed: 3, wave: 1, gifts: GIFTS }), l = w.land!, h = w.hero, n = NESTS[k], b = w.actors.find(a => a.who === 'shrike' && a.x === n.x * CELL && Math.abs(a.at! + a.y - n.y * CELL) < 1)!; w.actors.splice(0, w.actors.length, h, b); for (let i = 0; i < 120; i++) w.step(REST); assert.equal(b.move, 'perch', 'it sits there until he comes by'); assert.equal(b.at! + b.y, n.y * CELL);
+  l.stands(h, x * CELL, y * CELL); l.safe = { x: h.x, at: h.at! }; w.set(h, 'idle'); h.face = 1; w.beats = []; return { w, l, h, b };
+}
+test('a bird comes down on whoever stays where he is, goes past under whoever leaps or runs, and flies home when he is gone', () => {
+  const dive = (pad: (b: { move: string; aim: number; x: number }, x: number) => Partial<Pad>) => { const { w, h, b } = nest(124, 17, 0); let down = 0, warned = 0; for (let i = 0; i < 900 && !(down && b.move === 'walk'); i++) { if (b.move === 'hang') warned++; if (b.move === 'swoop') down++; w.step(press(pad(b, h.x))); assert.ok(!w.land!.blocked(b.x, b.at! + b.y + .5, 12, 22), `never in the stone: ${b.move} ${b.x} ${b.at! + b.y}`); } assert.ok(down > 30, 'it came'); assert.ok(warned >= 28, 'it says so long before'); return h.hp; };
+  assert.ok(dive(() => ({})) < 95); assert.equal(dive(b => ({ jump: b.move === 'swoop' && b.aim > 6 })), 100, 'over it'); assert.equal(dive((b, x) => ({ x: b.move === 'swoop' && b.aim < 30 ? -Math.sign(b.x - x) : 0 })), 100, 'away from it');
+  const { w, l, h, b } = nest(124, 17, 0); for (let i = 0; i < 200; i++) w.step(REST); assert.notEqual(b.move, 'perch'); l.stands(h, 123 * CELL, 5 * CELL); let i = 0; for (; i < 900 && b.move !== 'perch'; i++) w.step(REST); assert.equal(b.move, 'perch', 'it sits again'); assert.ok(Math.abs(b.x - NESTS[0].x * CELL) < 1 && Math.abs(b.at! + b.y - NESTS[0].y * CELL) < 1);
+});
+test('his chain takes hold of a bird: he comes down on its back, it dies of that, and he leaps higher than any ring lets him', () => {
+  for (const k of [0, 2]) { const { w, h, b, l } = nest([128, 125][k / 2], [20, 65][k / 2], k); let on = false, high = 0; const from = feet(w); for (let i = 0; i < 1400 && !(on && h.y <= 0 && !h.hook); i++) { const f = prey(w, l, h), throws = !on && f?.move === 'hang' && f.t > 6 && h.y <= 0; w.step(press({ guard: throws, jump: throws || on, x: throws ? Math.sign(b.x - h.x) * .4 : 0 })); if (h.move === 'pins') { on = true; assert.ok(Math.abs(h.x - b.x) < 3 && feet(w) > b.at! + b.y, 'he stands on it'); } high = Math.max(high, feet(w)); assert.ok(!l.blocked(h.x, feet(w), 7, 40), 'never in the stone'); }
+    assert.ok(on, 'he has flown to it'); assert.ok(b.hp <= 0); assert.equal(h.hp, 100, 'and it has done nothing to him'); assert.ok(high > from + 120, `${high - from}`); assert.equal(h.hook, undefined); } assert.ok(PREY.up > HOOK.up);
+});
 test('in a doorway the picture walks through the wall with him, and he is never at its edge', () => {
   for (const [from, to, y] of [[60, 80, 5], [105, 130, 5]] as const) { const { w, h, l } = tower(from, y); l.slab('gate')!.on = false; let was = 0; for (const way of [1, -1]) for (let x = way > 0 ? from : to; way > 0 ? x <= to : x >= from; x += way * .1) { l.stands(h, x * CELL, y * CELL); h.face = way as 1 | -1; const e = l.eye(w), at = h.x - e; assert.ok(at > 84 && at < 556, `${x.toFixed(1)}: ${at.toFixed(0)} of 640`); if (x !== (way > 0 ? from : to)) assert.ok(Math.abs(e - was) < 24, `${x.toFixed(1)}: ${(e - was).toFixed(0)}`); was = e; } }
   const shut = tower(113.5, 5); assert.ok(shut.l.eye(shut.w) <= ROOMS[2].x1 * CELL - 640, 'a shut gate keeps the picture in');
@@ -85,7 +104,7 @@ test('a bell that stands there rings when it is struck, and that is what he cann
   for (let k = 0; k < 6 && b.s === 'stands'; k++) { l.stands(h, b.x + 46, TOP); h.face = -1; w.set(h, 'idle'); runs(50, i => ({ attack: i === 0 })); } assert.equal(b.s, 'gone', 'and in the end it breaks'); assert.equal(b.struck, BELL.holds); assert.equal(g.hp, was - BELL.rings, 'for a while he is deaf after it');
 });
 test('nothing in the tower asks for a sound that isn\'t there', () => {
-  const takes = JSON.parse(readFileSync('public/papa/sound/list.json', 'utf8')).takes as Record<string, number>; for (const f of ['belfry', 'bells', 'peak', 'land', 'hook', 'flash', 'chain', 'spire']) for (const m of readFileSync(`src/papa/${f}.ts`, 'utf8').matchAll(/(?:cue\(|k: 'cue', name: )'(\w+)'/g)) assert.ok(m[1] in takes, `${f}: ${m[1]}`);
+  const takes = JSON.parse(readFileSync('public/papa/sound/list.json', 'utf8')).takes as Record<string, number>; for (const f of ['belfry', 'bells', 'peak', 'birds', 'land', 'hook', 'flash', 'chain', 'spire']) for (const m of readFileSync(`src/papa/${f}.ts`, 'utf8').matchAll(/(?:cue\(|k: 'cue', name: )'(\w+)'/g)) assert.ok(m[1] in takes, `${f}: ${m[1]}`);
 });
 test('dust ends where the ground ends', () => {
   const { l } = tower(100, 5), plank = (x: number, side: 1 | -1) => l.rolls(x * CELL, 12 * CELL, side, 88); assert.equal(plank(106, 1), 106 * CELL); assert.equal(plank(113, 1), null, 'none against the wall'); const near = plank(103, -1)!; assert.ok(near - 88 >= 100 * CELL - 5, `${near / CELL}`); assert.equal(plank(100.6, -1), null);

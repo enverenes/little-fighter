@@ -1,11 +1,12 @@
 // What the climb of the bell tower looks like (belfry.ts): the backdrops of its four rooms, the stone itself with its lit edges and the black inside it, planks, chains, water.
 // Here the picture goes up and down: `rise` is how far. Everything but the backdrops and what is closest to the eye is painted where it is, in the measure of the street, and view.ts moves it.
-import { CRACK, DARK as SHUT, HOLDS, LAMP, LEVER, POOLS, RINGS, ROOMS, ROTTEN, SEA, STARS, TOP, type Belfry } from './belfry';
+import { CRACK, DARK as SHUT, HOLDS, LAMP, LEVER, POOLS, RINGS, ROOMS, ROTTEN, SEA, STARS, TOP, WHEEL, type Belfry } from './belfry';
 import { BELL, type Bell } from './bells';
+import { NESTS } from './birds';
 import { DEEP, FINE, grain } from './ink';
 import type { Lit } from './dress';
 import { FLIT } from './flash';
-import { within } from './hook';
+import { PREY, prey, within } from './hook';
 import { CELL } from './land';
 import type { Look } from './stretch';
 import type { View } from './view';
@@ -41,12 +42,13 @@ export class Spire implements Look {
   /** A piece of the sheet, one dot of it one unit of the picture. */
   private put(g: CanvasRenderingContext2D, name: string, x: number, y: number, part?: Box) { const [a, b, w, h] = this.box(name), [p, q, m, n] = part ?? [0, 0, w, h]; g.drawImage(this.sheet, a + p, b + q, m, n, Math.round(x), Math.round(y), m, n); }
 
-  tick(w: World) { this.time++; const r = this.rules(w); this.splinters = this.splinters.filter(s => ++s.t < 80); for (const q of this.shards) this.flies(q); for (const q of this.rung) q.t++; this.lights(w); const h = w.hero; this.leaps = !w.flown && this.shown < 300 && w.gifts.has('storm') && w.rage >= FLIT.price && !h.hook && !h.grip && h.y > 40 && h.vy < 3.4 && /^(rise|float|drop)$/.test(h.move) && (h.at! < SEA || h.y > 110); if (this.leaps) this.shown++; if (r.part === 2 && this.time % 3 === 0) this.v.bit(w.cam + Math.random() * W, FEET - TOP - 200 - Math.random() * 80, .5, .4, 200, '#9fb6d6', 0); }
+  tick(w: World) { this.time++; const r = this.rules(w); this.pace += ((r.ride === 1 ? .075 : r.ride === 3 ? -.04 : .0035) - this.pace) * (r.ride === 1 ? .12 : .05); this.works += this.pace; this.splinters = this.splinters.filter(s => ++s.t < 80); for (const q of this.shards) this.flies(q); for (const q of this.rung) q.t++; this.lights(w); const h = w.hero; this.leaps = !w.flown && this.shown < 300 && w.gifts.has('storm') && w.rage >= FLIT.price && !h.hook && !h.grip && h.y > 40 && h.vy < 3.4 && /^(rise|float|drop)$/.test(h.move) && (h.at! < SEA || h.y > 110); if (this.leaps) this.shown++; if (r.part === 2 && this.time % 3 === 0) this.v.bit(w.cam + Math.random() * W, FEET - TOP - 200 - Math.random() * 80, .5, .4, 200, '#9fb6d6', 0); }
   react(b: Beat, w: World) {
     if (b.k !== 'own') return; const v = this.v, y = FEET + b.z;
     if (b.what === 'tread') { v.flares.add('ripple', b.x, y + 2, b.n > 1 ? 3 : 2, 'tide'); if (b.n > 1) v.flares.add('crown', b.x, y + 1, 2, 'tide'); else v.spray(b.x, y - 1, 4, ['#cfe0f0', '#5f82a6'], w.hero.face * .4, y); }
     if (b.what === 'splash') { v.flares.add('crown', b.x, y + 6, b.n > 2 ? 4 : 3, 'tide'); v.flares.add('ripple', b.x, y + 8, 3, 'tide'); }
     if (b.what === 'ring') { this.told++; Object.assign(this.rung[b.n], { t: 0, dir: w.hero.face }); v.flares.add('hit', b.x, y, 2, 'cold', w.hero.face); v.spray(b.x, y, 7, ['#ffffff', '#cfeaff', '#87add5'], 0, y + 240); }
+    if (b.what === 'pin') { this.flew++; const f = w.hero.face; v.flares.add('hit', b.x, y + 4, 3, 'cold', f); v.spray(b.x, y + 4, 12, ['#7d1420', '#b3202c', '#4a0d16'], f * .5, y + 300); for (let k = 0; k < 22; k++) v.bit(b.x + (Math.random() - .5) * 26, y + (Math.random() - .5) * 20, (Math.random() - .5) * 3.2, -Math.random() * 2.2 + .3, 70 + Math.random() * 60, FEATHERS[k % 4], .035); }
     if (b.what === 'weight') { v.puff(b.x - 34, y + 4, 34, 14, 'smoke'); v.puff(b.x + 34, y + 4, 34, 14, 'smoke'); v.spray(b.x, y + 6, b.n > 1 ? 14 : 8, ['#8fa3ba', '#566a84', '#2f3c50'], 0, y + 300); }
     if (b.what === 'gives' || b.what === 'link' || b.what === 'lands' || b.what === 'rings' || b.what === 'breaks') { this.bell(b.what, b.x, y, b.y, w); return; }
     if (b.what === 'rot') { this.splinters.push({ i: b.n, t: 0 }); v.spray(b.x, y, 9, ['#8a6a48', '#5f4731', '#3a2a1e'], 0, y + 300); }
@@ -109,7 +111,7 @@ export class Spire implements Look {
   /** All of it that is in the picture, in the measure of the street. */
   street(w: World) {
     const c = this.v.g;
-    this.up = Math.round(this.rules(w).land.high); this.water(w, false); this.chains(w, c); this.rings(w, c); this.stones(w, (im, x, y) => c.drawImage(im, x, y, im.width, im.height)); this.moving(w, c); return true;
+    this.up = Math.round(this.rules(w).land.high); this.water(w, false); this.gears(w, c); this.chains(w, c); this.rings(w, c); this.stones(w, (im, x, y) => c.drawImage(im, x, y, im.width, im.height)); this.moving(w, c); return true;
   }
   /** Every piece of it that is in the picture, and where. */
   private stones(w: World, put: (im: HTMLCanvasElement, x: number, y: number) => void) {
@@ -157,13 +159,41 @@ export class Spire implements Look {
   private moving(w: World, c: CanvasRenderingContext2D) {
     const r = this.rules(w), l = r.land, cam = w.cam, S = (id: string) => l.slab(id)!, X = (x: number) => x - cam, Y = (y: number) => FEET - y;
     const lamp = S('lamp'), mid = Math.round(X(lamp.x + lamp.w / 2)), hung = Math.round(Y(lamp.top)) - PLATE; this.chain(c, mid, hung + 2, Y(22 * CELL), lamp.x + lamp.w / 2 - LAMP.x); this.put(c, 'lamp', mid - 65, hung); for (const [n, [x, y]] of CANDLES.entries()) this.flame(c, mid - 65 + x, hung + y, n);
-    const wt = S('weight'), wb = this.box('weight'); this.put(c, 'weight', X(wt.x + wt.w / 2) - wb[2] / 2, Y(wt.top) - 5);
+    this.wheel(w, c); this.irons(w, c); const wt = S('weight'), wb = this.box('weight'); this.put(c, 'weight', X(wt.x + wt.w / 2) - wb[2] / 2, Y(wt.top) - 5);
     const gate = S('gate'); if (gate.on) { const g = this.box('gate'), h = Math.max(0, Math.min(g[3], gate.top - 5 * CELL)), hid = Math.max(0, gate.top - 9 * CELL); this.put(c, 'gate', X(gate.x + gate.w / 2) - g[2] / 2, Y(9 * CELL), [0, hid, g[2], Math.max(1, Math.min(g[3] - hid, h))]); }
     for (const [i, q] of r.rot.entries()) { const s = S('rot' + i), k = this.box('rot'), shakes = q.t > HOLDS - 16 ? (this.time & 2 ? 1 : -1) : 0; if (s.on) this.put(c, 'rot', X(s.x + s.w / 2) - k[2] / 2 + shakes, Y(s.top) - 9 + (q.t >= 0 ? 1 : 0)); }
     for (const s of this.splinters) { const [a, e, t] = ROTTEN[s.i], k = this.box('rot'), fall = s.t * s.t * .16; this.put(c, 'rot', X((a + e) / 2 * CELL) - k[2] / 2, Y(t * CELL) + fall, [0, 0, k[2] / 2 - 2, k[3]]); this.put(c, 'rot', X((a + e) / 2 * CELL) + 3, Y(t * CELL) + fall * 1.2, [k[2] / 2 + 2, 0, k[2] / 2 - 2, k[3]]); }
     const on = r.lever >= 0 ? 'lever1' : 'lever0', lv = this.box(on); this.put(c, on, X(LEVER.x) - lv[2] / 2, Y(LEVER.y) - lv[3] + 2);
     if (S('crack').on) { const k = this.box('crack'); this.put(c, 'crack', X(CRACK.x) - SIDE, Y(CRACK.y) - k[3]); } for (const [i, s] of STARS.entries()) if (r.found[i] < 0) { const y = Math.round(Math.sin(this.time / 22 + i) * 2), g = this.v.ink; for (const [dx, dy, col] of STAR) g.dot(X(s.x) + dx, Y(s.y) - 24 + y + dy, g.color(col)); g.flush(c); }
     const hatch = S('hatch'), hb = this.box('hatch'); this.put(c, 'hatch', X(hatch.x + hatch.w / 2) - hb[2] / 2, Y(hatch.top) - 2); for (const [i, b] of r.bells.all.entries()) this.hangs(c, i, b, X(b.x), Y(TOP)); this.rubble(c, cam);
+  }
+  /* ---------- what turns ---------- */
+  /** How far the clockwork behind the great weight has turned, and how fast it does just now. */
+  private works = 0; private pace = 0;
+  /** One wheel out of its sheet, as far around as it is, its hub at x, y. `dark`: only its shape. */
+  private round(c: CanvasRenderingContext2D, name: keyof typeof ROUND, x: number, y: number, a: number, dark = false) {
+    const [top, d, cols, n, m] = ROUND[name], arc = Math.PI * 2 / m, i = Math.floor(((a % arc + arc) % arc) / arc * n), px = Math.round(x - d / 2), py = Math.round(y - d / 2); if (px > W || px < -d || py + this.up > H || py + this.up < -d) return;
+    c.drawImage(dark ? this.shades() : this.v.img['belfry-wheels'], i % cols * d, top + Math.floor(i / cols) * d, d, d, px, py, d, d);
+  }
+  /** The same sheet as nothing but shapes: what turns further back. */
+  private shaded: HTMLCanvasElement | null = null;
+  private shades() { if (this.shaded) return this.shaded; const im = this.v.img['belfry-wheels'], g = sheet(im.width, ROUND.wheel[0]); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0c1420'; g.fillRect(0, 0, im.width, ROUND.wheel[0]); return this.shaded = g.canvas; }
+  /** The clockwork of the tower, behind the planks: it moves less than they do, the further back the less. When the weight goes up it races. */
+  private gears(w: World, c: CanvasRenderingContext2D) {
+    const mid = w.cam + W / 2, high = this.up + 82; for (const g of GEARS) { const x = W / 2 + (g.x * CELL - mid) * g.near, y = H / 2 - this.up - (g.y * CELL - high) * g.near, a = (g.of === 'weight' ? this.works : this.rules(w).turned) * g.speed + (g.turn ?? 0); if (this.v.img['belfry-wheels']) this.round(c, g.name, x, y, a, g.near < .8); }
+  }
+  /** The irons in the wall on which the birds sit: a bar, its stay, and a few links at its end. If his chain would carry to one of them just now, it shows. */
+  private irons(w: World, c: CanvasRenderingContext2D) {
+    const i = this.v.ink, C = (h: string) => i.color(h); for (const [k, n] of NESTS.entries()) { const s = -n.face, wall = Math.round((s > 0 ? 146 : 120) * CELL - w.cam), x = Math.round(n.x * CELL - w.cam), y = FEET - Math.round(n.y * CELL), end = x - s * 15; if (y + this.up < -40 || y + this.up > H + 40) continue;
+      for (let q = end; (wall - q) * s > 0; q += s) { i.dot(q, y, C(q % 7 === 3 ? '#5f7690' : '#8ba1b8')); i.dot(q, y + 1, C('#41556c')); i.dot(q, y + 2, C('#1a2635')); } for (let r = -2; r <= 4; r++) for (let q = 0; q < 3; q++) i.dot(end - s * q, y + r - 1, C(r < 0 ? '#9db3c9' : r < 3 ? '#4a6079' : '#1a2635'));
+      const deep = 19, long = Math.abs(wall - x) + 3; for (let q = 0; q <= 26; q++) { const u = q / 26, px = Math.round(wall - s * long * u), py = y + 2 + Math.round(deep * (1 - Math.sin(u * Math.PI / 2))); i.dot(px, py, C('#5f7690')); i.dot(px, py + 1, C('#26364a')); i.dot(px + s, py + 1, C('#26364a')); } i.flush(c);
+      this.chain(c, end - s, y + 4 + 15 + k * 4, y + 4, Math.sin(this.time / 43 + k * 2) * 2); }
+    const f = w.gifts.has('chain') && !w.hero.hook && !w.scene ? prey(w, this.rules(w).land, w.hero) : undefined; if (f) this.v.flares.put(c, 'glint', this.time % 44 / 2.6, f.x - w.cam + 3, FEET - f.at! - f.y - PREY.chest, 2, 'cold');
+  }
+  /** The wheel he can ride on. Its seats hang under its rim, always level. */
+  private wheel(w: World, c: CanvasRenderingContext2D) {
+    const r = this.rules(w), x = WHEEL.x - w.cam, y = FEET - WHEEL.y; if (y + this.up < -150 || y + this.up > H + 150 || x < -150 || x > W + 150) return; this.round(c, 'small', x, y, -r.turned * 2, false); this.round(c, 'wheel', x, y, r.turned); const i = this.v.ink, wood = this.box('wood');
+    for (let k = 0; k < WHEEL.n; k++) { const s = r.land.slab('seat' + k)!, sx = Math.round(s.x - w.cam), sy = FEET - s.top, px = sx + s.w / 2; for (const side of [-1, 1]) for (let q = 0; q <= WHEEL.hangs; q++) i.dot(px + side * Math.round(q / WHEEL.hangs * (s.w / 2 - 6)), sy - WHEEL.hangs + q, i.color(q % 3 ? '#2a3646' : '#7d93ab')); i.flush(c); this.put(c, 'wood', sx + 2, sy - 2, [k * 31 % 120, 0, s.w - 4, wood[3]]); this.put(c, 'woodend', sx - 3, sy - 2); this.put(c, 'woodend1', sx + s.w - 3, sy - 2); }
   }
   /* ---------- the bells on top (bells.ts) ---------- */
   /** What has broken off a bell flies and lies where it has fallen. */
@@ -222,12 +252,12 @@ export class Spire implements Look {
   over(w: World) { this.water(w, true); this.skin(w); for (const b of this.rules(w).bells.all) if (b.s === 'falls') { const [, , wide, tall] = this.box('bell'); this.put(this.v.g, 'bell', b.x - w.cam - wide / 2, FEET - TOP - b.y - tall); } }
   /** The first times he is near a ring the two keys for it stand over his head, over a depth the one that takes him further, and at the lever the one for his blade. */
   signs(w: World): { keys: readonly string[]; now?: boolean } | null {
-    const h = w.hero, r = this.rules(w); if (w.scene || h.hook) return null; if (this.leaps) return { keys: ['leap'], now: true }; if (h.y > 0 || w.foes().some(f => Math.abs(f.at! - h.at!) < 30 && Math.abs(f.x - h.x) < 170)) return null;
+    const h = w.hero, r = this.rules(w); if (w.scene || h.hook) return null; if (this.leaps) return { keys: ['leap'], now: true }; if (this.flew < 2 && w.gifts.has('chain') && h.y <= 0 && prey(w, r.land, h)?.move === 'hang') return { keys: ['shield', 'leap'], now: true }; if (h.y > 0 || w.foes().some(f => Math.abs(f.at! + f.y - h.at!) < 60 && Math.abs(f.x - h.x) < 170)) return null;
     if (r.lever < 0 && Math.abs(h.x - LEVER.x) < 44 && Math.abs(h.at! - LEVER.y) < 4) return { keys: ['blade'], now: true };
     return this.told < 2 && w.gifts.has('chain') && (RINGS[within(r.land, h)]?.y ?? 0) - h.at! > 110 ? { keys: ['shield', 'leap'], now: true } : null;
   }
   /** How often he has hung on a ring. For how long he has been shown that he can leap once more in the air, over a depth, and whether he is just now. */
-  private told = 0; private shown = 0; private leaps = false;
+  private told = 0; /** How often he has come down on a bird. */ private flew = 0; private shown = 0; private leaps = false;
   /** What runs along the ground when the bell strikes it: a crest to either side, and nothing in between. */
   wave(x: number, y: number, r: number, k: number) {
     const i = this.v.ink, c = i.tones.sea; for (const s of [-1, 1]) for (let u = 0; u < 22; u++) { const at = x + s * (r - u); if (r - u < 0 || at < -4 || at > W + 4) continue; const up = Math.floor(Math.max(0, grain(at * .4, r * .2) * .7 + (1 - Math.abs(u - 5) / 17) * .8 - .45) * 22 * k); for (let v = 0; v <= up; v++) i.dot(at, y + 1 - v, c[v === up ? 0 : v > up * .55 ? 1 : 2]); i.dot(at, y + 2, c[3]); }
@@ -247,6 +277,15 @@ const PLATE = 101, CANDLES = [[11, 95], [29, 105], [97, 99], [121, 91]] as const
 /** For each still water: where the horizon of what lies in it is, how much smaller that lies there, and how dark the water is. */
 const LYING = [[240, 1.5, .7], [0, 1, 1]] as const;
 const GLINT = [[4, .1, .012], [9, .08, -.009], [17, .06, .008], [28, .05, -.006], [42, .04, .005]] as const;
+/** Where each wheel lies in its sheet: from which row on, how wide a picture is, how many lie beside each other, how many there are from one spoke to the next, and how many spokes it has. */
+const ROUND = { big: [0, 204, 8, 40, 6], small: [1020, 104, 15, 40, 3], wheel: [1332, 176, 9, 48, 5] } as const;
+/** The clockwork: what, where in fields, how near it is (1: as near as the planks), what drives it, how fast and which way round, and how far it is turned so that its teeth meet those of the other. */
+const GEARS: readonly { name: 'big' | 'small'; x: number; y: number; near: number; of: 'weight' | 'wheel'; speed: number; turn?: number }[] = [
+  { name: 'big', x: 126, y: 14, near: .7, of: 'weight', speed: -.6 }, { name: 'big', x: 143, y: 30, near: .7, of: 'weight', speed: .5 }, { name: 'big', x: 139.6, y: 24.4, near: .88, of: 'weight', speed: 1 },
+  { name: 'big', x: 141, y: 52, near: .7, of: 'wheel', speed: .6 }, { name: 'big', x: 124.4, y: 48.6, near: .88, of: 'wheel', speed: -1 }, { name: 'big', x: 126.4, y: 70, near: .7, of: 'wheel', speed: .7 },
+];
+/** What flies about when he comes down on one of the birds. */
+const FEATHERS = ['#8c8376', '#5c564c', '#37342e', '#1d1e1b'] as const;
 /** So high over the floor each of their chains breaks. Into so many pieces a bell goes, three beside each other. */
 const HOOKS = [246, 262, 240] as const, PIECES = 12;
 /** A small light, dot by dot. */

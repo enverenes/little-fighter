@@ -1,6 +1,7 @@
 // The climb of the bell tower, a trial: the same man, the same dead and the same ringer of bells, but the place goes up (land.ts). Shore, nave, shaft, and the bells on top. What it looks like is in spire.ts.
 import { CELL, Land, type Room, type Slab } from './land';
 import { Bells, Ear } from './bells';
+import { Birds, NESTS } from './birds';
 import { ringerSees } from './peak';
 import type { Plan, Stretch } from './stretch';
 import type { Small } from './moves';
@@ -13,14 +14,14 @@ const PLACE: readonly (readonly [x0: number, x1: number, y0: number, y1: number,
   [LEFT, 70, 0, 5], [13, 17, 0, 5, ' '], [23, 25, 5, 7], [31, 43, 0, 5, ' '], [33, 36, 5, 6, '='], [38, 41, 6, 7, '='], [52, 56, 5, 11],
   // the front of the church, its door, the nave, the two galleries and between them only a lamp on a chain
   [68, 118, 0, 5], [68, 72, 5, 9, ':'], [68, 72, 9, 26], [72, 118, 22, 26], [80, 83, 5, 7], [85, 88, 8, 9, '='], [76, 92, 11, 12, '='], [100, 114, 11, 12, '='], [114, 120, 5, 9, ':'], [114, 120, 9, 80],
-  // the shaft: planks, the great weight, a ledge, rotten planks, a ledge with a hollow behind it, planks and a hollow over a ring, a floor, planks
+  // the shaft: planks, the great weight, a ledge, rotten planks, a ledge with a hollow behind it, planks and a hollow over a ring, a floor, a plank, the wheel, a plank
   [114, 152, 0, 5], [146, 152, 5, 80],
   [127, 133, 7, 8, '='], [136, 142, 10, 11, '='], [129, 135, 13, 14, '='], [121, 127, 16, 17, '='], [126, 131, 19, 20, '='],
   [120, 131, 31, 33],
   [141, 146, 43, 45], [146, 149, 45, 49, ':'], [116, 120, 55, 59, ':'],
   [134, 139, 47, 48, '='], [127, 132, 50, 51, '='], [134, 139, 53, 54, '='], [141, 145, 56, 57, '='],
   [120, 137, 60, 62],
-  [122, 127, 64, 65, '='], [129, 134, 67, 68, '='], [121, 126, 71, 72, '='],
+  [122, 127, 64, 65, '='], [121, 126, 71, 72, '='],
   // the belfry: a floor as wide as the picture, a hatch, two pillars
   [118, 150, 76, 78], [121, 126, 76, 78, ' '], [114, 119, 78, 100], [149, 156, 78, 100],
 ];
@@ -34,8 +35,8 @@ export const BEGINS = [[-17.6, 5], [73, 5], [123, 5], [129.4, 33], [135.4, 62]] 
 const FOES: readonly { who: Small; x: number; y: number; face: 1 | -1; way?: number; hangs?: boolean }[] = [
   { who: 'fisher', x: -5.5, y: 5, face: -1, way: 2 }, { who: 'fisher', x: 28.5, y: 5, face: -1, way: 2 }, { who: 'fisher', x: 47, y: 5, face: -1, way: 3 }, { who: 'hound', x: 61, y: 5, face: -1, way: 4 },
   { who: 'fisher', x: 92, y: 5, face: -1, way: 5 }, { who: 'hound', x: 104, y: 5, face: -1, way: 5 }, { who: 'fisher', x: 80, y: 12, face: 1, way: 3 }, { who: 'whaler', x: 109, y: 12, face: -1, way: 2 },
-  { who: 'fisher', x: 138, y: 5, face: -1, way: 4 }, { who: 'whaler', x: 139, y: 11, face: -1 }, { who: 'bearer', x: 122.8, y: 33, face: 1, way: 2 }, { who: 'fisher', x: 143.5, y: 45, face: -1, way: 1.5 },
-  { who: 'whaler', x: 128.6, y: 51, face: 1 }, { who: 'fisher', x: 129, y: 62, face: 1, way: 3 }, { who: 'jailer', x: 123.6, y: 62, face: 1, way: 2 },
+  { who: 'fisher', x: 138, y: 5, face: -1, way: 4 }, { who: 'bearer', x: 122.8, y: 33, face: 1, way: 2 }, { who: 'fisher', x: 143.5, y: 45, face: -1, way: 1.5 },
+  { who: 'fisher', x: 129, y: 62, face: 1, way: 3 }, { who: 'jailer', x: 123.6, y: 62, face: 1, way: 2 },
 ];
 /** How much each of them can take here. */
 const STRONG: Partial<Record<Small, number>> = { fisher: 38, hound: 18, whaler: 34, bearer: 66, jailer: 50 };
@@ -45,6 +46,8 @@ export const SEA = 60, COSTS = 10, DARK = { in: 14, out: 26 } as const;
 export const LAMP = { x: 96 * CELL, w: 62, top: 12 * CELL, far: 26, most: 44, slow: 96, leapt: .5, struck: 1.1 } as const;
 /** The great weight: from where to where, for how many ticks he has to stand on it, how fast it is at most, what it gains in a tick, and how fast it comes back. `late`: for so long after it has stopped a leap still has its speed in it. */
 const WEIGHT = { x: 133.6 * CELL, w: 92, low: 20 * CELL, high: 33 * CELL, takes: 8, v: 4.4, more: .16, back: 2.4, late: 9 } as const;
+/** The wheel that turned the bells once, and nobody has ever stopped it: its hub, how far out its seats hang, how many there are and how wide, how far they hang under its rim, and how many ticks it takes to go around. On its left side it goes up. */
+export const WHEEL = { x: 133.6 * CELL, y: 68.4 * CELL, r: 82, n: 5, w: 50, hangs: 13, round: 640 } as const;
 /** The rotten planks: they hold for so many ticks and are there again after so many. */
 export const ROTTEN = [[134, 137, 36], [139, 142, 39], [134, 137, 42]] as const, HOLDS = 30, BACK = 190;
 /** The lever, the crack in the wall, the hatch. */
@@ -56,6 +59,7 @@ export const POOLS = [{ x0: -22, x1: -2, y: 5 }, { x0: 84, x1: 113, y: 5 }] as c
 /** What lies hidden behind the wall and in the hollow: more life. */
 export const STARS = [{ x: 148.2 * CELL, y: 45 * CELL }, { x: 117.4 * CELL, y: 55 * CELL }] as const;
 
+const TURN = Math.PI * 2;
 /** What is heard when somebody sets his foot down, or comes down with all of himself. */
 const TREADS = /^(step|runstep|\w?step|land|heavy|fall|body|roll|ground)$/;
 
@@ -70,16 +74,18 @@ export class Belfry implements Stretch {
   /** The furthest he has come: where he begins again. */ far = 0;
   private readonly posts = new Map<number, { x: number; way: number; dir: 1 | -1; saw: number; rest: number }>(); private lt = 0; private wait = 0; private struckAt = -99;
   /** The lamp: how far it is out of its middle, how fast it goes, how far it has given way, and whether he is on it. */ private sway = 0; private swing = .8; private dip = 0; private rode = false;
+  /** How far the wheel has gone around, in the measure of the picture: clockwise. */ turned = .3;
   /** The weight: 0 it waits at the bottom, 1 it goes up, 2 it is up, 3 it comes back. */ ride = 0; private speed = 0;
 
-  /** What hangs over the floor on top. */ readonly bells = new Bells(TOP); private readonly ear = new Ear();
+  /** What sits in the shaft on its irons. */ readonly birds = new Birds(); /** What hangs over the floor on top. */ readonly bells = new Bells(TOP); private readonly ear = new Ear();
 
   constructor(readonly w: World, part: number, intro: boolean) {
     const l = this.land, h = w.hero, [x, y] = BEGINS[part] ?? BEGINS[0]; l.slabs.push(
       this.slab('lamp', LAMP.x - LAMP.w / 2, LAMP.w, LAMP.top, 14, true), this.slab('weight', WEIGHT.x, WEIGHT.w, WEIGHT.low, 18, false), this.slab('gate', 115 * CELL, 26, 9 * CELL, 4 * CELL, false), this.slab('crack', CRACK.x, 20, 49 * CELL, 4 * CELL, false), this.slab('hatch', 121 * CELL, 100, TOP, 10, true),
-      ...ROTTEN.map(([a, b, t], i) => this.slab('rot' + i, a * CELL, (b - a) * CELL, t * CELL, 8, true)));
+      ...ROTTEN.map(([a, b, t], i) => this.slab('rot' + i, a * CELL, (b - a) * CELL, t * CELL, 8, true)), ...Array.from({ length: WHEEL.n }, (_, i) => { const [x, top] = this.seat(i); return this.slab('seat' + i, x, WHEEL.w, top, 8, true); }));
     l.stands(h, x * CELL, y * CELL); l.safe = { x: x * CELL, at: y * CELL }; this.far = part; if (part > 1) this.pulls(w, true); w.quiet = false;
     for (const f of FOES) { if (f.x * CELL < h.x && f.y < 6 && part > 0 || part > 2 && f.y < y) continue; const a = w.person(f.who, f.x * CELL, 0, f.face, STRONG[f.who] ?? 40); w.actors.push(a); l.stands(a, f.x * CELL, f.y * CELL); this.posts.set(a.id, { x: f.x * CELL, way: (f.way ?? 0) * CELL, dir: f.face, saw: 0, rest: 40 + a.id * 7 % 60 }); w.set(a, 'walk'); }
+    for (const n of NESTS) { if (part > 2 && n.y * CELL < h.at!) continue; const a = w.person('shrike', n.x * CELL, 0, n.face, 22); w.actors.push(a); this.birds.sits(w, l, a, n); }
     l.sees(w, true); if (intro) w.cue('birds', 300);
   }
   private slab(id: string, x: number, w: number, top: number, h: number, plank: boolean): Slab { return { id, x, w, top, h, plank, on: true, dx: 0, dy: 0 }; }
@@ -101,6 +107,7 @@ export class Belfry implements Stretch {
   /* ---------- those who wait there ---------- */
   /** As long as he isn't on the same floor and near, each of them walks up and down where he belongs. Says whether that was all he thinks. */
   mind(w: World, a: Actor) {
+    if (this.birds.has(a)) { this.birds.mind(w, this.land, a); return true; }
     const p = this.posts.get(a.id), h = w.hero; if (!p || a.move !== 'walk' && a.move !== 'stand') return false;
     const near = h.hp > 0 && Math.abs(h.x - a.x) < (a.who === 'whaler' ? 330 : 240) && Math.abs(h.at! + h.y - a.at!) < 58; p.saw = near ? 150 : Math.max(0, p.saw - 1); if (near && Math.abs(h.at! - a.at!) < 30) return false;
     if (p.saw) { a.face = h.x > a.x ? 1 : -1; return true; } // he hears him somewhere over or under himself, and waits
@@ -112,7 +119,7 @@ export class Belfry implements Stretch {
   fly(w: World) {
     this.t++; const l = this.land, h = w.hero; for (const s of l.slabs) { s.dx = 0; s.dy = 0; }
     if (h.move === 'dying' && !w.over && h.step === w.def(h).steps.length - 1 && h.t > 9) { w.over = true; w.say({ k: 'lost' }); } // whoever climbs wants to go on at once
-    this.treads(w); this.swings(w); this.weighs(w); this.rots(w); this.hits(w); this.falls(w); this.tower(w); l.sees(w);
+    this.treads(w); this.swings(w); this.turns(w); this.weighs(w); this.birds.tick(w); this.rots(w); this.hits(w); this.falls(w); this.tower(w); l.sees(w);
     const stage = h.y <= 0 && h.hp > 0 ? BEGINS.reduce((n, [x, y], i) => h.x > (x - 2) * CELL && h.at! >= y * CELL - 1 && (i < 3 || h.x > 118 * CELL) ? i : n, 0) : 0; if (stage > this.far) { this.far = stage; w.wave = stage; h.hp = Math.min(h.max, h.hp + 34); w.cue('crelief', h.x, 1, .5); w.say({ k: 'mend', x: h.x, z: h.z }); }
   }
   private moves(s: Slab, x: number, top: number) { s.dx = x - s.x; s.dy = top - s.top; s.x = x; s.top = top; const h = this.w.hero; if (h.y <= 0 && Math.abs(h.at! - (top - s.dy)) < .01 && h.x + 9 > s.x - s.dx && h.x - 9 < s.x - s.dx + s.w) { h.x += s.dx; h.at = top; h.z = -top; h.lx = h.x; h.px = (h.px ?? h.x) + s.dx; h.pz = h.z; }
@@ -134,6 +141,12 @@ export class Belfry implements Stretch {
     }
     if (this.ride === 2) { if (++this.wait < WEIGHT.late) s.up = this.speed; if (!on && h.at! + h.y < 29 * CELL && this.wait > 50) { this.ride = 3; w.cue('gwheel', x, .9, .5); } return; }
     this.moves(s, s.x, Math.max(WEIGHT.low, s.top - WEIGHT.back)); if (++this.wait % 16 === 0) w.cue('gchain', x, .8, .3); if (s.top <= WEIGHT.low) { this.ride = 0; this.wait = 0; w.cue('plank', x, .7, .8); }
+  }
+  /** Where that seat of the wheel hangs just now: its left end and its upper face, in whole dots, so that nobody trembles on it. */
+  private seat(i: number): [x: number, top: number] { const a = this.turned + (i + .5) / WHEEL.n * TURN; return [Math.round(WHEEL.x + Math.cos(a) * WHEEL.r - WHEEL.w / 2), Math.round(WHEEL.y - Math.sin(a) * WHEEL.r - WHEEL.hangs)]; }
+  private turns(w: World) {
+    this.turned = (this.turned + TURN / WHEEL.round) % TURN; for (let i = 0; i < WHEEL.n; i++) this.moves(this.land.slab('seat' + i)!, ...this.seat(i));
+    if (this.t % (WHEEL.round / WHEEL.n) === 0 && Math.abs(w.hero.at! - WHEEL.y) < 260) w.cue('creak', WHEEL.x, .62, .3);
   }
   private rots(w: World) {
     const on = this.land.on(w.hero); for (const [i, r] of this.rot.entries()) { const s = this.land.slab('rot' + i)!, x = s.x + s.w / 2;
@@ -166,7 +179,7 @@ export class Belfry implements Stretch {
     if (this.part === 0 && h.at === TOP && h.y <= 0 && h.x > 128.2 * CELL && h.x < 149 * CELL) {
       this.part = 1; this.land.slab('hatch')!.plank = false; w.cue('wood', 123 * CELL, .7); w.cue('plank', 123 * CELL, .6); w.shake(5); const a = w.giant = w.spawn('giant', 143 * CELL, 0, -1, 600); this.land.stands(a, 143 * CELL, TOP); a.wait = 80; w.wave = this.far = 4; w.rage = Math.max(w.rage, 40); w.play(ringerSees());
     }
-    if (this.part === 1) this.bells.tick(w); if (this.part === 1 && g && g.hp <= 0) this.part = 2;
+    if (this.part) this.bells.tick(w); if (this.part === 1 && g && g.hp <= 0) this.part = 2;
   }
   /** Nobody leaves the floor up there while the hatch is shut, and whoever is that big doesn't leave it at all. */
   holds(w: World, a: Actor) { if (a.who === 'giant' || a === w.hero && this.part === 1) { const e = a.who === 'giant' ? 40 : 12; a.x = a.lx = Math.max(119 * CELL + e, Math.min(149 * CELL - e, a.x)); } }
@@ -174,5 +187,5 @@ export class Belfry implements Stretch {
 
 export const BELFRY: Plan = {
   wide: COLS * CELL, starts: BEGINS.map(([x]) => x * CELL), waves: [], mood: 'hope', rage: 20, line: 262, air: ['#8fb4d8', .12], back: ['#cfe4ff', .5, 'top'], echo: .3, beds: { sea: .5, wind: .4 }, far: [['creak', .4], ['toll', .12], ['wail', .3]],
-  lamps: [], pieces: true, art: ['belfry-ruin', 'belfry-nave', 'belfry-shaft', 'belfry-top'], thumb: { pan: -300, put: [['hero', 'Su55', 200, 304, 1]] }, parts: 5, begins: (w, part, intro) => new Belfry(w, part, intro),
+  lamps: [], pieces: true, art: ['belfry-ruin', 'belfry-nave', 'belfry-shaft', 'belfry-top', 'belfry-wheels'], thumb: { pan: -300, put: [['hero', 'Su55', 200, 304, 1]] }, parts: 5, begins: (w, part, intro) => new Belfry(w, part, intro),
 };

@@ -23,8 +23,8 @@ export class Bells {
   private says(w: World, b: Bell, what: string, n = 0) { w.say({ k: 'own', what, x: b.x, z: -this.floor, y: b.y, n: this.all.indexOf(b) * 10 + n }); }
 
   tick(w: World) {
-    const g = w.giant, h = w.hero, said = this.ear.hears(w); if (this.deaf > 0) this.deaf--; for (const b of this.all) { b.t++; b.rung++; } if (!g) return;
-    if (w.phase === 2 && g.hp > 0 && !w.scene) { const slam = /^(slam|again)$/.test(g.move) && said.some(q => q.k === 'cue' && q.name === 'bslam'), toll = g.move === 'toll' && said.some(q => q.k === 'cue' && q.name === 'toll'); if (this.rests > 0) this.rests--; if (slam) this.crushes(w, g); if (this.rests <= 0 && (this.first || slam || toll)) this.shakes(w); }
+    const g = w.giant, h = w.hero, said = this.ear.hears(w); if (this.deaf > 0) this.deaf--; for (const b of this.all) { b.t++; b.rung++; }
+    if (g && w.phase === 2 && g.hp > 0 && !w.scene) { const slam = /^(slam|again)$/.test(g.move) && said.some(q => q.k === 'cue' && q.name === 'bslam'), toll = g.move === 'toll' && said.some(q => q.k === 'cue' && q.name === 'toll'); if (this.rests > 0) this.rests--; if (slam) this.crushes(w, g); if (this.rests <= 0 && (this.first || slam || toll)) this.shakes(w); }
     for (const b of this.all) {
       if (b.s === 'gives') { if (b.t % 15 === 4) w.cue('creak', b.x, 1.3 - b.t * .012); if (b.t % 4 === 1) this.says(w, b, 'gives'); if (b.t >= BELL.gives) { b.s = 'falls'; b.t = 0; w.cue('chainsnap', b.x, .85); w.cue('gchain', b.x, .8); w.shake(4); this.says(w, b, 'link'); } }
       else if (b.s === 'falls') this.falls(w, b, g);
@@ -38,18 +38,19 @@ export class Bells {
     if (this.loose) return; this.first = false; this.rests = BELL.rests;
     const l = this.all.filter(b => b.s === 'hangs').sort((a, b) => Math.abs(a.x - w.hero.x) - Math.abs(b.x - w.hero.x))[0]; if (l) { l.s = 'gives'; l.t = 0; w.cue('dclang', l.x, .7, .7); w.cue('gchain', l.x, 1.2, .6); }
   }
-  private falls(w: World, b: Bell, g: Actor) {
+  /** What has once given way comes down, also when nobody rings any more. Then it strikes nobody. */
+  private falls(w: World, b: Bell, g: Actor | null) {
     const h = w.hero; b.v += BELL.g; b.y = Math.max(0, b.y - b.v);
-    if (g.hp > 0 && Math.abs(g.x - b.x) < BELL.wide + BELL.his && b.y < 104) { // it comes down on the one who has always hidden under one
+    if (g && g.hp > 0 && Math.abs(g.x - b.x) < BELL.wide + BELL.his && b.y < 104) { // it comes down on the one who has always hidden under one
       w.hurt(g, { dmg: BELL.ringer, from: 0, to: 0, depth: 0, push: 0, stop: 13, shake: 13, breaks: true }, h, g.x < b.x ? -1 : 1); w.cue('knell', b.x, .7); w.cue('bcrack', g.x); w.flash(.5); this.breaks(w, b); this.staggers(w, g); return;
     }
-    if (!b.met && h.hp > 0 && Math.abs(h.x - b.x) < BELL.wide && b.y < h.y + 58 && b.y > h.y - 12) { b.met = true; w.hurt(h, { dmg: BELL.man, from: 0, to: 0, depth: 0, push: 5, lift: 3.6, stop: 8, shake: 8, breaks: true }, g, h.x < b.x ? -1 : 1); }
+    if (g && g.hp > 0 && !b.met && h.hp > 0 && Math.abs(h.x - b.x) < BELL.wide && b.y < h.y + 58 && b.y > h.y - 12) { b.met = true; w.hurt(h, { dmg: BELL.man, from: 0, to: 0, depth: 0, push: 5, lift: 3.6, stop: 8, shake: 8, breaks: true }, g, h.x < b.x ? -1 : 1); }
     if (b.y > 0) return; b.s = 'stands'; b.t = 0; b.rung = 0; w.cue('knell', b.x, .62); w.cue('bslam', b.x, .8); w.cue('wstone', b.x, .8, .8); w.shake(13); this.says(w, b, 'lands');
   }
-  private stands(w: World, b: Bell, g: Actor, h: Actor) {
+  private stands(w: World, b: Bell, g: Actor | null, h: Actor) {
     const hit = w.now(h).hit; if (!hit || h.freeze || w.tick - this.blow < 13 || h.y > 80) return; const d = (b.x - h.x) * h.face; if (d < hit.from - 26 || d > hit.to + 26) return;
     this.blow = w.tick; b.struck++; b.rung = 0; h.freeze = Math.max(h.freeze, 5); w.kick(h.face, 3); w.cue('bellhit', b.x, 1.1); w.cue('knell', b.x, .8 + b.struck * .12, .8); w.say({ k: 'spark', x: b.x - h.face * 20, z: -this.floor, y: 34, dir: h.face, kind: 'stone', big: true }); this.says(w, b, 'rings');
-    if (g.hp > 0 && !w.scene && !this.deaf && Math.abs(g.x - b.x) < BELL.heard) { this.deaf = BELL.deaf; g.hp = Math.max(1, g.hp - BELL.rings); g.flash = 5; this.staggers(w, g); } if (b.struck >= BELL.holds) this.breaks(w, b);
+    if (g && g.hp > 0 && !w.scene && !this.deaf && Math.abs(g.x - b.x) < BELL.heard) { this.deaf = BELL.deaf; g.hp = Math.max(1, g.hp - BELL.rings); g.flash = 5; this.staggers(w, g); } if (b.struck >= BELL.holds) this.breaks(w, b);
   }
   private breaks(w: World, b: Bell) { b.s = 'gone'; b.t = 0; w.cue('rbreak', b.x, .8); w.cue('wstone', b.x, 1.1, .7); w.shake(7); this.says(w, b, 'breaks'); }
   /** It goes through his head. For a moment he is nobody's enemy. */

@@ -49,7 +49,7 @@ export class Yard {
   /** He is on his way through this one. */
   through: { t: number; at: Thing } | null = null;
   /** Here the way out is simply the end of the street. `west`: he is on his way back, and this is far enough. */
-  edge = false; west = -1e9;
+  edge = false; west = 0;
   private soon: { in: number; act: (w: World) => void }[] = [];
   private turn = 0;
 
@@ -74,7 +74,7 @@ export class Yard {
     }
     this.things = this.things.filter(t => !t.gone || t.stays || t.gone < 30);
     if (!w.scene) { const now = this.soon.filter(s => --s.in <= 0); this.soon = this.soon.filter(s => s.in > 0); for (const s of now) s.act(w); }
-    if (!this.through && !w.scene && !w.locked && !w.over && (this.edge && w.hero.x > w.wide - 60 || w.hero.x < this.west)) { w.over = true; w.say({ k: 'cleared' }); }
+    if (!this.through && !w.scene && !w.locked && !w.over && (this.edge && w.hero.x > w.wide - 60 || !!this.west && w.hero.x < this.west)) { w.over = true; w.say({ k: 'cleared' }); }
   }
 
   /** What his keys mean here. Says whether they meant anything. */

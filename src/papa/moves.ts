@@ -203,6 +203,8 @@ const hero: Record<string, Move> = {
   /** His chain in an iron ring (hook.ts): he throws it, and flies along it, or goes straight up. */
   casts: { steps: safe(beats([3, 'Ch14-16/2', { cue: ['cloth', 'effort'] }], [2, 'Ch18-19', { cue: ['hchain'] }], [40, 'Ch20-23'])) },
   soars: { loop: true, steps: safe(beats([1, 'Ch82', { cue: ['hpull', 'flip'] }], [5, 'Ch83-84'], [26, 'Ch85-97'], [40, 'Ch97'])) },
+  /** On the back of a bird his chain has taken hold of: down through it with the blade, and off again (hook.ts). */
+  pins: { steps: safe(beats([10, 'P38-42', { cue: ['wide'] }], [40, 'P44-49'])) },
   hoist: { loop: true, steps: safe(beats([3, 'A5-7', { cue: ['hpull', 'flip'], light: 'none' }], [24, 'A8-20/2', { light: 'none' }], [40, 'A20', { light: 'none' }])) },
   climb: { steps: beats([58, 'Ha20-37', { cue: ['wade', 'effort'] }], [18, 'Ha38-55', { cue: ['step', 'cloth'] }]) },
   dig: { loop: true, hum: 'breath', steps: beats([26, 'Ha12-36/3', { cue: ['cloth'] }], [12, 'Ha38-42/2 Ha40-36/2']) },

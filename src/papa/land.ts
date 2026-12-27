@@ -72,11 +72,10 @@ export class Land {
     const wide = half(a), tall = a.who === 'hero' ? TALL : Math.min(70, w.tall(a) * .8), mine = a.who === 'hero'; a.at ??= this.under(a.x, -a.z + 1, wide); a.lx ??= a.x;
     if (a.hook) { pulls(w, this, a); return; } if (a.grip) { this.holds(w, a); return; }
     // to the side, as far as there is no stone. Whoever has a mind of his own doesn't walk over an edge, but anybody can be thrown over one
-    let feet = a.at + a.y; const from = a.lx, on = this.on(a); a.x += a.vx + (on?.dx ?? 0); if (on) feet += on.dy;
-    if (a.y <= 0 && (mine ? BLOWS.test(a.move) : !/^(hurt|thrown|flung|open|dying|floor)$/.test(a.move) && a.daze <= 0)) { const [l, r] = this.reach(from, a.at, wide); a.x = Math.max(Math.min(l, from), Math.min(Math.max(r, from), a.x)); }
+    let feet = a.at + a.y; const from = a.lx, on = this.on(a), hangs = a.who === 'shrike' && /^(rise|hang|walk|swoop|perch|starts|held)$/.test(a.move); a.x += a.vx + (on?.dx ?? 0); if (on) feet += on.dy;
+    if (a.y <= 0 && !hangs && (mine ? BLOWS.test(a.move) : !/^(hurt|thrown|flung|open|dying|floor)$/.test(a.move) && a.daze <= 0)) { const [l, r] = this.reach(from, a.at, wide); a.x = Math.max(Math.min(l, from), Math.min(Math.max(r, from), a.x)); }
     if (this.blocked(a.x, feet, wide, tall)) { const way = Math.sign(a.x - from); let x = from; if (!this.blocked(x, feet, wide, tall)) while (Math.abs(x - a.x) >= 1 && !this.blocked(x + way, feet, wide, tall)) x += way; else x = this.out(x, feet, wide, tall); a.x = x; a.vx = 0; }
     // up and down
-    const hangs = a.who === 'shrike' && /^(rise|hang|walk|swoop|cry)$/.test(a.move);
     a.at = this.under(a.x, feet, wide, !!a.falls); if (a.falls) a.falls--; a.y = Math.max(0, feet - a.at);
     if (a.y < .01) a.y = 0;
     if (hangs) a.vy = 0;

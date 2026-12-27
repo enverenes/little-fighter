@@ -13,6 +13,10 @@ export const shrike: Record<string, Move> = {
   swoop: { steps: [{ pic: 'ka7', ticks: 15, cue: ['kdive'] }, { pic: 'ka8', ticks: 14, cue: ['kclaw'], hit: CLAW }, { pic: 'ka9', ticks: 18, cue: ['kflap'] }] },
   /** On `kb6` three feathers leave its wings. */
   fling: { steps: [{ pic: 'kb5', ticks: 26, cue: ['kshriek'] }, { pic: 'kb6', ticks: 9, cue: ['kthrow'] }, { pic: 'kb7', ticks: 24, cue: ['kflap'] }] },
+  /** In the tower (birds.ts): on its iron, wings folded; up from there; and on his chain. */
+  perch: { loop: true, steps: [{ pic: 'kb3', ticks: 110, cue: ['kstand'] }, { pic: 'kb2', ticks: 9 }, { pic: 'kb3', ticks: 74 }] },
+  starts: { steps: [{ pic: 'kb4', ticks: 12, cue: ['kshriek', 'kflap'] }, { pic: 'ka4', ticks: 6 }] },
+  held: { loop: true, steps: run('ka', 0, 5, 3, { 0: { cue: ['kflap'] } }) },
   hurt: { steps: [{ pic: 'kb2', ticks: 12, cue: ['khurt'], move: -5 }, { pic: 'kb1', ticks: 12 }] },
   thrown: { loop: true, steps: [{ pic: 'ka10', ticks: 9, cue: ['khurt'] }, { pic: 'ka11', ticks: 99 }] },
   /** On the ground it is only a heavy bird: it needs a long moment to get up again. */
