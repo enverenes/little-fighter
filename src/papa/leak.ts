@@ -56,7 +56,7 @@ export class Leak implements Look {
   under(w: World) {
     const s = this.rules(w), c = this.v.g, cam = w.cam, t = this.v.time; this.drawn = 0;
     const rx = WAY.run[0] - cam; if (rx > -120 && rx < W + 20) { shed(c, 'fire', rx + 46, TOP + 34, 120, 60, .62); this.put('run' + Math.floor(t / 8) % 6, rx, TOP); for (let i = 0; i < 9; i++) { const k = ((t * .6 + i * 37) % 90) / 90, z = grain(i, 3) * 74; c.fillStyle = AMBER[k < .3 ? 0 : k < .7 ? 1 : 2]; c.fillRect(px(rx + 18 + z / 74 * LEAN + (grain(i, 9) - .5) * 26 + Math.sin(k * 8 + i) * 3), Math.round(TOP + z - 4 - k * 46), 1, 1); } }
-    this.board(w, 'plate', 'edge', WAY.plate, s.bigs.some(b => b.s !== 'lies' && b.a.hp > 0 && flat(b.a) > WAY.plate[0] - 6 && flat(b.a) < WAY.plate[1] + 6) ? 0 : 5, s.shut > .02 && s.shut < 1);
+    this.board(w, 'plate', 'edge', WAY.plate, s.bigs.some(b => b.s !== 'lies' && b.a.hp > 0 && flat(b.a) > WAY.plate[0] - 6 && flat(b.a) < WAY.plate[1] + 6) ? 0 : s.lightly ? 3 : 5, s.moves && !s.lightly);
     this.board(w, 'deck', 'lip', WAY.scale, Math.round((1 - s.down) * 8), s.down > .02);
     // the chain of the plate runs along the wall to its shutter, and the one of the scale goes up
     for (const x of [WAY.scale[0] + 5, WAY.scale[1] - 5]) this.chain(x - cam, -2, TOP - Math.round((1 - s.down) * 8), -s.down * 60);
@@ -77,7 +77,7 @@ export class Leak implements Look {
 
   /* ---------- what crosses the street ---------- */
   upto(w: World, z: number) {
-    const s = this.rules(w), cam = w.cam; for (; this.drawn < SLICES + 1 && (this.drawn === 0 ? 0 : (this.drawn - .5) * 74 / SLICES) <= z; this.drawn++) { const i = this.drawn - 1; if (i < 0) { for (const x of ALONG) this.post(x - cam, TOP); this.ring(w, s); this.stone(w, s); continue; } this.strip('bars', i, WAY.bars - cam, TOP - 118); this.strip(s.broke < 0 ? 'door' : 'stub', i, WAY.door - cam, TOP - 98); const cut = Math.round(s.shut * 88); this.strip('shut', i, WAY.shutter - cam, TOP - 118, cut); this.strip('shut', i, WAY.grate - cam, TOP - 118, Math.round(s.grate * 88)); for (const x of ALONG) this.strip('beam', i, x - cam, TOP - (x === WAY.door ? 110 : 128)); }
+    const s = this.rules(w), cam = w.cam; for (; this.drawn < SLICES + 1 && (this.drawn === 0 ? 0 : (this.drawn - .5) * 74 / SLICES) <= z; this.drawn++) { const i = this.drawn - 1; if (i < 0) { for (const x of ALONG) this.post(x - cam, TOP); this.ring(w, s); this.stone(w, s); continue; } this.strip('bars', i, WAY.bars - cam, TOP - 118); this.strip(s.broke >= 0 ? 'stub' : s.cracked ? 'crack' : 'door', i, WAY.door - cam, TOP - 98); const cut = Math.round(s.shut * 88); this.strip('shut', i, WAY.shutter - cam, TOP - 118, cut); this.strip('shut', i, WAY.grate - cam, TOP - 118, Math.round(s.grate * 88)); for (const x of ALONG) this.strip('beam', i, x - cam, TOP - (x === WAY.door ? 110 : 128)); }
   }
   /** The ring the grate hangs on. It hangs high for him. */
   private ring(w: World, s: Rules) {
@@ -116,6 +116,7 @@ export class Leak implements Look {
   react(b: Beat, w: World) {
     if (b.k !== 'own') return; const v = this.v; void w;
     if (b.what === 'door') { for (let i = 0; i < 26; i++) { const z = grain(i, 2) * 74; this.splints.push({ x: across(WAY.door, z), y: TOP + z - 20 - grain(i, 3) * 70, vx: 1.5 + grain(i, 4) * 6, vy: -1 - grain(i, 5) * 4, g: TOP + z, t: 0, n: i }); } for (const z of [10, 34, 60]) v.flares.add('land', across(WAY.door, z) + 14, TOP + z, 2, 'smoke', 1); }
+    if (b.what === 'crack') { for (let i = 0; i < 12; i++) { const z = 14 + grain(i, 2) * 34; this.splints.push({ x: across(WAY.door, z), y: TOP + z - 40 - grain(i, 3) * 34, vx: (i % 3 ? 1 : -1) * (.8 + grain(i, 4) * 2.6), vy: -1 - grain(i, 5) * 2, g: TOP + z, t: 0, n: i }); } v.flares.add('land', across(WAY.door, b.z) - 8, TOP + b.z, 2, 'smoke', -1); }
     if (b.what === 'drop') { v.flares.add('spark', b.x, TOP + b.z - 3, 2, 'iron', 1); v.flares.add('spark', b.x, TOP + b.z - 3, 2, 'iron', -1); }
   }
   signs(w: World) {
@@ -125,6 +126,9 @@ export class Leak implements Look {
     const run = across(WAY.run[0], h.z); if (h.x > run - 74 && h.x < run + 4 && w.wave < 2) return { keys: ['leap'], how: 'press' as const, sign: 'i_leap' };
     if (h.x < WAY.shutter && s.shut < .3 && flat(h) > WAY.plate[0] - 24 && flat(h) < WAY.plate[1] + 24 && s.bigs.some(b => b.s === 'stands' && b.a.x < WAY.shutter)) return call;
     if (s.pulls < PULLS && h.x > WAY.ring - 70 && h.x < WAY.grate + 60 && w.wave > 1) return s.rings(h) ? { keys: ['blade'], how: 'mash' as const, part: s.pulls ? s.pulls / PULLS : undefined, sign: '' } : { keys: [h.z >= 30 ? 'up' : h.x < WAY.ring ? 'on' : 'off'], how: 'hold' as const, sign: '' };
-    if (flat(h) > WAY.scale[0] - 30 && flat(h) < WAY.scale[1] + 30 && s.load < NEEDS && s.bigs.some(b => b.s === 'stands' && Math.abs(b.a.x - h.x) < REACH)) return call; return null;
+    // the scale: he calls whoever can hear him there, and before that he goes to whoever can't
+    const off = s.bigs.filter(b => (b.s === 'stands' || b.s === 'listens') && b.a.x > WAY.grate - 260 && !(flat(b.a) > WAY.scale[0] - 6 && flat(b.a) < WAY.scale[1] + 6)); if (w.wave < 2 || s.pulls < PULLS || h.x < WAY.grate || s.load >= NEEDS) return null;
+    if (flat(h) > WAY.scale[0] - 30 && flat(h) < WAY.scale[1] + 30) { const near = off.some(b => Math.abs(b.a.x - h.x) < REACH); if (near) return call; const far = off.find(b => b.s === 'stands'); return far ? { keys: [far.a.x > h.x ? 'on' : 'off'], how: 'hold' as const, sign: '' } : null; }
+    return h.x > WAY.scale[1] + LEAN && off.some(b => b.s === 'stands' && Math.abs(b.a.x - h.x) < REACH && Math.abs(b.a.x - (WAY.scale[0] + WAY.scale[1]) / 2) > REACH) ? call : null;
   }
 }

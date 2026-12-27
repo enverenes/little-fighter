@@ -52,8 +52,8 @@ export interface Note {
 }
 /** Here the picture waits for a press: his hands, not only his eyes. Several of them in a row are several presses. `while`: what goes on for as long as it waits, over and over. `patience`: after so many seconds it happens without him. `nothing`: he presses and nothing happens, and so many seconds later the picture goes on. */
 export interface Stop extends Note { while?: { every: number; notes: readonly Note[] }; patience?: number; nothing?: number }
-/** `cuts`: a moment inside a fight. It cuts straight into what happens on the street, and straight back into it. `opens`: at its end nothing gets dark. The bars go away, and what comes next is the same picture. */
-export interface Tale { len: number; shots: Shot[]; notes: Note[]; stops?: Stop[]; cuts?: boolean; opens?: boolean }
+/** `cuts`: a moment inside a fight. It cuts straight into what happens on the street, and straight back into it. `opens`: at its end nothing gets dark. The bars go away, and what comes next is the same picture. `wide`: the bars draw back until only so much of them is left, for pictures that need their whole height, and close again at the end. */
+export interface Tale { len: number; shots: Shot[]; notes: Note[]; stops?: Stop[]; cuts?: boolean; opens?: boolean; wide?: number }
 
 /** The wall: 36 groups of strokes. The first ones he cuts himself, then they come faster and faster, like years do. */
 export const TALLY = { from: 1.1, by: 6, every: .34, to: 8.1, groups: 36 };
@@ -432,7 +432,7 @@ export const TALES: Record<Panel, Tale> = {
   },
   // She waits: at dawn, in the rain, at night. Only his sword comes back, and that is the morning one has seen since the title, with its song. The marks beside the door go on climbing without him, each in the light of another season, and the hand that cuts them grows with them. Then it takes the sword down.
   grows: {
-    len: YEARS.goes + 2.9, cuts: true,
+    len: YEARS.goes + 2.9, cuts: true, wide: 14,
     shots: [
       { at: 0, pic: 'shore', fade: 1.4, drift: 0, play: [goes(0, S.shore.waits, 8.5)] }, { at: YEARS.rains, pic: 'shore', drift: 0, play: [goes(YEARS.rains, S.shore.rains, 11.4)] }, { at: YEARS.nights, pic: 'shore', drift: 0, play: [goes(YEARS.nights, S.shore.nights, 11.4)] },
       { at: YEARS.stands, pic: 'shore', drift: 0, play: [goes(YEARS.stands, S.shore.stands, 11.4)] }, { at: YEARS.hangs, pic: 'door', drift: 0, play: [goes(YEARS.hangs, S.door.small, 11.4)] }, { at: YEARS.climbs, pic: 'door', drift: 0, play: [once(YEARS.climbs, S.door.climbs, undefined, CUTS)] },

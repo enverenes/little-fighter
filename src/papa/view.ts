@@ -718,7 +718,7 @@ export class View {
   /** `t` in seconds from the start of the tale, `seen` 0 to 1. */
   panel(name: Panel, t: number, seen: number) {
     if (this.calm) this.quake = 0; const c = this.ctx; this.paint.draw(name, t, this.quake);
-    const tale = TALES[name], b = Math.ceil((tale.cuts ? 34 : 26) * (tale.opens ? Math.max(0, Math.min(1, (tale.len - t) / .9)) : 1) / 2) * 2; c.fillStyle = '#000'; c.fillRect(0, 0, W, b); c.fillRect(0, H - b, W, b); this.paint.shut(1 - seen);
+    const tale = TALES[name], bar = tale.cuts ? 34 : 26, left = (tale.len - t) / .9, b = Math.ceil((tale.wide === undefined ? bar * (tale.opens ? Math.max(0, Math.min(1, left)) : 1) : bar + (tale.wide - bar) * Math.max(0, Math.min(1, t / .9, left))) / 2) * 2; c.fillStyle = '#000'; c.fillRect(0, 0, W, b); c.fillRect(0, H - b, W, b); this.paint.shut(1 - seen);
   }
   /** Over a picture: a key beats where he has to press. */
   press() { const c = this.ctx; c.setTransform(FINE, 0, 0, FINE, 0, 0); this.hud.want(c, { keys: ['attack'], how: 'mash' }, 640, 640); }

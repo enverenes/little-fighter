@@ -174,7 +174,8 @@ const told = () => !!panel() || mode === 'play' && !!world?.scene, skippable = (
 /** How long the key that ends a scene has been held, 0 to 1, and for how long anybody is reminded that there is one. It ends one scene, and has to be let go before it ends another. */
 let holding = 0, remind = 0, spent = false;
 function holds() {
-  if (!skippable() || menu.page) { holding = 0; remind = 0; return; } const busy = mode === 'slip' || mode === 'parts', on = hands.skips && !(busy && hands.held === 'pad');
+  // where his hand has something to do, the same button on a controller doesn't end the scene, and nothing says that it would
+  if (!skippable() || menu.page || (mode === 'slip' || mode === 'parts') && hands.held === 'pad') { holding = 0; remind = 0; return; } const on = hands.skips;
   if (!on) spent = false; holding = on && !spent ? holding + 1 / 46 : Math.max(0, holding - .08); if (on) remind = 60; else if (remind > 0) remind--; if (holding >= 1) { holding = 0; spent = true; skip(); }
 }
 function skip() {

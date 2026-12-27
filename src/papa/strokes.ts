@@ -41,6 +41,8 @@ export const shines = (pic: string): boolean => AT.has(pic);
 /** A light in the world: which one, which drawing of it, and where he stood. */
 export interface Glow { of: Light; i: number; x: number; y: number; z: number; face: 1 | -1; t: number; flash?: boolean }
 
+/** So far from where he struck he is somewhere else, and nothing of it hangs in the air for long. */
+const LEFT = 26;
 export class Strokes {
   /** What has been let go. */
   loose: Glow[] = [];
@@ -50,14 +52,14 @@ export class Strokes {
   /** Dust that flies up beside him, as from under a boot, to the one side or the other. */
   puff(x: number, z: number, face: 1 | -1, late = 0) { this.loose.push({ of: PUFF, i: 0, x, y: 0, z, face, t: -late }); }
   fresh() { this.loose = []; this.own = null; this.seen = ''; }
-  /** What has been let go falls apart by itself. */
-  falls() { for (const g of this.loose) if (!g.of.rises || ++g.t > 0 && g.t % 2 === 0) g.i++; this.loose = this.loose.filter(g => g.i < g.of.l.length); }
+  /** What has been let go falls apart by itself, and three times as fast once he is no longer near it. */
+  falls(h?: Actor) { for (const g of this.loose) if (!g.of.rises) g.i += h && Math.abs(h.x - g.x) > LEFT ? 3 : 1; else if (++g.t > 0 && g.t % 2 === 0) g.i++; this.loose = this.loose.filter(g => g.i < g.of.l.length); }
   /** Whoever struck it isn't there any more. */
   outlives(): boolean { if (this.own) this.loose.push(this.own); this.own = null; this.falls(); return this.loose.length > 0; }
   /** One tick. `shown`: the drawing in which he is to be seen just now. While a blow holds him the light stands still as well. */
   tick(w: World, h: Actor, shown: string, move: Move) {
     const s = w.now(h), own = this.own, here = { x: h.x, y: h.y, z: h.z, face: h.face, t: 0, flash: flies(h) }; if (s.gone) shown = '';
-    if (!h.freeze) this.falls();
+    if (!h.freeze) this.falls(h);
     const lit = AT.get(shown), only = s.light === 'blade' || own?.of === BURNS && !!lit?.[0].own, late = OUT.indexOf(shown), at = s.light === 'none' ? undefined : only ? [BURNS, late < 0 ? (w.tick >> 2) % 4 : late + 4] as const : lit;
     if (own && (!at || at[0] !== own.of || !only && at[1] < own.i && !move.steps.some(q => q.pic === own.of.l[own.i]))) { this.own = null; if (own.of !== BURNS && own.i + 1 < own.of.l.length && own.i >= own.of.alone) this.loose.push({ ...own, i: own.i + 1 }); }
     if (at) this.own = { of: at[0], i: at[1], ...here };
