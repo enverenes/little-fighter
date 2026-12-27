@@ -4,6 +4,7 @@ import test from 'node:test';
 import { REST, World, type Pad } from '../src/papa/world';
 import { BEGINS, COSTS, HOLDS, POOLS, RINGS, ROOMS, ROTTEN, TOP, WHEEL, type Belfry } from '../src/papa/belfry';
 import { BELL } from '../src/papa/bells';
+import { air } from '../src/papa/bounds';
 import { NESTS } from '../src/papa/birds';
 import { HOOK, PREY, prey } from '../src/papa/hook';
 import { CELL } from '../src/papa/land';
@@ -45,6 +46,26 @@ test('he finds the end of a plank and the edge of what moves as well, but only i
   assert.equal(at(99.4, 5, 1, 12 * CELL - 40, {}).h.grip, undefined, 'he only falls past it'); assert.equal(at(99.4, 5, 1, 12 * CELL - 40, { z: 1, x: 1 }).h.grip, undefined, 'he wants to go down');
   const lamp = tower(90, 5), s = lamp.l.slab('lamp')!; lamp.h.face = 1; lamp.h.x = lamp.h.lx = s.x - 12; lamp.h.at = 5 * CELL; lamp.h.y = s.top - 50 - 5 * CELL; lamp.h.vy = 0; lamp.w.set(lamp.h, 'drop'); goes(lamp.w, () => ({ x: 1 }), 12, () => !!lamp.h.grip); assert.equal(lamp.h.grip?.on, s, 'the lamp on its chain'); for (let i = 0; i < 90; i++) { lamp.w.step(press({})); assert.ok(i < 5 || Math.abs(lamp.h.x + 1 - s.x) < 3 && Math.abs(lamp.h.grip!.top - s.top) < 3, `he swings with it, tick ${i}`); }
   goes(lamp.w, () => ({ z: -1 }), 60, () => lamp.h.y <= 0); assert.equal(lamp.l.on(lamp.h), s, 'and stands on it');
+});
+/** He goes on striking there: which blows come out of it, how close to `to` he was while one of them hit, and how often his blade rang. */
+function strikes(x: number, face: 1 | -1, to: number, ticks = 260) {
+  const { w, h } = tower(x, 5), blows = new Set<string>(); let near = 999, rang = 0, hits = 0, was = 0; h.face = face;
+  for (let i = 0; i < ticks; i++) { w.beats = []; w.step(press({ attack: i % 6 === 0 })); if (h.move !== 'idle') blows.add(h.move); rang += w.beats.filter(b => b.k === 'cue' && b.name === 'block').length; const hit = w.now(h).hit ? w.deed.n * 10 + 1 : 0; if (hit) near = Math.min(near, (to - h.x) * face); if (hit && !was) hits++; was = hit; }
+  return { w, h, blows: [...blows].sort().join(' '), near, rang, hits };
+}
+test('no blow of his goes into ground that isn\'t there: at an edge he turns, and thrusts out over it with both his feet on the stones', () => {
+  assert.equal(strikes(100, 1, 999).blows, 'cut1 cut2 cut3 cut4', 'where there is ground'); const s = strikes(12.5, 1, 13 * CELL); assert.equal(s.blows, 'cut1 cut3 cut5'); assert.ok(s.near >= 10, `${s.near}`); assert.equal(s.h.hp, 100);
+  const { w, h } = tower(12.5, 5); for (let i = 0; i < 200 && !(h.move === 'cut5' && w.now(h).free); i++) w.step(press({ attack: i % 6 === 0 })); assert.equal(h.move, 'cut5'); assert.ok(13 * CELL - h.x >= 28, `${13 * CELL - h.x}: his foot is out as far as that`);
+  const idle = tower(13.3, 5); assert.ok(idle.h.x > 13 * CELL, 'half over it'); goes(idle.w, () => ({}), 40); assert.ok(idle.h.x <= 13 * CELL - 4, `${idle.h.x}: he has drawn his foot back`); assert.equal(idle.h.at, 5 * CELL);
+});
+test('a wall is no edge: his blade rings on it once in every blow, throws him off a little, and he never strikes with his head in the stones', () => {
+  for (const [x, face, to] of [[79.3, 1, 80 * CELL], [57, -1, 56 * CELL]] as const) { const s = strikes(x, face, to); assert.equal(s.blows, 'cut1 cut2 cut3 cut4'); assert.ok(s.hits > 8); assert.equal(s.rang, s.hits); assert.ok(s.near >= 12, `${s.near} away from it`); }
+  assert.equal(strikes(100, 1, 999, 130).rang, 0, 'and in the open air it doesn\'t');
+});
+test('the light of a blow is painted where there is air, and what comes up out of the ground only where there is ground', () => {
+  const { l } = tower(100, 5), painted = (x: number, pic: string) => { const r: number[][] = [], c = { save() {}, beginPath() {}, clip() {}, rect: (...q: number[]) => r.push(q) } as unknown as CanvasRenderingContext2D; return air(c, l, 0, 262, x * CELL, 5 * CELL, 5 * CELL, pic) ? (u: number, up: number) => r.some(([a, b, w, h]) => u >= a && u < a + w && 262 - 5 * CELL - up >= b && 262 - 5 * CELL - up < b + h) : null; };
+  assert.equal(painted(106, 'G9'), null, 'nothing holds it back there'); const wall = painted(79, 'G9')!; assert.ok(wall(79.5 * CELL, 30)); assert.ok(!wall(81 * CELL, 30), 'not in the stone'); assert.ok(wall(81 * CELL, 50), 'but over it');
+  const edge = painted(12.5, 'G9')!; assert.ok(edge(12.5 * CELL, 5)); assert.ok(!edge(14 * CELL, 5), 'no dust over the water'); assert.ok(edge(14 * CELL, 40), 'the arc goes on in the air'); assert.equal(painted(12.5, 'C15'), null, 'this one is only in the air');
 });
 test('for a moment after the edge he can still leap', () => {
   const far = (late: number) => { const { w, h } = tower(12.2, 5); goes(w, () => ({ x: 1 }), 60, () => h.y > 0); goes(w, i => ({ x: 1, jump: i >= late && i < late + 40 }), 120, () => h.y <= 0 || feet(w) < 60); return h.x / CELL; };

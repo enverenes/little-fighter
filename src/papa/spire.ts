@@ -55,12 +55,19 @@ export class Spire implements Look {
     if (b.what === 'bites') { v.flares.add('hit', b.x, y - b.y, 2, 'blood', w.hero.face); v.spray(b.x, y - b.y, 14, GORE, 0, y + 20); }
     if (b.what === 'springs') { v.flares.add('clash', b.x, y - b.y, 3, 'cold', w.hero.face); v.spray(b.x, y - b.y, 16, ['#ffffff', '#cfeaff', '#ffd48a', '#87add5'], 0, y); }
     if (b.what === 'grit') for (let k = 0; k < b.n * 2; k++) v.bit(b.x - w.hero.face * (2 + Math.random() * 10), y + 1 + Math.random() * 4, (Math.random() - .5) * .7 - w.hero.face * .25, -Math.random() * .6, 34 + Math.random() * 30, STONES[k % 3], .1);
+    if (b.what === 'chips') { // steel on stone: sparks fly back at him, and a few pieces come off the wall
+      const f = w.hero.face, u = y - b.y; v.flares.add('clash', b.x - f * 2, u, b.n > 1 ? 3 : 2, 'cold', 1, 0, false, [b.x + f * 3, f]); v.spray(b.x - f * 4, u, 6 + b.n * 5, ['#ffffff', '#ffe2a8', '#ffb45a', '#cfeaff'], -f * 1.3, y); v.puff(b.x - f * 5, u + 4, 20 + b.n * 6, 6 + b.n * 4, 'smoke');
+      for (let k = 0; k < 4 + b.n * 4; k++) v.bit(b.x - f * (2 + Math.random() * 4), u + (Math.random() - .5) * 16, -f * (.3 + Math.random() * 1.1), -Math.random() * 1.6, 34 + Math.random() * 26, STONES[k % 3], .14);
+    }
     if (b.what === 'weight') { v.puff(b.x - 34, y + 4, 34, 14, 'smoke'); v.puff(b.x + 34, y + 4, 34, 14, 'smoke'); v.spray(b.x, y + 6, b.n > 1 ? 14 : 8, ['#8fa3ba', '#566a84', '#2f3c50'], 0, y + 300); }
     if (b.what === 'gives' || b.what === 'link' || b.what === 'lands' || b.what === 'rings' || b.what === 'breaks') { this.bell(b.what, b.x, y, b.y, w); return; }
     if (b.what === 'rot') { this.splinters.push({ i: b.n, t: 0 }); v.spray(b.x, y, 9, ['#8a6a48', '#5f4731', '#3a2a1e'], 0, y + 300); }
     if (b.what === 'crack') { v.spray(b.x + 8, y - 40, 22, ['#8fa3ba', '#566a84', '#2f3c50'], 1, y); v.puff(b.x + 6, y - 24, 40, 20, 'smoke'); v.puff(b.x + 14, y - 50, 46, 16, 'smoke'); }
   }
-  bare(w: World, x: number, y: number) { return this.wet(w, x, y) || this.rules(w).land.under(x, FEET - y + 2, 1) < FEET - y - 3; }
+  bare(w: World, x: number, y: number) { return this.wet(w, x, y) || this.hollow(w, x, y); }
+  /** No ground is there, and nothing else: whatever falls there falls on. */
+  gap(w: World, x: number, y: number) { return !this.wet(w, x, y) && this.hollow(w, x, y); }
+  private hollow(w: World, x: number, y: number) { return this.rules(w).land.under(x, FEET - y + 2, 1) < FEET - y - 3; }
 
   /* ---------- behind everything ---------- */
   /** The backdrops of the rooms that are in the picture. They move with him, but less than the stone does. */

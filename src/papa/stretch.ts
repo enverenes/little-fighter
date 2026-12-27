@@ -89,6 +89,8 @@ export interface Look {
   behind?(w: World): void;
   /** There is no ground at this point of the picture, or it doesn't stay there: no blood stays lying on it. */
   bare?(w: World, x: number, y: number): boolean;
+  /** Nothing at all is there: what falls there falls on. */
+  gap?(w: World, x: number, y: number): boolean;
   /** On the ground, under everybody. */
   under?(w: World): void;
   /** What stands in the street further back than `z`, as far as it isn't there yet. Asked before every figure, and at the end with 999. */

@@ -16,7 +16,7 @@ const EVEN: ReadonlySet<Flare> = new Set(['clash', 'crush', 'land', 'crown', 'sh
 type Box = readonly [x: number, y: number, w: number, h: number, ax: number, ay: number];
 /** One burst from its first picture to its last. */
 type Strip = readonly Box[];
-interface Seen { name: Flare; x: number; y: number; strip: string; tone: Tone; face: 1 | -1; age: number; back: boolean }
+interface Seen { name: Flare; x: number; y: number; strip: string; tone: Tone; face: 1 | -1; age: number; back: boolean; /** Nothing of it is seen beyond this x, on that side. */ till?: readonly [x: number, side: 1 | -1] }
 
 const DRY: ReadonlySet<Flare> = new Set(['dust', 'land']);
 export class Flares {
@@ -26,12 +26,14 @@ export class Flares {
   wet: ((x: number, y: number) => boolean) | null = null;
   fresh() { this.all = []; if (this.sheets.size > 60) this.sheets.clear(); }
   /** Something happens at x, y, and runs to the right or to the left. `wait`: only after so many ticks. `back`: behind whoever stands there, so that he is seen against it. */
-  add(name: Flare, x: number, y: number, size: Size, tone: Tone, face: 1 | -1 = 1, wait = 0, back = false) {
+  add(name: Flare, x: number, y: number, size: Size, tone: Tone, face: 1 | -1 = 1, wait = 0, back = false, till?: Seen['till']) {
     if (DRY.has(name) && this.wet?.(x, y)) { name = size > 1 ? 'crown' : 'ripple'; size = Math.max(1, size - 1) as Size; tone = 'tide'; }
-    this.all.push({ name, x, y, strip: this.one(name, size, Math.random()), tone, face: EVEN.has(name) && Math.random() < .5 ? -1 : face, age: -wait, back });
+    this.all.push({ name, x, y, strip: this.one(name, size, Math.random()), tone, face: EVEN.has(name) && Math.random() < .5 ? -1 : face, age: -wait, back, till });
   }
   tick() { this.all = this.all.filter(f => ++f.age < this.long(f.name, f.strip)); }
-  draw(c: CanvasRenderingContext2D, cam: number, low: boolean) { for (const f of this.all) if (f.age >= 0 && (f.back || LOW.has(f.name)) === low) this.show(c, f.strip, Math.floor(f.age / (HELD[f.name] ?? 2)), f.x - cam, f.y, f.tone, f.face); }
+  draw(c: CanvasRenderingContext2D, cam: number, low: boolean) { for (const f of this.all) if (f.age >= 0 && (f.back || LOW.has(f.name)) === low) {
+    if (f.till) { const x = Math.round(f.till[0] - cam); c.save(); c.beginPath(); c.rect(f.till[1] > 0 ? x - 200 : x, f.y - 200, 200, 400); c.clip(); } this.show(c, f.strip, Math.floor(f.age / (HELD[f.name] ?? 2)), f.x - cam, f.y, f.tone, f.face); if (f.till) c.restore();
+  } }
   /** One picture with its middle, its foot or its root at x, y. `at`: how far along it is, from 0 to 6; a ring goes around once in 6 and never ends. */
   put(c: CanvasRenderingContext2D, name: Flare, at: number, x: number, y: number, size: Size, tone: Tone, face: 1 | -1 = 1) {
     const strip = this.one(name, size, 0), n = this.strip(strip).length, i = Math.floor((at + (name === 'ring' ? 0 : .5)) / 6 * n); this.show(c, strip, name === 'ring' ? (i % n + n) % n : Math.min(n - 1, i), x, y, tone, face);

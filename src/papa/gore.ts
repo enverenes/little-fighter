@@ -64,8 +64,8 @@ export class Gore {
   }
   private tone() { const r = Math.random(); return r < .2 ? 1 : r < .7 ? 2 : 3; }
 
-  /** One tick. `bare`: there is no ground there any more. `rain`: it washes the stones. */
-  tick(bare?: (x: number, y: number) => boolean, rain = false) {
+  /** One tick. `bare`: there is no ground there any more. `rain`: it washes the stones. `gap`: there is nothing at all, and it falls on. */
+  tick(bare?: (x: number, y: number) => boolean, rain = false, gap?: (x: number, y: number) => boolean) {
     for (const s of this.strings) {
       const k = s.left / s.long, v = s.v * (.3 + .7 * Math.min(1, k)); s.a += s.bend;
       for (let i = 0; i < 3; i++) { const vx = Math.cos(s.a) * v * s.way + wild(-.1, .1), vy = Math.sin(s.a) * v + wild(-.1, .1); this.drops.push({ x: s.x + vx * i / 3, y: s.y + vy * i / 3, vx, vy, floor: s.floor + wild(-1.5, 1.5), size: s.left === s.long && !i ? 2 : k > .5 && i < 2 ? 1 : 0, tone: i ? 2 : 1, age: 0, of: s.of, back: s.back, lands: s.lands, floats: 0 }); }
@@ -75,7 +75,7 @@ export class Gore {
     this.drops = this.drops.filter(d => {
       d.age++; d.x += d.vx; d.y += d.vy;
       if (d.floats) { d.vx *= .94; d.vy = d.vy * .94 - .006; if (d.age > d.floats * .5 && d.size) d.size = 0; return d.age < d.floats; }
-      const k = d.age < BURST ? HELD : FREE; d.vx *= k; d.vy = d.vy * k + DOWN; if (d.y < d.floor || d.vy < 0) return d.age < 240;
+      const k = d.age < BURST ? HELD : FREE; d.vx *= k; d.vy = d.vy * k + DOWN; if (d.y < d.floor || d.vy < 0) return d.age < 240; if (gap && d.floor < 9000 && gap(d.x, d.floor)) { d.floor = 9999; d.lands = false; return true; }
       if (d.lands) this.lies(d); if (d.size > 1) for (let i = 0; i < d.size; i++) this.small.push({ ...d, y: d.floor - 1, vx: d.vx * wild(.2, .8) + wild(-.5, .5), vy: -wild(.5, 1.5), size: 0, tone: 2, age: 0 }); return false;
     });
     if (this.small.length) { this.drops.push(...this.small); this.small = []; }

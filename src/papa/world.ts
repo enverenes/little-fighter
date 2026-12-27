@@ -463,6 +463,7 @@ export class World {
     if (move === 'quick1' && kind === this.deed.kind && ++this.quicks % 2) return; if (move !== 'quick1') this.quicks = 0; this.deed = { n: this.deed.n + 1, kind };
   }
   set(a: Actor, move: string) {
+    if (this.land && a.who === 'hero') move = this.land.begins(a, move);
     if (a.move === move && this.def(a).loop) return;
     const p = a.paused; a.paused = STANDS.test(move) && GAIT.test(a.move) && (a !== this.hero || this.turned) ? { move: a.move, step: a.step, t: a.t, n: 0 } : undefined;
     if (p?.move === move) { a.move = move; a.step = p.step; a.t = p.t; a.still = 0; a.struck = []; return; }
@@ -835,7 +836,7 @@ export class World {
 
   /* ---------- blows ---------- */
   private strike(a: Actor) {
-    const hit = this.now(a).hit; if (!hit) return; if (a.who === 'hero') { this.yard?.struck(this, a, hit); this.stand?.struck(this, a, hit); this.heel?.struck(this, a, hit); }
+    const hit = this.now(a).hit; if (!hit) return; if (a.who === 'hero') { this.land?.strikes(this, a, hit); this.yard?.struck(this, a, hit); this.stand?.struck(this, a, hit); this.heel?.struck(this, a, hit); }
     for (const b of this.actors) {
       if ((a.who === 'hero') === (b.who === 'hero') || a.struck.includes(b.id) || b.hp <= 0) continue;
       const ahead = (b.x - a.x) * a.face, half = BODY[b.who].half;

@@ -98,7 +98,7 @@ const feat = (steps: Step[]): Move => ({ steps: steps.map(s => ({ ...s, safe: tr
 
 /** What each of his blows does, and how far its light reaches. */
 const SLASH: Hit = { dmg: 9, from: -4, to: 56, depth: 17, push: 2.2, stop: 5, shake: 2 }, FALLING: Hit = { dmg: 10, from: -4, to: 54, depth: 18, push: 2.6, stop: 6, shake: 3 }, ROUND: Hit = { dmg: 10, from: -76, to: 68, depth: 26, push: 2.6, stop: 5, shake: 3 };
-const CRUSH: Hit = { dmg: 28, from: -6, to: 72, depth: 22, push: 5.5, lift: 3.6, stop: 11, shake: 7, breaks: true }, FELL: Hit = { ...CRUSH, dmg: 20 },
+const CRUSH: Hit = { dmg: 28, from: -6, to: 72, depth: 22, push: 5.5, lift: 3.6, stop: 11, shake: 7, breaks: true }, FELL: Hit = { ...CRUSH, dmg: 20 }, PIERCE: Hit = { ...FELL, from: -4, to: 88, depth: 16, lift: 2.4, stop: 10 },
   /** The great arc at the end of his run: it begins behind him and ends in the ground before him. */
   OVER: Hit = { dmg: 27, from: -86, to: 72, depth: 22, push: 3.4, stop: 8, shake: 5 };
 
@@ -130,6 +130,11 @@ const hero: Record<string, Move> = {
   cut4: {
     steps: beats([4, 'H7-13/2'], [3, 'H15-19/2'], [3, 'H22-28/3', { cue: ['heavy'] }], [3, 'H33 H37 H42', { cue: ['effort'] }], [2, 'G7-8', { move: 12 }], [2, 'G9-10', { move: 7, hit: FELL, cue: ['ground'], shake: 6 }], [6, 'G11-13', { hit: FELL }], [5, 'G14-16/2'], [5, 'G18-20/2'],
       [4, 'G22-28/2', { free: true }], [4, 'G30-36/2', { free: true, cue: ['cloth'] }], [8, 'G38-52/2', { free: true }]),
+  },
+  /** Where there are no stones before him for that one: he draws the sword back beside him, and thrusts it out over the edge (bounds.ts). */
+  cut5: {
+    steps: beats([8, 'D22-29', { cue: ['effort'] }], [3, 'D29', { cue: ['thrust'] }], [1, 'D30', { move: 5 }], [2, 'D72', { move: 5, hit: PIERCE }], [5, 'D73-77', { hit: PIERCE }], [9, 'D78-86'],
+      [5, 'D87-91', { free: true }], [6, 'D92-97', { free: true, cue: ['cloth'] }]),
   },
   /** He takes it back over his shoulder, and it catches light on the way. Then all of him goes into it. Out of the first blow the sword is up there already (world.ts). */
   slam: {
