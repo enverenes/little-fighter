@@ -72,7 +72,11 @@ import { EMBER, PEAL, STREET, WIDTH, type Actor, type Beat, type Place, type Wor
 /** Where a picture lies in its sheet and the point between its feet, all in pixels. */
 /** Where a drawing lies on its sheet, and where its feet are. The last number is only there if it lies on the second sheet, with everything between the drawings. */
 export type Spot = [x: number, y: number, w: number, h: number, ax: number, ay: number];
-export type Frame = Spot | [...Spot, way: 1 | 2];
+export type Frame = Spot | [...Spot, way: 1 | 2 | 3];
+/** Marks a drawing of hers that lies on her own sheet. */
+export const OWN = 3;
+/** What she does in her own way, and behind it everything he does: whatever has not been drawn for her yet she does like him. */
+const hers = (his: Record<string, Frame>, own?: Record<string, Frame>): Record<string, Frame> => own ? Object.assign(Object.create(his), Object.fromEntries(Object.entries(own).map(([n, f]) => [n, [...f, OWN]]))) : his;
 const W = 640, H = 360, ART = 'papa/art/';
 /** Where the air is full of smoke. */
 const SMOKY: ReadonlySet<Sky> = new Set(['village', 'night', 'foundry', 'mill', 'crucible']);
@@ -153,7 +157,7 @@ export class View {
     const n = hot[Math.random() * hot.length | 0]; return [(n % f[2] - f[4]) / FINE, (Math.floor(n / f[2]) - f[5]) / FINE];
   }
   /** The sheet on which a drawing lies. */
-  leaf(who: string, f: Frame): CanvasImageSource { return who === 'blaze' ? this.ember(f, this.fires.get(f)!) : f.length < 7 ? this.img[who] : (f as readonly number[])[6] === 2 ? this.flow.sway.draw(f) : this.flow.sheet(who as Who); }
+  leaf(who: string, f: Frame): CanvasImageSource { return who === 'blaze' ? this.ember(f, this.fires.get(f)!) : f.length < 7 ? this.img[who] : (f as readonly number[])[6] === OWN ? this.img.heirs : (f as readonly number[])[6] === 2 ? this.flow.sway.draw(f) : this.flow.sheet(who as Who); }
   private bits: Bit[] = []; private marks: Mark[] = []; readonly hud: Hud = new Hud(this); /** He as lightning. */ readonly levin = new Bolts(this); readonly gore = new Gore(); readonly flares = new Flares(() => this.img.fx, pic => this.frames.fx[pic] as Spot | undefined, this.ink);
   /** What a boot or a hammer throws up from the ground here. */
   dirt: Tone = 'smoke'; private ghosts: Ghost[] = [];
@@ -176,13 +180,13 @@ export class View {
   }
   async load(progress: (part: number) => void) {
     const names = ['logo', 'hero', 'glow', 'giant', 'mender', 'fisher', 'hound', 'whaler', 'bearer', 'jailer', 'wretch', 'morrow', 'sevrin', 'ladler', 'husk', 'veyra', 'shrike', 'warden', 'hands', 'front', 'iron', 'knell', 'village-far', 'village-floor', 'late-far', 'late-floor', 'dusk-far', 'dusk-floor', 'lost-far', 'lost-floor', 'latch', 'hide-far', 'hide-floor', 'cove-far', 'cove-floor', 'sedge-gold', 'wreck-far', 'wreck-floor', 'church-far', 'church-floor', 'cells-far', 'cells-floor', 'wheel-far', 'wheel-floor', 'foundry-far', 'foundry-floor', 'crucible-far', 'crucible-floor', 'flooded-far', 'flooded-floor', 'bridge-far', 'bridge-floor', 'pier-far', 'pier-floor', 'sea-far', 'sea-floor', 'deep-far', 'deep-floor', 'child', 'lurer', 'yoke', 'stoker', 'raft-far', 'raft-floor', 'raft', 'angler', 'shells-far', 'shells-floor', 'lift-far', 'lift', 'listener', 'collector', 'reeds-far', 'reeds-floor', 'sedge', 'searcher', 'mower', 'claw', 'shade', 'ruin', 'fall-far', 'night-far', 'night-floor', 'night', 'pair', 'home-far', 'home-floor', 'home-deep', 'dad', 'girl', 'wife', 'boy', 'den-far', 'den-floor', 'den-gaps', 'den-wall', 'mill-far', 'mill-floor', 'mill', 'ram', 'rise-far', 'claw-sea', ...NAMES.flatMap(n => [n + '-far', n + '-floor', ...STRETCHES[n].art ?? [], ...(STRETCHES[n].pieces ? [n] : [])]), 'heel', 'heel-hull', 'heel-out', 'sunk-far', 'sunk-dark', 'sunk', 'diver', 'eel', 'fx', 'ui', 'props', 'cell-wall', 'cell-hand', 'cell-bound', 'home-bed', 'wave', 'smite']; let done = 0;
-    this.frames = await (await fetch(ART + 'frames.json')).json(); await Promise.all(NAMES.filter(n => STRETCHES[n].pieces).map(async n => { this.frames[n] = await (await fetch(`${ART}${n}.json`)).json(); }));
+    this.frames = await (await fetch(ART + 'frames.json')).json(); if (this.frames.heir) names.push('heir'); await Promise.all(NAMES.filter(n => STRETCHES[n].pieces).map(async n => { this.frames[n] = await (await fetch(`${ART}${n}.json`)).json(); }));
     this.frames.heel = await (await fetch(ART + 'heel.json')).json();
     const one = (n: string) => new Promise<void>((ok, no) => {
       const i = new Image(); i.onload = () => { this.img[n] = i; progress(++done / names.length); ok(); }; i.onerror = () => no(new Error('picture missing: ' + n)); i.src = `${ART}${n}.webp`;
     });
     await this.reels.all([this.dawn ? SHORE.dawn : SHORE.night]); await Promise.all(names.map(one)); void this.flow.open(ART); void this.reels.fetch(FILMS); // something to look at first, and what is seen last comes last
-    this.feats.prepare(); this.burning.prepare(); this.frames.blaze = {}; this.kindles(); this.frames.echo = this.frames.twin = this.frames.heir = this.frames.man = this.frames.hero; this.img.echo = this.img.twin = this.img.heir = this.img.man = this.img.hero;
+    this.feats.prepare(); this.burning.prepare(); this.frames.blaze = {}; this.kindles(); this.frames.echo = this.frames.twin = this.frames.man = this.frames.hero; this.frames.heir = hers(this.frames.hero, this.frames.heir); this.img.heirs = this.img.heir; this.img.echo = this.img.twin = this.img.heir = this.img.man = this.img.hero;
     const bell = this.img.knell; this.bells = Array.from({ length: TOLL.stages }, (_, i) => { // it is eaten away from the rim up, pixel by pixel
       const c = this.sheet(bell.width, bell.height), g = c.getContext('2d')!; g.drawImage(bell, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), k = i / (TOLL.stages - 1);
       for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (grain(x * .08, y * .035) * .75 + (1 - y / c.height) * .35 < k * 1.15 - .06) d.data[(y * c.width + x) * 4 + 3] = 0; g.putImageData(d, 0, 0); return c;
