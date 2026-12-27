@@ -72,7 +72,7 @@ import { EMBER, PEAL, STREET, WIDTH, type Actor, type Beat, type Place, type Wor
 /** Where a picture lies in its sheet and the point between its feet, all in pixels. */
 /** Where a drawing lies on its sheet, and where its feet are. The last number is only there if it lies on the second sheet, with everything between the drawings. */
 export type Spot = [x: number, y: number, w: number, h: number, ax: number, ay: number];
-export type Frame = Spot | [...Spot, way: 1];
+export type Frame = Spot | [...Spot, way: 1 | 2];
 const W = 640, H = 360, ART = 'papa/art/';
 /** Where the air is full of smoke. */
 const SMOKY: ReadonlySet<Sky> = new Set(['village', 'night', 'foundry', 'mill', 'crucible']);
@@ -133,7 +133,7 @@ export class View {
   readonly img: Record<string, HTMLImageElement> = {}; /** He with his sword on fire: a drawing is only kindled when it is seen for the first time, each on a small sheet of its own. */ private readonly fires = new Map<Frame, Frame>(); private readonly embers = new Map<Frame, HTMLCanvasElement>();
   frames!: Record<Who | 'hands' | 'blaze' | 'glow' | Name, Record<string, Frame>> & { shade: Record<string, Giant>; front: Record<string, Frame>; iron: Record<string, Frame>; ruin: Record<string, Frame>; night: Record<string, Frame>; mill: Record<string, Frame>; sunk: Record<string, Frame>; fx: Record<string, Frame>; ui: Record<string, Frame>; props: Record<string, readonly number[]>; raft: Record<string, Frame>; lift: Record<string, Frame>; sedge: Record<string, Frame>; heel: Record<string, readonly [x: number, y: number, w: number, h: number, ax: number, ay: number]>; latch: Record<string, Frame> };
   readonly shine = new Shine((who, f) => this.leaf(who, f), (who, pic) => this.frames[who as Who][pic]);
-  readonly flow = new Flow(who => this.frames[who]);
+  readonly flow = new Flow(who => this.frames[who], (who, f) => this.leaf(who, f));
   private kindles() { const { hero, blaze } = this.frames; for (const n in hero) if (!blaze[n]) { const f = hero[n], own: Frame = [0, 0, f[2], f[3], f[4], f[5]]; this.fires.set(own, f); blaze[n] = own; } }
   private ember(f: Frame, of: Frame) { let c = this.embers.get(f); if (c) return c; this.embers.set(f, c = this.heat2.kindled(this.leaf('hero', of), of)); if (this.embers.size > 200) this.embers.delete(this.embers.keys().next().value!); return c; }
   /** A drawing of light as it is to be seen here: the dust and the stone in it have the colour of the ground, and the rest burns if his blade does. `made`: the tones it has instead, for the light of his doubles and for that of a flash. */
@@ -151,7 +151,7 @@ export class View {
     const n = hot[Math.random() * hot.length | 0]; return [(n % f[2] - f[4]) / FINE, (Math.floor(n / f[2]) - f[5]) / FINE];
   }
   /** The sheet on which a drawing lies. */
-  leaf(who: string, f: Frame): CanvasImageSource { return who === 'blaze' ? this.ember(f, this.fires.get(f)!) : f.length > 6 ? this.flow.sheet(who as Who) : this.img[who]; }
+  leaf(who: string, f: Frame): CanvasImageSource { return who === 'blaze' ? this.ember(f, this.fires.get(f)!) : f.length < 7 ? this.img[who] : (f as readonly number[])[6] === 2 ? this.flow.sway.draw(f) : this.flow.sheet(who as Who); }
   private bits: Bit[] = []; private marks: Mark[] = []; readonly hud: Hud = new Hud(this); /** He as lightning. */ readonly levin = new Bolts(this); readonly gore = new Gore(); readonly flares = new Flares(() => this.img.fx, pic => this.frames.fx[pic] as Spot | undefined);
   /** What a boot or a hammer throws up from the ground here. */
   dirt: Tone = 'smoke'; private ghosts: Ghost[] = [];

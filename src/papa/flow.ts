@@ -1,6 +1,7 @@
 // What the eye sees between two drawings. The rules know nothing of it: a blow lands when it always did, with the drawing that lands it.
 import { cels, round } from './cels';
 import { MOVES, type Move, type Who } from './moves';
+import { PHASES, Sway } from './sway';
 import type { Frame, Spot } from './view';
 import type { Actor } from './world';
 
@@ -51,6 +52,12 @@ const between = (was: string, move: string): Bridge | null => GOING.has(was + '>
 export function way(drawn: Drawn, from: string, to: string): string[] {
   const on = PARTS.map(n => `${from}>${to}.${n}`).filter(n => n in drawn); return on.length ? on : PARTS.map(n => `${to}>${from}.${n}`).filter(n => n in drawn).reverse();
 }
+/** So long it takes to breathe in and out again, in ticks. The bigger, the slower; and whoever has been struck pants. */
+export const breathes = (high: number, struck: boolean): number => Math.round((46 + high / 5) * (struck ? .7 : 1));
+/** A drawing that is held for so long is held. In a shorter one he draws himself together, up to the moment he goes on. */
+const HOLDS = 40;
+/** And a blow that goes on for so long is no blow but a stream of fire, or a leap. */
+const LASTS = 24;
 /** How somebody stands when nothing happens: every way in and out of a move begins or ends there. */
 export function stands(who: Who): string { const m = MOVES[who], s = m.idle ?? m.stand ?? m.walk; return s ? s.steps[0].pic : ''; }
 
@@ -66,17 +73,18 @@ type Ways = Partial<Record<Who, Record<string, Spot>>>;
 const OPEN = 34e6;
 
 /** What was last to be seen of somebody. `over`: the bridge he is on, since when, and on which step it began; `ago`: so many steps later than the rules his loop has begun. */
-interface Seen { move: string; step: number; pic: string; from: string; was: string; over: Bridge | null; since: number; at: number; ago: number; seen: number }
+interface Seen { move: string; step: number; pic: string; from: string; was: string; over: Bridge | null; since: number; at: number; ago: number; seen: number; /** The drawing that is held, since when, and when somebody last looked. */ held?: string; kept?: number; looked?: number }
 
 export class Flow {
   private readonly last = new WeakMap<Actor, Seen>(); private now = 0; /** Whether somebody is near who wants something of him. */ tense = false;
   private readonly ways = new Map<string, readonly string[]>(); private all: Ways = {}; private art = '';
   /** 0: on its way. */
   private readonly sheets = new Map<Who, ImageBitmap | 0>();
-  constructor(private drawn: (who: Who) => Record<string, Frame>) {}
+  readonly sway: Sway;
+  constructor(private drawn: (who: Who) => Record<string, Frame>, leaf: (who: string, f: Frame) => CanvasImageSource = () => null!) { this.sway = new Sway(who => drawn(who as Who), leaf); }
 
   /** The game never waits for any of this: until somebody's second sheet is there, one drawing of theirs follows the other. */
-  async open(art: string) { this.art = art; try { this.all = await (await fetch(art + 'flow.json')).json() as Ways; } catch { /* then everybody moves as they are drawn */ } }
+  async open(art: string) { this.art = art; void this.sway.open(art).catch(() => 0); try { this.all = await (await fetch(art + 'flow.json')).json() as Ways; } catch { /* then everybody moves as they are drawn */ } }
   sheet(who: Who): ImageBitmap { return this.sheets.get(who) as ImageBitmap; }
   private need(who: Who) {
     const old = this.sheets.get(who); if (old !== undefined) { this.sheets.delete(who); this.sheets.set(who, old); return; } const ways = this.all[who]; if (!ways) return; this.sheets.set(who, 0);
@@ -107,7 +115,15 @@ export class Flow {
     const m = l.move === 'low' ? LOW : d; return l.pic = m.steps[at(m, t)[0]].pic;
   }
   /** The drawing of this moment. */
-  pic(a: Actor, d: Move): string {
+  pic(a: Actor, d: Move): string { const pic = this.shown(a, d); return a.who === 'hero' ? pic : this.alive(a, d, pic); }
+  /** Nobody stands stock-still. Only a blow that lands does, unless it goes on and on, and the dead: for them no ways are known. */
+  private alive(a: Actor, d: Move, pic: string): string {
+    const l = this.last.get(a)!, s = d.steps[a.step]; if (l.held !== pic) { l.held = pic; l.kept = l.looked = this.now; } if (a.freeze > 0) l.kept! += this.now - l.looked!; l.looked = this.now;
+    const t = this.now - l.kept!; if (t < 2 || !this.sway.has(a.who, pic)) return pic;
+    let all = t + s.ticks - a.t; for (let i = a.step + 1; d.steps[i]?.pic === pic; i++) all += d.steps[i].ticks; if (s.hit && all < LASTS) return pic;
+    const turn = d.loop || a.still || all >= HOLDS ? t / breathes(this.drawn(a.who)[pic][3], SNAPS.test(a.move)) % 1 : Math.min(1, t / Math.max(8, all - 2)) ** .8 / 2; return this.sway.name(a.who, pic, Math.floor(turn * PHASES));
+  }
+  private shown(a: Actor, d: Move): string {
     let move = a.move, step = a.step, t = a.t; const halt = d.stride && a.still ? MOVES[a.who].stand ?? MOVES[a.who].idle : null; if (halt) { d = halt; move = 'halt'; [step, t] = at(halt, a.still! - 1); } // whoever has stopped in the middle of a walk stands there
     const s = d.steps[step]; let l = this.last.get(a);
     if (a.who === 'hero' && RESTS.has(move)) { if (!l) { this.need(a.who); this.last.set(a, l = { move: 'ease', step, pic: s.pic, from: s.pic, was: 'ease', over: null, since: this.now, at: 0, ago: 0, seen: this.now }); } return this.rest(a, d, l); }
