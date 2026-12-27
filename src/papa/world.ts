@@ -170,7 +170,7 @@ const HIS = new Set(['effort', 'hurt', 'howl']);
 const AGAIN = { any: 7, gasp: 45 } as const, GASPS = /gasp$|^sob$/;
 /** Whoever stops walking is seen to stand only after so many ticks. Otherwise it would twitch between the two wherever it has to decide anew at every tick. */
 const PAUSES = 5, GAIT = /^(walk|run|stroll|hurry|creeps)$/, STANDS = /^(idle|stand)$/;
-const VIEW = 640, RUN = 2.55, WALK = 1.02, GRAVITY = .33, LEAP = 6.2, BUFFER = 10;
+const VIEW = 640, AHEAD = 26, GLIDE = { more: .42, less: .8, most: 9, rest: 9, lost: 40 } as const, RUN = 2.55, WALK = 1.02, GRAVITY = .33, LEAP = 6.2, BUFFER = 10;
 const BODY: Record<Who, { half: number; tall: number }> = { hero: { half: 9, tall: 48 }, pair: { half: 12, tall: 48 }, dad: { half: 11, tall: 50 }, girl: { half: 8, tall: 32 }, wife: { half: 10, tall: 48 }, boy: { half: 8, tall: 34 }, twin: { half: 11, tall: 48 }, giant: { half: 34, tall: 100 }, mender: { half: 15, tall: 84 }, fisher: { half: 11, tall: 46 }, hound: { half: 14, tall: 28 }, whaler: { half: 11, tall: 58 }, bearer: { half: 16, tall: 58 }, jailer: { half: 12, tall: 54 }, wretch: { half: 15, tall: 24 }, morrow: { half: 31, tall: 100 }, sevrin: { half: 26, tall: 104 }, ladler: { half: 12, tall: 48 }, husk: { half: 17, tall: 66 }, veyra: { half: 15, tall: 78 }, shrike: { half: 14, tall: 28 }, warden: { half: 12, tall: 52 }, child: { half: 20, tall: 66 }, echo: { half: 9, tall: 48 }, lurer: { half: 18, tall: 34 }, yoke: { half: 20, tall: 92 }, stoker: { half: 30, tall: 88 }, crowned: { half: 15, tall: 96 }, ram: { half: 42, tall: 150 }, diver: { half: 11, tall: 30 }, eel: { half: 40, tall: 44 }, angler: { half: 62, tall: 90 }, listener: { half: 11, tall: 56 }, collector: { half: 42, tall: 112 }, mower: { half: 14, tall: 40 }, searcher: { half: 11, tall: 56 }, man: { half: 9, tall: 48 } };
 const LIFE: Record<Small, number> = { fisher: 38, hound: 18, whaler: 34, bearer: 66, jailer: 50, wretch: 20, ladler: 40, husk: 70, shrike: 22, warden: 44, echo: 46, lurer: 40, listener: 36, mower: 40 };
 /** What one stroke of his bell costs, and how far it carries. */
@@ -295,6 +295,8 @@ export interface Scene {
 }
 
 export class World {
+  /** Where the picture stands. It goes after `cam`, but softly; the rules go by `cam` (the walls of a fight, who waits outside), and only the painter knows of this one. */ pane = 0;
+  /** How far it looks ahead of him, how fast it goes, where `cam` was left, and whether the question is where the picture wants to be. */ private ahead = 0; private pace = 0; private left = 0; private soft = false;
   tick = 0; cam = 0; actors: Actor[] = []; rings: Ring[] = []; beats: Beat[] = []; bolts: Bolt[] = []; peals: Peal[] = [];
   /** The powers he has won. */
   gifts = new Set<string>(); private waves: readonly Wave[] = [];
@@ -419,7 +421,7 @@ export class World {
     else if (!opts.intro && !opts.empty && !plan?.who && opts.half !== 'plea' && !this.turned && !this.night && !this.sunk && !this.rise && !/^(home|hide|cove)$/.test(place)) this.set(this.hero, 'wake');
     if (!this.run) { this.finds = opts.finds ?? []; this.yard = new Yard(); if (place === 'wreck') this.heel = new Heel(this); if (place === 'home') { if (opts.past === 'lost' || opts.past === 'carry') this.past = this.carry = new Carry(this, opts.past === 'lost'); else this.past = this.eve = new Eve(this); } else if (place === 'hide') this.past = this.stand = this.hide = new Hide(this, opts.from ?? { x: 2640, z: 20, cam: HIDE.cam }); else if (place === 'cove') this.past = this.cove = new Cove(this); else if (place === 'den') this.den = new Den(this, opts.wave ?? 0, !!opts.intro); else if (place === 'raft') this.raft = new Raft(this, opts.wave ?? 0); else if (place === 'shells') this.market = new Market(this, opts.wave ?? 0); else if (place === 'reeds') { this.stand = this.reeds = new Reeds(this, opts.wave ?? 0); if (opts.intro) this.play(intoReeds()); } else if (place === 'lift') this.lift = new Lift(this, this.waves, opts.wave ?? 0); else if (plan) this.stretch = plan.begins(this, opts.wave ?? 0, !!opts.intro); else furnish(this, opts); if (place === 'village' && !this.ruin) this.homing = new Homing(this, opts.homed ?? null, !!opts.empty); if (begins) meanwhile(this, begins); if (opts.flood && opts.intro) strikesIt(this, () => floodComes(true)); if (along(this) && !this.turned) this.lad = new Lad(this, this.hero.x + (place === 'sea' ? 130 : place === 'deep' ? -190 : -44), 10); }
     if (this.ruin?.arch) { this.gather(); this.lad!.a.x = this.hero.x + 30; } if (opts.half === 'wakes') this.keeper!.gone(this);
-    this.cam = this.camGoal();
+    this.cuts();
   }
   /** The last arch. He can't go any further, and everything that lived on her storm comes here. */
   gather() { this.waves = GALE; this.wave = -1; this.locked = true; this.rage = Math.max(this.rage, 60); this.play(galeComes()); }
@@ -498,7 +500,7 @@ export class World {
     const s = this.scene; if (!s) return; const on = s.brief?.find(([, to]) => s.t < to), until = on ? on[0] : Infinity; if (s.t >= until) return;
     const h = this.hero, was = !!this.lens; let x = h.x, t = s.t; const walks = (to: number) => { if (this.lead !== null) x += Math.sign(this.lead - x) * Math.min(Math.abs(this.lead - x), (to - t) * STROLL); t = to; };
     this.hush = true; this.asked = null; while (s.next < s.beats.length && s.beats[s.next].at < until) { const b = s.beats[s.next++], stood = h.x; walks(b.at); b.act(this); if (h.x !== stood) x = h.x; } this.hush = false; if (on) walks(until);
-    const a = this.asked as Parameters<World['closer']> | null, near = !!this.lens; if (was || a || this.tick < 2) { h.x = x; if (a || !near) { this.lens = null; this.cam = this.camGoal(); if (a && near) this.closer(...a); } }
+    const a = this.asked as Parameters<World['closer']> | null, near = !!this.lens; if (was || a || this.tick < 2) { h.x = x; if (a || !near) { this.lens = null; this.cuts(); if (a && near) this.closer(...a); } }
     if (on) s.t = until; else this.end(s);
   }
   /** The last cut to somebody, as it was asked for. */
@@ -506,13 +508,23 @@ export class World {
   private end(s: Scene) { this.scene = null; this.lead = null; this.braces = false; this.whole(); s.done(this); }
   /** A cut to twice as near, on whoever stands there: so high above his feet, so far beside him, and where to it goes on from there. The street stands still meanwhile. */
   closer(of: Spot, up: number, on = 0, to?: Lens['to']) {
-    this.asked = [of, up, on, to]; this.cam = Math.round(this.cam); const low = this.cam, high = low + NEAR.w, left = Math.max(low, Math.min(high, of.x + on - NEAR.w / 2)), by = of === this.hero ? 0 : aside(this.lead ?? this.hero.x, left, low, high);
+    this.asked = [of, up, on, to]; this.cam = this.pane = Math.round(this.cam); const low = this.cam, high = low + NEAR.w, left = Math.max(low, Math.min(high, of.x + on - NEAR.w / 2)), by = of === this.hero ? 0 : aside(this.lead ?? this.hero.x, left, low, high);
     const now = by ? left + by + NEAR.w / 2 - of.x : on; this.lens = { of, up, on: now, to: to && [to[0], to[1] + now - on, to[2]], t: 0 };
   }
   /** And a cut back to all of it. */
-  whole() { if (!this.lens) return; this.lens = null; this.cam = this.camGoal(); }
+  whole() { if (!this.lens) return; this.lens = null; this.cuts(); }
   /** A cut: what one looks at now is there at once, and nothing goes by on the way. */
-  cuts() { this.cam = this.camGoal(); }
+  cuts() { this.ahead = this.hero.face * AHEAD; this.cam = this.left = this.pane = this.camGoal(); this.pace = 0; }
+  /** One tick of the way to where it wants to be. The picture starts softly, and when he turns round it does so in its own time. Whoever puts `cam` somewhere else has cut to there, and where he isn't to be seen any more there is nothing to be soft about. */
+  private pan(by: number) {
+    const at = this.hero.x - this.pane; if (this.cam !== this.left || at < -GLIDE.lost || at > VIEW + GLIDE.lost) { this.pane = this.cam; this.pace = 0; } this.cam += (this.camGoal() - this.cam) * by; this.left = this.cam;
+    this.ahead += (this.hero.face * AHEAD - this.ahead) * .07; this.soft = true; const want = within((this.camGoal() - this.pane) * by, GLIDE.most), more = (want - this.pace) * .3; this.soft = false;
+    this.pace += within(more, want * this.pace >= 0 && Math.abs(want) > Math.abs(this.pace) ? GLIDE.more : GLIDE.less); this.pane += this.pace; // it stops faster than it gathers speed
+  }
+  /** Which way one looks ahead of him: his face, and for the picture something between the two as long as it turns. */
+  get way() { return this.soft ? this.ahead / AHEAD : this.hero.face; }
+  /** Whatever is painted stands where the picture is. */
+  painted<T>(does: () => T): T { const at = this.cam; this.cam = this.pane; try { return does(); } finally { this.cam = at; } }
   /** Jump to the end of a scene: everything it changes still happens, silently. */
   skip() {
     const s = this.scene; if (!s) return;
@@ -556,13 +568,13 @@ export class World {
     if (!still) { this.owed.tick(this); this.two.tick(); this.mount.tick(); this.lad?.tick(this); this.den?.fly(this); this.raft?.fly(this); this.lift?.fly(this); this.market?.fly(this); this.stand?.fly(this); this.stretch?.fly(this); this.heel?.fly(this); this.homing?.fly(this); this.ears.tick(this); }
     if (!still) { for (const a of this.actors) if (a.freeze === 0 && a.daze === 0) this.strike(a); this.ripple(); fly(this); this.snare.fly(this); this.gaol.fly(this); this.chain.fly(this); this.slag.fly(this); this.storm.fly(this); this.quills.fly(this); this.flight.fly(this); this.mother.fly(this); this.waif.fly(this); this.keeper?.fly(this); this.turned?.fly(this); this.bond.fly(this); this.furnace.fly(this); this.ruin?.fly(this); this.mill?.fly(this); this.smith.drag(this, this.want.attack === 0 || this.want.jump === 0 || this.want.guard === 0); this.crowd(); this.stage(); this.scars?.watch(this); }
     this.actors = this.actors.filter(a => !a.gone);
-    if (!this.great && !this.lens) this.cam += (this.camGoal() - this.cam) * (this.locked ? .05 : .09);
+    if (!this.great && !this.lens) this.pan(this.locked ? .05 : .09);
   }
 
   /** One tick of the evening. */
   private dusk(e: Past, p: Pad) {
     for (const a of this.actors) { if (a === this.hero) { if (this.yard!.through) this.yard!.going(this, a); else e.lead(this, a, p); } else e.mind(this, a); this.advance(a); const up = a.y > 0; this.travel(a); if (up && a.y <= 0) e.landed(this, a); }
-    e.fly(this); if (e.slows()) this.slow = Math.max(this.slow, 2); this.actors = this.actors.filter(a => !a.gone); this.cam += (this.camGoal() - this.cam) * .06;
+    e.fly(this); if (e.slows()) this.slow = Math.max(this.slow, 2); this.actors = this.actors.filter(a => !a.gone); this.pan(.06);
   }
   /** One tick of the night. */
   private dark(n: Night, p: Pad) {
@@ -570,12 +582,12 @@ export class World {
       if (a === this.hero) n.lead(this, a, p); else if (!this.scene) n.mind(this, a);
       if (!n.waits(this, a)) this.advance(a); const up = a.y > 0; this.travel(a); if (a === this.hero && up && a.y <= 0 && a.move === 'rise') this.set(a, 'land');
     }
-    n.fly(this); this.actors = this.actors.filter(a => !a.gone); this.cam += (this.camGoal() - this.cam) * .08;
+    n.fly(this); this.actors = this.actors.filter(a => !a.gone); this.pan(.08);
   }
   /** One tick under water. */
   private swims(n: Sunk, p: Pad) {
     for (const a of this.actors) { if (a.flash > 0) a.flash--; if (a.freeze > 0) { a.freeze--; continue; } if (a === this.hero) n.lead(this, a, p); this.advance(a); }
-    n.fly(this); this.cam += (this.camGoal() - this.cam) * (this.locked ? .05 : .07);
+    n.fly(this); this.pan(this.locked ? .05 : .07);
   }
   private ascends(r: Rise, p: Pad) {
     for (const a of this.actors) { if (a.flash > 0) a.flash--; if (a.freeze > 0) { a.freeze--; continue; } r.lead(this, a, p); this.advance(a); }
@@ -584,7 +596,7 @@ export class World {
   /** One tick in which somebody else goes there than the father. */
   private small(n: Stretch, p: Pad) {
     for (const a of this.actors) { if (a === this.hero) n.leads!(this, a, p); else n.mind?.(this, a); this.advance(a); this.travel(a); }
-    n.fly(this); this.actors = this.actors.filter(a => !a.gone); this.cam += (this.camGoal() - this.cam) * .07;
+    n.fly(this); this.actors = this.actors.filter(a => !a.gone); this.pan(.07);
   }
   private led(): Pad {
     const way = this.lead === null ? 0 : this.lead - this.hero.x; if (Math.abs(way) < 2) { this.lead = null; return this.braces ? { ...REST, guard: true } : REST; }
@@ -984,20 +996,22 @@ export class World {
     for (const l of this.lights) if (l.gone) l.gone++; else l.t++; const had = this.lights.length; this.lights = this.lights.filter(l => l.gone < 30);
     if (this.run!.lair && had && !this.lights.length && !this.over) { this.over = true; this.say({ k: 'cleared' }); }
   }
+  /** Where it wants to be. The picture lets him go a few steps without going too, so that it doesn't creep to and fro behind every one of them. */
   private camGoal() {
+    const w = this.wide - VIEW, calm = (x: number) => { const at = Math.max(0, Math.min(w, x)), d = at - this.pane; return !this.soft || at <= 0 || at >= w ? at : Math.abs(d) <= GLIDE.rest ? this.pane : at - Math.sign(d) * GLIDE.rest; };
     if (this.turned) return this.turned.eye(this);
     if (this.stretch?.eye) { const at = this.stretch.eye(this); if (at !== null) return at; }
     if (this.past) return this.past.eye(this); if (this.den) return this.den.eye(this); if (this.raft) return this.raft.eye(this); if (this.market) { const at = this.market.eye(this); if (at !== null) return at; }
     if (this.night) return this.night.eye(this); if (this.sunk) return this.sunk.eye(this); if (this.rise) return 0; if (this.mill) return this.mill.eye(this);
     if (this.ruin) return this.gale ? RUIN.firm - 42 : Math.max(0, Math.min(this.wide - VIEW, this.hero.x - 236)); // what comes after him has to be seen as well as what he runs into
-    const free = this.hero.x - VIEW / 2 + this.hero.face * 26, w = this.wide - VIEW;
+    const mid = this.hero.x - VIEW / 2, free = mid + this.way * AHEAD;
     if (this.locked) return this.place === 'church' ? 170 : Math.min(w, Math.max(0, (this.waves[this.wave]?.at ?? this.wide) - VIEW / 2 + 40));
     if (this.child) { const h = this.hero.x, her = this.waif.small?.x ?? this.waif.x, seen = (h + her) / 2 - VIEW / 2; if (this.waif.look !== null) return Math.max(0, Math.min(w, this.waif.look - VIEW / 2)); return Math.max(0, Math.min(w, Math.max(h + 130 - VIEW, Math.min(h - 130, seen)))); }
     const big = this.giant ?? this.morrow ?? this.sevrin ?? (this.mother.dark ? null : this.veyra) ?? this.twin ?? (this.run?.lair ? this.yoke ?? this.stoker : null); // where she is in the dark he has to hear
     if (big) { // all of him, as long as the father stays in the picture too
-      const h = this.hero.x, seen = Math.min(Math.max(free * .7 + (big.x - VIEW / 2) * .3, big.x + 78 - VIEW), big.x - 78); return Math.max(0, Math.min(w, Math.min(Math.max(seen, h + 60 - VIEW), h - 60)));
+      const h = this.hero.x, seen = Math.min(Math.max((this.soft ? mid + this.ahead * .3 : free) * .7 + (big.x - VIEW / 2) * .3, big.x + 78 - VIEW), big.x - 78); return calm(Math.min(Math.max(seen, h + 60 - VIEW), h - 60));
     }
-    return Math.max(0, Math.min(w, free));
+    return calm(free);
   }
   weary(ticks: number) { this.heavyFeet = this.lean ? 0 : ticks; }
   /** A cry throws him a few steps back, without a wound. */

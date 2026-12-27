@@ -66,7 +66,7 @@ export class Den {
 
   /** What is in the picture: his cell alone in the dark, then two of them, then everything. */
   eye(w: World) {
-    const h = w.hero, free = h.x - 320 + h.face * 26, most = DEN.wide - 640; if (!this.open[0]) return -165; if (w.locked || this.part === 'fight') return most;
+    const h = w.hero, free = h.x - 320 + w.way * 26, most = DEN.wide - 640; if (!this.open[0]) return -165; if (w.locked || this.part === 'fight') return most;
     return this.open[1] ? Math.max(-90, Math.min(most, free)) : Math.max(-165, Math.min(176, free));
   }
   /** Nobody walks through a wall. */

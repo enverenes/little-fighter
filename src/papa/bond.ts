@@ -88,7 +88,7 @@ export class Bond {
   }
   /** His father's enemy, or whoever this is to him, has struck the one who can't defend himself. */
   private harm(w: World, k: Actor) {
-    const a = w.yoke!; this.sore = SORE; k.flash = 6; w.hero.freeze = Math.max(w.hero.freeze, 7); k.freeze = 7; w.cue('flesh', k.x); w.shake(5); w.say({ k: 'spark', x: k.x, z: k.z, y: 20, dir: k.x > w.hero.x ? 1 : -1, kind: 'water', big: true }); w.set(k, 'felled');
+    const a = w.yoke!; this.sore = SORE; k.flash = 6; w.hero.freeze = Math.max(w.hero.freeze, 7); k.freeze = 7; w.cue('flesh', k.x); w.shake(5); w.kick(k.x > w.hero.x ? 1 : -1, 2.6); w.say({ k: 'spark', x: k.x, z: k.z, y: 20, dir: k.x > w.hero.x ? 1 : -1, kind: 'water', big: true }); w.set(k, 'felled');
     const first = this.mad <= 0; this.mad = MAD; this.want = null; if (first && a.y <= 0 && !w.now(a).safe) { a.poise = 0; a.move = ''; w.set(a, 'scream'); w.mood = 'rage'; }
   }
   /** One tick of what happens beside the fight: the way the story leads him, and the blade that goes astray. */

@@ -434,14 +434,14 @@ export class View {
   private evening(w: World, e: Past) { const v = w.eve, s = e.shows(w); if (w.hide) this.recall.lids(w.hide.shut); if (v?.girl && v.aims) this.hud.mark(v.girl, w, 'guard', v.aims / 2); if (s) this.ask(w, s.keys, !!s.now, v ? undefined : '', s.how, s.part); else this.props.signs(w); } // with the sticks a sign says what the key is for; later there is neither a blade nor a shield
   /** The same under water, where nobody stands on anything. */
   private under(w: World, s: Sunk) {
-    if (this.calm) this.quake = 0; const c = this.g, q = this.quake; c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.fillStyle = '#020a0d'; c.fillRect(0, 0, W, H); c.save(); c.translate(half((Math.random() - .5) * q) + this.kicks.x, half((Math.random() - .5) * q * .8 + this.silt.low) + this.kicks.y);
-    this.silt.back(w, s); this.marked(w.cam, true); this.ink.flush(c); this.silt.swim(w, s); for (const l of this.arcs) this.ink.stroke(l, w.cam, 'sea'); this.loose(w.cam); this.marked(w.cam, false); this.ink.flush(c); this.near(w.place, w.cam, 1); this.silt.front(w, s); c.restore();
+    if (this.calm) this.quake = 0; const c = this.g, q = this.quake; c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.fillStyle = '#020a0d'; c.fillRect(0, 0, W, H); const ox = half((Math.random() - .5) * q) + this.kicks.x, oy = half((Math.random() - .5) * q * .8) + this.kicks.y; c.save(); c.translate(ox, oy + half(this.silt.low));
+    this.silt.back(w, s); this.marked(w.cam, true); this.ink.flush(c); this.silt.swim(w, s); for (const l of this.arcs) this.ink.stroke(l, w.cam, 'sea'); this.loose(w.cam); this.marked(w.cam, false); this.ink.flush(c); this.near(w.place, w.cam, 1); this.silt.front(w, s); c.restore(); this.hem(ox, oy);
     this.silt.faint(s); this.light(w); this.hud.gauges(w, this.hpShown, this.bossShown, 1 - this.bars); const n = this.silt.signs(w, s); if (n) this.ask(w, n[0], !!n[1], undefined, w.hero.move === 'held' ? 'mash' : undefined); this.lids();
   }
   /** And up again. There is only one direction, so the picture has no sides. */
   private ascent(w: World, r: Rise) {
-    if (this.calm) this.quake = 0; const c = this.g, q = this.quake; c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.fillStyle = '#020a0d'; c.fillRect(0, 0, W, H); c.save(); c.translate(half((Math.random() - .5) * q) + this.kicks.x, half((Math.random() - .5) * q * .8) + this.kicks.y);
-    this.fathom.back(w, r); this.marked(0, true); this.ink.flush(c); this.fathom.swim(w, r); for (const l of this.arcs) this.ink.stroke(l, 0, 'iron'); this.loose(0); this.marked(0, false); this.ink.flush(c); this.fathom.front(w, r); c.restore();
+    if (this.calm) this.quake = 0; const c = this.g, q = this.quake; c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.fillStyle = '#020a0d'; c.fillRect(0, 0, W, H); const ox = half((Math.random() - .5) * q) + this.kicks.x, oy = half((Math.random() - .5) * q * .8) + this.kicks.y; c.save(); c.translate(ox, oy);
+    this.fathom.back(w, r); this.marked(0, true); this.ink.flush(c); this.fathom.swim(w, r); for (const l of this.arcs) this.ink.stroke(l, 0, 'iron'); this.loose(0); this.marked(0, false); this.ink.flush(c); this.fathom.front(w, r); c.restore(); this.hem(ox, oy);
     this.light(w); this.hud.gauges(w, this.hpShown, this.bossShown, r.shut < 0 ? 1 - this.bars : 0); const n = this.fathom.signs(w, r); if (n) this.ask(w, n[0], !!n[1], undefined, w.hero.move === 'held' ? 'mash' : undefined); this.lids();
   }
   /** Where a push has left nothing at the edge of the picture, the edge goes on. */

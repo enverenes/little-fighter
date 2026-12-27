@@ -4,7 +4,7 @@ import { on, patch } from './ink';
 import { shadeOn } from './shine';
 import { HORIZON, type View } from './view';
 import { STREET, type World } from './world';
-import { THRESHOLD, type Thing } from './yard';
+import { stands, THRESHOLD, type Thing } from './yard';
 
 const TOP = STREET.top, W = 640, half = (v: number) => Math.round(v * 2) / 2;
 /** Where the opening of a wall lies, seen from the middle of its drawing, in units. */
@@ -33,12 +33,14 @@ export class Props {
     if (flip) { c.save(); c.translate(half(x), half(y)); c.scale(1, -1); c.drawImage(im, half(-(w - 1) / 2) - .5, -.5, w, h); c.restore(); return; } c.drawImage(im, half(x - (w - 1) / 2) - .5, half(y - h + 1) - .5, w, h);
   }
   /** Behind everybody: the walls, and what of them the wet ground gives back. */
+  /** Where it stands in the picture. What belongs to the wall far behind him goes with that wall. */
+  private spot(t: Thing, w: World) { return (t.far ? stands(t.far, w.cam, w.wide) : t.x) - w.cam; }
   back(w: World) {
     this.order = []; this.at = 0; if (!w.yard) return; const c = this.v.g;
     for (const t of w.yard.things) {
       if (!t.back) { this.order.push(t); continue; }
       const at = GATES[t.name]; if (at) { const up = t.gone ? 1 : t.part, y = Math.round((1 - Math.min(1, up)) * BARS.down / 2) * 2; if (y > 0) c.drawImage(this.v.img['wheel-far'], at, BARS.y, BARS.w, BARS.h, at / 2 + this.v.pan, (BARS.y + y) / 2, BARS.w / 2, BARS.h / 2); continue; }
-      if (!t.pic) continue; const x = t.x - w.cam - (MOUTH[t.pic] ?? 0), shake = t.hit < 3 && !t.gone ? (t.hit % 2 ? .5 : -.5) : 0; if (x < -160 || x > 800) continue; const foot = t.far ? HORIZON[w.place] + 2 : TOP + 4;
+      if (!t.pic) continue; const x = this.spot(t, w) - (MOUTH[t.pic] ?? 0), shake = t.hit < 3 && !t.gone ? (t.hit % 2 ? .5 : -.5) : 0; if (x < -160 || x > 800) continue; const foot = t.far ? HORIZON[w.place] + 2 : TOP + 4;
       c.save(); c.beginPath(); c.rect(0, foot - 2, 640, 30); c.clip(); c.globalAlpha = .2; this.piece(t.pic, x, foot, true); c.restore(); this.piece(t.pic, x + shake, foot); if (WARM.has(t.pic)) this.v.warmth(x, foot - 2, t.gone ? 70 : 34, .3 + Math.sin(this.v.time / 9) * .04);
     }
     this.order.sort((a, b) => a.z - b.z);
@@ -67,7 +69,7 @@ export class Props {
     const h = w.hero; for (const o of this.took) { const k = o.t / 22, e = k * k * (3 - 2 * k), x = o.x + (h.x - o.x) * e, y = o.y + (TOP + h.z - 26 - o.y) * e - Math.sin(k * Math.PI) * 26; this.piece(o.pic, x - w.cam, y); }
   }
   signs(w: World) {
-    const y = w.yard, t = y?.at(w), hud = this.v.hud; if (!y || !t || w.locked && !t.needs) return; const miss = t.needs?.(w), f = this.v.frames.props[t.pic], high = t.name === 'bars' || t.how === 'go' ? 66 : Math.max(t.y + (f ? Math.min(84, f[3] / 2) : 60) + 6, 62), x = (t.x - w.cam) * 2, at = ((t.far ? HORIZON[w.place] : TOP) + (t.back ? 0 : t.z) - high) * 2;
+    const y = w.yard, t = y?.at(w), hud = this.v.hud; if (!y || !t || w.locked && !t.needs) return; const miss = t.needs?.(w), f = this.v.frames.props[t.pic], high = t.name === 'bars' || t.how === 'go' ? 66 : Math.max(t.y + (f ? Math.min(84, f[3] / 2) : 60) + 6, 62), x = this.spot(t, w) * 2, at = ((t.far ? HORIZON[w.place] : TOP) + (t.back ? 0 : t.z) - high) * 2;
     if (miss) { hud.lack(this.v.g, miss, x, at + 20); return; }
     hud.want(this.v.g, { keys: [t.how === 'go' ? 'up' : t.how === 'guard' ? 'guard' : 'attack'], how: t.how === 'hold' || t.how === 'guard' ? 'hold' : t.how === 'mash' ? 'mash' : 'press', part: t.part || undefined, thing: t.with }, x, at + 26);
   }

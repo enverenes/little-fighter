@@ -102,7 +102,7 @@ export class Lift {
   private lands(w: World) {
     for (const [id, t] of this.drops) {
       const a = w.actors.find(q => q.id === id); if (!a || a.hp <= 0) { this.drops.delete(id); continue; } this.drops.set(id, t + 1); if (a.y > 0) { if (a.who === 'husk') a.t = 0; if (a.move === 'walk') a.z = Math.min(16, a.z + .5); continue; }
-      this.drops.delete(id); if (a.who !== 'husk') { w.cue(a.move === 'walk' ? 'gstep' : 'land', a.x); w.shake(2); continue; } const h = w.hero; w.cue('uslam', a.x); w.shake(9); w.say({ k: 'spark', x: a.x, z: a.z, y: 4, dir: 0, kind: 'iron', big: true });
+      this.drops.delete(id); if (a.who !== 'husk') { w.cue(a.move === 'walk' ? 'gstep' : 'land', a.x); w.shake(2); continue; } const h = w.hero; w.cue('uslam', a.x); w.shake(9); w.kick(1, 4, 1); w.say({ k: 'spark', x: a.x, z: a.z, y: 4, dir: 0, kind: 'iron', big: true });
       if (Math.abs(h.x - a.x) < UNDER.x && Math.abs(h.z - a.z) < UNDER.z && h.y < 30) w.hurt(h, CRUSH, a, h.x > a.x ? 1 : -1);
     }
   }
@@ -117,7 +117,7 @@ export class Lift {
   /** First nothing. Then one of them breaks, and it hangs askew for as long as one can hold his breath. */
   private snaps(w: World) {
     const t = this.t; this.v += within((t < SNAPS[0] ? 0 : t < SNAPS[0] + 4 ? 3 : 0) - this.v, t < SNAPS[0] ? .02 : 1); this.at += this.v; if (t === 40) w.cue('creak', 90, .8); if (t === 118) w.cue('creak', 540, .7);
-    const i = SNAPS.indexOf(t as 84); if (i >= 0) { this.broke[i as 0] = 0; w.cue('chainsnap', i % 2 ? 560 : 80, [1, .92, 1.1, 1.2][i]); w.shake(i ? 13 : 9); w.flash(i ? .3 : .4); if (!i) w.hero.vx = 0; }
+    const i = SNAPS.indexOf(t as 84); if (i >= 0) { this.broke[i as 0] = 0; w.cue('chainsnap', i % 2 ? 560 : 80, [1, .92, 1.1, 1.2][i]); w.shake(i ? 13 : 9); w.kick(i % 2 ? -1 : 1, i ? 5.5 : 4, 1); w.flash(i ? .3 : .4); if (!i) w.hero.vx = 0; }
     if (t > SNAPS[3] + 4) { this.to('falls'); w.yard!.get('brake')!.still = false; }
   }
   private falls(w: World) {

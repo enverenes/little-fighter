@@ -35,7 +35,7 @@ export function husk(w: World, a: Actor) {
 /** A blow against the iron. It rings and goes on; the last one breaks it open. */
 export function shell(w: World, b: Actor, hit: Hit, by: Actor, dir: number, force: number) {
   const deep = hit.breaks || w.hot > 0 ? DEEP : 1, stop = Math.max(3, hit.stop); b.hp -= force * deep * (b.move === 'open' ? 1.3 : 1);
-  by.freeze = Math.max(by.freeze, stop); b.freeze = Math.max(b.freeze, stop); b.flash = 4; w.cue('uclank', b.x, .9 + w.rand() * .25); w.shake(hit.breaks ? 6 : 2);
+  by.freeze = Math.max(by.freeze, stop); b.freeze = Math.max(b.freeze, stop); b.flash = 4; w.cue('uclank', b.x, .9 + w.rand() * .25); w.shake(hit.breaks ? 6 : 2); w.kick(dir, hit.breaks ? 4.5 : 1.8 + hit.dmg / 7.5);
   w.say({ k: 'spark', x: b.x - dir * 9, z: b.z, y: 36 + w.rand() * 14, dir: -dir, kind: 'iron', big: deep > 1 });
   if (b.hp <= CORE) { b.hp = CORE; b.daze = 0; b.poise = 0; b.vx = 0; w.set(b, 'burst'); w.say({ k: 'shell', x: b.x, z: b.z }); } else if (hit.breaks) b.vx = dir * 2.2;
 }

@@ -81,7 +81,7 @@ export class Once {
   meets(w: World, b: Actor, by: Actor, hit: Hit): boolean {
     const h = w.hero, a = w.child!, facing = (a.x - h.x) * h.face >= -6; if (a.move !== 'again' || this.sad > 0) return false; if (b === a && (hit.breaks || a.step < 2 || a.step > 4)) return false; if (w.tick - this.last < ONCE) return true; // what he does with all his strength breaks through, and it hurts her
     if (b !== a) { const guard = /^(guard|hold|block)$/.test(h.move); if (!facing || !guard && !this.swings(h)) return false; }
-    this.last = w.tick; this.met++; const x = (h.x + a.x) / 2; by.freeze = Math.max(by.freeze, 4); b.freeze = Math.max(b.freeze, 4); w.cue('clack', x); w.shake(1.5); w.say({ k: 'spark', x, z: h.z, y: 28, dir: h.face, kind: 'wood', big: true });
+    this.last = w.tick; this.met++; const x = (h.x + a.x) / 2; by.freeze = Math.max(by.freeze, 4); b.freeze = Math.max(b.freeze, 4); w.cue('clack', x); w.shake(1.5); w.kick(h.face, 1.4); w.say({ k: 'spark', x, z: h.z, y: 28, dir: h.face, kind: 'wood', big: true });
     if (w.tick - this.fun > FUN) { this.fun = w.tick; if (this.hop < 0 && this.tumbles++ % 2 === 0) { this.turns(h); w.set(this.girl, 'pushed'); } } if (b === a) w.stepTo(a, 2); return true; // thrown up again, and it comes down again
   }
   /** Is his blade still out? */

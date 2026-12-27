@@ -91,7 +91,7 @@ export class Hoard {
   /** The house that rolls, and what is in the air. */
   fly(w: World) {
     const a = this.a, h = w.hero; if (this.goes !== null) { const d = this.goes - a.x; if (Math.abs(d) < 2) this.goes = null; else { a.x += within(d, pulls(a, 1.15)); w.set(a, 'walk'); } }
-    if (a.move === 'roll' && a.hp > 0) { a.x += a.face * ROLLS; const lo = MART.lo + HALF, hi = MART.hi - HALF; if (a.x <= lo || a.x >= hi) { a.x = Math.max(lo, Math.min(hi, a.x)); w.shake(9); if (this.bounces-- > 0) { a.face = a.face > 0 ? -1 : 1; a.struck = []; a.z += within(h.z - a.z, 26); w.cue('rcrack', a.x); w.chip(a.x, a.z); } else { a.face = a.face > 0 ? -1 : 1; a.move = ''; w.set(a, 'crash'); } } }
+    if (a.move === 'roll' && a.hp > 0) { a.x += a.face * ROLLS; const lo = MART.lo + HALF, hi = MART.hi - HALF; if (a.x <= lo || a.x >= hi) { a.x = Math.max(lo, Math.min(hi, a.x)); w.shake(9); w.kick(a.face, 4.5); if (this.bounces-- > 0) { a.face = a.face > 0 ? -1 : 1; a.struck = []; a.z += within(h.z - a.z, 26); w.cue('rcrack', a.x); w.chip(a.x, a.z); } else { a.face = a.face > 0 ? -1 : 1; a.move = ''; w.set(a, 'crash'); } } }
     this.shells = this.shells.filter(s => {
       if (++s.t < s.long) return true; w.cue('shellbreak', s.x, 1.25 + s.turn * .06); w.say({ k: 'shards', x: s.x, z: s.z, y: 4, n: 12 });
       if (h.hp > 0 && h.y < SPLIT.y && Math.abs(h.x - s.x) < SPLIT.x && Math.abs(h.z - s.z) < SPLIT.z) w.hurt(h, { dmg: 7, from: 0, to: 0, depth: 0, push: 3, stop: 5, shake: 4 }, a, h.x > s.x ? 1 : -1); return false;

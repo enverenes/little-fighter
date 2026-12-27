@@ -151,7 +151,7 @@ export class Raft {
 
   /* ---------- what is in the picture ---------- */
   eye(w: World) {
-    const h = w.hero, a = this.maw.a, free = h.x - 320 + h.face * 20; if (this.part === 'maw' && a && !a.gone && w.up) { const it = a.move === 'heave' ? h.x : a.x, seen = (h.x * 1.2 + it) / 2.2 - 320; return Math.max(0, Math.min(360, Math.max(h.x - 560, Math.min(h.x - 80, seen)))); }
+    const h = w.hero, a = this.maw.a, free = h.x - 320 + w.way * 20; if (this.part === 'maw' && a && !a.gone && w.up) { const it = a.move === 'heave' ? h.x : a.x, seen = (h.x * 1.2 + it) / 2.2 - 320; return Math.max(0, Math.min(360, Math.max(h.x - 560, Math.min(h.x - 80, seen)))); }
     if (this.part === 'light' || this.part === 'dark') return Math.max(120, Math.min(300, free + 60)); return Math.max(this.part === 'free' || this.part === 'lands' ? 60 : 100, Math.min(this.part === 'free' || this.part === 'lands' ? 360 : 260, free));
   }
 }
