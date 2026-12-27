@@ -10,6 +10,8 @@ export const ENDS: Readonly<Record<string, readonly [at: number, instead: string
 const MEETS: readonly (readonly [RegExp, number])[] = [[/^cut1$/, 24], [/^cut2$/, 40], [/^cut3$/, 26], [/^(cut4|slam|dash)$/, 44], [/^cut5$/, 33], [/^(quick\d|stab|skim)$/, 28], [/^(haul\d|yank|heave)$/, 30]];
 /** What stands for the wall among those he has already struck with this blow. */
 const STONE = -1;
+/** So much ground he needs before him to go on running with his sword behind him, and so much for the great arc and the way it carries him. */
+const RUNS = [66, 164] as const;
 /** How far a blade reaches at most in a drawing, how hard a light blow and a heavy one push him off the wall, and how close to it he may stand for that. */
 const LONG = 58, OFF = [2.5, 3.6] as const;
 /** So far the light of a blow goes out of the drawing, to the side, up and down; and so deep into the ground its foot is still seen. */
@@ -20,6 +22,10 @@ const ROOTS: readonly (readonly [RegExp, number])[] = [[/^(A(3[5-7]|[4-8]\d)|Ab)
 /** What becomes of a blow he begins there. */
 export function begins(l: Land, a: Actor, move: string): string {
   const e = ENDS[move]; if (!e || a.y > 0) return move; const x = a.x + a.face * e[0]; return l.under(x, a.at! + 1, 5) === a.at || l.stone(x, a.at! + 4) ? move : e[1];
+}
+/** At the end of his run he strikes from behind him into the ground before him. Whether there is too little of it left: so little that he has to stop at once, or, once he begins with it, for all of that arc. */
+export function short(l: Land, a: Actor, runs: boolean): boolean {
+  const far = runs ? RUNS[0] : RUNS[1], [from, to] = l.ends(a.x, a.at!, far); return a.y <= 0 && (a.face > 0 ? to - a.x : a.x - from) < far - 4 && !l.stone(a.face > 0 ? to + 4 : from - 4, a.at! + 4);
 }
 /** The first stone before him at that height, up to that far away. */
 function wall(l: Land, a: Actor, up: number, far: number): number | null {

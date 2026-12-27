@@ -62,6 +62,10 @@ test('a wall is no edge: his blade rings on it once in every blow, throws him of
   for (const [x, face, to] of [[79.3, 1, 80 * CELL], [57, -1, 56 * CELL]] as const) { const s = strikes(x, face, to); assert.equal(s.blows, 'cut1 cut2 cut3 cut4'); assert.ok(s.hits > 8); assert.equal(s.rang, s.hits); assert.ok(s.near >= 12, `${s.near} away from it`); }
   assert.equal(strikes(100, 1, 999, 130).rang, 0, 'and in the open air it doesn\'t');
 });
+test('at the end of his run he strikes into the ground only if there is enough of it, and never runs on over an edge', () => {
+  const runs = (x: number) => { const { w, h } = tower(x, 5), l: string[] = []; for (let i = 0; i < 90; i++) { w.step(press({ x: i < 9 ? 1 : 0, guard: i > 3 && i < 7, attack: i === 20 })); if (l[l.length - 1] !== h.move) l.push(h.move); } return { l, h }; };
+  for (const x of [-1, 0, 2, 4]) { const { l, h } = runs(x); assert.deepEqual(l.filter(m => /^(dash|cut)/.test(m)), ['dash', 'cut5'], `${x}: ${l}`); assert.equal(h.at, 5 * CELL); assert.ok(h.x < 13 * CELL - 24); } assert.ok(!runs(100).l.includes('cut5')); assert.ok(!runs(73).l.includes('cut5'), 'and a wall is no edge');
+});
 test('the light of a blow is painted where there is air, and what comes up out of the ground only where there is ground', () => {
   const { l } = tower(100, 5), painted = (x: number, pic: string) => { const r: number[][] = [], c = { save() {}, beginPath() {}, clip() {}, rect: (...q: number[]) => r.push(q) } as unknown as CanvasRenderingContext2D; return air(c, l, 0, 262, x * CELL, 5 * CELL, 5 * CELL, pic) ? (u: number, up: number) => r.some(([a, b, w, h]) => u >= a && u < a + w && 262 - 5 * CELL - up >= b && 262 - 5 * CELL - up < b + h) : null; };
   assert.equal(painted(106, 'G9'), null, 'nothing holds it back there'); const wall = painted(79, 'G9')!; assert.ok(wall(79.5 * CELL, 30)); assert.ok(!wall(81 * CELL, 30), 'not in the stone'); assert.ok(wall(81 * CELL, 50), 'but over it');

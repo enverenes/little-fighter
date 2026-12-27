@@ -733,6 +733,7 @@ export class World {
     // no blow of his is worth dying for: he rolls out of the middle of it
     if (!calm && !s.free && BLOWS.test(a.move) && a.y <= 0 && this.want.guard <= BUFFER && (Math.abs(p.x) > .3 || Math.abs(p.z) > .3)) { this.tumble(a, p, dz); return; }
     if (!calm && !s.free) {
+      if (a.move === 'dash' && a.step <= SLAMS && this.land?.short(a, a.step < SLAMS)) { this.set(a, 'cut5'); a.vx = a.face * 4.5; }
       if (a.move === 'dash' && a.step > 1 && a.step < SLAMS && this.meets(a, 94)) { a.step = SLAMS; a.t = 0; this.enter(a); }
       // small pull down the street toward the body in front, so a good cut is not lost by a few pixels
       if (/^(cut|slam|dash|quick|stab|throw|haul|yank)/.test(a.move)) { const f = this.near(a, 95); if (f && Math.abs(f.z - a.z) < 34) a.z += Math.sign(f.z - a.z) * Math.min(1.3, Math.abs(f.z - a.z)); }

@@ -1,7 +1,7 @@
 // Ground with heights: stone he can stand on and can't go through, planks he can jump up through, edges he can hold on to, and depths he can fall into.
 // In such a place the street has no depth. Everybody is on one line, `at` says how high the ground under him lies, `y` how high above it he is just now, and `z` is minus `at`: so whatever is drawn at somebody's feet is drawn there.
 // What it looks like is in spire.ts. Without a line about drawing or audio, so that tests can climb it.
-import { begins, strikes } from './bounds';
+import { begins, short, strikes } from './bounds';
 import { casts, pulls } from './hook';
 import { isSmall, type Hit } from './moves';
 import type { Actor, Pad, World } from './world';
@@ -92,7 +92,7 @@ export class Land {
     let feet = a.at + a.y; const from = a.lx, on = this.on(a), hangs = a.who === 'shrike' && /^(rise|hang|walk|swoop|perch|starts|held)$/.test(a.move); a.x += a.vx + (on?.dx ?? 0); if (on) feet += on.dy;
     if (a.y <= 0 && !hangs && (mine ? BLOWS.test(a.move) : !/^(hurt|thrown|flung|open|dying|floor)$/.test(a.move) && a.daze <= 0)) { const [l, r] = this.reach(from, a.at, wide); a.x = Math.max(Math.min(l, from), Math.min(Math.max(r, from), a.x)); }
     if (this.blocked(a.x, feet, wide, tall)) { const way = Math.sign(a.x - from); let x = from; if (!this.blocked(x, feet, wide, tall)) while (Math.abs(x - a.x) >= 1 && !this.blocked(x + way, feet, wide, tall)) x += way; else x = this.out(x, feet, wide, tall); a.x = x; a.vx = 0; }
-    if (mine && a.y <= 0 && !a.falls) this.foots(w, a);
+    if (mine && a.y <= 0 && !a.falls) this.foots(w, a, from);
     // up and down
     a.at = this.under(a.x, feet, wide, !!a.falls); if (a.falls) a.falls--; a.y = Math.max(0, feet - a.at);
     if (a.y < .01) a.y = 0;
@@ -109,14 +109,15 @@ export class Land {
     a.lx = a.x; a.z = -a.at; if (mine) this.grabs(w, a);
   }
   /** Nobody stands on air: whoever has stopped with a foot over the edge draws it back, and a blow for which he sets one foot far out begins further away from there. And nobody strikes with his head in a wall. */
-  private foots(w: World, a: Actor) {
+  private foots(w: World, a: Actor, from: number) {
     const t = TOES.find(([r]) => r.test(a.move)); if (!t || t[2] < 1 && Math.abs(w.held.x) > .2) return; const f = a.face, [l, r] = this.ends(a.x, a.at!, t[1] + 14), room = (f > 0 ? a.x - l : r - a.x) - 10;
-    let near = 0; for (let d = HALF; d < t[3] && !near; d++) if (this.stone(a.x + f * d, a.at! + 30) || this.stone(a.x + f * d, a.at! + 48)) near = t[3] - d;
+    let near = 0; for (let d = HALF; d < t[3] && !near; d++) if (this.stone(a.x + f * d, a.at! + 30) || this.stone(a.x + f * d, a.at! + 48)) near = t[3] - d; if (near) { const back = Math.max(0, Math.min(near, (a.x - from) * f)); a.x -= f * back; near -= back; } // no step of his takes him any closer
     const by = Math.min(Math.max(near, t[1] - (f > 0 ? r - a.x : a.x - l)), room, t[2]); if (by > 0 && !this.blocked(a.x - f * by, a.at!, HALF, TALL)) a.x -= f * by;
   }
   /** What becomes of a blow he begins there, and what his blade meets besides flesh (bounds.ts). */
   begins(a: Actor, move: string) { return begins(this, a, move); }
   strikes(w: World, a: Actor, hit: Hit) { strikes(w, this, a, hit); }
+  short(a: Actor, runs: boolean) { return short(this, a, runs); }
   /** Somebody is drawn along on a chain, so far in a tick: through the air over every depth, and up whatever stone stands in the way, but never through it. Says whether he comes any further. */
   draws(a: Actor, to: Actor, by: number): boolean {
     const wide = half(a), goal = to.at! + to.y + DRAWN.high, s = Math.sign(to.x - a.x), x = a.x + s * by; let feet = a.at! + a.y;
@@ -206,7 +207,7 @@ const PIC = { ahead: 34, turns: .05, goes: .09, rises: .1, soft: .3, falls: 70 }
 /** What carries him forward and stops where the ground does. */
 const BLOWS = /^(cut\d|quick\d|haul\d|stab|slam|guard|parry|hurt|land|howl|rage|yank|pull)$/;
 /** How far from the edge he needs to be for what he is at, so that both his feet are on something, how much of that he makes up in a tick, and how far from a wall, so that he doesn't lean into it. */
-const TOES: readonly (readonly [RegExp, number, number, number])[] = [[/^(idle|hold|guard)$/, 5, .7, 0], [/^cut5$/, 32, 1.7, 32], [/^(cut3|quick3|stab)$/, 22, 1.4, 32], [/^cut1$/, 13, 1.4, 24], [/^(cut\d|quick\d|haul\d|slam)$/, 13, 1.6, 30]];
+const TOES: readonly (readonly [RegExp, number, number, number])[] = [[/^(idle|hold|guard)$/, 5, .7, 0], [/^cut5$/, 32, 1.7, 32], [/^(cut3|quick3|stab)$/, 22, 1.4, 32], [/^dash$/, 0, 1.6, 32], [/^cut1$/, 13, 1.4, 24], [/^(cut\d|quick\d|haul\d|slam)$/, 13, 1.6, 30]];
 /** With the picture on the ground of the plan, this much of what lies below his line is seen: the figures' line is 262 units down. */
 export const FOOT = 98;
 /** Whoever hangs on the chain: how high over the ground he comes in, how fast he goes up and down on the way, how tall he is then, and how high a wall may be over which he is still drawn. */
