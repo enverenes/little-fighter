@@ -104,7 +104,7 @@ export class Spire implements Look {
       const s = this.lit.get(a.id); if (!s) this.lit.set(a.id, { n, l, r, dark, fire }); else { s.n = n; s.fire += (fire - s.fire) * .2; s.l += (l - s.l) * .16; s.r += (r - s.r) * .16; s.dark += (dark - s.dark) * .12; } }
   }
   /** The lights on somebody, in steps, so that he isn't painted anew all the time. */
-  lamps(a: Actor): Lit[] | null { const s = this.lit.get(a.id); if (!s) return null; const c = HUE[s.n], l: Lit[] = []; for (const [side, v] of [[-1, s.l], [1, s.r]] as const) { const q = Math.round(v * 3) / 3; if (q > 0) l.push({ color: c, side, a: q }); } const f = Math.round(Math.abs(s.fire) * 3) / 3; if (f > 0) l.push({ color: '#ff9c4a', side: s.fire > 0 ? 1 : -1, a: f }); return l; }
+  lamps(a: Actor): Lit[] | null { const s = this.lit.get(a.id); if (!s) return null; const c = HUE[s.n], l: Lit[] = []; for (const [side, v] of [[-1, s.l], [1, s.r]] as const) { const q = Math.round(v * 3) / 3; if (q > 0) l.push({ color: c, side, a: q }); } const up = MOON[s.n] ? 1 : Math.round(Math.max(s.l, s.r) * 2.4) / 3; if (up > 0) l.push({ color: '#d2deec', side: 0, a: Math.min(1, up), edge: '#dbe8f6' }); const f = Math.round(Math.abs(s.fire) * 3) / 3; if (f > 0) l.push({ color: '#ff9c4a', side: s.fire > 0 ? 1 : -1, a: f }); return l; }
   /** The moon in the air, over everybody it reaches, but never over the stone. And the dust that drifts through it. */
   private shafts(w: World) {
     const c = this.v.g, l = this.rules(w).land, high = l.high, rooms = this.open(w).filter(r => FALLS[r.n]); if (!rooms.length) return; const g = this.haze; g.globalCompositeOperation = 'copy'; g.fillStyle = 'rgba(0,0,0,0)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
