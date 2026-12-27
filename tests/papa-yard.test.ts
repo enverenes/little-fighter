@@ -57,7 +57,7 @@ test('what was hers makes him stronger, once, and is remembered', () => {
 });
 test('a run has no yard, and nothing in it waits to be taken', () => { const r = setOut(5, 200, 'sword'), way = ways(r)[0]; assert.equal(new World(LANDS[way.land].street, { seed: 3, run: { ...r, way } }).yard, null); });
 test('a picture waits for his hands in the right order, and what he does there is heard', () => {
-  for (const [name, t] of Object.entries(TALES)) for (const [i, s] of (t.stops ?? []).entries()) { assert.ok(s.at > .2 && s.at < t.len && (!i || s.at > t.stops![i - 1].at), `${name} ${s.at}`); assert.ok(s.cue, name); }
+  for (const [name, t] of Object.entries(TALES)) for (const [i, s] of (t.stops ?? []).entries()) { assert.ok(s.at > .2 && s.at < t.len && (!i || s.at > t.stops![i - 1].at), `${name} ${s.at}`); assert.ok(s.cue || s.nothing, name); if (s.nothing) assert.ok(!s.cue, 'where nothing happens any more there is nothing to hear'); }
   const d = TALES.chain, pact = d.notes.find(n => n.cue === 'pact')!.at, lives = d.notes.find(n => n.voice === 'demon_lives')!.at, price = d.notes.find(n => n.voice === 'demon_memory')!.at, takes = d.stops!.filter(s => s.at > lives)[0].at; assert.ok(lives < takes && takes < pact && pact < price, 'he hears that she lives, he takes the light, and only then he hears the price');
   for (let i = 1; i < TALLY.groups; i++) assert.ok(tallyAt(i) > tallyAt(i - 1)); assert.ok(tallyAt(TALLY.groups - 1) < TALES.years.shots.find(s => s.pic === 'cell')!.at, 'the years are over before one sees what they did to him');
 });

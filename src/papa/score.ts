@@ -56,6 +56,7 @@ export const PARTS = parts({
   once: { of: 'waltz', way: [waltz(0, 1)], loud: 1.29 },
   grown: { of: 'waltz', way: [waltz(0, 2)], loud: 1.26 }, // the song of the title: now one knows which morning that was
   shore: { of: 'fog', way: [[FOG(24), END]], loud: .79 },
+  morn: { of: 'waltz', way: [[WALTZ[5], 59.95]], loud: 1.26, drums: true }, // the drum that wasn't there when his hand was at the last mark: with it the sun comes up, and from there the song goes on to its end
   looms: { of: 'waltz', way: [[SWELLS, WALTZ[2]]], loud: 1.43 },
   wall: { of: 'fog', way: [fog(.125, 2), fog(18.75, 20)], back: 0, loud: .68, veil: 900 },
   ways: { of: 'fog', way: [fog(18.75, 20), fog(.125, 2)], back: 0, loud: .93 },

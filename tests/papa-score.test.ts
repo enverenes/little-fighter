@@ -30,7 +30,7 @@ const off = (of: Song, sec: number, every = 1) => Math.min(Math.abs(next(of, sec
 
 test('nobody is taken from the middle of a bar', () => {
   /** The first note, the great blow, the drum that swells, and the very ends. */
-  const marked = [.05, 2.36, 174.487, 8.26, 229.6];
+  const marked = [.05, 2.36, 174.487, 8.26, 229.6, 59.95];
   for (const [n, p] of parts) {
     for (const [a, b] of p.way) { assert.ok(a >= 0 && a < b && b <= list.songs[p.of], `${n} ${a} ${b}`); for (const [t, every] of [[a, 1], [b, 2]] as const) assert.ok(marked.includes(t) || off(p.of, t, every) < .012, `${n} ${t}`); }
     assert.ok(p.back === undefined || p.way[p.back], n); assert.ok((p.starts ?? []).every(i => p.way[i]) && (p.again === undefined || p.way[p.again]), n); assert.ok(p.loud > .4 && p.loud < 1.5 && (p.rate ?? 1) > .8 && (p.rate ?? 1) < 1.15, n);

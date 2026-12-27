@@ -20,12 +20,12 @@ test('whatever moves in a picture has its drawings on the sheet, and all of them
 });
 test('whenever a picture waits for his hands, what they do is drawn', () => {
   for (const [name, t] of Object.entries(TALES)) for (const stop of t.stops ?? []) {
-    const i = t.shots.findLastIndex(s => s.at <= stop.at), s = t.shots[i], next = t.shots[i + 1]; if (s.living?.includes('tally') || next && next.at - stop.at < .3) continue; // a stroke on the wall, or the next picture is the answer
+    const i = t.shots.findLastIndex(s => s.at <= stop.at), s = t.shots[i], next = t.shots[i + 1]; if (s.living?.includes('tally') || stop.nothing || next && next.at - stop.at < .3) continue; // a stroke on the wall, or the next picture is the answer, or there is none any more
     const p = s.play?.find(q => Math.abs(q.at - stop.at) < .001); assert.ok(p, `${name} ${stop.at}: a press, and nothing moves`); assert.ok(new Set(p.of).size > 1, `${name} ${stop.at}: a press, and nothing moves`);
   }
 });
 test('a blow or a press never lights up the whole screen: nothing in a story picture could even ask for it', () => {
-  for (const t of Object.values(TALES)) for (const n of [...t.notes, ...(t.stops ?? [])]) for (const k of Object.keys(n)) assert.match(k, /^(at|cue|voice|loop|tune|level|pan|pitch|fade|ghost|hush|space|deaf|quake|while)$/);
+  for (const t of Object.values(TALES)) for (const n of [...t.notes, ...(t.stops ?? [])]) for (const k of Object.keys(n)) assert.match(k, /^(at|cue|voice|loop|tune|level|pan|pitch|fade|ghost|hush|space|deaf|quake|while|patience|nothing)$/);
 });
 test('a body moves in as many drawings as a film has: nothing hops from one pose into the next', () => {
   for (const { name, s, end } of shots) for (const [i, p] of (s.play ?? []).entries()) { const long = (s.play![i + 1]?.at ?? end) - p.at, rate = p.rate ?? FILM; assert.ok(new Set(p.of).size / Math.min(long, p.of.length / rate) >= 5, `${name} ${s.pic} ${p.at}`); if (p.rest) assert.ok(new Set(p.rest).size > 5, `${name} ${s.pic}: it freezes`); }

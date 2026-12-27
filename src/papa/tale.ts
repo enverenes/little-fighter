@@ -3,7 +3,7 @@
 import type { PartName } from './score';
 import { STRIPS as S } from './strips';
 
-export type Panel = 'chain' | 'yard' | 'home' | 'raid' | 'years' | 'bell' | 'mine1' | 'mine2' | 'mine3' | 'gaol' | 'slain' | 'tower' | 'plate' | 'sinks' | 'slip' | 'deep' | 'found' | 'hollow' | 'calm' | 'her' | 'back' | 'hold' | 'sink' | 'dawn' | 'loose' | 'twig' | 'palm' | 'arms' | 'asleep' | 'woke' | 'embrace' | 'parts' | 'both' | 'lets' | 'takes' | 'grows';
+export type Panel = 'chain' | 'yard' | 'home' | 'raid' | 'years' | 'bell' | 'mine1' | 'mine2' | 'mine3' | 'gaol' | 'slain' | 'tower' | 'plate' | 'sinks' | 'slip' | 'deep' | 'found' | 'hollow' | 'calm' | 'her' | 'back' | 'hold' | 'sink' | 'dawn' | 'loose' | 'twig' | 'palm' | 'arms' | 'asleep' | 'woke' | 'embrace' | 'parts' | 'both' | 'lets' | 'takes' | 'grows' | 'morning';
 
 /** What is done to a picture besides its film. `grip`: how far their hands have slid is up to him. `tally`: strokes are scratched into it. `races`: the same, but nobody has time to look. `drains`: the dark eats it from its edges, until nothing is left. */
 export type Living = 'grip' | 'tally' | 'races' | 'drains';
@@ -50,10 +50,10 @@ export interface Note {
   /** Shakes the picture, by whole dots. Nothing ever lights up or reddens the whole screen: what happens is drawn (Strip). */
   quake?: number;
 }
-/** Here the picture waits for a press: his hands, not only his eyes. Several of them in a row are several presses. `while`: what goes on for as long as it waits, over and over. */
-export interface Stop extends Note { while?: { every: number; notes: readonly Note[] } }
-/** `cuts`: a moment inside a fight. It cuts straight into what happens on the street, and straight back into it. */
-export interface Tale { len: number; shots: Shot[]; notes: Note[]; stops?: Stop[]; cuts?: boolean }
+/** Here the picture waits for a press: his hands, not only his eyes. Several of them in a row are several presses. `while`: what goes on for as long as it waits, over and over. `patience`: after so many seconds it happens without him. `nothing`: he presses and nothing happens, and so many seconds later the picture goes on. */
+export interface Stop extends Note { while?: { every: number; notes: readonly Note[] }; patience?: number; nothing?: number }
+/** `cuts`: a moment inside a fight. It cuts straight into what happens on the street, and straight back into it. `opens`: at its end nothing gets dark. The bars go away, and what comes next is the same picture. */
+export interface Tale { len: number; shots: Shot[]; notes: Note[]; stops?: Stop[]; cuts?: boolean; opens?: boolean }
 
 /** The wall: 36 groups of strokes. The first ones he cuts himself, then they come faster and faster, like years do. */
 export const TALLY = { from: 1.1, by: 6, every: .34, to: 8.1, groups: 36 };
@@ -97,6 +97,12 @@ const ROOM: Note[] = [{ at: .02, space: .06, loop: 'stillsea', level: 0, fade: .
 const YEARS = { rains: 4.229, nights: 6.343, stands: 8.457, hangs: 11.638, climbs: 12.698, takes: 15.88, goes: 18.36 } as const;
 /** So many drawings a second there, and how many of them each mark takes: every year is shorter than the one before. */
 const CUTS = 11.32, MARKS = [7, 5, 4, 4, 3, 3, 2, 2, 2, 1, 3] as const;
+/** One note of the harpsichord, and when the sun comes up on the last morning, in seconds. */
+const NOTE = .35238, SUN = 39.4;
+/** The last morning. He holds on to his own door post and looks at what is under his hand. His fingers go up the marks: the first four they know, one on every beat, then there are ten more, one on every note. After the last one (`dumb`) one waits for the drum, and it doesn't come. Then it is he who is measured, and he makes himself taller, as she always did. He sits on the step: four breaths, and a fifth that isn't there any more. With the drum the sun comes up. She throws the sword into the sea, there is a new mark, far down on the post, and whoever it is for stands on tiptoe as well. The same child plays where the sword always stood. */
+export const MORN = { turns: 2.4, marks: 5.7, dumb: 5.7 + 24 * NOTE, says: 15, cuts: 17.8, step: 21.9, breaths: [23.9, 27.1, 30.3, 33.5], none: 37, sun: SUN, shore: SUN + 2.114, throws: SUN + 4.22, falls: SUN + 6.34, post: SUN + 8.44, child: SUN + 11.61, ends: SUN + 16.89 } as const;
+/** How loud each of the four is, and how fast. */
+const BREATHS = [[.95, 1], [.74, .96], [.52, .91], [.32, .84]] as const;
 export const TALES: Record<Panel, Tale> = {
   // It begins in the middle, with his hands. He tears at the chains, as he has for years, and they hold. Something lies under his cell. It says one sentence to him, and lets him see whom it means. He takes what it holds out to him and doesn't ask what it costs. It tells him afterwards, while it is already taking it: an evening by the fire. The dark eats it, and he doesn't even notice. Then nothing holds him any more.
   // From the first press to the first blow on the shore it is half a minute. What came before all this comes back to him later, piece by piece: raid, home, years.
@@ -437,6 +443,31 @@ export const TALES: Record<Panel, Tale> = {
       { at: YEARS.hangs, space: .12, loop: 'sea', level: 0, fade: .08 }, { at: YEARS.hangs, loop: 'hearth', level: .4, fade: .1 }, ...MARKS.map((n, k): Note => ({ at: YEARS.climbs + (MARKS.slice(0, k).reduce((a, b) => a + b, 0) + (k ? 0 : 1)) / CUTS, cue: 'scratch', level: k ? .74 - k * .02 : .9, pitch: 1.12 - k * .022, pan: -.2 })), { at: YEARS.takes, loop: 'hearth', level: 0, fade: .1 }, { at: YEARS.takes + .08, cue: 'cloth', level: .8, pan: .4 },
       { at: YEARS.takes + 6 / CUTS, tune: '', fade: .05 }, { at: YEARS.takes + 6 / CUTS, cue: 'uclank', level: .85, pitch: .8, quake: 5 }, { at: YEARS.takes + 14 / CUTS, cue: 'ydraw', level: 1.2, pitch: .9 }, { at: YEARS.takes + 16 / CUTS, cue: 'uswing', level: .7, pitch: .8 }, { at: YEARS.goes, space: .06, loop: 'sea', level: .5, fade: .06 }, { at: YEARS.goes, loop: 'gale', level: .28, fade: .5 }, { at: YEARS.goes + .7, cue: 'creak', level: .5, pan: -.5 },
     ],
+  },
+  // Both of them have waded home. Nobody has killed him, and so nobody has to go down there and take his place: he is an old man who dies at his own door, early in the morning. Nobody says so, and nobody weeps. The first key of the story is the last one, and it does what it did for him all along: it lets him breathe.
+  morning: {
+    len: MORN.ends, opens: true,
+    shots: [
+      { at: 0, pic: 'morn-door', fade: 2.2, drift: 0, play: [goes(0, S['morn-door'].stands), once(MORN.turns, S['morn-door'].turns, undefined, 12)] },
+      { at: MORN.marks, pic: 'morn-post', drift: 0, play: [once(MORN.marks, S['morn-post'].climbs, S['morn-post'].stays, 4 / NOTE, 6)] }, { at: MORN.cuts, pic: 'morn-meas', drift: 0, play: [once(MORN.cuts, S['morn-meas'].cuts, undefined, 12)] },
+      { at: MORN.step, pic: 'morn-step', drift: 0, play: [goes(MORN.step, S['morn-step'].idle0), once(MORN.breaths[0], S['morn-step'].breath1, S['morn-step'].idle1, 12), once(MORN.breaths[1], S['morn-step'].breath2, S['morn-step'].idle2, 12), once(MORN.breaths[2], S['morn-step'].breath3, S['morn-step'].idle3, 12)] },
+      { at: MORN.breaths[3] + .02, pic: 'morn-sun', drift: 0, play: [once(MORN.breaths[3] + .02, S['morn-sun'].last, S['morn-sun'].quiet, 12), once(MORN.sun - 1.1, S['morn-sun'].rises, S['morn-sun'].shines, 17.6)] },
+      { at: MORN.shore, pic: 'morn-sea', drift: 0, play: [once(MORN.shore, S['morn-sea'].throws, undefined, 12)] }, { at: MORN.post, pic: 'morn-meas', drift: 0, play: [once(MORN.post, S['morn-meas'].again, undefined, 12)] },
+      { at: MORN.child, pic: 'title-dawn', drift: 0, play: [goes(MORN.child, S['title-dawn'].shines, FILM)] },
+    ],
+    notes: [
+      { at: .02, space: .14, loop: 'sea', level: .24, fade: 1.6 }, { at: .02, loop: 'stillsea', level: 0, fade: 1 }, { at: .1, cue: 'latch', level: .8, pan: -.2 }, { at: .5, cue: 'creak', level: .5, pan: -.3 }, { at: 1.9, cue: 'mdrip', level: .6, pan: .1 }, { at: 3.1, cue: 'mdrip', level: .45, pan: -.1 }, { at: MORN.turns + .3, cue: 'cloth', level: .5 }, { at: 4.5, cue: 'mdrip', level: .5 },
+      { at: MORN.marks, tune: 'once' }, { at: MORN.marks, space: .06, loop: 'sea', level: .13, fade: .1 }, { at: MORN.says, voice: 'papa_much2' },
+      { at: MORN.cuts, loop: 'sea', level: .2, fade: .1 }, { at: MORN.cuts + .35, cue: 'cloth', level: .5, pitch: .9, pan: -.2 }, { at: MORN.cuts + 1.25, cue: 'cloth', level: .3, pan: .1 }, { at: MORN.cuts + 1.98, cue: 'scratch', level: .55, pitch: .94, pan: -.2 }, { at: MORN.cuts + 2.54, cue: 'scratch', level: .7, pitch: .9, pan: -.2 }, { at: MORN.cuts + 3.2, cue: 'cloth', level: .35, pan: .4 },
+      { at: MORN.step, space: .03, loop: 'sea', level: .5, fade: .1 }, { at: MORN.step, loop: 'wind', level: .14, fade: .4 }, { at: MORN.breaths[2] + 1.6, cue: 'birds', level: .14, pan: .6 },
+      { at: MORN.none, loop: 'sea', level: .2, fade: 1.2 }, { at: MORN.none, loop: 'wind', level: 0, fade: 1 },
+      { at: MORN.sun, tune: 'morn' }, { at: MORN.sun, loop: 'sea', level: .5, fade: 1.6 }, { at: MORN.sun + .9, cue: 'birds', level: .3, pan: .5 },
+      { at: MORN.shore, space: .02, loop: 'sea', level: .75, fade: .08 }, { at: MORN.shore, loop: 'wind', level: .25, fade: .3 }, { at: MORN.shore + .55, cue: 'cloth', level: .4, pan: .4 }, { at: MORN.throws - .74, cue: 'cloth', level: .6, pan: .5 }, { at: MORN.throws - .3, cue: 'dash', level: .5, pitch: .8, pan: .3 }, { at: MORN.throws - .02, cue: 'uswing', level: 1, pitch: .9, pan: .2 }, { at: MORN.throws + .15, cue: 'mdrift', level: .5, pan: -.2 },
+      { at: MORN.falls, cue: 'lsplash', level: .75, pan: -.4 }, { at: MORN.falls, cue: 'plop', level: .55, pitch: .6, pan: -.4 },
+      { at: MORN.post, space: .06, loop: 'sea', level: .2, fade: .06 }, { at: MORN.post, loop: 'wind', level: 0, fade: .1 }, { at: MORN.post + .05, cue: 'scratch', level: .8, pitch: 1.1, pan: -.2 }, { at: MORN.post + .85, cue: 'cloth', level: .3, pan: .4 }, { at: MORN.post + 1.3, cue: 'giggle', level: .5, pitch: 1.12, pan: -.1 },
+      { at: MORN.child, space: .1, loop: 'sea', level: .5, fade: .08 },
+    ],
+    stops: [...BREATHS.map(([level, pitch], i): Stop => ({ at: MORN.breaths[i], cue: 'voice_papa_breathe', level, pitch, patience: 3.4 })), { at: MORN.none, nothing: 1.3, patience: 5 }],
   },
   // The last fight, the other way round (turned.ts). He has her in his fist, and what he sees is a girl of six who hits him with a stick. Once more, she says. The second time it is a sword.
   twig: {

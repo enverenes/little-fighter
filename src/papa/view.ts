@@ -718,13 +718,16 @@ export class View {
   /** `t` in seconds from the start of the tale, `seen` 0 to 1. */
   panel(name: Panel, t: number, seen: number) {
     if (this.calm) this.quake = 0; const c = this.ctx; this.paint.draw(name, t, this.quake);
-    const b = TALES[name].cuts ? 34 : 26; c.fillStyle = '#000'; c.fillRect(0, 0, W, b); c.fillRect(0, H - b, W, b); this.paint.shut(1 - seen);
+    const tale = TALES[name], b = Math.ceil((tale.cuts ? 34 : 26) * (tale.opens ? Math.max(0, Math.min(1, (tale.len - t) / .9)) : 1) / 2) * 2; c.fillStyle = '#000'; c.fillRect(0, 0, W, b); c.fillRect(0, H - b, W, b); this.paint.shut(1 - seen);
   }
   /** Over a picture: a key beats where he has to press. */
   press() { const c = this.ctx; c.setTransform(FINE, 0, 0, FINE, 0, 0); this.hud.want(c, { keys: ['attack'], how: 'mash' }, 640, 640); }
+  /** The film behind the menu goes on where another one has stopped that showed the same picture for so many seconds. */
+  goesOn(seconds: number) { this.since = seconds ? this.time - Math.round(seconds * 60) : 0; }
+  private since = 0;
   /** The shore behind the menu, `seen` 0 to 1. */
   title(seen: number) {
-    const film = this.dawn ? SHORE.dawn : SHORE.night; this.reels.want([film]); shore(this.ctx, this.reels.film(film), this.time, this.dawn); this.dark(1 - seen);
+    const film = this.dawn ? SHORE.dawn : SHORE.night; this.reels.want([film]); shore(this.ctx, this.reels.film(film), this.time - this.since, this.dawn); this.dark(1 - seen);
   }
   /** The wall in his cell: a stroke for every run, and the drawing of his family is the warmer the more of them he won. `k`: how far the newest stroke has got. */
   wall(n: number, wins: number, k: number, seen: number) {

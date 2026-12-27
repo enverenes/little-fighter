@@ -22,7 +22,7 @@ import type { Den } from './den';
 import type { Sunk } from './sunk';
 import { underfoot } from './soles';
 import { each, stretchOf } from './stretches';
-import { LETGO, TALES, type Note, type Panel } from './tale';
+import { LETGO, TALES, type Note, type Panel, MORN } from './tale';
 import { ULTIS } from './ulti';
 import { View } from './view';
 import { ARMS, EMBER, PEAL, STREET, World, type Pad, type Place } from './world';
@@ -76,17 +76,17 @@ const AFTER: Record<Panel, () => void> = { chain: () => begin('village'), yard: 
   plate: () => enter('crucible', { intro: true }), sinks: () => enter('sluice', { intro: true }), slip: () => go('deep'), deep: () => begin('rise'),
   found: () => enter('pier', { half: 'plea' }), hollow: () => enter('pier', { half: 'plea' }), calm: () => begin('ebb'),
   her: () => enter('deep', { half: 'song', intro: true }), back: () => enter('deep', { half: 'last', intro: true }), hold: () => go('sink'), sink: () => remember('carry', () => go('dawn')), dawn: () => go('done'), loose: () => toWays(), twig: cutsBack, palm: cutsBack, arms: cutsBack, asleep: cutsBack, woke: cutsBack,
-  embrace: cutsBack, parts: () => go('both'), both: () => go('parts'), lets: () => go('takes'), takes: () => { beds({ sea: .5, stillsea: .4 }, 2); enter('deep', { half: 'wakes' }); }, grows: () => begin('turned'),
+  embrace: cutsBack, parts: () => go('both'), both: () => go('parts'), lets: () => go('takes'), takes: () => { beds({ sea: .5, stillsea: .4 }, 2); enter('deep', { half: 'wakes' }); }, grows: () => begin('turned'), morning: () => title(0, MORN.ends - MORN.child),
 };
 let lessons = new Lessons(save.learned);
 let pressed = false;
 /** Which of the presses a picture waits for comes next, whether it waits right now and for how long, and how long a press that came too early still counts, in seconds. */
-let stop = 0, waits = false, stood = 0, early = 9; const EARLY = .35;
+let stop = 0, waits = false, stood = 0, early = 9; const EARLY = .35; /** For how many seconds he has been pressing, and nothing comes of it. */ let numb = 0;
 /** Her hand: how much closer one press pulls her, how fast she slips, how much faster with every second, and after how many of them no press helps any more. */
 const GRIP = { pull: .1, loss: .0026, more: .0011, end: 9.5, least: 4.2 } as const;
 let grip = 1, gone = 0; /** He has a key down, and that is her hand. */ let clasped = false;
 const panel = () => mode in AFTER ? mode as Panel : null;
-function go(next: Mode) { mode = next; t = 0; line = 0; stop = 0; waits = false; stood = 0; early = 9; grip = .8; gone = 0; clasped = false; dark = next === 'play' || panel() ? 1 : dark; const p = panel(); if (p || next === 'done') sound.score.want(piece('')); }
+function go(next: Mode) { mode = next; t = 0; line = 0; stop = 0; waits = false; stood = 0; early = 9; numb = 0; sings = 0; grip = .8; gone = 0; clasped = false; dark = next === 'play' || panel() ? 1 : dark; const p = panel(); if (p || next === 'done') sound.score.want(piece('')); }
 function enter(place: Place, opts: ConstructorParameters<typeof World>[1]) {
   if (!opts?.past) held = then = null;
   world = new World(place, { hard: save.hard, seed: Date.now() % 100000, gifts: save.gifts, rung: save.rung, roped: save.roped, lit: save.lit, flown: save.flown, arm: save.arm, spare: save.spare, finds: save.finds, homed: save.homed, first: place === 'foundry' && !save.arms.includes('shard') || place === 'bridge' && !save.arms.includes('quill'), ...opts, ...(place === 'night' ? { gifts: [] } : {}) }); if (!world.run) world.ulti = save.chosen; view.fresh(); faint = false; pieces.enters(); go('play');
@@ -146,9 +146,9 @@ function further() { const w = world!, r = w.run!; if (past(r, w.hero.hp, w.rage
 
 /** One place is behind him: what comes next. */
 function onward() { const w = world!; if (w.run) further(); else if (w.eve) { beds({}, 1.2); go('home'); } else if (w.empty) { beds({ sea: .55, wind: .8 }, 1); go('gaol'); } else if (w.place === 'causeway') begin('cells'); else if (w.place === 'village') begin('reeds'); else if (w.reeds) begin('wreck'); else if (w.place === 'church') begin('causeway'); else if (w.place === 'foundry') begin('mill'); else if (w.mill) begin('rails'); else if (w.place === 'rails') begin('lift'); else if (w.lift) begin('vein'); else if (w.place === 'vein') begin('crucible'); else if (w.place === 'sluice') { beds({}, .8); begin('night'); } else if (w.rise) { const own = w.rise.own.length; begin('risen'); world!.rage = Math.min(100, 60 + own * 6); } else if (w.place === 'bridge') begin('pier'); else if (w.place === 'flooded') { win(save, 'ember', 'shade'); store(save); begin('shells'); } else if (w.market) begin('frost'); else if (w.place === 'frost') begin('bridge'); else if (w.place === 'wheel') { save.spared = w.gaol.mercy; win(save, 'chain', 'line'); store(save); if (save.spared) begin('out'); else { beds({ gaol: .2, lap: .5 }, 1); go('slain'); } } else if (w.place === 'sea') begin('child'); else if (w.den) begin('wheel'); else if (w.raft) begin('gate'); else if (w.place === 'gate') begin('foundry'); else if (w.place === 'ebb') begin('sea'); else if (w.out === null) begin('sunk'); else { beds({}, 1); go('tower'); } }
-/** The shore. The menu comes up after `wait` seconds, or at the first press. */
-let wait = 0;
-function title(after = .5) { world = null; sound.score.anew(); view.dawn = over(save); wait = after; dark = 1; view.fresh(); sound.space(.1); beds(view.dawn ? { sea: .35 } : { sea: .4, wind: .3 }, 3); sound.score.want(piece(view.dawn ? 'whole' : 'title', 1, .3)); go('title'); }
+/** The shore. The menu comes up after `wait` seconds, or at the first press. `runs`: the last film ends with this picture and has shown it for so many seconds. Then nothing gets dark, the last note rings on, and it is quiet for a while before the song begins. */
+let wait = 0, sings = 0; const QUIET = 7;
+function title(after = .5, runs = 0) { world = null; sound.score.anew(); view.dawn = over(save); wait = after; dark = runs ? 0 : 1; view.fresh(); view.goesOn(runs); sound.space(.1); beds(view.dawn ? { sea: .35 } : { sea: .4, wind: .3 }, 3); if (!runs) sound.score.want(piece(view.dawn ? 'whole' : 'title', 1, .3)); go('title'); if (runs) sings = QUIET; }
 
 /* ---------- the menu ---------- */
 let sample = 0;
@@ -262,8 +262,10 @@ function holdsOn(on: boolean) {
 /** The picture stands still until he does it himself. */
 function byHand(p: Panel, on: boolean) {
   const s = TALES[p].stops?.[stop]; early = on && !pressed ? 0 : early + 1 / 60; pressed = on; waits = !!s && t >= s.at; if (!s || !waits) return;
-  t = s.at; if (early <= EARLY) { early = 9; stop++; waits = false; stood = 0; play(s); hands.rumble(.5, 90); return; }
-  if (s.while) { const was = stood % s.while.every; for (const n of s.while.notes) if (n.at >= was && n.at < was + 1 / 60) play(n); } stood += 1 / 60;
+  t = s.at; const his = early <= EARLY, late = stood > (s.patience ?? Infinity); stood += 1 / 60;
+  if (s.nothing) { if (his || numb) numb += 1 / 60; if (numb > s.nothing || late && !numb) { stop++; waits = false; stood = numb = 0; } return; } // he presses, and that is all
+  if (his || late) { early = 9; stop++; waits = false; stood = 0; play(s); if (his) hands.rumble(s.patience ? .15 : .5, 90); return; }
+  if (s.while) { const was = (stood - 1 / 60) % s.while.every; for (const n of s.while.notes) if (n.at >= was && n.at < was + 1 / 60) play(n); }
 }
 function tick(pad: Pad) {
   const p = panel(); if (p && !view.ready(p, t)) return; // the film of this moment is still being unpacked: the story waits for it
@@ -272,7 +274,7 @@ function tick(pad: Pad) {
     const s = TALES[p]; if (s.stops) byHand(p, pad.attack || pad.jump || pad.guard); while (line < s.notes.length && s.notes[line].at <= t) play(s.notes[line++]);
     if (p === 'slip') cling(pad.attack || pad.jump || pad.guard); if (p === 'parts') holdsOn(pad.attack || pad.jump || pad.guard); if (mode === p && t >= s.len) AFTER[p]();
   } else if (mode === 'play' && world) { dark = Math.max(0, dark - .012); world.step(pad); if (lessons.learned !== save.learned) lessons = new Lessons(save.learned); if (!world.turned && lessons.watch(world)) store(save); view.lesson = world.turned ? null : lessons.shown; listen(world); }
-  else if (mode === 'title') { dark = Math.max(0, dark - .012); if (t > wait && !menu.page) menu.open('title'); }
+  else if (mode === 'title') { dark = Math.max(0, dark - .012); if (sings && t > sings) { sings = 0; sound.score.want(piece('whole', 1, .3)); } if (t > wait && !menu.page) menu.open('title'); }
   else if (mode === 'hub') {
     dark = Math.max(0, dark - .014); if (cut < 1 && t > 1.1) { if (!cut) sound.cue('scratch', 0, 1.2); cut = Math.min(1, cut + .055); }
     if (cut === 1 && line === 0 && opened.length && t > 1.9) { line = 1; sound.cue('eglow', 0, .9); sound.cue('under', 0, .7); } if (t > wait && !menu.page) { cut = 1; menu.open('wall'); }
@@ -282,8 +284,8 @@ function tick(pad: Pad) {
     if (t > 1 && line === 0) { line = 1; const l = short || world?.turned ? null : pact.fallen(); if (l) say(l); else sound.cue('under', 0, 1); }
     if (t > (short ? 3 : 5.2) || t > 1.6 && (pad.attack || pad.jump)) again(); // whoever wants to go on doesn't have to wait
   } else if (mode === 'pass') { dark = Math.min(1, dark + .02); if (t > 1.6) onward(); }
-  else if (mode === 'done') { // the same shore, and nobody stands on it any more
-    dark = Math.min(1, dark + .012); if (line === 0) { line = 1; beds({ sea: .4 }, 3); save.at = FRESH.at; save.wave = 0; save.finished = POINTS.length; store(save); } if (t > 2.6) title(11);
+  else if (mode === 'done') { // both of them have gone home, and it is over: now comes the morning
+    dark = Math.min(1, dark + .012); if (line === 0) { line = 1; beds({ sea: .4 }, 3); save.at = FRESH.at; save.wave = 0; save.finished = POINTS.length; store(save); } if (t > 2.2) go('morning');
   }
   view.tick(mode === 'play' || mode === 'fall' ? world : null, panel(), t);
 }
@@ -294,9 +296,9 @@ function draw() {
   else if (mode === 'title') view.title(1 - dark); else if (mode === 'hub') view.wall(save.tries, save.wins[0] + save.wins[1] + save.wins[2], cut, 1 - dark); else if (mode === 'ways') view.behind('gaol-far', (1 - dark) * .34);
   else if (p === 'slip') { view.panel(p, t, Math.min(1, t / .5) * Math.max(0, Math.min(1, (3.6 - gone) / 1.2))); if (!gone) view.press(); }
   else if (p === 'parts') { view.panel(p, t, 1); if (!clasped && t > .6) view.hud.want(view.g, { keys: ['guard'], how: 'hold' }, 640, 640); else if (clasped && t > LETGO.shows) view.hud.want(view.g, { keys: ['guard'], how: 'mash' }, 640, 640); }
-  else if (p) view.panel(p, t, TALES[p].cuts ? 1 : Math.min(1, t / (TALES[p].shots[0].fade ?? 1.2), (TALES[p].len - t) / .9));
+  else if (p) view.panel(p, t, TALES[p].cuts ? 1 : Math.min(1, t / (TALES[p].shots[0].fade ?? 1.2), TALES[p].opens ? 1 : (TALES[p].len - t) / .9));
   else if (world) { view.draw(world); view.dark(menu.page ? .62 : dark); }
-  if (p && waits && !menu.page) { const s = TALES[p].stops!, next = s[stop + 1], mash = !!next && next.at - s[stop].at < .8 || stop > 0 && s[stop].at - s[stop - 1].at < .8; view.hud.want(view.g, { keys: ['attack'], how: mash ? 'mash' : 'press' }, 640, 640); }
+  if (p && waits && !menu.page) { const s = TALES[p].stops!, next = s[stop + 1], mash = !!next && next.at - s[stop].at < .8 || stop > 0 && s[stop].at - s[stop - 1].at < .8; view.hud.want(view.g, numb ? { keys: ['attack'], how: 'press', now: true, part: 1e-4 } : { keys: ['attack'], how: mash ? 'mash' : 'press' }, 640, 640); } // the key goes down, and nothing answers
   view.recall.over(); if (p && menu.page) view.dark(.62); if (skippable() && remind > 0 && !menu.page && hands.held !== 'glass') view.hud.want(view.g, { keys: ['skip'], how: 'hold', part: holding }, 1236, 702);
   view.grid(); if (hands.held === 'glass') { const a = view.hud.asked.join(' '); if (root.dataset.ask !== a) root.dataset.ask = a; }
 }
