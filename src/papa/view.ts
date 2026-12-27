@@ -500,7 +500,7 @@ export class View {
   }
   /** The same, as it stands in its place: outlined, in the colour of the air and lit from where the lights hang. */
   standing(a: Actor, pic: string, x: number, y: number, place: Sky, seen: number, as: string = a.who) {
-    const f = this.frames[a.who][pic]; if (!f) return; const c = this.g, flip = this.flipped(a.who, a.face), lit = this.shine.lights(place, x, this.pan, this.time, seen), im = this.shine.dressed(as, pic, place, flip ? lit.map(l => ({ ...l, side: -l.side as -1 | 1 })) : lit); if (!im) return;
+    const f = this.frames[a.who][pic]; if (!f) return; const c = this.g, flip = this.flipped(a.who, a.face), lit = this.shine.lights(place, x, this.pan, this.time, seen), im = this.shine.dressed(as, pic, place, flip ? lit.map(l => ({ ...l, side: -l.side as -1 | 0 | 1 })) : lit); if (!im) return;
     c.save(); c.translate(half(x), half(y)); if (flip) c.scale(-1, 1); c.drawImage(im, -(f[4] + 1) / FINE, -(f[5] + 1) / FINE, im.width / FINE, im.height / FINE); c.restore();
   }
   /** Something that lies or stands in the street, in the light of the place. */
@@ -510,7 +510,7 @@ export class View {
     if (w.mood !== 'cold') return im; let m = this.cooled.get(im); if (m) return m; this.cooled.set(im, m = document.createElement('canvas')); m.width = im.width; m.height = im.height; const g = m.getContext('2d')!;
     g.drawImage(im, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = CHILL; g.fillRect(0, 0, m.width, m.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0); return m;
   }
-  thing(name: string, x: number, face = 1) { const lit = this.shine.lights(this.sky, x, this.pan, this.time, 1); return this.shine.dressed('props', name, this.sky, face < 0 ? lit.map(l => ({ ...l, side: -l.side as -1 | 1 })) : lit); }
+  thing(name: string, x: number, face = 1) { const lit = this.shine.lights(this.sky, x, this.pan, this.time, 1); return this.shine.dressed('props', name, this.sky, face < 0 ? lit.map(l => ({ ...l, side: -l.side as -1 | 0 | 1 })) : lit); }
   /** He is drawn looking to the right, everybody else to the left. */
   flipped(who: Who, face: number) { return (who === 'hero' || who === 'diver' || who === 'pair' || who === 'dad' || who === 'girl' || who === 'boy' || who === 'echo' || who === 'twin' || who === 'angler' || who === 'listener' || who === 'collector' || who === 'mower' || who === 'searcher' || who === 'man' || who === 'crowned') !== face > 0; }
   private readonly grounds = new Map<Sky, HTMLCanvasElement>();

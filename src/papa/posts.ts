@@ -48,6 +48,8 @@ const t = r.tide, crest = t === null ? 0 : t < 0 ? LINE - 90 : TOP - 90 + t * 4.
   react(b: Beat) { if (b.k === 'own' && b.what === 'lit') { this.ember(b.x + FIRE.x, TOP + b.z + FIRE.y, 34); this.v.flares.add('flame', b.x + FIRE.x, TOP + b.z + FIRE.y + 6, 3, 'amber'); } }
 
   /* ---------- behind the stones ---------- */
+  /** The lamps that he has lit, and the light in his hand: whoever comes near them is bright on that side. */
+  hung(w: World) { const r = this.rules(w), at = (x: number, power: number, reach: number) => ({ x: x - w.cam - this.v.pan, color: '#ffa04e', reach, power, fire: true }); return [...CAUSE.posts.flatMap((x, n) => r.since[n] >= 0 ? [at(x + FIRE.x, 1, 170)] : []), ...(r.hand ? [at(w.hero.x + w.hero.face * 30, .4 + r.glow * .5, 110)] : [])]; }
   far(w: World, pan: number) {
     const r = this.rules(w), c = this.v.g; this.stood = 0; this.laid = this.held = false; if (!this.fogs.length) this.fogs = [haze([0x6a, 0x78, 0x90], 64, 3), haze([0x56, 0x64, 0x7c], 52, 8), haze([0x7c, 0x8a, 0xa2], 46, 5)];
     // the prison comes out of the fog a little nearer than it went into it
