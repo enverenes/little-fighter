@@ -3,6 +3,7 @@ import { open, shed } from './glow';
 import { FINE, grain, patch, TONES } from './ink';
 import { MOVES } from './moves';
 import { BRAKE, CART, END, ends, GAP, IRON, WAGON, type Iron, type Rails as Ride } from './rails';
+import { settle } from './shine';
 import type { Look } from './stretch';
 import type { View } from './view';
 import { STREET, type Actor, type Beat, type World } from './world';
@@ -143,7 +144,7 @@ export class Rails implements Look {
   private lanes(r: Ride) {
     const i = this.v.ink, c = r.called; if (c && c.in > -4) for (const l of c.lanes) { const y = TOP + WAGON.lanes[l], [lo, hi] = ends(WAGON.lanes[l]), long = hi - lo - 24, near = c.in < 30, tone = i.color(near ? '#ffd27a' : '#f08a3a'), edge = i.color(near ? '#ff9a3c' : '#b0502a'); for (let x = 0; x < long; x += 4) if ((x + this.v.time * 2 & 15) < 9) for (const e of [-10, 10]) { i.dot(lo + 12 + x, y + e, edge); i.dot(lo + 13 + x, y + e, edge); i.dot(lo + 14 + x, y + e, edge); }
       for (let x = 0; x < long; x += 48) { const q = lo + 12 + turn(x - this.v.time * (near ? 4 : 2.5), long); for (let d = 0; d < 6; d++) for (const e of d ? [-d, d] : [0]) { i.dot(q + d, y + e, tone); i.dot(q + d + 1, y + e, tone); } } }
-    for (const q of r.irons) { const [lo, hi] = ends(WAGON.lanes[q.lane]); if (q.x < lo - 34 || q.x > hi + 34) continue; const y = TOP + WAGON.lanes[q.lane], x = Math.round(q.x), tone = i.color('#07060a'); for (let a = -31; a <= 31; a += 1) for (let b = -6; b <= 6; b += 1) { const e = (a / 31) ** 2 + (b / 6) ** 2; if (e < 1 && (e < .55 || (a + b & 1) === 0) && x + a > lo + 4 && x + a < hi - 4) i.dot(x + a, y + b, tone); } } i.flush(this.v.g);
+    for (const q of r.irons) { const [lo, hi] = ends(WAGON.lanes[q.lane]); if (q.x < lo - 34 || q.x > hi + 34) continue; const y = TOP + WAGON.lanes[q.lane], x = Math.round(q.x), g = this.v.g; g.fillStyle = 'rgba(8,5,8,.56)'; for (const [rx, ry] of [[33, 6], [23, 4]]) for (let b = -ry; b <= ry; b++) { const e = Math.round(rx * Math.sqrt(1 - b * b / (ry * ry + ry))), from = Math.max(x - e, Math.ceil(lo + 5)), to = Math.min(x + e, Math.floor(hi - 4)); if (to > from) g.fillRect(from, y + b, to - from, 1); } } i.flush(this.v.g);
   }
 
   /* ---------- what hangs from the roof ---------- */
@@ -163,9 +164,12 @@ export class Rails implements Look {
     for (let n = 0; n < 16 * k + 3; n++) { const a = grain(n * 3.1, Math.floor(r.t / 2)) * 40 * k + 3, b = grain(n * 7.7, Math.floor(r.t / 2) + 9) * 90 * (k + .1); for (let d = 0; d < 1 + 5 * k; d++) i.dot(l.x + (n % 2 ? a : -a), y - 8 - b - d, i.color(HOT[1 + n % 3])); } i.flush(c); shed(c, 'warm', l.x, y, l.far * .6, l.far * .6, .8);
   }
   upto(w: World, z: number) { const r = this.ride(w); for (const q of [...r.irons].sort((a, b) => a.lane - b.lane)) { const at = WAGON.lanes[q.lane]; if (at > this.done && at <= z) this.iron(q); } this.done = Math.max(this.done, z); }
+  private link: HTMLCanvasElement | null = null;
+  /** The chain of the lift, but it has hung down here all its life. */
+  private links() { if (this.link) return this.link; const [x, y, w, h] = this.v.frames.lift.chain, c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d')!.drawImage(this.v.img.lift, x, y, w, h, 0, 0, w, h); return this.link = settle(c, w, h, 'rails'); }
   /** It is heavy: at every joint of the iron up there it drops a little, and he hears nothing but the chain. */
   private iron({ x, lane, pic, rides }: Iron) {
-    if (x < -60 || x > W + 60) return; const v = this.v, c = v.g, name = ['cup', 'crate', 'tub'][pic], f = v.frames.rails[name], j = turn(-x + lane * 17, JOINT), sag = j < 5 ? 2 : j < 9 ? 1 : j < 14 ? -.5 : 0, low = TOP + WAGON.lanes[lane] - 25 + sag, top = low - f[3] / FINE, l = v.frames.lift.chain, lean = half(6); for (let y = top - l[3] / FINE + 8; y > -l[3] / FINE; y -= l[3] / FINE) c.drawImage(v.img.lift, l[0], l[1], l[2], l[3], half(x + lean - l[2] / 4), half(y), l[2] / FINE, l[3] / FINE); if (rides) { const s = MOVES[rides.who].walk.steps; v.standing({ who: rides.who, face: x > 320 ? -1 : 1, id: 0 } as Actor, s[x < 420 ? 1 : 0].pic, x, half(low - 12), 'rails', 1); } this.cut(name, x + lean, top + f[5] / FINE);
+    if (x < -60 || x > W + 60) return; const v = this.v, c = v.g, name = ['cup', 'crate', 'tub'][pic], f = v.frames.rails[name], j = turn(-x + lane * 17, JOINT), sag = j < 5 ? 2 : j < 9 ? 1 : j < 14 ? -.5 : 0, low = TOP + WAGON.lanes[lane] - 25 + sag, top = low - f[3] / FINE, l = v.frames.lift.chain, lean = half(6); for (let y = top - l[3] / FINE + 8; y > -l[3] / FINE; y -= l[3] / FINE) c.drawImage(this.links(), half(x + lean - l[2] / 4), half(y), l[2] / FINE, l[3] / FINE); if (rides) { const s = MOVES[rides.who].walk.steps; v.standing({ who: rides.who, face: x > 320 ? -1 : 1, id: 0 } as Actor, s[x < 420 ? 1 : 0].pic, x, half(low - 12), 'rails', 1); } this.cut(name, x + lean, top + f[5] / FINE);
   }
   over(w: World) {
     const v = this.v, c = v.g, r = this.ride(w); for (const q of r.lost) if (!q.under && r.leg !== 'leaps') v.standing({ who: q.who, face: q.face, id: 0 } as Actor, q.pic, q.x, TOP + q.z + q.y, 'rails', 1); this.jets(r); this.wind(r); v.ink.flush(c); for (const x of this.posts) { this.cut('nearu', x, 0); this.cut('nearl', x, 180); }

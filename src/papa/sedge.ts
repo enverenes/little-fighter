@@ -1,5 +1,6 @@
 // What the reeds look like: the wind runs through them, their tips shake where somebody sits, they fall where a blade goes through, and birds fly up. The rules are in reeds.ts.
 import { FINE, grain, patch } from './ink';
+import { settle } from './shine';
 import type { Clump } from './stand';
 import type { Frame, View } from './view';
 import { STREET, type World } from './world';
@@ -9,7 +10,7 @@ const TOP = STREET.top, half = (v: number) => Math.round(v * FINE) / FINE;
 const GOLD = ['#f0d68c', '#dcb966', '#b9934a', '#fff0bc', '#8a6c34'];
 const STRAWS = ['#a89a58', '#7d7440', '#565330', '#b08a54', '#3d3f28'], RUST = ['#76391e', '#582b16', '#3c1f11', '#7c3319', '#2b170e'];
 /** What is left of their color when the sky burns. */
-const DUSK = '#b4604c', LATE = '#8fa4c0', LOW = '#80848e';
+const DUSK = '#b4604c', LOW = '#80848e';
 /** A gust comes every so many ticks, and runs that fast. */
 const GUST = { every: 620, fast: 4.6 } as const;
 /** They are only thin where he is, so far around his chest. */
@@ -26,7 +27,7 @@ const FEATHER: Record<string, string> = { '#': '#10181b', o: '#26343a', b: '#3d4
 interface Bird { x: number; y: number; vx: number; vy: number; t: number; late: number }
 
 export class Sedge {
-  private birds: Bird[] = []; private order: Clump[] = []; private at = 0; private red = false; private late = false; private gold = false; private readonly copies = new Map<string, HTMLCanvasElement>();
+  private birds: Bird[] = []; private order: Clump[] = []; private at = 0; private red = false; private late = false; private gold = false; private green = false; private readonly copies = new Map<string, HTMLCanvasElement>();
   constructor(private v: View) {}
   fresh() { this.birds = []; this.order = []; }
   /** Some of them fall there, and so many birds have sat in them. */
@@ -49,7 +50,7 @@ export class Sedge {
 
   /* ---------- between everybody else ---------- */
   under(w: World) {
-    const r = w.stand; this.at = 0; this.red = w.place === 'village' && !w.empty; this.late = w.empty; this.gold = !!w.hide; if (!r) { this.order = []; return; } const v = this.v, c = v.g; this.order = r.clumps.filter(q => Math.abs(q.x - w.cam - 320) < 440).sort((a, b) => a.z - b.z);
+    const r = w.stand; this.at = 0; this.red = w.place === 'village' && !w.empty; this.late = w.empty; this.gold = !!w.hide; this.green = w.place === 'reeds' && !w.hide; if (!r) { this.order = []; return; } const v = this.v, c = v.g; this.order = r.clumps.filter(q => Math.abs(q.x - w.cam - 320) < 440).sort((a, b) => a.z - b.z);
     c.fillStyle = '#04080a'; for (const q of this.order) { const x = q.x - w.cam, y = TOP + q.z, n = q.cut > 15 ? 38 : 46; c.globalAlpha = q.cut > 15 ? .28 : .42; for (let i = -2; i <= 2; i++) patch(c, x - n * (1 - Math.abs(i) * .14), Math.round(y) + i, 2 * n * (1 - Math.abs(i) * .14), 1); } c.globalAlpha = 1;
     const s = w.reeds?.seeker, l = s && LAMP[w.now(s.a).pic]; if (s && !s.hidden && l) v.cold(s.a.x + s.a.face * l[0] - w.cam, TOP + s.a.z, 44, .34);
   }
@@ -72,9 +73,9 @@ export class Sedge {
   }
   /** The same drawings, but only every second dot of them, or as they look on the ground, where no light gets to them, or under the red sky of the village, or there in the night. */
   private sheet(thin: boolean, low: boolean): HTMLImageElement | HTMLCanvasElement {
-    const from = this.v.img[this.gold ? 'sedge-gold' : 'sedge'], how = (this.red ? 'red' : this.late ? 'late' : '') + (thin ? 'thin' : low ? 'low' : ''), key = this.gold && how ? 'gold' + how : how; if (!key) return from; const done = this.copies.get(key); if (done) return done;
-    const m = document.createElement('canvas'), g = (m.width = from.width, m.height = from.height, m.getContext('2d')!); g.drawImage(from, 0, 0);
-    for (const tone of [this.red && DUSK, this.late && LATE, low && LOW]) if (tone) { g.globalCompositeOperation = 'multiply'; g.fillStyle = tone; g.fillRect(0, 0, m.width, m.height); } g.globalCompositeOperation = 'destination-in'; g.drawImage(from, 0, 0);
+    const from = this.v.img[this.gold ? 'sedge-gold' : 'sedge'], how = (this.red ? 'red' : this.late ? 'late' : this.green ? 'green' : '') + (thin ? 'thin' : low ? 'low' : ''), key = this.gold && how ? 'gold' + how : how; if (!key) return from; const done = this.copies.get(key); if (done) return done;
+    const m = document.createElement('canvas'), g = (m.width = from.width, m.height = from.height, m.getContext('2d')!); g.drawImage(this.late || this.green ? settle(from, m.width, m.height, this.late ? 'late' : 'reeds') : from, 0, 0);
+    for (const tone of [this.red && DUSK, low && LOW]) if (tone) { g.globalCompositeOperation = 'multiply'; g.fillStyle = tone; g.fillRect(0, 0, m.width, m.height); } g.globalCompositeOperation = 'destination-in'; g.drawImage(from, 0, 0);
     if (thin) { const p = document.createElement('canvas'), d = (p.width = p.height = 2, p.getContext('2d')!); d.fillStyle = '#fff'; d.fillRect(0, 0, 1, 1); d.fillRect(1, 1, 1, 1); g.globalCompositeOperation = 'destination-out'; g.fillStyle = g.createPattern(p, 'repeat')!; g.fillRect(0, 0, m.width, m.height); }
     this.copies.set(key, m); return m;
   }

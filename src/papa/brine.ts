@@ -95,8 +95,8 @@ export class Brine {
   }
   /** The boy's boat. He sits in it, and one sees of him what is above its side. */
   skiff(w: World, a: Actor) {
-    const v = this.v, c = v.g, i = v.ink, f = v.frames.props.skiff, t = v.time, x = half(a.x - w.cam), y = half(TOP + a.z + 4 + Math.sin(t / 33) * .8 - Math.sin((w.keeper?.lift ?? 0) * Math.PI) * 9), with1 = w.keeper?.aboard, wd = f[2] / FINE, ht = f[3] / FINE, pic = w.now(a).pic, oar = BOAT.oar[pic]; if (x < -80 || x > W + 80) return;
-    const hull = (down: boolean) => { c.save(); c.translate(x, down ? y + ht - BOAT.low : y - ht + BOAT.low); c.scale(a.face, down ? -1 : 1); c.drawImage(v.img.props, f[0], f[1], f[2], f[3], -half(wd / 2), 0, wd, ht); c.restore(); };
+    const v = this.v, c = v.g, i = v.ink, f = v.frames.props.skiff, boat = v.thing('skiff', a.x - w.cam, a.face), t = v.time, x = half(a.x - w.cam), y = half(TOP + a.z + 4 + Math.sin(t / 33) * .8 - Math.sin((w.keeper?.lift ?? 0) * Math.PI) * 9), with1 = w.keeper?.aboard, wd = f[2] / FINE, ht = f[3] / FINE, pic = w.now(a).pic, oar = BOAT.oar[pic]; if (x < -80 || x > W + 80) return;
+    const hull = (down: boolean) => { c.save(); c.translate(x, down ? y + ht - BOAT.low : y - ht + BOAT.low); c.scale(a.face, down ? -1 : 1); if (boat) c.drawImage(boat, 1, 1, f[2], f[3], -half(wd / 2), 0, wd, ht); c.restore(); };
     c.save(); c.beginPath(); c.rect(x - 70, y, 140, 34); c.clip(); c.globalAlpha = .34; hull(true); c.restore(); c.globalAlpha = 1;
     c.save(); c.beginPath(); c.rect(x - 90, y - 90, 180, 90); c.clip(); if (with1) v.standing({ who: 'girl', face: -a.face } as Actor, with1, x - a.face * 28, y - BOAT.seat, w.place, 1); v.standing(a, pic, x - a.face * 6, y - BOAT.seat, w.place, 1); hull(false); c.restore();
     if (oar) { const hx = x + a.face * 4, hy = y - 21, ex = x + a.face * oar, ey = y + 3; for (const [d, tone] of [[0, '#7a5c3c'], [1, '#2f2018']] as const) i.line(hx, hy + d, ex, ey + d, i.color(tone)); for (let k = 0; k < 4; k++) i.dot(ex + a.face * (k - 1), ey + 1, i.color(k % 2 ? '#dcecf6' : '#7f9fbe')); }

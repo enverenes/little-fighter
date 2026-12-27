@@ -29,7 +29,7 @@ export class Stand {
   private heard = -1;
 
   /** Where they stand: how far along, and then how deep in the street each of them. Where three stand side by side nobody gets past. */
-  constructor(rows: readonly (readonly number[])[], cut = false) { this.clumps = rows.flatMap(([x, ...deep]) => deep.map((z, i): Clump => ({ x: x + (deep.length > 1 ? LOOSE[i] : 0), z, cut: cut ? LONG : 0, dir: 1, stirs: 0, opens: 0, by: 0, keeps: '' }))); }
+  constructor(rows: readonly (readonly number[])[], cut = false) { this.clumps = rows.flatMap(([x, ...deep], n) => deep.map((z, i): Clump => ({ x: x + (deep.length > 1 ? LOOSE[i] : 0), z, cut: cut ? LONG : 0, dir: cut && (n + i) % 2 ? -1 : 1, stirs: 0, opens: 0, by: 0, keeps: '' }))); }
 
   /* ---------- a blade goes through them ---------- */
   struck(w: World, a: Actor, hit: Hit) {

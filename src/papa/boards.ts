@@ -1,9 +1,11 @@
 // The raft, the sea it drifts on, and everything that belongs to neither of them: whoever climbs up out of it, what bites into the wood, and a light that comes nearer.
 // The rules are in raft.ts and maw.ts.
 import { facing, GLOWS } from './angler';
+import { shed } from './glow';
 import { hand } from './hand';
 import { FINE, grain, patch, TONES } from './ink';
 import { RAFT } from './kin';
+import { settle } from './shine';
 import type { View } from './view';
 import { STREET, type Actor, type World } from './world';
 
@@ -81,7 +83,10 @@ export class Boards {
   }
 
   /* ---------- behind everybody ---------- */
-  private piece(name: string, dx = 0, dy = 0) { const f = this.v.frames.raft[name]; this.v.g.drawImage(this.v.img.raft, f[0], f[1], f[2], f[3], half(RAFT.from - this.cam - f[4] / FINE + dx), half(BACK - f[5] / FINE + dy), f[2] / FINE, f[3] / FINE); }
+  private planks: HTMLCanvasElement | null = null;
+  /** The wood lies in the night like everything else out here; what is warm on it comes from the lantern. */
+  private wood() { if (this.planks) return this.planks; const im = this.v.img.raft, c = settle(im, im.width, im.height, 'raft'), g = c.getContext('2d')!; g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(9,14,30,.34)'; g.fillRect(0, 0, c.width, c.height); return this.planks = c; }
+  private piece(name: string, dx = 0, dy = 0) { const f = this.v.frames.raft[name]; this.v.g.drawImage(this.wood(), f[0], f[1], f[2], f[3], half(RAFT.from - this.cam - f[4] / FINE + dx), half(BACK - f[5] / FINE + dy), f[2] / FINE, f[3] / FINE); }
   /** `seen`: how much of the wood is left in the picture while one of his great blows paints a world of its own. `dim`: how dark everything is that isn't alive. */
   under(w: World, seen: number, dim: number) {
     const v = this.v, c = v.g, r = w.raft!, i = v.ink, a = r.maw.a, dark = (x: number, y: number, wide: number, high: number) => { if (dim > .02) { c.fillStyle = `rgba(4,6,14,${dim})`; c.fillRect(x, y, wide, high); } }; dark(-12, -12, W + 24, H + 24);
@@ -99,7 +104,7 @@ export class Boards {
     c.fillStyle = '#0d0a0c'; for (let n = -3; n < 3; n++) { const e = 13 * Math.sqrt(1 - (n + .5) ** 2 / 9); patch(c, RAFT.mast - this.cam + 2 - e, MAST.y + n, e * 2, 1); } // the hole it stands in
     c.drawImage(v.img.raft, m[0], m[1], m[2], m[3], half(x - m[4] / FINE), MAST.y - m[5] / FINE, m[2] / FINE, m[3] / FINE); c.drawImage(v.img.raft, l[0], l[1], l[2], l[3], half(lx - l[4] / FINE), half(ly), l[2] / FINE, l[3] / FINE);
     if (r.wood === 'driven' || r.wood === 'broken') v.props.piece(r.wood === 'driven' ? 'twig3' : 'twig5', RAFT.mast - this.cam + HOLE.x, MAST.y + HOLE.y + (r.wood === 'driven' && r.hits ? 1.5 : 0));
-    if (r.lamp) { v.warmth(lx, ly + 20, 54, .62 + Math.sin(t / 7) * .03 + Math.sin(t / 3.1) * .02); c.save(); c.beginPath(); c.rect(r.port - this.cam, BACK, r.shore - r.port, LINE - BACK); c.clip(); v.warmth(lx, TOP + 18, 150, .3); c.restore(); }
+    if (r.lamp) { const flick = Math.sin(t / 7) * .03 + Math.sin(t / 3.1) * .02; shed(c, 'fire', lx, ly + 20, 56, 56, .42 + flick); shed(c, 'warm', lx, ly + 20, 24, 24, .5 + flick); c.save(); c.beginPath(); c.rect(r.port - this.cam, BACK, r.shore - r.port, LINE - BACK); c.clip(); shed(c, 'fire', lx, TOP + 22, 132, 42, .5); shed(c, 'warm', lx, TOP + 16, 66, 20, .6); c.restore(); }
     else { const o = v.shine.over('raft', 'lamp', '#070a11'); if (o) { c.globalAlpha = was * .72; c.drawImage(o, half(lx - l[4] / FINE), half(ly), l[2] / FINE, l[3] / FINE); c.globalAlpha = was; } }
   }
   /** Where the light over the water is on the screen, and how large: it comes from where the sea ends. */

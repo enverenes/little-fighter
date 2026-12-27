@@ -33,7 +33,7 @@ export class Market {
 
   constructor(w: World, wave: number) {
     this.hoard = new Hoard(w); w.quiet = true; w.mood = wave ? 'cold' : 'hope'; const y = w.yard!;
-    for (const x of MART.racks) y.put({ name: 'rack', pic: 'strings', then: 'strings1', x, z: 5, how: 'strike', near: 42, stays: true, still: true, done: (q, t) => this.torn(q, t.x) });
+    for (const [n, x] of MART.racks.entries()) y.put({ name: 'rack', pic: 'strings', then: 'strings1', x, z: 5, turned: n % 2 > 0, how: 'strike', near: 42, stays: true, still: true, done: (q, t) => this.torn(q, t.x) });
     for (const [x, z] of [[132, 4], [438, 2], [1072, 3], [1330, 66], [1668, 4], [2040, 3], [2268, 60]] as const) y.put({ name: 'heap', pic: 'heap', x, z, still: true, stays: true });
     for (const [i, x] of MART.ears.entries()) y.put({ name: 'shell' + i, pic: 'conch', x, z: 5, how: 'hold', pose: 'hark', need: HEARS, near: 36, stays: true, waits: q => !q.quiet || i > 1 && this.part === 'stalls', each: (q, me, n) => this.lends(q, me.x, n, LINES[i]), done: q => this.heard(q, i) });
     y.put({ name: 'hers', pic: wave > 1 ? 'conch1' : 'conch', then: 'conch', x: MART.hers, z: 5, how: 'hold', pose: 'hark', need: HEARS_HER, near: 36, stays: true, still: wave > 1, waits: () => this.part !== 'hers', each: (q, me, n) => this.lends(q, me.x, n, 'wife_laugh', 'wife_in'), done: q => { this.to('taken'); q.play(notHis()); } });

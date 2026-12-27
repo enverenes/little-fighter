@@ -42,6 +42,16 @@ const HUES: Readonly<Record<string, readonly [light: string, dark: string]>> = {
 /** How far the light of a place takes the colours out of whoever stands in it; where nothing is said, this far. */
 const WASH: Partial<Record<Sky, number>> = { shells: .46, wreck: .42, church: .34, cells: .34, den: .34, wheel: .2, crucible: .16, foundry: .16, mill: .16, home: 0, hide: 0, cove: 0, lost: .5, late: .4, deep: .3, raft: .34 }, SOME = .26;
 const moods = new Map<Sky, Mood>(), moodOf = (s: Sky): Mood => { let m = moods.get(s); if (!m) { const [air, thick] = AIR[s], [light, dark] = HUES[s] ?? [air, air]; moods.set(s, m = mood(light, dark, air, thick > .25 ? thick : thick * .4, BRIGHT[s] ?? PLAIN, WASH[s] ?? SOME)); } return m; };
+/** A door, a boat, the way out of a ship: whatever is large and stands there for good belongs to the place, and wood has hardly a brown of its own left in the light that lies there. Only so little do the few small things take on that somebody has to find. */
+const BELONGS = .74, large = (w: number, h: number) => h > 100 || w > 140, settled = new Map<Sky, Mood>(), settledIn = (s: Sky): Mood => { let m = settled.get(s); if (!m) { const own = moodOf(s); settled.set(s, m = { ...own, wash: Math.max(BELONGS, own.wash) }); } return m; };
+/** One colour of whatever grows or stands there for good. */
+const rooted = new Map<string, readonly number[]>();
+/** A whole sheet of such things, colour by colour. */
+export function settle(from: CanvasImageSource, w: number, h: number, s: Sky): HTMLCanvasElement {
+  const g = sheet(w, h); g.drawImage(from, 0, 0); const d = g.getImageData(0, 0, w, h), p = d.data; for (let i = 0; i < p.length; i += 4) { if (p[i + 3] < 128) continue; const own = hex([p[i], p[i + 1], p[i + 2]]), key = s + own; let c = rooted.get(key); if (!c) rooted.set(key, c = tone(airy(own, settledIn(s)))); p[i] = c[0]; p[i + 1] = c[1]; p[i + 2] = c[2]; } g.putImageData(d, 0, 0); return g.canvas;
+}
+/** Things with a fire in them. */
+const FIRES = new Set(['conch', 'lamp', 'mast', 'iron', 'iron1', 'sword']);
 /** Where water and wet stone catch the light: x, y, width and height in the painting, in units, and how many glints come and go there. */
 interface Glint { on: 'far' | 'floor'; at: readonly [x: number, y: number, w: number, h: number]; n: number; color: string }
 const GLINTS: Record<Sky, readonly Glint[]> = {
@@ -131,11 +141,16 @@ export class Shine {
   /** A picture the way it looks in a place: its light on him, dot by dot (dress.ts). `as`: who it is, with `!` behind him who is grim, or `~` and how badly he is hurt, or `*` behind something large that belongs to whoever plays: it has to be seen as well as he. It is one pixel larger on every side. */
   dressed(as: string, pic: string, place: Sky, lit: readonly Lit[]): HTMLCanvasElement | null {
     const grim = as.endsWith('!'), mine = as.endsWith('*'), [who, hurt] = (grim || mine ? as.slice(0, -1) : as).split('~'), key = as + pic + place + lit.map(l => l.color + l.side + l.a).join(), old = this.seen(key); if (old) return old; const f = this.frame(who, pic); if (!f) return null;
-    const [, , fw, fh, ax, ay] = f, water = who === 'echo' || who === 'twin', his = who === 'hero' || who === 'blaze' || who === 'heir' || who === 'man', thing = who === 'props', ox = his || water || thing ? 0 : ax & 1, oy = his || water || thing ? 0 : ay & 1, own = document.createElement('canvas'); own.width = fw; own.height = fh; const g = own.getContext('2d', { willReadFrequently: true })!; this.put(g, who, f, 0, 0);
-    const d = g.getImageData(0, 0, fw, fh); if (who === 'man') soaks(d.data, +(hurt ?? 0) / SOAKED); else if (hurt) bleed(d.data, fw, fh, ox, oy, +hurt as Wound); if (who === 'heir' && f.length < 7) wears(d.data, fw, fh); if (!water && !grim && !(place === 'lost' && who === 'pair')) dress(d.data, fw, fh, ox, oy, thing ? fh : ay, moodOf(place), lit, { all: his || mine || who === 'diver' ? HIS : thing ? THINGS : 1, rim: thing ? fh > 100 : !his, steel: his || who === 'crowned', edge: who === 'crowned', lamps: who === 'child' }); g.putImageData(d, 0, 0);
+    const [, , fw, fh, ax, ay] = f, water = who === 'echo' || who === 'twin', his = who === 'hero' || who === 'blaze' || who === 'heir' || who === 'man', thing = who === 'props', big = thing && large(fw, fh), ox = his || water || thing ? 0 : ax & 1, oy = his || water || thing ? 0 : ay & 1, own = document.createElement('canvas'); own.width = fw; own.height = fh; const g = own.getContext('2d', { willReadFrequently: true })!; this.put(g, who, f, 0, 0);
+    const d = g.getImageData(0, 0, fw, fh); if (who === 'man') soaks(d.data, +(hurt ?? 0) / SOAKED); else if (hurt) bleed(d.data, fw, fh, ox, oy, +hurt as Wound); if (who === 'heir' && f.length < 7) wears(d.data, fw, fh); if (!water && !grim && !(place === 'lost' && who === 'pair')) dress(d.data, fw, fh, ox, oy, thing ? fh : ay, big ? settledIn(place) : moodOf(place), lit, { all: his || mine || who === 'diver' ? HIS : thing && !big ? THINGS : 1, rim: thing ? fh > 100 : !his, steel: his || who === 'crowned', edge: who === 'crowned', lamps: who === 'child' || thing && FIRES.has(pic) }); g.putImageData(d, 0, 0);
     const out = sheet(fw + 2, fh + 2); if (grim) { for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]]) this.put(out, who, f, x, y); out.globalCompositeOperation = 'source-in'; out.fillStyle = '#e23a2c'; out.fillRect(0, 0, fw + 2, fh + 2); out.globalCompositeOperation = 'source-over'; } out.drawImage(own, 1, 1);
     if (grim || water) { out.globalCompositeOperation = 'source-atop'; out.globalAlpha = water ? .84 : .34; out.fillStyle = water ? '#06141f' : '#3a0408'; out.fillRect(0, 0, fw + 2, fh + 2); } // he is made of what he stands on
     return this.keep(key, out.canvas);
+  }
+  /** What stands right before the eye: no light falls on it, so it is made of the dark of the place, in as many shades as it is drawn in. */
+  shade(pic: string, place: Sky): HTMLCanvasElement | null {
+    const key = 'front' + pic + place, old = this.seen(key); if (old) return old; const f = this.frame('front', pic); if (!f) return null; const g = sheet(f[2], f[3]), t = tone((HUES[place] ?? AIR[place])[HUES[place] ? 1 : 0] as string), k = grey(t); this.put(g, 'front', f, 0, 0);
+    const d = g.getImageData(0, 0, f[2], f[3]), p = d.data; for (let i = 0; i < p.length; i += 4) { if (p[i + 3] < 128) { p[i + 3] = 0; continue; } const l = grey([p[i], p[i + 1], p[i + 2]]) / k; for (let j = 0; j < 3; j++) p[i + j] = t[j] * l; p[i + 3] = 255; } g.putImageData(d, 0, 0); return this.keep(key, g.canvas);
   }
   /** How much of each lamp of the place is lit, where they are not all lit. */
   lit: readonly number[] | null = null;

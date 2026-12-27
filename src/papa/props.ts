@@ -1,4 +1,5 @@
 // What yard.ts puts into the street, drawn: doors and openings stand behind everybody, everything else in its place among them.
+import { shed } from './glow';
 import { on, patch } from './ink';
 import { HORIZON, type View } from './view';
 import { STREET, type World } from './world';
@@ -44,7 +45,7 @@ export class Props {
   private one(w: World, t: Thing) {
     if (!t.pic) return; const c = this.v.g, time = this.v.time, x = t.x - w.cam, y = TOP + t.z - t.y; if (x < -90 || x > 730) return;
     if (t.y < 20) { c.globalAlpha = .45; c.fillStyle = '#04060c'; const f = this.v.frames.props[t.pic], n = Math.round(f[2] / 4) * .8; for (let i = -1; i <= 1; i++) patch(c, x - n * (1 - Math.abs(i) * .36), Math.round(TOP + t.z) + i, 2 * n * (1 - Math.abs(i) * .36), 1); c.globalAlpha = 1; }
-    if (t.pic === 'mound2') this.v.warmth(x - 8, y - 10, 34, .42); const bob = t.y > 0 && t.y < 30 && !t.stays ? Math.sin(time / 22 + t.x) * 1.5 : 0; this.piece(t.pic, x, y - bob + (t.y ? 0 : 1)); if (t.pic === 'shackles' && t.how === 'strike') this.v.warmth(x, y - 6, 20, .8); if (t.pic === 'anvil') this.v.warmth(x + 20, y - 18, 22, .35 + Math.sin(time / 7) * .06);
+    if (t.pic === 'mound2') shed(this.v.g, 'warm', x - 6, y + 1, 40, 9, .42); const bob = t.y > 0 && t.y < 30 && !t.stays ? Math.sin(time / 22 + t.x) * 1.5 : 0; this.piece(t.pic, x, y - bob + (t.y ? 0 : 1), t.turned); if (t.pic === 'shackles' && t.how === 'strike') this.v.warmth(x, y - 6, 20, .8); if (t.pic === 'anvil') this.v.warmth(x + 20, y - 18, 22, .35 + Math.sin(time / 7) * .06);
     if (!t.still && (!t.stays || t.how !== 'strike')) this.glint(x, y - this.v.frames.props[t.pic][3] / 4, time + t.x * 7);
     if (t.pic === 'key') { const middle = y - this.v.frames.props.key[3] / 4; this.v.warmth(x, middle, 26 + Math.floor(time / 8 % 4), .5); this.halo(x, middle, time); }
   }

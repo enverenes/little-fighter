@@ -459,7 +459,7 @@ export class View {
     c.save(); c.translate(half(x), half(y)); if (flip) c.scale(-1, 1); c.drawImage(im, -(f[4] + 1) / FINE, -(f[5] + 1) / FINE, im.width / FINE, im.height / FINE); c.restore();
   }
   /** Something that lies or stands in the street, in the light of the place. */
-  thing(name: string, x: number) { return this.shine.dressed('props', name, this.sky, this.shine.lights(this.sky, x, this.pan, this.time, 1)); }
+  thing(name: string, x: number, face = 1) { const lit = this.shine.lights(this.sky, x, this.pan, this.time, 1); return this.shine.dressed('props', name, this.sky, face < 0 ? lit.map(l => ({ ...l, side: -l.side as -1 | 1 })) : lit); }
   /** He is drawn looking to the right, everybody else to the left. */
   flipped(who: Who, face: number) { return (who === 'hero' || who === 'diver' || who === 'pair' || who === 'dad' || who === 'girl' || who === 'boy' || who === 'echo' || who === 'twin' || who === 'angler' || who === 'listener' || who === 'collector' || who === 'mower' || who === 'searcher' || who === 'man' || who === 'crowned') !== face > 0; }
   private readonly grounds = new Map<Sky, HTMLCanvasElement>();
@@ -626,7 +626,7 @@ export class View {
     if (seen < .05) return; const c = this.g; c.globalAlpha = seen;
     for (const [thing, at, deep] of NEAR[place]) {
       const f = this.frames.front[thing], w = f[2] / FINE, h = f[3] / FINE, x = half(at - cam * 1.45 - f[4] / FINE + this.casks.hangs(thing)), stands = f[5] > 0; if (x > W + 12 || x + w < -12) continue;
-      c.drawImage(this.img.front, f[0], f[1], f[2], f[3], x, stands ? H - h + deep : deep, w, h);
+      const im = this.shine.shade(thing, this.sky); if (im) c.drawImage(im, x, stands ? H - h + deep : deep, w, h);
     }
     c.globalAlpha = 1;
   }

@@ -3,15 +3,19 @@
 import { shed } from './glow';
 import { DROP, MILL, RAM, type Hammer } from './hammer';
 import { FINE, grain, patch } from './ink';
-import { BELT, CUPS, POUR } from './mill';
+import { askew, BELT, CUPS, POUR } from './mill';
 import type { View } from './view';
 import { STREET, type Actor, type World } from './world';
 
 const TOP = STREET.top, W = 640, LINE = 251;
 const px = (n: number) => Math.round(n * FINE) / FINE;
 const IRON = ['#ffd07a', '#8a93a3', '#5b6478', '#e2621e'], HOT = ['#fff0b4', '#ffb340', '#e2621e', '#a5321a'];
-/** One slat of the belt, in units. */
-const SLAT = 26, TALL = 98;
+/** One slat of the belt, in units. It lies on the ground, so whatever runs across the street leans the way the moulds beside it do: so far for every step towards the eye. */
+const SLAT = 26, TALL = 98, lean = (y: number) => Math.round(askew(y + LINE + 3 - TOP)), round = (v: number, n: number) => (v % n + n) % n;
+/** Iron that the fire behind it has a hand in, from the gaps to the edges. */
+const PLATE = ['#0b0809', '#171011', '#211919', '#2a2020', '#352927', '#4a3a36', '#6d5a53'] as const, HEAT = ['#d55613', '#8d3809', '#632b0e', '#43231d'] as const;
+/** The drum at either end, from one side to the other. */
+const DRUM = [0, 1, 2, 3, 4, 5, 6, 5, 4, 3, 3, 2, 1, 0] as const;
 /** How high the opening in the wall is and how wide, and where the chain hangs beside its middle. */
 const DOOR = { high: 150, half: 52, chain: -30, up: 108 } as const;
 /** Heaps of broken shells along the wall. */
@@ -20,13 +24,20 @@ const HEAPS = [250, 1010, 1262, 2478, 3066, 3786, 5352];
 export class Press {
   private slat: HTMLCanvasElement | null = null; private drawn = 0; private order: Hammer[] = [];
   constructor(private v: View) {}
-  /** One slat: worn in the middle, bolted at both ends. */
+  /** One slat, one dot to a unit: a joint, an edge that shines, treads against slipping, a bolt at either end, and at the back the light of the channel. */
   private made() {
-    if (this.slat) return this.slat; const c = document.createElement('canvas'), w = c.width = SLAT * FINE, h = c.height = TALL * FINE, g = c.getContext('2d')!;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const n = grain(x * .21 + 3, y * .13) * .6 + grain(x * .9, y * .7 + 9) * .4, u = x / w, worn = 1 - Math.abs(y / h - .5) * 1.3, k = u < .05 ? 1.5 : u > .9 ? .16 : u > .84 ? .5 : .62 + worn * .22 + (n - .5) * .5; g.fillStyle = `rgb(${50 * k | 0},${43 * k | 0},${45 * k | 0})`; g.fillRect(x, y, 1, 1);
-    }
-    for (const y of [16, 26, h - 30, h - 20]) for (const x of [w * .3, w * .62]) { g.fillStyle = '#0c090b'; g.fillRect(x | 0, y, 5, 5); g.fillStyle = '#6d6064'; g.fillRect((x | 0) + 1, y, 3, 2); } return this.slat = c;
+    if (this.slat) return this.slat; const c = document.createElement('canvas'), g = (c.width = SLAT, c.height = TALL, c.getContext('2d')!);
+    for (let y = 0; y < TALL; y++) for (let x = 0; x < SLAT; x++) {
+      const u = round(x - lean(y), SLAT), n = grain(u * .16 + 3, y * .09) * .65 + grain(u * .6, y * .24 + 9) * .35, worn = 1 - Math.abs(y / TALL - .52) * 2, row = y % 14, side = y % 28 < 14 ? 5 : 13, tread = u >= side && u < side + 8 && y > 14 && y < TALL - 15, bolt = (v: number) => (u === 5 || u === 6 || u === 20 || u === 21) && (y === v || y === v + 1);
+      let k = n + worn * .16 > .66 ? 4 : n + worn * .1 > .4 ? 3 : 2; if (tread && row === 6) k = 5; else if (tread && row === 7) k = 1; if (u === 2) k = n > .34 ? 5 : 4; if (u === 25) k = 1; if (u < 2) k = 0; if (bolt(8) || bolt(TALL - 10)) k = 6; else if ((u >= 4 && u <= 7 || u >= 19 && u <= 22) && (y >= 7 && y <= 10 || y >= TALL - 11 && y <= TALL - 8)) k = 1;
+      let tone: string = PLATE[k]; if (k > 1) { const near = y + (n - .5) * 9 - (k > 4 ? 5 : 0); if (near < 2) tone = HEAT[1]; else if (near < 6) tone = HEAT[2]; else if (near < 13) tone = HEAT[3]; if (k > 4 && y < 5) tone = HEAT[0]; } g.fillStyle = tone; g.fillRect(x, y, 1, 1);
+    } return this.slat = c;
+  }
+  private readonly drums = new Map<number, HTMLCanvasElement>();
+  /** The drum the belt runs over, as it turns. */
+  private drum(n: number) {
+    const old = this.drums.get(n); if (old) return old; const c = document.createElement('canvas'), h = TALL + 6, g = (c.width = DRUM.length + Math.abs(lean(h) - lean(0)) + 2, c.height = h, c.getContext('2d')!), least = Math.min(lean(0), lean(h));
+    for (let y = 0; y < h; y++) DRUM.forEach((k, i) => { const rib = round(i + n * 2, 8) === 0 && k > 0; g.fillStyle = y < 2 && k > 2 ? HEAT[k > 4 ? 0 : 1] : y < 7 + grain(i, 5) * 4 && k > 1 ? HEAT[k > 4 ? 1 : 3] : PLATE[Math.max(0, k - (rib ? 2 : 0))]; g.fillRect(i + lean(y) - least, y, 1, 1); }); this.drums.set(n, c); return c;
   }
   private put(name: string, x: number, y: number, flip = false) {
     const f = this.v.mills[name], c = this.v.g; if (x < -130 || x > W + 130) return; c.save(); c.translate(px(x), px(y)); if (flip) c.scale(-1, 1); c.drawImage(this.v.img.mill, f[0], f[1], f[2], f[3], -f[4] / FINE, -f[5] / FINE, f[2] / FINE, f[3] / FINE); c.restore();
@@ -60,10 +71,11 @@ export class Press {
     this.shades.set(key, m); return m;
   }
   private belt(gone: number, cam: number) {
-    const c = this.v.g, [a, b] = MILL.belt, x0 = Math.max(-2, a - cam), x1 = Math.min(W + 2, b - cam), im = this.made(), run = gone % SLAT; c.save(); c.beginPath(); c.rect(px(x0), LINE + 1, px(x1 - x0), TALL + 14); c.clip();
-    for (let x = a - cam - run - SLAT; x < x1; x += SLAT) if (x > x0 - SLAT * 2) c.drawImage(im, px(x), LINE + 3, SLAT, TALL); c.fillStyle = 'rgba(255,120,40,.1)'; c.fillRect(x0, LINE + 1, x1 - x0, 9);
-    for (const y of [LINE + 1, LINE + 3 + TALL - 5]) { c.fillStyle = '#0b090b'; c.fillRect(x0, y, x1 - x0, 5); c.fillStyle = '#6b5f60'; c.fillRect(x0, y, x1 - x0, 1); } c.restore();
-    for (const [x, s] of [[a - cam, -1], [b - cam, 1]] as const) if (x > -30 && x < W + 30) for (let i = 0; i < 16; i++) { const k = Math.sin(i / 16 * Math.PI); c.fillStyle = `rgb(${18 + k * 66 | 0},${15 + k * 56 | 0},${16 + k * 56 | 0})`; c.fillRect(px(x + (s < 0 ? -16 + i : i)), LINE + 1, 1, TALL + 4); }
+    const c = this.v.g, [a, b] = MILL.belt, x0 = a - cam, x1 = b - cam, im = this.made(), run = Math.round(gone) % SLAT, top = LINE + 3, end = top + TALL, far = lean(0), near = lean(TALL), edge = lean(TALL + 9); c.save(); c.beginPath(); c.moveTo(x0 + far, top - 2); c.lineTo(x1 + far, top - 2); c.lineTo(x1 + edge, end + 9); c.lineTo(x0 + edge, end + 9); c.clip();
+    for (let x = Math.max(a - cam - SLAT * 2, -SLAT * 2 - round(cam - a, SLAT)) - run; x < Math.min(x1 + SLAT * 2, W + SLAT); x += SLAT) c.drawImage(im, px(x), top, SLAT, TALL);
+    c.fillStyle = PLATE[0]; c.fillRect(-4, top - 2, W + 8, 2); c.fillStyle = PLATE[6]; c.fillRect(-4, end, W + 8, 1); c.fillStyle = PLATE[1]; c.fillRect(-4, end + 1, W + 8, 7); // and in front one sees the chain that pulls it
+    for (let x = -round(cam + Math.round(gone), 8) - 8; x < W + 8; x += 8) { c.fillStyle = PLATE[4]; c.fillRect(px(x), end + 2, 5, 3); c.fillStyle = PLATE[0]; c.fillRect(px(x) + 2, end + 3, 1, 1); } c.fillStyle = '#050405'; c.fillRect(-4, end + 7, W + 8, 2); c.restore();
+    const d = this.drum(Math.floor(gone / 2) % 4); for (const x of [x0 - 12, x1 - 2]) if (x > -90 && x < W + 60) c.drawImage(d, px(x + Math.min(far, near)), top - 2, d.width, d.height);
   }
   /** A ladle over the street. It tips, and what runs out of it is iron. */
   private pours(x: number, z: number, since: number, long: number) {

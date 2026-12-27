@@ -8,7 +8,9 @@ import { oneIsSmall, ramWakes } from './scenes';
 import type { Actor, Wave, World } from './world';
 
 /** So far the belt runs back from one count to the next, and what comes along it. As it keeps to the count, a mould gets past the last two hammers and always ends under the second. */
-export const BELT = { step: 58.8, half: 36, deep: 20, high: 17, lanes: [19, 56] } as const;
+export const BELT = { step: 58.8, half: 36, deep: 20, high: 17, lanes: [19, 56], lean: .5 } as const;
+/** The belt runs askew under the street: how much later it begins and ends for somebody at this depth. */
+export const askew = (z: number) => (41 - z) * BELT.lean;
 export const HAMMERS: readonly Hammer[] = [
   // all of them on three: he only has to see it once
   hammer(430, 2), hammer(760, 2), hammer(912, 2), hammer(1130, 2),
@@ -72,9 +74,9 @@ export class Mill {
 
   /* ---------- the belt ---------- */
   private belt(w: World, h: Actor) {
-    const [from, to] = MILL.belt, run = BELT.step / this.k; for (const a of w.actors) if (a.y <= 0 && a.x > from && a.x < to && a.move !== 'dying') a.x -= run;
+    const [from, to] = MILL.belt, run = BELT.step / this.k; for (const a of w.actors) if (a.y <= 0 && a.x > from + askew(a.z) && a.x < to + askew(a.z) && a.move !== 'dying') a.x -= run;
     this.moulds = this.moulds.filter(m => {
-      m.x -= run; if (m.hit > 0) m.hit--; if (m.x < from - 6) { w.cue('umould', m.x); return false; } const dx = h.x - m.x;
+      m.x -= run; if (m.hit > 0) m.hit--; if (m.x < from + askew(m.z) - 6) { w.cue('umould', m.x); return false; } const dx = h.x - m.x;
       if (Math.abs(dx) > BELT.half + 8 || Math.abs(h.z - m.z) > BELT.deep || h.y > BELT.high || h.hp <= 0 || w.scene || w.great) return true;
       if (!m.hot) { if (!/^(thrown|floor)$/.test(h.move)) h.x = m.x + (dx < 0 ? -1 : 1) * (BELT.half + 8); return true; }
       if (!m.hit && Math.abs(dx) < BELT.half + 2 && !w.now(h).safe) { m.hit = 50; if (w.hurt(h, SEAR, { ...h, id: -1, who: 'ram', x: h.x - h.face * 20 }, dx < 0 ? -1 : 1)) w.cue('burnt', h.x); } return true;

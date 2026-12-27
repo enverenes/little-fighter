@@ -15,6 +15,8 @@ export interface Thing {
   y: number;
   /** Part of the wall behind the street, or even of the picture behind that wall: then `far` says where in that picture. */
   back: boolean; far: number;
+  /** Seen from its other side. */
+  turned?: boolean;
   how: How;
   /** How many ticks or times it takes, and how near he has to be. */
   need: number; near: number;

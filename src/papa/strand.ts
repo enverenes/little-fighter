@@ -23,6 +23,10 @@ const FOAM = ['#ffffff', '#dfe9fb', '#a9bfe6', '#7c8cb0'], DEEP = ['#282e4d', '#
 export const WHALE = { from: 2070, each: 66, n: 5 } as const, SHIP: readonly (readonly [name: string, x: number, flip: boolean])[] = [['rib1', 5460, false], ['rib3', 5550, true], ['rib2', 5635, false], ['rib4', 5730, true], ['rib1', 5825, false], ['rib2', 5915, true], ['rib3', 5995, false]];
 /** What else lies around at the back. */
 export const LIES: readonly (readonly [name: string, x: number, z: number])[] = [['hook', 300, -4], ['anchor', 1186, 3], ['stubs', 760, -6], ['rubble', 1590, -5], ['chest', 1800, -7], ['heap', 2320, -4], ['mt', 540, -8], ['m2', 2600, -9], ['kegs', 2716, -6], ['skiff', 4080, -7], ['mt', 4200, -9], ['chest', 4600, -7], ['hull', 5320, -9], ['kegs', 5520, -6], ['chest', 5850, -5], ['kegs', 6230, -7], ['m2', 6520, -9], ['boat1', 6620, -6], ['stubs', 6980, -6], ['mt', 7150, -9], ['hull', 7460, -9], ['heap', 7600, -5], ['skiff', 7830, -6], ['stubs', 8050, -5]];
+/** The last light comes from behind and almost along the ground: so long is a shadow for everything that stands up straight, and how dark it is from its foot to its end. */
+const CAST = { long: .52, most: 92, dark: '#0f0b22', a: .5, ends: [[.55, 1], [.8, .6], [1, .3]] } as const;
+/** What has stood here for years has sand around its foot. */
+const BANK = ['#6f566d', '#4a3d5c', '#382f52', '#2a2444'] as const;
 /** Behind the crest the wave falls off again: how long and how high that back is, and in how many drawings. */
 const BACK = { w: 290, h: 128, n: 4 } as const;
 interface Sheet { can: HTMLCanvasElement; g: CanvasRenderingContext2D; /** How often it was asked for, when last, when this round began, and where the front was then. */ n: number; last: number; t: number; x: number }
@@ -107,11 +111,32 @@ export class Ebb implements Look {
 
   under(w: World) {
     const e = this.e(w), c = this.v.g, cam = w.cam, t = this.v.time; this.at = -99; if (e.part === 'after' || e.part === 'under' && e.t > 9) return; const shakes = e.near > 0;
-    for (const q of SPOTS) if (q.does === 'splash') this.pool(q.x - cam, TOP + q.z, 46, 13, q.x, shakes); for (const q of LEFT) this.pool(q.pool + 26 - cam, TOP + q.z + 2, 40, 13, q.x, shakes); for (const q of WAY) if (q.k === 'pool') this.pool(q.x + q.w / 2 - cam, TOP + (q.z0 + q.z1) / 2, q.w / 2 + 3, (q.z1 - q.z0) / 2, q.x, shakes); this.v.ink.flush(c);
-    for (let n = 0; n < WHALE.n; n++) this.put('whale', WHALE.from + n * WHALE.each - cam, TOP - 8, false); for (const [name, x, flip] of SHIP) this.put(name, x - cam, TOP + 4, flip);
+    for (const q of SPOTS) if (q.does === 'splash') this.pool(q.x - cam, TOP + q.z, 46, 13, q.x, shakes); for (const q of LEFT) this.pool(q.pool + 26 - cam, TOP + q.z + 2, 40, 13, q.x, shakes); for (const q of WAY) if (q.k === 'pool') this.pool(q.x + q.w / 2 - cam, TOP + (q.z0 + q.z1) / 2, q.w / 2 + 3, (q.z1 - q.z0) / 2, q.x, shakes); this.v.ink.flush(c); this.casts(w, e);
+    for (let n = 0; n < WHALE.n; n++) { this.put('whale', WHALE.from + n * WHALE.each - cam, TOP - 8, false); this.bank(WHALE.from + n * WHALE.each - cam - 11, TOP - 9, 19, n); } for (const [n, [name, x, flip]] of SHIP.entries()) { this.put(name, x - cam, TOP + 4, flip); this.bank(x - cam + (flip ? 1 : -1) * 12, TOP + 3, 24, n + 5); }
     for (const [name, x, z] of LIES) this.put(name, x - cam, TOP + z, x % 20 === 0 && name !== 'boat1'); for (const m of WAY) if (m.k === 'mast' && !e.masts.some(q => q.x === m.x) && m.x > w.hero.x + MAST.near - 20) this.put('m2', m.x - cam, TOP - 2);
     for (const m of e.masts) { if (m.t >= MAST.wait) continue; const k = m.t / MAST.wait, sway = Math.round(Math.sin(m.t * (.5 + k)) * (1 + k * 2)); this.put('m2', m.x - cam + sway, TOP - 2); const x = m.x - cam, y = TOP + m.z, i = this.v.ink, wide = MAST.half * Math.min(1, .3 + k); for (let u = -wide; u <= wide; u++) for (let r = -5; r <= 5; r++) { const d = (u / wide) ** 2 + (r / 5.5) ** 2; if (d > 1) continue; const edge = d > .82; if (edge ? t % 8 < 4 || k < .3 : grain(u * 2, r * 3) < .35 + k * .6) i.dot(x + u, y + r, i.color(edge ? k > .6 ? '#ffb27a' : '#c98a78' : '#17142a')); } i.flush(c); }
     if (e.crown) this.marks.ground(w, e.crown); if (this.comes(e)) this.flood(w, e.front - cam); if (e.carried > 0 && w.hero.hp > 0) for (const [dx, pic] of [[-20, 'ha4'], [4, 'ha6'], [22, 'ha5']] as const) this.v.figure(c, 'hands' as Who, pic, w.hero.x - cam + dx, TOP + w.hero.z + 4 + Math.max(0, e.carried - 34) * 1.4, dx > 0 ? -1 : 1);
+  }
+  private low: CanvasRenderingContext2D | null = null;
+  /** One shadow, row by row: it starts where something stands and runs away from where the sun has gone down, wider and wider. `up`: so high its foot is over the ground. */
+  private cast(im: CanvasImageSource, f: readonly number[], x: number, y: number, flip: boolean, up = 0) {
+    const g = this.low!, sun = SUN + this.v.pan, tall = f[5] / FINE * CAST.long, first = Math.round(up * CAST.long), n = Math.min(CAST.most, Math.round(tall), H - Math.round(y) - first), wd = f[2] / FINE, left = flip ? x - wd + f[4] / FINE : x - f[4] / FINE; if (left > W + 200 || left + wd < -200) return;
+    for (let j = 0; j < n; j++) { const at = first + j, k = 1 + at / (y - EDGE), row = f[5] - (Math.floor(j / CAST.long) + 1) * FINE, x0 = Math.round(sun + (left - sun) * k), wide = Math.round(wd * k); if (row < 0 || x0 > W || x0 + wide < 0) continue; g.globalAlpha = CAST.ends.find(q => j / tall <= q[0])?.[1] ?? .3; if (!flip) { g.drawImage(im, f[0], f[1] + row, f[2], 1, x0, Math.round(y) + at - LINE, wide, 1); continue; } g.save(); g.translate(x0 + wide, 0); g.scale(-1, 1); g.drawImage(im, f[0], f[1] + row, f[2], 1, 0, Math.round(y) + at - LINE, wide, 1); g.restore(); }
+  }
+  /** Everybody's and everything's at once, so that two of them on top of each other are no darker than one. */
+  private casts(w: World, e: Rules) {
+    const v = this.v, cam = w.cam, g = this.low ??= (() => { const o = document.createElement('canvas'); o.width = W; o.height = H - LINE; return o.getContext('2d')!; })(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.imageSmoothingEnabled = false; g.clearRect(0, 0, W, H - LINE); const own = v.frames.ebb, im = v.img.ebb, lay = (name: string, x: number, y: number, flip = false) => { const f = own?.[name]; if (f && im) this.cast(im, f, x, y, flip); };
+    for (let n = 0; n < WHALE.n; n++) lay('whale', WHALE.from + n * WHALE.each - cam, TOP - 8); for (const [name, x, flip] of SHIP) lay(name, x - cam, TOP + 4, flip); for (const [name, x, z] of LIES) lay(name, x - cam, TOP + z, x % 20 === 0 && name !== 'boat1'); for (const q of KEPT) lay(ITEM[q.of as keyof typeof ITEM], q.x - cam, TOP + (q.of === 'sevrin' ? 0 : 6)); if (e.part !== 'under') lay('skiff', SHORE.boat + 14 - cam, TOP + 40);
+    for (const q of WAY) if (q.k === 'block') lay(q.pic, q.x - cam, TOP + q.z + 3, q.x % 20 === 0); else if (q.k === 'mast' && !e.masts.some(m => m.x === q.x && m.t >= MAST.wait)) lay('m2', q.x - cam, TOP - 2);
+    for (const a of w.actors) { if (w.now(a).gone || v.unseen(w, a)) continue; const pic = v.shows(a, w), f = v.frames[a.who]?.[pic]; if (f) this.cast(v.leaf(a.who, f), f, a.x - cam, TOP + a.z, v.flipped(a.who, a.face), a.y); }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-in'; g.fillStyle = CAST.dark; g.fillRect(0, 0, W, H - LINE); const c = v.g; c.globalAlpha = CAST.a; c.drawImage(g.canvas, 0, LINE); c.globalAlpha = 1;
+  }
+  /** Sand that has gathered around a foot: its upper edge still has light, on this side it lies in its own shade. */
+  private bank(x: number, y: number, wide: number, seed: number) {
+    if (x < -wide - 4 || x > W + wide + 4) return; const key = 'bank' + wide + ',' + seed, old = this.gilded.get(key), h = 13; let o = old; if (!o) {
+      o = document.createElement('canvas'); o.width = wide * 2; o.height = h; const g = o.getContext('2d')!; for (let i = 0; i < wide * 2; i++) { const u = (i + .5 - wide) / wide, high = Math.sqrt(Math.max(0, 1 - u * u)), top = Math.round(7 - high * (5 + grain(seed, 4) * 2) - (grain(i * .24, seed) - .5) * 2.4), end = Math.round(7 + high * 4.6 + (grain(i * .2, seed + 5) - .5) * 2); for (let r = Math.max(0, top); r < Math.min(h, end); r++) { const k = (r - top) / Math.max(1, end - top); g.fillStyle = BANK[r === top && grain(i * .5, seed + 9) > .3 ? 0 : k < .3 ? 1 : k + (grain(i * .3, r * .8 + seed) - .5) * .3 < .74 ? 2 : 3]; g.fillRect(i, r, 1, 1); } }
+      this.gilded.set(key, o);
+    } this.v.g.drawImage(o, half(x) - wide, Math.round(y) - 7, wide * 2, h);
   }
   /** Standing water: the evening lies in it. */
   private pool(x: number, y: number, rx: number, ry: number, seed: number, shakes: boolean) {
@@ -147,8 +172,8 @@ export class Ebb implements Look {
   }
   /** The boat, on water again, and the boy in it. Out there it looks the same (brine.ts). */
   private skiff(a: Actor, cam: number, w: World, bare: boolean) {
-    const v = this.v, c = v.g, i = v.ink, f = v.frames.props.skiff, t = v.time, x = half((bare ? SHORE.boat + 14 : a.x) - cam), y = half(TOP + 38 + Math.sin(t / 33) * .8), wd = f[2] / FINE, ht = f[3] / FINE, pic = w.now(a).pic, oar = bare ? 0 : ({ bb11: 30, bb12: 14 } as Record<string, number>)[pic], face = bare ? 1 : a.face; if (x < -80 || x > W + 80) return;
-    const hull = (down: boolean) => { c.save(); c.translate(x, down ? y + ht - 6 : y - ht + 6); c.scale(face, down ? -1 : 1); c.drawImage(v.img.props, f[0], f[1], f[2], f[3], -half(wd / 2), 0, wd, ht); c.restore(); }; c.save(); c.beginPath(); c.rect(x - 70, y, 140, 34); c.clip(); c.globalAlpha = .34; hull(true); c.restore(); c.globalAlpha = 1;
+    const v = this.v, c = v.g, i = v.ink, f = v.frames.props.skiff, t = v.time, x = half((bare ? SHORE.boat + 14 : a.x) - cam), y = half(TOP + 38 + Math.sin(t / 33) * .8), wd = f[2] / FINE, ht = f[3] / FINE, pic = w.now(a).pic, oar = bare ? 0 : ({ bb11: 30, bb12: 14 } as Record<string, number>)[pic], face = bare ? 1 : a.face, boat = v.thing('skiff', x, face); if (x < -80 || x > W + 80) return;
+    const hull = (down: boolean) => { c.save(); c.translate(x, down ? y + ht - 6 : y - ht + 6); c.scale(face, down ? -1 : 1); if (boat) c.drawImage(boat, 1, 1, f[2], f[3], -half(wd / 2), 0, wd, ht); c.restore(); }; c.save(); c.beginPath(); c.rect(x - 70, y, 140, 34); c.clip(); c.globalAlpha = .34; hull(true); c.restore(); c.globalAlpha = 1;
     c.save(); c.beginPath(); c.rect(x - 90, y - 90, 180, 90); c.clip(); if (!bare) v.standing(a, pic, x - face * 6, y - 8, 'sea', 1); hull(false); c.restore(); if (oar) { const hx = x + a.face * 4, hy = y - 21, ex = x + a.face * oar, ey = y + 3; for (const [d, tone] of [[0, '#1b1512'], [.5, '#7a5c3c'], [1, '#3d2b1e']] as const) i.line(hx, hy + d, ex, ey + d, i.color(tone)); for (let k = 0; k < 4; k++) i.dot(ex + a.face * (k - 1), ey + 1, i.color(k % 2 ? '#dcecf6' : '#7f9fbe')); } i.flush(c); v.flares.put(c, 'ring', t / 13, x, y, 2, 'tide');
   }
   private kept(of: string, x: number, seen: number) {
