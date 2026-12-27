@@ -1,4 +1,5 @@
 // All stretches of the way that look after themselves (stretch.ts).
+import { BELFRY } from './belfry';
 import { CAUSEWAY } from './causeway';
 import { EBB } from './ebb';
 import { FROST } from './frost';
@@ -8,7 +9,7 @@ import { SLUICE } from './sluice';
 import type { Name, Plan } from './stretch';
 import { VEIN } from './vein';
 
-export const STRETCHES: Readonly<Record<Name, Plan>> = { causeway: CAUSEWAY, gate: GATE, rails: RAILS, vein: VEIN, sluice: SLUICE, frost: FROST, ebb: EBB };
+export const STRETCHES: Readonly<Record<Name, Plan>> = { causeway: CAUSEWAY, gate: GATE, rails: RAILS, vein: VEIN, sluice: SLUICE, frost: FROST, ebb: EBB, belfry: BELFRY };
 export const NAMES = Object.keys(STRETCHES) as Name[];
 /** One thing about each of them. */
 export const each = <T>(f: (p: Plan) => T) => Object.fromEntries(NAMES.map(n => [n, f(STRETCHES[n])])) as Record<Name, T>;

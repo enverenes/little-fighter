@@ -27,6 +27,8 @@ import { Fathom } from './fathom';
 import type { Rise } from './rise';
 import { looks } from './looks';
 import { Silt } from './silt';
+import type { Land } from './land';
+import type { Spire } from './spire';
 import type { Look, Name } from './stretch';
 import { each, NAMES, STRETCHES } from './stretches';
 import type { Sunk } from './sunk';
@@ -394,7 +396,7 @@ export class View {
   /* ---------- one picture ---------- */
   draw(w: World) {
     const sky = this.sky = w.carry ? w.carry.lost ? 'lost' : 'dusk' : w.empty ? 'late' : w.place; this.ink.comes(sky, (c, t) => tonesIn(c, sky, t), c => inLight(c, sky)); nets(w.cam);
-    this.reels.want([]); if (w.sunk) { this.under(w, w.sunk); return; } if (w.rise) { this.ascent(w, w.rise); return; } const cut = this.struck.now; if (cut) { this.cut(w, cut); return; } if (this.stark.now >= 0) { this.lightning(w, this.stark.now); return; }
+    this.reels.want([]); if (w.sunk) { this.under(w, w.sunk); return; } if (w.rise) { this.ascent(w, w.rise); return; } if (w.land) { this.tall(w, w.land); return; } const cut = this.struck.now; if (cut) { this.cut(w, cut); return; } if (this.stark.now >= 0) { this.lightning(w, this.stark.now); return; }
     if (this.calm) this.quake = 0; const c = this.g, q = this.quake, sx = (Math.random() - .5) * q, sy = (Math.random() - .5) * q * .8, cam = w.cam, line = HORIZON[w.place];
     c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.fillStyle = '#05070c'; c.fillRect(0, 0, W, H);
     c.save(); c.translate(half(sx), half(sy));
@@ -441,6 +443,20 @@ export class View {
     if (this.calm) this.quake = 0; const c = this.g, q = this.quake; c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.fillStyle = '#020a0d'; c.fillRect(0, 0, W, H); c.save(); c.translate(half((Math.random() - .5) * q), half((Math.random() - .5) * q * .8));
     this.fathom.back(w, r); this.marked(0, true); this.ink.flush(c); this.fathom.swim(w, r); for (const l of this.arcs) this.ink.stroke(l, 0, 'iron'); this.loose(0); this.marked(0, false); this.ink.flush(c); this.fathom.front(w, r); c.restore();
     this.light(w); this.hud.gauges(w, this.hpShown, this.bossShown, r.shut < 0 ? 1 - this.bars : 0); const n = this.fathom.signs(w, r); if (n) this.ask(w, n[0], !!n[1], undefined, w.hero.move === 'held' ? 'mash' : undefined); this.lids();
+  }
+  /** A place with heights (land.ts): behind it the backdrop, and everything that belongs to the stone goes up and down with it. */
+  private tall(w: World, l: Land) {
+    if (this.calm) this.quake = 0; const c = this.g, q = this.quake, cam = w.cam, up = Math.round(l.high), look = this.look(w) as Spire, near = w.everybody.filter(a => Math.abs(a.x - cam - W / 2) < W / 2 + 90 && Math.abs(up - (a.at ?? 0) - 90) < H);
+    c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.fillStyle = '#04060c'; c.fillRect(0, 0, W, H); c.save(); c.translate(half((Math.random() - .5) * q), half((Math.random() - .5) * q * .8)); this.pan = 0; this.dirt = 'smoke'; this.soil = 'stone'; this.silk = false; this.shine.lit = null; this.shine.hung = [];
+    look.far(w); c.translate(0, up); this.ink.up = up; look.street(w); this.gore.lying(this.ink, cam); this.ink.flush(c);
+    const crawl = w.slow > 0 ? Math.min(.5, w.slow / 24) : 0; if (crawl) { c.fillStyle = `rgba(4,6,14,${crawl})`; c.fillRect(-12, -up - 12, W + 24, H + 24); }
+    for (const r of w.rings) look.wave(r.x - cam, STREET.top + r.z, r.r, Math.max(.25, 1 - r.r / 420)); for (const r of w.peals) for (const o of [0, 26, 60]) if (r.r > o) look.wave(r.x - cam, STREET.top + r.z, r.r - o, Math.max(.2, (1 - r.r / PEAL.reach) * (o ? .7 : 1.4)));
+    this.marked(cam, true); this.outcry.ring(this.ink, cam, STREET.top, true); this.ink.flush(c); this.tolling(cam); for (const a of near) if (!w.now(a).gone && !a.grip && a.y < 90) this.shadow(a, cam); this.levin.under(w); this.glows(cam, true, w.hot > 0);
+    for (const g of this.ghosts) { c.globalAlpha = .38 * (1 - g.age / 13); this.sprite(g.who, g.pic, g.x - cam, g.y, g.face, '#8ea5c2'); } c.globalAlpha = 1;
+    for (const a of near.sort((a, b) => (a === w.hero ? 1 : 0) - (b === w.hero ? 1 : 0))) this.actor(a, w, cam, look.dim(w, a));
+    for (const b of w.bolts) this.harpoon(b, cam); this.iron.over(w); this.levin.over(w); for (const a of this.arcs) this.ink.stroke(a, cam, 'sea'); this.ink.flush(c); this.glows(cam, false, w.hot > 0); this.outcry.ring(this.ink, cam, STREET.top, false); this.loose(cam); this.marked(cam, false); this.ink.flush(c);
+    look.over(w); this.ink.flush(c); c.translate(0, -up); this.ink.up = 0; look.front(w); this.ink.flush(c); c.restore();
+    look.light(w); this.light(w); this.hud.takes(w.hero, w); this.hud.gauges(w, this.hpShown, this.bossShown, 1 - this.bars); this.lids();
   }
   /** Twice as near: a quarter of the picture, every dot of it four wide. */
   private closer(l: Lens, cam: number) {

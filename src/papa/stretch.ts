@@ -1,10 +1,11 @@
 // A stretch of his way that looks after itself: its rules stand in a file of their own, its pictures in another. The rules are listed in stretches.ts, the pictures in looks.ts.
 // The engine asks each of them for whatever is written here, at the right moment, and knows nothing else about any of them.
 import type { Lad } from './lad';
+import type { Land } from './land';
 import type { Step, Who } from './moves';
 import type { Actor, Beat, Pad, Wave, World } from './world';
 
-export type Name = 'causeway' | 'gate' | 'rails' | 'vein' | 'sluice' | 'frost' | 'ebb';
+export type Name = 'causeway' | 'gate' | 'rails' | 'vein' | 'sluice' | 'frost' | 'ebb' | 'belfry';
 
 /** Somebody who has to be fought and who belongs to such a stretch alone. The engine shows his bar and gives him what it gives everybody of his size. */
 export interface Rival {
@@ -19,6 +20,8 @@ export interface Rival {
 
 /** What happens there. Everything but `fly` may be missing. */
 export interface Stretch {
+  /** The ground, where it has heights. */
+  readonly land?: Land;
   /** Once a tick, after everybody has moved. Not while a great blow holds everybody still. */
   fly(w: World): void;
   /** What his keys do here, before anybody moves. */

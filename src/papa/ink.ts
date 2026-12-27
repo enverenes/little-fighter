@@ -60,6 +60,7 @@ export class Ink {
   private sheets = SHEETS.map(([w, h]) => { const m = document.createElement('canvas'); m.width = w; m.height = h; return m.getContext('2d')!; }); private data = this.sheets[0].createImageData(PW, PH); private px = new Uint32Array(this.data.data.buffer);
   /** How far up and down there is anything, strip by strip. */ private top = new Int16Array(STRIPS).fill(PH); private low = new Int16Array(STRIPS).fill(-1); private named = new Map<string, number>();
   /** The palettes as they are seen here. */ readonly tones: Record<Tone, readonly number[]> = { ...INK }; /** Whose light lies on them. */ where = '';
+  /** So far the picture has been moved down, in whole units (view.ts, tall). The sheet stays where the picture is. */ up = 0;
   /** Somebody comes to another place: what throws no light takes on the light of it. */
   comes(where: string, five: (colors: readonly string[], tone: typeof LENT[number]) => readonly string[], one: (color: string) => string) { if (where === this.where) return; this.where = where; this.one = one; this.airs.clear(); for (const t of LENT) this.tones[t] = five(TONES[t], t).map(pack); }
   private one = (color: string) => color; private airs = new Map<string, number>();
@@ -68,7 +69,7 @@ export class Ink {
   color(s: string) { let n = this.named.get(s); if (n === undefined) this.named.set(s, n = pack(s)); return n; }
   /** One dot, as large as those of the drawings: four pixels. Wherever it is put, it falls into the net, so nothing here is ever finer than what is painted or lies half across it. */
   dot(x: number, y: number, c: number) {
-    x = on(x) * FINE; y = Math.round(y) * FINE; if (x < -1 || y < 0 || x >= PW || y >= PH) return; const o = y * PW + x; if (x >= 0) this.px[o] = this.px[o + PW] = c; if (x < PW - 1) this.px[o + 1] = this.px[o + PW + 1] = c;
+    x = on(x) * FINE; y = Math.round(y + this.up) * FINE; if (x < -1 || y < 0 || x >= PW || y >= PH) return; const o = y * PW + x; if (x >= 0) this.px[o] = this.px[o + PW] = c; if (x < PW - 1) this.px[o + 1] = this.px[o + PW + 1] = c;
     const a = Math.max(0, x) >> 6, b = Math.min(PW - 1, x + 1) >> 6; if (y < this.top[a]) this.top[a] = y; if (y + 1 > this.low[a]) this.low[a] = y + 1; if (b !== a) { if (y < this.top[b]) this.top[b] = y; if (y + 1 > this.low[b]) this.low[b] = y + 1; }
   }
   /** Puts what was painted onto the picture, whose own measure is units, and starts with a clean sheet. */
@@ -76,7 +77,7 @@ export class Ink {
     const { top, low } = this; let a = 0, plain: boolean | undefined; while (a < STRIPS && low[a] < 0) a++;
     while (a < STRIPS) { // two thin things far apart are two small pieces and not everything between them; where the picture itself is stretched it stays one, or one would see the joint
       let b = a, y0 = top[a], y1 = low[a], own = y1 - y0 + 1; for (let k = a + 1; k < STRIPS; k++) { if (low[k] < 0) continue; const p = Math.min(y0, top[k]), q = Math.max(y1, low[k]), sum = own + low[k] - top[k] + 1; if ((q - p + 1) * (k - a + 1) > sum * 1.5 + 200 && (plain ??= straight(to))) break; b = k; y0 = p; y1 = q; own = sum; }
-      const x = a * STRIP, w = (b - a + 1) * STRIP, h = y1 - y0 + 1, g = this.sheets[SHEETS.findIndex(([m, n]) => w <= m && h <= n)]; g.putImageData(this.data, -x, -y0, x, y0, w, h); to.drawImage(g.canvas, 0, 0, w, h, x / FINE, y0 / FINE, w / FINE, h / FINE);
+      const x = a * STRIP, w = (b - a + 1) * STRIP, h = y1 - y0 + 1, g = this.sheets[SHEETS.findIndex(([m, n]) => w <= m && h <= n)]; g.putImageData(this.data, -x, -y0, x, y0, w, h); to.drawImage(g.canvas, 0, 0, w, h, x / FINE, y0 / FINE - this.up, w / FINE, h / FINE);
       for (let y = y0; y <= y1; y++) this.px.fill(0, y * PW + x, y * PW + x + w); top.fill(PH, a, b + 1); low.fill(-1, a, b + 1); a = b + 1; while (a < STRIPS && low[a] < 0) a++;
     }
   }
