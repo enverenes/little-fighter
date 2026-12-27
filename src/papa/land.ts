@@ -13,11 +13,13 @@ export const LEAP = { up: 7.9, rise: .36, fall: .5, most: 9.4, cut: 2.6, run: 2.
 export const LATE = 7, HALF = 9, TALL = 50;
 /** So high `off` is set when something else than his legs has thrown him up: no key ends that sooner. */
 export const FLUNG = 900;
-/** An edge he can take hold of: how high above his feet his hands are, how far below and above that they still find it, how far beside him, for how long he holds on before he pulls himself up, and how long that takes. `near`: so far his arms draw him to the wall. */
-export const GRIP = { hands: 60, less: 22, more: 7, far: 7, waits: 5, pulls: 14, over: 15, again: 16, near: 8 } as const;
+/** An edge he can take hold of: how high above his feet his hand is, how far below and above that it still finds it, how far beside him. `comes`: in so many ticks he is where he hangs; `swings`: so long his body swings before he can do anything else, `rests`: and so long until he only hangs there. `pulls`: so long he needs to go over it, and `over`: so far behind the edge he stands then. `near`: so far his arm draws him to the wall. `wants`: for so many ticks after he has gone towards it he still wants to have it. `low`: with less than that under it he doesn't hang there, he goes over it at once. */
+export const GRIP = { hands: 60, less: 13, more: 7, far: 7, wants: 16, comes: 4, swings: 8, rests: 23, pulls: 23, over: [21, 15, 11], again: 16, near: 8, low: 98 } as const;
 
 /** A piece of ground that moves, gives way or comes and goes: from where to where, how high its top lies, and how thick it is. One can jump up through a plank. */
 export interface Slab { id: string; x: number; w: number; top: number; h: number; plank: boolean; on: boolean; /** How far it has moved in this tick. */ dx: number; dy: number; /** How fast it goes up just now: whoever leaps from it takes some of that with him. */ up?: number }
+/** Somebody's hand on an edge: where he hangs, how high it is, for how long he has been there, and how long ago he began to pull himself over it. `on`: what it belongs to, if that moves. `from`: where he came from, seen from there. */
+export interface Grasp { x: number; top: number; t: number; up: number; on?: Slab; low: boolean; from: readonly [number, number] }
 /** A piece of the plan the picture doesn't look out of, in fields: from, to, and from below, to above. */
 export interface Room { x0: number; x1: number; y0: number; y1: number; /** How far down the picture goes there at most, in units, if that isn't where the piece ends. */ low?: number }
 
@@ -27,6 +29,7 @@ export class Land {
   high = 0; private looks = 0; private goal = 0;
   /** How far ahead of him the picture looks, and how fast it goes sideways and up just now: it never starts or stops all at once. */
   private ahead = 0; private pan = 0; private climb = 0;
+  /** For how long he hasn't gone the way he looks. */ private comes = 99;
   /** Where he last stood on something that stays. */ safe = { x: 0, at: 0 };
   private readonly map: readonly string[];
   /** The first line of the plan is its highest one. `#` is stone, `=` a plank, everything else is air. */
@@ -93,7 +96,7 @@ export class Land {
       if (a.y <= 0) { const fell = -up; a.y = 0; a.vy = 0; a.vx = 0; a.off = 0; if (!mine && fell > 5.5 && a.hp > 0) { a.hp -= (fell - 5) * 9; w.cue('body', a.x); } lands(); }
     } else { a.vx *= .82; a.off = 0; if (mine && !on) this.safe = this.firm(a) ? { x: a.x, at: a.at } : this.safe; }
     // the ground has ended under him
-    if (a.y > 0 && a.vy <= 0 && !hangs) { if (mine) { if (/^(idle|walk|run|land|guard|hold|roll)$/.test(a.move)) { a.off = a.off ? a.off : 1; w.set(a, 'drop'); a.vx = w.held.x * LEAP.run; } else if (/^(cut|quick|dash|slam)/.test(a.move) && a.y > 14) w.set(a, 'drop'); } else if (isSmall(a.who) && a.y > 6 && !/^(thrown|flung|dying|leap|spring|bound|tumble|rise)$/.test(a.move)) { a.move = ''; w.set(a, 'thrown'); } }
+    if (a.y > 0 && a.vy <= 0 && !hangs) { if (mine) { if (/^(idle|walk|run|land|guard|hold|roll|pull)$/.test(a.move)) { a.off = a.off ? a.off : 1; w.set(a, 'drop'); a.vx = w.held.x * LEAP.run; } else if (/^(cut|quick|dash|slam)/.test(a.move) && a.y > 14) w.set(a, 'drop'); } else if (isSmall(a.who) && a.y > 6 && !/^(thrown|flung|dying|leap|spring|bound|tumble|rise)$/.test(a.move)) { a.move = ''; w.set(a, 'thrown'); } }
     a.lx = a.x; a.z = -a.at; if (mine) this.grabs(w, a);
   }
   /** Somebody is drawn along on a chain, so far in a tick: through the air over every depth, and up whatever stone stands in the way, but never through it. Says whether he comes any further. */
@@ -109,26 +112,39 @@ export class Land {
   private firm(a: Actor) { return this.under(a.x - 16, a.at! + 1, 2) === a.at && this.under(a.x + 16, a.at! + 1, 2) === a.at && !this.slabs.some(s => s.on && s.top === a.at && a.x + HALF > s.x && a.x - HALF < s.x + s.w); }
 
   /* ---------- edges ---------- */
-  /** His hands are where stone ends. He has to want it: he presses towards it, or he has just struck against it. */
+  /** His hand is where stone or a plank ends: he takes hold of it. He has to have come towards it, or to look up; and nobody holds on who wants to go down or away. */
   private grabs(w: World, a: Actor) {
-    if (a.lets) { a.lets--; return; } if (a.y <= 0 || a.vy > 1.2 || !/^(rise|float|drop)$/.test(a.move) || w.held.x * a.face <= .2) return;
-    const feet = a.at! + a.y, cx = Math.floor((a.x + a.face * (HALF + GRIP.far)) / CELL), hands = feet + GRIP.hands;
-    for (let cy = Math.floor((hands + GRIP.more) / CELL) - 1; (cy + 1) * CELL >= hands - GRIP.less; cy--) {
-      if (this.cell(cx, cy) !== '#' || this.cell(cx, cy + 1) === '#' || this.cell(cx, cy + 2) === '#' || this.cell(cx, cy + 3) === '#') continue; const top = (cy + 1) * CELL, x = a.face > 0 ? cx * CELL - HALF : (cx + 1) * CELL + HALF;
-      if (this.blocked(x, top - GRIP.hands, HALF - 1, GRIP.hands - 4) || this.under(x, top - GRIP.hands + 1, HALF - 1) > top - GRIP.hands + .6) continue;
-      a.grip = { x, top, t: 0, up: -1 }; a.vx = a.vy = 0; w.set(a, 'hang'); return;
-    }
+    const goes = w.held.x * a.face; this.comes = goes > .2 || w.held.z < -.4 ? 0 : goes < -.2 ? 99 : this.comes + 1;
+    if (a.lets) { a.lets--; return; } if (this.comes > GRIP.wants || a.y <= 0 || a.vy > 1.2 || !/^(rise|float|drop)$/.test(a.move) || w.held.z > .5) return;
+    const feet = a.at! + a.y, hands = feet + GRIP.hands, e = this.edge(a.x, a.face, hands); if (!e) return; const x = e.x - a.face * HALF, under = this.under(x, e.top - GRIP.hands + 1, HALF - 1);
+    if (this.blocked(x, e.top - GRIP.hands, HALF - 1, GRIP.hands - 4) || under > e.top - GRIP.hands + .6 || !GRIP.over.some(n => !this.blocked(e.x + a.face * n, e.top, HALF - 1))) return;
+    a.grip = { x, top: e.top, t: 0, up: -1, on: e.on, low: under > e.top - GRIP.low, from: [a.x - x - a.face * GRIP.near, feet - e.top + GRIP.hands] }; a.vx = a.vy = 0; w.set(a, 'clings'); w.cue('body', e.x, 1.3, .45); w.say({ k: 'own', what: 'grit', x: e.x, z: -e.top, y: 0, n: 6 });
   }
-  /** He hangs there, or pulls himself up. */
+  /** The edge a hand finds there, on that side: of stone with air over it, of a plank with none before it, or of a piece of ground that moves. */
+  private edge(x: number, face: 1 | -1, hands: number): { x: number; top: number; on?: Slab } | null {
+    const cx = Math.floor((x + face * (HALF + GRIP.far)) / CELL), at = face > 0 ? cx * CELL : (cx + 1) * CELL, finds = (top: number) => hands >= top - GRIP.more && hands <= top + GRIP.less;
+    for (let cy = Math.floor((hands + GRIP.more) / CELL) - 1; (cy + 1) * CELL >= hands - GRIP.less; cy--) {
+      const c = this.cell(cx, cy), before = this.cell(cx - face, cy), top = (cy + 1) * CELL; if (!finds(top) || (at - x) * face < 0) continue;
+      if (c === '#' ? [1, 2, 3].every(n => this.cell(cx, cy + n) !== '#') : c === '=' && before !== '=' && before !== '#') return { x: at, top };
+    }
+    for (const s of this.slabs) { const e = face > 0 ? s.x : s.x + s.w, d = (e - x) * face; if (s.on && d >= 0 && d <= HALF + GRIP.far && finds(s.top) && !this.blocked(e - face * HALF, s.top - GRIP.hands, HALF - 1, GRIP.hands - 4)) return { x: e, top: s.top, on: s }; }
+    return null;
+  }
+  /** He hangs there until he is told: up or a leap, and he pulls himself over it; down or away from it, and he lets go. */
   private holds(w: World, a: Actor) {
     const g = a.grip!, p = w.held; g.t++; a.vx = a.vy = 0;
-    if (a.move !== 'hang' && a.move !== 'pull') { a.grip = undefined; a.lets = GRIP.again; return; }
-    let feet = g.top - GRIP.hands, x = g.x + a.face * GRIP.near * Math.min(1, g.t / 3);
-    if (g.up < 0) { if (p.z > .5 || p.x * a.face < -.4) { this.lets(w, a); return; } if (g.t > GRIP.waits && (p.x * a.face > .3 || p.z < -.4) || g.t > 3 && w.take('jump')) { g.up = 0; w.set(a, 'pull'); } }
-    if (g.up >= 0) { const k = ++g.up / GRIP.pulls, rise = Math.min(1, k * 1.7), over = Math.max(0, (k - .2) / .8); feet += GRIP.hands * (1 - (1 - rise) ** 2); x += a.face * (HALF + GRIP.over - GRIP.near) * over; if (g.up >= GRIP.pulls) { a.grip = undefined; a.off = 0; this.stands(a, x, g.top); w.set(a, 'land'); return; } }
+    if (!/^(clings|hang|pull)$/.test(a.move)) { a.grip = undefined; a.lets = GRIP.again; return; }
+    if (g.on) { if (!g.on.on) { this.lets(w, a); return; } g.x = (a.face > 0 ? g.on.x : g.on.x + g.on.w) - a.face * HALF; g.top = g.on.top; if (this.blocked(g.x, g.top - GRIP.hands, HALF - 2, GRIP.hands - 6)) { this.lets(w, a); return; } }
+    if (g.up < 0) {
+      if (p.z > .5 || p.x * a.face < -.4) { this.lets(w, a); return; }
+      if (g.low ? g.t > GRIP.comes : g.t >= GRIP.swings && (p.z < -.4 || w.take('jump'))) { g.up = 0; w.set(a, 'pull'); } else if (g.t === GRIP.swings) w.say({ k: 'own', what: 'grit', x: g.x + a.face * HALF, z: -g.top + 34, y: 0, n: 3 }); else if (g.t >= GRIP.rests && a.move !== 'hang') w.set(a, 'hang');
+    }
+    if (g.up >= 0 && g.up++ >= GRIP.pulls) { const e = g.x + a.face * HALF; a.grip = undefined; a.off = 0; this.stands(a, e + a.face * (GRIP.over.find(n => !this.blocked(e + a.face * n, g.top)) ?? HALF), g.top); return; }
+    const k = Math.max(0, 1 - g.t / GRIP.comes) ** 2, x = g.x + a.face * GRIP.near + g.from[0] * k, feet = g.top - GRIP.hands + g.from[1] * k;
     a.x = a.lx = x; a.at = this.under(x, feet, HALF - 1); a.y = Math.max(.1, feet - a.at); a.z = -a.at;
   }
-  private lets(w: World, a: Actor) { a.grip = undefined; a.lets = GRIP.again; w.set(a, 'drop'); }
+  /** For a moment after that he can still leap, as he can when the ground has ended under him. */
+  private lets(w: World, a: Actor) { a.grip = undefined; a.lets = GRIP.again; a.off = 1; w.set(a, 'drop'); }
 
   /* ---------- his keys ---------- */
   /** He leaps at once, also just after the ground has ended; lets himself fall through planks; and a leap ends sooner if its key is let go. */
@@ -170,7 +186,7 @@ const DOOR = 130;
 /** So far ahead of him the picture looks and so quickly it turns its look when he turns; so quickly it goes after him sideways and up and down, and how softly it starts and stops; and so far under him it looks when he falls. */
 const PIC = { ahead: 34, turns: .05, goes: .09, rises: .1, soft: .3, falls: 70 } as const;
 /** What carries him forward and stops where the ground does. */
-const BLOWS = /^(cut\d|quick\d|haul\d|stab|slam|guard|parry|hurt|land|howl|rage|yank)$/;
+const BLOWS = /^(cut\d|quick\d|haul\d|stab|slam|guard|parry|hurt|land|howl|rage|yank|pull)$/;
 /** With the picture on the ground of the plan, this much of what lies below his line is seen: the figures' line is 262 units down. */
 export const FOOT = 98;
 /** Whoever hangs on the chain: how high over the ground he comes in, how fast he goes up and down on the way, how tall he is then, and how high a wall may be over which he is still drawn. */

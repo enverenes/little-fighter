@@ -43,7 +43,7 @@ export class Spire implements Look {
   /** A piece of the sheet, one dot of it one unit of the picture. */
   private put(g: CanvasRenderingContext2D, name: string, x: number, y: number, part?: Box) { const [a, b, w, h] = this.box(name), [p, q, m, n] = part ?? [0, 0, w, h]; g.drawImage(this.sheet, a + p, b + q, m, n, Math.round(x), Math.round(y), m, n); }
 
-  tick(w: World) { this.time++; const r = this.rules(w); this.pace += ((r.ride === 1 ? .075 : r.ride === 3 ? -.04 : .0035) - this.pace) * (r.ride === 1 ? .12 : .05); this.works += this.pace; this.splinters = this.splinters.filter(s => ++s.t < 80); for (const q of this.shards) this.flies(q); for (const q of this.rung) q.t++; this.lights(w); const h = w.hero; this.leaps = !w.flown && this.shown < 300 && w.gifts.has('storm') && w.rage >= FLIT.price && !h.hook && !h.grip && h.y > 40 && h.vy < 3.4 && /^(rise|float|drop)$/.test(h.move) && (h.at! < SEA || h.y > 110); if (this.leaps) this.shown++; if (r.part === 2 && this.time % 3 === 0) this.v.bit(w.cam + Math.random() * W, FEET - TOP - 200 - Math.random() * 80, .5, .4, 200, '#9fb6d6', 0); }
+  tick(w: World) { this.time++; const r = this.rules(w), pulls = w.hero.move === 'pull'; if (pulls && !this.pulled) this.climbed++; this.pulled = pulls; this.pace += ((r.ride === 1 ? .075 : r.ride === 3 ? -.04 : .0035) - this.pace) * (r.ride === 1 ? .12 : .05); this.works += this.pace; this.splinters = this.splinters.filter(s => ++s.t < 80); for (const q of this.shards) this.flies(q); for (const q of this.rung) q.t++; this.lights(w); const h = w.hero; this.leaps = !w.flown && this.shown < 300 && w.gifts.has('storm') && w.rage >= FLIT.price && !h.hook && !h.grip && h.y > 40 && h.vy < 3.4 && /^(rise|float|drop)$/.test(h.move) && (h.at! < SEA || h.y > 110); if (this.leaps) this.shown++; if (r.part === 2 && this.time % 3 === 0) this.v.bit(w.cam + Math.random() * W, FEET - TOP - 200 - Math.random() * 80, .5, .4, 200, '#9fb6d6', 0); }
   react(b: Beat, w: World) {
     if (b.k !== 'own') return; const v = this.v, y = FEET + b.z;
     if (b.what === 'tread') { v.flares.add('ripple', b.x, y + 2, b.n > 1 ? 3 : 2, 'tide'); if (b.n > 1) v.flares.add('crown', b.x, y + 1, 2, 'tide'); else v.spray(b.x, y - 1, 4, ['#cfe0f0', '#5f82a6'], w.hero.face * .4, y); }
@@ -54,6 +54,7 @@ export class Spire implements Look {
     if (b.what === 'drips') v.spray(b.x, y - b.y, 2, GORE, 0, y + 30);
     if (b.what === 'bites') { v.flares.add('hit', b.x, y - b.y, 2, 'blood', w.hero.face); v.spray(b.x, y - b.y, 14, GORE, 0, y + 20); }
     if (b.what === 'springs') { v.flares.add('clash', b.x, y - b.y, 3, 'cold', w.hero.face); v.spray(b.x, y - b.y, 16, ['#ffffff', '#cfeaff', '#ffd48a', '#87add5'], 0, y); }
+    if (b.what === 'grit') for (let k = 0; k < b.n * 2; k++) v.bit(b.x - w.hero.face * (2 + Math.random() * 10), y + 1 + Math.random() * 4, (Math.random() - .5) * .7 - w.hero.face * .25, -Math.random() * .6, 34 + Math.random() * 30, STONES[k % 3], .1);
     if (b.what === 'weight') { v.puff(b.x - 34, y + 4, 34, 14, 'smoke'); v.puff(b.x + 34, y + 4, 34, 14, 'smoke'); v.spray(b.x, y + 6, b.n > 1 ? 14 : 8, ['#8fa3ba', '#566a84', '#2f3c50'], 0, y + 300); }
     if (b.what === 'gives' || b.what === 'link' || b.what === 'lands' || b.what === 'rings' || b.what === 'breaks') { this.bell(b.what, b.x, y, b.y, w); return; }
     if (b.what === 'rot') { this.splinters.push({ i: b.n, t: 0 }); v.spray(b.x, y, 9, ['#8a6a48', '#5f4731', '#3a2a1e'], 0, y + 300); }
@@ -265,10 +266,11 @@ export class Spire implements Look {
   over(w: World) { const th = this.rules(w).thorns.all; for (const i of new Set(w.actors.flatMap(a => a.nailed ? [a.nailed.n] : []))) this.spears(this.v.g, th[i], i, w.cam, true); this.water(w, true); this.skin(w); for (const b of this.rules(w).bells.all) if (b.s === 'falls') { const [, , wide, tall] = this.box('bell'); this.put(this.v.g, 'bell', b.x - w.cam - wide / 2, FEET - TOP - b.y - tall); } }
   /** The first times he is near a ring the two keys for it stand over his head, over a depth the one that takes him further, and at the lever the one for his blade. */
   signs(w: World): { keys: readonly string[]; now?: boolean } | null {
-    const h = w.hero, r = this.rules(w); if (w.scene || h.hook) return null; if (this.leaps) return { keys: ['leap'], now: true }; if (this.flew < 2 && w.gifts.has('chain') && h.y <= 0 && prey(w, r.land, h)?.move === 'hang') return { keys: ['shield', 'leap'], now: true }; if (h.y > 0 || w.foes().some(f => Math.abs(f.at! + f.y - h.at!) < 60 && Math.abs(f.x - h.x) < 170)) return null;
+    const h = w.hero, r = this.rules(w); if (w.scene || h.hook) return null; if (h.grip) return h.move === 'hang' && this.climbed < 2 ? { keys: ['up'], now: true } : null; if (this.leaps) return { keys: ['leap'], now: true }; if (this.flew < 2 && w.gifts.has('chain') && h.y <= 0 && prey(w, r.land, h)?.move === 'hang') return { keys: ['shield', 'leap'], now: true }; if (h.y > 0 || w.foes().some(f => Math.abs(f.at! + f.y - h.at!) < 60 && Math.abs(f.x - h.x) < 170)) return null;
     if (r.lever < 0 && Math.abs(h.x - LEVER.x) < 44 && Math.abs(h.at! - LEVER.y) < 4) return { keys: ['blade'], now: true };
     return this.told < 2 && w.gifts.has('chain') && (RINGS[within(r.land, h)]?.y ?? 0) - h.at! > 110 ? { keys: ['shield', 'leap'], now: true } : null;
   }
+  /** How often he has gone over an edge. */ private climbed = 0; private pulled = false;
   /** How often he has hung on a ring. For how long he has been shown that he can leap once more in the air, over a depth, and whether he is just now. */
   private told = 0; /** How often he has come down on a bird. */ private flew = 0; private shown = 0; private leaps = false;
   /** What runs along the ground when the bell strikes it: a crest to either side, and nothing in between. */
@@ -280,6 +282,8 @@ export class Spire implements Look {
   /** What passes close to the eye, in the measure of the picture. */
   front(w: World) { this.shafts(w); const c = this.v.g, cam = w.cam, high = this.rules(w).land.high; if (cam < ROOMS[2].x0 * CELL) for (const [x, name, low, up = 0] of NEAR) { const b = this.box(name), at = x - cam * 1.32; if (at > -b[2] && at < W) this.put(c, name, at, (low === null ? -up : H - b[3] + low) + (high - 130) * 1.2); } }
 }
+/** What breaks off an edge. */
+const STONES = ['#6d7f97', '#46566d', '#2f3c50'];
 /** Of each piece so much more is painted on every side. The broken edge under a ceiling begins so far up in the stone. */
 const PAD = 24, UNDER = 27;
 /** What hangs and stands in front of everything on the shore: at which place, what, how far its foot lies under the picture, or its beginning over it. */

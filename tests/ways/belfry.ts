@@ -43,7 +43,7 @@ export const play = (rnd: () => number, skill: number) => {
     if (firm && !on && !again && !hop && !here(g) && k && !here(WAY[k - 1])) { const [a, b] = l.reach(h.x, h.at!); let n = -1; for (let j = 0; j <= Math.min(WAY.length - 1, k + 1); j++) if (!WAY[j].on && Math.abs(WAY[j].y * CELL - h.at!) < 1 && WAY[j].x * CELL >= a - 12 && WAY[j].x * CELL <= b + 12) n = j; if (n >= 0) { k = n; return out(p); } again = AGAIN.find(q => Math.abs(q.y * CELL - h.at!) < 1 && h.x > q.lo * CELL && h.x < q.hi * CELL) ?? null; if (again) return out(p); }
     // whoever has stood in the same place for too long tries it from the beginning of that floor
     if (Math.abs(h.x - at.x) < 3 && at.k === k) still++; else { still = 0; at.x = h.x; at.k = k; } if (still > 700) { still = 0; p.x = rnd() < .5 ? 1 : -1; return out(p); }
-    if (h.grip) { p.x = h.face; return out(p); }
+    if (h.grip) { p.z = -1; return out(p); }
     if (!firm) { const d = x - h.x; p.x = Math.abs(d) > 5 ? Math.sign(d) : 0; p.jump = was && h.vy > 0; if (h.vy < 0 && h.at! + h.y < g.y * CELL - 4 && Math.abs(d) < 40) p.x = Math.sign(d) || h.face; return out(p); }
     if (g.drops) { if (Math.abs(h.x - x) > 14) p.x = Math.sign(x - h.x); else { p.z = 1; p.jump = !was; } return out(p); }
     const [lo, hi] = l.reach(h.x, h.at!); if (g.from === undefined || here(g) && !g.on && x >= lo - 12 && x <= hi + 12) { // on the same floor, or simply down over its edge

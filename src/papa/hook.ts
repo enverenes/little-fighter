@@ -12,7 +12,7 @@ export const PREY = { chest: 24, back: 19, under: 30, holds: 3, up: 7.7, rage: 1
 const PIN: Hit = { dmg: 40, from: 0, to: 0, depth: 0, push: .5, stop: 10, shake: 7, breaks: true };
 /** `ring`: which one, or none, but `foe`. `way`: how far the chain has flown. `v`: how fast he goes. `on`: it holds. `over`: for so long he has been on somebody's back. */
 export interface Hooked { ring: number; foe?: Actor; x: number; y: number; t: number; way: number; v: number; on: boolean; over: number }
-const FROM = /^(idle|walk|run|land|guard|hold|roll|rise|float|drop|hang)$/, ALOFT = /^(walk|hang|swoop|perch|starts)$/;
+const FROM = /^(idle|walk|run|land|guard|hold|roll|rise|float|drop|clings|hang)$/, ALOFT = /^(walk|hang|swoop|perch|starts)$/;
 
 /** The ring he would reach from here: ahead of him, over him, and no stone between. The nearest one. */
 export function within(l: Land, a: Actor): number {

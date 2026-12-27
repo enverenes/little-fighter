@@ -28,9 +28,23 @@ test('a plank lets him through from below, holds him from above, and lets him go
   const { w, h } = tower(86.5, 5); goes(w, i => ({ jump: i < 40 }), 90, () => h.y <= 0 && h.at === 9 * CELL); assert.equal(h.at, 9 * CELL, 'through it and on to it'); goes(w, () => ({}), 30); assert.equal(h.at, 9 * CELL, 'it holds him');
   goes(w, i => ({ z: 1, jump: i === 0 }), 60, () => h.y <= 0 && h.at === 5 * CELL); assert.equal(h.at, 5 * CELL, 'and down again');
 });
-test('he takes hold of an edge that is too high for his feet and pulls himself up, and lets go when he is told to', () => {
-  const up = tower(59.2, 5); goes(up.w, i => ({ x: -1, jump: i < 40 }), 90, () => up.h.at === 11 * CELL && up.h.y <= 0); assert.equal(up.h.at, 11 * CELL, 'six fields: no leap is so high');
-  const off = tower(59.2, 5); goes(off.w, i => ({ x: -1, jump: i < 40 }), 90, () => !!off.h.grip); assert.ok(off.h.grip); goes(off.w, () => ({ z: 1 }), 60, () => off.h.y <= 0); assert.equal(off.h.at, 5 * CELL);
+/** He has leapt to the wall on the shore, six fields high, and hangs on its edge. */
+function clings(y = 5) { const t = tower(59.2, y); goes(t.w, i => ({ x: -1, jump: i < 40 }), 90, () => !!t.h.grip); assert.ok(t.h.grip); return t; }
+test('he takes hold of an edge that is too high for his feet, hangs there by one hand until he is told, and pulls himself over it', () => {
+  const { w, h, l } = clings(), moves = new Set<string>(), seen = new Set<string>(); goes(w, () => { moves.add(h.move); return { x: -1 }; }, 150); assert.ok(h.grip, 'he only hangs there, also if somebody holds the key towards it'); assert.equal(h.move, 'hang'); assert.ok(moves.has('clings')); assert.equal(h.x, 56 * CELL + 1);
+  const { i } = goes(w, () => ({ z: -1 }), 90, () => { seen.add(w.now(h).pic); return h.at === 11 * CELL && h.y <= 0; }); assert.equal(h.at, 11 * CELL, 'six fields: no leap is so high'); assert.ok(i >= 20 && i <= 26, `${i} ticks: one sees him do it`); assert.ok(seen.size >= 10, `${seen.size} drawings`); assert.ok(!l.blocked(h.x, h.at!)); assert.equal(h.move, 'pull'); assert.ok(h.x < 55 * CELL);
+  const quick = clings(); goes(quick.w, i => ({ jump: i === 2 }), 34, () => quick.h.y <= 0); assert.equal(quick.h.at, 11 * CELL, 'and a leap does the same, as soon as he has swung in');
+});
+test('he lets go of an edge when he is told to, and can leap away from it', () => {
+  const off = clings(); goes(off.w, () => ({ z: 1 }), 60, () => off.h.y <= 0); assert.equal(off.h.at, 5 * CELL);
+  const away = clings(), from = feet(away.w); goes(away.w, () => ({}), 30); const { high } = goes(away.w, i => ({ x: 1, jump: i < 20 }), 80, () => away.h.y <= 0); assert.ok(high > from + 60, `${high - from}: off the wall with a leap`); assert.ok(away.h.x > 60 * CELL, `${away.h.x / CELL}`);
+});
+test('he finds the end of a plank and the edge of what moves as well, but only if he wants to', () => {
+  const at = (x: number, y: number, face: 1 | -1, up: number, pad: Partial<Pad> = { x: face }) => { const t = tower(x, y); t.h.face = face; t.h.at = t.l.under(x * CELL, up); t.h.y = up - t.h.at; t.h.x = t.h.lx = x * CELL; t.h.vy = 0; t.w.set(t.h, 'drop'); goes(t.w, () => pad, 40, () => !!t.h.grip || t.h.y <= 0); return t; };
+  const plank = at(99.4, 5, 1, 12 * CELL - 40); assert.equal(plank.h.grip?.top, 12 * CELL, 'the gallery'); goes(plank.w, () => ({ z: -1 }), 60, () => plank.h.y <= 0); assert.equal(plank.h.at, 12 * CELL);
+  assert.equal(at(99.4, 5, 1, 12 * CELL - 40, {}).h.grip, undefined, 'he only falls past it'); assert.equal(at(99.4, 5, 1, 12 * CELL - 40, { z: 1, x: 1 }).h.grip, undefined, 'he wants to go down');
+  const lamp = tower(90, 5), s = lamp.l.slab('lamp')!; lamp.h.face = 1; lamp.h.x = lamp.h.lx = s.x - 12; lamp.h.at = 5 * CELL; lamp.h.y = s.top - 50 - 5 * CELL; lamp.h.vy = 0; lamp.w.set(lamp.h, 'drop'); goes(lamp.w, () => ({ x: 1 }), 12, () => !!lamp.h.grip); assert.equal(lamp.h.grip?.on, s, 'the lamp on its chain'); for (let i = 0; i < 90; i++) { lamp.w.step(press({})); assert.ok(i < 5 || Math.abs(lamp.h.x + 1 - s.x) < 3 && Math.abs(lamp.h.grip!.top - s.top) < 3, `he swings with it, tick ${i}`); }
+  goes(lamp.w, () => ({ z: -1 }), 60, () => lamp.h.y <= 0); assert.equal(lamp.l.on(lamp.h), s, 'and stands on it');
 });
 test('for a moment after the edge he can still leap', () => {
   const far = (late: number) => { const { w, h } = tower(12.2, 5); goes(w, () => ({ x: 1 }), 60, () => h.y > 0); goes(w, i => ({ x: 1, jump: i >= late && i < late + 40 }), 120, () => h.y <= 0 || feet(w) < 60); return h.x / CELL; };
