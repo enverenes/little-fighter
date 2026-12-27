@@ -16,7 +16,7 @@ const ROUND = 2500, SHUT = 1040, DARK = 2800;
 /** The foot of the wagon's planks in front, its four wheels, and how high they stand. How much way there is between two pictures of a wheel. */
 const FOOT = TOP + 75, WHEELS = [WAGON.last, WAGON.last + 50, WAGON.first - 50, WAGON.first], AXLE = 351, STEP = 3.1;
 /** What burns over there: where it is in the picture of the hall, and how far its light reaches over the planks. And how much faster than the rails whatever passes close to the eye. */
-const FIRES = [[215, 84], [395, 74], [780, 92], [110, 40], [510, 48], [863, 40]] as const, CLOSE = 1.75;
+const FIRES = [[249, 84], [401, 74], [684, 90], [870, 96], [528, 48], [130, 36]] as const, CLOSE = 1.75;
 /** Where the lamps hang on the wall. */
 const LAMPS = [135, 405, 675, 945], HOT = ['#fff6d2', '#ffd07a', '#ff9a3c', '#d8602a'];
 /** On the other track: where the wheels of a cart stand, and where the feet of whoever rides in it are. */
@@ -70,11 +70,11 @@ export class Rails implements Look {
   }
   /** Timber that holds the roof up where there is no wall. */
   private supports(r: Ride) {
-    const v = this.v, s = half(r.at * SLOW.props), gap = 330, d = half(this.dy * .5); for (let k = Math.floor((s - 40) / gap); k * gap - s < W + 40; k++) { const x = half(k * gap - s); v.g.drawImage(v.img['rails-wall'], 530, 84, 44, 388, x, d - 6, 22, 194); v.g.drawImage(v.img['rails-wall'], 530, 180, 44, 100, x, d + 186, 22, 50); v.g.fillStyle = 'rgba(8,5,9,.55)'; v.g.fillRect(x, 0, 22, LINE); v.g.fillStyle = '#e07a34'; v.g.fillRect(x + 21, 0, 1, LINE); v.g.fillStyle = '#8c3f1c'; v.g.fillRect(x + 20, 0, 1, LINE); v.g.fillRect(x, 0, 1, LINE); }
+    const v = this.v, s = half(r.at * SLOW.props), gap = 330, d = half(this.dy * .5); for (let k = Math.floor((s - 40) / gap); k * gap - s < W + 40; k++) { const x = half(k * gap - s); for (let i = 0; i < 3; i++) v.g.drawImage(v.img['rails-wall'], 534, 190, 44, 216, x, d - 8 + i * 108, 22, 108); v.g.fillStyle = 'rgba(8,5,9,.55)'; v.g.fillRect(x, 0, 22, LINE); v.g.fillStyle = '#e07a34'; v.g.fillRect(x + 21, 0, 1, LINE); v.g.fillStyle = '#8c3f1c'; v.g.fillRect(x + 20, 0, 1, LINE); v.g.fillRect(x, 0, 1, LINE); }
   }
   /** The lamps on the wall, and the fire in the hall. */
   private lit(r: Ride, d: number) {
-    const c = this.v.g, s = this.along(r), dim = 1 - r.dark; if (dim < .1) return; for (const [a, b] of this.shut(r)) for (let k = Math.floor(s / LONG); k * LONG < s + W; k++) for (const l of LAMPS) { const x = k * LONG + l - s; if (x > a - 10 && x < b && x > -90 && x < W + 90) shed(c, 'warm', x, 82 + d, 76, 76, .62 * dim); }
+    const c = this.v.g, s = this.along(r), dim = 1 - r.dark; if (dim < .1) return; for (const [a, b] of this.shut(r)) for (let k = Math.floor(s / LONG); k * LONG < s + W; k++) for (const l of LAMPS) { const x = k * LONG + l - s; if (x > a - 10 && x < b && x > -90 && x < W + 90) shed(c, 'fire', x, 84 + d, 62, 62, .34 * dim); }
   }
   /** What lights them up as it goes past. */
   hung(w: World): { x: number; color: string; reach: number; power: number; fire?: boolean }[] {
@@ -138,7 +138,7 @@ export class Rails implements Look {
     const v = this.v, c = v.g, x = BRAKE.x, z = TOP + BRAKE.z; if (this.lever < 0 && r.leg === 'stands') v.props.piece('lever', x, z + y); else { c.fillStyle = '#1f1d24'; c.fillRect(x - 5, z - 7 + y, 10, 7); c.fillStyle = '#7e7a84'; c.fillRect(x - 5, z - 7 + y, 10, 1); c.fillStyle = '#d2ced4'; c.fillRect(x - 1, z - 9 + y, 2, 2); }
     if (this.lever >= 0 && this.lever < 60) { const t = this.lever, qx = x - t * 4.4, qy = z - 18 - t * 4 + t * t * .17; c.save(); c.translate(half(qx), half(qy)); c.rotate(-Math.floor(t / 5) * Math.PI / 2); const f = v.frames.props.lever; c.drawImage(v.img.props, f[0], f[1], f[2], f[3], -f[2] / 4, -f[3] / 4, f[2] / FINE, f[3] / FINE); c.restore(); }
     const lx = WAGON.from + 12, ly = TOP + 4 + y, s = half(this.swing); c.fillStyle = '#05070c'; c.fillRect(lx - 2, ly - 72, 4, 72); c.fillStyle = '#4d362a'; c.fillRect(lx - 1, ly - 72, 2, 72); c.fillStyle = '#05070c'; c.fillRect(lx - 2, ly - 73, 20, 4); c.fillStyle = '#6a4c38'; c.fillRect(lx - 1, ly - 72, 18, 2);
-    const f = v.frames.raft.lamp, bx = lx + 14 + s, by = ly - 66 + Math.abs(s) * .4; for (let k = 0; k < 6; k += 2) { c.fillStyle = k % 4 ? '#8e8a94' : '#55515b'; c.fillRect(half(lx + 14 + s * k / 6), ly - 69 + k, 1, 2); } c.drawImage(v.img.raft, f[0], f[1], f[2], f[3], half(bx - f[2] / 4), half(by), f[2] / FINE, f[3] / FINE); shed(c, 'warm', bx, by + 18, 58, 58, .7);
+    const f = v.frames.raft.lamp, bx = lx + 14 + s, by = ly - 66 + Math.abs(s) * .4; for (let k = 0; k < 6; k += 2) { c.fillStyle = k % 4 ? '#8e8a94' : '#55515b'; c.fillRect(half(lx + 14 + s * k / 6), ly - 69 + k, 1, 2); } c.drawImage(v.img.raft, f[0], f[1], f[2], f[3], half(bx - f[2] / 4), half(by), f[2] / FINE, f[3] / FINE); shed(c, 'fire', bx, by + 18, 58, 58, .5); shed(c, 'warm', bx, by + 18, 24, 24, .5);
   }
   /** Where something will come through: the lane is marked before anything is to be seen. */
   private lanes(r: Ride) {
