@@ -1,6 +1,7 @@
 // Ground with heights: stone he can stand on and can't go through, planks he can jump up through, edges he can hold on to, and depths he can fall into.
 // In such a place the street has no depth. Everybody is on one line, `at` says how high the ground under him lies, `y` how high above it he is just now, and `z` is minus `at`: so whatever is drawn at somebody's feet is drawn there.
 // What it looks like is in spire.ts. Without a line about drawing or audio, so that tests can climb it.
+import { casts, pulls } from './hook';
 import { isSmall } from './moves';
 import type { Actor, Pad, World } from './world';
 
@@ -25,7 +26,7 @@ export class Land {
   /** Where he last stood on something that stays. */ safe = { x: 0, at: 0 };
   private readonly map: readonly string[];
   /** The first line of the plan is its highest one. `#` is stone, `=` a plank, everything else is air. */
-  constructor(plan: readonly string[], readonly rooms: readonly Room[]) { this.rows = plan.length; this.cols = Math.max(...plan.map(r => r.length)); this.map = [...plan].reverse().map(r => r.padEnd(this.cols, ' ')); }
+  constructor(plan: readonly string[], readonly rooms: readonly Room[], /** Rings his chain can take hold of. */ readonly rings: readonly { x: number; y: number }[] = []) { this.rows = plan.length; this.cols = Math.max(...plan.map(r => r.length)); this.map = [...plan].reverse().map(r => r.padEnd(this.cols, ' ')); }
   get wide() { return this.cols * CELL; }
 
   /* ---------- where there is something ---------- */
@@ -43,6 +44,8 @@ export class Land {
     for (const s of this.slabs) if (s.on && !(through && s.plank) && x + half > s.x && x - half < s.x + s.w && s.top <= feet + .5) best = Math.max(best, s.top);
     return best;
   }
+  /** Whether there is no stone on the straight way from there to there. */
+  clear(x0: number, y0: number, x1: number, y1: number) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 7); for (let i = 1; i < n; i++) if (this.cell(Math.floor((x0 + (x1 - x0) * i / n) / CELL), Math.floor((y0 + (y1 - y0) * i / n) / CELL)) === '#') return false; return true; }
   slab(id: string) { return this.slabs.find(s => s.id === id); }
   /** What he stands on, if it is one of those that move. */
   on(a: Actor) { return a.y > 0 ? undefined : this.slabs.find(s => s.on && s.top === a.at && a.x + HALF > s.x && a.x - HALF < s.x + s.w); }
@@ -58,7 +61,7 @@ export class Land {
   /** One tick of his way. `lands`: what comes of what he was at when his feet touch the ground. */
   travel(w: World, a: Actor, lands: () => void) {
     const wide = half(a), tall = a.who === 'hero' ? TALL : Math.min(70, w.tall(a) * .8), mine = a.who === 'hero'; a.at ??= this.under(a.x, -a.z + 1, wide); a.lx ??= a.x;
-    if (a.grip) { this.holds(w, a); return; }
+    if (a.hook) { pulls(w, this, a); return; } if (a.grip) { this.holds(w, a); return; }
     // to the side, as far as there is no stone. Whoever has a mind of his own doesn't walk over an edge, but anybody can be thrown over one
     let feet = a.at + a.y; const from = a.lx, on = this.on(a); a.x += a.vx + (on?.dx ?? 0); if (on) feet += on.dy;
     if (a.y <= 0 && (mine ? BLOWS.test(a.move) : !/^(hurt|thrown|flung|open|dying|floor)$/.test(a.move) && a.daze <= 0)) { const [l, r] = this.reach(from, a.at, wide); a.x = Math.max(Math.min(l, from), Math.min(Math.max(r, from), a.x)); }
@@ -110,7 +113,7 @@ export class Land {
   /** He leaps at once, also just after the ground has ended; lets himself fall through planks; and a leap ends sooner if its key is let go. */
   keys(w: World, p: Pad): Pad {
     const h = w.hero, free = /^(idle|walk|run|land|guard|hold)$/.test(h.move) || !!w.now(h).free && h.y <= 0, late = h.move === 'drop' && (h.off ?? 99) > 0 && (h.off ?? 99) <= LATE && h.vy <= 0;
-    p = { ...p, z: 0 }; if (h.grip || h.freeze > 0) return { ...p, attack: false, guard: false };
+    p = { ...p, z: 0 }; if (h.hook || h.freeze <= 0 && casts(w, this, h, p)) return { ...p, attack: false, guard: false, jump: false }; if (h.grip || h.freeze > 0) return { ...p, attack: false, guard: false };
     if ((free && h.y <= 0 || late) && !(p.guard && !late) && w.take('jump')) {
       if (w.held.z > .5 && h.y <= 0 && this.under(h.x, h.at! + .4, HALF, true) < h.at! - 1) { h.falls = 12; h.y = .2; h.vy = -1.2; w.set(h, 'drop'); w.cue('cloth', h.x); return p; }
       if (Math.abs(p.x) > .2) h.face = p.x > 0 ? 1 : -1; h.vy = LEAP.up + (this.on(h)?.up ?? 0) * LEAP.takes; h.y = Math.max(h.y, .1); h.vx = Math.abs(p.x) > .2 ? Math.sign(p.x) * LEAP.run * Math.min(1, Math.abs(p.x) * 1.4) : 0; h.off = 99; w.set(h, 'rise'); return p;
@@ -125,7 +128,8 @@ export class Land {
   eye(w: World) { const h = w.hero, r = this.room(h.x, h.at! + h.y) ?? this.rooms[0], l = r.x0 * CELL, e = r.x1 * CELL - 640; return Math.max(l, Math.min(Math.max(l, e), h.x - 320 + h.face * 34)); }
   /** It goes up and down with him once he stands somewhere else, and at once if he would be too near its edge. */
   sees(w: World, now = false) {
-    const h = w.hero, feet = (h.at ?? 0) + h.y, r = this.room(h.x, feet) ?? this.rooms[0], still = h.y <= 0 && Math.abs(w.held.z) > .5 && /^(idle)$/.test(h.move); this.looks += ((still ? -Math.sign(w.held.z) * 92 : 0) - this.looks) * .06;
+    const h = w.hero, feet = (h.at ?? 0) + h.y; if (w.great) { const d = feet + 30 - this.high; this.goal = feet; this.high += Math.sign(d) * Math.min(Math.abs(d) * .14, 8); return; } // a great blow has the whole picture, and he stands in the middle of it
+    const r = this.room(h.x, feet) ?? this.rooms[0], still = h.y <= 0 && Math.abs(w.held.z) > .5 && /^(idle)$/.test(h.move); this.looks += ((still ? -Math.sign(w.held.z) * 92 : 0) - this.looks) * .06;
     if (h.y <= 0 || h.grip || now) this.goal = feet; else if (feet < this.goal - 24) this.goal = feet + 24; else if (feet > this.goal + 118) this.goal = feet - 118;
     const lo = r.low ?? r.y0 * CELL + FOOT, hi = Math.max(lo, r.y1 * CELL - (360 - FOOT)), at = Math.max(lo, Math.min(hi, this.goal + this.looks + 30)); if (now) this.high = at; else { const d = at - this.high; this.high += Math.sign(d) * Math.min(Math.abs(d) * .1, h.vy < -6 ? 12 : 7); }
   }

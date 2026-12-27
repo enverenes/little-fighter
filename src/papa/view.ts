@@ -42,6 +42,7 @@ import { Dusk, inStorm, veiled } from './dusk';
 import type { Past } from './past';
 import { Recall } from './recall';
 import { Feats } from './feats';
+import type { Feat } from './ulti';
 import type { Bolt } from './foes';
 import { Heat } from './heat';
 import { Iron } from './iron';
@@ -448,17 +449,23 @@ export class View {
   }
   /** A place with heights (land.ts): behind it the backdrop, and everything that belongs to the stone goes up and down with it. */
   private tall(w: World, l: Land) {
-    if (this.calm) this.quake = 0; const c = this.g, q = this.quake, cam = w.cam, up = Math.round(l.high), look = this.look(w) as Spire, near = w.everybody.filter(a => Math.abs(a.x - cam - W / 2) < W / 2 + 90 && Math.abs(up - (a.at ?? 0) - a.y - 90) < H);
+    if (this.calm) this.quake = 0; const c = this.g, q = this.quake, cam = w.cam, up = Math.round(l.high), great = w.great, look = this.look(w) as Spire, near = w.everybody.filter(a => great || Math.abs(a.x - cam - W / 2) < W / 2 + 90 && Math.abs(up - (a.at ?? 0) - a.y - 90) < H);
     c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.fillStyle = '#04060c'; c.fillRect(0, 0, W, H); c.save(); const ox = half((Math.random() - .5) * q) + this.kicks.x, oy = half((Math.random() - .5) * q * .8) + this.kicks.y; c.translate(ox, oy); this.pan = 0; this.dirt = 'smoke'; this.soil = 'stone'; this.silk = false; this.shine.lit = null; this.shine.hung = [];
     look.far(w); c.translate(0, up); this.ink.up = up; look.street(w); this.gore.lying(this.ink, cam); this.ink.flush(c);
-    const crawl = w.slow > 0 ? Math.min(.5, w.slow / 24) : 0; if (crawl) { c.fillStyle = `rgba(4,6,14,${crawl})`; c.fillRect(-12, -up - 12, W + 24, H + 24); }
+    const crawl = w.slow > 0 && !great ? Math.min(.5, w.slow / 24) : 0; if (crawl) { c.fillStyle = `rgba(4,6,14,${crawl})`; c.fillRect(-12, -up - 12, W + 24, H + 24); }
     for (const r of w.rings) look.wave(r.x - cam, STREET.top + r.z, r.r, Math.max(.25, 1 - r.r / 420)); for (const r of w.peals) for (const o of [0, 26, 60]) if (r.r > o) look.wave(r.x - cam, STREET.top + r.z, r.r - o, Math.max(.2, (1 - r.r / PEAL.reach) * (o ? .7 : 1.4)));
     this.marked(cam, true); this.outcry.ring(this.ink, cam, STREET.top, true); this.ink.flush(c); this.tolling(cam); for (const a of near) if (!w.now(a).gone && !a.grip && a.y < 90) this.shadow(a, cam); this.levin.under(w); this.glows(cam, true, w.hot > 0);
     for (const g of this.ghosts) { c.globalAlpha = .38 * (1 - g.age / 13); this.sprite(g.who, g.pic, g.x - cam, g.y, g.face, '#8ea5c2'); } c.globalAlpha = 1;
-    for (const a of near.sort((a, b) => (a === w.hero ? 1 : 0) - (b === w.hero ? 1 : 0))) { this.shine.own = look.lamps(a); this.actor(a, w, cam, look.dim(w, a)); } this.shine.own = null;
+    near.sort((a, b) => (a === w.hero ? 1 : 0) - (b === w.hero ? 1 : 0)); if (great) this.painted(w, great, look, near, up); else for (const a of near) { this.shine.own = look.lamps(a); this.actor(a, w, cam, look.dim(w, a)); } this.shine.own = null;
     for (const b of w.bolts) this.harpoon(b, cam); this.iron.over(w); this.levin.over(w); for (const a of this.arcs) this.ink.stroke(a, cam, 'sea'); this.ink.flush(c); this.glows(cam, false, w.hot > 0); this.outcry.ring(this.ink, cam, STREET.top, false); this.loose(cam); this.marked(cam, false); this.ink.flush(c);
     look.over(w); this.ink.flush(c); c.translate(0, -up); this.ink.up = 0; look.front(w); this.ink.flush(c); c.restore(); this.hem(ox, oy);
-    look.light(w); this.light(w); this.hud.takes(w.hero, w); this.hud.gauges(w, this.hpShown, this.bossShown, 1 - this.bars); this.lids();
+    look.light(w); this.light(w); this.hud.up = up; this.hud.sees = () => true; this.hud.warn(w); this.hud.takes(w.hero, w); this.hud.gauges(w, this.hpShown, this.bossShown, 1 - this.bars); const k = look.signs(w); if (k) this.ask(w, k.keys, !!k.now); this.hud.up = 0; this.lids();
+  }
+  /** A great blow in a place with heights: its painting lies over everything, and everybody stands in it as high as he stands in the picture. */
+  private painted(w: World, f: Feat, look: Spire, near: readonly Actor[], up: number) {
+    const c = this.g, cam = w.cam, dusk = Feats.hold(f), z = near.map(a => a.z); for (const a of near) a.z = up - (a.at ?? 0); c.translate(0, -up); this.ink.up = 0; this.feats.back(w, f, 214);
+    for (const a of near) { if (this.feats.figure(a, w, f)) continue; this.shine.own = look.lamps(a); this.actor(a, w, cam, a === w.hero ? 0 : f.kind === 'hand' && a.y > 12 ? dusk * .3 : dusk); }
+    if (this.feats.drawWaves(cam)) this.actor(w.hero, w, cam); this.feats.front(w, f); this.ink.flush(c); near.forEach((a, i) => { a.z = z[i]; }); c.translate(0, up); this.ink.up = up;
   }
   /** Where a push has left nothing at the edge of the picture, the edge goes on. */
   private hem(ox: number, oy: number) {

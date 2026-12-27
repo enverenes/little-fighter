@@ -1,5 +1,6 @@
 // The rules of the story mode, without a single line about drawing or audio, so tests can play it.
 // One tick is 1/60 s. x runs along the street, z is how far down the street one stands, y is height.
+import type { Hooked } from './hook';
 import { within } from './pace';
 import { Bond } from './bond';
 import { doors, Grip } from './cells';
@@ -157,7 +158,7 @@ export interface Actor {
   /** It has just stopped walking: where in the step it was, and for how many ticks it has been standing. For so long it is still seen in that step (flow.ts), and if it walks on, it walks on from there. */
   paused?: { move: string; step: number; t: number; n: number };
   /** Where the ground has heights (land.ts): how high it lies under him, where he was a tick ago, for how many ticks there has been nothing under him, for how many he lets himself fall through planks or keeps his hands off every edge, and the edge he hangs on. */
-  at?: number; lx?: number; off?: number; falls?: number; lets?: number; grip?: { x: number; top: number; t: number; up: number };
+  at?: number; lx?: number; off?: number; falls?: number; lets?: number; grip?: { x: number; top: number; t: number; up: number }; hook?: Hooked;
 }
 /** Something he can take, standing in its own light. Whatever he doesn't take sinks again. */
 export interface Light { x: number; z: number; prize: Prize; t: number; gone: number }

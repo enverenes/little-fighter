@@ -11,7 +11,7 @@ import { STREET, type Actor, type World } from './world';
 const W = 640, H = 360, CLAW = 340, TOP = STREET.top, half = (v: number) => Math.round(v * FINE) / FINE;
 /** Where the hand comes through the water. */
 /** Where the sea begins around the arm, and how far it bends down in front of it. */
-const SEA = 322, DIP = 8;
+const SEA = 322, WATER = SEA, DIP = 8;
 const WAVE = { ticks: [3, 3, 4, 5, 5, 6, 7, 9], w: 160, h: 173 } as const, WAVES = WAVE.ticks.reduce((a, b) => a + b, 0);
 /** Those two stand over everybody else. */
 const big = (a: Actor) => a.who === 'giant' || a.who === 'morrow' || a.who === 'sevrin' || a.who === 'stoker';
@@ -32,22 +32,22 @@ export class Feats {
   tick(w: World | null) {
     this.waves = this.waves.filter(s => ++s.age < WAVES);
     const f = w?.great; if (!w || !f) return;
-    const v = this.v, x = f.x, h = w.hero;
+    const v = this.v, x = f.x, h = w.hero, up = w.land ? Math.round(w.land.high) : 0, SEA = WATER - up; // where the ground has heights the painting stays where it is, and the world is moved under it
     if (f.kind === 'hand') {
       const T = TIMES.hand;
       if (f.t === T.up) { v.spray(x, SEA - 8, 70, ['#d8ecff', '#8ea5c2', '#eaf6ff'], 0, SEA); this.splash(x, 30); }
-      if (f.t > T.up && f.t < T.shut && f.t % 3 === 0) v.spray(x + (Math.random() - .5) * 190, 60 + Math.random() * 120, 3, ['#9fc4ea', '#6d82a1'], 0, SEA);
-      if (f.t === T.shut || (T.squeeze as readonly number[]).includes(f.t)) { for (const s of [1, -1] as const) for (const [o, y] of [[14, 134], [40, 122]]) v.gore.burst('blood', x + s * o, y, SEA, s, f.t === T.shut ? 4 : 3, false); }
+      if (f.t > T.up && f.t < T.shut && f.t % 3 === 0) v.spray(x + (Math.random() - .5) * 190, 60 - up + Math.random() * 120, 3, ['#9fc4ea', '#6d82a1'], 0, SEA);
+      if (f.t === T.shut || (T.squeeze as readonly number[]).includes(f.t)) { for (const s of [1, -1] as const) for (const [o, y] of [[14, 134], [40, 122]]) v.gore.burst('blood', x + s * o, y - up, SEA, s, f.t === T.shut ? 4 : 3, false); }
       if (f.t === T.sink) this.splash(x, 0); if (f.t === T.sink + 14) { this.splash(x, 46); v.spray(x, SEA - 8, 60, ['#d8ecff', '#8ea5c2', '#eaf6ff'], 0, SEA); }
     }
     if (f.kind === 'line' && f.t === TIMES.line.fall) for (const a of w.actors) if (a !== h && a.move !== 'dying') {
       const y = TOP + a.z - (big(a) ? 62 : 27); v.gore.burst('blood', a.x + h.face * 8, y, TOP + a.z, h.face, big(a) ? 4 : 3);
     }
     if (f.kind === 'shade') {
-      const [gx, gy, face] = this.place(w), [a, b, c] = TIMES.shade.blows; this.giant.tick(f.t, gx, gy, face); if (f.t % 4 === 0 && f.t < 160) for (const d of [-96, 88]) v.puff(gx + d + (Math.random() - .5) * 50, gy - 2, 24 + Math.random() * 12, 9 + Math.random() * 6, 'night', Math.random() * 40, -face * .6, -.5);
-      if (f.t < 34 && f.t % 2) v.spray(gx + (Math.random() - .5) * 190, gy - 4, 3, ['#d8ecff', '#8ea5c2', '#26294c'], 0, gy);
-      if (f.t === c) { for (let i = 0; i < 4; i++) this.waves.push({ x: x + h.face * (i * 78 - 60), y: TOP + 48, age: -i * 4, dir: h.face }); v.spray(x, TOP + 40, 70, ['#d8ecff', '#8ea5c2', '#5b6478'], 0, TOP + 44); v.flares.add('crown', x, TOP + 44, 4, 'cold'); v.flares.add('land', x, TOP + 46, 4, 'night'); }
-      if (f.t === a || f.t === b) v.flares.add('crush', x, TOP - 4, 4, 'cold');
+      const [gx, gy, face] = this.place(w), [a, b, c] = TIMES.shade.blows; this.giant.tick(f.t, gx, gy, face); if (f.t % 4 === 0 && f.t < 160) for (const d of [-96, 88]) v.puff(gx + d + (Math.random() - .5) * 50, gy - up - 2, 24 + Math.random() * 12, 9 + Math.random() * 6, 'night', Math.random() * 40, -face * .6, -.5);
+      if (f.t < 34 && f.t % 2) v.spray(gx + (Math.random() - .5) * 190, gy - up - 4, 3, ['#d8ecff', '#8ea5c2', '#26294c'], 0, gy - up);
+      if (f.t === c) { for (let i = 0; i < 4; i++) this.waves.push({ x: x + h.face * (i * 78 - 60), y: TOP + 48, age: -i * 4, dir: h.face }); v.spray(x, TOP - up + 40, 70, ['#d8ecff', '#8ea5c2', '#5b6478'], 0, TOP - up + 44); v.flares.add('crown', x, TOP - up + 44, 4, 'cold'); v.flares.add('land', x, TOP - up + 46, 4, 'night'); }
+      if (f.t === a || f.t === b) v.flares.add('crush', x, TOP - up - 4, 4, 'cold');
     }
   }
   private splash(x: number, wide: number) { for (const d of [-1, 1]) for (let i = 0; i < 2; i++) this.waves.push({ x: x + d * (34 + wide + i * 58), y: SEA + 4 + i * 5, age: -i * 5, dir: d }); }

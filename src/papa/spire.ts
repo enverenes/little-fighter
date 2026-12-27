@@ -1,8 +1,9 @@
 // What the climb of the bell tower looks like (belfry.ts): the backdrops of its four rooms, the stone itself with its lit edges and the black inside it, planks, chains, water.
 // Here the picture goes up and down: `rise` is how far. Everything but the backdrops and what is closest to the eye is painted where it is, in the measure of the street, and view.ts moves it.
-import { CRACK, DARK as SHUT, HOLDS, LEVER, ROOMS, ROTTEN, SEA, TOP, type Belfry } from './belfry';
+import { CRACK, DARK as SHUT, HOLDS, LAMP, LEVER, RINGS, ROOMS, ROTTEN, SEA, STARS, TOP, type Belfry } from './belfry';
 import { FINE, grain } from './ink';
 import type { Lit } from './dress';
+import { within } from './hook';
 import { CELL } from './land';
 import type { Look } from './stretch';
 import type { View } from './view';
@@ -27,17 +28,19 @@ export class Spire implements Look {
   /** Nothing stays lying where there is no ground. */
   private readonly walls = new Map<string, HTMLCanvasElement | null>(); private room = -1; private was = -1; private mix = 1; private splinters: { i: number; t: number }[] = []; private time = 0;
   constructor(private v: View) {}
-  fresh() { this.room = this.was = -1; this.mix = 1; this.splinters = []; this.lit.clear(); this.glare(2); this.glare(3); }
+  fresh() { this.room = this.was = -1; this.mix = 1; this.told = 0; this.splinters = []; for (const q of this.rung) q.t = 999; this.lit.clear(); this.glare(2); this.glare(3); }
   private rules(w: World) { return w.stretch as unknown as Belfry; }
   private box(name: string): Box { return (this.v.frames as unknown as Record<string, Record<string, Box>>).belfry[name]; }
   private get sheet() { return this.v.img.belfry; }
   /** A piece of the sheet, one dot of it one unit of the picture. */
   private put(g: CanvasRenderingContext2D, name: string, x: number, y: number, part?: Box) { const [a, b, w, h] = this.box(name), [p, q, m, n] = part ?? [0, 0, w, h]; g.drawImage(this.sheet, a + p, b + q, m, n, Math.round(x), Math.round(y), m, n); }
 
-  tick(w: World) { this.time++; const r = this.rules(w), h = w.hero, now = ROOMS.findIndex(o => h.x >= o.x0 * CELL && h.x < o.x1 * CELL && h.at! + h.y >= o.y0 * CELL && h.at! + h.y < o.y1 * CELL); if (now >= 0 && now !== this.room) { this.was = this.room; this.room = now; this.mix = this.was < 0 ? 1 : 0; } this.mix = Math.min(1, this.mix + .05); this.splinters = this.splinters.filter(s => ++s.t < 80); this.lights(w); if (r.part === 2 && this.time % 3 === 0) this.v.bit(w.cam + Math.random() * W, FEET - TOP - 200 - Math.random() * 80, .5, .4, 200, '#9fb6d6', 0); }
+  tick(w: World) { this.time++; const r = this.rules(w), h = w.hero, now = ROOMS.findIndex(o => h.x >= o.x0 * CELL && h.x < o.x1 * CELL && h.at! + h.y >= o.y0 * CELL && h.at! + h.y < o.y1 * CELL); if (now >= 0 && now !== this.room) { this.was = this.room; this.room = now; this.mix = this.was < 0 ? 1 : 0; } this.mix = Math.min(1, this.mix + .05); this.splinters = this.splinters.filter(s => ++s.t < 80); for (const q of this.rung) q.t++; this.lights(w); if (r.part === 2 && this.time % 3 === 0) this.v.bit(w.cam + Math.random() * W, FEET - TOP - 200 - Math.random() * 80, .5, .4, 200, '#9fb6d6', 0); }
   react(b: Beat, w: World) {
     if (b.k !== 'own') return; const v = this.v, y = FEET + b.z;
     if (b.what === 'splash') { v.flares.add('crown', b.x, y + 6, b.n > 2 ? 4 : 3, 'tide'); v.flares.add('ripple', b.x, y + 8, 3, 'tide'); }
+    if (b.what === 'ring') { this.told++; Object.assign(this.rung[b.n], { t: 0, dir: w.hero.face }); v.flares.add('hit', b.x, y, 2, 'cold', w.hero.face); v.spray(b.x, y, 7, ['#ffffff', '#cfeaff', '#87add5'], 0, y + 240); }
+    if (b.what === 'weight') { v.puff(b.x - 34, y + 4, 34, 14, 'smoke'); v.puff(b.x + 34, y + 4, 34, 14, 'smoke'); v.spray(b.x, y + 6, b.n > 1 ? 14 : 8, ['#8fa3ba', '#566a84', '#2f3c50'], 0, y + 300); }
     if (b.what === 'rot') { this.splinters.push({ i: b.n, t: 0 }); v.spray(b.x, y, 9, ['#8a6a48', '#5f4731', '#3a2a1e'], 0, y + 300); }
     if (b.what === 'crack') { v.spray(b.x + 8, y - 40, 22, ['#8fa3ba', '#566a84', '#2f3c50'], 1, y); v.puff(b.x + 6, y - 24, 40, 20, 'smoke'); v.puff(b.x + 14, y - 50, 46, 16, 'smoke'); }
   }
@@ -94,7 +97,7 @@ export class Spire implements Look {
   /** All of it that is in the picture, in the measure of the street. */
   street(w: World) {
     const c = this.v.g;
-    this.up = Math.round(this.rules(w).land.high); this.water(w, false); this.chains(w, c); this.stones(w, (im, x, y) => c.drawImage(im, x, y, im.width, im.height)); this.moving(w, c); return true;
+    this.up = Math.round(this.rules(w).land.high); this.water(w, false); this.chains(w, c); this.rings(w, c); this.stones(w, (im, x, y) => c.drawImage(im, x, y, im.width, im.height)); this.moving(w, c); return true;
   }
   /** Every piece of it that is in the picture, and where. */
   private stones(w: World, put: (im: HTMLCanvasElement, x: number, y: number) => void) {
@@ -121,19 +124,30 @@ export class Spire implements Look {
   }
   /** How far the picture has been moved up just now. */
   private up = 0;
-  private chain(c: CanvasRenderingContext2D, x: number, y: number, to: number) { const b = this.box('chain'); for (let q = y - b[3]; q > to - b[3]; q -= b[3]) if (q < H + 4 - this.up && q > -b[3] - 4 - this.up) this.put(c, 'chain', x - (b[2] >> 1), q); }
+  /** From its lower end up to where it is fixed. `lean`: how far its lower end is out of the line under that. */
+  private chain(c: CanvasRenderingContext2D, x: number, y: number, to: number, lean = 0) {
+    const b = this.box('chain'); if (Math.abs(lean) < .5) { for (let q = y - b[3]; q > to - b[3]; q -= b[3]) if (q < H + 4 - this.up && q > -b[3] - 4 - this.up) this.put(c, 'chain', x - (b[2] >> 1), q); return; }
+    const top = Math.round(to), low = Math.round(y), off = (r: number) => Math.round(lean * (1 - (r - top) / (low - top))); for (let r = low; r > top;) { const row = ((r - low) % b[3] + b[3] - 1) % b[3], o = off(r); let n = 1; while (n <= row && r - n > top && off(r - n) === o) n++; if (r - n < H + 4 - this.up && r > -4 - this.up) this.put(c, 'chain', x - o - (b[2] >> 1), r - n, [0, row - n + 1, b[2], n]); r -= n; }
+  }
+  /** For each iron ring: ticks since he has last hung on it, and which way he went. And how high the stone is that it hangs from. */
+  private readonly rung = RINGS.map(() => ({ t: 999, dir: 1 })); private roofs: number[] = [];
+  /** They hang on chains out of the dark. The one he would reach from where he is glints. */
+  private rings(w: World, c: CanvasRenderingContext2D) {
+    const l = this.rules(w).land, near = w.gifts.has('chain') && !w.hero.hook && !w.scene ? within(l, w.hero) : -1; if (!this.roofs.length) this.roofs = RINGS.map(r => { let y = Math.floor(r.y / CELL) + 1; while (y < l.rows && l.cell(Math.floor(r.x / CELL), y) !== '#') y++; return y * CELL; });
+    for (const [i, r] of RINGS.entries()) { const q = this.rung[i], x = r.x - w.cam, y = FEET - r.y, lean = q.t < 200 ? Math.sin(q.t * .19) * 9 * Math.exp(-q.t / 55) * q.dir : 0, b = this.box('ring'); if (x < -30 || x > W + 30) continue; this.chain(c, x + lean, y - 9, FEET - this.roofs[i], lean); this.put(c, 'ring', x + lean - b[2] / 2, y - 12); if (i === near) this.v.flares.put(c, 'glint', this.time % 44 / 2.6, x + lean + 3, y - 4, 2, 'cold'); }
+  }
   /** What hangs from far above hangs behind the stone. */
   private chains(w: World, c: CanvasRenderingContext2D) { const wt = this.rules(w).land.slab('weight')!; for (const x of [14, wt.w - 14]) this.chain(c, wt.x + x - w.cam, FEET - wt.top - 1, FEET - 60 * CELL); }
   /** What moves or has its own life: the lamp on its chain, the great weight, the gate, the rotten planks, the lever, the hollow in the wall, the hatch. */
   private moving(w: World, c: CanvasRenderingContext2D) {
     const r = this.rules(w), l = r.land, cam = w.cam, S = (id: string) => l.slab(id)!, X = (x: number) => x - cam, Y = (y: number) => FEET - y;
-    const lamp = S('lamp'), mid = Math.round(X(lamp.x + lamp.w / 2)), hung = Math.round(Y(lamp.top)) - PLATE; this.chain(c, mid, hung + 2, Y(22 * CELL)); this.put(c, 'lamp', mid - 65, hung); for (const [n, [x, y]] of CANDLES.entries()) this.flame(c, mid - 65 + x, hung + y, n);
+    const lamp = S('lamp'), mid = Math.round(X(lamp.x + lamp.w / 2)), hung = Math.round(Y(lamp.top)) - PLATE; this.chain(c, mid, hung + 2, Y(22 * CELL), lamp.x + lamp.w / 2 - LAMP.x); this.put(c, 'lamp', mid - 65, hung); for (const [n, [x, y]] of CANDLES.entries()) this.flame(c, mid - 65 + x, hung + y, n);
     const wt = S('weight'), wb = this.box('weight'); this.put(c, 'weight', X(wt.x + wt.w / 2) - wb[2] / 2, Y(wt.top) - 5);
     const gate = S('gate'); if (gate.on) { const g = this.box('gate'), h = Math.max(0, Math.min(g[3], gate.top - 5 * CELL)), hid = Math.max(0, gate.top - 9 * CELL); this.put(c, 'gate', X(gate.x + gate.w / 2) - g[2] / 2, Y(9 * CELL), [0, hid, g[2], Math.max(1, Math.min(g[3] - hid, h))]); }
     for (const [i, q] of r.rot.entries()) { const s = S('rot' + i), k = this.box('rot'), shakes = q.t > HOLDS - 16 ? (this.time & 2 ? 1 : -1) : 0; if (s.on) this.put(c, 'rot', X(s.x + s.w / 2) - k[2] / 2 + shakes, Y(s.top) - 9 + (q.t >= 0 ? 1 : 0)); }
     for (const s of this.splinters) { const [a, e, t] = ROTTEN[s.i], k = this.box('rot'), fall = s.t * s.t * .16; this.put(c, 'rot', X((a + e) / 2 * CELL) - k[2] / 2, Y(t * CELL) + fall, [0, 0, k[2] / 2 - 2, k[3]]); this.put(c, 'rot', X((a + e) / 2 * CELL) + 3, Y(t * CELL) + fall * 1.2, [k[2] / 2 + 2, 0, k[2] / 2 - 2, k[3]]); }
     const on = r.lever >= 0 ? 'lever1' : 'lever0', lv = this.box(on); this.put(c, on, X(LEVER.x) - lv[2] / 2, Y(LEVER.y) - lv[3] + 2);
-    if (S('crack').on) { const k = this.box('crack'); this.put(c, 'crack', X(CRACK.x) - SIDE, Y(CRACK.y) - k[3]); } if (r.found < 0) { const y = Math.round(Math.sin(this.time / 22) * 2), g = this.v.ink; for (const [dx, dy, col] of STAR) g.dot(X(148.2 * CELL) + dx, Y(CRACK.y) - 24 + y + dy, g.color(col)); g.flush(c); }
+    if (S('crack').on) { const k = this.box('crack'); this.put(c, 'crack', X(CRACK.x) - SIDE, Y(CRACK.y) - k[3]); } for (const [i, s] of STARS.entries()) if (r.found[i] < 0) { const y = Math.round(Math.sin(this.time / 22 + i) * 2), g = this.v.ink; for (const [dx, dy, col] of STAR) g.dot(X(s.x) + dx, Y(s.y) - 24 + y + dy, g.color(col)); g.flush(c); }
     const hatch = S('hatch'), hb = this.box('hatch'); this.put(c, 'hatch', X(hatch.x + hatch.w / 2) - hb[2] / 2, Y(hatch.top) - 2); const bell = this.box('bell'); for (const [x, y] of BELLS) { this.chain(c, X(x * CELL), Y(TOP + y - 6), Y(TOP + 380)); this.put(c, 'bell', X(x * CELL) - bell[2] / 2, Y(TOP + y)); }
   }
   /** A candle burns, dot by dot, never twice the same, with a little light around it. */
@@ -149,6 +163,9 @@ export class Spire implements Look {
   /** How much of somebody is only a dark shape there: in the nave and in the shaft one sees him well only where the moon comes in. */
   dim(_: World, a: Actor) { return Math.round((this.lit.get(a.id)?.dark ?? 0) * 10) / 10; }
   over(w: World) { this.water(w, true); }
+  /** The first times he is near a ring the two keys for it stand over his head. */
+  signs(w: World): { keys: readonly string[]; now?: boolean } | null { const h = w.hero; return this.told < 2 && !h.hook && !w.scene && w.gifts.has('chain') && h.y <= 0 && !w.foes().some(f => Math.abs(f.at! - h.at!) < 30 && Math.abs(f.x - h.x) < 170) && (RINGS[within(this.rules(w).land, h)]?.y ?? 0) - h.at! > 110 ? { keys: ['shield', 'leap'], now: true } : null; }
+  private told = 0;
   /** What runs along the ground when the bell strikes it: a crest to either side, and nothing in between. */
   wave(x: number, y: number, r: number, k: number) {
     const i = this.v.ink, c = i.tones.sea; for (const s of [-1, 1]) for (let u = 0; u < 22; u++) { const at = x + s * (r - u); if (r - u < 0 || at < -4 || at > W + 4) continue; const up = Math.floor(Math.max(0, grain(at * .4, r * .2) * .7 + (1 - Math.abs(u - 5) / 17) * .8 - .45) * 22 * k); for (let v = 0; v <= up; v++) i.dot(at, y + 1 - v, c[v === up ? 0 : v > up * .55 ? 1 : 2]); i.dot(at, y + 2, c[3]); }

@@ -15,7 +15,7 @@ export class Chain {
   throw(a: Actor) { this.link = { x: a.x + a.face * FIST.x, z: a.z, y: FIST.y, dir: a.face, t: 0, way: 0, foe: null, state: 'out' }; }
   /** One tick of it. */
   fly(w: World) {
-    const k = this.link, h = w.hero; if (!k) return; k.t++;
+    const k = this.link, h = w.hero; if (!k || h.hook) return; k.t++;
     if (!/^(toss|reach|reel|ride)$/.test(h.move)) { this.link = null; return; }
     if (k.state === 'out') {
       const near = w.foes().filter(f => (f.x - k.x) * k.dir > -8 && Math.abs(f.z - k.z) < 30 && f.y < 60 && !w.now(f).safe).sort((a, b) => Math.abs(a.x - k.x) - Math.abs(b.x - k.x))[0];

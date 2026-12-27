@@ -6,7 +6,7 @@ import type { Actor, World } from './world';
 export const ULTIS = ['hand', 'line', 'shade'] as const;
 export type Ulti = typeof ULTIS[number];
 /** `x` is the point of the street where the enemies are gathered, `up` who still hangs in the air when the palm has closed. */
-export interface Feat { kind: Ulti; t: number; x: number; up?: number[] }
+export interface Feat { kind: Ulti; t: number; x: number; up?: number[]; /** Where he stood when it began. */ x0?: number }
 
 /** All in ticks from the start of the move. Until `free` nobody else on the street can move; at `over` it is done. */
 export const TIMES = {
@@ -20,18 +20,18 @@ const small = (a: Actor) => isSmall(a.who);
 
 /** One tick of it: what happens to everybody on the screen. */
 export function strike(w: World, f: Feat) {
-  const h = w.hero, foes = w.foes().filter(a => Math.abs(a.x - w.cam - VIEW / 2) < VIEW / 2 + 40), middle = foes.length ? mean(foes.map(a => a.x)) : h.x + h.face * 170;
+  const h = w.hero, l = w.land, foes = w.foes().filter(a => Math.abs(a.x - w.cam - VIEW / 2) < VIEW / 2 + 40 && (!l || Math.abs(a.at! - h.at!) < 130)), middle = foes.length ? mean(foes.map(a => a.x)) : h.x + h.face * 170;
   const all = (dmg: number, lift = 0) => { for (const a of foes) w.hurt(a, { ...BLOW, dmg, ...(lift && small(a) ? { lift, push: 1.6 } : {}), shake: 4 }, h, a.x < h.x ? -1 : 1); };
-  ({ hand, line, shade })[f.kind]();
+  ({ hand, line, shade })[f.kind](); l?.sees(w);
 
   /** He drives the sword into the street, the street turns into black water, and what he made his deal with reaches up through it. */
   function hand() {
     const T = TIMES.hand;
     if (f.t === 0) { const seen = (x: number) => Math.max(w.cam + 120, Math.min(w.cam + VIEW - 120, x)); f.x = seen(middle); if (Math.abs(f.x - h.x) < 165) { f.x = seen(h.x + h.face * 165); if (Math.abs(f.x - h.x) < 110) { f.x = seen(h.x - h.face * 165); h.face = h.face > 0 ? -1 : 1; } } } // never over himself, and he only turns around for it if there is no room before him
     if (f.t === T.call) w.cue('lure', h.x);
-    if (f.t > T.call && f.t < T.shut) for (const a of foes) { a.x += (f.x - a.x) * .045; a.z += (36 - a.z) * .045; } // the water carries them together
+    if (f.t > T.call && f.t < T.shut) for (const a of foes) { a.x += (f.x - a.x) * .045; if (!l) a.z += (36 - a.z) * .045; } // the water carries them together
     if (f.t === T.up) { w.cue('emerge', f.x); w.cue('burst', f.x); w.shake(10); for (const a of foes) if (small(a)) w.set(a, 'thrown'); else { a.move = ''; w.set(a, a.who === 'angler' ? w.raft!.maw.reels : 'hurt'); } }
-    if (f.t > T.up && f.t < T.shut) for (const a of foes) a.y += ((small(a) ? 92 + a.id % 3 * 14 : 58) - a.y) * .16; // the palm lifts them
+    if (f.t > T.up && f.t < T.shut) for (const a of foes) a.y += (Math.max(0, (small(a) ? 92 + a.id % 3 * 14 : 58) + (l ? h.at! - a.at! : 0)) - a.y) * .16; // the palm lifts them
     if (f.t === T.shut) { w.cue('bslam', f.x); w.cue('snap', f.x); w.shake(15); all(26); for (const a of foes) if (small(a)) { a.hp = 0; a.gone = true; } f.up = foes.filter(a => !small(a)).map(a => a.id); }
     if ((T.squeeze as readonly number[]).includes(f.t)) { w.cue('snap', f.x); w.shake(8); all(21); }
     if (f.t === T.sink) { w.cue('under', f.x); w.cue('burst', f.x); w.shake(9); }
@@ -40,10 +40,10 @@ export function strike(w: World, f: Feat) {
   /** One cut. For a long moment nothing happens. */
   function line() {
     const T = TIMES.line;
-    if (f.t === 0) f.x = middle;
+    if (f.t === 0) { f.x = middle; f.x0 = h.x; }
     if (f.t === T.cut) {
       const xs = foes.map(a => a.x - w.cam), room = foes.some(a => !small(a)) ? 150 : 90, past = !xs.length ? h.x - w.cam + h.face * 240 : h.face > 0 ? Math.max(...xs) + room : Math.min(...xs) - room;
-      const seen = Math.max(56, Math.min(VIEW - 56, past)); for (const a of foes) a.x += seen - past; h.x = w.cam + seen; // the picture is black just now: whoever stands too close to its edge is moved in
+      const seen = Math.max(56, Math.min(VIEW - 56, past)); if (!l) for (const a of foes) a.x += seen - past; h.x = w.cam + seen; if (l) { const [p, q] = l.reach(f.x0 ?? h.x, h.at!); h.x = Math.max(p, Math.min(q, h.x)); h.lx = h.x; } // the picture is black just now: whoever stands too close to its edge is moved in
       w.cue('rip', h.x); w.shake(5);
     }
     if (f.t === T.fall) { w.cue('flesh', f.x); w.cue('burst', f.x); all(47); for (const a of foes) if (small(a)) { a.y = 0; a.vy = 0; a.hp = 0; a.move = 'idle'; w.set(a, 'hurt'); } }

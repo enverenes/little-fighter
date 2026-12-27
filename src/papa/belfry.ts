@@ -12,11 +12,11 @@ const PLACE: readonly (readonly [x0: number, x1: number, y0: number, y1: number,
   [0, 70, 0, 5], [13, 17, 0, 5, ' '], [23, 25, 5, 7], [31, 43, 0, 5, ' '], [33, 36, 5, 6, '='], [38, 41, 6, 7, '='], [52, 56, 5, 11],
   // the front of the church, its door, the nave, the two galleries and between them only a lamp on a chain
   [68, 118, 0, 5], [68, 72, 9, 26], [72, 118, 22, 26], [80, 83, 5, 7], [85, 88, 8, 9, '='], [76, 92, 11, 12, '='], [100, 114, 11, 12, '='], [114, 120, 9, 80],
-  // the shaft: planks, the great weight that goes up and down, a ledge, rotten planks, a ledge with a hollow behind it, planks, a floor, planks
+  // the shaft: planks, the great weight, a ledge, rotten planks, a ledge with a hollow behind it, planks and a hollow over a ring, a floor, planks
   [114, 152, 0, 5], [146, 152, 5, 80],
   [127, 133, 7, 8, '='], [136, 142, 10, 11, '='], [129, 135, 13, 14, '='], [121, 127, 16, 17, '='], [126, 131, 19, 20, '='],
   [120, 131, 31, 33],
-  [141, 146, 43, 45], [146, 149, 45, 49, ' '],
+  [141, 146, 43, 45], [146, 149, 45, 49, ' '], [116, 120, 55, 59, ' '],
   [134, 139, 47, 48, '='], [127, 132, 50, 51, '='], [134, 139, 53, 54, '='], [141, 145, 56, 57, '='],
   [120, 137, 60, 62],
   [122, 127, 64, 65, '='], [129, 134, 67, 68, '='], [121, 126, 70, 71, '='],
@@ -41,18 +41,22 @@ const STRONG: Partial<Record<Small, number>> = { fisher: 38, hound: 18, whaler: 
 /** The water in the gaps: how high it stands. What it costs to fall in, and how long it is dark. */
 export const SEA = 60, COSTS = 10, DARK = { in: 14, out: 26 } as const;
 /** The lamp between the galleries: its middle, how far it swings by itself and how far at most, how slowly, and how hard it is pushed by somebody who leaps on to it or strikes it. */
-const LAMP = { x: 96 * CELL, w: 62, top: 12 * CELL, far: 26, most: 44, slow: 96, leapt: .5, struck: 1.1 } as const;
+export const LAMP = { x: 96 * CELL, w: 62, top: 12 * CELL, far: 26, most: 44, slow: 96, leapt: .5, struck: 1.1 } as const;
 /** The great weight: from where to where, for how many ticks he has to stand on it, how fast it is at most, what it gains in a tick, and how fast it comes back. `late`: for so long after it has stopped a leap still has its speed in it. */
 const WEIGHT = { x: 133.6 * CELL, w: 92, low: 20 * CELL, high: 33 * CELL, takes: 8, v: 4.4, more: .16, back: 2.4, late: 9 } as const;
 /** The rotten planks: they hold for so many ticks and are there again after so many. */
 export const ROTTEN = [[134, 137, 36], [139, 142, 39], [134, 137, 42]] as const, HOLDS = 30, BACK = 190;
 /** The lever, the crack in the wall, the hatch. */
 export const LEVER = { x: 111 * CELL, y: 12 * CELL }, CRACK = { x: 146 * CELL, y: 45 * CELL }, TOP = 78 * CELL;
+/** Iron rings: one over the nave, so that nobody who has fallen has to go all the way back, one for whoever is in a hurry, one for a hollow that can't be reached on foot. */
+export const RINGS = [{ x: 107.4 * CELL, y: 16.2 * CELL }, { x: 123.6 * CELL, y: 18.4 * CELL }, { x: 122.6 * CELL, y: 58 * CELL }] as const;
+/** What lies hidden behind the wall and in the hollow: more life. */
+export const STARS = [{ x: 148.2 * CELL, y: 45 * CELL }, { x: 117.4 * CELL, y: 55 * CELL }] as const;
 
 export class Belfry implements Stretch {
-  readonly land = new Land(plan(), ROOMS);
-  /** The lever has been struck, the wall has given way, what lay behind it is his: ticks since then. */
-  lever = -1; crack = -1; found = -1;
+  readonly land = new Land(plan(), ROOMS, RINGS);
+  /** The lever has been struck, the wall has given way, and what lay hidden is his: ticks since then. */
+  lever = -1; crack = -1; readonly found = STARS.map(() => -1);
   /** For each rotten plank: ticks since somebody stepped on it, and since it fell. */
   readonly rot = ROTTEN.map(() => ({ t: -1, gone: -1 }));
   /** He has fallen into the water, or out of the tower. */ fell = -1;
@@ -129,7 +133,7 @@ export class Belfry implements Stretch {
   private pulls(w: World, was = false) { this.lever = was ? 999 : 0; const g = this.land.slab('gate')!; if (was) { g.on = false; return; } w.cue('clack', LEVER.x); w.cue('dclang', LEVER.x, 1.1, .8); w.cue('gwheel', LEVER.x, 1, .7); w.shake(3); }
   private pulled(w: World) {
     if (this.lever >= 0 && this.lever < 999) { const g = this.land.slab('gate')!; this.lever++; if (this.lever > 24 && g.on) { g.top += 1; if (this.lever % 20 === 0) w.cue('gheave', g.x, 1, .6); if (g.top >= 13 * CELL) { g.on = false; w.cue('gfall', g.x, 1.3, .5); } } }
-    if (this.crack >= 0) this.crack++; const h = w.hero; if (this.crack > 20 && this.found < 0 && h.x > 147 * CELL && Math.abs(h.at! - CRACK.y) < 2 && h.y <= 0) { this.found = 0; h.max += 10; h.hp = h.max; w.cue('fizz', h.x); w.cue('chime', h.x, .8, .8); w.say({ k: 'mend', x: h.x, z: h.z }); } if (this.found >= 0) this.found++;
+    if (this.crack >= 0) this.crack++; const h = w.hero; for (const [i, s] of STARS.entries()) if (this.found[i] >= 0) this.found[i]++; else if (Math.abs(h.x - s.x) < 18 && Math.abs(h.at! + h.y - s.y) < 26) { this.found[i] = 0; h.max += 10; h.hp = h.max; w.cue('fizz', h.x); w.cue('chime', h.x, .8, .8); w.say({ k: 'mend', x: h.x, z: h.z }); }
   }
   /** Into the water, or past everything. It is dark for a moment, and he stands where he last stood well. */
   private falls(w: World) {

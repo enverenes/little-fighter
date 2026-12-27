@@ -99,7 +99,9 @@ export class Hud {
     if (q.sign && !glass) this.icon(c, q.sign, x, y - 66 - (q.now ? 3 : 0)); if (q.thing) { const b = this.box('slot'), t2 = y - 50 - b[3]; this.put(c, 'slot', x - b[2] / 2, t2); this.icon(c, q.thing, x, t2 + b[3] / 2); } c.setTransform(FINE, 0, 0, FINE, 0, 0);
   }
   /** The same over somebody's head. */
-  over(a: Actor, w: World, q: Want, high = 66) { this.want(this.v.g, q, (a.x - w.cam) * FINE, (STREET.top + a.z - a.y - high) * FINE + Math.round(Math.sin(this.bob / 14) * 2)); }
+  /** How far the picture has been moved up, where the ground has heights. */
+  up = 0;
+  over(a: Actor, w: World, q: Want, high = 66) { this.want(this.v.g, q, (a.x - w.cam) * FINE, (STREET.top + this.up + a.z - a.y - high) * FINE + Math.round(Math.sin(this.bob / 14) * 2)); }
 
   /* ---------- the fight ---------- */
   /** Whoever is about to strike him carries a sign: a shield where his guard holds, somebody running where only getting away helps, somebody leaping where it comes along the ground. */
@@ -113,7 +115,7 @@ export class Hud {
   }
   /** One of these signs, over somebody whose blow comes in so many ticks. It drops onto his head, and grows and turns white when it is time. */
   mark(a: Actor, w: World, help: Help, wait: number) {
-    const c = this.v.g, [, light, deep] = HELP[help], now = wait < 10, n = now ? 4 : 3, x = Math.round((a.x - w.cam) * FINE), box = this.v.box(a.who, w.now(a).pic), y = Math.round((STREET.top + a.z - a.y - Math.min(TALL(a), box ? box[5] / FINE + 5 : 999)) * FINE) - Math.max(0, wait - 28) * 5 - (now && wait % 4 < 2 ? 3 : 0), l = x - Math.round(3.5 * n), t = Math.max(96, y - ALARM.length * n); c.setTransform(1, 0, 0, 1, 0, 0);
+    const c = this.v.g, [, light, deep] = HELP[help], now = wait < 10, n = now ? 4 : 3, x = Math.round((a.x - w.cam) * FINE), box = this.v.box(a.who, w.now(a).pic), y = Math.round((STREET.top + this.up + a.z - a.y - Math.min(TALL(a), box ? box[5] / FINE + 5 : 999)) * FINE) - Math.max(0, wait - 28) * 5 - (now && wait % 4 < 2 ? 3 : 0), l = x - Math.round(3.5 * n), t = Math.max(96, y - ALARM.length * n); c.setTransform(1, 0, 0, 1, 0, 0);
     const dots = (dx: number, dy: number, tone: (i: number, j: number) => string) => ALARM.forEach((row, j) => { for (let i = 0; i < 7; i++) if (row[i] === '#') { c.fillStyle = tone(i, j); c.fillRect(l + i * n + dx, t + j * n + dy, n, n); } });
     for (const [dx, dy] of [[-n, 0], [n, 0], [0, -n], [0, n]]) dots(dx, dy, () => '#0b0f18'); dots(0, 0, (i, j) => now ? '#ffffff' : i > 3 && j < 9 || j > 10 && i > 3 ? deep : light); c.setTransform(FINE, 0, 0, FINE, 0, 0);
   }
@@ -124,7 +126,7 @@ export class Hud {
   /** In the dark nobody is warned of what he can't see. */
   sees: (a: Actor) => boolean = () => true;
   private foes(c: CanvasRenderingContext2D, w: World) {
-    for (const a of w.actors) { const n = this.sore.get(a.id); if (!n || a.hp <= 0 || a.grim || !this.sees(a)) continue; const x = Math.round((a.x - w.cam) * FINE) - 24, y = Math.round((STREET.top + a.z - a.y - TALL(a) + 10) * FINE); c.fillStyle = '#0b0c10'; c.fillRect(x - 2, y - 2, 52, 10); c.fillStyle = '#4a4744'; c.fillRect(x - 1, y - 1, 50, 8); c.fillStyle = '#141216'; c.fillRect(x, y, 48, 6); this.fill(c, x, y, 48, 6, a.hp / a.max, HP); }
+    for (const a of w.actors) { const n = this.sore.get(a.id); if (!n || a.hp <= 0 || a.grim || !this.sees(a)) continue; const x = Math.round((a.x - w.cam) * FINE) - 24, y = Math.round((STREET.top + this.up + a.z - a.y - TALL(a) + 10) * FINE); c.fillStyle = '#0b0c10'; c.fillRect(x - 2, y - 2, 52, 10); c.fillStyle = '#4a4744'; c.fillRect(x - 1, y - 1, 50, 8); c.fillStyle = '#141216'; c.fillRect(x, y, 48, 6); this.fill(c, x, y, 48, 6, a.hp / a.max, HP); }
   }
   /** `hp` and `boss`: how much was left a moment ago. `see`: 1 in the fight, 0 in a scene. */
   gauges(w: World, hp: number, boss: number, see: number) {
@@ -152,7 +154,7 @@ export class Hud {
   }
   /** He has just taken the other one in his hand: for a moment it hangs over him. */
   takes(a: Actor, w: World) {
-    const n = w.two.since; if (n > 22 || n > 16 && n % 4 < 2 || this.v.lesson) return; const c = this.v.g, b = this.box('slot'), x = Math.round((a.x - w.cam) * FINE), y = Math.round((STREET.top + a.z - a.y - 70) * FINE) - Math.min(14, n * 3); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; this.put(c, n < 5 ? 'slot1' : 'slot', x - b[2] / 2, y - b[3]); this.icon(c, ARMED[w.arm], x, y - b[3] / 2); c.setTransform(FINE, 0, 0, FINE, 0, 0);
+    const n = w.two.since; if (n > 22 || n > 16 && n % 4 < 2 || this.v.lesson) return; const c = this.v.g, b = this.box('slot'), x = Math.round((a.x - w.cam) * FINE), y = Math.round((STREET.top + this.up + a.z - a.y - 70) * FINE) - Math.min(14, n * 3); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; this.put(c, n < 5 ? 'slot1' : 'slot', x - b[2] / 2, y - b[3]); this.icon(c, ARMED[w.arm], x, y - b[3] / 2); c.setTransform(FINE, 0, 0, FINE, 0, 0);
   }
   /** What he can let loose, one box each, with room between them, and the keys for it under it. What is not ready yet is dark, and a line under it shows how far it is. */
   private powers(c: CanvasRenderingContext2D, w: World, x: number, y: number, full: boolean) {

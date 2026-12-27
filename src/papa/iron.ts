@@ -3,6 +3,7 @@
 import { FIST } from './chain';
 import { HAND, RATTLE } from './gaoler';
 import { hand } from './hand';
+import { HOOK } from './hook';
 import { FINE, grain } from './ink';
 import type { View } from './view';
 import { STREET, type Actor, type World } from './world';
@@ -78,6 +79,9 @@ export class Iron {
       const [hx, hy] = this.fist(h, w), x = l.x - cam, y = STREET.top + l.z - l.y, held = l.state === 'held' || l.state === 'ride';
       this.links(this.hang(hx, hy, x, y, held ? 1 : l.state === 'back' ? 14 : 5, held ? 1 : 3, STREET.top + Math.max(l.z, h.z)), STEEL); this.piece('ring', x, y, l.dir, l.state === 'back' ? l.t * .3 : 0);
       if (l.state === 'out') this.speed(x - l.dir * 10, y, l.dir, l.t);
+    }
+    const q = h.hook; if (q && q.t > HOOK.throws) { // on its way to a ring, or tight between it and his hand
+      const [hx, hy] = this.fist(h, w), dx = q.x - cam - hx, dy = STREET.top - q.y + 6 - hy, u = q.on ? 1 : Math.min(1, q.way / Math.max(1, Math.hypot(dx, dy))), x = hx + dx * u, y = hy + dy * u; this.links(this.hang(hx, hy, x, y, q.on ? 0 : 5, q.on ? .7 : 3), STEEL); this.piece('ring', x, y, h.face, Math.atan2(dy, Math.abs(dx)) * -h.face);
     }
     v.ink.flush(v.g);
   }
