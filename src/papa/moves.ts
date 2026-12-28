@@ -99,6 +99,8 @@ const feat = (steps: Step[]): Move => ({ steps: steps.map(s => ({ ...s, safe: tr
 
 /** What each of his blows does, and how far its light reaches. */
 const SLASH: Hit = { dmg: 9, from: -4, to: 56, depth: 17, push: 2.2, stop: 5, shake: 2 }, FALLING: Hit = { dmg: 10, from: -4, to: 54, depth: 18, push: 2.6, stop: 6, shake: 3 }, ROUND: Hit = { dmg: 10, from: -76, to: 68, depth: 26, push: 2.6, stop: 5, shake: 3 };
+/** It throws them up. */
+const UPWARD: Hit = { dmg: 10, from: -12, to: 58, depth: 19, up: 96, push: .5, lift: 6.6, stop: 6, shake: 3 };
 const CRUSH: Hit = { dmg: 28, from: -6, to: 72, depth: 22, push: 5.5, lift: 3.6, stop: 11, shake: 7, breaks: true }, FELL: Hit = { ...CRUSH, dmg: 20 }, PIERCE: Hit = { ...FELL, from: -4, to: 88, depth: 16, lift: 2.4, stop: 10 },
   /** The great arc at the end of his run: it begins behind him and ends in the ground before him. */
   OVER: Hit = { dmg: 27, from: -86, to: 72, depth: 22, push: 3.4, stop: 8, shake: 5 };
@@ -137,6 +139,8 @@ const hero: Record<string, Move> = {
     steps: beats([8, 'D22-29', { cue: ['effort'] }], [3, 'D29', { cue: ['thrust'] }], [1, 'D30', { move: 5 }], [2, 'D72', { move: 5, hit: PIERCE }], [5, 'D73-77', { hit: PIERCE }], [9, 'D78-86'],
       [5, 'D87-91', { free: true }], [6, 'D92-97', { free: true, cue: ['cloth'] }]),
   },
+  /** He looks up, and the blade comes out of the ground before him and up over his head. Whoever is no heavier than he is goes along with it, and he can leap after them (slash.ts). Only where the ground has heights. */
+  cut6: { steps: beats([3, 'Xd1', { cue: ['effort'] }], [3, 'Xd2', { move: 4, cue: ['slash'] }], [1, 'Xd3', { move: 5 }], [2, 'Xd4', { move: 5, hit: UPWARD }], [4, 'Xd5-7', { move: 2, hit: UPWARD }], [4, 'Xd8-10'], [5, 'Xd11-12', { free: true }], [8, 'Xd13-16', { free: true, cue: ['cloth'] }]) },
   /** He takes it back over his shoulder, and it catches light on the way. Then all of him goes into it. Out of the first blow the sword is up there already (world.ts). */
   slam: {
     steps: beats([4, 'H5-7/2', { cue: ['cloth'] }], [3, 'H9-11'], [3, 'H12-14'], [3, 'H15-17'], [3, 'H18-22/2', { cue: ['yspark'] }], [3, 'H25-31/3', { cue: ['effort'] }], [3, 'H34-40/3'], [3, 'H42-46/2', { cue: ['heavy'] }],

@@ -760,6 +760,7 @@ export class World {
     if (this.arm === 'quill' && this.take('attack')) { face(); this.set(a, a.move === 'roll' ? 'graze' : a.move === 'throw1' ? 'throw2' : a.move === 'throw2' ? 'throw3' : a.move === 'throw3' && this.quills.ready(this) ? 'recall' : 'throw1'); a.vx *= .5; return; }
     // whoever has rolled through somebody and strikes without saying where to turns round to him
     if (a.move === 'roll' && this.want.attack <= BUFFER && Math.abs(p.x) <= .2 && !this.foes().some(f => (f.x - a.x) * a.face > 0 && Math.abs(f.x - a.x) < 150)) { const f = this.near(a, 110, true); if (f) a.face = f.x > a.x ? 1 : -1; }
+    if (this.land && this.arm === 'sword' && this.held.z < -.4 && this.take('attack')) { face(); this.set(a, 'cut6'); a.vx *= .5; return; }
     if (this.take('attack')) { face(); this.set(a, a.move === 'cut1' ? 'cut2' : a.move === 'cut2' ? 'cut3' : a.move === 'cut3' ? 'cut4' : a.move === 'roll' ? 'dash' : 'cut1'); a.vx *= .5; return; }
     if (this.take('jump')) { face(); this.set(a, 'crouch'); return; }
     if (p.guard) { if (a.move !== 'guard' && a.move !== 'hold' && a.move !== 'block') { this.take('guard'); this.set(a, 'guard'); } a.vx = 0; return; }
