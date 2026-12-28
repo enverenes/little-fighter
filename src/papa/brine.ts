@@ -104,7 +104,7 @@ export class Brine {
     c.save(); c.beginPath(); c.rect(x - 70, y, 140, 34); c.clip(); c.globalAlpha = .34; hull(true); c.restore(); c.globalAlpha = 1;
     c.save(); c.beginPath(); c.rect(x - 90, y - 90, 180, 90); c.clip(); if (with1) v.standing({ who: 'girl', face: -a.face } as Actor, with1, x - a.face * 28, y - BOAT.seat, w.place, 1); v.standing(a, pic, x - a.face * 6, y - BOAT.seat, w.place, 1); hull(false); c.restore();
     if (oar) { const hx = x + a.face * 4, hy = y - 21, ex = x + a.face * oar, ey = y + 3; for (const [d, tone] of [[0, '#7a5c3c'], [1, '#2f2018']] as const) i.line(hx, hy + d, ex, ey + d, i.color(tone)); for (let k = 0; k < 4; k++) i.dot(ex + a.face * (k - 1), ey + 1, i.color(k % 2 ? '#dcecf6' : '#7f9fbe')); }
-    i.flush(c); v.flares.put(c, 'ring', t / 13, x, y, 2, 'tide');
+    for (let n = 0; n < 13; n++) { const turns = (t + n * 11.3) / 62, p = turns % 1, q = grain(n * 4.3 + Math.floor(turns), 3.3) * 2 - 1, l = (4 + grain(n * 2.7, 1.1) * 9) * (1.05 - p); for (let e = 0; e < l; e++) i.dot(x + q * 34 + e, y + 1 + p * 7 + Math.abs(q) * 1.5, i.color(p < .3 ? '#7f9fbe' : p < .65 ? '#46638a' : '#2d4a68')); } i.flush(c);
   }
 
   /** The water runs past under him, although the painting of it hardly moves: the sun on it belongs to the horizon, not to him. */
@@ -135,14 +135,17 @@ export class Brine {
   private pool(x: number, y: number, r: number, ry: number, a: number) {
     const c = this.v.g; for (const [part, k] of [[1, .4], [.78, .5], [.5, .7]] as const) { c.fillStyle = `rgba(2,5,14,${a * k})`; const q = r * part, h = ry * part; for (let v = -Math.round(h); v <= h; v++) { const e = Math.round(q * Math.sqrt(Math.max(0, 1 - v * v / (h * h + 1)))); if (e) patch(c, x - e, Math.round(y) + v, e * 2, 1); } }
   }
-  /** Her hand, on its way up: five fingers and the palm, always a little larger, and a ring that closes around the place. */
+  /** Her hand, on its way up: five fingers and the palm, always a little larger, and the water that gives way over it. */
   private lurks(w: World, cam: number) {
     const s = w.waif, a = w.child!, k = s.shade, v = this.v, i = v.ink, t = v.time; if (k <= .02 || w.scene && !w.turned && w.keeper?.part !== 'learns') return; const x = a.x - cam, y = TOP + a.z, wild = Math.sin(t / 3) * k * .8;
     if (x < 4 || x > W - 4) { // it comes along the whole street, from out there
       const side = x < 4 ? 1 : -1, edge = side > 0 ? 0 : W; for (let n = 0; n < 60 * k; n++) { const z = grain(n * 3.3, Math.floor(t / 2) * .7) * STREET.depth, far = grain(n * 7.1, t * .21) * 44 * k; i.line(edge + side * far, TOP + z, edge + side * (far + 5 + 12 * k), TOP + z, i.seen(n % 3 ? TEAL : WHITE)); } i.flush(v.g); this.pool(edge, TOP + 37, 60 * k, 40, .7 * k); return;
     }
     const big = .45 + k * .75; this.pool(x, y, 25 * big, 8 * big, .5 + k * .4); for (let f = 0; f < 5; f++) { const q = -2.75 + f * .56 + wild * .05, far = 27 * big; this.pool(x + Math.cos(q) * far, y + Math.sin(q) * far * .34, 9.5 * big, 3.2 * big, .45 + k * .4); }
-    v.flares.put(v.g, 'ring', t / (k > .72 ? 3 : 8), x, y, 2, 'sea');
+    // small seas run apart from the place, the nearer she is the faster and the whiter, and at the end the water boils over her knuckles
+    for (let n = 0; n < 12 + k * 26; n++) { const long = 34 - k * 16 + grain(n * 2.9, 6.1) * 10, turns = (t + n * 7.3) / long, p = turns % 1, q = grain(n * 5.3 + Math.floor(turns), 1.9) * Math.PI * 2, far = (20 + p * 26) * big, l = (3 + grain(n * 1.7, 2.2) * 6) * (1.1 - p); for (let e = -l / 2; e < l / 2; e++) i.dot(x + Math.cos(q) * far + e, y + Math.sin(q) * far * .32, i.color(p < .22 + k * .2 ? '#dcecf6' : p < .55 ? '#7f9fbe' : '#46638a')); }
+    if (k > .6) for (let n = 0; n < (k - .6) * 60; n++) { const long = 13 + grain(n * 3.7, 2.4) * 9, turns = (t + n * 5.1) / long, p = turns % 1, at = grain(n * 2.1 + Math.floor(turns), 7.7) - .5; i.dot(x + at * 58 * big, y + (n % 5 - 2) * 2 - 4 * p * (1 - p) * (5 + 13 * k * grain(n * 1.3, 3.1)), i.color(p < .5 ? '#dcecf6' : '#7f9fbe')); }
+    i.flush(v.g);
   }
   /** The drawing she is at: on her way from one pose into the next, never two of her at once. */
   private get shown(): readonly [pic: string, side: 1 | -1] {
