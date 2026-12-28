@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { cels } from '../src/papa/cels';
-import { breathes, BRIDGES, Flow, HALTS, LANDS, LOW, nearest, PARTS, stands, VIAS, way } from '../src/papa/flow';
+import { breathes, BRIDGES, FINER, Flow, HALTS, LANDS, LOW, nearest, PARTS, stands, VIAS, way } from '../src/papa/flow';
 import { Jolts } from '../src/papa/jolt';
 import { MOVES, type Who } from '../src/papa/moves';
 import { RISES, type Ride } from '../src/papa/mount';
@@ -24,7 +24,7 @@ test('every way leads from a drawing there is to one there is, and lies on its s
   for (const [who, set] of Object.entries(ways)) {
     const b = readFileSync(`${ART}flow-${who}.webp`), bits = b.readUInt32LE(21), wide = ((bits & 0x3fff) + 1) * 2, high = ((bits >>> 14 & 0x3fff) + 1) * 2; assert.equal(b.toString('latin1', 12, 16), 'VP8L', who + ' is kept pixel by pixel');
     for (const [n, [x, y, w, h, ax]] of Object.entries(set)) {
-      const m = /^(\w+)>(\w+)\.(\d\d)$/.exec(n), film = /^(\w+)(=|!\d\.|\/)(\d+)$/.exec(n); assert.ok(m ? (PARTS as readonly number[]).includes(+m[3]) : film && +film[3] > 0 && (+film[3] === 1 || film[1] + film[2] + (+film[3] - 1) in set), `${who} ${n}`); for (const k of m ? [m[1], m[2]] : [film![1]]) assert.ok(keys[who][k], `${who} has no ${k}`); assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= wide && y + h <= high, `${who} ${n} hangs over the edge`); assert.ok([x, y, w, h].every(v => v % 2 === 0), `${who} ${n} is made of whole dots`); assert.ok(ax > -w && ax < w * 2, `${who} ${n} stands far off`);
+      const m = /^(\w+)>(\w+)\.(\d\d)$/.exec(n), film = /^(\w+)(=|!\d\.|\/)(\d+)$/.exec(n); assert.ok(m ? ((/^g[ab]\d/.test(m[1]) ? FINER : PARTS) as readonly number[]).includes(+m[3]) : film && +film[3] > 0 && (+film[3] === 1 || film[1] + film[2] + (+film[3] - 1) in set), `${who} ${n}`); for (const k of m ? [m[1], m[2]] : [film![1]]) assert.ok(keys[who][k], `${who} has no ${k}`); assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= wide && y + h <= high, `${who} ${n} hangs over the edge`); assert.ok([x, y, w, h].every(v => v % 2 === 0), `${who} ${n} is made of whole dots`); assert.ok(ax > -w && ax < w * 2, `${who} ${n} stands far off`);
     }
   }
 });
@@ -42,8 +42,9 @@ const by = (who: Who, a: string, b: string) => [a, ...(VIAS[who]?.[a + '>' + b] 
 test('what is shown is the drawing of the moment or lies on the way to it or on from it, and there is time to see the drawing itself', () => {
   for (const who of whos) for (const [move, d] of Object.entries(MOVES[who])) { if (rests(who, move)) continue;
     const f = flow(), a = actor(who, move, 0, 0), from = !d.loop && /^(hurt|stuck|gasp|crash)$/.test(move) ? d.steps.reduce((k, q, i) => q.ticks > d.steps[k].ticks ? i : k, 0) : 99, later = d.steps.slice(from).flatMap((s, i, l) => by(who, s.pic, l[i + 1]?.pic ?? stands(who))), all = new Set<string>(); // whoever lies there sets out for his feet before the rules do
+    const hits = (s: Step) => !!s.hit || (s.shake ?? 0) >= 4, falls = (i: number) => !!d.steps[i + 1] && (hits(d.steps[i + 1]) ? d.steps[i].ticks <= 5 : d.steps[i + 1].ticks <= 5 && falls(i + 1)), down = (i: number): string[] => d.steps[i + 1] && !hits(d.steps[i + 1]) && falls(i) ? [...by(who, d.steps[i + 1].pic, d.steps[i + 2].pic), ...down(i + 1)] : []; // a fall that leads by several drawings is one movement: the picture is ahead of the rules in it
     d.steps.forEach((s, i) => {
-      const next = d.steps[i + 1] ?? (d.loop ? d.steps[0] : { pic: stands(who) }), near = new Set([...by(who, d.steps[i - 1]?.pic ?? s.pic, s.pic), ...by(who, s.pic, next.pic), ...i >= from ? later : []]); let own = 0; for (let t = 0; t < s.ticks; t++) { Object.assign(a, { step: i, t }); const p = f.pic(a, d); all.add(p); if (p === s.pic) own++; else assert.ok(p.split('.')[0].split('>').every(k => near.has(k)), `${who} ${move} ${i} at ${t}: ${p}`); } assert.ok(own > 0 || i > from && all.has(s.pic), `${who} ${move} ${i} is never seen`);
+      const next = d.steps[i + 1] ?? (d.loop ? d.steps[0] : { pic: stands(who) }), near = new Set([...by(who, d.steps[i - 1]?.pic ?? s.pic, s.pic), ...by(who, s.pic, next.pic), ...i >= from ? later : [], ...down(i)]); let own = 0; for (let t = 0; t < s.ticks; t++) { Object.assign(a, { step: i, t }); const p = f.pic(a, d); all.add(p); if (p === s.pic) own++; else assert.ok(p.split('.')[0].split('>').every(k => near.has(k)), `${who} ${move} ${i} at ${t}: ${p}`); } assert.ok(own > 0 || (i > from || falls(i) && !hits(s)) && all.has(s.pic), `${who} ${move} ${i} is never seen`);
     });
   }
 });

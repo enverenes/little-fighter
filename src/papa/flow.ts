@@ -10,6 +10,8 @@ import type { Actor } from './world';
 
 /** How far a drawing on the way has come, in hundredths. Not every way has all of them: the longer it is and the slower somebody goes it, the more were drawn. */
 export const PARTS = [12, 25, 37, 50, 62, 75, 87] as const;
+/** The great one in the sea moves so slowly that her ways may have twice as many. */
+export const FINER = [10, 12, 18, 25, 31, 37, 43, 50, 56, 62, 68, 75, 81, 87, 93] as const;
 /** Whoever is struck is struck at once: into these nobody glides. */
 const SNAPS = /^(hurt|thrown|floor|dying|stuck|gasp|crash|shiver|kneel|held|caught|gripped)$/;
 type Drawn = Readonly<Record<string, unknown>>;
@@ -53,12 +55,12 @@ const between = (was: string, move: string): Bridge | null => GOING.has(was + '>
 
 /** The drawings on the way from one to another, as far as somebody has drawn them, each with how far it has come (0 to 1). The way back is the same way. */
 export type Way = readonly (readonly [number, string])[];
-export function way(drawn: Drawn, from: string, to: string): Way {
-  const on = (a: string, b: string) => PARTS.map(n => [n / 100, `${a}>${b}.${n}`] as const).filter(([, n]) => n in drawn), there = on(from, to); return there.length ? there : on(to, from).reverse().map(([n, pic]) => [1 - n, pic] as const);
+export function way(drawn: Drawn, from: string, to: string, parts: readonly number[] = PARTS): Way {
+  const on = (a: string, b: string) => parts.map(n => [n / 100, `${a}>${b}.${n}`] as const).filter(([, n]) => n in drawn), there = on(from, to); return there.length ? there : on(to, from).reverse().map(([n, pic]) => [1 - n, pic] as const);
 }
 /** Some ways lead by other drawings, because nobody gets there straight: the bell swings through between his legs before it is behind him, and whoever puts his shovel away takes it down first. The way back is the same. Whoever was filmed on their way goes as in the film. */
 export const VIAS: Partial<Record<Who, Readonly<Record<string, string>>>> = {
-  giant: { 'b20>b36': 'b29 b210', 'b20>gw5': 'b29 b210', 'b20>gw13': 'b29 b210', 'b11>b12': 'b211' },
+  giant: { 'b20>gw5': 'b29 b210', 'b20>gw13': 'b29 b210', 'b11>b12': 'b211', 'b43>bu1': 'b20' },
   mender: { 'nb8>nc0': 'na9', 'nc0>nb3': 'na9' },
   sevrin: { 'sc0>sa6': 'sb0' },
   morrow: { 'ob5>oc0': 'ob11', 'oc0>oc4': 'ob10' },
@@ -116,8 +118,14 @@ const strikes = (s: Step): boolean => !!s.hit || (s.shake ?? 0) >= 4;
 const FALLS = 5;
 /** After a blow, or when they come to themselves again, they go back to how they stand. After anything else nobody knows what they will do next, so they stay as they are. */
 const homes = (move: string, d: Move): boolean => move === 'hurt' || d.steps.some(s => s.hit);
+/** However fast it comes down in the end, even the last of its drawings is seen for more than a tick, or nobody would have drawn them for anybody. */
+const SHOWS = .6;
+/** And a long fall is let go of so much earlier: more than two ticks for every drawing, up to so many. */
+const LONGEST = 26;
+/** Everything they fall through before a blow: from the pose they held last (`from`) by each drawing that is only passed, down to the one that strikes, `rest` ticks after that step is over. */
+interface Fall { from: number; rest: number; list: readonly (readonly [pic: string, from: string, to: string, far: number])[] }
 /** How far along a way: slowly at first when a blow is to follow, or as fast at the end as at the start. */
-const eases = (u: number, ticks: number, blow: boolean): number => blow ? u ** Math.max(1.6, Math.min(3, 1.3 + ticks / 14)) : u, SLOWLY = 1.3 + LETS / 14;
+const eases = (u: number, ticks: number, blow: boolean, drawn = 0): number => blow ? u ** Math.min(Math.max(1.6, Math.min(3, 1.3 + ticks / 14)), Math.max(1.3, SHOWS * ticks / (drawn + 1))) : u, SLOWLY = 1.3 + LETS / 14;
 
 /** What only a film could give lies on the second sheet too, and whoever has none of it moves as they did before. `a=n`: one breath of somebody who stands or lies there like that, drawing after drawing, and then from the start again. `a!k.n`: struck there, they take the blow and come back; there are several of these, `a!0.n` is for whatever falls on them from above, and `a!9.n` for as long as he stands on them with his blade in them. `a/n`: there they turn round, seen from the side they turn to. So long each of them is seen, in ticks. */
 const EACH = 3, TURNS = 2;
@@ -139,7 +147,7 @@ const OPEN = 14e6, LONG = 600;
 const KEPT = 40;
 
 /** What was last to be seen of somebody. `over`: the bridge he is on, since when, and on which step it began; `ago`: so many steps later than the rules his loop has begun. */
-interface Seen { move: string; step: number; pic: string; from: string; was: string; over: Bridge | null; since: number; at: number; ago: number; seen: number; /** Everybody but him: the drawing they set out for, how far they have come from `pic`, and how far they were already on the way in when this step began. */ to: string; far: number; got: number; /** By this drawing they come in: their own, or how they stand. */ via: string; /** So many steps of what they do are not theirs to show, because they come from somewhere else: until then they go straight to the drawing of that step. */ joins: number; /** How brightly they shone last, when they were struck, and which of the films of that is shown (-1: none). */ flash: number; blow: number; kind?: number; /** With that blow began what they do now. */ opens?: boolean; /** Since when something great has them in its grip. */ grip?: number; /** So many ticks they have breathed on while the rules stood still, and when that was last counted. */ ahead?: number; eyed?: number; /** How far the rules were then. */ clock?: number; /** How far they have got up, and since when they go down again because he comes down on them. */ up?: number; falls?: number; /** Where they looked last, when they turned round, and how much later than the rules what they do now begins because of it. */ face?: number; turned?: number; late?: number; /** How long this step had lasted when somebody last looked. */ t?: number; /** Everybody but him: the drawing that was really seen last. */ shown?: string; /** The drawing that is held, since when, and when somebody last looked. */ held?: string; kept?: number; looked?: number }
+interface Seen { move: string; step: number; pic: string; from: string; was: string; over: Bridge | null; since: number; at: number; ago: number; seen: number; /** Everybody but him: the drawing they set out for, how far they have come from `pic`, and how far they were already on the way in when this step began. */ to: string; far: number; got: number; /** By this drawing they come in: their own, or how they stand. */ via: string; /** So many steps of what they do are not theirs to show, because they come from somewhere else: until then they go straight to the drawing of that step. */ joins: number; /** How brightly they shone last, when they were struck, and which of the films of that is shown (-1: none). */ flash: number; blow: number; kind?: number; /** With that blow began what they do now. */ opens?: boolean; /** Since when something great has them in its grip. */ grip?: number; /** So many ticks before their blow lands they let go. */ drop?: number; /** So many ticks they have breathed on while the rules stood still, and when that was last counted. */ ahead?: number; eyed?: number; /** How far the rules were then. */ clock?: number; /** How far they have got up, and since when they go down again because he comes down on them. */ up?: number; falls?: number; /** Where they looked last, when they turned round, and how much later than the rules what they do now begins because of it. */ face?: number; turned?: number; late?: number; /** How long this step had lasted when somebody last looked. */ t?: number; /** Everybody but him: the drawing that was really seen last. */ shown?: string; /** The drawing that is held, since when, and when somebody last looked. */ held?: string; kept?: number; looked?: number }
 
 export class Flow {
   private readonly last = new WeakMap<Actor, Seen>(); private now = 0; /** Whether somebody is near who wants something of him. */ tense = false;
@@ -306,6 +314,17 @@ export class Flow {
   readonly bends = (a: Actor, to: string, p: number): string | null => { const from = stands(a.who); if (this.many(a.who, from + '!1.')) return null; const pic = upright(a.who, a.move) ? this.spot(a.who, from, to, p) : from; return pic === from ? null : pic; };
   /** The drawing that is so far along the way from one to another. Each is seen for as long as the others: where one is missing, nobody waits for it. */
   spot(who: Who, from: string, to: string, p: number): string { const w = this.way(who, from, to), i = Math.floor(p * (w.length + 1) + 1e-6); return i > 0 && w.length ? w[Math.min(i, w.length) - 1][1] : from; }
+  /** The fall they are in, or are about to begin, if every part of it is drawn. It is one movement: whatever is swung goes over the top and down to the ground faster and faster, and stops nowhere in between. */
+  private fall(who: Who, d: Move, step: number): Fall | null {
+    let to = step + 1, from = step; while (d.steps[to] && !strikes(d.steps[to]) && d.steps[to].ticks <= FALLS) to++; if (!d.steps[to] || !strikes(d.steps[to])) return null;
+    while (from > 0 && d.steps[from].ticks <= FALLS && !strikes(d.steps[from]) && !d.steps[from - 1].hit) from--; if (to - from < 2) return null; const list: [string, string, string, number][] = []; let rest = 0;
+    for (let k = from; k < to; k++) { const [a, b] = [d.steps[k].pic, d.steps[k + 1].pic], w = this.way(who, a, b); if (k > from) { rest += d.steps[k].ticks; list.push([a, a, b, 0]); } if (!w.length && a !== b) return null; for (const [far, pic] of w) list.push([pic, a, b, far]); }
+    return d.steps[from].ticks + rest < 1.5 * (list.length + 1) ? null : { from, rest, list }; // too short for so many: then only the last part of it falls
+  }
+  /** The drawing of that fall, `left` ticks before it lands. */
+  private drops(f: Fall, left: number, l: Seen, holds: string): string {
+    const all = l.drop ?? LETS, i = left > all ? 0 : Math.floor(eases(1 - left / all, all, true, f.list.length) * (f.list.length + 1) + 1e-6); if (i < 1) return holds; const [pic, from, to, far] = f.list[Math.min(i, f.list.length) - 1]; l.pic = from; l.to = to; l.far = far; return pic;
+  }
   /** Everybody but him. A drawing is a place they come by, not one where they stop: they are on the way to the next one all the time, slowly at first when a blow is to follow; and the blow lands with its own drawing, on its own tick. */
   private glides(a: Actor, d: Move, step: number, t: number, l: Seen): string {
     const who = a.who, s = d.steps[step], next = d.steps[step + 1] ?? (d.loop ? d.steps[0] : null), to = next ? next.pic : homes(l.move, d) ? stands(who) : s.pic, then = d.steps[step + 2], blow = !!next && !s.hit && (strikes(next) || !!then && next.ticks <= FALLS && strikes(then)), up = !!d.loop && upright(who, l.move), hurts = up ? stands(who) : d.loop && !this.many(who, s.pic + '!1.') ? d.steps[0].pic : s.pic; let ticks = s.ticks, at = t; l.far = 0; l.to = to; if (step === 0 && l.late) { at = Math.max(0, at - l.late); ticks -= l.late; }
@@ -324,9 +343,11 @@ export class Flow {
     if (rise && step >= rise.from) {
       const u = d.steps.slice(rise.from, step).reduce((k, q) => k + q.ticks, 0) + t - rise.begin, i = Math.min(rise.list.length - 1, Math.floor(u / rise.each - (step > 0 && !l.opens ? THROWN * Math.max(0, 1 - (this.now - l.blow) / COMES) : 0))); l.up = u >= 0 && i >= 0 ? i : undefined; if (l.up !== undefined) return stage(i); if (step > rise.from || u >= 0) { l.pic = l.to = d.steps[rise.from].pic; return l.pic; }
     }
+    const fall = s.hit || REELS.test(l.move) ? null : this.fall(who, d, step); if (fall && step > fall.from) return this.drops(fall, d.steps.slice(fall.from + 1, step + 1).reduce((n, q) => n - q.ticks, fall.rest) + ticks - at, l, s.pic);
     if (s.hit) { const lands = next?.hit ? Math.ceil(ticks / 2) : Math.min(ticks, LANDS); if (at < lands) return s.pic; at -= lands; ticks -= lands; } // this one has to be seen
-    else { const w = this.way(who, l.from, l.via).filter(([n]) => n > l.got + 1e-6), all = w.length && Math.min(ticks - 1, Math.max(w.length, Math.round(Math.min(w.length * 3, ticks * .55)))); if (at < all) { const [n, pic] = w[Math.floor((1 - (1 - at / all) ** (all < w.length * 1.4 ? 1 : 1.4)) * w.length)]; l.to = l.from; l.far = 1 - n; return pic; } at -= all; ticks -= all; }
-    const w = this.way(who, s.pic, to), most = (w.length + 1) * (this.many(who, s.pic + '=') ? EACH : SLOW), waits = Math.max(0, ticks - (blow ? LETS : most)), p = !w.length || at < waits || rise?.from === step ? 0 : Math.min(eases((at - waits) / (ticks - waits), ticks - waits, blow), blow ? 1 : (at - waits) / (w.length + 1) / (w.length >= FILMED && next && !next.hit && next.ticks > w.length * 2 ? 2 : 1)); // never two drawings in one tick, and of a filmed way each is seen for two: what is left of the way belongs to the next step
+    else { const w = l.got > 0 && strikes(s) ? [] : this.way(who, l.from, l.via).filter(([n]) => n > l.got + 1e-6), all = w.length && Math.min(ticks - 1, Math.max(w.length, Math.round(Math.min(w.length * 3, ticks * .55)))); if (at < all) { const [n, pic] = w[Math.floor((1 - (1 - at / all) ** (all < w.length * 1.4 ? 1 : 1.4)) * w.length)]; l.to = l.from; l.far = 1 - n; return pic; } at -= all; ticks -= all; } // whatever comes down is down when it is heard
+    if (fall) { l.drop = Math.min(Math.max(LETS, Math.min(LONGEST, Math.round(2.2 * (fall.list.length + 1)))), ticks + fall.rest); return this.drops(fall, ticks - at + fall.rest, l, s.pic); }
+    const w = this.way(who, s.pic, to), most = (w.length + 1) * (this.many(who, s.pic + '=') ? EACH : SLOW), waits = Math.max(0, ticks - (blow ? LETS : most)), p = !w.length || at < waits || rise?.from === step ? 0 : Math.min(eases((at - waits) / (ticks - waits), ticks - waits, blow, w.length), blow ? 1 : (at - waits) / (w.length + 1) / (w.length >= FILMED && next && !next.hit && next.ticks > w.length * 2 ? 2 : 1)); // never two drawings in one tick, and of a filmed way each is seen for two: what is left of the way belongs to the next step
     if (REELS.test(l.move) && p < .2) { const f = this.flinches(who, s.pic, l); if (f) return f; }
     if (step > 0 && REELS.test(l.move) && !l.opens) { const give = GIVES * Math.max(0, 1 - (this.now - l.blow) / COMES) ** 1.5; if (give > p + .1) return this.spot(who, d.steps[step - 1].pic, s.pic, 1 + p - give); }
     const i = Math.floor(p * (w.length + 1) + 1e-6); if (i < 1) return s.pic; const [far, pic] = w[Math.min(i, w.length) - 1]; l.far = far; return pic;
