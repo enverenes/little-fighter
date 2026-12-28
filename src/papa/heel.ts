@@ -60,7 +60,7 @@ export class Heel {
     w.cue('creak', w.cam + 320, .62); w.cue('seasurge', w.cam + (dir > 0 ? 40 : 600), .8);
   }
   private rolls(w: World) {
-    const t = this.t++, full = ROLL.warn + ROLL.tips, end = full + ROLL.holds; if (t === 22) w.cue('chains', w.cam + 220, .9); if (t === 30 || t === 50) for (const c of this.casks) if (c.tied > 0) w.cue('wrope', c.x, t === 30 ? .8 : 1); if (t === 46) w.cue('creak', w.cam + 320, .8);
+    const t = this.t++, full = ROLL.warn + ROLL.tips, end = full + ROLL.holds; if (t === 22) w.cue('chains', w.cam + 220, .9); if (t === 30 || t === 50) for (const c of this.casks) if (c.tied > 0) w.cue('wrope', c.x, t === 30 ? .8 : 1); if (t === 46) w.cue('creak', w.cam + 320, .8); if (t < ROLL.warn && t % 16 === 14) w.cue('plank', this.dir > 0 ? w.cam + 60 + t * 4 : w.cam + 580 - t * 4, .4 + t / 80); // the boards it will roll over clap: deck.ts
     if (w.scene || w.over || w.hero.hp <= 0) { if (t < end) this.t = end; } // whoever speaks now is listened to
     const want = t < ROLL.warn ? .16 * Math.min(1, t / 30) : t < full ? .16 + .84 * (t - ROLL.warn) / ROLL.tips : t < end ? 1 : Math.max(0, 1 - (t - end) / ROLL.back); this.lean += within(want * this.dir - this.lean, .07);
     if (t === ROLL.warn) { w.cue('raftbump', w.cam + 320, .7); w.shake(5); } if (t === full) this.topples(w); if (t === full + 30) w.cue('creak', w.cam + 320, .7); if (t === end) w.cue('raftbump', w.cam + 320, .9);

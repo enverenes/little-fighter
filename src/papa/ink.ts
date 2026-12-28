@@ -132,13 +132,22 @@ export class Ink {
       const deep = (w - torn) * (s > 0 ? 9 : 5) * (1 - k * .5), m = 1 + (deep > 1.4 ? 1 : 0); for (let j = 0; j < m; j++) this.dot(x + Math.cos(a) * R, Math.round(y + s * R * .2) + j, c[Math.min(4, j + (k > .55 ? 2 : k > .25 || s < 0 ? 1 : 0))]);
     }
   }
-  /** The wall of water (or of sparks) a blow sends over the ground: a bright foot and a crest of single dots. A crest stands for a moment before it changes. */
-  surge(x: number, y: number, r: number, fade: number, tone: Tone = 'sea') {
-    const c = this.tones[tone], held = Math.floor(r / 15), lump = 5.5 + r / 26, wide = PW / FINE;
-    for (const front of [false, true]) for (let u = -Math.round(r); u < r; u++) {
-      if (x + u < -2 || x + u > wide + 2) continue; const arch = (q: number) => Math.sqrt(Math.max(0, r * r - q * q)) * .3 * (front ? 1 : -1), ya = y + arch(u), yb = y + arch(Math.min(r, u + 1)), low = Math.max(ya, yb), high = Math.min(ya, yb); if (low < 236) continue;
-      const a = Math.asin(Math.max(-1, Math.min(1, u / r))) * (front ? 1 : -1) + (front ? 0 : Math.PI), w = grain(a * lump + 40, held * 1.7 + 3) * .62 + grain(a * lump * 3.1 + 90, held * 2.9) * .26 + grain(u * .5, held * 5.1) * .12, up = Math.floor(Math.max(0, w - .22) ** 1.5 * 24 * fade);
-      for (let v = Math.round(high - up); v <= low + 2; v++) { const d = v - (high - up), t = v > low + 1 ? w > .45 ? 4 : -1 : v > low ? 3 : d < 1 ? 0 : v < high - up * .42 ? 1 : 2; if (t >= 0) this.dot(x + u, v, c[t]); }
+  /** The wave that runs out over the ground from something heavy that came down. It stands up, leans the way it runs and breaks where it is highest; in other places it is only a dark swell, so that nowhere there is a line. What it has carried stays lying behind it and runs off. A picture of it stands for a moment before it changes. */
+  surge(x: number, y: number, r: number, fade: number, tone: Tone = 'sea', seed = 0) {
+    const c = this.tones[tone], held = Math.floor(r / 11), wide = PW / FINE, behind = Math.min(r * .7, 18 + 40 * fade);
+    for (let row = -Math.floor(r * .3); row <= r * .3; row++) { // its foam lies where it was left: what one sees of it depends on the place and not on the wave
+      const q = row / .3, far = Math.sqrt(Math.max(0, r * r - q * q)), near = Math.sqrt(Math.max(0, (r - behind) ** 2 - q * q)); if (y + row < 236) continue;
+      for (const side of [-1, 1]) for (let u = near; u < far; u += 2) { const X = x + u * side; if (X < -2 || X > wide + 2) continue; const k = (r - Math.hypot(u, q)) / behind, g = grain(u * side * .06 + 60 + seed, row * .62 + 9) * .7 + grain(u * side * .21, row * .9 + 40) * .3; if (g < .49 + k * .34) continue; const t = c[k < .3 ? 2 : k < .7 ? 3 : 4]; this.dot(X, y + row, t); this.dot(X + 1, y + row, t); }
+    }
+    const n = Math.ceil(r * 8.8), stands = .5 + .5 * fade, about = 1.5 + r / 62; for (let i = 0; i < n; i++) { // the far half first, then what is nearer to the eye
+      const a = Math.PI + i / n * Math.PI * 2, cos = Math.cos(a), sin = Math.sin(a); if (x + r * cos < -26 || x + r * cos > wide + 26 || y + sin * r * .3 < 232) continue; const arc = a * r;
+      const swell = grain(40 + seed + cos * about, 40 + sin * about), jag = grain(arc * .15 + seed, held * .9), tip = grain(arc * .33 + seed, held * 1.7), rises = Math.max(0, swell - .26) * 1.7, breaks = rises * (.5 + jag * .9), at = r + (grain(70 + cos * about * .9, 11 + seed + sin * about * .9) - .5) * Math.min(13, r * .14); // it is never quite round
+      const up = Math.round((1.6 + rises * (11 + jag * 11) + (rises > .3 && tip > .6 ? (tip - .6) * 24 : 0)) * (sin > 0 ? 1.12 : .86) * stands), back = sin < .2 ? Math.round((1.5 + rises * 5) * (.2 - sin) * .8) : 0;
+      for (let v = -1 - back; v <= up; v++) {
+        const R = at + (v < 0 ? v * 2.4 : v * .5), top = up - v, t = v === -1 - back ? breaks > .5 && jag > .5 ? 2 : 4 : v < 0 ? jag > .56 ? 2 : 3 : rises < .16 ? jag > .5 ? 3 : 4 : top < 1 ? breaks > .3 ? 0 : 1 : top < 1 + breaks * 4 ? breaks > .6 && top < 2 ? 0 : 1 : v < up * .5 ? jag > .62 && v > up * .2 ? 2 : 3 : 2;
+        const X = x + R * cos, Y = y + at * .3 * sin - v; this.dot(X, Y, c[t]); if (v < 0) { const in1 = cos > 0 ? -1 : 1; this.dot(X + in1, Y, c[t]); this.dot(X + in1 * 2, Y, c[t]); }
+      }
+      if (rises > .42 && tip > .82 && i % 3 === 0) this.dot(x + (at + up) * cos, y + at * .3 * sin - up - 2 - Math.round(jag * 6), c[jag > .5 ? 0 : 1]); // and some of it flies ahead
     }
   }
 }

@@ -4,7 +4,8 @@ import { cast } from './glow';
 import { FINE, grain, patch } from './ink';
 import { HOME } from './kin';
 import { MOVES, type Who } from './moves';
-import { across, COVERS, LIGHT, NIGHT, type Beam, type Night } from './night';
+import { across, COVERS, NIGHT, type Beam, type Night } from './night';
+import { Search } from './search';
 import type { View } from './view';
 import { STREET, type Actor, type World } from './world';
 
@@ -21,6 +22,7 @@ const half = (v: number) => Math.round(v * FINE) / FINE;
 
 export class Burning {
   private fires: HTMLCanvasElement[][] = [];
+  private readonly search = new Search();
   constructor(private v: View) {}
   /** Three fires, each as a row of pictures that ends where it began. */
   prepare() {
@@ -56,17 +58,13 @@ export class Burning {
 
   /** What lies on the ground under everybody: the light of the lanterns, and where a beam will come down. */
   under(w: World, n: Night) {
-    const c = this.v.g, cam = w.cam; this.water(cam, this.pan); c.globalCompositeOperation = 'lighter';
-    for (const g of n.guards) if (n.burns(g)) {
-      const a = g.a, sure = Math.min(1, g.doubt / 34), hot = /^(spot|hunt|hold)$/.test(g.state) ? 1 : 0, wobble = Math.round(Math.sin(this.v.time / 17 + a.id) * 3), x = a.x - cam + a.face * (LIGHT.long / 2 - 8) + wobble, y = STREET.top + a.z + 10; if (x < -140 || x > W + 140) continue;
-      const col = hot ? [150, 34, 22] : [22 + sure * 120, 104 + sure * 20, 98 - sure * 50].map(Math.round), many = g.state === 'march' ? .3 : 1; for (const [part, k] of [[1, .13 * many], [.86, .13 * many], [.7, .14 * many], [.5, .16 * many], [.28, .16 * many]]) { c.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${k})`; this.pool(x - a.face * (1 - part) * 60, y, (LIGHT.long / 2 + 6) * part, 31 * part); }
-    }
+    const c = this.v.g, cam = w.cam;
+    this.search.paint(c, this.v.ground('night'), LINE, cam, W, H, n.guards.filter(g => n.burns(g) && Math.abs(g.a.x - cam - W / 2) < W / 2 + 180).map(({ a, state, doubt }) => ({ x: a.x + Math.round(Math.sin(this.v.time / 17 + a.id) * 3), z: a.z, face: a.face, sure: /^(spot|hunt|hold)$/.test(state) ? 1 : Math.min(1, doubt / 34), dim: state === 'march' })), COVERS);
+    this.water(cam, this.pan);
     c.globalCompositeOperation = 'lighter'; for (const f of n.fires) this.glow(f.x - cam, STREET.top + f.z, 80, .5); for (const b of n.beams) if (b.t >= b.wait) this.glow(b.x - cam, STREET.top + 40, 110, .55);
     c.globalCompositeOperation = 'source-over';
     for (const b of n.beams) if (b.t >= 0 && b.t < b.wait) { const k = b.t / b.wait; c.fillStyle = `rgba(0,0,0,${.2 + k * .4})`; for (let z = 0; z <= STREET.depth; z++) c.fillRect(half(across(b, z) - cam - 6 - k * 8), STREET.top + z, 12 + k * 16, 1); }
   }
-  /** An ellipse in whole rows. */
-  private pool(x: number, y: number, rx: number, ry: number) { const c = this.v.g; for (let v = -Math.floor(ry); v <= ry; v++) { const yy = Math.round(y + v); if (yy < LINE + 6) continue; const e = Math.round(rx * Math.sqrt(1 - v * v / (ry * ry))); c.fillRect(Math.round(x) - e, yy, e * 2, 1); } }
   private glow(x: number, y: number, r: number, k: number) { cast(this.v.g, 'fire', x, y, r, r * .4, k * (.86 + .14 * Math.sin(this.v.time / 5 + x))); }
   /** A thing of the night with its foot at x, y. */
   private put(name: string, x: number, y: number, flip = false) { const f = this.v.nights[name], c = this.v.g; if (x < -170 || x > W + 170) return; c.save(); c.translate(half(x), half(y)); if (flip) c.scale(-1, 1); c.drawImage(this.v.img.night, f[0], f[1], f[2], f[3], -f[4] / FINE, -f[5] / FINE, f[2] / FINE, f[3] / FINE); c.restore(); }
@@ -78,7 +76,7 @@ export class Burning {
     if (cam < 500) items.push({ z: 66, draw: () => this.put('toy', HOME.boat - cam, STREET.top + 66) });
     for (const f of n.fires) if (Math.abs(f.x - cam - 320) < 440) items.push({ z: f.z, draw: () => { const x = f.x - cam, y = STREET.top + f.z; this.put(f.shape, x, y); const c = this.v.g; c.globalCompositeOperation = 'lighter'; this.fire(1, x, y - 5, f.x * 7, .9, .92); this.fire(0, x + 15, y - 3, f.x * 3, .8, .8); c.globalCompositeOperation = 'source-over'; } });
     for (const b of n.beams) if (Math.abs(b.x - cam - 320) < 500) { if (b.t >= b.wait) items.push({ z: Math.max(0, Math.min(STREET.depth, (h.x - b.x + 38) / 1.03)), draw: () => this.lying(b, cam) }); else if (b.t > b.wait - 13) items.push({ z: 90, draw: () => this.lying(b, cam, (1 - ((b.t - b.wait + 13) / 13) ** 2) * 250) }); }
-    for (const a of w.actors) items.push({ z: a.z + (a === h ? 6 : 0) + a.id * .001, draw: () => { const g = n.guards.find(q => q.a === a); if (g && n.burns(g)) this.lamp(a, cam, false); this.v.actor(a, w, cam); if (g && n.burns(g)) this.lamp(a, cam, true); } });
+    for (const a of w.actors) items.push({ z: a.z + (a === h ? 6 : 0) + a.id * .001, draw: () => { const g = n.guards.find(q => q.a === a); if (g && n.burns(g)) this.lamp(a, cam, false); this.v.actor(a, w, cam); if (g && n.burns(g)) this.lamp(a, cam, true, /^(spot|hunt|hold)$/.test(g.state)); if (a === h && !n.hidden(h)) { const by = n.guards.find(q => n.burns(q) && q.state !== 'march' && n.lit(q.a, h)); if (by) cast(this.v.g, /^(spot|hunt|hold)$/.test(by.state) ? 'blood' : 'cold', h.x - cam + (by.a.x > h.x ? 8 : -8), STREET.top + h.z - 24, 26, 34, .7); } } });
     if (n.arms || n.done) ROW.forEach((who, i) => { const z = 4 + (i * 29) % 68, x = n.edge - 14 - i * 19 - (i * 37) % 15 - cam; if (x > -50) items.push({ z, draw: () => this.walker(who, x, z, i, w) }); });
     for (const q of items.sort((a, b) => a.z - b.z)) q.draw();
   }
@@ -87,10 +85,10 @@ export class Burning {
     const m = MOVES[who].walk, n = m.steps.length, step = Math.floor(((x + w.cam) / m.stride! / 1.5 + i * .37) * n), a = { who, face: 1, x: x + w.cam, z, y: 0 } as Actor; if (i % 2 === 0) this.lamp(a, w.cam, false); this.v.standing(a, m.steps[(step % n + n) % n].pic, x, STREET.top + z, 'night', 1); if (i % 2 === 0) this.lamp(a, w.cam, true);
   }
   /** The lantern on its stick, ahead of whoever carries it. It swings from picture to picture. */
-  private lamp(a: Actor, cam: number, front: boolean) {
+  private lamp(a: Actor, cam: number, front: boolean, hot = false) {
     const x = a.x - cam + a.face * 21, y = STREET.top + a.z - 41, c = this.v.g; if (x < -60 || x > W + 60) return; const swing = [0, 1, 1.5, 1, 0, -1, -1.5, -1][Math.floor((this.v.time + a.z * 9 + (a.id ?? 0) * 31) / 9) % 8];
     if (!front) { const i = this.v.ink; i.line(x - a.face * 17, y + 13, x, y, i.color('#5b4630')); i.line(x - a.face * 17, y + 13.5, x, y + .5, i.color('#1c1410')); i.flush(c); return; }
-    this.put('lamp', x + swing, y); cast(c, 'cold', x + swing, y + 10, 32, 32, .62 + Math.sin(this.v.time / 7 + a.z) * .06);
+    this.put(hot ? 'lamp2' : 'lamp', x + swing, y); cast(c, hot ? 'blood' : 'cold', x + swing, y + 10, 32, 32, .62 + Math.sin(this.v.time / 7 + a.z) * .06);
   }
   private lying(b: Beam, cam: number, up = 0) {
     const x = b.x - cam, y = STREET.top + 37 - up, c = this.v.g; if (!up) this.put('ash', x - 40, STREET.top + 5); this.put('fall', x, y); c.globalCompositeOperation = 'lighter'; for (const [i, z] of [8, 30, 52, 70].entries()) this.fire(i % 2 ? 0 : 1, across(b, z) - cam, STREET.top + z - up + 3, b.x * 3 + i * 41, .85, i % 2 ? .8 : .5); c.globalCompositeOperation = 'source-over';

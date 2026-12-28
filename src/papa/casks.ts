@@ -1,6 +1,7 @@
 // What it looks like when the stranded ship leans. The night outside rises on one side of the holes in her belly and sinks on the other, the lamps hang straight down while everything around them doesn't, the water that stands between the ribs runs over the planks to the lower side, and barrels roll.
 // Nothing is turned or bent here: every position of a barrel, a lamp and a stave is a drawing of its own (heel.webp), and the holes show another part of the night (heel-out.webp behind heel-hull.webp). The rules are in heel.ts.
 import { cels } from './cels';
+import { Deck } from './deck';
 import { CASK, ROLL, type Cask } from './heel';
 import { FINE, grain, TONES } from './ink';
 import type { View } from './view';
@@ -23,11 +24,12 @@ interface Stave { x: number; y: number; vx: number; vy: number; floor: number; a
 
 export class Casks {
   private swing = 0; private way = 0; private staves: Stave[] = []; private turns = new Map<number, { x: number; a: number }>(); private left: Cask[] = []; private wash = 0; private down: 1 | -1 = 1;
-  constructor(private v: View) {}
-  fresh() { this.swing = this.way = this.wash = 0; this.staves = []; this.turns.clear(); this.left = []; }
+  readonly deck: Deck;
+  constructor(private v: View) { this.deck = new Deck(v); }
+  fresh() { this.deck.fresh(); this.swing = this.way = this.wash = 0; this.staves = []; this.turns.clear(); this.left = []; }
 
   tick(w: World) {
-    const h = w.heel, v = this.v; if (!h) return; const t = v.time, pull = h.lean + (h.t && h.t < ROLL.warn ? Math.sin(h.t / 9) * .22 : 0);
+    const h = w.heel, v = this.v; if (!h) return; this.deck.tick(h, w.cam); const t = v.time, pull = h.lean + (h.t && h.t < ROLL.warn ? Math.sin(h.t / 9) * .22 : 0);
     this.way += (pull - this.swing) * HANGS.pull - this.way * HANGS.rubs; this.swing = Math.max(-1.05, Math.min(1.05, this.swing + this.way)); if (Math.abs(pull) + Math.abs(this.swing) + Math.abs(this.way) * 9 < .05) this.swing = this.way = 0;
     if (h.t > ROLL.warn - 6) { this.wash += RUNS; this.down = h.dir; } else this.wash = 0;
     if (h.steep && t % 4 === 0) v.gore.leans(h.dir);
@@ -64,15 +66,9 @@ export class Casks {
   /* ---------- on the planks, under everybody ---------- */
   under(w: World) {
     const h = w.heel!, i = this.v.ink, c = this.v.g, cam = w.cam, t = this.v.time; this.left = [...h.casks].sort((a, b) => a.z - b.z);
-    for (const q of h.casks) if (q.tied > 0 && h.t > 14) this.lane(q, cam, t, 1 - q.tied / (ROLL.warn + 24)); if (this.wash > 0) this.water(h.lean, cam); i.flush(c);
+    if (this.wash > 0) this.water(h.lean, cam); i.flush(c);
     for (const q of h.casks) { const x = Math.round(q.x - cam), y = Math.round(TOP + q.z), r = CASK.r + 3; c.fillStyle = 'rgba(0,0,0,.46)'; for (let k = -4; k <= 4; k++) { const e = Math.round(r * Math.sqrt(1 - k * k / 20)); c.fillRect(x - e, y + k - 1, e * 2, 1); } }
     for (const s of this.staves) if (s.vy === 0) this.stave(s, cam);
-  }
-  /** Where it is going to roll: the grit in the two seams beside it starts to run, crumb by crumb and in bunches, always in the direction it will come, and between them it starts to jump. */
-  private lane(q: Cask, cam: number, t: number, k: number) {
-    const i = this.v.ink, near = q.tied < 26 && t % 8 < 4, cols = [i.color(near ? '#c9d6ea' : '#74849f'), i.color(near ? '#8ea3c4' : '#4b5975')]; // no brighter than the planks where the moon lies on them
-    for (const [side, z] of [q.z - CASK.deep, q.z + CASK.deep].entries()) for (let n = 0; n < 164; n++) { const bunch = grain(Math.floor(n / 5) * 2.7, 3.3 + side + q.id * .7), own = grain(n * 1.9, 7.7 + side); if (own > .34 + bunch * .6) continue; const x = ((n * 4 + t * 2.5 * q.dir) % (W + 16) + W + 16) % (W + 16) - 8, far = (q.dir > 0 ? x : W - x) / W; if (far > .16 + k * 1.2) continue; const up = (t + n * 7) % 16 < 4 ? 1 : 0; for (let m = 0; m < 1 + own * 7; m++) i.dot(half(x) + m, half(TOP + z) - up, cols[(m + n) % 3 ? 0 : 1]); }
-    for (let n = 0; n < 26 * k; n++) { const x = grain(n * 3.7, q.id * 1.9 + Math.floor(t / 7) * .37) * W, z = q.z + (grain(n * 1.3, 5.1 + Math.floor(t / 7)) - .5) * CASK.deep * 1.7, up = t % 7; i.dot(half(x), half(TOP + z - (up < 4 ? up : 7 - up) * .8), cols[1]); }
   }
   /** The water comes from the upper side: a white seam that is never straight, foam behind it, and behind that a thin film in strips, until it has run off. */
   private water(lean: number, cam: number) {

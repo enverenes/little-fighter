@@ -18,7 +18,7 @@ interface Light {
 }
 const light = (list: string, alone = '', more: Partial<Light> = {}): Light => { const l = cels(list); return { l, alone: alone ? l.indexOf(alone) : 0, ...more }; };
 export const LIGHTS: readonly Light[] = [
-  light('C12-20 E1-28'), light('C32-45 L1-9'), light('C51-88'), light('H19-47 G7-60', 'G9', { own: [44, 15] }), light('D31-34 D54-65 D71-90', 'D71'),
+  light('C12-20 E1-28'), light('C32-45 L1-9'), light('C51-58 C66-82'), light('H19-47 G7-60', 'G9', { own: [44, 15] }), light('D31-34 D54-65 D71-90', 'D71'),
   light('A4-25 P11-13 Pl1-12', 'P11'), light('P17-20 P38-49', 'P49'), light('A35-37 A41-82'), light('U42-51'), // down in front of him in one arc, which hangs there while he is already falling; then the wake at his point
   light('Sa16-26'), light('Sa27-36'), light('Sa47-50'), light('Sa66-96', 'Sa67'), light('Sb22-33'), light('Sb55-86', 'Sb56'), // the short blade
   light('Xa5-9 Xl1-16'), light('Xb5-9 Xm1-22'), light('Xc5-13 Xn1-20'), light('Xd2-10 Xo1-18'), // in the air (slash.ts), and up out of the ground
