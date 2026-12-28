@@ -127,7 +127,13 @@ export class Eaves extends Scape<Roofs> {
     if (r.stack.t < 0 && h.at === STACK.foot && Math.abs(h.x - STACK.x - STACK.w / 2) < 60 && !w.foes().some(f => Math.abs(f.at! + f.y - h.at!) < 60 && Math.abs(f.x - h.x) < 170)) return ++this.stood > 150 && this.stood < 510 ? { keys: ['blade'], now: true } : null; return null;
   }
   private climbed = 0; private pulled = false; private stood = 0;
-  tick(w: World) { super.tick(w); const pulls = w.hero.move === 'pull'; if (pulls && !this.pulled) this.climbed++; this.pulled = pulls; }
+  /** While it comes down stones come off it, the more the further out, soot falls out of its mouth, and it grinds dust out of its own foot. */
+  private crumbles(r: Roofs) {
+    const v = this.v, s = r.stack, a = r.lean() * Math.PI / 2, x = STACK.x + STACK.w, y = FEET - STACK.foot, by = 1 + s.t / STACK.falls * 3; if (s.t % 7 === 1) v.puff(x - 12 + Math.random() * 20, y + 2, 26, 12, 'smoke');
+    if (s.t % 5 === 3) v.puff(x + Math.sin(a) * (STACK.tall - 8), y - Math.cos(a) * (STACK.tall - 8), 22, 16, 'soot');
+    for (let k = 0; k < 2; k++) { const far = STACK.tall * (.3 + Math.random() * .7), side = -Math.random() * STACK.w; v.bit(x + Math.sin(a) * far + Math.cos(a) * side, y - Math.cos(a) * far + Math.sin(a) * side, Math.cos(a) * by * far / STACK.tall, Math.sin(a) * by * .5 - .5, 80, TINT.grit[(s.t + k) % 3], .14); }
+  }
+  tick(w: World) { super.tick(w); const r = this.rules(w); if (r.stack.t > 4 && !r.stack.down) this.crumbles(r); const pulls = w.hero.move === 'pull'; if (pulls && !this.pulled) this.climbed++; this.pulled = pulls; }
   front(w: World) { const c = this.v.g, cam = w.cam, high = this.rules(w).land.high; for (const [x, name, low, up = 0] of NEAR) { const b = this.box(name), at = Math.round(x - cam * 1.32); if (at > -b[2] && at < W) this.put(c, name, at, Math.round(low === null ? -up + (high - 98) * 1.2 : Math.max(H - b[3] + 6, H - b[3] + low + (high - 98) * 1.2))); } }
 }
 /** In the pictures of the two houses: where the way in is, and the ground before it. */

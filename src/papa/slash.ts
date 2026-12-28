@@ -8,9 +8,9 @@ const FLAT: Hit = { dmg: 9, from: -36, to: 62, depth: 19, up: 62, push: 1.2, sto
 /** Down before him, and over his head: whoever hangs up there is kept up there by that. */
 const CHOP: Hit = { dmg: 10, from: -10, to: 62, depth: 19, up: 70, push: 1.5, stop: 5, shake: 2 }, OVER: Hit = { dmg: 10, from: -26, to: 50, depth: 19, up: 112, push: .5, lift: 4.6, stop: 5, shake: 2 };
 export const aloft: Record<string, Move> = {
-  air2: { steps: beats([4, 'Xw1-4', { cue: ['effort'] }], [2, 'Xb6 Xb7', { cue: ['slash'] }], [5, 'Xb8-9 Xa9', { hit: CHOP }], [4, 'Xa10-11'], [9, 'Xa12-17', { free: true, cue: ['cloth'] }]) },
+  air2: { steps: beats([4, 'Xw1-4', { cue: ['effort'] }], [2, 'Xw5-6', { cue: ['slash'] }], [5, 'Xw7-11', { hit: CHOP }], [4, 'Xw12-14'], [9, 'Xa10-17', { free: true, cue: ['cloth'] }]) },
   /** If the ground comes before he is done with it, the blade comes down on the ground. */
-  thuds: { steps: beats([2, 'C33', { hit: CHOP, cue: ['land', 'bites'] }], [2, 'C34', { hit: CHOP }], [4, 'C36-39', { light: 'none' }], [9, 'C40-45', { free: true, cue: ['cloth'], light: 'none' }]) },
+  thuds: { steps: beats([2, 'Xw11', { hit: CHOP, cue: ['land', 'bites'] }], [2, 'Xw12', { hit: CHOP }], [6, 'Xw13-14 C36-39', { light: 'none' }], [9, 'C40-45', { free: true, cue: ['cloth'], light: 'none' }]) },
   airup: { steps: beats([3, 'Xc1-2', { cue: ['effort'] }], [2, 'Xc3-4', { cue: ['slash'] }], [6, 'Xc5-8', { hit: OVER }], [5, 'Xc9-13'], [8, 'Xc14-17', { free: true, cue: ['cloth'] }]) },
   air1: { steps: beats([2, 'Xa1-2', { cue: ['effort'] }], [3, 'Xa3-5', { cue: ['slash'] }], [6, 'Xa6-9', { hit: FLAT }], [3, 'Xa10-11'], [9, 'Xa12-17', { free: true, cue: ['cloth'] }]) },
 };

@@ -160,7 +160,7 @@ const hero: Record<string, Move> = {
   rise: { loop: true, steps: beats([9, 'J16-19', { cue: ['cloth'] }], [12, 'J20-24/2 J26-30/2'], [99, 'J32']) },
   float: { loop: true, steps: beats([10, 'J32-40/2', { cue: ['cloth'] }], [99, 'J42']) },
   drop: { loop: true, steps: beats([14, 'J42-48/2 J50-52', { cue: ['cloth'] }], [4, 'J53'], [99, 'J54']) },
-  land: { steps: beats([6, 'J57-61/2', { cue: ['land'], free: true }]) },
+  land: { steps: beats([6, 'Jl2-4', { cue: ['land'], free: true }]) },
   /** The blade goes up over his head and draws one ring of light around him, he turns the point down, and he drops with it. */
   dive: { steps: beats([4, 'A1-3/2', { cue: ['effort', 'cloth'] }], [3, 'A6-10/2'], [3, 'A12-14', { cue: ['yspark'] }], [3, 'A16-20/2'], [3, 'A22-24/2 A25'], [3, 'P11-13'], [3, 'P14-16'], [3, 'P17-19', { cue: ['heavy'] }]) },
   plunge: { loop: true, steps: [0, 1, 2].flatMap(k => round('P38-49', 3, k ? {} : { 0: { cue: ['wide'] } })).map(s => ({ ...s, move: 0, hit: { dmg: 10, from: -8, to: 54, depth: 20, up: 70, push: 3.4, stop: 8, shake: 4, breaks: true } })) },
@@ -175,7 +175,7 @@ const hero: Record<string, Move> = {
   /** Out of it again, with everything that comes along. */
   wrest: { steps: safe(beats([11, 'A80 A83 A80 A83', { cue: ['effort', 'wrench'], light: 'none' }], [6, 'C13-16', { act: 'tears' }], [99, 'C17'])) },
   vault: { steps: safe(beats([7, 'O34-28/2', { cue: ['flip', 'cloth'] }], [7, 'O26-20/2'], [12, 'J42-52/2'], [99, 'J54'])) },
-  alight: { steps: beats([9, 'J57-61', { cue: ['land'], safe: true }], [9, 'J62-70/2', { cue: ['cloth'], free: true }]) },
+  alight: { steps: beats([9, 'Jl2-6', { cue: ['land'], safe: true }], [9, 'Jl7-12', { cue: ['cloth'], free: true }]) },
   roll: {
     steps: beats([3, 'O8 O11 O13', { move: 9, cue: ['roll'], safe: true }], [4, 'O16-19/3', { move: 19, safe: true }], [4, 'O22-25/3', { move: 21, safe: true }], [4, 'O28-31/3', { move: 19, safe: true }], [4, 'O34-37/3', { move: 9, safe: true, cue: ['step'] }], [5, 'O40 O43 O45', { move: 3, free: true }]),
   },
@@ -212,7 +212,7 @@ const hero: Record<string, Move> = {
   /** By one hand on an edge (land.ts): he catches it and swings against the wall and off it again, hangs there until he is told, and goes over it around that hand (as long as GRIP.pulls). Then he only gets up. */
   clings: { steps: beats([2, 'Lg1', { cue: ['cloth', 'pebble'] }], [6, 'Lg2-4'], [3, 'Lg5', { cue: ['step', 'pebble'] }], [3, 'Lg6'], [4, 'Lg7'], [20, 'Lg8']) },
   hang: { loop: true, hum: 'breath', steps: beats([64, 'Lg9-16']) },
-  pull: { steps: beats([3, 'Lp1', { cue: ['effort'] }], [6, 'Lp2-3', { cue: ['cloth'] }], [14, 'Lp4-10'], [4, 'Ha24 Ha28', { cue: ['step'] }], [3, 'Ha34'], [14, 'Ha36-48/2', { free: true, cue: ['cloth'] }], [10, 'Ha50-58/2', { free: true }]) },
+  pull: { steps: beats([7, 'Lq1-3', { cue: ['effort'] }], [10, 'Lq4-10', { cue: ['cloth'] }], [6, 'Lq11-15'], [4, 'Lq16-17', { cue: ['step'] }], [14, 'Lq18-24', { free: true, cue: ['cloth'] }]) },
   /** His chain in an iron ring (hook.ts): he throws it, and flies along it, or goes straight up. */
   casts: { steps: safe(beats([3, 'Ch14-16/2', { cue: ['cloth', 'effort'] }], [2, 'Ch18-19', { cue: ['hchain'] }], [40, 'Ch20-23'])) },
   soars: { loop: true, steps: safe(beats([1, 'Ch82', { cue: ['hpull', 'flip'] }], [5, 'Ch83-84'], [26, 'Ch85-97'], [40, 'Ch97'])) },
@@ -222,7 +222,7 @@ const hero: Record<string, Move> = {
   climb: { steps: beats([58, 'Ha20-37', { cue: ['wade', 'effort'] }], [18, 'Ha38-55', { cue: ['step', 'cloth'] }]) },
   dig: { loop: true, hum: 'breath', steps: beats([26, 'Ha12-36/3', { cue: ['cloth'] }], [12, 'Ha38-42/2 Ha40-36/2']) },
   drag: { loop: true, hum: 'breath', steps: beats([14, 'Ch52-58/2', { cue: ['cloth'] }], [20, 'Ch60-78/2'], [8, 'Ch58-52/2']) },
-  touch: { steps: beats([7, 'J57-61/2', { cue: ['land'], safe: true }], [9, 'J62-70/2', { free: true, cue: ['cloth'] }]) },
+  touch: { steps: beats([7, 'Jl2-5', { cue: ['land'], safe: true }], [9, 'Jl6-10', { free: true, cue: ['cloth'] }]) },
   thrown: { loop: true, steps: beats([24, 'F10-17', { cue: ['hurt'], safe: true }], [99, 'F18', { safe: true }]) },
   floor: {
     steps: beats([7, 'F19-22', { cue: ['fall'], shake: 3, safe: true }], [20, 'F23-31 F40', { safe: true }], [8, 'F52-58/2', { safe: true, cue: ['getup'] }], [8, 'F60-66/2', { safe: true }], [8, 'F68-72/2 F76', { safe: true, cue: ['effort'] }], [8, 'F80-86/2', { safe: true }]),
