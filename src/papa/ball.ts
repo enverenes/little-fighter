@@ -7,7 +7,7 @@ import type { Actor, World } from './world';
 export interface Blow { readonly x: number; readonly at: number; readonly lead: number; readonly breaks?: boolean; /** The cage before him is torn off by it. */ readonly tears?: boolean }
 /** How long the wall trickles, how long the iron flies, lies there, and is dragged back. How far to both sides and how high it hits. */
 export const BALL = { tells: 40, flies: 7, lies: 46, back: 40, wide: 32, high: 62, r: 15 } as const;
-const SMASH: Hit = { dmg: 16, from: 0, to: 0, depth: 0, push: 8, lift: 4.4, stop: 9, shake: 10, breaks: true };
+const SMASH: Hit = { dmg: 13, from: 0, to: 0, depth: 0, push: 8, lift: 4.4, stop: 9, shake: 10, breaks: true };
 
 export class Ball {
   /** For each of its blows: ticks since the wall began to trickle, -1: it hasn't yet. */ readonly t: number[]; private readonly by: Actor; private hit = -1; /** How many ticks ago he has heard the steps. */ private steps = 0;

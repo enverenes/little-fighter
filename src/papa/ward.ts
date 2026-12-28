@@ -18,17 +18,17 @@ export const WAY = [[82, 2.6], [82, 24], [98, 24], [98, 42], [82, 42], [82, TOP]
 const PLACE: Site['boxes'] = [
   [LEFT, COLS, 0, 72],
   // the hall behind the gate, and the place from which one can see who comes in
-  [LEFT, 44, HALL, 17, ' '], [23, 25, 12, 17], [30, 36, 11, 12, '='],
+  [LEFT, 44, HALL, 17, ' '], [23, 25, 12, 17], [-7, -5, 13, 17], [30, 36, 11, 12, '='],
   // the block: three storeys, and planks from one to the next
   [44, 78, HALL, 12, ' '], [44, 78, 13, 19, ' '], [44, 78, 20, 26, ' '], [74, 78, 7, 8, '='], [70, 75, 12, 13, '='], [44, 48, 14, 15, '='], [47, 52, 19, 20, '='],
   // the well, and what sticks out into it
   [78, 115, 0, 68, ' '], [78, 80, 0, 20], [78, 80, 26, 68], [89, 91, 25, 28], [101, 106, 28, 30], [106, 109, 28, 30, '='], [88, 92, 43, 46], [84, 88, 45, 46, '='], [92, 94, 59, 62], [105, 107, 59, 61],
   // the highest gallery, the shaft into which its floor falls, and the row with his cell
-  [115, 152, TOP, 67, ' '], [143, 148, 49, TOP, ' '], [115, 152, ROW, 50, ' '],
+  [115, 152, TOP, 67, ' '], [143, 148, 49, TOP, ' '], [115, 152, ROW, 50, ' '], [115, 117, 47, 50],
   // the yard, and the way out of it
   [115, 118, YARD, 13, ' '], [118, 150, YARD, 30, ' '], [150, COLS, YARD, 14, ' '],
 ];
-const ROOMS: Site['rooms'] = [{ x0: 118, x1: 150, y0: 7, y1: 33 }, { x0: 115, x1: 154, y0: 36, y1: 72 }, { x0: LEFT, x1: 118, y0: -1, y1: 34 }, { x0: LEFT, x1: 118, y0: -1, y1: 72 }];
+const ROOMS: Site['rooms'] = [{ x0: 118, x1: 150, y0: 7, y1: 33, low: 198 }, { x0: 115, x1: 154, y0: 36, y1: 72 }, { x0: LEFT, x1: 118, y0: -1, y1: 34 }, { x0: LEFT, x1: 118, y0: -1, y1: 72 }];
 /** Where he begins: behind the gate, in the block, at the well, up on the gallery, in the row of cells, and before the yard. In fields. */
 export const BEGINS = [[-3, HALL], [46, HALL], [76.6, 20], [116.6, TOP], [146, ROW], [116.4, YARD]] as const;
 export const HEARTHS = [{ x: 48.6, y: HALL }, { x: 130.6, y: ROW }] as const;
@@ -44,12 +44,12 @@ export const DOORS: readonly Door[] = ([[24, HALL, 6, false, 0], [56, HALL, 6, f
 /** Doors of cells in the wall, out of which somebody comes when keys are lifted. */
 export const CELLS = [[1.7, HALL], [17.9, HALL], [53.7, HALL], [69.9, HALL], [58.7, 13], [74.9, 13], [54, 20], [70.2, 20]].map(([x, y]) => [x * CELL, y * CELL] as const);
 /** Where the iron comes through: once where the cages go, and then before him all along the gallery, and at last through the floor. */
-export const BLOWS: readonly Blow[] = [{ x: 99 * CELL, at: TOP * CELL, lead: 56, tears: true }, { x: 124 * CELL, at: TOP * CELL, lead: 124 }, { x: 131 * CELL, at: TOP * CELL, lead: 128 }, { x: 137.4 * CELL, at: TOP * CELL, lead: 122 }, { x: 145.4 * CELL, at: TOP * CELL, lead: 66, breaks: true }];
+export const BLOWS: readonly Blow[] = [{ x: 99 * CELL, at: TOP * CELL, lead: 56, tears: true }, { x: 125.4 * CELL, at: TOP * CELL, lead: 178 }, { x: 131 * CELL, at: TOP * CELL, lead: 128 }, { x: 137.4 * CELL, at: TOP * CELL, lead: 122 }, { x: 145.4 * CELL, at: TOP * CELL, lead: 66, breaks: true }];
 export const FLOOR = { x: 143 * CELL, w: 5 * CELL, top: TOP * CELL, h: 8 * CELL } as const;
 /** The stone at the end of the row that holds two gates down, the one beside it and the one of the yard: where the rope is that he cuts. */
 export const WEIGHT = { x: 119.6 * CELL, y: ROW * CELL + 34, falls: 26 } as const;
 /** The gate behind him, the two on the way of the cages that the stone holds down, and the two of the yard. */
-export const GATES = { row: { x: 115.5 * CELL, at: ROW * CELL, h: 7 * CELL }, first: { x: -6 * CELL, at: HALL * CELL, h: 7 * CELL }, foot: { x: 115.5 * CELL, at: YARD * CELL, h: 5 * CELL }, into: { x: 118.4 * CELL, at: YARD * CELL, h: 5 * CELL }, out: { x: 149.6 * CELL, at: YARD * CELL, h: 6 * CELL } } as const;
+export const GATES = { row: { x: 115.5 * CELL, at: ROW * CELL, h: 7 * CELL }, first: { x: -6 * CELL, at: HALL * CELL, h: 7 * CELL }, foot: { x: 115.5 * CELL, at: YARD * CELL, h: 5 * CELL }, into: { x: 117.4 * CELL, at: YARD * CELL, h: 5 * CELL }, out: { x: 150.6 * CELL, at: YARD * CELL, h: 6 * CELL } } as const;
 /** The yard: from where to where it goes, where the one with the ball kneels, and from where on he hears him. */
 export const COURT = { from: 118 * CELL, to: 150 * CELL, at: YARD * CELL, sits: 141 * CELL, hears: 126 * CELL } as const;
 export const STARS = [{ x: 9.4 * CELL, y: 15 * CELL }, { x: 108.4 * CELL, y: 31.4 * CELL }, { x: 150.4 * CELL, y: TOP * CELL + 30 }] as const;
@@ -118,5 +118,5 @@ export class Ward extends Level {
 
 export const WARD: Plan = {
   wide: 151 * CELL + 60, starts: BEGINS.map(([x]) => x * CELL), waves: [], mood: 'cold', rage: 0, line: 262, air: ['#7d9a96', .1], back: ['#cfe6dc', .4, 'top'], echo: .34, beds: { gaol: 1, wind: .1 }, far: [['hchain', .5], ['creak', .5], ['wail', .3], ['dclang', .24]],
-  lamps: [], pieces: true, art: ['ward-far', 'ward-thumb'], thumb: { still: 'ward-thumb', pan: -200, put: [['hero', 'Su55', 200, 304, 1]] }, parts: 6, begins: (w, part, intro) => new Ward(w, part, intro),
+  lamps: [], pieces: true, art: ['ward-far', 'ward-cells', 'ward-den', 'ward-yard', 'ward-mid', 'ward-thumb'], thumb: { still: 'ward-thumb', pan: -200, put: [['hero', 'Su55', 200, 304, 1]] }, parts: 6, begins: (w, part, intro) => new Ward(w, part, intro),
 };

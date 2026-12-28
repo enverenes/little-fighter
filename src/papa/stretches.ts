@@ -19,7 +19,7 @@ export const NAMES = Object.keys(STRETCHES) as Name[];
 /** One thing about each of them. */
 export const each = <T>(f: (p: Plan) => T) => Object.fromEntries(NAMES.map(n => [n, f(STRETCHES[n])])) as Record<Name, T>;
 /** Points of the story whose street leads over heights now, and which stretch that is. */
-const HEIGHTS: Readonly<Record<string, Name>> = { village: 'roofs', reeds: 'marsh', wreck: 'hulk', church: 'belfry', flood: 'belfry', causeway: 'mole' };
+const HEIGHTS: Readonly<Record<string, Name>> = { village: 'roofs', reeds: 'marsh', wreck: 'hulk', church: 'belfry', flood: 'belfry', causeway: 'mole', cells: 'ward' };
 /** Which place a point of the story begins in, and which point a place belongs to. */
 export const placeAt = (point: string) => HEIGHTS[point] ?? point, pointOf = (place: string) => Object.keys(HEIGHTS).find(k => HEIGHTS[k] === place) ?? place;
 /** The one this place is. */

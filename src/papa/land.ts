@@ -118,7 +118,7 @@ export class Land {
       const high = mine ? HEAD : tall; if (up > 0 && this.blocked(a.x, feet + up, wide, high)) { // a corner over his head pushes him aside, a ceiling stops him
         const aside = [2, 4, 6].flatMap(n => [n, -n]).find(n => !this.blocked(a.x + n, feet + up, wide, high)); if (aside) a.x += aside; else { up = 0; a.vy = 0; } }
       a.y += up; a.vy = Math.max(-LEAP.most * (a.move === 'plunge' ? 1.3 : 1), a.vy - v * (a.move === 'plunge' ? 1.7 : 1));
-      if (a.y <= 0) { const fell = -up; a.y = 0; a.vy = 0; a.vx = 0; a.off = 0; if (!mine && a.who !== 'mender' && fell > 5.5 && a.hp > 0) { a.hp -= (fell - 5) * 9; w.cue('body', a.x); } lands(); }
+      if (a.y <= 0) { const fell = -up; a.y = 0; a.vy = 0; a.vx = 0; a.off = 0; if (!mine && isSmall(a.who) && fell > 5.5 && a.hp > 0) { a.hp -= (fell - 5) * 9; w.cue('body', a.x); } lands(); }
     } else { a.vx *= .82; a.off = 0; if (mine && !on) this.safe = this.firm(a) ? { x: a.x, at: a.at } : this.safe; }
     // the ground has ended under him
     if (a.y > 0 && a.vy <= 0 && !hangs) { if (mine) { if (/^(idle|walk|run|land|guard|hold|roll|pull)$/.test(a.move)) { a.off = a.off ? a.off : 1; w.set(a, 'drop'); a.vx = w.held.x * LEAP.run; } else if (/^(cut|quick|dash|slam)/.test(a.move) && a.y > 14) w.set(a, 'drop'); } else if (isSmall(a.who) && a.y > 6 && !/^(thrown|flung|dying|leap|spring|bound|tumble|rise)$/.test(a.move)) { a.move = ''; w.set(a, 'thrown'); } }

@@ -28,17 +28,17 @@ const ROOMS: readonly Room[] = [
 /** The floors of the two tall rooms that are more than one floor high. */
 const FLOORS: Readonly<Record<number, number>> = { 5: 58, 6: 40 };
 /** The well: how far its far wall goes along with him, sideways and up, and the bridges that hang before it: how far, from where on, and how far apart they lie. */
-const FAR = { by: .1, rises: .05, row: 18 } as const, MID = { by: .42, rises: .55, apart: 250, x: -40 } as const;
+const FAR = { by: .1, rises: .05, row: 18 } as const, MID = { by: .42, rises: .55, apart: 416, x: -40 } as const;
 /** What stands about: which, where, and on which floor. In fields. */
 const THINGS: readonly (readonly [name: string, x: number, y: number, flip?: boolean])[] = [['rubble', 7, 6], ['rubble', 36.4, 6, true], ['rubble', 76.4, 13], ['rubble', 118.6, 58, true], ['rubble', 141.4, 40], ['rubble', 150, 40, true], ['rubble', 121.6, 8]];
 /** The wheels over which the chain runs: at its corners. */
 const SPIN = 34;
 /** The black things close to the eye: at which place, what, and how far it hangs into the picture or stands in it. */
-const NEAR: readonly (readonly [x: number, name: string, low: number])[] = [[-180, 'near0', 70], [470, 'near1', -40], [1010, 'near0', 78], [1500, 'near2', -30], [2060, 'near1', -50], [2560, 'near2', -36], [3060, 'near0', 74], [3560, 'near1', -44]];
+const NEAR: readonly (readonly [x: number, name: string, seen: number])[] = [[-180, 'near0', 34], [470, 'near1', -96], [1080, 'near2', -64], [1840, 'near2', -70], [2420, 'near1', -84], [3080, 'near2', -58], [3700, 'near0', 32], [4300, 'near1', -90]];
 
 export class Irons extends Scape<Ward> {
   private wheel: Turned | null = null; private laid: HTMLCanvasElement | null = null; private bent = new Map<number, number>();
-  constructor(v: View) { super(v, { rooms: [], sea: WELL.sea, gaps: [[WELL.x0, WELL.x1]], pools: [], rings: [], rotten: [], stars: STARS, hearths: HEARTHS }, TINT); }
+  constructor(v: View) { super(v, { rooms: [], sea: WELL.sea, gaps: [[WELL.x0, WELL.x1]], pools: [], rings: [], rotten: [], whole: () => true, fills: true, stars: STARS, hearths: HEARTHS }, TINT); }
   fresh() { super.fresh(); this.bent.clear(); }
 
   react(b: Beat, w: World) {
@@ -70,7 +70,7 @@ export class Irons extends Scape<Ward> {
   }
   /** Before the far wall of the well hang the old bridges, one over the other. */
   protected back(c: CanvasRenderingContext2D, n: number, cam: number, high: number) {
-    super.back(c, n, cam, high); if (n !== 4) return; const m = this.v.img['ward-mid'], k = m.width / FINE, x0 = Math.round(MID.x - (cam - 78 * CELL) * MID.by), up = high * MID.rises; for (let i = Math.floor((up - 200) / MID.apart); i <= (up + H + 100) / MID.apart; i++) { const y = Math.round(FEET + up - i * MID.apart) - m.height / FINE, x = x0 - (i & 1) * 210; for (let u = x; u < W; u += k) if (u + k > 0) c.drawImage(m, u, y, k, m.height / FINE); }
+    c.fillStyle = TINT.dark; c.fillRect(0, 0, W, H); super.back(c, n, cam, high); if (n !== 4) return; const m = this.v.img['ward-mid'], k = m.width / FINE, x0 = Math.round(MID.x - (cam - 78 * CELL) * MID.by), up = high * MID.rises; for (let i = Math.floor((up - 200) / MID.apart); i <= (up + H + 400) / MID.apart; i++) { const y = Math.round(FEET + up - i * MID.apart) - m.height / FINE, x = x0; for (let u = x; u < W; u += k) if (u + k > 0) c.drawImage(m, u, y, k, m.height / FINE); }
   }
 
   /* ---------- what stands there ---------- */
@@ -125,5 +125,5 @@ export class Irons extends Scape<Ward> {
   private pressed = 0;
   /** The key for his blade where the rope is that he can cut. */
   signs(w: World): { keys: readonly string[]; now?: boolean } | null { const h = w.hero, r = this.rules(w); if (w.scene || h.y > 0 || r.cut >= 0 || h.at !== 40 * CELL || Math.abs(h.x - WEIGHT.x) > 56) { this.pressed = 0; return null; } return ++this.pressed > 20 && this.pressed < 540 ? { keys: ['blade'], now: true } : null; }
-  front(w: World) { const c = this.v.g, high = this.rules(w).land.high, cam = w.cam; if (this.rules(w).part === 'yard') return; for (const [x, name, low] of NEAR) { const b = this.box(name), at = Math.round(x - cam * 1.32 + 400); if (at > -b[2] && at < W) this.put(c, name, at, low < 0 ? low : Math.round(H - b[3] + low + (high - 98) % 200 * .1)); } }
+  front(w: World) { const c = this.v.g, cam = w.cam; if (this.rules(w).part === 'yard') return; for (const [x, name, seen] of NEAR) { const b = this.box(name), at = Math.round(x - cam * 1.32 + 400); if (at > -b[2] && at < W) this.put(c, name, at, seen < 0 ? -b[3] - seen : H - seen); } }
 }
