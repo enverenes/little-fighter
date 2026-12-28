@@ -522,7 +522,7 @@ export class View {
     if (w.mender && w.mender.y > 0) this.rigged(w.mender, cam, this.shows(w.mender, w), -up); for (const n of w.snare.nets) this.net(n, cam); if (w.hero.move === 'caught' && !great) this.meshed(w.hero, w, cam);
     for (const b of w.bolts) this.harpoon(b, cam); this.iron.over(w); this.levin.over(w); this.ink.flush(c); this.swings.paint(c, cam, STREET.top); this.glows(cam, false, w.hot > 0); this.outcry.ring(this.ink, cam, STREET.top, false); this.loose(cam); this.marked(cam, false); this.ink.flush(c);
     const open = Feats.hold(great) < .5; if (!great) this.sheen(w, look, near); if (open) look.over(w); if (!great) this.forty.over(this.ink, cam); this.ink.flush(c); c.translate(0, -up); this.ink.up = 0; if (open) look.front(w); this.ink.flush(c); this.gloom(w, cam, up); c.restore(); this.hem(ox, oy); // the painting of a great blow has no walls
-    look.light(w); this.light(w); this.hud.up = up; this.hud.sees = () => true; c.save(); c.translate(ox, oy + up); this.hud.warn(w); c.restore(); this.hud.takes(w.hero, w); this.unarmed = w.surf && !w.surf.taken ? 1 : this.unarmed * .94; this.hud.gauges(w, this.hpShown, this.bossShown, (1 - this.bars) * (1 - this.unarmed)); this.props.signs(w); const k = look.signs(w); if (k) this.ask(w, k.keys, !!k.now, undefined, k.how, k.part); else if (!w.yard?.at(w)) this.teach(w); this.hud.up = 0; this.lids();
+    look.light(w); this.light(w); this.hud.up = up; this.hud.sees = () => true; c.save(); c.translate(ox, oy + up); this.hud.warn(w); c.restore(); this.hud.takes(w.hero, w); this.unarmed = w.surf && !w.surf.taken ? 1 : this.unarmed * .94; this.hud.gauges(w, this.hpShown, this.bossShown, (1 - this.bars) * (1 - this.unarmed)); this.props.signs(w); const k = look.signs(w); if (k) this.ask(w, k.keys, !!k.now, undefined, k.how, k.part); else if (w.hero.move === 'caught' && !great) this.hud.over(w.hero, w, { keys: ['attack'], how: 'mash' }, w.snare.hung ? 78 : 66); else if (!w.yard?.at(w)) this.teach(w); this.hud.up = 0; this.lids();
   }
   /** Still water in a place with heights: everything over it is painted once more, upside down, and lies in the water row by row, never quite still. */
   private sheen(w: World, look: Spire, near: readonly Actor[]) {
@@ -726,10 +726,18 @@ export class View {
   }
   /** The net around him: it follows his shape and tightens with every pull. */
   private meshed(h: Actor, w: World, cam: number) {
-    const x = Math.round(h.x - cam), y = Math.round(STREET.top + h.z - h.y); this.lies(x, y, 21, 5, w.snare.tugs * 1.3); this.ink.flush(this.g); this.g.drawImage(this.wrap(w.now(h).pic, h.face, w.snare.tugs), x - 60, y - 100, 120, 120);
+    const x = Math.round(h.x - cam), y = Math.round(STREET.top + h.z - h.y); if (w.snare.hung) this.gathers(x, y, this.crest(w.now(h).pic, h.face, w.snare.tugs)); else this.lies(x + Math.round(this.crest(w.now(h).pic, h.face, w.snare.tugs).x * .7), y, 23, 5, w.snare.tugs * 1.3); this.ink.flush(this.g); this.g.drawImage(this.wrap(w.now(h).pic, h.face, w.snare.tugs), x - 60, y - 100, 120, 120);
   }
+  /** Where a net that somebody hangs in is drawn together, seen from his feet, and how high he reaches at both sides of that. */
+  crest(pic: string, face: number, turn: number, who: Who = 'hero'): { x: number; y: number; tops: readonly number[] } {
+    const key = who + pic + face + turn, old = this.crests.get(key); if (old) return old; const S = 120 * FINE, d = this.wrap(pic, face, turn, who).getContext('2d')!.getImageData(0, 0, S, S).data, tops: number[] = []; let n = 0, m = 0;
+    for (let x = 0; x < 120; x++) { let y = 0; while (y < 120 && d[(y * FINE * S + x * FINE) * 4 + 3] < 90) y++; tops.push(y - 100); if (y < 120) { n++; m += x; } } const x = Math.round(m / Math.max(1, n)), q = { x: x - 60, y: Math.min(...tops.slice(x - 14, x + 15)) - 15, tops: [-15, -9, -3, 4, 10, 16].map(k => tops[x + k] ?? 0) }; this.crests.set(key, q); return q;
+  }
+  private readonly crests = new Map<string, { x: number; y: number; tops: readonly number[] }>();
+  /** Its cords from there down to him. */
+  private gathers(x: number, y: number, q: { x: number; y: number; tops: readonly number[] }) { const i = this.ink; q.tops.forEach((t, k) => { const u = [-15, -9, -3, 4, 10, 16][k], n = t - q.y + 2; for (let v = 0; v <= n; v++) { const a = x + q.x + Math.round(u * (v / n) ** 1.25), b = y + q.y + v; i.dot(a + 1, b, i.color('#0d0f14')); i.dot(a, b, i.color(k % 2 ? '#8fa5ad' : '#a9bbc0')); } }); }
   /** Somebody else who hangs in one of them (webs.ts). */
-  netted(who: Who, pic: string, face: number, x: number, y: number, turn: number, place: Sky) { this.standing({ who, face } as Actor, pic, x, y, place, 1); this.lies(x, y, 19, 5, turn * 1.3); this.ink.flush(this.g); this.g.drawImage(this.wrap(pic, face, turn, who), x - 60, y - 100, 120, 120); }
+  netted(who: Who, pic: string, face: number, x: number, y: number, turn: number, place: Sky) { this.standing({ who, face } as Actor, pic, x, y, place, 1); this.gathers(x, y, this.crest(pic, face, turn, who)); this.ink.flush(this.g); this.g.drawImage(this.wrap(pic, face, turn, who), x - 60, y - 100, 120, 120); }
   /** Something holds him: over his head the sign for what sets him free. */
   private tap(h: Actor, cam: number) {
     this.ink.flush(this.g); this.hud.want(this.g, { keys: ['attack'], how: 'mash' }, (h.x - cam) * FINE, (STREET.top + h.z - 66) * FINE);

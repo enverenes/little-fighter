@@ -23,7 +23,7 @@ const PLACE: Site['boxes'] = [
 ];
 const ROOMS: Site['rooms'] = [{ x0: LEFT, x1: COLS - 3, y0: -1, y1: 62 }];
 /** Where he begins: in the breach, before the snare, on the gun deck, behind the bulkhead, under the rigging, on deck, and before her net. In fields. */
-export const BEGINS = [[1.5, HOLD], [48.4, HOLD], [100.6, GUNS], [48.6, GUNS], [31, GUNS], [37.5, DECK], [71, DECK]] as const;
+export const BEGINS = [[1.5, HOLD], [47.4, HOLD], [100.6, GUNS], [48.6, GUNS], [31, GUNS], [37.5, DECK], [71, DECK]] as const;
 /** Where he can wake a fire: up on the deck with the guns, and before her net. */
 export const HEARTHS = [{ x: 97, y: GUNS }, { x: 73.4, y: DECK }] as const;
 const FOES: readonly Foe[] = [

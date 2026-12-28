@@ -1,14 +1,13 @@
 // What the ship of the raiders looks like from inside and from its masts (hulk.ts): the night over the reeds, the hold with its bilge, the wall with the guns, the rigging, and everything she has slung through it. Only what is hers is warm in colour: whatever is knotted out of hemp here gives way, throws, holds or falls.
 import { FINE, grain } from './ink';
-import { ANCHOR, BORE, CASKS, GAPS, GLOOM, HALL, HEARTHS, HOIST, LASH, SEA, SPARS, STARS, TRAPS, UNDER, WEBS, type Hulk } from './hulk';
+import { ANCHOR, BORE, CASKS, GAPS, HALL, HEARTHS, HOIST, LASH, SEA, SPARS, STARS, TRAPS, UNDER, WEBS, type Hulk } from './hulk';
 import { GUN } from './gun';
 import { CELL } from './land';
 import { MOVES } from './moves';
-import { NEEDLE } from './needle';
 import { FEET, H, Scape, W, type Part, type Pool, type Tint } from './scape';
 import { Turned } from './turn';
 import type { View } from './view';
-import { WEB, type Sling } from './webs';
+import type { Sling } from './webs';
 import type { Actor, Beat, World } from './world';
 
 /** The colours of the night in there. */
@@ -45,16 +44,16 @@ export class Keel extends Scape<Hulk> {
   constructor(v: View) { super(v, { rooms: [], sea: SEA, gaps: GAPS, pools: [], rings: [], rotten: [], stars: STARS, hearths: HEARTHS, own: (x, y) => x < -1 && y < 5 || x === -2 && y > 9 || x > 20 && x < 30 && y > 3 && y < 12 || x > 39 && x < 46 && y > 4 && y < 9, planks: (x, y) => YARDS[x + ',' + y] }, TINT); }
   fresh() { super.fresh(); this.glare(1); this.glare(2); this.pressed = 0; }
   react(b: Beat, w: World) {
-    super.react(b, w); if (b.k !== 'own') return; const v = this.v, y = FEET + b.z, r = this.rules(w);
+    super.react(b, w); if (b.k !== 'own') return; const v = this.v, y = FEET + b.z;
     if (b.what === 'flings') for (let k = 0; k < 10; k++) v.bit(b.x + (Math.random() - .5) * 60, y - Math.random() * 6, (Math.random() - .5) * 1.4, -Math.random() * 1.8, 40, THREADS[k % 4], .1);
-    if (b.what === 'opens' || b.what === 'lash' || b.what === 'ropes') { v.flares.add('hit', b.x, y - b.y, 3, 'cold', w.hero.face); v.spray(b.x, y - b.y, 14, THREADS, w.hero.face * .8, y + 200); }
+    if (b.what === 'opens' || b.what === 'lash' || b.what === 'ropes') for (let k = 0; k < 34; k++) { const f = w.hero.face, q = Math.random(); v.bit(b.x + (Math.random() - .5) * 8, y - b.y + (Math.random() - .5) * 14, f * (.2 + q * 2.6) - (k % 5 ? 0 : f * 2), -Math.random() * 2.2, 26 + Math.random() * 40, THREADS[k % 4], .08); if (k < 3) v.puff(b.x + f * k * 5, y - b.y - k * 3, 20 + k * 6, 7, 'smoke', 0, f * .3, -.1); }
     if (b.what === 'noose' || b.what === 'ragged') v.spray(b.x, y - b.y - 20, 16, THREADS, 0, y); if (b.what === 'drops') v.spray(b.x, y - b.y - 30, 14, ['#b3202c', '#7d1420', '#4a0d16'], 0, y);
     if (b.what === 'trickle') for (let k = 0; k < 7; k++) v.bit(b.x + (Math.random() - .5) * 12, y + 26 + Math.random() * 40, (Math.random() - .5) * .3, .4 + Math.random(), 60, TINT.dirt[k % 3], .09);
-    if (b.what === 'pierces') { v.spray(b.x, y + 34, 16, TINT.wood, 0, FEET - UNDER.at); v.puff(b.x, y + 40, 26, 12, 'smoke'); } if (b.what === 'sticks') { v.flares.add('hit', b.x, y - 4, 2, 'cold'); v.spray(b.x, y - 2, 12, TINT.wood, 0, y); }
+    if (b.what === 'pierces') { v.spray(b.x, y + 34, 16, TINT.wood, 0, FEET - UNDER.at); v.puff(b.x, y + 40, 26, 12, 'smoke'); } if (b.what === 'sticks') { v.spray(b.x, y - 2, 20, TINT.wood, 0, y); for (const d of [-1, 1]) v.puff(b.x + d * 5, y - 3, 22, 8, 'smoke', 0, d * .5, -.1); }
     if (b.what === 'rolls') v.puff(b.x, y - 4, 26, 6 + b.n, 'smoke', 0, .5, -.1);
-    if (b.what === 'bursts') { v.spray(b.x, y - 50, 46, TINT.wood, -2.2, y); v.flares.add('clash', b.x, y - 30, 4, 'cold', -1); for (let k = 0; k < 12; k++) v.puff(b.x + (Math.random() - .5) * 40, y - Math.random() * 170, 30 + Math.random() * 30, 10 + Math.random() * 12, 'smoke', 0, -Math.random(), 0); for (let k = 0; k < 14; k++) v.bit(b.x, y - 20 - Math.random() * 130, -1 - Math.random() * 4, -Math.random() * 2, 80, TINT.wood[k % 3], .16); }
+    if (b.what === 'bursts') { v.spray(b.x, y - 50, 46, TINT.wood, -2.2, y); for (let k = 0; k < 12; k++) v.puff(b.x + (Math.random() - .5) * 40, y - Math.random() * 170, 30 + Math.random() * 30, 10 + Math.random() * 12, 'smoke', 0, -Math.random(), 0); for (let k = 0; k < 14; k++) v.bit(b.x, y - 20 - Math.random() * 130, -1 - Math.random() * 4, -Math.random() * 2, 80, TINT.wood[k % 3], .16); }
     if (b.what === 'stops') { v.puff(b.x, y - 6, 30, 16, 'smoke'); v.spray(b.x, y - 4, 14, TINT.wood, -.6, y); } if (b.what === 'bobs') v.flares.add('ripple', b.x, y + 6, 3, 'tide');
-    if (b.what === 'anchor') { v.flares.add('crown', b.x, y + 6, 4, 'tide'); v.flares.add('ripple', b.x, y + 8, 4, 'tide'); v.spray(b.x, y, 40, TINT.drops, 0, y + 20); } if (b.what === 'splash') { v.flares.add('crown', b.x, y + 6, b.n > 2 ? 4 : 3, 'tide'); v.flares.add('ripple', b.x, y + 8, 3, 'tide'); } void r;
+    if (b.what === 'anchor') { v.flares.add('crown', b.x, y + 6, 4, 'tide'); v.flares.add('ripple', b.x, y + 8, 4, 'tide'); v.spray(b.x, y, 40, TINT.drops, 0, y + 20); } if (b.what === 'splash') { v.flares.add('crown', b.x, y + 6, b.n > 2 ? 4 : 3, 'tide'); v.flares.add('ripple', b.x, y + 8, 3, 'tide'); }
   }
 
   /* ---------- behind everything ---------- */
@@ -69,7 +68,7 @@ export class Keel extends Scape<Hulk> {
     const img = this.v.img, wide = (s: string) => img[s].width / FINE, tall = (s: string) => img[s].height / FINE; if (!n) return [['hulk-far', Math.round(-(cam + 160) * GLOW.by), Math.round(H - tall('hulk-far') + (high - 60) * FAR.rises)]];
     const name = n === 1 ? 'hulk-hold' : 'hulk-guns', k = wide(name), y = Math.round(FEET + high - (n === 1 ? WALL.bilge : ARMED.low - CELL)) - tall(name), l: [string, number, number][] = []; for (let x = -(((cam + 160) * WALL.by) % k); x < W; x += k) if (x + k > 0) l.push([name, Math.round(x), y]); return l;
   }
-  protected fire(_w: World, a: Actor): readonly [number, number] | null { void a; return null; }
+  protected fire(_w: World, _a: Actor): readonly [number, number] | null { return null; }
 
   /* ---------- what stands there ---------- */
   street(w: World) {
@@ -122,15 +121,15 @@ export class Keel extends Scape<Hulk> {
     for (let u = 0; u < b[2];) { const o = off(u / b[2]); let k = 1; while (u + k < b[2] && off((u + k) / b[2]) === o) k++; this.put(c, n, x + u, y - 3 + o + (swing > .5 ? 1 : 0), [u, 0, k, b[3]]); u += k; } if (e.knot) this.knot(c, e.knot > 0 ? x + e.w - 5 : x + 5, y + 1);
   }
   private moving(w: World, c: CanvasRenderingContext2D) {
-    const r = this.rules(w), l = r.land, X = (x: number) => Math.round(x - w.cam), Y = (y: number) => FEET - Math.round(y); for (const [i, q] of this.lay.gaps.entries()) if (i === 1) for (const [k, cask] of r.casks.entries()) { void q; const s = l.slab('cask' + k)!, b = this.box('cask'), x = X(cask.x + CASKS.w / 2); if (x > -40 && x < W + 40) this.put(c, 'cask', x - (b[2] >> 1), Y(s.top) - 4); }
+    const r = this.rules(w), l = r.land, X = (x: number) => Math.round(x - w.cam), Y = (y: number) => FEET - Math.round(y); for (const [k, cask] of r.casks.entries()) { const s = l.slab('cask' + k)!, b = this.box('cask'), x = X(cask.x + CASKS.w / 2); if (x > -40 && x < W + 40) this.put(c, 'cask', x - (b[2] >> 1), Y(s.top) - 4); }
     if (X(290) > -60 && X(290) < W + 60) { const b = this.box('post'); this.put(c, 'post', X(TIES[0][0][0]) - (b[2] >> 1) - 2, FEET - 100 - b[3] + 4); } for (const [i, q] of r.slings.entries()) this.sling(w, c, q, i);
-    { const b = this.box('bulk'), x = X(BORE.wall) - 2, top = FEET - UNDER.top; if (x > -40 && x < W) { if (r.gun.broken < 0) this.put(c, 'bulk', x, top); else { this.put(c, 'bulk0', x, top); this.put(c, 'bulk1', x, FEET - BORE.at - this.box('bulk1')[3] + 4); } void b; } }
-    { const g = r.gun, b = this.box('gun'), x = X(g.x), jolts = g.part === 'rolls' && Math.floor(g.way / 9) % 2 ? 1 : 0; if (x > -90 && x < W + 90) { this.put(c, 'gun', x - GUN.nose + 1, FEET - BORE.at - b[3] + 4 - jolts); const o = g.rope, u = X(o.x); if (g.part === 'waits') { this.rope(c, x + GUN.tail - 4, FEET - BORE.at - 14, u + 26, FEET - BORE.at - 30, 4, 2, true); this.knot(c, u, FEET - o.y - 2); } else this.rope(c, u + 26, FEET - BORE.at - 30, u + 22, FEET - BORE.at - 3, 0, 2, true); this.knot(c, u + 26, FEET - BORE.at - 30); } }
+    { const x = X(BORE.wall) - 2, top = FEET - UNDER.top; if (x > -40 && x < W) { if (r.gun.broken < 0) this.put(c, 'bulk', x, top); else { this.put(c, 'bulk0', x, top); this.put(c, 'bulk1', x, FEET - BORE.at - this.box('bulk1')[3] + 4); } } }
+    { const g = r.gun, b = this.box('gun'), x = X(g.x), jolts = g.part === 'rolls' && Math.floor(g.way / 9) % 2 ? 1 : 0; if (x > -90 && x < W + 90) { this.put(c, 'gun', x - GUN.nose + 1, FEET - BORE.at - b[3] + 4 - jolts); const o = g.rope, u = X(o.x), q = this.box('post'); this.put(c, 'post', u + 26 - (q[2] >> 1), FEET - BORE.at - 36, [0, 0, q[2], 38]); if (g.part === 'waits') { this.rope(c, x + GUN.tail - 4, FEET - BORE.at - 14, u + 26, FEET - BORE.at - 30, 4, 2, true); this.knot(c, u, FEET - o.y - 2); } else this.rope(c, u + 26, FEET - BORE.at - 30, u + 22, FEET - BORE.at - 3, 0, 2, true); this.knot(c, u + 26, FEET - BORE.at - 30); } }
     { const s = l.slab('grate')!, b = this.box('grate'), x = X(s.x + s.w / 2) - (b[2] >> 1); if (x < W && x > -b[2]) this.put(c, 'grate', x, Y(s.top) - 3); }
     for (const [i, q] of SPARS.entries()) { const s = l.slab('load' + i)!, b = this.box('spar'), x = X(s.x + s.w / 2), y = Y(s.top); if (x < -160 || x > W + 160) continue; for (const d of [-1, 1]) this.rope(c, x + d * (s.w / 2 - 8), y, X(q.x) + d * 14, FEET - q.top - 420, 0, 2); this.put(c, 'spar', x - s.w / 2, y - 2, [0, 0, s.w, b[3]]); this.put(c, 'sparend', x - s.w / 2 - 8, y - 2); this.put(c, 'sparend1', x + s.w / 2 - 1, y - 2); }
-    for (const [i, q] of r.nooses.entries()) { const t = TRAPS[i], x = X(q.x), y = FEET - t.y, beam = FEET - t.beam; if (x < -60 || x > W + 60) continue;
+    for (const [i, q] of r.nooses.entries()) { const t = TRAPS[i], x = X(q.x), y = FEET - t.y, beam = FEET - t.beam - 12; if (x < -60 || x > W + 60) continue;
       if (q.part === 'lies') { this.v.lies(x, y + 1, 25, 5, 2.4 + i); this.v.ink.flush(c); this.rope(c, x + 18, y - 2, x + 34, y - 24, 6, 1, true); this.rope(c, x + 34, y - 24, x + 30, beam, 0, 1, true); }
-      else if (q.part === 'holds' && q.who) { const top = y - q.lift - (q.who === 'hero' ? 62 : 54); this.rope(c, x, top, X(t.x), beam, 0, 2, true); if (q.who !== 'hero') { const d = MOVES[q.who].hurt, pic = d.steps[Math.min(1, d.steps.length - 1)].pic; this.v.netted(q.who, pic, q.face, x, Math.round(y - q.lift), Math.floor(q.t / 34) % 3 + 2, 'hulk'); } }
+      else if (q.part === 'holds' && q.who) { const him = q.who === 'hero', turn = him ? w.snare.tugs : Math.floor(q.t / 34) % 3 + 2, d = MOVES[q.who].hurt, pic = him ? w.now(w.hero).pic : d.steps[Math.min(1, d.steps.length - 1)].pic, face = him ? w.hero.face : q.face, fx = him ? X(w.hero.x) : x, fy = Math.round(y - q.lift), k = this.v.crest(pic, face, turn, q.who); this.rope(c, fx + k.x, fy + k.y, X(t.x), beam, 0, 2, true); if (!him) this.v.netted(q.who, pic, q.face, x, fy, turn, 'hulk'); this.knot(c, fx + k.x, fy + k.y); }
       else { this.rope(c, X(t.x) + Math.round(Math.sin(this.time / 37) * 3), beam + 44, X(t.x), beam, 0, 2, true); this.v.lies(x, y + 1, 17, 4, 1.1); this.v.ink.flush(c); } }
     this.hearths(w, c); this.stars(w, c);
   }
@@ -140,9 +139,8 @@ export class Keel extends Scape<Hulk> {
   private pressed = 0;
   /** The key for his blade, over his head: where a net is only lashed, where the anchor's rope is tied, and where the gun's is. */
   signs(w: World): { keys: readonly string[]; now?: boolean } | null {
-    const h = w.hero, r = this.rules(w); if (w.scene || h.y > 0) return null; const at = h.at!, near = (x: number, y: number) => Math.abs(h.x - x) < 56 && Math.abs(at - y) < 24;
+    const h = w.hero, r = this.rules(w); if (w.scene || h.y > 0 || /^(hurt|thrown|floor|dying|caught)$/.test(h.move)) return null; const at = h.at!, near = (x: number, y: number) => Math.abs(h.x - x) < 56 && Math.abs(at - y) < 24;
     const now = r.hoist === 'waits' && near(LASH.x - 40, HOIST.low) || r.gun.part === 'waits' && near(r.gun.rope.x, BORE.at) || r.needle.part === 'sticks' && near(r.needle.x, UNDER.at); if (!now) { this.pressed = 0; return null; } return ++this.pressed > (r.needle.part === 'sticks' ? 3 : 24) && this.pressed < 540 ? { keys: ['blade'], now: true } : null;
   }
   front(w: World) { const c = this.v.g, high = this.rules(w).land.high, cam = w.cam; if (this.rules(w).part === 'net') return; for (const [x, name, low] of NEAR) { const b = this.box(name), at = Math.round(x - cam * 1.32); if (at > -b[2] && at < W) this.put(c, name, at, low < 0 ? low : Math.round(H - b[3] + low + (high - 98) % 200 * .1)); } }
 }
-void WEB; void NEEDLE; void GLOOM;

@@ -31,7 +31,7 @@ export class Sling {
 /** One that lies there: its middle, the floor, and the beam its rope runs over, all in units. `n`: how many steps it takes away with it. */
 export interface Trap { x: number; y: number; beam: number }
 /** How wide it lies, for how many ticks it draws somebody up, how high his feet hang under the beam at least, and how high they hang over the floor when it is him. */
-export const NOOSE = { half: 26, takes: 16, under: 96, his: 58, waits: 200 } as const;
+export const NOOSE = { half: 26, takes: 16, under: 96, his: 58, waits: 200, /* he lies in it on his back, and that is behind his feet */ lies: 30 } as const;
 
 export class Noose {
   /** It lies there, it goes up with somebody, somebody hangs in it, or it has been cut open and is only a rag. */ part: 'lies' | 'holds' | 'open' = 'lies'; t = 0; /** Who hangs in it. */ who: Actor['who'] | null = null; face: 1 | -1 = 1; /** How high over the floor it is just now. */ lift = 0; /** How far it swings. */ sway = 0; private v = 0;
@@ -43,13 +43,13 @@ export class Noose {
     // whoever hangs there swings, and kicks
     this.v = (this.v - this.sway * .006) * .994; this.sway += this.v; if (this.t % 34 === 0) { this.v += (this.t % 68 ? .5 : -.5) * (this.who === 'hero' ? 1 : .7); w.cue('creak', q.x, 1.2, .3); }
     if (this.who === 'hero') {
-      if (h.move !== 'caught') { this.frees(w); return; } const k = Math.min(1, this.t / NOOSE.takes); this.lift = NOOSE.his * (1 - (1 - k) ** 3); h.x = h.lx = this.x; h.vx = 0; h.vy = 0; h.y = Math.max(.1, q.y + this.lift - h.at!); h.z = -h.at!; return;
+      if (h.move !== 'caught') { this.frees(w); return; } const k = Math.min(1, this.t / NOOSE.takes); this.lift = NOOSE.his * (1 - (1 - k) ** 3); h.x = h.lx = this.x + h.face * NOOSE.lies * k; h.vx = 0; h.vy = 0; h.y = Math.max(.1, q.y + this.lift - h.at!); h.z = -h.at!; return;
     }
     const top = q.beam - NOOSE.under - q.y, k = Math.min(1, this.t / NOOSE.takes); this.lift = top * (1 - (1 - k) ** 3); if (this.t > 24 && cuts(this.x, q.y + this.lift + 24)) { this.frees(w); w.cue('body', q.x); w.say({ k: 'own', what: 'drops', x: this.x, z: -q.y, y: this.lift, n: 1 }); }
   }
   private takes(w: World, a: Actor) {
     this.t = 0; this.face = a.face; this.who = a.who; this.part = 'holds'; this.v = a.vx * .4; w.cue('mcatch', a.x); w.cue('qrope', a.x, 1.2); w.cue('gwheel', a.x, 1.5, .5); w.shake(5); w.say({ k: 'own', what: 'noose', x: this.at.x, z: -this.at.y, y: 0, n: 1 });
-    if (a === w.hero) { w.snare.catch(w); return; } a.gone = true; a.hp = 0; w.rage = Math.min(100, w.rage + 10);
+    if (a === w.hero) { w.snare.catch(w); w.snare.hung = true; return; } a.gone = true; a.hp = 0; w.rage = Math.min(100, w.rage + 10);
   }
   private frees(w: World) { this.part = 'open'; this.t = 0; w.cue('mrip', this.at.x); w.say({ k: 'own', what: 'ragged', x: this.x, z: -this.at.y, y: this.lift, n: 1 }); }
 }

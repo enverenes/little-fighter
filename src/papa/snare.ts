@@ -100,7 +100,8 @@ export class Snare {
     const h = w.hero, x = a.x + a.face * 34, far = near(h.x - x, 210), T = Math.max(20, Math.min(36, Math.abs(far) / 6)), over = this.hall ? Math.max(0, h.at! + h.y - a.at!) : 0; this.nets.push({ x, z: a.z, y: HANDS, vx: far / T, vz: this.hall ? 0 : near((h.z - a.z) / T, 1.2), vy: DROP * T / 2 - (HANDS - 20 - over) / T, t: 0, state: 'air' });
   }
   /** It closes around him. */
-  catch(w: World) { const h = w.hero; this.tugs = TUGS; this.held = 0; h.vx = 0; h.vy = 0; if (!w.land) h.y = 0; w.cue('mcatch', h.x); w.shake(5); w.set(h, 'caught'); }
+  /** It hangs from a beam with him in it (webs.ts). */ hung = false;
+  catch(w: World) { const h = w.hero; this.hung = false; this.tugs = TUGS; this.held = 0; h.vx = 0; h.vy = 0; if (!w.land) h.y = 0; w.cue('mcatch', h.x); w.shake(5); w.set(h, 'caught'); }
   /** He tears at it. Says whether he is out. */
   struggle(w: World, pull: boolean) {
     const h = w.hero; if (pull) { this.tugs--; w.cue('mtug', h.x, 1 + (TUGS - this.tugs) * .05); w.shake(2); h.x += (this.tugs % 2 ? 1 : -1) * 2; }
