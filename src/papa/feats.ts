@@ -12,6 +12,8 @@ const W = 640, H = 360, CLAW = 340, TOP = STREET.top, half = (v: number) => Math
 /** Where the hand comes through the water. */
 /** Where the sea begins around the arm, and how far it bends down in front of it. */
 const SEA = 322, DIP = 8;
+/** So long until a slit has shut. */
+const SHUTS = 20;
 const WAVE = { ticks: [3, 3, 4, 5, 5, 6, 7, 9], w: 160, h: 173 } as const, WAVES = WAVE.ticks.reduce((a, b) => a + b, 0);
 /** Those two stand over everybody else. */
 const big = (a: Actor) => a.who === 'giant' || a.who === 'morrow' || a.who === 'sevrin' || a.who === 'stoker';
@@ -20,17 +22,17 @@ const soft = (k: number) => 1 - (1 - k) ** 3;
 const NIGHT = ['#060a14', '#0a1120', '#0f1a2e', '#16253d', '#1f3450', '#2b4866'], DUSK = ['#0b0f1a', '#151d2e', '#232f47', '#374862', '#536885', '#7b92ab'], PAPER = ['#aab6c1', '#b6c1ca', '#c3ccd4', '#d0d8de', '#dde3e6', '#e9edec'];
 
 export class Feats {
-  private waves: { x: number; y: number; age: number; dir: number }[] = []; private giant!: Colossus;
+  private waves: { x: number; y: number; age: number; dir: number }[] = []; private giant!: Colossus; /** Where the great blade has gone through somebody. */ private slits: { x: number; y: number; a: number; long: number; age: number }[] = [];
   constructor(private v: View) {}
   private clawBlack!: HTMLCanvasElement;
   prepare() { this.clawBlack = this.v.tint(this.v.img.claw, '#0a0c12'); this.giant = new Colossus(this.v.img.shade, this.v.shade); this.giant.prepare(); }
-  fresh() { this.waves = []; this.giant.fresh(); }
+  fresh() { this.waves = []; this.slits = []; this.giant.fresh(); }
   /** How far the street has given way to the painting, 0 to 1. */
   static hold(f: Feat | null) {
     if (!f) return 0; const T = TIMES[f.kind], [a, b] = f.kind === 'hand' ? [6, 44] : f.kind === 'line' ? [8, 34] : [2, 22]; return Math.min(part(f.t, a, b), 1 - part(f.t, Math.max(T.free, f.kind === 'shade' ? 162 : 0), T.over - 2));
   }
   tick(w: World | null) {
-    this.waves = this.waves.filter(s => ++s.age < WAVES);
+    this.waves = this.waves.filter(s => ++s.age < WAVES); this.slits = this.slits.filter(s => ++s.age < SHUTS);
     const f = w?.great; if (!w || !f) return;
     const v = this.v, x = f.x, h = w.hero;
     if (f.kind === 'hand') {
@@ -46,8 +48,8 @@ export class Feats {
     if (f.kind === 'shade') {
       const [gx, gy, face] = this.place(w), [a, b, c] = TIMES.shade.blows; this.giant.tick(f.t, gx, gy, face); if (f.t % 4 === 0 && f.t < 160) for (const d of [-96, 88]) v.puff(gx + d + (Math.random() - .5) * 50, gy - 2, 24 + Math.random() * 12, 9 + Math.random() * 6, 'night', Math.random() * 40, -face * .6, -.5);
       if (f.t < 34 && f.t % 2) v.spray(gx + (Math.random() - .5) * 190, gy - 4, 3, ['#d8ecff', '#8ea5c2', '#26294c'], 0, gy);
-      if (f.t === c) { for (let i = 0; i < 4; i++) this.waves.push({ x: x + h.face * (i * 78 - 60), y: TOP + 48, age: -i * 4, dir: h.face }); v.spray(x, TOP + 40, 70, ['#d8ecff', '#8ea5c2', '#5b6478'], 0, TOP + 44); v.flares.add('crown', x, TOP + 44, 4, 'cold'); v.flares.add('land', x, TOP + 46, 4, 'night'); }
-      if (f.t === a || f.t === b) v.flares.add('crush', x, TOP - 4, 4, 'cold');
+      if (f.t === c) { for (let i = 0; i < 4; i++) this.waves.push({ x: x + h.face * (i * 78 - 60), y: TOP + 48, age: -i * 4, dir: h.face }); v.spray(x, TOP + 40, 70, ['#d8ecff', '#8ea5c2', '#5b6478'], 0, TOP + 44); v.flares.add('crown', x, TOP + 44, 4, 'abyss'); v.flares.add('land', x, TOP + 46, 4, 'night'); }
+      if (f.t === a || f.t === b) for (const o of w.actors) if (o !== h && !w.now(o).gone && o.move !== 'dying' && Math.abs(o.x - w.cam - W / 2) < W / 2 + 40) this.slits.push({ x: o.x, y: TOP + o.z - o.y - (isSmall(o.who) ? 30 : 58), a: (f.t === a ? -1.16 : -.4) * face, long: isSmall(o.who) ? 120 : 210, age: 0 });
     }
   }
   private splash(x: number, wide: number) { for (const d of [-1, 1]) for (let i = 0; i < 2; i++) this.waves.push({ x: x + d * (34 + wide + i * 58), y: SEA + 4 + i * 5, age: -i * 5, dir: d }); }
@@ -112,7 +114,7 @@ export class Feats {
     if (near > 0 && f.t < T.sink) { c.fillStyle = '#000'; for (let i = -16; i <= 16; i++) { const q = Math.round(118 * near * Math.sqrt(1 - i * i / 272)); c.fillRect(gx - q, 306 + i, q * 2, 1); } } // something large comes up under them
     if (f.t > T.call && f.t < T.up + 4) { const x = Math.round(x0 + (gx - x0) * go), y = Math.round(y0 + 10 + (308 - y0 - 10) * go), R = 34 + Math.sin(v.time / 5) * 3; shed(c, 'warm', x, y, R, R * .4); c.fillStyle = '#ffd48a'; c.fillRect(x - 3, y, 7, 1); c.fillStyle = '#fff6dc'; c.fillRect(x - 1, y - 1, 3, 2); }
     c.restore();
-    if (r < 700) { v.ink.surge(x0, y0, r, Math.max(.25, 1 - r / 640)); v.ink.flush(c); }
+    if (r < 700) { v.ink.surge(x0, y0, r, Math.max(.25, 1 - r / 640), 'abyss'); v.ink.flush(c); }
     if (f.t > T.up && f.t < T.sink + 20) { v.flares.put(c, 'ring', f.t / 7, gx, SEA - 1, 4, 'cold'); }
     if (f.t >= T.up && f.t < T.shut - 3) { const up = soft(part(f.t, T.up, T.up + 15)); this.claw(0, gx + (f.t > T.up + 15 ? v.time >> 2 & 1 : 0), CLAW * (1 - up), this.v.img.claw, 34 + 34 * up); this.foam(gx, 34 + 34 * up, .5 + up * .5); }
   }
@@ -166,6 +168,10 @@ export class Feats {
     for (const up of [true, false]) { c.save(); if (up) c.translate(Math.round(d), Math.round(d * m + Math.abs(d) * .12)); c.beginPath(); c.moveTo(x - 90, my - 90 * m); c.lineTo(x + 90, my + 90 * m); c.lineTo(x + 90, up ? my - 90 : my + 90); c.lineTo(x - 90, up ? my - 90 : my + 90); c.closePath(); c.clip(); v.sprite(a.who, s.pic, x, y, a.face, black); c.restore(); }
     return true;
   }
+  /** Something as large as a house has gone through them, and for a moment one sees through: a slit that is widest at once, shuts, and falls to threads. */
+  private slit(cam: number) {
+    const i = this.v.ink, c = TONES.cold.map(q => i.color(q)); for (const s of this.slits) { const p = s.age / SHUTS, k = 1 - p; i.needle(s.x - cam, s.y, s.a, s.long * (.72 + .28 * soft(Math.min(1, s.age / 4))), 1 + 15 * k ** 2.6, c[s.age < 7 ? 0 : s.age < 13 ? 1 : 2], c[s.age < 3 ? 1 : s.age < 9 ? 2 : 3], Math.max(0, p - .16) * .95); }
+  }
   /** Everything in front of the figures. */
   front(w: World, f: Feat) {
     const v = this.v, c = v.g, h = w.hero, him = () => v.sprite('hero', v.shows(h, w), h.x - w.cam, TOP + h.z - h.y, h.face, '#0a0c12'), all = (s: string) => { c.fillStyle = s; c.fillRect(-14, -14, W + 28, H + 28); };
@@ -183,7 +189,7 @@ export class Feats {
       if (since > 0 && since < 3) { all('#04050a'); v.ink.needle(W / 2, y, a, 900, since === 1 ? 4 : 10, v.ink.color('#ffffff'), v.ink.color('#cfeaff')); }
       else if (since >= 3 && since < 5) all('#ffffff'); else if (since >= 5 && since < 29) { const s = v.ink.color(['#2a2e38', '#6b7683', '#9ba6b0'][(since - 5) / 8 | 0]); v.ink.needle(W / 2, y, a, 900, 1, s, s); }
     }
-    if (f.kind === 'shade') { const since = f.t - TIMES.shade.blows[2]; if (since >= 0 && since < 5) { all(since < 3 ? '#e4edf5' : '#9c1226'); const [gx, y, face] = this.place(w); this.giant.draw(c, v.ink, f.t, Math.round(gx - w.cam), y, face, v.ink.color('#0a0c12')); v.ink.flush(c); v.sprite('hero', v.shows(h, w), h.x - w.cam, TOP + h.z - h.y, h.face, '#e0203c'); } }
+    if (f.kind === 'shade') { this.slit(w.cam); const since = f.t - TIMES.shade.blows[2]; if (since >= 0 && since < 5) { all(since < 3 ? '#e4edf5' : '#9c1226'); const [gx, y, face] = this.place(w); this.giant.draw(c, v.ink, f.t, Math.round(gx - w.cam), y, face, v.ink.color('#0a0c12')); v.ink.flush(c); v.sprite('hero', v.shows(h, w), h.x - w.cam, TOP + h.z - h.y, h.face, '#e0203c'); } }
     v.ink.flush(c);
   }
 }

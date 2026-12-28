@@ -18,6 +18,10 @@ const VIEW = 640, BLOW = { from: 0, to: 0, depth: 0, push: 0, stop: 0 };
 const REELS = /^(hurt|flinch)$/;
 const mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length;
 const small = (a: Actor) => isSmall(a.who);
+/** Whoever hangs in the air or is out of reach doesn't fall on his knees. */
+const met = (w: World, a: Actor) => a.y <= 0 && !w.now(a).safe;
+/** Whoever is too heavy to be thrown goes down under it, whatever they were about to do. */
+const down = (w: World, a: Actor) => { if (a.hp <= 0 || a.move === 'dying') return; a.move = ''; w.set(a, a.who === 'angler' ? w.raft!.maw.reels : 'hurt'); };
 
 /** One tick of it: what happens to everybody on the screen. */
 export function strike(w: World, f: Feat) {
@@ -31,7 +35,7 @@ export function strike(w: World, f: Feat) {
     if (f.t === 0) { const seen = (x: number) => Math.max(w.cam + 120, Math.min(w.cam + VIEW - 120, x)); f.x = seen(middle); if (Math.abs(f.x - h.x) < 165) { f.x = seen(h.x + h.face * 165); if (Math.abs(f.x - h.x) < 110) { f.x = seen(h.x - h.face * 165); h.face = h.face > 0 ? -1 : 1; } } } // never over himself, and he only turns around for it if there is no room before him
     if (f.t === T.call) w.cue('lure', h.x);
     if (f.t > T.call && f.t < T.shut) for (const a of foes) { a.x += (f.x - a.x) * .045; a.z += (36 - a.z) * .045; } // the water carries them together
-    if (f.t === T.up) { w.cue('emerge', f.x); w.cue('burst', f.x); w.shake(10); for (const a of foes) if (small(a)) w.set(a, 'thrown'); else { a.move = ''; w.set(a, a.who === 'angler' ? w.raft!.maw.reels : 'hurt'); } }
+    if (f.t === T.up) { w.cue('emerge', f.x); w.cue('burst', f.x); w.shake(10); for (const a of foes) if (small(a)) w.set(a, 'thrown'); else down(w, a); }
     if (f.t > T.up && f.t < T.shut) for (const a of foes) a.y += ((small(a) ? 92 + a.id % 3 * 14 : 58) - a.y) * .16; // the palm lifts them
     if (f.t === T.shut) { w.cue('bslam', f.x); w.cue('snap', f.x); w.shake(15); all(26); for (const a of foes) if (small(a)) { a.hp = 0; a.gone = true; } f.up = foes.filter(a => !small(a)).map(a => a.id); }
     if ((T.squeeze as readonly number[]).includes(f.t)) { w.cue('snap', f.x); w.shake(8); all(21); }
@@ -44,10 +48,10 @@ export function strike(w: World, f: Feat) {
     if (f.t === 0) f.x = middle;
     if (f.t === T.cut) {
       const xs = foes.map(a => a.x - w.cam), room = foes.some(a => !small(a)) ? 150 : 90, past = !xs.length ? h.x - w.cam + h.face * 240 : h.face > 0 ? Math.max(...xs) + room : Math.min(...xs) - room;
-      const seen = Math.max(56, Math.min(VIEW - 56, past)); for (const a of foes) a.x += seen - past; h.x = w.cam + seen; // the picture is black just now: whoever stands too close to its edge is moved in
+      const seen = Math.max(104, Math.min(VIEW - 104, past)); for (const a of foes) a.x += seen - past; h.x = w.cam + seen; // the picture is black just now: whoever stands too close to its edge is moved in
       w.cue('rip', h.x); w.shake(5);
     }
-    if (f.t === T.fall) { w.cue('flesh', f.x); w.cue('burst', f.x); all(47); for (const a of foes) if (small(a)) { a.y = 0; a.vy = 0; a.hp = 0; a.move = 'idle'; w.set(a, 'hurt'); } }
+    if (f.t === T.fall) { w.cue('flesh', f.x); w.cue('burst', f.x); all(47); for (const a of foes) if (small(a)) { a.y = 0; a.vy = 0; a.hp = 0; a.move = 'idle'; w.set(a, 'hurt'); } else if (met(w, a)) down(w, a); }
     if (f.t === T.fall + 14) all(21);
     if (f.t === T.free - 2) for (const a of w.actors) if (small(a) && a.hp <= 0) a.gone = true;
   }
@@ -57,7 +61,7 @@ export function strike(w: World, f: Feat) {
     if (f.t === 0) f.x = middle;
     if (f.t === a) { w.cue('bswing', h.x); w.shake(8); all(16, 6.6); }
     if (f.t === b) { w.cue('bswing', h.x, .85); w.shake(9); all(16, 2.2); }
-    if (f.t === c) { w.cue('bslam', f.x); w.cue('ground', f.x); w.shake(16); for (const o of foes) if (small(o)) { o.freeze = 0; o.y = Math.min(o.y, 20); o.vy = -4; } all(36, 4); }
+    if (f.t === c) { w.cue('bslam', f.x); w.cue('ground', f.x); w.shake(16); for (const o of foes) if (small(o)) { o.freeze = 0; o.y = Math.min(o.y, 20); o.vy = -4; } all(36, 4); for (const o of foes) if (!small(o) && met(w, o)) { o.freeze = 0; down(w, o); } }
     // the blow holds them where it met them, in the air, until the last one comes down; whoever is too heavy for that goes on reeling, three times as slowly
     if (f.t > a && f.t < c) for (const o of foes) if (!small(o) || f.t > b + 5) { if (small(o) || !REELS.test(o.move)) o.freeze = Math.max(o.freeze, 2); else if (f.t % 3) o.freeze = Math.max(o.freeze, 1); }
   }

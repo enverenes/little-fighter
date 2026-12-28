@@ -84,6 +84,16 @@ for (const kind of ULTIS) test(`his full bar, "${kind}": nobody can touch him, n
   const v = new World('village', { seed: 5 }); v.scene = null; v.wave = 1; for (const x of [90, 150, 230]) v.drown(v.hero.x + x, 20 + x / 5, 38); for (let i = 0; i < 110; i++) { v.step(REST); v.hero.hp = 100; }
   v.ulti = kind; v.rage = 100; for (let i = 0; i < T.over + 90; i++) v.step(press({ rage: i === 0 })); assert.equal(v.foes().length, 0); assert.equal(v.actors.length, 1, 'their bodies are gone'); assert.equal(v.hero.hp, 100);
 });
+test('whoever he calls it upon goes down under it, in the middle of whatever they were at, and the picture has come to rest where everybody can be seen', () => {
+  for (const kind of ULTIS) for (const off of [-90, 90]) {
+    const w = duel(), g = w.giant!, T = TIMES[kind], falls = kind === 'hand' ? T.up : kind === 'line' ? T.fall : T.blows[2]; for (let i = 0; i < 90; i++) w.step(REST); w.pane = w.cam + off; w.ulti = kind; w.rage = 100; w.set(g, 'sweep'); let fell = -1;
+    for (let i = 0; i < T.over; i++) {
+      const t = w.great?.t ?? -1; w.step(press({ rage: i === 0 })); if (fell < 0 && g.move === 'hurt') fell = t; if (t < (kind === 'line' ? T.cut : 60) + 4 || !w.great) continue;
+      assert.ok(Math.abs(w.pane - w.cam) < 1, `${kind} ${t}: the picture stands ${w.pane - w.cam} beside it`); for (const a of [w.hero, g]) { const x = a.x - w.pane; assert.ok(x > 60 && x < 580, `${kind} ${t}: ${a.who} at ${x}`); }
+    }
+    assert.equal(fell, falls, `${kind}: down with the blow and not before`);
+  }
+});
 test('a roll passes through the slam, a raised blade at the right moment throws it back', () => {
   const hit = (act: (w: World, pic: string, t: number) => Pad) => { const w = duel(); w.set(w.giant!, 'slam'); for (let i = 0; i < 140; i++) w.step(act(w, w.now(w.giant!).pic, w.giant!.t)); return w; };
   assert.ok(hit(() => REST).hero.hp < 100, 'standing still hurts');
