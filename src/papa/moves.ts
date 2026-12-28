@@ -233,11 +233,11 @@ const SLAM: Hit = { dmg: 20, from: 42, to: 118, depth: 21, push: 5, lift: 3.6, s
 const SWEEP: Hit = { dmg: 14, from: -66, to: 116, depth: 30, up: 12, push: 5, lift: 2.8, stop: 7, shake: 5, breaks: true };
 /** Down it comes, and then it has to be pulled out of the stones again. */
 const slamTail: Step[] = [
-  { pic: 'bu4', ticks: 3, cue: ['bswing'] }, { pic: 'bu5', ticks: 11, cue: ['bslam'], shake: 10, hit: SLAM },
+  { pic: 'bu4', ticks: 3, cue: ['bswing'] }, { pic: 'bu4b', ticks: 11, cue: ['bslam'], shake: 10, hit: SLAM },
   { pic: 'bu5', ticks: 12 }, { pic: 'bu6', ticks: 22, cue: ['bdrag'] }, { pic: 'b20', ticks: 14 },
 ];
 const giant: Record<string, Move> = {
-  idle: { loop: true, steps: run('b2', 0, 7, 10, { 1: { cue: ['bchain'] } }) },
+  idle: { loop: true, steps: run('b2', 0, 7, 13, { 1: { cue: ['bchain'] } }) },
   walk: { loop: true, stride: 68, first: 1, rest: [5, 13], steps: run('gw', 0, 15, 4, { 0: { cue: ['bstep'], shake: 2 }, 3: { cue: ['bdrag'] }, 8: { cue: ['bstep'], shake: 2 } }) },
   /** Drawn after a sheet that was made from one drawing of him: he tears the bell off the ground, swings it low behind him, stretches to his full height and brings it down. */
   slam: { steps: [{ pic: 'bu1', ticks: 24, cue: ['bchain'] }, { pic: 'bu2', ticks: 16, cue: ['bswing'], move: 10 }, { pic: 'bu3', ticks: 22, cue: ['bstep'], move: 18 }, ...slamTail] },
