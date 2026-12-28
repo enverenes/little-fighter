@@ -7,12 +7,15 @@ import type { Pit } from './vein';
 export const ACROSS = 540, DOWN = 180, FOOT = 120;
 /** Whatever is wider or higher than this is taken for several stones. By how many ticks the last one is late. */
 const WIDE = 13, HIGH = 9, LATE = 3;
+const MINE: Wall = { across: ACROSS, down: DOWN, foot: FOOT, wide: WIDE, high: HIGH, unit: 2 };
 const sheet = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
 /** From each dot to the middle of its stone, in units, and how many ticks later than the sound that stone answers. */
 export interface Slabs { readonly x: Int16Array; readonly y: Int16Array; readonly late: Float32Array }
+/** How large a drawing of stones is, from which row on it is ground, how wide and high a stone can be, all in dots, and how many units a dot is. */
+export interface Wall { across: number; down: number; foot: number; wide: number; high: number; unit: number }
 /** `at(x, y)`: is there a joint? */
-export function stones(at: (x: number, y: number) => boolean): Slabs {
+export function stones(at: (x: number, y: number) => boolean, { across: ACROSS, down: DOWN, foot: FOOT, wide: WIDE, high: HIGH, unit }: Wall = MINE): Slabs {
   const n = ACROSS * DOWN, id = new Int32Array(n), queue = new Int32Array(n), joint = new Uint8Array(n); for (let q = 0; q < n; q++) joint[q] = at(q % ACROSS, q / ACROSS | 0) ? 1 : 0; let last = 0;
   for (let q = 0; q < n; q++) {
     if (id[q] || joint[q]) continue; const x0 = q % ACROSS, y0 = q / ACROSS | 0, floor = y0 >= FOOT; id[q] = ++last; queue[0] = q; let end = 1;
@@ -21,7 +24,7 @@ export function stones(at: (x: number, y: number) => boolean): Slabs {
   // a joint belongs to the stone that is nearest
   let end = 0; for (let q = 0; q < n; q++) if (id[q]) queue[end++] = q; for (let k = 0; k < end; k++) { const p = queue[k], x = p % ACROSS, y = p / ACROSS | 0; for (const [X, Y] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) { if (X < 0 || X >= ACROSS || Y < 0 || Y >= DOWN || Y >= FOOT !== y >= FOOT) continue; const o = Y * ACROSS + X; if (!id[o]) { id[o] = id[p]; queue[end++] = o; } } }
   const sx = new Float64Array(last + 1), sy = new Float64Array(last + 1), many = new Float64Array(last + 1); for (let q = 0; q < n; q++) { const k = id[q]; sx[k] += q % ACROSS; sy[k] += q / ACROSS | 0; many[k]++; }
-  const x = new Int16Array(n), y = new Int16Array(n), late = new Float32Array(n); for (let q = 0; q < n; q++) { const k = id[q]; x[q] = Math.round((sx[k] / many[k] - q % ACROSS) * 2); y[q] = Math.round((sy[k] / many[k] - (q / ACROSS | 0)) * 2); late[q] = grain(k, 5) ** 2 * LATE; } return { x, y, late };
+  const x = new Int16Array(n), y = new Int16Array(n), late = new Float32Array(n); for (let q = 0; q < n; q++) { const k = id[q]; x[q] = Math.round((sx[k] / many[k] - q % ACROSS) * unit); y[q] = Math.round((sy[k] / many[k] - (q / ACROSS | 0)) * unit); late[q] = grain(k, 5) ** 2 * LATE; } return { x, y, late };
 }
 /** The stones as they are drawn. */
 export function slabs(lines: CanvasImageSource): Slabs { const c = sheet(ACROSS * 2, DOWN * 2), g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(lines, 0, 0); const s = g.getImageData(0, 0, ACROSS * 2, DOWN * 2).data, on = (x: number, y: number) => { const i = (y * ACROSS * 2 + x) * 4; return s[i + 3] > 127 && s[i] > 60; }; return stones((x, y) => on(x * 2, y * 2) || on(x * 2 + 1, y * 2) || on(x * 2, y * 2 + 1) || on(x * 2 + 1, y * 2 + 1)); }
