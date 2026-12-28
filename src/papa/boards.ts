@@ -131,12 +131,12 @@ export class Boards {
   /** `seen`: how much of the wood is left in the picture while one of his great blows paints a world of its own. `dim`: how dark everything is that isn't alive. */
   under(w: World, seen: number, dim: number) {
     const v = this.v, c = v.g, r = w.raft!, i = v.ink, a = r.maw.a, dark = (x: number, y: number, wide: number, high: number) => { if (dim > .02) { c.fillStyle = `rgba(4,6,14,${dim})`; c.fillRect(x, y, wide, high); } }; dark(-12, -12, W + 24, H + 24);
-    this.quay(w); this.swims(w, false); this.shines(w); if (a && this.behind(a)) this.beast(w, a, 1 - seen); for (const q of w.actors) if (this.hangs(w, q)) this.climber(q, w, 1 - seen);
+    this.quay(w); this.swims(w, false); this.shines(w); if (a && this.behind(a, w)) this.beast(w, a, 1 - seen); for (const q of w.actors) if (this.hangs(w, q)) this.climber(q, w, 1 - seen);
     c.globalAlpha = seen; this.seam(r.port - this.cam - 2, r.shore - this.cam + 2, BACK - 1, 3); i.flush(c);
     for (const [n, side] of [[0, -1], [1, 1]] as const) if (r.lost[n]) { const t = r.torn[n]; if (t < 240) { c.save(); c.beginPath(); c.rect(-20, 200, W + 40, LINE - 200 - Math.max(0, t - 60) * .3); c.clip(); const x = (n ? (RAFT.right + RAFT.to) / 2 : (RAFT.from + RAFT.left) / 2) - this.cam + side * (6 + t * .8), y = BACK + 45 + t * .24; c.translate(half(x), half(y)); c.rotate(side * Math.min(.3, Math.floor(t / 5) * .008)); c.translate(-half(x), -half(y)); this.piece(n ? 'right' : 'left', side * (6 + t * .8), t * .24); c.restore(); } } else this.piece(n ? 'right' : 'left');
     this.piece('mid'); if (r.lost[0]) this.piece('sl'); if (r.lost[1]) this.piece('sr'); dark(r.port - this.cam, BACK, r.shore - r.port, LINE - BACK); this.mast(w); const lies = w.yard?.get('lamp'); if (lies && !lies.gone) this.light(lies.x - this.cam, TOP + lies.z - 33); c.globalAlpha = 1;
     if (a && this.below(a) && !(a.move === 'heave' && a.step) && a.x > r.lo - 20 && a.x < r.hi + 20) this.glows(w, a.x - this.cam, a.move === 'heave' ? .12 + a.t / 170 : .06);
-    if (a?.move === 'heave' && a.step === 1) { const x = a.x - this.cam; this.glows(w, x, .45 + a.t / 47); } if (a?.move === 'over' && !a.step || a?.move === 'loom') v.falls(a.x - this.cam, TOP + a.z + 6, a.move === 'loom' ? 30 : 40 + a.t);
+    if (a?.move === 'heave' && a.step === 1) { const x = a.x - this.cam; this.glows(w, x, .45 + a.t / 47); } if (a?.move === 'over' && !w.beat(a) || a?.move === 'loom') v.falls(a.x - this.cam, TOP + a.z + 6, a.move === 'loom' ? 30 : 40 + a.t);
   }
   /** The lantern of the beast, by itself. It has never gone out. */
   private light(x: number, y: number, near = 1) { const v = this.v, l = v.frames.raft.lamp, k = .8 + Math.sin(v.time / 8) * .06; v.warmth(x, y + 20, 46, k * near); v.g.drawImage(v.img.raft, l[0], l[1], l[2], l[3], half(x - l[4] / FINE), half(y), l[2] / FINE, l[3] / FINE); v.warmth(x, y + 20, 18, k * near); }
@@ -167,12 +167,12 @@ export class Boards {
 
   /* ---------- it, and those who climb ---------- */
   /** It is on the far side of the raft. */
-  private behind(a: Actor) { return /^(loom|glare|back|belly)$/.test(a.move) || a.move === 'over' && !a.step; }
+  private behind(a: Actor, w: World) { return /^(loom|glare|back|belly)$/.test(a.move) || a.move === 'over' && !w.beat(a); }
   /** Somebody who has only his hands on the wood so far, on the far side. */
   hangs(w: World, a: Actor) { return !!w.raft!.climbs.get(a.id)?.back && a.y < -EDGE; }
   /** What the picture of a figure has to be cut off at, and whether it is drawn here at all. Says true if there is nothing left to do. */
   takes(w: World, a: Actor, dusk: number): boolean {
-    if (a.who === 'angler') { if (!this.behind(a)) this.beast(w, a, dusk); return true; } if (this.hangs(w, a)) return true; const up = w.raft!.climbs.get(a.id); if (!up || up.back) return false; this.climber(a, w, dusk); return true;
+    if (a.who === 'angler') { if (!this.behind(a, w)) this.beast(w, a, dusk); return true; } if (this.hangs(w, a)) return true; const up = w.raft!.climbs.get(a.id); if (!up || up.back) return false; this.climber(a, w, dusk); return true;
   }
   private climber(a: Actor, w: World, dusk: number) {
     const v = this.v, c = v.g, s = w.now(a), x = a.x - this.cam, y = TOP + a.z - a.y, front = !w.raft!.climbs.get(a.id)!.back; if (s.gone) return; c.save(); c.beginPath(); c.rect(x - 90, y - 150, 180, (front ? LINE + 1 : BACK + 14) - y + 150); c.clip(); v.standing(a, v.shows(a, w), x, y, 'raft', 1 - Math.min(1, dusk)); c.restore(); if (front) v.flares.put(c, 'ripple', .8 + v.time % 28 / 10, x, LINE + 1, 2, 'tide');
@@ -182,7 +182,7 @@ export class Boards {
     const v = this.v, c = v.g, r = w.raft!; if (w.now(a).gone) return; const pic = v.shows(a, w), [rx, ry] = rattles(a), x = a.x - this.cam + rx + v.jolts.x(a), y = TOP + a.z - a.y + ry, foot = TOP + a.z;
     const one = () => { v.standing(a, pic, x, y, 'raft', 1 - Math.min(1, dusk)); if (dusk > 0) { c.globalAlpha = Math.min(1, dusk * .62); v.sprite(a.who, pic, x, y, a.face, '#0a1424'); c.globalAlpha = 1; } v.welts.light(a, pic, half(x), half(y)); v.welts.over(a, w, half(x), half(y)); };
     const cut = (l: number, t: number, wide: number, high: number) => { c.save(); c.beginPath(); c.rect(l, t, wide, high); c.clip(); one(); c.restore(); };
-    if (a.move === 'over' && a.step || /^(crash|recoil|felled)$/.test(a.move)) one(); else if (this.behind(a)) cut(-20, -60, W + 40, foot + 62);
+    if (a.move === 'over' && w.beat(a) || /^(crash|recoil|felled)$/.test(a.move)) one(); else if (this.behind(a, w)) cut(-20, -60, W + 40, foot + 62);
     else { const side = r.maw.end, edge = (side < 0 ? r.port : r.shore) - this.cam, out = foot + 5; if (side < 0) { cut(-300, -60, edge + 300, out + 60); cut(edge, -60, 700, foot - WATER + 60); } else { cut(edge, -60, 700, out + 60); cut(-60, -60, edge + 60, foot - WATER + 60); } this.shadow(a, x, foot, edge, side); }
     const g = this.lantern(a, w); if (g && a.hp > 0) { const full = this.brims(a, w), lit = (.8 + Math.sin(v.time / 8) * .06) * (1 - full * .6); if (r.dark > .3) v.warmth(x + a.face * g[0], y - g[1] + 12, 118, lit * .5); v.warmth(x + a.face * g[0], y - g[1], a.move === 'lure' ? 62 : 46, lit); v.warmth(x + a.face * g[0], y - g[1], 20, lit); if (full > 0) { cast(c, 'blood', x + a.face * g[0], y - g[1], 62, 62, full * .85); this.fills(a, w, g, full, x, y); } }
   }

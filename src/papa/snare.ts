@@ -31,7 +31,7 @@ export class Snare {
     if (a.move === 'climb') { if (a.step === 1) a.y += 5.2; return; }
     if (a.move === 'hang') { a.y += (ROPES - a.y) * .1; a.x += near(dx * .08, 3.3); a.z += near(dz * .08, 1.6); if (--a.wait <= 0) w.set(a, 'aim'); return; }
     if (a.move === 'aim') { a.y += (ROPES + 16 - a.y) * .16; return; }
-    if ((a.move === 'thrust' || a.move === 'sweep' || a.move === 'cast') && a.step === 0) { if (a.t < 18) { a.face = dx > 0 ? 1 : -1; a.z += near(dz, .8); } return; }
+    if ((a.move === 'thrust' || a.move === 'sweep' || a.move === 'cast') && !w.beat(a)) { if (w.into(a) < 18) { a.face = dx > 0 ? 1 : -1; a.z += near(dz, .8); } return; }
     if (a.move !== 'idle' && a.move !== 'walk') return;
     if (h.hp <= 0) { w.set(a, 'idle'); return; } a.face = dx > 0 ? 1 : -1;
     const go = (x: number, z: number, v: number) => { const ax = x - a.x, az = Math.max(6, Math.min(68, z)) - a.z; if (Math.abs(ax) > 3) a.x += near(ax, v); if (Math.abs(az) > 2) a.z += near(az, v * .65); const way = Math.abs(ax) > 3 || Math.abs(az) > 2; w.set(a, way ? 'walk' : 'idle'); return way; };

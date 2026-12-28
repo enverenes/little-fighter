@@ -51,7 +51,7 @@ export class Hoard {
   /* ---------- what he does ---------- */
   think(w: World, a: Actor) {
     const h = w.hero; this.n++; if (a.move === 'lure') { this.sings(w, a); return; }
-    if (/^(voice|both)$/.test(a.move) && !a.step && a.t < 18) { const k = w.ears.of(a) ?? h; a.z += within(k.z - a.z, .5); return; }
+    if (/^(voice|both)$/.test(a.move) && !w.beat(a) && w.into(a) < 18) { const k = w.ears.of(a) ?? h; a.z += within(k.z - a.z, .5); return; }
     if (a.move !== 'idle' && a.move !== 'walk') return; if (h.hp <= 0) { w.set(a, 'idle'); return; }
     const dx = h.x - a.x, gap = Math.abs(dx), sees = dx * a.face >= 0; if (sees) this.behind = 0; else if (++this.behind > TURNS) { this.behind = 0; a.face = a.face > 0 ? -1 : 1; w.cue('chime', a.x); return; }
     if (a.wait > 0) { a.wait--; if (sees && gap > 170) { w.set(a, 'walk'); a.x += a.face * pulls(w, a, false); a.z += within(h.z - a.z, .42); } else w.set(a, 'idle'); return; }

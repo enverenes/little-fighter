@@ -53,8 +53,8 @@ export class Heat {
       for (const l of streams(w.slag.pools)) this.stream(l, cam);
     }
     for (const b of w.slag.blobs) if (b.t > 0 && !b.home) { const k = b.t / b.long, x = b.to[0] - cam, y = TOP + b.to[1]; cast(c, 'fire', x, y, 18 + Math.floor(k * 4) * 5, 7 + Math.floor(k * 4) * 2, .5 + k * .5); v.falls(x, y, 6 + k * 8); }
-    const s = w.sevrin; if (s?.move === 'pour' && s.step < 2) { // the crack in the plates through which it will run lights up from his feet onwards
-      const y = Math.round(TOP + w.smith.lane), from = s.x - cam + s.face * 66, on = s.step ? 330 : s.t * 10.5, tone = TONES.iron, at = (n: number) => y + crack(Math.round(s.x + s.face * (66 + n)));
+    const s = w.sevrin; if (s?.move === 'pour' && w.beat(s) < 2) { // the crack in the plates through which it will run lights up from his feet onwards
+      const y = Math.round(TOP + w.smith.lane), from = s.x - cam + s.face * 66, on = w.beat(s) ? 330 : w.into(s) * 10.5, tone = TONES.iron, at = (n: number) => y + crack(Math.round(s.x + s.face * (66 + n)));
       for (let n = 0; n < on; n += 60) cast(c, 'fire', from + s.face * (n + 30), y, 46, 11, .16 + Math.min(.3, (on - n) / 500));
       for (let n = 0; n < on; n++) { if (grain(n * .31, 9.1) < .17) continue; const back = on - n, k = back < 10 ? 0 : back < 34 ? 1 : grain(n * .2, t * .16) > .5 ? 2 : 3, x = from + s.face * n; v.ink.dot(x, at(n), v.ink.color(tone[k])); if (grain(n * .23, 2.7) > .56) v.ink.dot(x, at(n) + 1, v.ink.color(tone[Math.min(4, k + 1)])); if (n % 23 === 7) for (let q = 1; q < 3 + n % 5; q++) v.ink.dot(x + s.face * (q >> 1), at(n) + (n % 2 ? q : -q), v.ink.color(tone[Math.min(4, k + 1 + (q > 3 ? 1 : 0))])); }
     }
