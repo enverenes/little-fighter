@@ -164,7 +164,7 @@ const hero: Record<string, Move> = {
   land: { steps: beats([6, 'Jl2-4', { cue: ['land'], free: true }]) },
   /** The blade flies on and pulls him with it: over his head and back, his boots go forward under him, and then all the way round and down in front of him. Its point draws him after it. */
   dive: { steps: beats([5, 'Xi1-3', { cue: ['effort', 'cloth'] }], [6, 'Xi4 Xi6-8'], [4, 'Xi9-10'], [2, 'Xi11', { cue: ['slash'] }], [4, 'Xi12-14', { hit: { dmg: 6, from: -8, to: 60, depth: 20, up: 96, push: 1.2, lift: 2.4, stop: 4, shake: 2 } }], [3, 'Xi15-16', { cue: ['heavy'] }]) },
-  plunge: { loop: true, steps: [0, 1, 2].flatMap(k => round('Xi16', 3, k ? {} : { 0: { cue: ['wide'] } })).map(s => ({ ...s, move: 0, hit: { dmg: 9, from: -30, to: 44, depth: 20, up: 70, push: 3.4, stop: 8, shake: 4, breaks: true } })) },
+  plunge: { loop: true, steps: round('Xj1-16', 2, { 0: { cue: ['wide'] } }).map(s => ({ ...s, move: 0, hit: { dmg: 9, from: -30, to: 44, depth: 20, up: 70, push: 3.4, stop: 8, shake: 4, breaks: true } })) },
   crash: {
     steps: beats([7, 'A41-42', { cue: ['ground'], shake: 5, hit: { dmg: 17, from: -50, to: 58, depth: 24, push: 4.4, lift: 2.8, stop: 9, shake: 5, breaks: true } }],
       [4, 'A44-46/2'], [4, 'A48-51/3'], [4, 'A54-57/3', { free: true }], [5, 'A60-64/2', { free: true }], [5, 'A67-71/2', { free: true, cue: ['cloth'] }], [3, 'A74-77/3', { free: true }]),
