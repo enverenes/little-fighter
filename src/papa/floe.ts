@@ -157,8 +157,13 @@ export class Frost implements Look {
   /** Now and then the storm out there lights up: only its own bright dots, fewer and fewer of them towards its edge. */
   private flash() { return this.once('flash', () => { const g = sheet(600, 270); g.drawImage(this.v.img['frost-far'], 1500, 0, 600, 270, 0, 0, 600, 270); const p = g.getImageData(0, 0, 600, 270), d = p.data; for (let y = 0; y < 270; y++) for (let x = 0; x < 600; x++) { const i = (y * 600 + x) * 4, k = 1.3 - Math.hypot((x - 310) / 270, (y - 80) / 175) * 1.35 + (d[i] + d[i + 1] + d[i + 2] - 480) / 700; if (cut(x, y) > k) d[i + 3] = 0; } g.putImageData(p, 0, 0); return g.canvas; }); }
   far(_w: World, pan: number) { if (!this.lit || this.lit % 4 === 0) return; const c = this.v.g; c.globalCompositeOperation = 'lighter'; c.globalAlpha = .3; c.drawImage(this.flash(), half(pan) + 750, 0, 300, 135); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
-  /** The air is full of it. */
-  private veil(n: number) { return this.once(`veil${n}`, () => dots(W, H, (x, y) => { const flows = (at: number, many: number, row: number) => { const u = at % W / W * many, i = Math.floor(u), f = u - i, s = f * f * (3 - 2 * f); return grain(i, row) * (1 - s) + grain((i + 1) % many, row) * s; }, k = flows(x + y * 1.4, 14, Math.floor(y / 2)) * .62 + flows(x + y, 5, Math.floor(y / 11)) * .6; const least = 1.04 - n * .076; return k > least + .1 ? [255, 255, 255, 215] : k > least ? [226, 237, 244, 130] : null; })); }
+  /** The air is full of it: whole sheets of snow that the wind tears off the ground, frayed where they end, and denser further down. */
+  private veil(n: number) {
+    return this.once(`veil${n}`, () => {
+      const soft = (f: number) => f * f * (3 - 2 * f), air = (u: number, v: number, many: number, k: number) => { const i = Math.floor(u), j = Math.floor(v), s = soft(u - i), t = soft(v - j), at = (a: number, b: number) => grain(((a % many) + many) % many + k, b + k * 3); return (at(i, j) * (1 - s) + at(i + 1, j) * s) * (1 - t) + (at(i, j + 1) * (1 - s) + at(i + 1, j + 1) * s) * t; }, least = .72 - n * .03;
+      return dots(W, H, (x, y) => { const lean = x + y * 1.1 + Math.sin(y / 23) * 14, k = air(lean / W * 5, y / 38, 5, 1) * .5 + air(lean / W * 13, y / 13, 13, 7) * .3 + air(lean / W * 40, Math.floor(y / 2) * .8, 40, 19) * .2 + (Math.abs(y - 290) > 50 ? .02 : -.02); return k > least + .09 ? [255, 255, 255, 232] : k > least + .035 ? [232, 241, 247, 190] : k > least ? [198, 216, 230, 120] : null; });
+    });
+  }
   over(w: World) {
     const i = this.v.ink, white = i.color('#ffffff'), blue = i.color('#9dbbd2'), cam = w.cam, b = this.blast, n0 = Math.round(b * 5); if (n0) { const c = this.v.g, im = this.veil(n0), at = Math.round(this.swept) % W; c.drawImage(im, -at, 0, W, H); c.drawImage(im, W - at, 0, W, H); } for (const [n, f] of this.flakes.entries()) { const x = ((f.x - cam * (.5 + f.d * .35)) % 700 + 700) % 700 - 30, c = n % 5 < 3 ? white : blue; if (b > .2) { const long = (1 + f.d * 2) * b; for (let q = 0; q < long; q++) i.dot(x + q, f.y, c); } else i.dot(x, f.y, f.d ? c : blue); }
   }
