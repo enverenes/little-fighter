@@ -25,7 +25,7 @@ const nails = (on: number, up: number, r: At, from: number, to: number, apart = 
 
 /** Whose, and in which drawing it lands. The small ones have only a little of it. */
 export const SWINGS: Readonly<Record<string, Readonly<Record<string, readonly Way[]>>>> = {
-  giant: { bu4b: [{ at: [8, 70], r: [106, 128], from: 112, to: -30, wide: 26 }] },
+  giant: { bu4b: [{ at: [8, 70], r: [106, 128], from: 112, to: -30, wide: 26 }], b39: [{ at: [2, 44], r: [104, 40], from: 64, to: -4, wide: 30 }] },
   mender: { na7: [{ hand: [22, 47], point: [88, 50], wide: 2 }], na11: [{ at: [14, 42], r: [54, 58], from: 124, to: -46, wide: 14 }] },
   yoke: { qa7: [{ at: [5, 45], r: [67, 38], from: -152, to: 2, wide: 19 }], qc5: [{ at: [10, 56], r: [66, 35], from: 142, to: 6, wide: 17 }], qc11: [{ at: [0, 46], r: [58, 15], from: -4, to: -176, wide: 14 }], qc10: [{ at: [0, 46], r: [58, 15], from: -176, to: -4, wide: 14 }], qa10: [{ at: [-5, 50], r: [70, 68], from: 54, to: -36, wide: 18 }], qc9: [{ at: [-2, 44], r: [56, 54], from: 102, to: -38, wide: 17 }] },
   morrow: { ob2: [{ at: [2, 25], r: [78, 15], from: -170, to: -6, wide: 7 }, { at: [2, 14], r: [70, 13], from: -168, to: -10, wide: 7 }], ob3: [{ at: [0, 40], r: [70, 18], from: -4, to: -168, wide: 7 }, { at: [0, 27], r: [66, 16], from: -10, to: -172, wide: 7 }], ob8: [{ at: [-2, 42], r: [54, 64], from: 142, to: -38, wide: 8 }] },

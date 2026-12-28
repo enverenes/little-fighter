@@ -245,9 +245,9 @@ const giant: Record<string, Move> = {
   again: { steps: [{ pic: 'bu6', ticks: 6, cue: ['bchain'] }, { pic: 'bu4', ticks: 8, cue: ['bswing'], move: 10 }, { pic: 'bu3', ticks: 18, cue: ['bstep'], move: 24 }, ...slamTail] },
   sweep: {
     steps: [
-      { pic: 'b36', ticks: 21, cue: ['bdrag'] }, { pic: 'b37', ticks: 9, cue: ['bchain'] },
-      { pic: 'b38', ticks: 4, cue: ['bswing'], hit: { ...SWEEP, from: -66, to: 60 } }, { pic: 'b39', ticks: 5, hit: SWEEP }, { pic: 'b310', ticks: 5, hit: { ...SWEEP, from: 0, to: 80 } },
-      { pic: 'b311', ticks: 20, cue: ['bslam'], shake: 6 }, { pic: 'b10', ticks: 14 },
+      { pic: 'b36', ticks: 9, beat: 0, cue: ['bdrag'] }, { pic: 'b36b', ticks: 8, beat: 0 }, { pic: 'b37', ticks: 8, beat: 1, cue: ['bchain'] }, { pic: 'b37b', ticks: 5, beat: 1 },
+      { pic: 'b38', ticks: 4, beat: 2, cue: ['bswing'], hit: { ...SWEEP, from: -66, to: 60 } }, { pic: 'b39', ticks: 5, beat: 3, hit: SWEEP }, { pic: 'b39', ticks: 5, beat: 4, hit: { ...SWEEP, from: 0, to: 96 } },
+      { pic: 'b39', ticks: 4, beat: 4 }, { pic: 'b20', ticks: 16, beat: 5, cue: ['bslam'], shake: 6 }, { pic: 'b20', ticks: 14, beat: 6 },
     ],
   },
   toll: {
