@@ -27,7 +27,7 @@ test('it shows about as far as the blow reaches, never much farther', () => {
 });
 test('one blow leaves one light, brightest at first, torn from behind, and then nothing', () => {
   for (const who of Object.keys(SWINGS)) for (const pic of Object.keys(SWINGS[who])) {
-    const at = (t: number) => painted(who, pic, t), many = [0, 6, 12, 16].map(t => at(t).length), old = SWINGS[who][pic].some(w => w.late); assert.ok(many[0] > 60, `${who} ${pic} ${many}`); assert.ok(many[0] > many[2] && many[2] > many[3], `${who} ${pic} ${many}`); assert.equal(at(22).length, 0);
+    const at = (t: number) => painted(who, pic, t), many = [0, 6, 12, 16].map(t => at(t).length), old = SWINGS[who][pic].some(w => w.late); assert.ok(many[0] > 60, `${who} ${pic} ${many}`); assert.ok(many[0] > many[2] && many[2] >= many[3] && many[3] < many[0] * .5, `${who} ${pic} ${many}`); assert.equal(at(22).length, 0);
     const white = (t: number) => at(t).filter(d => d[2] === 0).length; if (!old) assert.ok(white(0) > white(8), `${who} ${pic}`); for (const [, y] of at(0)) assert.ok(y <= 40 + 5, `${who} ${pic} under the ground`);
   }
 });

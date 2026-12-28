@@ -44,7 +44,7 @@ export const diver: Record<string, Move> = {
   /** One kick with everything he has. */
   dart: { steps: [{ pic: 'dv11', ticks: 17, cue: ['seadart'] }, { pic: 'dv5', ticks: 7, free: true }] },
   /** Down here a stroke is slow, and it carries him forward. */
-  cut: { steps: [{ pic: 'dv8', ticks: 8, cue: ['effort'] }, { pic: 'dv9', ticks: 4, cue: ['seacut'] }, { pic: 'dv10', ticks: 13 }, { pic: 'dv10', ticks: 6, free: true }] },
+  cut: { steps: [{ pic: 'dv8', ticks: 5, cue: ['effort'] }, { pic: 'dv9', ticks: 3 }, { pic: 'dv10', ticks: 17, cue: ['seacut'] }, { pic: 'dv10', ticks: 6, free: true }] },
   hurt: { steps: [{ pic: 'dv12', ticks: 24, cue: ['seahurt'] }] },
   /** Somebody holds him by the leg. */
   held: { loop: true, steps: [{ pic: 'dv12', ticks: 20, cue: ['gurgle'] }, { pic: 'dv13', ticks: 20, cue: ['cloth'] }] },

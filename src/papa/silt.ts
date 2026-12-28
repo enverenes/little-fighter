@@ -3,7 +3,7 @@
 import { open } from './glow';
 import { AIR, BARS, DEPTH, EEL, HALL, LIT, POCKETS, STUMPS, SUNK } from './breath';
 import type { Eel } from './eel';
-import { FINE, grain, type Slice } from './ink';
+import { FINE, grain } from './ink';
 import type { Lit } from './dress';
 import type { Soul, Sunk } from './sunk';
 import type { View } from './view';
@@ -20,11 +20,6 @@ const ALONG = [BODY[0], ...BODY];
 /** What light there is lies on the edges: on him more than on anything else, so that he can be told from the wall. */
 const RIM: readonly Lit[] = [{ color: '#c9fbff', side: 1, a: .8 }, { color: '#9acfd7', side: -1, a: .7 }], EDGE: readonly Lit[] = [{ color: '#a6ccc3', side: -1, a: .4 }], RUST: readonly Lit[] = [{ color: '#ffb884', side: -1, a: .8 }, { color: '#9fe6e0', side: 1, a: .7 }];
 interface Bubble { x: number; y: number; r: number; t: number; seed: number }
-/** The way his blade takes through the water. `y`: where he is on the screen. */
-export function sweep(h: Actor, y: number): Slice[] {
-  const l: Slice[] = [], n = 26; for (let i = 0; i <= n; i++) { const u = i / n, r = -1.9 + u * 2.75, c = Math.cos(r) * h.face, d = Math.sin(r); l.push({ tx: h.x + h.face * 4 + c * 50, ty: y + 4 + d * 40, rx: h.x + h.face * 4 + c * 34, ry: y + 4 + d * 27, age: (1 - u) * 6, cut: !i, s: u * 170 }); } return l;
-}
-
 /** Where a hall with light in it borders on a dark one the light is taken away in so many steps, each so wide. */
 const DIMS = { steps: 11, wide: 14 } as const;
 /** What the water makes of something that swims far behind: all but this much of it has the colour of the water. */
@@ -58,7 +53,7 @@ export class Silt {
   react(name: string, x: number, w: World) {
     const h = w.hero, s = w.sunk!, y = LINE - h.y; if (name === 'seahurt') { this.blow(h.x, y, 16, 20, 3.4); this.v.gore.cloud('blood', h.x, y, 60); }
     if (name === 'seachoke' || name === 'seaplunge') this.blow(h.x, y, name === 'seaplunge' ? 60 : 26, name === 'seaplunge' ? 40 : 24, 3.2); if (name === 'seadart') this.blow(h.x - h.face * 14, y, 7, 14, 1.8);
-    if (name === 'seacut') { this.v.arc(sweep(h, y)); this.blow(h.x + h.face * 34, y, 5, 40, 1.6); }
+    if (name === 'seacut') { this.v.swings.cuts(h); this.blow(h.x + h.face * 34, y, 5, 40, 1.6); }
     if (name === 'seaair') { this.blow(x, y - 8, 12, 26, 1.6); this.v.flares.add('crush', x, y - 6, 2, 'sea'); } if (name === 'seabreath') this.blow(x, y - 20, 10, 20, 2); if (name === 'seagate') this.blow(x, LINE - 80, 24, 60, 2.6);
     if (name === 'eelbite' || name === 'eelcry') { const e = s.eel, ex = e.x > -500 ? e.x + e.dir * 40 : x; this.blow(ex, LINE - e.y, 14, 40, 3); if (name === 'eelcry' && e.x > -500) this.v.howl(ex, LINE - e.y, 3, 'sea', 16); }
     if (name === 'eelhurt') this.v.gore.cloud('blood', h.x + h.face * 34, LINE - (s.eel.y + h.y) / 2, 70);

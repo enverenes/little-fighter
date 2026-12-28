@@ -6,7 +6,6 @@ import { FINE, grain } from './ink';
 import { CLAW, RISE, SHOWS, SLAG, type Arm, type Light, type Rise } from './rise';
 import type { Lit } from './dress';
 import { Shine } from './shine';
-import { sweep } from './silt';
 import type { Who } from './moves';
 import type { View } from './view';
 import { STREET, type Actor, type World } from './world';
@@ -55,7 +54,7 @@ export class Fathom {
   /** What the sounds down here look like. */
   react(name: string, x: number, w: World) {
     const h = w.hero, r = w.rise!, e = r.high(h), y = LINE - h.y; if ((name === 'cloth' || name === 'seagrab') && r.shut < 74) this.kick = 1; if (name === 'seahurt') { this.blow(h.x, e, 14, 22, 3); this.v.gore.cloud('blood', h.x, y, 60); } if (name === 'seadart') this.blow(h.x - h.face * 14, e, 7, 14, 1.8);
-    if (name === 'seacut') { this.v.arc(sweep(h, y)); this.blow(h.x + h.face * 34, e, 4, 40, 1.6); } if (name === 'thread') { const l = r.lights.find(q => q.s === 'loose' && q.t < 3); if (l) { this.cuts.push({ x: l.x, high: l.high, t: 0 }); this.v.flares.add('crush', l.x, this.y(l.high), 2, 'amber'); } }
+    if (name === 'seacut') { this.v.swings.cuts(h); this.blow(h.x + h.face * 34, e, 4, 40, 1.6); } if (name === 'thread') { const l = r.lights.find(q => q.s === 'loose' && q.t < 3); if (l) { this.cuts.push({ x: l.x, high: l.high, t: 0 }); this.v.flares.add('crush', l.x, this.y(l.high), 2, 'amber'); } }
     if (name === 'clawshut') { this.blow(x, r.claw.high + 20, 14, 150, 3.4); } if (name === 'clawcry') { if (r.out >= 0) this.v.flares.add('crush', h.x, this.y(e), 4, 'amber'); else this.v.howl(x, this.y(r.claw.high + 20), 3, 'sea', 14); this.blow(x, r.claw.high, 16, 160, 3); }
     if (name === 'burnt') this.blow(x, e, 10, 26, 2);
   }

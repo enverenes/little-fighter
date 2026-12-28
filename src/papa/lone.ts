@@ -2,7 +2,7 @@
 // How they think is in bond.ts and furnace.ts, how they move in yoke.ts and stoker.ts.
 import { cast } from './glow';
 import { LOADS } from './furnace';
-import { FINE, grain, TONES, type Slice } from './ink';
+import { FINE, grain, TONES } from './ink';
 import type { View } from './view';
 import { STREET, type Actor, type World } from './world';
 

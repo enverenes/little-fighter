@@ -84,13 +84,13 @@ export class Ink {
   }
 
   line(ax: number, ay: number, bx: number, by: number, c: number) { const n = Math.max(1, Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay)))); for (let i = 0; i <= n; i++) this.dot(ax + (bx - ax) * i / n, ay + (by - ay) * i / n, c); }
-  /** A long cut, thick in the middle and sharp at both ends. `gaps` (0 to 1) tears it apart. */
+  /** A long cut, thick in the middle and sharp at both ends. `gaps` (0 to 1) tears it apart, a thick one into threads. */
   needle(x: number, y: number, a: number, long: number, wide: number, core: number, rim: number, gaps = 0) {
     const ux = Math.cos(a), uy = Math.sin(a), n = Math.ceil(long), steep = Math.abs(uy) > Math.abs(ux);
     for (let i = 0; i <= n; i++) {
       const t = i / n * 2 - 1, h = wide / 2 * (1 - Math.pow(Math.abs(t), 1.5)), px = x + ux * t * long / 2, py = y + uy * t * long / 2, m = Math.round(h - .25), edge = Math.max(1, m);
-      if (gaps && grain(i * .2, x * .1 + y) < gaps) continue;
-      for (let j = -m; j <= m; j++) this.dot(steep ? px + j : px, steep ? py : py + j, Math.abs(j) >= edge ? rim : core);
+      if (gaps && m < 2 && grain(i * .2, x * .1 + y) < gaps) continue;
+      for (let j = -m; j <= m; j++) if (!gaps || m < 2 || grain(i * .045, j * .8 + x * .1 + y) * .7 + grain(i * .2, j * 1.3 + y) * .3 > gaps * .92) this.dot(steep ? px + j : px, steep ? py : py + j, Math.abs(j) >= edge ? rim : core);
     }
   }
   /** A thin ring, one unit wide. */

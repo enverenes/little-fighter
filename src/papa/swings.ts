@@ -42,26 +42,30 @@ export const SWINGS: Readonly<Record<string, Readonly<Record<string, readonly Wa
   listener: { xc0: nails(0, 40, [40, 30], 96, 2, 9, 3.4) },
   shrike: { ka8: nails(-4, 36, [34, 30], 78, -34, 8, 3.4) },
 };
+/** His own under water, where a stroke pushes the sea before it. */
+const SEA: Sweep = { at: [2, 4], r: [50, 44], from: 112, to: 0, wide: 9, tone: 'sea' };
 const DEG = Math.PI / 180, LASTS = 10;
 /** `dots`: its picture of just now, ahead, up and how dark, one after the other; `k`: which one. */
-interface Seen { way: Way; a: Actor; move: string; step: number; x: number; y: number; face: 1 | -1; t: number; seed: number; k: number; dots: number[] }
+interface Seen { way: Way; a: Actor; floats: boolean; move: string; step: number; x: number; y: number; face: 1 | -1; t: number; seed: number; k: number; dots: number[] }
 
 export class Swings {
   private seen: Seen[] = []; private last = new Map<number, string>();
   constructor(private ink: () => Ink) {}
   fresh() { this.seen = []; this.last.clear(); }
+  /** He strikes where there is no ground. */
+  cuts(a: Actor) { this.seen.push({ way: SEA, a, floats: true, move: a.move, step: a.step, x: a.x, y: -a.y, face: a.face, t: 0, seed: Math.random() * 60, k: -1, dots: [] }); }
   tick(w: World) {
     for (const s of this.seen) if (!s.a.freeze) s.t++; this.seen = this.seen.filter(s => s.t < LASTS * 2);
     for (const a of w.actors) {
       const own = SWINGS[a.who]; if (!own) continue; const s = w.now(a), now = a.move + s.pic + !!s.hit, was = this.last.get(a.id); this.last.set(a.id, now); if (was === now || !s.hit) continue;
-      for (const way of own[s.pic] ?? []) this.seen.push({ way, a, move: a.move, step: a.step, x: a.x, y: a.z - a.y, face: a.face, t: (way.late ?? 0) * 2, seed: Math.random() * 60, k: -1, dots: [] });
+      for (const way of own[s.pic] ?? []) this.seen.push({ way, a, floats: false, move: a.move, step: a.step, x: a.x, y: a.z - a.y, face: a.face, t: (way.late ?? 0) * 2, seed: Math.random() * 60, k: -1, dots: [] });
     }
   }
-  /** `top`: where the street begins in the picture. As long as he is still in the same blow it goes along with him. */
+  /** `top`: where the street begins in the picture, or the line from which he floats up. As long as he is still in the same blow it goes along with him. */
   paint(c: CanvasRenderingContext2D, cam: number, top: number) {
     if (!this.seen.length) return; const i = this.ink();
     for (const s of this.seen) {
-      if (s.a.move === s.move && s.a.step === s.step) { s.x = s.a.x; s.y = s.a.z - s.a.y; } const k = s.t >> 1; if (k !== s.k) { s.k = k; s.dots = 'hand' in s.way ? lance(s.way, k, s.seed) : sweep(s.way, k, s.seed); }
+      if (s.a.move === s.move && s.a.step === s.step) { s.x = s.a.x; s.y = (s.floats ? 0 : s.a.z) - s.a.y; } const k = s.t >> 1; if (k !== s.k) { s.k = k; s.dots = 'hand' in s.way ? lance(s.way, k, s.seed) : sweep(s.way, k, s.seed); }
       const c = i.tones[s.way.tone ?? 'cold'], x = Math.round(s.x - cam), y = Math.round(top + s.y), l = s.dots; for (let n = 0; n < l.length; n += 3) i.dot(x + s.face * l[n], y - l[n + 1], c[Math.min(4, l[n + 2])]);
     }
     i.flush(c);
