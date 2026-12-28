@@ -1,5 +1,6 @@
 // What the eye sees between two drawings. The rules know nothing of it: a blow lands when it always did, with the drawing that lands it.
 import { cels, round } from './cels';
+import { FINE } from './ink';
 import type { Ride } from './mount';
 import { MOVES, type Move, type Who } from './moves';
 import { PHASES, Sway } from './sway';
@@ -99,7 +100,7 @@ const eases = (u: number, ticks: number, blow: boolean): number => blow ? u ** M
 /** What only a film could give lies on the second sheet too, and whoever has none of it moves as they did before. `a=n`: one breath of somebody who stands or lies there like that, drawing after drawing, and then from the start again. `a!k.n`: struck there, they take the blow and come back; there are several of these, and `a!0.n` is for whatever falls on them from above. `a/n`: there they turn round, seen from the side they turn to. So long each of them is seen, in ticks. */
 const EACH = 3, TURNS = 2;
 /** His blows that come down on somebody. */
-export const ABOVE = /^(dive|plunge|crash|stab|quake|pierce|deeper|wrest|vault)$/;
+export const ABOVE = /^(dive|plunge|crash|stab|quake)$/;
 /** A way with so many drawings comes out of a film: each of them is worth seeing. */
 const FILMED = 5;
 /** The key drawing that is nearest to any other one. */
@@ -111,7 +112,9 @@ function at(m: Move, t: number): [number, number] { let k = t % m.steps.reduce((
 /** Where on their second sheet everybody's ways are. */
 type Ways = Partial<Record<Who, Record<string, Spot>>>;
 /** So many pixels of second sheets stay open at once. Whoever has not been around for longest gives theirs back. */
-const OPEN = 34e6, LONG = 600;
+const OPEN = 14e6, LONG = 600;
+/** So many drawings off them are kept as large as all others are. */
+const KEPT = 40;
 
 /** What was last to be seen of somebody. `over`: the bridge he is on, since when, and on which step it began; `ago`: so many steps later than the rules his loop has begun. */
 interface Seen { move: string; step: number; pic: string; from: string; was: string; over: Bridge | null; since: number; at: number; ago: number; seen: number; /** Everybody but him: the drawing they set out for, how far they have come from `pic`, and how far they were already on the way in when this step began. */ to: string; far: number; got: number; /** By this drawing they come in: their own, or how they stand. */ via: string; /** So many steps of what they do are not theirs to show, because they come from somewhere else: until then they go straight to the drawing of that step. */ joins: number; /** How brightly they shone last, when they were struck, and which of the films of that is shown (-1: none). */ flash: number; blow: number; kind?: number; /** Where they looked last, when they turned round, and how much later than the rules what they do now begins because of it. */ face?: number; turned?: number; late?: number; /** How long this step had lasted when somebody last looked. */ t?: number; /** Everybody but him: the drawing that was really seen last. */ shown?: string; /** The drawing that is held, since when, and when somebody last looked. */ held?: string; kept?: number; looked?: number }
@@ -129,12 +132,19 @@ export class Flow {
   /** The game never waits for any of this: until somebody's second sheet is there, one drawing of theirs follows the other. */
   async open(art: string) { this.art = art; void this.sway.open(art).catch(() => 0); try { this.all = await (await fetch(art + 'flow.json')).json() as Ways; } catch { /* then everybody moves as they are drawn */ } }
   sheet(who: Who): ImageBitmap { return this.sheets.get(who) as ImageBitmap; }
+  /** Where a drawing lies on the second sheet of somebody. One pixel is kept there for every dot: these sheets are large. */
+  private readonly lies = new WeakMap<Frame, readonly [who: Who, x: number, y: number]>(); private readonly made = new Map<Frame, HTMLCanvasElement>();
+  /** A drawing off a second sheet, on a sheet of its own and as large as all others. */
+  draw(f: Frame): HTMLCanvasElement {
+    const old = this.made.get(f); if (old) { this.made.delete(f); this.made.set(f, old); return old; } const [who, x, y] = this.lies.get(f)!, all = this.sheets.get(who), c = document.createElement('canvas'), w = f[2], h = f[3]; c.width = w; c.height = h;
+    const g = c.getContext('2d')!; g.imageSmoothingEnabled = false; if (all) g.drawImage(all, x, y, w / FINE, h / FINE, 0, 0, w, h); if (this.made.size >= KEPT) this.made.delete(this.made.keys().next().value!); this.made.set(f, c); return c;
+  }
   /** Whoever is looked at needs their second sheet, however late the list of all of them came, and keeps it for as long as they are there. */
   private need(who: Who) {
     this.eyed.set(who, this.now); if (this.sheets.has(who)) return; const ways = this.all[who]; if (!ways) return; this.sheets.set(who, 0);
     void fetch(`${this.art}flow-${who}.webp`).then(r => r.blob()).then(b => createImageBitmap(b)).then(im => {
       let open = im.width * im.height; for (const s of this.sheets.values()) if (s) open += s.width * s.height; for (const [w] of [...this.eyed].sort((a, b) => a[1] - b[1])) { const s = this.sheets.get(w); if (open <= OPEN || this.now - this.eyed.get(w)! < LONG) break; if (s) { open -= s.width * s.height; this.close(w, s); } }
-      const f = this.drawn(who); for (const n in ways) f[n] = [...ways[n], 1]; this.sheets.set(who, im); this.forgets();
+      const f = this.drawn(who); for (const n in ways) { const [x, y, w, h, ax, ay] = ways[n], own: Frame = [0, 0, w, h, ax, ay, 1]; f[n] = own; this.lies.set(own, [who, x / FINE, y / FINE]); } this.sheets.set(who, im); this.forgets();
     }).catch(() => void setTimeout(() => this.sheets.delete(who), 4000));
   }
   private close(who: Who, sheet: ImageBitmap) { const f = this.drawn(who); for (const n in this.all[who]) delete f[n]; this.sheets.delete(who); this.forgets(); sheet.close(); }

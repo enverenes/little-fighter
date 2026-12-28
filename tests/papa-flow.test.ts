@@ -21,9 +21,9 @@ const rests = (who: Who, move: string) => who === 'hero' && ['idle', 'smoulder',
 
 test('every way leads from a drawing there is to one there is, and lies on its sheet', () => {
   for (const [who, set] of Object.entries(ways)) {
-    const b = readFileSync(`${ART}flow-${who}.webp`), bits = b.readUInt32LE(21), wide = (bits & 0x3fff) + 1, high = (bits >>> 14 & 0x3fff) + 1; assert.equal(b.toString('latin1', 12, 16), 'VP8L', who + ' is kept pixel by pixel');
+    const b = readFileSync(`${ART}flow-${who}.webp`), bits = b.readUInt32LE(21), wide = ((bits & 0x3fff) + 1) * 2, high = ((bits >>> 14 & 0x3fff) + 1) * 2; assert.equal(b.toString('latin1', 12, 16), 'VP8L', who + ' is kept pixel by pixel');
     for (const [n, [x, y, w, h, ax]] of Object.entries(set)) {
-      const m = /^(\w+)>(\w+)\.(\d\d)$/.exec(n), film = /^(\w+)(=|!\d\.|\/)(\d+)$/.exec(n); assert.ok(m ? (PARTS as readonly number[]).includes(+m[3]) : film && +film[3] > 0 && (+film[3] === 1 || film[1] + film[2] + (+film[3] - 1) in set), `${who} ${n}`); for (const k of m ? [m[1], m[2]] : [film![1]]) assert.ok(keys[who][k], `${who} has no ${k}`); assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= wide && y + h <= high, `${who} ${n} hangs over the edge`); assert.ok(ax > -w && ax < w * 2, `${who} ${n} stands far off`);
+      const m = /^(\w+)>(\w+)\.(\d\d)$/.exec(n), film = /^(\w+)(=|!\d\.|\/)(\d+)$/.exec(n); assert.ok(m ? (PARTS as readonly number[]).includes(+m[3]) : film && +film[3] > 0 && (+film[3] === 1 || film[1] + film[2] + (+film[3] - 1) in set), `${who} ${n}`); for (const k of m ? [m[1], m[2]] : [film![1]]) assert.ok(keys[who][k], `${who} has no ${k}`); assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= wide && y + h <= high, `${who} ${n} hangs over the edge`); assert.ok([x, y, w, h].every(v => v % 2 === 0), `${who} ${n} is made of whole dots`); assert.ok(ax > -w && ax < w * 2, `${who} ${n} stands far off`);
     }
   }
 });
