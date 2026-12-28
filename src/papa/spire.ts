@@ -31,7 +31,7 @@ interface Part { n: number; x: number; y: number; w: number; h: number }
 const inside = (x: number, y: number) => y >= ROOMS[0].y0 * CELL ? 0 : x < ROOMS[1].x1 * CELL ? 1 : x < ROOMS[2].x1 * CELL ? 2 : 3;
 /** What each room gets its light from: a moon that stands there in the picture, or whatever is bright in its painting, and which way that light falls. */
 const MOON = { 0: { x: 257, a: .85 }, 1: { x: 230, a: .8 } } as Record<number, { x: number; a: number }>, FALLS = { 2: ['belfry-nave', .8, .62], 3: ['belfry-shaft', 0, 1] } as Record<number, readonly [name: string, x: number, y: number]>;
-const HUE = ['#dfe6f2', '#c9d6ea', '#c4d8f0', '#c2d4e8'] as const;
+const LEAST = .36, HUE = ['#dfe6f2', '#c9d6ea', '#c4d8f0', '#c2d4e8'] as const;
 const sheet = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true })!; g.imageSmoothingEnabled = false; return g; };
 
 export class Spire implements Look {
@@ -106,11 +106,11 @@ export class Spire implements Look {
   private bright(n: number, cam: number, high: number, x: number, y: number, rx: number, ry: number) {
     const g = this.glare(n); let sum = 0, k = 0; for (const [, px, py] of this.lies(n, cam, high)) for (let v = Math.floor((y - ry - py) / 8); v <= (y + ry - py) / 8; v++) for (let u = Math.floor((x - rx - px) / 8); u <= (x + rx - px) / 8; u++) if (u >= 0 && v >= 0 && u < g.w && v < g.h) { sum += g.l[v * g.w + u]; k++; } return k ? sum / k : 0;
   }
-  /** What falls on everybody from the left and from the right, and how dark it is where he stands. It takes a moment to change. */
+  /** What falls on everybody from the left and from the right, and how dark it is where he stands: before something lighter he is a shadow, but in front of the black he is none, there the last of the light still finds one edge of him. It takes a moment to change. */
   private lights(w: World) {
     const cam = w.cam, high = this.rules(w).land.high; for (const a of w.everybody) {
       const n = inside(a.x, (a.at ?? 0) + a.y), x = a.x - cam, y = FEET + high - (a.at ?? 0) - a.y - 34; if (x < -90 || x > W + 90 || y < -90 || y > H + 90) { this.lit.delete(a.id); continue; } let l = 0, r = 0, dark = 0; const m = MOON[n];
-      if (m) { const k = Math.max(-1, Math.min(1, (m.x - x) / 150)); r = m.a * (.5 + k / 2); l = m.a * (.5 - k / 2); } else { const here = this.bright(n, cam, high, x, y, 14, 26), of = (v: number) => Math.max(0, Math.min(1, (v - .13) * 3.4)); l = of(Math.max(here * .8, this.bright(n, cam, high, x - 52, y - 16, 34, 30))); r = of(Math.max(here * .8, this.bright(n, cam, high, x + 52, y - 16, 34, 30))); dark = Math.max(0, Math.min(1, (.2 - Math.max(here, l * .24, r * .24)) * 7)) * .5; }
+      if (m) { const k = Math.max(-1, Math.min(1, (m.x - x) / 150)); r = m.a * (.5 + k / 2); l = m.a * (.5 - k / 2); } else { const here = this.bright(n, cam, high, x, y, 14, 26), of = (v: number) => Math.max(0, Math.min(1, (v - .13) * 3.4)); l = of(Math.max(here * .8, this.bright(n, cam, high, x - 52, y - 16, 34, 30))); r = of(Math.max(here * .8, this.bright(n, cam, high, x + 52, y - 16, 34, 30))); dark = Math.max(0, Math.min(1, (.2 - Math.max(here, l * .24, r * .24)) * 7)) * Math.max(0, Math.min(.5, (here - .07) * 6)); if (Math.max(l, r) < LEAST) { if (l >= r) l = LEAST; else r = LEAST; } }
       let fire = 0; if (n === 2) { const s = this.rules(w).land.slab('lamp')!, d = s.x + s.w / 2 - a.x, far = Math.hypot(d, (s.top - (a.at ?? 0) - a.y - 30) * .8); if (far < 190) { const k = Math.min(1, (190 - far) / 110); fire = Math.abs(d) < 46 ? k * .7 : k * Math.sign(d); dark *= 1 - k; } } // the candles
       const s = this.lit.get(a.id); if (!s) this.lit.set(a.id, { n, l, r, dark, fire }); else { s.n = n; s.fire += (fire - s.fire) * .2; s.l += (l - s.l) * .16; s.r += (r - s.r) * .16; s.dark += (dark - s.dark) * .12; } }
   }

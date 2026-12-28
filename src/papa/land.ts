@@ -12,6 +12,12 @@ export const CELL = 20;
 export const LEAP = { up: 7.9, rise: .36, fall: .5, most: 9.4, cut: 2.6, run: 2.55, turns: .17, takes: .5 } as const;
 /** For how many ticks he can still leap after the ground has ended. How wide and how tall he is when he looks for a way. */
 export const LATE = 7, HALF = 9, TALL = 50;
+/** So tall he is with his head up. In the air no ceiling lets more of him through than that; if only his head is in the way he ducks under the stone, so far in a tick. */
+const HEAD = 62, DUCKS = 3;
+/** So much room he takes up before him besides, so that nothing of him is in a wall: on the run, in the air, in his roll and while he strikes in the air. And so far he gives way in a tick. */
+const ROOM: readonly (readonly [RegExp, number])[] = [[/^(run|walk|rise|float|drop)$/, 15], [/^roll$/, 23], [/^(air|cut6|plunge)/, 21]], GIVES = 2;
+/** Whoever is struck or lies there is drawn behind his feet: so far a wall has to be behind him then, so far the ground goes on there, and so far he is thrown back from the wall in a tick. */
+const BEHIND: readonly (readonly [RegExp, wall: number, ground: number])[] = [[/^hurt$/, 52, 30], [/^thrown$/, 46, 0], [/^floor$/, 62, 40]], BOUNCES = 5, /** And so far a wall is behind him in the air: his cloak and he himself hang back there. */ TRAILS = 28;
 /** So high `off` is set when something else than his legs has thrown him up: no key ends that sooner. */
 export const FLUNG = 900;
 /** An edge he can take hold of: how high above his feet his hand is, how far below and above that it still finds it, how far beside him. `comes`: in so many ticks he is where he hangs; `swings`: so long his body swings before he can do anything else, `rests`: and so long until he only hangs there. `pulls`: so long he needs to go over it, and `over`: so far behind the edge he stands then. `near`: so far his arm draws him to the wall. `wants`: for so many ticks after he has gone towards it he still wants to have it. `low`: with less than that under it he doesn't hang there, he goes over it at once. */
@@ -22,7 +28,7 @@ export interface Slab { id: string; x: number; w: number; top: number; h: number
 /** Somebody's hand on an edge: where he hangs, how high it is, for how long he has been there, and how long ago he began to pull himself over it. `on`: what it belongs to, if that moves. `from`: where he came from, seen from there. */
 export interface Grasp { x: number; top: number; t: number; up: number; on?: Slab; low: boolean; from: readonly [number, number] }
 /** A piece of the plan the picture doesn't look out of, in fields: from, to, and from below, to above. */
-export interface Room { x0: number; x1: number; y0: number; y1: number; /** How far down the picture goes there at most, in units, if that isn't where the piece ends. */ low?: number }
+export interface Room { x0: number; x1: number; y0: number; y1: number; /** How far down the picture goes there at most, in units, if that isn't where the piece ends. */ low?: number; /** Above that height it goes this far to the left instead: there is a hollow in the wall. */ more?: readonly [y: number, x0: number] }
 
 export class Land {
   readonly cols: number; readonly rows: number; readonly slabs: Slab[] = [];
@@ -94,21 +100,31 @@ export class Land {
     let feet = a.at + a.y; const from = a.lx, on = this.on(a), hangs = a.who === 'shrike' && /^(rise|hang|walk|swoop|perch|starts|held)$/.test(a.move); a.x += a.vx + (on?.dx ?? 0); if (on) feet += on.dy;
     if (a.y <= 0 && !hangs && (mine ? BLOWS.test(a.move) : !/^(hurt|thrown|flung|open|dying|floor)$/.test(a.move) && a.daze <= 0)) { const [l, r] = this.reach(from, a.at, wide); a.x = Math.max(Math.min(l, from), Math.min(Math.max(r, from), a.x)); }
     if (this.blocked(a.x, feet, wide, tall)) { const way = Math.sign(a.x - from); let x = from; if (!this.blocked(x, feet, wide, tall)) while (Math.abs(x - a.x) >= 1 && !this.blocked(x + way, feet, wide, tall)) x += way; else x = this.out(x, feet, wide, tall); a.x = x; a.vx = 0; }
-    if (mine && a.y <= 0 && !a.falls) this.foots(w, a, from);
+    if (mine) { this.shies(a, feet); if (a.y <= 0 && !a.falls) this.foots(w, a, from); else if (!a.falls && this.blocked(a.x, feet, wide, HEAD) && !this.blocked(a.x, feet - DUCKS, wide, TALL)) { feet -= DUCKS; a.vy = Math.min(a.vy, 0); } }
     // up and down
     a.at = this.under(a.x, feet, wide, !!a.falls); if (a.falls) a.falls--; a.y = Math.max(0, feet - a.at);
     if (a.y < .01) a.y = 0;
     if (hangs) a.vy = 0;
     else if (a.y > 0 || a.vy !== 0) {
       if (mine && a.off !== undefined) a.off++; const v = a.vy > 0 ? LEAP.rise : LEAP.fall; let up = a.vy;
-      if (up > 0 && this.blocked(a.x, feet + up, wide, tall)) { // a corner over his head pushes him aside, a ceiling stops him
-        const aside = [2, 4, 6].flatMap(n => [n, -n]).find(n => !this.blocked(a.x + n, feet + up, wide, tall)); if (aside) a.x += aside; else { up = 0; a.vy = 0; } }
+      const high = mine ? HEAD : tall; if (up > 0 && this.blocked(a.x, feet + up, wide, high)) { // a corner over his head pushes him aside, a ceiling stops him
+        const aside = [2, 4, 6].flatMap(n => [n, -n]).find(n => !this.blocked(a.x + n, feet + up, wide, high)); if (aside) a.x += aside; else { up = 0; a.vy = 0; } }
       a.y += up; a.vy = Math.max(-LEAP.most * (a.move === 'plunge' ? 1.3 : 1), a.vy - v * (a.move === 'plunge' ? 1.7 : 1));
       if (a.y <= 0) { const fell = -up; a.y = 0; a.vy = 0; a.vx = 0; a.off = 0; if (!mine && fell > 5.5 && a.hp > 0) { a.hp -= (fell - 5) * 9; w.cue('body', a.x); } lands(); }
     } else { a.vx *= .82; a.off = 0; if (mine && !on) this.safe = this.firm(a) ? { x: a.x, at: a.at } : this.safe; }
     // the ground has ended under him
     if (a.y > 0 && a.vy <= 0 && !hangs) { if (mine) { if (/^(idle|walk|run|land|guard|hold|roll|pull)$/.test(a.move)) { a.off = a.off ? a.off : 1; w.set(a, 'drop'); a.vx = w.held.x * LEAP.run; } else if (/^(cut|quick|dash|slam)/.test(a.move) && a.y > 14) w.set(a, 'drop'); } else if (isSmall(a.who) && a.y > 6 && !/^(thrown|flung|dying|leap|spring|bound|tumble|rise)$/.test(a.move)) { a.move = ''; w.set(a, 'thrown'); } }
     a.lx = a.x; a.z = -a.at; if (mine) this.grabs(w, a);
+  }
+  /** He keeps the room before him that what he is at takes up, as long as there is some behind him. */
+  private shies(a: Actor, feet: number) {
+    const s = BEHIND.find(([r]) => r.test(a.move)); if (s) {
+      const f = a.face; let d = HALF; while (d < s[1] && ![6, 24, 44].some(y => this.stone(a.x - f * d, feet + y))) d++; let by = s[1] - d; if (a.y <= 0 && s[2]) { const [l, r] = this.ends(a.x, a.at!, s[2]); by = Math.max(by, s[2] - (f > 0 ? a.x - l : r - a.x)); }
+      for (let n = Math.min(BOUNCES, by); n > 0; n--) if (!this.blocked(a.x + f * n, feet) && (a.y > 0 || this.under(a.x + f * n, a.at! + 1, 1) === a.at)) { a.x += f * n; if (a.vx * f < 0) a.vx = 0; break; } return;
+    }
+    const need = ROOM.find(([r]) => r.test(a.move))?.[1]; if (!need) return; const f = a.face; let d = HALF; if (a.y > 0 && !a.falls) { let q = HALF; while (q < TRAILS && ![12, 30, 48].some(y => this.stone(a.x - f * q, feet + y))) q++; const by = Math.min(GIVES, TRAILS - q); if (by > 0 && !this.blocked(a.x + f * (need - HALF + by), feet)) { a.x += f * by; return; } }
+    while (d < need && ![12, 30, 48].some(y => this.stone(a.x + f * d, feet + y))) d++;
+    const by = Math.min(GIVES, need - d); if (by > 0 && !this.blocked(a.x - f * by, feet) && (a.y > 0 || this.under(a.x - f * by, a.at! + 1) === a.at)) a.x -= f * by;
   }
   /** Nobody stands on air: whoever has stopped with a foot over the edge draws it back, and a blow for which he sets one foot far out begins further away from there. And nobody strikes with his head in a wall. */
   private foots(w: World, a: Actor, from: number) {
@@ -164,6 +180,8 @@ export class Land {
     const k = Math.max(0, 1 - g.t / GRIP.comes) ** 2, x = g.x + a.face * GRIP.near + g.from[0] * k, feet = g.top - GRIP.hands + g.from[1] * k;
     a.x = a.lx = x; a.at = this.under(x, feet, HALF - 1); a.y = Math.max(.1, feet - a.at); a.z = -a.at;
   }
+  /** Whether there is a wall right before him on that side: nobody runs on the spot against it. */
+  private faces(a: Actor, side: 1 | -1) { return [12, 30, 46].some(y => this.stone(a.x + side * 17, a.at! + y)); }
   /** For a moment after that he can still leap, as he can when the ground has ended under him. */
   private lets(w: World, a: Actor) { a.grip = undefined; a.lets = GRIP.again; a.off = 1; w.set(a, 'drop'); }
 
@@ -176,15 +194,16 @@ export class Land {
       if (w.held.z > .5 && h.y <= 0 && this.under(h.x, h.at! + .4, HALF, true) < h.at! - 1) { h.falls = 12; h.y = .2; h.vy = -1.2; w.set(h, 'drop'); w.cue('cloth', h.x); return p; }
       if (Math.abs(p.x) > .2) h.face = p.x > 0 ? 1 : -1; h.vy = LEAP.up + (this.on(h)?.up ?? 0) * LEAP.takes; h.y = Math.max(h.y, .1); h.vx = Math.abs(p.x) > .2 ? Math.sign(p.x) * LEAP.run * Math.min(1, Math.abs(p.x) * 1.4) : 0; h.off = 99; w.set(h, 'rise'); return p;
     }
+    if (h.y <= 0 && !p.guard && Math.abs(p.x) > .2 && /^(idle|walk|run|land)$/.test(h.move) && this.faces(h, p.x > 0 ? 1 : -1)) { h.face = p.x > 0 ? 1 : -1; p.x = 0; }
     if (/^(rise|float|drop|air\w+)$/.test(h.move)) { if (!p.jump && h.vy > LEAP.cut && (h.off ?? 0) < FLUNG) h.vy = LEAP.cut; h.vx += (p.x * LEAP.run - h.vx) * LEAP.turns; }
     return p;
   }
 
   /* ---------- the picture ---------- */
-  private room(x: number, at: number) { return this.rooms.find(r => x >= r.x0 * CELL && x < r.x1 * CELL && at >= r.y0 * CELL && at < r.y1 * CELL); }
+  private room(x: number, at: number) { return this.rooms.find(r => x >= (r.more && at >= r.more[0] * CELL ? r.more[1] : r.x0) * CELL && x < r.x1 * CELL && at >= r.y0 * CELL && at < r.y1 * CELL); }
   /** Where the left edge of the picture wants to be: it stays in his room. */
   eye(w: World) {
-    const h = w.hero, y = h.at! + h.y, r = this.room(h.x, y) ?? this.rooms[0], l = r.x0 * CELL, e = Math.max(l, r.x1 * CELL - 640), by = h.x - 320;
+    const h = w.hero, y = h.at! + h.y, r = this.room(h.x, y) ?? this.rooms[0], l = (r.more && y >= r.more[0] * CELL ? r.more[1] : r.x0) * CELL, e = Math.max(l, r.x1 * CELL - 640), by = h.x - 320;
     for (const [end, stop, s] of [[r.x1 * CELL, e, 1], [l, l, -1]] as const) { const d = (end - h.x) * s; if (d < DOOR && this.room(end + s, y) && this.through(h.x, end, h.at!)) return stop + (by - stop) * (1 - d / DOOR); }
     return Math.max(l, Math.min(e, by + this.ahead));
   }
@@ -203,13 +222,13 @@ export class Land {
   }
 }
 /** So far before the end of a room the picture begins to go through the doorway with him: in the doorway he stands in its middle. */
-const DOOR = 130;
+const DOOR = 190;
 /** So far ahead of him the picture looks and so quickly it turns its look when he turns; so quickly it goes after him sideways and up and down, and how softly it starts and stops; and so far under him it looks when he falls. */
 const PIC = { ahead: 34, turns: .05, goes: .09, rises: .1, soft: .3, falls: 70 } as const;
 /** What carries him forward and stops where the ground does. */
 const BLOWS = /^(cut\d|quick\d|haul\d|stab|slam|guard|parry|hurt|land|howl|rage|yank|pull)$/;
 /** How far from the edge he needs to be for what he is at, so that both his feet are on something, how much of that he makes up in a tick, and how far from a wall, so that he doesn't lean into it. */
-const TOES: readonly (readonly [RegExp, number, number, number])[] = [[/^(idle|hold|guard)$/, 5, .7, 0], [/^cut5$/, 32, 1.7, 32], [/^(cut3|quick3|stab)$/, 22, 1.4, 32], [/^dash$/, 0, 1.6, 32], [/^cut1$/, 13, 1.4, 24], [/^(cut\d|quick\d|haul\d|slam)$/, 13, 1.6, 30]];
+const TOES: readonly (readonly [RegExp, number, number, number])[] = [[/^(idle|hold|guard)$/, 5, .7, 15], [/^cut5$/, 32, 1.7, 32], [/^(cut3|quick3|stab)$/, 22, 1.4, 32], [/^dash$/, 0, 1.6, 32], [/^cut1$/, 13, 1.4, 24], [/^(cut\d|quick\d|haul\d|slam)$/, 13, 1.6, 30]];
 /** With the picture on the ground of the plan, this much of what lies below his line is seen: the figures' line is 262 units down. */
 export const FOOT = 98;
 /** Whoever hangs on the chain: how high over the ground he comes in, how fast he goes up and down on the way, how tall he is then, and how high a wall may be over which he is still drawn. */

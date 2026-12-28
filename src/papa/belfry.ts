@@ -30,7 +30,7 @@ const PLACE: readonly (readonly [x0: number, x1: number, y0: number, y1: number,
 const plan = () => { const g = Array.from({ length: ROWS }, () => Array<string>(COLS - LEFT).fill(' ')); for (const [a, b, c, d, k] of PLACE) for (let y = c; y < d; y++) for (let x = a; x < b; x++) g[y][x - LEFT] = k ?? '#'; return g.map(r => r.join('')).reverse(); };
 
 /** The rooms the picture stays in. The first one that holds him counts. `low`: how far down it looks there at most, in units. From the last planks of the shaft the sky over the hatch is to be seen. */
-export const ROOMS: readonly Room[] = [{ x0: 118, x1: 150, y0: 77.5, y1: 98, low: 1588 }, { x0: LEFT, x1: 70, y0: -9, y1: 22 }, { x0: 70, x1: 117, y0: -9, y1: 25 }, { x0: 117, x1: 149, y0: -9, y1: 82 }];
+export const ROOMS: readonly Room[] = [{ x0: 118, x1: 150, y0: 77.5, y1: 98, low: 1588 }, { x0: LEFT, x1: 70, y0: -9, y1: 22 }, { x0: 70, x1: 117, y0: -9, y1: 25 }, { x0: 117, x1: 150.4, y0: -9, y1: 82, more: [26, 115.4] }];
 /** Where he begins: the shore, the nave, the foot of the shaft, its ledge, the floor under the bells. In fields. */
 export const BEGINS = [[-17.6, 5], [73, 5], [123, 5], [129.4, 33], [135.4, 62]] as const;
 /** Who waits where, looks which way, and how far to either side he goes while he sees nobody. */
