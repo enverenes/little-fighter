@@ -43,7 +43,8 @@ export class Pierced {
   rides(w: World): Ride | null { const m = w.mount.on; return m && this.hole?.b === m.b && (m.part === 'in' || m.part === 'out' || m.part === 'off' && m.t < 0) ? m : null; }
   /** In which drawing it is to be seen while he does. Under every thrust it goes down, and then it tries to get up. */
   shows(a: Actor, w: World): string | null {
-    const o = this.hole; if (!o || o.b !== a || o.out || a.who === 'twin' || a.who === 'angler' || !this.rides(w)) return null; const pic = o.bent < 1 ? this.v.flow.spot(a.who, stands(a.who), o.spot.pic, o.bent) : o.spot.pic; return pic !== stands(a.who) && o.spot.in(pic) ? pic : o.spot.last;
+    const o = this.hole; if (!o || o.b !== a || o.out || a.who === 'twin' || a.who === 'angler' || !this.rides(w)) return null; const film = this.v.flow.writhes(a.who, o.spot.pic, o.since); if (film) return o.spot.in(film) ? film : o.spot.last;
+    const pic = o.bent < 1 ? this.v.flow.spot(a.who, stands(a.who), o.spot.pic, o.bent) : o.spot.pic; return pic !== stands(a.who) && o.spot.in(pic) ? pic : o.spot.last;
   }
 
   /** The blade goes in, for the `n`th time after the first, or out again (9). */

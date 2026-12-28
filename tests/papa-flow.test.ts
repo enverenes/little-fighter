@@ -6,6 +6,7 @@ import { cels } from '../src/papa/cels';
 import { breathes, BRIDGES, Flow, HALTS, LANDS, LOW, nearest, PARTS, stands, VIAS, way } from '../src/papa/flow';
 import { Jolts } from '../src/papa/jolt';
 import { MOVES, type Who } from '../src/papa/moves';
+import type { Ride } from '../src/papa/mount';
 import { PHASES, places, sway } from '../src/papa/sway';
 import type { Frame } from '../src/papa/view';
 import { World, type Actor } from '../src/papa/world';
@@ -123,6 +124,13 @@ test('whoever is down and struck takes every blow in its own film, never the sam
   for (let k = 0; k < 5; k++) { f.above = k === 3; a.flash = 6; a.freeze = 5; const l = looks(f, a, d, 40), one = l.filter(p => p.includes('!')); assert.equal(l[0], one[0]); assert.ok(l.slice(0, 5).every(p => p === l[0]), 'the world stands still, and so do they'); assert.ok(one[0].endsWith('.1')); kinds.push(one[0].slice(0, 5)); const n = { 0: 7, 1: 8, 2: 8, 3: 6 }[+one[0][4]]!; assert.equal(new Set(one).size, n, 'all of it is seen'); one.forEach((p, i) => { if (i) assert.ok([0, 1].includes(+p.slice(6) - +one[i - 1].slice(6))); }); assert.ok(!l.at(-1)!.includes('!'), 'and then it is over'); }
   assert.deepEqual(kinds, ['oc9!1', 'oc9!2', 'oc9!3', 'oc9!0', 'oc9!1']); assert.equal(nearest('oc9!2.5'), 'oc9'); assert.equal(nearest('oc9=5'), 'oc9'); assert.equal(nearest('oc0/3'), 'oc0');
   const on = filmed('morrow', { 'oc0!1.': 6 }), b = { ...actor('morrow', 'idle', 0, 0), freeze: 0, flash: 0, face: -1 } as Actor; looks(on, b, MOVES.morrow.idle, 30); b.flash = 5; b.freeze = 3; assert.equal(looks(on, b, MOVES.morrow.idle, 1)[0], 'oc0!1.1', 'and on his feet he flinches, too'); assert.equal(on.bends(b, 'oc8', .5), null);
+});
+test('while he leaps onto them they go on breaking down, under his blade they throw themselves about, and afterwards nobody falls a second time', () => {
+  const f = filmed('morrow', { 'oc9!0.': 7, 'oc9=': 4 }), d = MOVES.morrow.hurt, a = { ...actor('morrow', 'hurt', 0, 0), freeze: 0, flash: 0, face: -1 } as Actor; looks(f, a, d, 6); Object.assign(a, { step: 1, t: 0 });
+  const ride = { b: a, part: 'up', t: 0 } as unknown as Ride, l: string[] = []; f.ride = ride; for (let i = 0; i < 37; i++) { a.freeze = 2; ride.t = i + 1; f.tick(); l.push(f.pic(a, d)); }
+  const row = l.filter((p, i) => p !== l[i - 1]), far = (p: string) => p === 'oc8' ? 0 : p === 'oc9' ? 100 : +p.split('.')[1]; assert.ok(row.length >= 4, row.join(' ')); assert.ok(row.every(p => /^oc[89](>oc9\.\d+)?$/.test(p)), row.join(' ')); row.forEach((p, i) => { if (i) assert.ok(far(p) > far(row[i - 1]), row.join(' ')); }); assert.equal(l[l.length - 1], 'oc9');
+  ride.part = 'in'; const under = Array.from({ length: 60 }, (_, t) => f.writhes('morrow', 'oc9', t)); assert.equal(under[0], 'oc9!0.1'); assert.equal(new Set(under.filter(p => p!.includes('!'))).size, 7); assert.equal(new Set(under.slice(21)).size, 5, 'then it breathes'); assert.equal(f.writhes('morrow', 'oc10', 3), null, 'nobody was filmed like that');
+  for (let i = 0; i < 40; i++) { a.freeze = 2; f.tick(); assert.equal(f.pic(a, d), 'oc9'); } f.ride = null; a.freeze = 0; a.t = 12; const after = looks(f, a, d, 20); assert.ok(after.every(p => !p.startsWith('oc8')), after.join(' '));
 });
 test('whoever turns round is seen to do it, and what they turned round for begins only then; but a blow never waits for it', () => {
   const f = filmed('morrow', { 'oc0/': 6 }), a = { ...actor('morrow', 'idle', 0, 0), freeze: 0, flash: 0, face: -1 } as Actor; looks(f, a, MOVES.morrow.idle, 30); a.face = 1; const l = looks(f, a, MOVES.morrow.idle, 20), one = l.filter(p => p.includes('/')); assert.deepEqual([...new Set(one)], [1, 2, 3, 4, 5, 6].map(i => 'oc0/' + i)); assert.equal(l[0], 'oc0/1'); assert.ok(one.length < 16);
