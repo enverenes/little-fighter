@@ -1,6 +1,5 @@
 // How the three ideas for his full bar look (their rules are in ulti.ts). Each one takes the whole picture away and leaves a few flat tones,
 // so for two or three seconds the fight is a painting: the hand of the deep, one cut on pale paper, the shadow behind him.
-import { shed } from './glow';
 import { Colossus } from './colossus';
 import { cut, FINE, grain, TONES } from './ink';
 import { isSmall } from './moves';
@@ -12,6 +11,8 @@ const W = 640, H = 360, CLAW = 340, TOP = STREET.top, half = (v: number) => Math
 /** Where the hand comes through the water. */
 /** Where the sea begins around the arm, and how far it bends down in front of it. */
 const SEA = 322, DIP = 8;
+/** The small light that swims ahead of what comes up. */
+const LURE = ['#fff6dc', '#ffd48a', '#b9824a', '#5c4333', '#262532'];
 /** So long until a slit has shut. */
 const SHUTS = 20;
 const WAVE = { ticks: [3, 3, 4, 5, 5, 6, 7, 9], w: 160, h: 173 } as const, WAVES = WAVE.ticks.reduce((a, b) => a + b, 0);
@@ -112,7 +113,9 @@ export class Feats {
     for (let i = 0; i < 90; i++) { const y = line + 2 + (i * 37 % (H - line)), deep = (y - line) / (H - line), long = 4 + deep * 34 * grain(i * 3.1, 7), x = ((i * 113.7 + Math.sin(v.time / 50 + i) * 9 - w.cam * (.6 + deep * .4)) % 700 + 700) % 700 - 30; c.fillStyle = i % 5 ? '#0e1c33' : '#29486e'; c.fillRect(Math.round(x), y, Math.round(long), 1); }
     const go = soft(part(f.t, T.call, T.up - 4)), near = part(f.t, T.call + 14, T.up + 6);
     if (near > 0 && f.t < T.sink) { c.fillStyle = '#000'; for (let i = -16; i <= 16; i++) { const q = Math.round(118 * near * Math.sqrt(1 - i * i / 272)); c.fillRect(gx - q, 306 + i, q * 2, 1); } } // something large comes up under them
-    if (f.t > T.call && f.t < T.up + 4) { const x = Math.round(x0 + (gx - x0) * go), y = Math.round(y0 + 10 + (308 - y0 - 10) * go), R = 34 + Math.sin(v.time / 5) * 3; shed(c, 'warm', x, y, R, R * .4); c.fillStyle = '#ffd48a'; c.fillRect(x - 3, y, 7, 1); c.fillStyle = '#fff6dc'; c.fillRect(x - 1, y - 1, 3, 2); }
+    if (f.t > T.call && f.t < T.up + 4) { const x = Math.round(x0 + (gx - x0) * go), y = Math.round(y0 + 10 + (308 - y0 - 10) * go), R = 44 + Math.sin(v.time / 5) * 3, L = LURE.map(q => v.ink.color(q)), at = v.time >> 2;
+      for (let j = -15; j <= 15; j++) for (let i = -46; i <= 46; i++) { const d = Math.hypot(i / R, j / R * 2.9), n = grain(i * .11 + at * .7, j * 1.7 + 40) * .75 + grain(i * .4, j * 2.3 + at) * .25, lit = d * (1.05 + d * .5) + (n - .5) * 1.1; if (d < 1 && lit < .92) v.ink.dot(x + i, y + j, L[d < .1 ? 0 : Math.max(1, Math.min(4, Math.floor(lit * 4.6 + 1)))]); } // seen through water, which breaks it into threads
+      v.ink.flush(c); }
     c.restore();
     if (r < 700) { v.ink.surge(x0, y0, r, Math.max(.25, 1 - r / 640), 'abyss'); v.ink.flush(c); }
     if (f.t > T.up && f.t < T.sink + 20) { v.flares.put(c, 'ring', f.t / 7, gx, SEA - 1, 4, 'cold'); }
