@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { facing, GLOWS } from '../src/papa/angler';
+import { facing } from '../src/papa/angler';
 import { RAFT } from '../src/papa/kin';
 import { MOVES } from '../src/papa/moves';
 import { mend, POINTS, reached } from '../src/papa/save';
@@ -85,5 +85,5 @@ test('it lies between the prison and the tower, and old saves find their place',
 });
 test('everything on it is painted, and everything can be heard', () => {
   for (const n of ['left', 'mid', 'right', 'sl', 'sr', 'mast', 'lamp']) assert.equal(frames.raft[n]?.length, 6, n); for (const n of ['raft', 'evening']) assert.ok(list.loops[n] > 5, n); for (const n of ['raftbump', 'spurt', 'plank', 'mawopen', 'mawsnap', 'mawcry', 'mawhurt', 'mawtear', 'mawslap', 'mawsigh']) assert.ok(n in list.takes, n);
-  for (const [name, m] of Object.entries(MOVES.angler)) for (const s of m.steps) if (!s.gone) assert.ok(frames.angler[s.pic], `${name} ${s.pic}`); for (const pic of Object.keys(GLOWS)) assert.ok(frames.angler[pic], pic);
+  for (const [name, m] of Object.entries(MOVES.angler)) for (const s of m.steps) if (!s.gone) assert.ok(frames.angler[s.pic], `${name} ${s.pic}`);
 });

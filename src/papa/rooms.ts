@@ -26,7 +26,7 @@ export class Rooms {
   /** The wall comes down, from the ceiling to the ground. */
   breach(x: number) {
     const v = this.v, y = STREET.top; for (let i = 0; i < 9; i++) { v.puff(x + (Math.random() - .5) * 110, y + 60 - i * 26, 50 + Math.random() * 40, 12 + Math.random() * 10, 'smoke', Math.random() * 6, (Math.random() - .5) * .9, -.15); }
-    for (let i = 0; i < 6; i++) v.spray(x + (Math.random() - .5) * 60, 90 + i * 34, 22, STONE, (i % 2 ? 1 : -1) * .8, y + 10 + Math.random() * 70); v.flares.add('crush', x, y - 26, 3, 'cold'); v.flares.add('land', x, y + 40, 3, 'smoke'); v.kick(x, y + 40, 1.4); v.kick(x, y + 40, -1.4); v.hush = Math.max(v.hush, .5);
+    for (let i = 0; i < 6; i++) v.spray(x + (Math.random() - .5) * 60, 90 + i * 34, 22, STONE, (i % 2 ? 1 : -1) * .8, y + 10 + Math.random() * 70); v.flares.add('crush', x, y - 26, 3, 'smoke'); v.flares.add('land', x, y + 40, 3, 'smoke'); v.kick(x, y + 40, 1.4); v.kick(x, y + 40, -1.4); v.hush = Math.max(v.hush, .5);
   }
 
   /** The painting as it is by now, its wall and its floor, and which of its pieces are broken in it. */

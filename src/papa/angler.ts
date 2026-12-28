@@ -50,7 +50,5 @@ export const angler: Record<string, Move> = {
   /** It comes up once more, and doesn't know it. */
   belly: { steps: safe([{ pic: 'xd11', ticks: 60, cue: ['emerge'] }, { pic: 'xd11', ticks: 150, cue: ['gurgle'] }, { pic: 'xd11', ticks: 90, cue: ['osink'] }]) },
 };
-/** Where its lantern hangs on every picture, seen from where it stands, looking to the right. In units. */
-export const GLOWS: Record<string, readonly [x: number, y: number]> = { xd0: [84, 138], xd1: [85, 144], xd2: [78, 156], xd3: [88, 124], xd4: [-2, 147], xd5: [5, 141], xd7: [78, 162], xd8: [49, 92], xd4b: [-2, 135], xd5b: [5, 129] };
 /** From the front: it stands behind the raft, or lies on it with its chin. */
 export const facing = (move: string) => /^(loom|glare|over|crash|back|recoil|felled)$/.test(move);
