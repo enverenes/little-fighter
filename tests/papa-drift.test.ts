@@ -7,7 +7,7 @@ import { player } from './papa-player';
 
 const near = (a: number, b: number, by = 1e-9) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
 /** Somebody alone in an empty world, who goes so far in every tick. */
-const alone = (who: string, hit = false) => { const a = { id: 1, who, x: 300, freeze: 0, flash: 0 } as unknown as Actor, w = { actors: [a], now: () => ({ hit: hit ? {} : undefined }) } as unknown as World; return { a, w, d: new Drift() }; };
+const alone = (who: string, hit = false, heaves?: number[]) => { const a = { id: 1, who, x: 300, freeze: 0, flash: 0 } as unknown as Actor, w = { actors: [a], now: () => ({ hit: hit ? {} : undefined }), def: () => ({ heaves }) } as unknown as World; return { a, w, d: new Drift() }; };
 
 test('a heavy one sets off slowly, keeps up, and doesn\'t stand still at once', () => {
   const { a, w, d } = alone('veyra'), seen: number[] = []; d.tick(w); let was = 300;
@@ -16,6 +16,9 @@ test('a heavy one sets off slowly, keeps up, and doesn\'t stand still at once', 
 });
 test('he himself, the small ones and his likeness are seen where they are', () => {
   for (const who of ['hero', 'fisher', 'twin', 'girl']) { const { a, w, d } = alone(who); for (let i = 0; i < 20; i++) { a.x += i % 7; d.tick(w); assert.equal(d.off(a), 0, who); } }
+});
+test('whoever crawls holds on to the ground: they are seen exactly where the rules have them', () => {
+  const { a, w, d } = alone('collector', false, [0, 8]); d.tick(w); for (let i = 0; i < 20; i++) { a.x += i % 9 ? 0 : 8; d.tick(w); assert.equal(d.off(a), 0); }
 });
 test('while something is painted they stand where they are seen, and afterwards where the rules have them', () => {
   const { a, w, d } = alone('giant'); d.tick(w); for (let i = 0; i < 4; i++) { a.x += 5; d.tick(w); } const x = a.x, off = d.off(a); assert.ok(off < -3); assert.equal(d.shown(w, () => a.x), x + off); assert.equal(a.x, x); assert.throws(() => d.shown(w, () => { throw new Error('ink'); })); assert.equal(a.x, x);
