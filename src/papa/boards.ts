@@ -28,6 +28,8 @@ const WATER = 15;
 const EDGE = 9;
 /** What moves over it on the water: every so many ticks one more streak of foam, how long that lives, how far the two sides of it run apart, and how much of the water it lifts. */
 const WAKE = { every: 2, lives: 60, apart: .11, wide: 30 } as const;
+/** What it draws in with its breath: so many threads of water set out every tick, from so near to so far before its throat, and so long they are on the way. Where its throat is, seen from its feet. */
+const DRAWS = { each: 3, near: 70, far: 330, lives: 34, throat: 36, high: 84 } as const;
 /** A row of the raft's picture is a joint between two planks if so much of it is so dark, and only above its front beam. */
 const JOINT = { dark: 110, much: .5, above: 72 } as const;
 /** Colours of splintered wood. */
@@ -43,9 +45,9 @@ export class Boards {
   private flow = 0; private cam = 0;
   /** How high the raft lies on the water just now. Everything on it goes along. */
   bob = 0;
-  private wake: { x: number; side: number; t: number; long: number }[] = [];
+  private wake: { x: number; side: number; t: number; long: number }[] = []; private drawn: { x: number; z: number; t: number; seed: number; thick: boolean }[] = [];
   constructor(private v: View) {}
-  fresh() { this.flow = 0; this.wake = []; }
+  fresh() { this.flow = 0; this.wake = []; this.drawn = []; }
   /** Where the painting of the sky starts: it moves with the way they have come more than with him. */
   pan(w: World) { return half(-(w.raft!.way * FAR.way + w.cam / (RAFT.wide - W) * FAR.cam)); }
 
@@ -55,10 +57,12 @@ export class Boards {
     if (t % 6 === 0) { const x = r.lo - 14 + Math.random() * (r.hi - r.lo + 28); v.bit(x, LINE - Math.random() * 3, (Math.random() - .5) * .5, -.5 - Math.random() * .5, 22, [PALE, TEAL, WHITE][t / 6 % 3], .06); }
     if (r.shine !== null && t % 14 === 0 && r.shine > .55) { const [x, y] = this.window(w); v.bit(x + (Math.random() - .5) * 26, y + 8 + Math.random() * 22, 0, -.12, 70, '#ffd58a', 0); }
     for (const m of this.wake) m.t++; this.wake = this.wake.filter(m => m.t < WAKE.lives); if (a && this.below(a) && t % WAKE.every === 0) { const n = t / WAKE.every; this.wake.push({ x: a.x + (grain(n * 3.1, 1.7) - .5) * WAKE.wide, side: n % 2 ? 1 : -1, t: 0, long: 4 + grain(n * 1.9, 5.3) * 9 }); }
+    for (const d of this.drawn) d.t++; this.drawn = this.drawn.filter(d => d.t < DRAWS.lives);
     if (!a) return; const x = a.x, side = r.maw.end, edge = side < 0 ? r.port : r.shore;
     if (r.maw.told) for (let i = 0; i < 2; i++) v.bit(edge + side * (8 + Math.random() * 70), TOP + 26 + Math.random() * 40, (Math.random() - .5) * .3, -.3 - Math.random() * .7, 26, [WHITE, PALE, TEAL][i], .01);
     if (a.move === 'idle' && a.hp > 0 && t % 4 === 0) v.bit(x + (Math.random() - .5) * 60, 249 + Math.random() * 5, 0, -.35, 20, [PALE, TEAL][t / 4 % 2], .02);
-    if (a.move === 'suck' && a.step === 1) for (let i = 0; i < 3; i++) { const far = 60 + Math.random() * 250; v.bit(a.x + a.face * (80 + far), TOP - 6 + Math.random() * 74, -a.face * (3 + Math.random() * 3), (TOP + 6 - (TOP + 30)) / 60, 18 + far / 8, [WHITE, PALE, '#8a7a5e'][i], 0); }
+    if (a.move === 'suck' && a.step === 1 && a.t < 96) { for (let i = 0; i < DRAWS.each; i++) this.drawn.push({ x: a.x + a.face * (DRAWS.near + Math.random() * (DRAWS.far - DRAWS.near)), z: -14 + Math.random() * 98, t: 0, seed: Math.random() * 90, thick: Math.random() < .35 }); const h = w.hero; if (t % 7 === 0 && h.y <= 0 && !w.now(h).safe) v.flares.add('wash', h.x - a.face * 8, TOP + h.z, 1, 'tide', -a.face as 1 | -1); }
+    if (a.move === 'suck' && a.step === 1 && t % 2) { const far = 60 + Math.random() * 250; v.bit(a.x + a.face * (80 + far), TOP - 6 + Math.random() * 74, -a.face * (3 + Math.random() * 3), -.4, 18 + far / 8, '#8a7a5e', 0); }
     if (a.move === 'heave' && a.step === 1) { v.bit(x + (Math.random() - .5) * 74, TOP + 12 + Math.random() * 52, (Math.random() - .5) * .5, -1.6 - Math.random() * 2.2, 26, [WHITE, PALE, TEAL][t % 3], .14); }
     if (/^(rise|loom|hurt|gasp|glare|over)$/.test(a.move) && t % 2 === 0) v.bit(a.x + (Math.random() - .5) * 110, TOP + a.z - 60 - Math.random() * 90, 0, .5, 40, [PALE, TEAL, '#d6fbff'][t % 3], .15); // the sea runs down from it
   }
@@ -208,9 +212,19 @@ export class Boards {
     const mouth = x + a.face * 84, far = (mouth - edge) * -side; if (far < 4 || a.y < -6) return; const c = this.v.g; c.fillStyle = 'rgba(0,0,0,.34)'; for (let n = 0; n < 3; n++) { const long = far - n * 6; if (long > 0) patch(c, side < 0 ? edge : edge - long, foot - WATER + n, long, 1); }
   }
 
+  /** The sea and the wet off the planks run to it in threads, faster and faster, and at the end up over its teeth. */
+  private breath(w: World) {
+    const a = w.raft!.maw.a; if (!a || !this.drawn.length) return; const i = this.v.ink, tone = i.tones.sea, mouth = a.x + a.face * DRAWS.throat, way = -a.face;
+    for (const d of this.drawn) {
+      const u = d.t / DRAWS.lives, all = Math.abs(mouth - d.x), head = all * u ** 1.9, long = Math.min(head, 5 + all / DRAWS.lives * 1.9 * u ** .9 * 2.4), dim = u < .4 ? 2 : u < .62 ? 1 : 0, up = (go: number) => TOP + d.z + (a.z - d.z) * go / all - DRAWS.high * Math.exp(-((Math.max(0, all - go - 16) / 50) ** 1.7)); let was = up(head);
+      for (let k = 0; k < long; k++) { const go = head - k, y = up(go), p = k / long; if (grain(k * .16 + d.seed, d.seed * 1.7 + d.t * .05) > .24 + p * .4) { i.line(d.x + way * (go + 1) - this.cam, was, d.x + way * go - this.cam, y, tone[Math.min(3, dim + (p < .16 ? 0 : p < .45 ? 1 : p < .75 ? 2 : 3))]); if (d.thick && p < .6) i.dot(d.x + way * go - this.cam, y + 1, tone[Math.min(3, dim + (p < .3 ? 1 : 2))]); } was = y; }
+    }
+    i.flush(this.v.g);
+  }
+
   /* ---------- in front of everybody ---------- */
   over(w: World, seen: number) {
-    const v = this.v, c = v.g, r = w.raft!, i = v.ink, h = w.hero; this.swims(w, true); this.hers(w); if (r.carries) this.light(h.x - this.cam + h.face * 14, TOP + h.z - h.y - 44 + Math.sin(v.time / 9) * (Math.abs(h.vx) > .3 || /^(run|walk)$/.test(h.move) ? 1.2 : .3), .4); c.globalAlpha = seen; this.seam(r.port - this.cam, r.shore - this.cam, LINE, 7); i.flush(c); c.globalAlpha = 1;
+    const v = this.v, c = v.g, r = w.raft!, i = v.ink, h = w.hero; this.swims(w, true); this.breath(w); this.hers(w); if (r.carries) this.light(h.x - this.cam + h.face * 14, TOP + h.z - h.y - 44 + Math.sin(v.time / 9) * (Math.abs(h.vx) > .3 || /^(run|walk)$/.test(h.move) ? 1.2 : .3), .4); c.globalAlpha = seen; this.seam(r.port - this.cam, r.shore - this.cam, LINE, 7); i.flush(c); c.globalAlpha = 1;
   }
   /** What is left of her wooden sword goes from hand to hand. */
   private hers(w: World) {
