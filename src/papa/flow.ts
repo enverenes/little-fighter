@@ -97,6 +97,8 @@ const eases = (u: number, ticks: number, blow: boolean): number => blow ? u ** M
 
 /** What only a film could give lies on the second sheet too, and whoever has none of it moves as they did before. `a=n`: one breath of somebody who stands or lies there like that, drawing after drawing, and then from the start again. `a!k.n`: struck there, they take the blow and come back; there are several of these, and `a!0.n` is for whatever falls on them from above. `a/n`: there they turn round, seen from the side they turn to. So long each of them is seen, in ticks. */
 const EACH = 3, TURNS = 2;
+/** A way with so many drawings comes out of a film: each of them is worth seeing. */
+const FILMED = 5;
 /** The key drawing that is nearest to any other one. */
 export const nearest = (pic: string): string => { const own = /^(\w+)[=!/]/.exec(pic); if (own) return own[1]; const [from, to, n] = pic.split(/[>.]/); return n === undefined ? pic : +n >= 50 ? to : from; };
 
@@ -234,7 +236,7 @@ export class Flow {
     if (l.joins > step) { const all = d.steps.slice(d.first ?? 0, l.joins), n = all.reduce((k, x) => k + x.ticks, 0), u = (all.slice(0, step - (d.first ?? 0)).reduce((k, x) => k + x.ticks, 0) + t) / n, w = this.way(who, l.from, l.to = l.move === 'halt' ? stands(who) : d.steps[l.joins].pic), i = Math.floor(u * (w.length + 1)); l.pic = l.from; if (i < 1) return l.from; const [far, pic] = w[Math.min(i, w.length) - 1]; l.far = far; return pic; }
     if (s.hit) { const lands = next?.hit ? Math.ceil(ticks / 2) : Math.min(ticks, LANDS); if (at < lands) return s.pic; at -= lands; ticks -= lands; } // this one has to be seen
     else { const w = this.way(who, l.from, l.via).filter(([n]) => n > l.got + 1e-6), all = w.length && Math.min(ticks - 1, Math.max(w.length, Math.round(Math.min(w.length * 3, ticks * .55)))); if (at < all) { const [n, pic] = w[Math.floor((1 - (1 - at / all) ** (all < w.length * 1.4 ? 1 : 1.4)) * w.length)]; l.to = l.from; l.far = 1 - n; return pic; } at -= all; ticks -= all; }
-    const w = this.way(who, s.pic, to), most = (w.length + 1) * (this.many(who, s.pic + '=') ? EACH : SLOW), waits = Math.max(0, ticks - (blow ? LETS : most)), p = !w.length || at < waits ? 0 : Math.min(eases((at - waits) / (ticks - waits), ticks - waits, blow), blow ? 1 : (at - waits) / (w.length + 1)); // never two drawings in one tick: what is left of the way belongs to the next step
+    const w = this.way(who, s.pic, to), most = (w.length + 1) * (this.many(who, s.pic + '=') ? EACH : SLOW), waits = Math.max(0, ticks - (blow ? LETS : most)), p = !w.length || at < waits ? 0 : Math.min(eases((at - waits) / (ticks - waits), ticks - waits, blow), blow ? 1 : (at - waits) / (w.length + 1) / (w.length >= FILMED && next && !next.hit && next.ticks > w.length * 2 ? 2 : 1)); // never two drawings in one tick, and of a filmed way each is seen for two: what is left of the way belongs to the next step
     if (REELS.test(l.move) && p < .2) { const f = this.flinches(who, s.pic, l); if (f) return f; }
     if (step > 0 && REELS.test(l.move)) { const give = GIVES * Math.max(0, 1 - (this.now - l.blow) / COMES) ** 1.5; if (give > p + .1) return this.spot(who, d.steps[step - 1].pic, s.pic, 1 + p - give); }
     const i = Math.floor(p * (w.length + 1) + 1e-6); if (i < 1) return s.pic; const [far, pic] = w[Math.min(i, w.length) - 1]; l.far = far; return pic;
