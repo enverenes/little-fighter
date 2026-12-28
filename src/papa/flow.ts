@@ -29,7 +29,6 @@ const over = (list: string, each: number): Bridge => ({ l: cels(list), each }),
   runs = (first: string): Bridge => over(first + ' Ku35 Ku38 Ku42 Ku46 Ku51 Ku57 Ku63 Ku69 Ku75 Ku81 Ku87 Ku93 Ku95', 0);
 /** From which move (or from whichever) into which. Two of them only the eye knows: 'low', the sword ready behind him, is how every blow ends; 'ease' is how he stands when nobody wants anything of him. */
 export const BRIDGES: Readonly<Record<string, Bridge>> = {
-  '*>braces': over('Wu19-3/2 Si9 Si11', 2),
   'low>ease': over('Wu3-19/2 Vu5-6 Su50-54', 2), 'run>ease': brakes, 'land>low': over('Jl5-12 F94 F96', 2), 'pull>low': over('F94 F96', 2), 'roll>low': over('O46 O48 O62-72/2', 2), 'hurt>low': over('T31-40', 2), 'floor>low': over('F88-96/2', 3), 'wake>low': over('F90-96/2', 4),
   'cut1>low': quick('E24-34', 'E35 E36-60/2'), 'cut2>low': quick('L14-26/6 L27-34', 'L35-38 L42-60/6'), 'cut3>low': over('C83-88', 2), 'cut6>low': over('Xd17-18', 2), 'cut4>low': over('G54-70/2', 2), 'slam>low': over('G54-70/2', 3), 'dash>low': over('Rc58-60/2 Rc63-65 Rc67-72', 2), 'crash>low': over('A79-97', 2),
   'guard>low': lowers, 'hold>low': lowers, 'block>low': lowers, 'block>hold': over('U57-67/2', 2),
