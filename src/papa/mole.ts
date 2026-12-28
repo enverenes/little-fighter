@@ -56,6 +56,9 @@ const ROTTEN: Site['rotten'] = [[228.4, 231.4, 16], [231.8, 234.8, ROAD]];
 const SITE: Site = { left: LEFT, cols: COLS, high: 64, boxes: PLACE, rooms: ROOMS, begins: BEGINS, foes: FOES, sea: SEA, gaps: [[23, 208]], pools: [], rings: [], rotten: ROTTEN, stars: STARS, hearths: HEARTHS, thorns: [], strong: { warden: 62, jailer: 44 },
   nests: [{ x: 47, y: 27, face: -1, lo: 18, hi: 34, x0: 40, x1: 62 }, { x: 118, y: 24, face: -1, lo: 14, hi: 30, x0: 108, x1: 131 }] };
 
+/** The gate of the prison: how long after the last lamp it begins to go up, and how long that takes. */
+const GATE = { waits: 26, opens: 126 } as const;
+
 export class Mole extends Level {
   readonly lamps: Lamps; readonly breaker: Breaker; readonly beacon: Beacon; readonly throng: Throng; /** What gives light just now. */ shining: Light[] = [];
   /** Ticks since the bridge falls, -1: it stands. Where he last stood dry. How often he has struck with the fire on his blade. */ draw = -1; private dry = { x: 0, at: 0 }; /** Ticks since the last lamp burns. */ ends = -1; private gone = false;
@@ -103,7 +106,13 @@ export class Mole extends Level {
   /* ---------- the last lamp ---------- */
   private lasts(w: World) { this.ends = 0; w.quiet = true; w.mood = 'cold'; for (const a of w.actors) if (a !== w.hero) a.gone = true; }
   /** They go home, one after the other. */
-  private goHome(w: World) { this.ends++; if (!this.gone && this.ends > 50) { this.gone = true; w.yard!.edge = true; for (const d of this.throng.all) if (!d.struck) { d.does = 'home'; d.t = 0; } } }
+  /** The grating goes up, tooth by tooth, and behind him the lamps wake that nobody has lit for so long. */
+  private goHome(w: World) {
+    this.ends++; const x = 262 * CELL, t = this.ends - GATE.waits; if (t === 1) { w.cue('gdrag', x, .7); w.shake(3); } if (t > 0 && t < GATE.opens && t % 14 === 0) w.cue('gchain', x, .8 + t * .001, .6); if (t === GATE.opens) { w.cue('clack', x, .8); w.shake(4); }
+    if (!this.gone && t >= GATE.opens) { this.gone = true; w.yard!.edge = true; for (const d of this.throng.all) if (!d.struck) { d.does = 'home'; d.t = 0; } }
+  }
+  /** How far the grating is up, 0 to 1. */
+  get opens() { return this.ends < 0 ? 0 : Math.min(1, Math.max(0, Math.floor((this.ends - GATE.waits) / 7) * 7 / GATE.opens)); }
 }
 /** How far down the picture looks: from the road to the water, and from its broken end to the bottom of the sea. */
 const LOOKS = { road: 34, bottom: 104 } as const;

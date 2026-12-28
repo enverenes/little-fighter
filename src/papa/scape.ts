@@ -39,6 +39,7 @@ export interface Lay {
   readonly rings: readonly { x: number; y: number }[]; readonly rotten: readonly (readonly [x0: number, x1: number, top: number])[]; readonly stars: readonly { x: number; y: number }[]; readonly hearths?: readonly Hearth[];
   /** Where a step in the ground is one piece of stone, and nothing that stands on it. */ whole?(cx: number): boolean;
   /** Walls two fields thick have a piece of their own, `pillar`. */ readonly thin?: boolean;
+  /** Inside, its stone isn't black: it goes on course by course, `fill`, two fields high. */ readonly fills?: boolean;
   /** What the planks are made of that begin in that field, and from which dot of that piece on. Otherwise wood. Without a name: something else is drawn there that carries him. */ planks?(from: number, cy: number): readonly [name: string, at: number] | undefined;
   /** What lies on top of the stone in that field, if it isn't the ground of the place: another piece. */ tops?(cx: number, cy: number): string | undefined;
   /** Stone for his feet only: what stands there has a drawing of its own. */ own?(cx: number, cy: number): boolean;
@@ -156,12 +157,13 @@ export abstract class Scape<R extends Rules> implements Look {
     each((cx, cy, x, y, k) => { if (k !== ':') return; g.fillStyle = this.tint.dark; g.fillRect(x, y, CELL, CELL); for (const s of [-1, 1]) if (at(cx + s, cy) === ' ') edge(s, cy, x, y); });
     if (any) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = this.tint.shade; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.globalCompositeOperation = 'source-over'; }
     g.fillStyle = this.tint.dark; each((cx, cy, x, y, k) => { if (k === '#') g.fillRect(x, y, CELL, CELL); });
+    if (this.lay.fills) each((cx, cy, x, y, k) => { if (k !== '#') return; const f = this.box('fill'), u = (cx * CELL % f[2] + f[2]) % f[2], v = cy & 1 ? 0 : CELL, m = Math.min(CELL, f[2] - u); this.put(g, 'fill', x, y, [u, v, m, CELL]); if (m < CELL) this.put(g, 'fill', x + m, y, [0, v, CELL - m, CELL]); });
     const stone = (cx: number, cy: number) => cy < 0 ? at(cx, 0) === '#' : at(cx, cy) === '#', under = this.box('under'), top = this.box('top');
     // a wall that is only two fields thick is a piece of its own, if the place has one
     const thin = this.lay.thin && this.box('pillar'), wall = (cx: number, cy: number) => !!thin && stone(cx, cy) && !stone(cx - 1, cy) && stone(cx + 1, cy) && !stone(cx + 2, cy);
     each((cx, cy, x, y, k) => { if (k !== '#') return; if (wall(cx, cy) && thin) { const v = ((-cy * CELL) % thin[3] + thin[3]) % thin[3]; this.put(g, 'pillar', x + CELL - (thin[2] >> 1), y, [0, v, thin[2], CELL]); } else if (!wall(cx - 1, cy)) for (const s of [-1, 1]) if (!stone(cx + s, cy)) edge(s, cy, x, y); });
     each((cx, cy, x, y, k) => { if (k !== '#' || stone(cx, cy - 1) || cy <= 0) return; const u = (cx * CELL % under[2] + under[2]) % under[2], m = Math.min(CELL, under[2] - u); this.put(g, 'under', x, y + CELL - UNDER, [u, 0, m, under[3]]); if (m < CELL) this.put(g, 'under', x + m, y + CELL - UNDER, [0, 0, CELL - m, under[3]]); });
-    each((cx, cy, x, y, k) => { if (k !== '#' || stone(cx, cy + 1)) return; let deep = 1; while (deep < 4 && stone(cx, cy - deep)) deep++; const kind = this.lay.tops?.(cx, cy) ?? 'top', top = this.box(kind), h = Math.min(top[3], wall(cx, cy) || wall(cx - 1, cy) ? LIP + 24 : deep * CELL + LIP), u = (cx * CELL % top[2] + top[2]) % top[2], m = Math.min(CELL, top[2] - u), out = [stone(cx - 1, cy) ? 0 : SIDE, stone(cx + 1, cy) ? 0 : SIDE];
+    each((cx, cy, x, y, k) => { if (k !== '#' || stone(cx, cy + 1)) return; let deep = 1; while (deep < 4 && stone(cx, cy - deep)) deep++; const kind = this.lay.tops?.(cx, cy) ?? 'top', top = this.box(kind), h = Math.min(top[3], wall(cx, cy) || wall(cx - 1, cy) ? LIP + 24 : (this.lay.fills ? Math.min(deep, 2) : deep) * CELL + LIP), u = (cx * CELL % top[2] + top[2]) % top[2], m = Math.min(CELL, top[2] - u), out = [stone(cx - 1, cy) ? 0 : SIDE, stone(cx + 1, cy) ? 0 : SIDE];
       this.put(g, kind, x, y - LIP, [u, 0, m, h]); if (m < CELL) this.put(g, kind, x + m, y - LIP, [0, 0, CELL - m, h]);
       if (out[0]) this.put(g, 'end', x - SIDE, y - STEP - 1); if (out[1]) { g.save(); g.translate(x + CELL + SIDE, y - STEP - 1); g.scale(-1, 1); this.put(g, 'end1', 0, 0); g.restore(); } });
     // whatever stands on the ground stands behind its front edge: under it the ground goes on. A step up is ground itself

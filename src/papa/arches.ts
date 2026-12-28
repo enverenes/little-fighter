@@ -32,7 +32,7 @@ const THINGS: readonly (readonly [name: string, x: number, y: number, flip?: boo
 /** Broken pillars at the bottom of the sea, and what is left of the gallery the planks lie on: which, where, and how high they stand. */
 const RUINS: readonly (readonly [name: string, x: number, y: number])[] = [['ruin0', 71, 19], ['ruin1', 79, 19], ['ruin2', 88, 19], ['ruin1', 61.6, 19], ['ruin2', 97, 17], ['ruin0', 109.6, 19], ['ruin1', 119, 18]];
 /** The black things close to the eye: at which place, what, and how far it stands out of the lower edge. */
-const NEAR: readonly (readonly [x: number, name: string, low: number])[] = [[-260, 'near0', 70], [420, 'near2', 82], [1120, 'near1', 74], [1700, 'near3', 78], [2300, 'near2', 70], [3700, 'near0', 72], [4400, 'near3', 80], [5150, 'near1', 76], [5900, 'near2', 74]];
+const NEAR: readonly (readonly [x: number, name: string, low: number])[] = [[-260, 'near0', 66], [420, 'near2', 116], [1120, 'near1', 140], [1700, 'near3', 78], [2300, 'near2', 122], [3700, 'near0', 70], [4400, 'near3', 84], [5150, 'near1', 146], [5900, 'near2', 118]];
 /** The room under the great lamp: from where to where, how low and how high. In units. */
 const TOWER = { x0: 139 * CELL, x1: 153 * CELL, low: 15 * CELL, top: 32 * CELL, by: .9 } as const;
 /** The flames of a lamp, of a fire basket, and of the driftwood. */
@@ -40,13 +40,17 @@ const SIZES = [[9, 13], [20, 30], [34, 54], [44, 86]] as const;
 /** How long the sprays of a wave stand, and how fast they go up. */
 const SPLASH = { up: 9, stands: 16, lasts: 58 } as const;
 /** Along the bridge far away: where its lamps are, in dots of its painting, and how high they hang over its feet. How fast those go who go home there, how far apart. */
-const HOME = { lamps: [12, 78, 148, 225, 311, 394], high: 77, post: 9, goes: .22, apart: 15 } as const;
+/** One of the lamps far away, dot by dot. */
+const LAMPLET = [[0, 0, '#fff0c0'], [0, -1, '#fff0c0'], [1, 0, '#ffc860'], [-1, 0, '#ffc860'], [1, -1, '#ffc860'], [-1, -1, '#ffc860'], [0, -2, '#f58a2c'], [0, 1, '#f58a2c'], [2, 0, '#9a3c14'], [-2, 0, '#9a3c14'], [2, -1, '#9a3c14'], [-2, -1, '#9a3c14'], [1, 1, '#9a3c14'], [-1, 1, '#9a3c14']] as const;
+/** The arch of the gate, in dots of its painting. */
+const GRATE = [161, 206, 132, 166] as const;
+const HOME = { lamps: [12, 78, 148, 225, 311, 394], high: 77, post: 9, goes: .42, apart: 17 } as const;
 /** Where the middle of a lamp's post is in its piece. */
 const POLE = 18;
 
 export class Arches extends Scape<Mole> {
   private level: number = SEA; private bent: Turned | null = null; private fires: HTMLCanvasElement[][] | null = null; private halos: HTMLCanvasElement[] = []; private keyed = 0;
-  constructor(v: View) { super(v, { rooms: [], sea: SEA, gaps: [], pools: [], rings: [], rotten: [[228.4, 231.4, 16], [231.8, 234.8, 15]], stars: STARS, hearths: HEARTHS, tops: (x, y) => y < 13 && x > 91 && x < 126 ? 'bed' : undefined }, TINT); }
+  constructor(v: View) { super(v, { rooms: [], sea: SEA, gaps: [], pools: [], rings: [], whole: () => true, fills: true, rotten: [[228.4, 231.4, 16], [231.8, 234.8, 15]], stars: STARS, hearths: HEARTHS, tops: (x, y) => y < 13 && x > 91 && x < 126 ? 'bed' : undefined }, TINT); }
   fresh() { super.fresh(); this.level = SEA; this.keyed = 0; }
   tick(w: World) { super.tick(w); this.level = this.rules(w).breaker.level; this.spits(w); }
 
@@ -58,7 +62,7 @@ export class Arches extends Scape<Mole> {
     if (b.what === 'burns') for (let k = 0; k < 24; k++) v.bit(b.x + (r() - .5) * 26, y + (r() - .5) * 40, (r() - .5) * 1.4, -r() * 2.4, 30 + r() * 40, ASH[k % 3], .02);
     if (b.what === 'breaks') { v.spray(b.x, y - 50, 44, [...TINT.wood, '#c44a1c'], 1.2, y); for (let k = 0; k < 8; k++) v.puff(b.x + (r() - .5) * 60, y - r() * 90, 40 + r() * 34, 12 + r() * 12, 'smoke', 0, (r() - .5) * .6, -.4 - r() * .4); for (let k = 0; k < 30; k++) v.bit(b.x + (r() - .5) * 50, y - r() * 110, (r() - .5) * 2, -r() * 2, 50 + r() * 50, ASH[k % 3], .02); }
     if (b.what === 'slams') { v.spray(b.x, y - 3, 34, TINT.dirt, 0, y); for (let k = 0; k < 9; k++) v.puff(b.x - 110 + k * 16, y - 2, 30 + r() * 24, 8 + r() * 9, 'smoke', 0, (r() - .4) * .8, -.15); }
-    if (b.what === 'melts') { for (let k = 0; k < 30; k++) v.bit(b.x + (r() - .5) * 16, y - 4 - r() * 44, b.n * (.3 + r() * 1.9) + (r() - .5) * .7, -r() * 1.6, 28 + r() * 30, INK[k % 4], .13); v.flares.add('melt', b.x, y + 1, 2, 'tide'); }
+    if (b.what === 'melts') { for (let k = 0; k < 30; k++) v.bit(b.x + (r() - .5) * 16, y - 4 - r() * 44, b.n * (.3 + r() * 1.9) + (r() - .5) * .7, -r() * 1.6, 28 + r() * 30, INK[k % 4], .13); v.flares.add('melt', b.x, y + 1, 2, 'soot'); }
     if (b.what === 'claws') { v.spray(b.x + b.n * 8, y - b.y, 9, ['#e8323c', '#a81420', '#5a0d16'], b.n * .8, y); v.flares.add('hit', b.x + b.n * 6, y - b.y, 1, 'blood', b.n > 0 ? 1 : -1); }
     if (b.what === 'climbs') { v.spray(b.x, y + 2, 12, FOAM, b.n * .4, y + 14); v.flares.add('ripple', b.x, y + 3, 2, 'tide'); }
     if (b.what === 'washes') { v.spray(b.x, y - b.y - 20, 40, FOAM, b.n * 1.6, y); v.flares.add('crown', b.x, y + 1, 4, 'tide'); }
@@ -97,8 +101,8 @@ export class Arches extends Scape<Mole> {
   private away(c: CanvasRenderingContext2D, cam: number, y: number) {
     const im = this.v.img['mole-via'], wide = im.width / FINE, tall = im.height / FINE, from = -(((cam + 240) * FAR.via) % wide), at = this.ends; for (let x = from; x < W; x += wide) if (x + wide > 0) c.drawImage(im, Math.round(x), y - tall + 7, wide, tall); { const g = this.v.ink, dark = g.color('#201c2a'); for (let x = from; x < W; x += wide) for (const q of HOME.lamps) for (let v = 1; v < HOME.post; v++) g.dot(Math.round(x + q), y - HOME.high + v, dark); g.flush(c); } if (at < 0) return;
     // its lamps wake one after the other, and those he has left alone go home under them
-    const i = this.v.ink; let n = 0; for (let x = from + wide * 2; x > -wide; x -= wide) for (let k = HOME.lamps.length - 1; k >= 0; k--) { const u = Math.round(x + HOME.lamps[k]); if (u < -4 || u > W + 4) continue; if (at < 40 + n++ * 16) continue; const q = grain(this.time * .13, u) > .5 ? 1 : 0; for (const [dx, dy, col] of [[0, 0, '#fff0c0'], [0, -1, '#ffc860'], [1, 0, '#ffc860'], [-1, 0, '#f58a2c'], [0, 1, '#c44a1c']] as const) i.dot(u + dx, y - HOME.high + dy, i.color(col)); if (q) i.dot(u, y - HOME.high - 2, i.color('#f58a2c')); }
-    for (let k = 0; k < this.left; k++) { const u = Math.round(W + 20 + k * HOME.apart + (grain(k, 3) - .5) * 9 - (at - 60) * HOME.goes * (.86 + grain(k, 7) * .28)); if (u < -4 || u > W + 4) continue; const step = Math.floor(this.time / 14 + k) % 2, high = 6 + Math.floor(grain(k, 5) * 3); for (let v = 0; v < high; v++) i.dot(u, y - HOME.high + HOME.post - 1 - v, i.color(v === high - 1 ? '#cabfc4' : '#17141f')); for (let v = 1; v < high - 2; v++) i.dot(u + 1, y - HOME.high + HOME.post - 1 - v, i.color('#17141f')); i.dot(u + (step ? 1 : -1), y - HOME.high + HOME.post - 1, i.color('#17141f')); } i.flush(c);
+    const i = this.v.ink, gate = Math.min(W + 20, Math.round(268 * CELL - cam) - this.box('gate')[2] + 40); let n = 0; for (let x = from + wide * 2; x > -wide; x -= wide) for (let k = HOME.lamps.length - 1; k >= 0; k--) { const u = Math.round(x + HOME.lamps[k]); if (u < -4 || u > W + 4) continue; if (u > gate || at < 24 + n++ * 20) continue; const q = grain(this.time * .13, u) > .5 ? 1 : 0; for (const [dx, dy, col] of LAMPLET) i.dot(u + dx, y - HOME.high + dy, i.color(col)); if (q) i.dot(u, y - HOME.high - 3, i.color('#c4601c')); }
+    for (let k = 0; k < this.left; k++) { const u = Math.round(gate + k * HOME.apart + (grain(k, 3) - .5) * 9 - (at - 40) * HOME.goes * (.86 + grain(k, 7) * .28)); if (u < -4 || u > gate) continue; const step = Math.floor(this.time / 14 + k) % 2, high = 8 + Math.floor(grain(k, 5) * 4); for (let v = 0; v < high; v++) i.dot(u, y - HOME.high + HOME.post - 1 - v, i.color('#0f0d15')); for (let v = 1; v < high; v++) if (v !== high - 3) i.dot(u + 1, y - HOME.high + HOME.post - 1 - v, i.color('#0f0d15')); if (k % 3) for (let v = 2; v < high - 3; v++) i.dot(u - 1, y - HOME.high + HOME.post - 1 - v, i.color('#17141f')); i.dot(u + (step ? 1 : -1), y - HOME.high + HOME.post - 1, i.color('#17141f')); } i.flush(c);
   }
   private ends = -1; private left = 0; private heaves = 0;
   /** One row of the water: it runs along, goes up and down a little, and is dark below. */
@@ -131,7 +135,9 @@ export class Arches extends Scape<Mole> {
   }
   private ruins(w: World, c: CanvasRenderingContext2D) { for (const [n, x, y] of RUINS) { const b = this.box(n), u = Math.round(x * CELL - w.cam) - (b[2] >> 1); if (u < W && u > -b[2]) this.put(c, n, u, FEET - y * CELL + 8); } }
   private piece(c: CanvasRenderingContext2D, n: string, x: number, y: number, flip = false) { const b = this.box(n); if (x < -b[2] || x > W + b[2]) return; if (!flip) { this.put(c, n, x - (b[2] >> 1), y - b[3] + 4); return; } c.save(); c.translate(x, y - b[3] + 4); c.scale(-1, 1); this.put(c, n, -(b[2] >> 1), 0); c.restore(); }
-  private things(w: World, c: CanvasRenderingContext2D) { for (const [n, x, y, flip] of THINGS) this.piece(c, n, Math.round(x * CELL - w.cam), FEET - y * CELL, flip); const g = this.box('gate'), x = Math.round(268 * CELL - w.cam) - g[2]; if (x < W + 20) this.put(c, 'gate', x + 20, FEET - 22 * CELL - g[3] + 6); }
+  private things(w: World, c: CanvasRenderingContext2D) { for (const [n, x, y, flip] of THINGS) this.piece(c, n, Math.round(x * CELL - w.cam), FEET - y * CELL, flip); const g = this.box('gate'), x = Math.round(268 * CELL - w.cam) - g[2] + 20, y = FEET - 22 * CELL - g[3] + 6; if (x > W) return;
+    // behind its arch there is only the dark, and the grating hangs in it until the last lamp burns
+    const [gx, gy, gw, gh] = GRATE, up = Math.round(this.rules(w).opens * (gh - 34)); c.fillStyle = TINT.dark; c.fillRect(x + gx, y + gy, gw, gh); if (up < gh) this.put(c, 'grate', x + gx, y + gy, [0, up, gw, gh - up]); this.put(c, 'gate', x, y); }
 
   /* ---------- fire ---------- */
   private flick(n: number, late: number) { this.fires ??= flames(SIZES, 2); return this.fires[n][Math.floor((this.time + late) / 3) % LICKS]; }
@@ -141,7 +147,7 @@ export class Arches extends Scape<Mole> {
   private glows: [x: number, y: number, r: number, k: number][] = []; private readonly glow = sheet(W, H); private readonly mask = sheet(W, H);
   /** All of it at once, over everything of stone and wood that has been painted so far. */
   private kindled(w: World, c: CanvasRenderingContext2D) {
-    if (!this.glows.length) return; const g = this.glow, m = this.mask, up = this.up; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
+    if (!this.glows.length) return; const g = this.glow, m = this.mask, up = this.up; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighten'; // two lamps side by side don't burn the stones red: each of them has the brighter one
     for (const [x, y, r, k] of this.glows) { const n = Math.max(3, Math.round(r / 12)), s = this.halos[n] ??= haloOf(n * 12); g.globalAlpha = k; g.drawImage(s, x - (s.width >> 1), y + up - (s.height >> 1)); }
     m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, W, H); m.setTransform(1, 0, 0, 1, 0, up); const was = this.time; this.piers(w, m); this.ruins(w, m); this.things(w, m); this.stones(w, (im, x, y) => m.drawImage(im, x, y)); for (const q of this.rules(w).lamps.all) this.pole(w, m, q.x, q.at); if (this.rules(w).lamps.tinder[0].t < HEAP.burns) this.piece(m, 'heap', Math.round(HEAP.x - w.cam), FEET - HEAP.at); this.time = was;
     g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(m.canvas, 0, 0); c.save(); c.globalCompositeOperation = 'color-dodge'; c.drawImage(g.canvas, 0, -up, W, H); c.restore(); this.glows = [];
