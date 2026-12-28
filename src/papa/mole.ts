@@ -20,7 +20,7 @@ const PLACE: Site['boxes'] = [
   [92, 126, 0, BED], [108, 111, 4, BED, ' '], [101, 103, 0, 10], [103, 106, 0, 13], [112, 114, 0, 10], [114, 117, 0, 13], [121, 123, 0, 10], [123, 126, 0, 13],
   [126, 132, 0, ROAD],
   // the tower with the great lamp: from below up through its floors, and down over a stair of planks on its other side
-  [138, 154, 0, ROAD], [138, 140, 20, 34], [152, 154, ROAD, 34], [140, 152, ROAD, 32, ':'], [146, 152, 18, 19, '='], [140, 145, 22, 23, '='], [147, 152, 26, 27, '='], [140, 145, 29, 30, '='], [136, 156, 32, 34], [141, 145, 32, 33, ':'], [141, 145, 33, 34, '='],
+  [138, 154, 0, ROAD], [138, 140, 20, 34], [152, 154, ROAD, 34], [146, 152, 18, 19, '='], [140, 145, 22, 23, '='], [147, 152, 26, 27, '='], [140, 145, 29, 30, '='], [136, 156, 32, 34], [141, 145, 32, 33, ' '], [141, 145, 33, 34, '='],
   [156, 160, 27, 28, '='], [160, 164, 21, 22, '='],
   // the road along which its light goes
   [154, 164, 13, ROAD], [167, 174, 13, ROAD], [174, 181, 13, 18], [181, 187, 13, ROAD], [190, 196, 13, ROAD], [196, 199, 13, 18], [199, 208, 13, ROAD],
@@ -42,6 +42,8 @@ export const SEA = TIDE.high;
 export const POSTS = ([[6, ROAD], [27, ROAD], [50.6, 16], [84, ROAD], [130.4, ROAD], [177.6, 18], [258, 22]] as const).map(([x, y]) => [x * CELL, y * CELL] as const);
 /** Driftwood across the road, as high as a house. A bridge that somebody has pulled up, and the rope that holds it: tied to the post of the lamp before it. */
 export const HEAP = { x: 31 * CELL, w: 48, h: 128, at: ROAD * CELL, burns: 96 } as const, DRAW = { x: 132 * CELL, w: 6 * CELL, at: ROAD * CELL, thick: 12, high: 132, rope: { x: 130.8 * CELL, y: ROAD * CELL + 44 }, falls: 34 } as const;
+/** Every piece of the road that the old bridge still carries: from where to where, how high, which part of the painting is under it, and at which ends it has broken off (1 the left one, 2 the right one). In fields, and dots of the painting. */
+export const ROADS = [[23, 45, 15, 500, 2], [48, 54, 16, 16, 3], [57, 63, 15, 545, 1], [65, 94, 15, 360, 2], [154, 164, 15, 42, 2], [167, 187, 15, 447, 3], [190, 208, 15, 242, 1], [210, 220, 15, 42, 2], [223, 228, 16, 34, 3], [235, 240, 15, 34, 3], [243, 246, 17, 242, 1]] as const;
 /** The jailers' fire on its three legs, in the tower and at the gate. */
 export const BASKETS = [{ x: 150.6 * CELL, y: 27 * CELL }, { x: 255.4 * CELL, y: 22 * CELL }] as const;
 /** Where the waves run: where they rise, where they break, and between where and where he has to be for them to come. */
@@ -108,5 +110,5 @@ const LOOKS = { road: 34, bottom: 104 } as const;
 
 export const MOLE: Plan = {
   wide: COLS * CELL, starts: BEGINS.map(([x]) => x * CELL), waves: [], mood: 'cold', rage: 0, line: 262, air: ['#8a7f95', .1], back: ['#ece2dc', .5, 'top'], echo: .1, beds: { sea: .6, wind: .4 }, far: [['toll', .16], ['creak', .3], ['grattle', .3]],
-  lamps: [], pieces: true, art: ['mole-far', 'mole-thumb'], thumb: { still: 'mole-thumb', pan: -200, put: [['hero', 'Su55', 200, 304, 1]] }, parts: 8, begins: (w, part, intro) => new Mole(w, part, intro),
+  lamps: [], pieces: true, art: ['mole-far', 'mole-in', 'mole-via', 'mole-thumb'], thumb: { still: 'mole-thumb', pan: -200, put: [['hero', 'Su55', 200, 304, 1]] }, parts: 8, begins: (w, part, intro) => new Mole(w, part, intro),
 };

@@ -40,6 +40,7 @@ export interface Lay {
   /** Where a step in the ground is one piece of stone, and nothing that stands on it. */ whole?(cx: number): boolean;
   /** Walls two fields thick have a piece of their own, `pillar`. */ readonly thin?: boolean;
   /** What the planks are made of that begin in that field, and from which dot of that piece on. Otherwise wood. Without a name: something else is drawn there that carries him. */ planks?(from: number, cy: number): readonly [name: string, at: number] | undefined;
+  /** What lies on top of the stone in that field, if it isn't the ground of the place: another piece. */ tops?(cx: number, cy: number): string | undefined;
   /** Stone for his feet only: what stands there has a drawing of its own. */ own?(cx: number, cy: number): boolean;
 }
 /** Its colours. `name`: the sheet with its pieces. */
@@ -160,8 +161,8 @@ export abstract class Scape<R extends Rules> implements Look {
     const thin = this.lay.thin && this.box('pillar'), wall = (cx: number, cy: number) => !!thin && stone(cx, cy) && !stone(cx - 1, cy) && stone(cx + 1, cy) && !stone(cx + 2, cy);
     each((cx, cy, x, y, k) => { if (k !== '#') return; if (wall(cx, cy) && thin) { const v = ((-cy * CELL) % thin[3] + thin[3]) % thin[3]; this.put(g, 'pillar', x + CELL - (thin[2] >> 1), y, [0, v, thin[2], CELL]); } else if (!wall(cx - 1, cy)) for (const s of [-1, 1]) if (!stone(cx + s, cy)) edge(s, cy, x, y); });
     each((cx, cy, x, y, k) => { if (k !== '#' || stone(cx, cy - 1) || cy <= 0) return; const u = (cx * CELL % under[2] + under[2]) % under[2], m = Math.min(CELL, under[2] - u); this.put(g, 'under', x, y + CELL - UNDER, [u, 0, m, under[3]]); if (m < CELL) this.put(g, 'under', x + m, y + CELL - UNDER, [0, 0, CELL - m, under[3]]); });
-    each((cx, cy, x, y, k) => { if (k !== '#' || stone(cx, cy + 1)) return; let deep = 1; while (deep < 4 && stone(cx, cy - deep)) deep++; const h = Math.min(top[3], wall(cx, cy) || wall(cx - 1, cy) ? LIP + 24 : deep * CELL + LIP), u = (cx * CELL % top[2] + top[2]) % top[2], m = Math.min(CELL, top[2] - u), out = [stone(cx - 1, cy) ? 0 : SIDE, stone(cx + 1, cy) ? 0 : SIDE];
-      this.put(g, 'top', x, y - LIP, [u, 0, m, h]); if (m < CELL) this.put(g, 'top', x + m, y - LIP, [0, 0, CELL - m, h]);
+    each((cx, cy, x, y, k) => { if (k !== '#' || stone(cx, cy + 1)) return; let deep = 1; while (deep < 4 && stone(cx, cy - deep)) deep++; const kind = this.lay.tops?.(cx, cy) ?? 'top', top = this.box(kind), h = Math.min(top[3], wall(cx, cy) || wall(cx - 1, cy) ? LIP + 24 : deep * CELL + LIP), u = (cx * CELL % top[2] + top[2]) % top[2], m = Math.min(CELL, top[2] - u), out = [stone(cx - 1, cy) ? 0 : SIDE, stone(cx + 1, cy) ? 0 : SIDE];
+      this.put(g, kind, x, y - LIP, [u, 0, m, h]); if (m < CELL) this.put(g, kind, x + m, y - LIP, [0, 0, CELL - m, h]);
       if (out[0]) this.put(g, 'end', x - SIDE, y - STEP - 1); if (out[1]) { g.save(); g.translate(x + CELL + SIDE, y - STEP - 1); g.scale(-1, 1); this.put(g, 'end1', 0, 0); g.restore(); } });
     // whatever stands on the ground stands behind its front edge: under it the ground goes on. A step up is ground itself
     each((cx, cy, x, y, k) => { if (k !== '#' || !stone(cx, cy + 1) || this.lay.whole?.(cx)) return; const open = (s: number) => { for (let n = 1; n < 9; n++) { if (!stone(cx + s * n, cy)) return false; if (!stone(cx + s * n, cy + 1)) return true; } return false; }; if (stone(cx, cy + 4) ? !open(-1) && !open(1) : !open(-1) || !open(1)) return;
@@ -253,7 +254,7 @@ export abstract class Scape<R extends Rules> implements Look {
 /** How large the flames of a fire by the way are, in dots, and what flies up out of them. */
 const FLAMES = [[13, 15], [22, 28], [32, 46], [40, 62]] as const, SPARKS = ['#ffd27a', '#ff9a3c', '#f58a2c', '#c44a1c'] as const;
 /** The light of a fire on what stands around it: in steps, uneven like stone. It only makes brighter what is there, so that nothing hangs in the air. */
-const haloOf = (r: number): HTMLCanvasElement => { const g = sheet(r * 2, r * 2), d = g.createImageData(r * 2, r * 2); for (let y = 0; y < r * 2; y++) for (let x = 0; x < r * 2; x++) { const k = 1 - Math.hypot(x - r, (y - r) * 1.15) / r + (grain(Math.floor(x / 3) * 1.7, Math.floor(y / 2) * 2.3) - .5) * .13, s = Math.ceil(Math.max(0, k) * 6) / 6; if (s > 0) d.data.set([Math.round(158 * s ** .7), Math.round(98 * s ** .8), Math.round(34 * s), 255], (y * r * 2 + x) * 4); } g.putImageData(d, 0, 0); return g.canvas as HTMLCanvasElement; };
+export const haloOf = (r: number): HTMLCanvasElement => { const g = sheet(r * 2, r * 2), d = g.createImageData(r * 2, r * 2); for (let y = 0; y < r * 2; y++) for (let x = 0; x < r * 2; x++) { const k = 1 - Math.hypot(x - r, (y - r) * 1.15) / r + (grain(Math.floor(x / 3) * 1.7, Math.floor(y / 2) * 2.3) - .5) * .13, s = Math.ceil(Math.max(0, k) * 6) / 6; if (s > 0) d.data.set([Math.round(158 * s ** .7), Math.round(98 * s ** .8), Math.round(34 * s), 255], (y * r * 2 + x) * 4); } g.putImageData(d, 0, 0); return g.canvas as HTMLCanvasElement; };
 /** Rotten wood: when its corner goes, and how much of it that is. */
 const CHIPS = 6, CHIP = 13;
 /** On still water: in which row under its skin, how long, and how fast they wander. */

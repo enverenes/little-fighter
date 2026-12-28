@@ -15,5 +15,5 @@ export class Beacon {
   get spot(): number | null { return this.on < BEACON.wakes || this.t > Beacon.long ? null : BEACON.from + this.t * BEACON.goes; }
   /** Which way it looks: 0 to the right along the road, 1 to the left, through the picture in between. A whole turn takes as long as its light needs to come back. */
   get turn() { return this.t / (Beacon.long + BEACON.away); }
-  lights(): Light[] { const x = this.spot, l: Light[] = []; if (this.on > 20) l.push({ x: BEACON.x, y: BEACON.y, r: 260 }); if (x !== null) l.push({ x, y: BEACON.at + 20, r: BEACON.wide }); return l; }
+  lights(): Light[] { const x = this.spot, l: Light[] = []; if (this.on > 20) l.push({ x: BEACON.x, y: BEACON.y, r: 400 }); if (x !== null) l.push({ x, y: BEACON.at + 20, r: BEACON.wide }); return l; }
 }

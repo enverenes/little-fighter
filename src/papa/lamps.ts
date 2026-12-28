@@ -6,7 +6,7 @@ import type { Actor, World } from './world';
 /** For how many ticks the blade burns, what each blow takes of that, and how far its light reaches: when it is nearly out, and when it is fresh. */
 export const BRAND = { burns: 1080, blow: 40, least: 46, most: 128, high: 34 } as const;
 /** How high over the ground a lamp's fire hangs, how far beside its post, how far its light reaches, and how much life it gives back when he wakes it. */
-export const LAMP = { high: 74, arm: 13, far: 168, heals: 26 } as const;
+export const LAMP = { high: 74, arm: 29, far: 168, heals: 26 } as const;
 /** Something that gives light: where, how far, and whether it is the one on his blade. */
 export interface Light { readonly x: number; readonly y: number; readonly r: number; readonly his?: boolean }
 export interface Lamp { readonly x: number; readonly at: number; /** Ticks since it burns. Less than nothing: it is dark. */ lit: number }
