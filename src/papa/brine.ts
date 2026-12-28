@@ -138,7 +138,7 @@ export class Brine {
       const side = x < 4 ? 1 : -1, edge = side > 0 ? 0 : W; for (let n = 0; n < 60 * k; n++) { const z = grain(n * 3.3, Math.floor(t / 2) * .7) * STREET.depth, far = grain(n * 7.1, t * .21) * 44 * k; i.line(edge + side * far, TOP + z, edge + side * (far + 5 + 12 * k), TOP + z, i.seen(n % 3 ? TEAL : WHITE)); } i.flush(v.g); this.pool(edge, TOP + 37, 60 * k, 40, .7 * k); return;
     }
     const big = .45 + k * .75; this.pool(x, y, 25 * big, 8 * big, .5 + k * .4); for (let f = 0; f < 5; f++) { const q = -2.75 + f * .56 + wild * .05, far = 27 * big; this.pool(x + Math.cos(q) * far, y + Math.sin(q) * far * .34, 9.5 * big, 3.2 * big, .45 + k * .4); }
-    v.flares.put(v.g, 'ring', t / (k > .72 ? 3 : 8), x, y, 2, k > .72 && t % 4 < 2 ? 'smoke' : 'sea');
+    v.flares.put(v.g, 'ring', t / (k > .72 ? 3 : 8), x, y, 2, 'sea');
   }
   /** The drawing she is at: on her way from one pose into the next, never two of her at once. */
   private get shown(): readonly [pic: string, side: 1 | -1] {

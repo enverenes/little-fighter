@@ -44,7 +44,7 @@ export class Heat {
       for (const p of w.slag.pools) { const k = Math.min(1, p.t / 8, (p.life - p.t) / 60), r = p.r * 2.6; cast(c, 'fire', p.x - cam, TOP + p.z, r, r * .42, .34 * k * (.86 + Math.sin(t / 5 + p.x) * .14)); }
       for (const p of [...w.slag.pools].sort((a, b) => a.z - b.z)) this.pool(p.x - cam, TOP + p.z, p.r, p.t, p.life);
     }
-    for (const b of w.slag.blobs) if (b.t > 0 && !b.home) { const k = b.t / b.long, x = b.to[0] - cam, y = TOP + b.to[1]; cast(c, 'fire', x, y, 18 + Math.floor(k * 4) * 5, 7 + Math.floor(k * 4) * 2, .5 + k * .5); v.flares.put(c, 'ring', t / (k > .7 ? 3 : 8), x, y, 2, 'iron'); v.falls(x, y, 6 + k * 8); }
+    for (const b of w.slag.blobs) if (b.t > 0 && !b.home) { const k = b.t / b.long, x = b.to[0] - cam, y = TOP + b.to[1]; cast(c, 'fire', x, y, 18 + Math.floor(k * 4) * 5, 7 + Math.floor(k * 4) * 2, .5 + k * .5); v.falls(x, y, 6 + k * 8); }
     const s = w.sevrin; if (s?.move === 'pour' && s.step < 2) { const y = TOP + w.smith.lane, from = s.x - cam + s.face * 66; for (let i = 0; i < 330; i += 1) if (grain(i * .21 - t * .5, 3) > .62 - (s.step ? .2 : s.t / 90)) v.ink.dot(from + s.face * i, y + Math.sin(i * .3) * .6, v.ink.color(i % 7 < 3 ? '#ffb340' : '#e2621e')); }
     v.ink.flush(c); if (w.smith.grasp) this.dark(w, true); if (w.scene && w.hero.move === 'under' && w.place === 'flooded') this.coming(w, w.scene.t);
   }

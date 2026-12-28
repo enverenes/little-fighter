@@ -56,12 +56,18 @@ export class Press {
     for (const q of CUPS) if (Math.abs(q.x - cam - 320) < 380) this.pours(q.x - cam, q.z, m.clock < 0 ? -1 : (((m.clock - q.on * m.k) % m.long) + m.long) % m.long, m.long);
   }
   private dim(x: number, y: number, rx: number, ry: number, k = .45) { const c = this.v.g; c.fillStyle = `rgba(0,0,0,${k})`; for (let v = -ry; v <= ry; v++) { const e = Math.round(rx * Math.sqrt(1 - v * v / (ry * ry + ry))); c.fillRect(px(x) - e, Math.round(y) + v, e * 2, 1); } }
-  /** Where it falls, one can always see: a worn plate with a bolt in every corner. Before it falls its shadow gathers there, dot by dot, and four corners of heat run towards each other. */
+  /** Where it falls, one can always see: a worn plate with a bolt in every corner. Before it falls its shadow gathers there, dot by dot, and the fire under the floor shines through the joint around it. */
   private plate(p: Hammer, cam: number, near: number, bare = false) {
     const c = this.v.g, x = p.x - cam, y0 = TOP + Math.max(-7, p.z - p.deep), y1 = TOP + Math.min(84, p.z + p.deep), wide = p.half, k = Math.max(0, Math.min(1, near)), corner = (y: number) => Math.max(0, 5 - Math.min(y - y0, y1 - 1 - y));
     if (!bare) { for (let y = Math.round(y0); y < y1; y++) { const e = wide - corner(y) - grain(y * .9, p.x) * 5, n = grain(y * .7, p.x * .13); c.fillStyle = `rgba(6,5,8,${.16 + n * .1})`; c.fillRect(px(x - e), y, px(e * 2), 1); if (n > .6) { c.fillStyle = 'rgba(150,140,144,.3)'; patch(c, x - e + grain(y, p.x) * e * 1.8, y, 5 + n * 9, 1); } } for (const s of [-1, 1]) for (const y of [y0 + 5, y1 - 6]) { c.fillStyle = '#0c090b'; patch(c, x + s * (wide - 9) - 1, y, 3, 3); c.fillStyle = '#8d7f82'; patch(c, x + s * (wide - 9) - 1, y, 2, 1); } }
     if (k > 0) { const s = .55 + k * .45, my = (y0 + y1) / 2, im = this.dusk(Math.round(wide), Math.round((y1 - y0) / 2)); c.globalAlpha = Math.round((.3 + k * .5) * 8) / 8; c.drawImage(im, px(x - wide * s), px(my + (y0 - my) * s), px(wide * 2 * s), px((y1 - y0) * s)); c.globalAlpha = 1; }
-    if (k > .02) { const hot = k > .78 && this.v.time % 6 < 3, long = px(6 + k * wide * .62), high = px(4 + k * (y1 - y0) * .34); for (const [d, tone] of [[1, '#160a06'], [0, hot ? '#fff0b4' : k > .5 ? '#ffb340' : k > .22 ? '#e2621e' : '#8c3a1c']] as const) { c.fillStyle = tone; for (const s of [-1, 1]) for (const u of [-1, 1]) { const cx = px(x + s * wide), cy = Math.round(u < 0 ? y0 : y1) + d; c.fillRect(s < 0 ? cx : cx - long, cy - (u < 0 ? 0 : 2), long, 2); c.fillRect(s < 0 ? cx : cx - 2, u < 0 ? cy : cy - high, 2, high); } } }
+    if (k > .02) this.seam(x, y0, y1, wide, k, p.x);
+  }
+  /** The joint around a plate, dot by dot: dull at first and only here and there, at last it is bright all the way round. */
+  private seam(x: number, y0: number, y1: number, wide: number, k: number, seed: number) {
+    const i = this.v.ink, tone = HOT.map(c => i.color(c)), back = i.color('#43231d'), top = Math.round(y0), end = Math.round(y1) - 1, slow = this.v.time >> 2; let n = 0;
+    const lit = (cx: number, cy: number, out: number) => { const h = k * 1.3 - grain(++n * .19 + seed, 3) * .62 + (grain(n * .37, slow) - .5) * .16; if (h < .08) return; i.dot(px(cx), cy, tone[h > .92 ? 0 : h > .6 ? 1 : h > .3 ? 2 : 3]); if (h > .45) i.dot(px(cx), cy + out, back); };
+    for (let u = -wide + 5; u <= wide - 5; u++) { lit(x + u, top, -1); lit(x + u, end, 1); } for (let y = top + 1; y < end; y++) { const e = wide - Math.max(0, 5 - Math.min(y - top, end - y)); lit(x - e, y, 0); lit(x + e, y, 0); } i.flush(this.v.g);
   }
   private readonly shades = new Map<string, HTMLCanvasElement>();
   /** A shadow that frays towards its edge, in the dots of everybody else. */
@@ -134,6 +140,7 @@ export class Press {
   tick(w: World) {
     const v = this.v, m = w.mill!, r = m.ram, land = (x: number, z: number, half: number, big: boolean) => { const y = TOP + z; for (const s of [-1, 1]) { v.spray(x + s * half, y, big ? 16 : 9, IRON, s * 1.6, y); v.kick(x + s * half, y, s * (big ? 1.7 : 1)); } v.dust(x, y, big ? 14 : 6); if (Math.abs(x - w.hero.x) < 190) v.hush = Math.max(v.hush, big ? .34 : .2); };
     if (!m.still && !r.a && m.clock >= 0) for (const p of m.hammers) if (p.c === 0 && Math.abs(p.x - w.cam - 320) < 420) land(p.x, this.front(p) - 4, p.half - 6, p.big); for (const p of r.sides) if (p.c === 0) land(p.x, this.front(p) - 4, p.half - 6, false);
+    if (!m.still && m.clock >= 0) for (const p of m.hammers) { const k = (p.c - m.long + m.k) / m.k; if (k > .6 && k < 1 && v.time % 2 && Math.abs(p.x - w.cam - 320) < 420) { const s = Math.random() < .5 ? -1 : 1; v.bit(p.x + s * p.half * (.5 + Math.random() * .5), TOP + p.z + (Math.random() - .5) * p.deep * 2, s * .2, -.5 - Math.random() * 1.3, 16, HOT[1 + (Math.random() * 2 | 0)], .03); } } // sparks out of the joint
     if (r.a && r.t === 0 && (r.state === 'lies' || r.state === 'again')) { const x = r.a.x, y = TOP + r.a.z + 6; land(x, r.a.z + 8, 42, true); v.spray(x, y, 46, HOT, 0, y); v.hush = .55; }
     if (r.state === 'broken' && r.a && r.t < 50 && r.t % 3 === 0) v.spray(r.a.x + 20, TOP + r.a.z - 60 + Math.random() * 40, 8, HOT, .6, TOP + r.a.z); if (r.state === 'broken' && r.a && v.time % 9 === 0) v.puff(r.a.x + 14 + Math.random() * 20, TOP + r.a.z - 60, 60, 8, 'soot', Math.random() * 40, .1, -.6);
     for (const q of m.moulds) if (q.hot && v.time % 6 === 0 && Math.abs(q.x - w.cam - 320) < 360) v.bit(q.x + (Math.random() - .5) * 50, TOP + q.z - 8, (Math.random() - .5) * .5, -.6 - Math.random(), 40, HOT[Math.random() * 4 | 0], -.006);

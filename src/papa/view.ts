@@ -704,10 +704,10 @@ export class View {
   private ask(w: World, what: readonly string[], now: boolean, sign?: string, how?: Want['how'], part?: number, thing?: string) {
     const keys = what.map(s => KEY[s]); this.hud.over(w.hero, w, { keys, now, sign: sign ?? (keys.length === 1 ? FOR[what[0]] : undefined), how: how ?? (what[0] === 'shield' && what.length === 1 ? 'hold' : undefined), part, thing, either: what[0] === 'up' }, (w.rise && w.rise.shut >= 0 ? 128 : w.mount.on ? 94 : w.sunk || w.rise ? 46 : 66) + this.stair(w.hero, w));
   }
-  /** Something is about to come down there: its shadow grows, and a broken ring closes around the place. `k`: how near it is, 0 to 1. */
-  lands(x: number, y: number, k: number, tone = '#ffb48c') {
-    const c = this.g, i = this.ink, r = 9 + k * 9, n = Math.round(r * .3), near = k > .55 && this.time % 6 < 3, col = i.color(near ? '#fff3dc' : tone), ro = 21 + (1 - k) * (1 - k) * 30; c.fillStyle = `rgba(6,4,10,${.2 + k * .4})`; for (let u = -n; u <= n; u++) { const e = half(r * Math.sqrt(1 - u * u / (n * n + n))); c.fillRect(half(x) - e, half(y) + u, e * 2, 1); }
-    for (let q = 0; q < 96; q++) if ((q + (this.time >> 1)) % 8 > 1) { const a = q / 96 * Math.PI * 2; for (const e of near ? [0, 1, 2] : [0, 1]) i.dot(half(x + Math.cos(a) * (ro - e)), half(y + Math.sin(a) * (ro - e) * .42), col); }
+  /** Something is about to come down there: its shadow grows, and what is loose above it comes down first, in crumbs. `k`: how near it is, 0 to 1. */
+  lands(x: number, y: number, k: number, tone = '#cbb3a4') {
+    const c = this.g, i = this.ink, r = 9 + k * 10, n = Math.round(r * .3), col = [i.color(tone), i.color('#6b5c58')]; c.fillStyle = `rgba(6,4,10,${.24 + k * .4})`; for (let u = -n; u <= n; u++) { const e = half(r * Math.sqrt(1 - u * u / (n * n + n))); c.fillRect(half(x) - e, half(y) + u, e * 2, 1); }
+    for (let q = 0; q < 6 + k * 8; q++) { const u = (this.time * (.028 + grain(q * 2.3, 5) * .016) + grain(q * 3.7, 1)) % 1, side = grain(q * 5.1, 7) * 2 - 1, gx = x + side * r * .9, gy = y + (grain(q * 7.7, 3) * 2 - 1) * n * .8, h = 74 * (1 - u * u); i.dot(half(gx), half(gy - h), col[q % 2]); if (u > .35) i.dot(half(gx), half(gy - h - 1), col[1]); }
   }
   /** Something is about to come down here: its shadow, in whole rows. */
   falls(x: number, y: number, r: number) { const c = this.g, h = Math.round(r * .24); c.fillStyle = 'rgba(0,0,0,.5)'; for (let v = -h; v <= h; v++) { const e = Math.round(r * Math.sqrt(1 - v * v / (h * h + h))); c.fillRect(Math.round(x) - e, Math.round(y) + v, e * 2, 1); } }
