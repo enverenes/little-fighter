@@ -84,7 +84,7 @@ export class Heat {
     }
   }
   /** Molten iron on the plates: it has run apart in fingers and thrown drops around itself, is white where it is thickest, and a black skin closes over it from the edge. */
-  private pool(x: number, y: number, r: number, age: number, life: number) {
+  pool(x: number, y: number, r: number, age: number, life: number) {
     const i = this.v.ink, tone = TONES.iron, open = 1 - (1 - Math.min(1, age / 9)) ** 2, cool = Math.max(0, (age / life - .5) * 2), R = r * open, ry = R * .34, seed = Math.round((x + this.v.pan) * .37) % 89; if (R <= 1 || x < -R * 1.4 - 4 || x > 644 + R * 1.4) return;
     const far = (w: number) => .76 + .46 * grain(Math.cos(w) * 1.7 + seed, Math.sin(w) * 1.7 + seed * .6) + .26 * grain(Math.cos(w) * 5 + seed, Math.sin(w) * 5) ** 2; // how far it has run to this side
     for (let dy = -Math.ceil(ry * 1.4); dy <= ry * 1.4; dy++) for (let dx = -Math.ceil(R * 1.4); dx <= R * 1.4; dx++) {
@@ -99,12 +99,16 @@ export class Heat {
   over(w: World) {
     const v = this.v, i = v.ink, cam = w.cam;
     for (const b of w.slag.blobs) if (b.t > 0) {
-      const x = b.x - cam, y = TOP + b.z - b.y, u = b.t / b.long, vx = (b.to[0] - b.from[0]) / b.long, vy = b.cold ? -b.from[2] * 2 * u / b.long : -b.from[2] / b.long + 4 * b.high * (1 - 2 * u) / b.long, tone = TONES.iron;
-      const fast = Math.max(.01, Math.hypot(vx, vy)), long = Math.min(30, 7 + fast * 3.2); // one drop, drawn out as long as it is fast, and its thread cools first
-      for (let q = Math.floor(long); q >= 0; q--) { const k = q / long, r = q ? 4.4 * (1 - k) ** .62 * (.8 + grain(q * .45, b.t * .5) * .36) : 4, qx = x - vx / fast * q, qy = y + vy / fast * q; if (k > .6 && grain(q * .7, b.t) < .32) continue; const c = i.color(b.cold && k > .3 ? tone[4] : tone[k < .28 ? 1 : k < .64 ? 2 : 3]); for (let dy = -Math.floor(r); dy <= r; dy++) for (let dx = -Math.floor(r); dx <= r; dx++) if (dx * dx + dy * dy <= r * r + .4) i.dot(qx + dx, qy + dy, c); }
-      if (!b.cold) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (dx * dx + dy * dy < 5) i.dot(x + dx, y + dy, i.color(tone[0]));
+      const x = b.x - cam, y = TOP + b.z - b.y, u = b.t / b.long, vx = (b.to[0] - b.from[0]) / b.long, vy = b.cold ? -b.from[2] * 2 * u / b.long : -b.from[2] / b.long + 4 * b.high * (1 - 2 * u) / b.long;
+      this.drop(x, y, vx, vy, b.t, b.cold);
     }
     i.flush(v.g); if (w.smith.grasp) this.dark(w, false);
+  }
+  /** Molten iron on its way through the air: one drop, drawn out as long as it is fast, and its thread cools first. `vy`: how fast it rises. */
+  drop(x: number, y: number, vx: number, vy: number, t: number, cold = false, big = 1) {
+    const i = this.v.ink, tone = TONES.iron, fast = Math.max(.01, Math.hypot(vx, vy)), long = Math.min(30, 7 + fast * 3.2) * big;
+    for (let q = Math.floor(long); q >= 0; q--) { const k = q / long, r = (q ? 4.4 * (1 - k) ** .62 * (.8 + grain(q * .45, t * .5) * .36) : 4) * big, qx = x - vx / fast * q, qy = y + vy / fast * q; if (k > .6 && grain(q * .7, t) < .32) continue; const c = i.color(cold && k > .3 ? tone[4] : tone[k < .28 ? 1 : k < .64 ? 2 : 3]); for (let dy = -Math.floor(r); dy <= r; dy++) for (let dx = -Math.floor(r); dx <= r; dx++) if (dx * dx + dy * dy <= r * r + .4) i.dot(qx + dx, qy + dy, c); }
+    const m = Math.round(2 * big); if (!cold) for (let dy = -m; dy <= m; dy++) for (let dx = -m; dx <= m; dx++) if (dx * dx + dy * dy < m * m + 1) i.dot(x + dx, y + dy, i.color(tone[0]));
   }
   /** A blow of his hammer runs out over the hot plates to all sides: small flames stand up where it is, and what it has passed glows a while. */
   runs(q: { x: number; z: number; r: number }, cam: number) {
