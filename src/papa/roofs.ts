@@ -30,7 +30,7 @@ const ROOMS: Site['rooms'] = [{ x0: LEFT, x1: COLS, y0: -9, y1: 60 }];
 /** Where he begins: in the water, on the wall of the harbour, before the square, behind it, and on the hill. In fields. */
 export const BEGINS = [[-14.5, 2], [47.5, 10], [95.5, 10], [125, 10], [188.4, 24]] as const;
 const FOES: readonly Foe[] = [
-  { who: 'fisher', x: 4, y: 5, face: -1, way: 2 }, { who: 'fisher', x: 21, y: 5, face: -1, way: 2 }, { who: 'fisher', x: 53, y: 10, face: -1, way: 2 }, { who: 'hound', x: 64, y: 10, face: -1, way: 2 }, { who: 'fisher', x: 77.5, y: 10, face: -1, way: 1 }, { who: 'bearer', x: 80, y: 10, face: -1, way: 1 }, { who: 'whaler', x: 78, y: 23, face: -1, way: 1 },
+  { who: 'fisher', x: 4, y: 5, face: -1, way: 2 }, { who: 'fisher', x: 21, y: 5, face: -1, way: 2 }, { who: 'fisher', x: 59, y: 10, face: -1, way: 2, from: 52 }, { who: 'hound', x: 64, y: 10, face: -1, way: 2 }, { who: 'fisher', x: 77.5, y: 10, face: -1, way: 1 }, { who: 'bearer', x: 80, y: 10, face: -1, way: 1 }, { who: 'whaler', x: 78, y: 23, face: -1, way: 1 },
   { who: 'fisher', x: 98.5, y: 10, face: -1, way: 2 }, { who: 'jailer', x: 101, y: 10, face: -1, way: 1 },
   { who: 'jailer', x: 161, y: 10, face: -1, way: 2 }, { who: 'fisher', x: 163, y: 18, face: -1, way: 1.5 }, { who: 'whaler', x: 163.5, y: 29, face: -1, way: 1 },
   { who: 'fisher', x: 196, y: 24, face: -1, way: 2 }, { who: 'hound', x: 200, y: 24, face: -1, way: 3 }, { who: 'bearer', x: 204, y: 24, face: -1, way: 1 },
@@ -41,6 +41,8 @@ export const GAPS = [[LEFT, -4], [9, 46], [106, 121], [168, 186]] as const;
 const rope = { h: 12, far: 22, most: 40, slow: 92, leapt: .55, struck: 1.1, cues: ['qrope', 'wood'] } as const;
 /** What still hangs from the cranes: over the harbour, and two over the inlet before the hill. */
 export const LOADS: readonly Load[] = [{ ...rope, x: 40.5 * CELL, w: 64, top: 8 * CELL }, { ...rope, x: 173 * CELL, w: 60, top: 27 * CELL }, { ...rope, x: 180.4 * CELL, w: 60, top: 26 * CELL, slow: 104 }];
+/** The fires of the village: on the quay, and before the last house. */
+export const HEARTHS = [{ x: 50, y: 10 }, { x: 127.5, y: 10 }] as const;
 export const ROTTEN = [[26, 29, 5], [155, 158, 21]] as const;
 export const STARS = [{ x: 109.6 * CELL, y: 5 * CELL }, { x: 57.4 * CELL, y: 19 * CELL }] as const;
 /** The net full of barrels over the street: where it hangs, how wide it is, how high its lower end and its rope's knot on the arm of the crane are, how high it lies when it is down, how far to either side it strikes, and how fast it falls. */
@@ -51,7 +53,7 @@ export const STACK = { x: 102 * CELL, w: 40, foot: 10 * CELL, tall: 18.6 * CELL,
 export const DOOR = { from: 124.4 * CELL, x: 140 * CELL, at: 138.75 * CELL, sees: 93 * CELL, pace: .74, light: 268 } as const;
 /** His own house, her shawl, and where he lays the stones over it. */
 export const HIS = { house: 211 * CELL, shawl: 210 * CELL, grave: 219 * CELL, top: 24 * CELL } as const;
-const SITE: Site = { left: LEFT, cols: COLS, high: 64, boxes: PLACE, rooms: ROOMS, begins: BEGINS, foes: FOES, sea: SEA, gaps: GAPS, pools: [], rings: [], rotten: ROTTEN, stars: STARS, loads: LOADS,
+const SITE: Site = { left: LEFT, cols: COLS, high: 64, boxes: PLACE, rooms: ROOMS, begins: BEGINS, foes: FOES, sea: SEA, gaps: GAPS, pools: [], rings: [], rotten: ROTTEN, stars: STARS, hearths: HEARTHS, loads: LOADS,
   nests: [{ x: 177, y: 34, face: -1, lo: 24, hi: 41, x0: 169.4, x1: 184.6 }], thorns: [{ x: 206 * CELL, y: 24 * CELL, w: 66, h: 26, way: 0 }] };
 
 export class Roofs extends Level {
@@ -73,7 +75,7 @@ export class Roofs extends Level {
       each: (q, me, n) => { me.pic = me.part > .66 ? 'mound1' : me.part > .3 ? 'mound' : 'stones'; if (n % 3 === 2) q.cue('gdrag', me.x, 1.2); if (n % 6 === 3) q.cue('effort', q.hero.x); }, done: q => { y.bag.add('grave'); y.edge = true; q.cue('cloth', q.hero.x); q.play(overHer(HIS.grave)); } });
   }
   tune(w: World): readonly [string, number, number] { const b = w.yard!.bag; return b.has('shawl') && !b.has('grave') ? ['years', .8, 2] : this.rest || w.surf && !w.surf.taken ? ['', 1, 3] : ['theme', this.stack.t >= 0 ? .4 : .8, 3]; }
-  hum(w: World) { const y = (w.hero.at ?? 0) + w.hero.y, x = w.hero.x / CELL; return { sea: Math.max(.12, .6 - y / 900), wind: Math.min(.8, .2 + y / 900), blaze: x > 48 && x < 100 || x > 146 && x < 170 ? .3 : 0 }; }
+  hum(w: World) { const y = (w.hero.at ?? 0) + w.hero.y, x = w.hero.x / CELL; return { hearth: this.hearths.hum(w), sea: Math.max(.12, .6 - y / 900), wind: Math.min(.8, .2 + y / 900), blaze: x > 48 && x < 100 || x > 146 && x < 170 ? .3 : 0 }; }
 
   mind(w: World, a: Actor) { if (a !== this.home.a) return super.mind(w, a); this.walksHome(w, a); return true; }
   protected goes(w: World) {

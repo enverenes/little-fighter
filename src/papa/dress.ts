@@ -7,7 +7,7 @@ export interface Lit { color: string; side: -1 | 0 | 1; a: number; edge?: string
 /** What is left of every colour in a place, what is left of it in the shadow, and the air itself, with how much of it lies on everybody. `wash`: so far every colour goes over into that of the light, the way moonlight takes the colours out of things. `front`: what is left of every colour on the side that somebody turns to us, because the light comes from behind him. */
 export interface Mood { readonly light: Tone; readonly dark: Tone; readonly air: Tone; readonly thick: number; readonly wash: number; readonly front?: Tone }
 /** `all`: how much of the light of the place he takes on. `rim`: whether his outline is made dark as well, because nobody has drawn it dark. `steel`: whatever shines in his hand shines down to its point. `edge`: and it never lies in his own shade, because somebody has to look out for it. `lamps`: he carries lights, and everything yellow on him is one. */
-export interface How { readonly all: number; readonly rim: boolean; readonly steel?: boolean; readonly edge?: boolean; readonly lamps?: boolean; readonly front?: number; readonly wash?: number }
+export interface How { readonly all: number; readonly rim: boolean; readonly steel?: boolean; readonly edge?: boolean; /** A bird before a dark shaft: what lies on its feathers from above is all one sees of it. */ readonly keen?: boolean; readonly lamps?: boolean; readonly front?: number; readonly wash?: number }
 
 export const tone = (hex: string): Tone => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) as unknown as Tone;
 /** Fire, and whatever else gives light of its own: no lamp makes anything of it. */
@@ -97,7 +97,7 @@ export function stand(p: Uint8ClampedArray, wide: number, high: number, ox: numb
       const cloth = Math.min(.1, hi / 1400), hair = hi < 72, shines = how.steel && hi >= 80 && a <= d * 1.45, outer = how.rim && !edge[o] && (dots[o - 1] < 0 || dots[o + 1] < 0 || dots[o - v] < 0 || dots[o + v] < 0);
       for (let j = 0; j < 3; j++) u[j] = c[j] * shade[j] * front * (shines ? 1.4 : 1);
       for (const k of THREE) { const l = all[k]; if (!l.a) continue; const s = hair ? Math.min(1, step(k, o)) : step(k, o); if (!s) continue; let was = 0, is = 0; for (let j = 0; j < 3; j++) { t[j] = s > 1 ? c[j] * l.sky[j] * (k === 1 ? 1.06 : .98) + l.rim[j] * cloth : c[j] * l.sky[j] * .8; was += u[j] * EYE[j]; is += t[j] * EYE[j]; } if (is > was) for (let j = 0; j < 3; j++) u[j] += (t[j] - u[j]) * l.a; }
-      for (const k of THREE) if (edge[o] & 1 << k) for (let j = 0; j < 3; j++) u[j] += (all[k].rim[j] - u[j]) * .58 * Math.min(1, all[k].a + .2);
+      for (const k of THREE) if (edge[o] & 1 << k) for (let j = 0; j < 3; j++) u[j] += (all[k].rim[j] - u[j]) * (how.keen ? .85 : .58) * Math.min(1, all[k].a + .2);
       for (let j = 0; j < 3; j++) { let e = u[j] * (shines ? 1 : low); e += (m.air[j] - e) * m.thick; if (outer) e = Math.min(e, c[j] * .42 * shade[j] + 4); c[j] = (j ? j > 1 ? d : b : a) * (1 - how.all) + e * how.all; }
       for (let q = 0; q < 2; q++) { const yy = y * 2 - oy + q; if (yy < 0 || yy >= high) continue; for (let e = 0; e < 2; e++) { const xx = x * 2 - ox + e; if (xx < 0 || xx >= wide) continue; const z = (yy * wide + xx) * 4; if (p[z + 3] > 127) { p[z] = c[0]; p[z + 1] = c[1]; p[z + 2] = c[2]; } } }
     }

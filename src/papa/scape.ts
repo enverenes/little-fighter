@@ -1,7 +1,9 @@
 // What a place with heights looks like (land.ts), whatever stands there: black stone with lit edges, planks, rings on chains, water in the gaps and on the ground, old iron, the light that falls on everybody out of the paintings behind them.
 // The picture goes up and down there: `up` is how far. Everything but the backdrops and what is closest to the eye is painted where it is, in the measure of the street, and view.ts moves it.
 // Each place says in a `Lay` what lies where and in a `Tint` what colours it has, and adds what only it has (spire.ts, eaves.ts).
+import { BLOOD, LICKS, flames } from './blaze';
 import type { Lit } from './dress';
+import type { Hearth, Hearths } from './hearths';
 import { within } from './hook';
 import { DEEP, FINE, grain } from './ink';
 import { CELL, type Land, type Room } from './land';
@@ -30,11 +32,11 @@ const LEAST = .36;
 export const sheet = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true })!; g.imageSmoothingEnabled = false; return g; };
 
 /** What the picture has to know of the rules of such a place. */
-export interface Rules { readonly land: Land; readonly fell: number; readonly thorns: Thorns; readonly rot: readonly { t: number; gone: number }[]; readonly found: readonly number[]; sea(x: number): number }
+export interface Rules { readonly land: Land; readonly fell: number; readonly hearths: Hearths; readonly thorns: Thorns; readonly rot: readonly { t: number; gone: number }[]; readonly found: readonly number[]; sea(x: number): number }
 /** What lies where. The rooms, the gaps with water, the still water and the rotten planks in fields, how high the sea stands and the rings and what lies hidden in units. `lying`: for each still water where the horizon of what lies in it is, how much smaller that lies there, and how dark the water is. */
 export interface Lay {
   readonly rooms: readonly Room[]; readonly sea: number; readonly gaps: readonly (readonly [x0: number, x1: number])[]; readonly pools: readonly { x0: number; x1: number; y: number }[]; readonly lying?: readonly (readonly [far: number, by: number, dark: number])[];
-  readonly rings: readonly { x: number; y: number }[]; readonly rotten: readonly (readonly [x0: number, x1: number, top: number])[]; readonly stars: readonly { x: number; y: number }[];
+  readonly rings: readonly { x: number; y: number }[]; readonly rotten: readonly (readonly [x0: number, x1: number, top: number])[]; readonly stars: readonly { x: number; y: number }[]; readonly hearths?: readonly Hearth[];
   /** Where a step in the ground is one piece of stone, and nothing that stands on it. */ whole?(cx: number): boolean;
   /** Walls two fields thick have a piece of their own, `pillar`. */ readonly thin?: boolean;
   /** What the planks are made of that begin in that field, and from which dot of that piece on. Otherwise wood. Without a name: something else is drawn there that carries him. */ planks?(from: number, cy: number): readonly [name: string, at: number] | undefined;
@@ -57,12 +59,15 @@ export abstract class Scape<R extends Rules> implements Look {
   protected get sheet() { return this.v.img[this.tint.name]; }
   /** A piece of the sheet, one dot of it one unit of the picture. */
   protected put(g: CanvasRenderingContext2D, name: string, x: number, y: number, part?: Box) { const [a, b, w, h] = this.box(name), [p, q, m, n] = part ?? [0, 0, w, h]; g.drawImage(this.sheet, a + p, b + q, m, n, Math.round(x), Math.round(y), m, n); }
-  tick(w: World) { this.time++; this.splinters = this.splinters.filter(s => ++s.t < 80); for (const q of this.rung) q.t++; this.lights(w); }
+  tick(w: World) { this.time++; this.splinters = this.splinters.filter(s => ++s.t < 80); for (const q of this.rung) q.t++; this.lights(w); this.sparks(w); }
   /** Whatever can happen in any of these places. */
   react(b: Beat, w: World) {
     if (b.k !== 'own') return; const v = this.v, y = FEET + b.z;
     if (b.what === 'tread') { v.flares.add('ripple', b.x, y + 2, b.n > 1 ? 3 : 2, 'tide'); if (b.n > 1) v.flares.add('crown', b.x, y + 1, 2, 'tide'); else v.spray(b.x, y - 1, 4, this.tint.drops, w.hero.face * .4, y); }
     if (b.what === 'nailed') { const s = this.rules(w).thorns.all[b.n].way || w.hero.face; v.flares.add('hit', b.x, y - b.y, 4, 'blood', s); v.flares.add('shock', b.x, y - b.y, 3, 'cold', s); v.spray(b.x, y - b.y, 26, GORE, s * 2.2, y + 40); v.spray(b.x, y - b.y, 10, GORE, -s * .8, y + 40); }
+    if (b.what === 'falls') { const f = w.hero.face; for (let k = 0; k < 2; k++) v.bit(w.hero.x + f * (47 + k * 2), y - 33 + k * 3, 0, .2, 40, k ? '#7a0f1a' : '#c8202c', .14); }
+    if (b.what === 'stirs') this.stir = 0; if (b.what === 'drowns') for (let k = 0; k < 4; k++) v.puff(b.x - 18 + k * 12, y - 20 - k % 2 * 14, 50 + k * 8, 16, 'smoke', 0, (k - 1.5) * .15, -.7);
+    if (b.what === 'catches') { for (let k = 0; k < 34; k++) v.bit(b.x + (Math.random() - .5) * 30, y - 6 - Math.random() * 24, (Math.random() - .5) * 1.9, -.8 - Math.random() * 2.2, 40 + Math.random() * 50, k % 3 ? '#ff5a48' : '#ffd9c0', .012); v.puff(b.x - 6, y - 50, 46, 13, 'smoke', 0, .1, -.5); v.puff(b.x + 8, y - 60, 56, 16, 'smoke', 0, -.1, -.6); }
     if (b.what === 'drips') v.spray(b.x, y - b.y, 2, GORE, 0, y + 30);
     if (b.what === 'bites') { v.flares.add('hit', b.x, y - b.y, 2, 'blood', w.hero.face); v.spray(b.x, y - b.y, 14, GORE, 0, y + 20); }
     if (b.what === 'springs') { v.flares.add('clash', b.x, y - b.y, 3, 'cold', w.hero.face); v.spray(b.x, y - b.y, 16, ['#ffffff', '#cfeaff', '#ffd48a', '#87add5'], 0, y); }
@@ -114,7 +119,7 @@ export abstract class Scape<R extends Rules> implements Look {
     const cam = w.cam, high = this.rules(w).land.high; for (const a of w.everybody) {
       const n = this.inside(a.x, (a.at ?? 0) + a.y), x = a.x - cam, y = FEET + high - (a.at ?? 0) - a.y - 34; if (x < -90 || x > W + 90 || y < -90 || y > H + 90) { this.lit.delete(a.id); continue; } let l = 0, r = 0, dark = 0; const m = this.moon(n, cam);
       if (m) { const k = Math.max(-1, Math.min(1, (m.x - x) / 150)); r = m.a * (.5 + k / 2); l = m.a * (.5 - k / 2); } else { const here = this.bright(n, cam, high, x, y, 14, 26), of = (v: number) => Math.max(0, Math.min(1, (v - .13) * 3.4)); l = of(Math.max(here * .8, this.bright(n, cam, high, x - 52, y - 16, 34, 30))); r = of(Math.max(here * .8, this.bright(n, cam, high, x + 52, y - 16, 34, 30))); dark = Math.max(0, Math.min(1, (.2 - Math.max(here, l * .24, r * .24)) * 7)) * Math.max(0, Math.min(.5, (here - .07) * 6)); if (Math.max(l, r) < LEAST) { if (l >= r) l = LEAST; else r = LEAST; } }
-      let fire = 0; const near = this.fire(w, a, n); if (near) { fire = near[0]; dark *= 1 - near[1]; }
+      let fire = 0; const near = this.fire(w, a, n) ?? this.warmed(w, a); if (near) { fire = near[0]; dark *= 1 - near[1]; }
       const s = this.lit.get(a.id); if (!s) this.lit.set(a.id, { n, l, r, dark, fire }); else { s.n = n; s.fire += (fire - s.fire) * .2; s.l += (l - s.l) * .16; s.r += (r - s.r) * .16; s.dark += (dark - s.dark) * .12; } }
   }
   /** The lights on somebody, in steps, so that he isn't painted anew all the time. */
@@ -173,17 +178,38 @@ export abstract class Scape<R extends Rules> implements Look {
     const top = Math.round(to), low = Math.round(y), off = (r: number) => Math.round(lean * (1 - (r - top) / (low - top))); for (let r = low; r > top;) { const row = ((r - low) % b[3] + b[3] - 1) % b[3], o = off(r); let n = 1; while (n <= row && r - n > top && off(r - n) === o) n++; if (r - n < H + 4 - this.up && r > -4 - this.up) this.put(c, 'chain', x - o - (b[2] >> 1), r - n, [0, row - n + 1, b[2], n]); r -= n; }
   }
   /** For each iron ring: ticks since he has last hung on it, and which way he went. And how high the stone is that it hangs from. */
-  protected readonly rung = this.lay.rings.map(() => ({ t: 999, dir: 1 })); protected roofs: number[] = [];
+  protected readonly rung = this.lay.rings.map(() => ({ t: 999, dir: 1, up: 0 })); protected roofs: number[] = [];
   /** They hang on chains out of the dark. The one he would reach from where he is glints. */
   protected rings(w: World, c: CanvasRenderingContext2D) {
     const l = this.rules(w).land, near = w.gifts.has('chain') && !w.hero.hook && !w.scene ? within(l, w.hero) : -1; if (!this.roofs.length) this.roofs = this.lay.rings.map(r => { let y = Math.floor(r.y / CELL) + 1; while (y < l.rows && l.cell(Math.floor(r.x / CELL), y) !== '#') y++; return y * CELL; });
-    for (const [i, r] of this.lay.rings.entries()) { const q = this.rung[i], x = r.x - w.cam, y = FEET - r.y, lean = q.t < 200 ? Math.sin(q.t * .19) * 9 * Math.exp(-q.t / 55) * q.dir : 0, b = this.box('ring'); if (x < -30 || x > W + 30) continue; this.chain(c, x + lean, y - 9, FEET - this.roofs[i], lean); this.put(c, 'ring', x + lean - b[2] / 2, y - 12); if (i === near) this.v.flares.put(c, 'glint', this.time % 44 / 2.6, x + lean + 3, y - 4, 2, 'cold'); }
+    for (const [i, r] of this.lay.rings.entries()) { const q = this.rung[i], x = r.x - w.cam, y = FEET - r.y - (q.up = l.rings[i].y < 0 ? Math.min(400, q.up + 3) : 0), lean = q.t < 200 ? Math.sin(q.t * .19) * 9 * Math.exp(-q.t / 55) * q.dir : 0, b = this.box('ring'); if (x < -30 || x > W + 30 || q.up >= 400) continue; /* one that is no use to him any more is drawn up out of the picture */ this.chain(c, x + lean, y - 9, FEET - this.roofs[i], lean); this.put(c, 'ring', x + lean - b[2] / 2, y - 12); if (i === near) this.v.flares.put(c, 'glint', this.time % 44 / 2.6, x + lean + 3, y - 4, 2, 'cold'); }
   }
   /** The rotten planks: they tremble before they give way, and fall in two. */
   protected rots(w: World, c: CanvasRenderingContext2D) {
-    const r = this.rules(w), k = this.box('rot'); for (const [i, q] of r.rot.entries()) { const s = r.land.slab('rot' + i)!, shakes = q.t > HOLDS - 16 ? (this.time & 2 ? 1 : -1) : 0; if (s.on) this.put(c, 'rot', s.x - w.cam + s.w / 2 - k[2] / 2 + shakes, FEET - s.top - 9 + (q.t >= 0 ? 1 : 0)); }
-    for (const s of this.splinters) { const [a, e, t] = this.lay.rotten[s.i], fall = s.t * s.t * .16, x = (a + e) / 2 * CELL - w.cam, y = FEET - t * CELL; this.put(c, 'rot', x - k[2] / 2, y + fall, [0, 0, k[2] / 2 - 2, k[3]]); this.put(c, 'rot', x + 3, y + fall * 1.2, [k[2] / 2 + 2, 0, k[2] / 2 - 2, k[3]]); }
+    const r = this.rules(w), k = this.box('rot'); for (const [i, q] of r.rot.entries()) { const s = r.land.slab('rot' + i)!, shakes = q.t > HOLDS - 16 ? (this.time & 2 ? 1 : -1) : 0; if (!s.on) continue; const x = Math.round(s.x - w.cam + s.w / 2 - k[2] / 2) + shakes, y = Math.round(FEET - s.top) - 9 + (q.t >= 0 ? 1 : 0), t = q.t - CHIPS; if (t < 0) this.put(c, 'rot', x, y); else { this.put(c, 'rot', x + CHIP, y, [CHIP, 0, k[2] - CHIP, k[3]]); this.put(c, 'rot', x, y + 1 + t * t * .3, [0, 0, CHIP, k[3]]); } // first a corner of it goes
+      if (q.t >= 0) { const g = this.v.ink, far = Math.min(1, q.t / (HOLDS - 8)); for (let d = 0; d < 15 * far; d++) { const u = Math.round((grain(d * .9, i * 5.1) - .5) * 5); g.dot(x + k[2] / 2 + u, y + 6 + d, g.color(this.tint.dark)); g.dot(x + k[2] / 2 + u + 1, y + 6 + d, g.color(this.tint.dark)); if (d < 3) g.dot(x + k[2] / 2 + u + 2, y + 6 + d, g.color(this.tint.wood[2] ?? this.tint.wood[0])); } g.flush(c); } } // and it tears in the middle, from above
+    for (const s of this.splinters) { const [a, e, t] = this.lay.rotten[s.i], fall = s.t * s.t * .16, x = (a + e) / 2 * CELL - w.cam, y = FEET - t * CELL; this.put(c, 'rot', x - k[2] / 2 + CHIP, y + fall, [CHIP, 0, k[2] / 2 - 2 - CHIP, k[3]]); this.put(c, 'rot', x + 3, y + fall * 1.2, [k[2] / 2 + 2, 0, k[2] / 2 - 2, k[3]]); }
   }
+  /* ---------- the fires he wakes ---------- */
+  private burning: HTMLCanvasElement[][][] = []; private halo: HTMLCanvasElement[] = []; /** Ticks since something stirred in the ashes. */ private stir = 999;
+  /** What such a fire does to somebody beside it. */
+  private warmed(w: World, a: Actor): readonly [number, number] | null { const [k, side] = this.rules(w).hearths.warms(a.x, (a.at ?? 0) + a.y); return k > 0 ? [Math.min(1, k * 1.6) * side, k] : null; }
+  /** Driftwood in a ring of stones. As long as it is cold it is no more than that; then flames stand in it, first red and small, and everything around it that is there takes on their light. */
+  protected hearths(w: World, c: CanvasRenderingContext2D) {
+    const q = this.rules(w).hearths, b = this.box('hearth'); if (!q.all.length) return; if (!this.burning.length) { this.burning = [flames(FLAMES, 0, BLOOD), flames(FLAMES, 0)]; this.halo = [.88, 1, 1.12].map(k => haloOf(Math.round(118 * k))); }
+    for (const [i, f] of q.all.entries()) {
+      const x = Math.round(f.x * CELL - w.cam), y = FEET - f.y * CELL + 3, t = q.lit[i]; if (x < -150 || x > W + 150 || y + this.up < -40 || y + this.up > H + 150) continue; const near = x > -60 && x < W + 60;
+      if (t >= 0) { const s = this.halo[Math.round(1 + Math.sin(this.time / 5 + i) * .6 + Math.sin(this.time / 2.3 + i * 2) * .6)], k = Math.min(1, t / 20); c.save(); c.globalCompositeOperation = 'color-dodge'; c.globalAlpha = k; c.drawImage(s, x - (s.width >> 1), y - 24 - (s.height >> 1)); c.restore(); }
+      if (!near) continue; const red = t < 44 ? 0 : 1, at = (n: number, dx: number, dy: number, late: number) => { const im = this.burning[red][n][Math.floor((this.time + late) / 3) % LICKS]; c.drawImage(im, x + dx - (im.width >> 1), y - dy - im.height + 1); };
+      if (t >= 0) at(t < 10 ? 1 : t < 22 ? 2 : 3, 0, 8, 0); this.put(c, 'hearth', x - (b[2] >> 1), y - b[3] + 1); if (t >= 0) { at(1, -3, 5, 31); if (t > 6) at(0, 11, 4, 13); if (t > 14) at(0, -15, 4, 47); }
+      else if (this.stir < 200 && q.at === i) { const g = this.v.ink; for (let n = 0; n < Math.min(16, this.stir / 3); n++) if (grain(n * 2.3, Math.floor(this.time / 6 + n) * .7) > .4) g.dot(x - 9 + grain(n * 3.1, 2) * 16, y - 6 - grain(1.7, n * 2.2) * 12, g.color(n % 3 ? '#d8262c' : '#ff7a52')); g.flush(c); }
+    }
+  }
+  /** The key for it, over the wood: always by a cold one, and by one that burns until he has sat down a few times. */
+  protected kindles(w: World): { keys: readonly string[]; now: boolean } | null { const q = this.rules(w).hearths, i = q.near(w); return i >= 0 && (q.lit[i] < 0 || this.sat < 3) ? { keys: ['up'], now: true } : null; }
+  private sat = 0;
+  /** Sparks go up out of them, and now and then one of them flies far. */
+  private sparks(w: World) { this.stir++; const q = this.rules(w).hearths, v = this.v; if (q.sat === 1) this.sat++; for (const [i, f] of q.all.entries()) if (q.lit[i] >= 0 && Math.abs(f.x * CELL - w.cam - W / 2) < W / 2 + 40 && this.time % 6 === i % 6) v.bit(f.x * CELL + (Math.random() - .5) * 26, FEET - f.y * CELL - 18 - Math.random() * 26, (Math.random() - .5) * .5, -.5 - Math.random() * .8, 44 + Math.random() * 46, q.lit[i] < 60 && Math.random() < .5 ? '#ff5a48' : SPARKS[Math.floor(Math.random() * SPARKS.length)], -.004); }
   /** What lies hidden: a small light. */
   protected stars(w: World, c: CanvasRenderingContext2D) { const found = this.rules(w).found, g = this.v.ink; for (const [i, s] of this.lay.stars.entries()) if (found[i] < 0) { const y = Math.round(Math.sin(this.time / 22 + i) * 2); for (const [dx, dy, col] of STAR) g.dot(s.x - w.cam + dx, FEET - s.y - 24 + y + dy, g.color(col)); g.flush(c); } }
   /** A candle burns, dot by dot, never twice the same, with a little light around it. */
@@ -222,6 +248,12 @@ export abstract class Scape<R extends Rules> implements Look {
   /** It is dark for a moment when the water has him. */
   light(w: World) { const f = this.rules(w).fell; if (f < 0) return; const c = this.v.g, k = f < DARK.in ? f / DARK.in : 1 - (f - DARK.in) / DARK.out; c.globalAlpha = Math.round(Math.max(0, Math.min(1, k)) * 6) / 6; c.fillStyle = '#02040a'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
 }
+/** How large the flames of a fire by the way are, in dots, and what flies up out of them. */
+const FLAMES = [[13, 15], [22, 28], [32, 46], [40, 62]] as const, SPARKS = ['#ffd27a', '#ff9a3c', '#f58a2c', '#c44a1c'] as const;
+/** The light of a fire on what stands around it: in steps, uneven like stone. It only makes brighter what is there, so that nothing hangs in the air. */
+const haloOf = (r: number): HTMLCanvasElement => { const g = sheet(r * 2, r * 2), d = g.createImageData(r * 2, r * 2); for (let y = 0; y < r * 2; y++) for (let x = 0; x < r * 2; x++) { const k = 1 - Math.hypot(x - r, (y - r) * 1.15) / r + (grain(Math.floor(x / 3) * 1.7, Math.floor(y / 2) * 2.3) - .5) * .13, s = Math.ceil(Math.max(0, k) * 6) / 6; if (s > 0) d.data.set([Math.round(158 * s ** .7), Math.round(98 * s ** .8), Math.round(34 * s), 255], (y * r * 2 + x) * 4); } g.putImageData(d, 0, 0); return g.canvas as HTMLCanvasElement; };
+/** Rotten wood: when its corner goes, and how much of it that is. */
+const CHIPS = 6, CHIP = 13;
 /** On still water: in which row under its skin, how long, and how fast they wander. */
 const GLINT = [[4, .1, .012], [9, .08, -.009], [17, .06, .008], [28, .05, -.006], [42, .04, .005]] as const;
 /** A small light, dot by dot. */

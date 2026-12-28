@@ -20,10 +20,12 @@ export const blazes = (sizes: readonly (readonly [w: number, h: number])[], thin
 
 /** The colours of small flames, in flat patches, and from how much heat on each of them. */
 const TONES = [['#fff0c0', .8], ['#ffc860', .62], ['#f58a2c', .43], ['#c44a1c', .27], ['#6e2418', .14]] as const;
+/** The same, as long as it is his blood that burns. */
+export const BLOOD = [['#ffd9c0', .84], ['#ff7a52', .66], ['#d8262c', .45], ['#8c1220', .28], ['#480c18', .14]] as const;
 /** So long is one way of theirs, in ticks: tongues that lick up, tear off and go out. The last picture leads into the first. */
 export const LICKS = 24;
 /** Small flames of these sizes in a wind that blows them to that side (dots at their tip). */
-export const flames = (sizes: readonly (readonly [w: number, h: number])[], wind: number): HTMLCanvasElement[][] => sizes.map(([w, h], n) => {
+export const flames = (sizes: readonly (readonly [w: number, h: number])[], wind: number, tones: readonly (readonly [color: string, from: number])[] = TONES): HTMLCanvasElement[][] => sizes.map(([w, h], n) => {
   const grid = (seed: number, nx: number, ny: number) => { let s = seed; const v = Array.from({ length: nx * ny }, () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }), at = (x: number, y: number) => v[((y % ny + ny) % ny) * nx + (x % nx + nx) % nx];
     return (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, p = a * a * (3 - 2 * a), q = b * b * (3 - 2 * b); return (at(i, j) * (1 - p) + at(i + 1, j) * p) * (1 - q) + (at(i, j + 1) * (1 - p) + at(i + 1, j + 1) * p) * q; }; };
   const wide = grid(71 + n * 13, 16, 4), fine = grid(977 + n * 31, 32, 8);
@@ -31,7 +33,7 @@ export const flames = (sizes: readonly (readonly [w: number, h: number])[], wind
     const c = document.createElement('canvas'), pad = Math.abs(wind) + 4; c.width = w + pad * 2; c.height = h; const g = c.getContext('2d')!, k = t / LICKS;
     for (let y = 0; y < h; y++) for (let x = 0; x < c.width; x++) {
       const up = 1 - (y + .5) / h, sway = Math.sin(k * Math.PI * 2 + up * 5 + n) * w * .05 * up, u = (x + .5 - pad - w / 2 - wind * up ** 1.4 - sway) / (w / 2), a = wide(u * 2.4 + 8, up * -2.2 * h / w + k * -4 * -1 - up * .6), b = fine(u * 5 + 16, up * -4.6 * h / w + k * 8);
-      const heat = 1.12 - up ** .85 * 1.12 - Math.abs(u) ** 2.2 * (.55 + up * .9) + ((a - .5) * 1.05 + (b - .5) * .5) * (.25 + up * 1.15), low = up < .16 ? Math.max(0, 1 - (1 - up / .16) * (.12 + Math.abs(u) * 1.3)) : 1, q = TONES.find(o => heat * low > o[1]); if (q) { g.fillStyle = q[0]; g.fillRect(x, y, 1, 1); }
+      const heat = 1.12 - up ** .85 * 1.12 - Math.abs(u) ** 2.2 * (.55 + up * .9) + ((a - .5) * 1.05 + (b - .5) * .5) * (.25 + up * 1.15), low = up < .16 ? Math.max(0, 1 - (1 - up / .16) * (.12 + Math.abs(u) * 1.3)) : 1, q = tones.find(o => heat * low > o[1]); if (q) { g.fillStyle = q[0]; g.fillRect(x, y, 1, 1); }
     }
     return c;
   });

@@ -43,13 +43,15 @@ export const SEA = 60;
 /** The lamp between the galleries. */
 export const LAMP: Load = { x: 96 * CELL, w: 62, top: 12 * CELL, far: 26, most: 44, slow: 96, leapt: .5, struck: 1.1 };
 /** Its chain is as old as the church: so many ticks it carries him, then it falls with him, so fast, and there it lies. What stands under it. */
-const DROPS = { holds: 15, g: .4, most: 8.4, low: 5 * CELL + 6, wide: 44, dmg: 60 } as const;
+export const DROPS = { holds: 15, g: .4, most: 8.4, low: 5 * CELL + 6, wide: 44, dmg: 60 } as const;
 /** The great weight: from where to where, for how many ticks he has to stand on it, how fast it is at most, what it gains in a tick, and how fast it comes back. `late`: for so long after it has stopped a leap still has its speed in it. */
 const WEIGHT = { x: 133.6 * CELL, w: 92, low: 20 * CELL, high: 33 * CELL, takes: 8, v: 4.4, more: .16, back: 2.4, late: 9 } as const;
 /** The wheel that turned the bells once, and nobody has ever stopped it: its hub, how far out its seats hang, how many there are and how wide, how far they hang under its rim, and how many ticks it takes to go around. On its left side it goes up. */
 export const WHEEL = { x: 133.6 * CELL, y: 68.4 * CELL, r: 82, n: 5, w: 50, hangs: 13, round: 640 } as const;
 /** The rotten planks. */
-export const ROTTEN = [[134, 137, 36], [139, 142, 39], [134, 137, 42]] as const;
+/** The fires of the tower: before the church, and at the foot of the shaft. */
+export const HEARTHS = [{ x: 75.5, y: 5 }, { x: 125.5, y: 5 }] as const;
+export const ROTTEN = [[139, 142, 36], [134, 137, 39], [139, 142, 42]] as const;
 /** An old bell that has come down long ago, before a wall that has cracked: whoever strikes it is heard by everybody near, and by the wall. How far, for how long they hear nothing else after that, and how soon it can be struck again. */
 export const KNELL = { x: 144.4 * CELL, y: 45 * CELL, heard: 260, deaf: 120, rests: 70, opens: 14 } as const;
 /** The lever, the crack in the wall, the hatch. */
@@ -65,7 +67,7 @@ const LAIN = 143 * CELL;
 /** What lies hidden behind the wall and in the hollow: more life. */
 export const STARS = [{ x: 148.2 * CELL, y: 45 * CELL }, { x: 117.4 * CELL, y: 55 * CELL }] as const;
 
-const SITE: Site = { left: LEFT, cols: COLS, high: ROWS, boxes: PLACE, rooms: ROOMS, begins: BEGINS, foes: FOES, nests: NESTS, thorns: THORNS, sea: SEA, gaps: [[13, 17], [31, 43]], pools: POOLS, rings: RINGS, rotten: ROTTEN, stars: STARS };
+const SITE: Site = { left: LEFT, cols: COLS, high: ROWS, boxes: PLACE, rooms: ROOMS, begins: BEGINS, foes: FOES, nests: NESTS, thorns: THORNS, sea: SEA, gaps: [[13, 17], [31, 43]], pools: POOLS, rings: RINGS, rotten: ROTTEN, stars: STARS, hearths: HEARTHS };
 const TURN = Math.PI * 2;
 
 export class Belfry extends Level {
@@ -91,7 +93,7 @@ export class Belfry extends Level {
 
   sea(x: number) { return this.surge.at(x, SEA); }
   tune(w: World): readonly [string, number, number] { const g = w.giant; if (this.brims >= 0 && !w.scene) return [this.crowd >= BRIM.crowds.length && !w.foes().length ? '' : 'fight', 1, 2]; return this.part === 1 && g ? [g.hp <= 0 || w.scene ? '' : w.phase === 2 ? 'boss2' : 'boss', 1, 0] : this.part === 2 ? ['', 1, 1] : ['theme', this.surge.chases ? 1.25 : .8, 3]; }
-  hum(w: World) { const y = (w.hero.at ?? 0) + w.hero.y, out = w.hero.x < 69 * CELL, s = this.surge, comes = s.t < 0 ? 0 : Math.max(.12, Math.min(1, 1.2 - (y - s.level) / 420)); return { flood: comes * .85, sea: out ? .6 : Math.max(y < 200 ? .22 : .05, comes * .5), wind: out ? .4 : Math.min(.9, .12 + Math.max(0, y - 900) / 900) }; }
+  hum(w: World) { const y = (w.hero.at ?? 0) + w.hero.y, out = w.hero.x < 69 * CELL, s = this.surge, comes = s.t < 0 ? 0 : Math.max(.12, Math.min(1, 1.2 - (y - s.level) / 420)); return { hearth: this.hearths.hum(w), flood: comes * .85, sea: out ? .6 : Math.max(y < 200 ? .22 : .05, comes * .5), wind: out ? .4 : Math.min(.9, .12 + Math.max(0, y - 900) / 900) }; }
 
   /* ---------- one tick ---------- */
   protected goes(w: World) {
@@ -103,7 +105,7 @@ export class Belfry extends Level {
     const l = this.land, s = l.slab('lamp')!, h = w.hero; if (this.lain >= 0) { this.lain++; return; } const says = (n: number) => w.say({ k: 'own', what: 'lamp', x: s.x + s.w / 2, z: -s.top, y: 0, n });
     if (this.gives < 0) { if (this.lamp.tick(w, l, this.t, (q, x, top) => this.moves(q, x, top))) this.struckAt = this.t; if (l.on(h) !== s) return; this.gives = 0; w.cue('creak', s.x, .8); w.cue('gchain', s.x, 1.4, .8); says(0); }
     if (++this.gives <= DROPS.holds) { this.moves(s, s.x, s.top - (this.gives % 5 ? .3 : 2)); if (this.gives % 5 === 0) { w.cue('dclang', s.x, 1.5, .5); w.shake(2); says(0); } return; }
-    if (this.gives === DROPS.holds + 1) { w.cue('chainsnap', s.x, .9); w.shake(5); says(1); } this.sinks = Math.min(DROPS.most, this.sinks + DROPS.g); this.moves(s, s.x, Math.max(DROPS.low, s.top - this.sinks)); if (s.top < DROPS.low + 60) this.thorns.bent.add(this.thorns.all[1]); /* it takes the old spears down with it, before they can reach him */
+    if (this.gives === DROPS.holds + 1) { w.cue('chainsnap', s.x, .9); w.shake(5); says(1); } this.sinks = Math.min(DROPS.most, this.sinks + DROPS.g); if (l.on(h) === s && h.move !== 'touch') w.set(h, 'touch'); if (h.move === 'touch') h.step = h.t = 0; /* he crouches on it all the way down */ this.moves(s, s.x, Math.max(DROPS.low, s.top - this.sinks)); if (s.top < DROPS.low + 60) this.thorns.bent.add(this.thorns.all[1]); /* it takes the old spears down with it, before they can reach him */
     for (const a of w.foes()) if (Math.abs(a.x - s.x - s.w / 2) < DROPS.wide && Math.abs(a.at! + a.y + 30 - s.top) < 26 && !a.struck.includes(-1)) { a.struck.push(-1); w.hurt(a, { dmg: DROPS.dmg, from: 0, to: 0, depth: 0, push: 3, stop: 6, shake: 5, breaks: true }, h, a.x < s.x + s.w / 2 ? -1 : 1); }
     if (s.top > DROPS.low) return; const x = h.x, on = l.on(h) === s; this.lies(0); if (on) { l.stands(h, x, 5 * CELL); h.freeze = 5; w.set(h, 'touch'); } w.cue('wstone', LAMP.x, .8); w.cue('dclang', LAMP.x, .7); w.cue('plop', LAMP.x, .6); w.shake(12); w.kick(h.face, 3, 1); says(2);
     w.yard!.put({ name: 'hook', pic: 'hook', x: LAMP.x + 42, z: -5 * CELL, near: 30, waits: q => this.lain < 40 || q.foes().some(f => Math.abs(f.x - h.x) < 84 && Math.abs(f.at! - h.at!) < 40), done: q => { q.gifts.add('chain'); q.cue('hchain', h.x); q.cue('hcatch', h.x); q.rage = Math.max(q.rage, 40); q.say({ k: 'won', gift: 'chain', x: h.x, up: 5 * CELL + 30 }); } });

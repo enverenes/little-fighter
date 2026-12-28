@@ -25,7 +25,7 @@ export function prey(w: World, l: Land, a: Actor): Actor | undefined {
 /** Guard and leap, if there is a ring, or somebody with wings. Says whether he throws. */
 export function casts(w: World, l: Land, h: Actor, p: Pad): boolean {
   if (h.hook || !p.guard || !w.gifts.has('chain') || !FROM.test(h.move)) return false; if (Math.abs(p.x) > .3) h.face = p.x > 0 ? 1 : -1; const i = within(l, h), f = prey(w, l, h), b = i < 0 && !f ? w.stretch?.hung?.(w, h) : null; if (i < 0 && !f && !b || !w.take('jump')) return false;
-  if (b) { w.take('guard'); h.face = b.x < h.x - 4 ? -1 : b.x > h.x + 4 ? 1 : h.face; h.vx = 0; h.hook = { ring: -1, x: b.x, y: b.y, t: 0, way: 0, v: 0, on: false, over: 0, tears: b.pulls }; w.set(h, 'casts'); return true; }
+  w.roped = true; if (b) { w.take('guard'); h.face = b.x < h.x - 4 ? -1 : b.x > h.x + 4 ? 1 : h.face; h.vx = 0; h.hook = { ring: -1, x: b.x, y: b.y, t: 0, way: 0, v: 0, on: false, over: 0, tears: b.pulls }; w.set(h, 'casts'); return true; }
   const y = (h.at ?? 0) + h.y + HOOK.hands, q = f && { x: f.x, y: (f.at ?? 0) + f.y + PREY.chest }, foe = !!q && (i < 0 || Math.hypot(q.x - h.x, q.y - y) < Math.hypot(l.rings[i].x - h.x, l.rings[i].y - y)), r = foe ? q! : l.rings[i]; w.take('guard'); h.grip = undefined; h.face = r.x < h.x - 4 ? -1 : r.x > h.x + 4 ? 1 : h.face; h.vx = h.vy = 0; if (h.y <= 0) h.y = .1; h.hook = { ring: foe ? -1 : i, foe: foe ? f : undefined, x: r.x, y: r.y, t: 0, way: 0, v: HOOK.from, on: false, over: 0 }; w.set(h, 'casts'); return true;
 }
 /** One tick on it, instead of a step. */
@@ -42,7 +42,7 @@ export function pulls(w: World, l: Land, a: Actor) {
 /** What hangs there comes down to him, not he up to it. */
 function tears(w: World, a: Actor) {
   const k = a.hook!, d = Math.hypot(k.x - a.x, k.y - a.at! - HOOK.hands); a.vx = 0; k.t++; if (!/^(casts|reel)$/.test(a.move)) { a.hook = undefined; return; }
-  if (!k.on) { if (k.t <= HOOK.throws || (k.way += HOOK.flies) < d) return; k.on = true; w.set(a, 'reel'); w.cue('hcatch', k.x); w.cue('dclang', k.x, 1.5, .6); w.shake(3); return; } if (++k.over === 7) { k.tears!(); w.shake(6); w.kick(-a.face, 3); } if (k.over > 18) { a.hook = undefined; w.set(a, 'idle'); }
+  if (!k.on) { if (k.t <= HOOK.throws || (k.way += HOOK.flies) < d) return; k.on = true; w.set(a, 'reel'); w.cue('clack', k.x, .8); w.cue('dclang', k.x, 1.5, .8); w.shake(3); return; } if (++k.over === 7) { k.tears!(); w.shake(6); w.kick(-a.face, 3); } if (k.over > 18) { a.hook = undefined; w.set(a, 'idle'); }
 }
 /** What there is to it if it lives: it goes on flying until the chain has it, then it beats its wings against it and is drawn down to him. Says whether he goes on as he would to a ring. */
 function rides(w: World, l: Land, a: Actor, f: Actor): boolean {

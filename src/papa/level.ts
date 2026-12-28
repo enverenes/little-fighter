@@ -2,6 +2,7 @@
 // Each place says in a `Site` what lies where, and adds what only it has (belfry.ts, roofs.ts). What it looks like is in scape.ts.
 import { Ear } from './bells';
 import { Birds, type Perch } from './birds';
+import { Hearths, SITS } from './hearths';
 import { CELL, Land, type Slab } from './land';
 import type { Hit, Small } from './moves';
 import type { Lay } from './scape';
@@ -19,7 +20,7 @@ export interface Site extends Lay {
   /** Where he begins, at first and again. */ readonly begins: readonly (readonly [x: number, y: number])[]; readonly foes: readonly Foe[]; readonly nests?: readonly Perch[]; readonly thorns?: readonly Thorn[]; readonly loads?: readonly Load[]; /** How much each of them can take there. */ readonly strong?: Partial<Record<Small, number>>;
 }
 /** For how many ticks a rotten plank holds, and after how many it is there again. */
-export const HOLDS = 30, BACK = 190;
+export const HOLDS = 36, BACK = 190;
 /** What it costs to fall into a depth, and how long it is dark. */
 export const COSTS = 10, DARK = { in: 14, out: 26 } as const;
 const STRONG: Partial<Record<Small, number>> = { fisher: 38, hound: 18, whaler: 34, bearer: 66, jailer: 50 };
@@ -32,10 +33,10 @@ const plan = (s: Site) => { const g = Array.from({ length: s.high }, () => Array
 export abstract class Level implements Stretch {
   readonly land: Land; t = 0; /** The furthest he has come: where he begins again. */ far = 0; /** He has fallen into a depth: ticks since then. */ fell = -1;
   /** What lay hidden is his: ticks since then. */ readonly found: number[]; /** For each rotten plank: ticks since somebody stepped on it, and since it fell. */ readonly rot: { t: number; gone: number }[];
-  /** Old iron, on the ground and out of the walls. */ readonly thorns: Thorns; /** What sits up there on its irons. */ readonly birds: Birds;
+  /** Old iron, on the ground and out of the walls. */ readonly thorns: Thorns; /** What sits up there on its irons. */ readonly birds: Birds; /** The fires he can wake. */ readonly hearths: Hearths;
   protected readonly posts = new Map<number, { from: number; x: number; way: number; dir: 1 | -1; saw: number; rest: number }>(); protected readonly ear = new Ear(); /** What hangs there and swings. */ protected readonly loads: readonly Hung[]; /** When something was struck last. */ protected struckAt = -99;
   constructor(readonly w: World, readonly site: Site) {
-    const l = this.land = new Land(plan(site), site.rooms, site.rings.map(r => ({ ...r })), site.left); this.found = site.stars.map((_, i) => w.stars.includes(w.place + i) ? 999 : -1); this.rot = site.rotten.map(() => ({ t: -1, gone: -1 })); this.thorns = new Thorns(site.thorns ?? []); this.birds = new Birds(site.nests ?? []); l.sharp = this.thorns.sharp; l.tide = q => this.sea(q);
+    const l = this.land = new Land(plan(site), site.rooms, site.rings.map(r => ({ ...r })), site.left); this.found = site.stars.map((_, i) => w.stars.includes(w.place + i) ? 999 : -1); this.rot = site.rotten.map(() => ({ t: -1, gone: -1 })); this.thorns = new Thorns(site.thorns ?? []); this.birds = new Birds(site.nests ?? []); this.hearths = new Hearths(w, site.hearths ?? [], x => this.sea(x)); l.sharp = this.thorns.sharp; l.tide = q => this.sea(q);
     l.slabs.push(...site.rotten.map(([a, b, t], i) => this.slab('rot' + i, a * CELL, (b - a) * CELL, t * CELL, 8, true)));
     this.loads = (site.loads ?? []).map((q, i) => { const s = this.slab('load' + i, q.x - q.w / 2, q.w, q.top, q.h ?? 14, true); l.slabs.push(s); return new Hung(s, q, .5 - i % 2); });
   }
@@ -45,6 +46,7 @@ export abstract class Level implements Stretch {
     const w = this.w, l = this.land, h = w.hero, s = this.site, [x, y] = s.begins[part] ?? s.begins[0]; l.stands(h, x * CELL, y * CELL); l.safe = { x: x * CELL, at: y * CELL }; this.far = part; w.quiet = false;
     for (const f of s.foes) { if (this.passed(f, part)) continue; const a = w.person(f.who, f.x * CELL, 0, f.face, s.strong?.[f.who] ?? STRONG[f.who] ?? 40); w.actors.push(a); this.waits(a, f); }
     for (const n of s.nests ?? []) { if (this.passed({ who: 'shrike', ...n }, part)) continue; const a = w.person('shrike', n.x * CELL, 0, n.face, 22); w.actors.push(a); this.birds.sits(w, l, a, n); }
+    const fire = this.hearths.all.findIndex((q, i) => this.hearths.lit[i] >= 0 && q.y === y && Math.abs(q.x - x) < 4); if (fire >= 0) { h.x = this.hearths.all[fire].x * CELL - SITS.off; this.hearths.begins(w, fire, 'departs'); } // where he has a fire of his own he gets up beside it
     l.sees(w, true);
   }
   /** He walks up and down there until he sees the man. */
@@ -65,7 +67,7 @@ export abstract class Level implements Stretch {
       const hard = !/step$/.test(b.name); w.say({ k: 'cue', name: hard ? 'plop' : 'wade', x: b.x, level: hard ? .8 : a === w.hero ? .5 : .3, pitch: hard ? .9 : 1.1 + w.rand() * .2 }); w.say({ k: 'own', what: 'tread', x: a.x + (hard ? 0 : a.face * 9), z: -a.at!, y: 0, n: hard ? 2 : 1 }); }
   }
   /** As long as it is dark no key does anything. */
-  keys(w: World, p: Pad): Pad { return this.fell >= 0 ? { ...p, x: 0, z: 0, attack: false, jump: false, guard: false, rage: false, swap: false } : this.land.keys(w, p); }
+  keys(w: World, p: Pad): Pad { return this.fell >= 0 ? { ...p, x: 0, z: 0, attack: false, jump: false, guard: false, rage: false, swap: false } : this.land.keys(w, this.hearths.keys(w, p)); }
 
   /* ---------- those who wait there ---------- */
   /** As long as he isn't on the same floor and near, each of them walks up and down where he belongs. Says whether that was all he thinks. */
@@ -84,7 +86,7 @@ export abstract class Level implements Stretch {
   fly(w: World) {
     this.t++; const l = this.land, h = w.hero; for (const s of l.slabs) { s.dx = 0; s.dy = 0; }
     if (h.move === 'dying' && !w.over && h.step === w.def(h).steps.length - 1 && h.t > 9) { w.over = true; w.say({ k: 'lost' }); } // whoever climbs wants to go on at once
-    this.treads(w); this.goes(w); l.sees(w);
+    this.treads(w); this.hearths.tick(w); this.goes(w); l.sees(w);
     const stage = h.y <= 0 && h.hp > 0 ? this.site.begins.reduce((n, _, i) => this.reaches(h, i) ? i : n, 0) : 0; if (stage > this.far) { this.far = stage; w.wave = stage; h.hp = Math.max(Math.min(h.max, h.hp + 34), stage === this.site.begins.length - 1 ? Math.ceil(h.max * .7) : 0); w.cue('crelief', h.x, 1, .5); w.say({ k: 'mend', x: h.x, z: h.z }); }
   }
   /** Something moves and takes along whoever stands on it. */

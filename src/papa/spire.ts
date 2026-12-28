@@ -1,5 +1,5 @@
 // What the climb of the bell tower looks like (belfry.ts): the backdrops of its four rooms, the lamp, the great weight, the wheel and the bells. The stone itself, the light and the water are in scape.ts.
-import { CRACK, LAMP, LEVER, POOLS, RINGS, ROOMS, ROTTEN, SEA, STARS, TOP, WHEEL, type Belfry } from './belfry';
+import { CRACK, DROPS, HEARTHS, KNELL, LAMP, LEVER, POOLS, RINGS, ROOMS, ROTTEN, SEA, STARS, TOP, WHEEL, type Belfry } from './belfry';
 import { BELL, type Bell } from './bells';
 import { NESTS } from './birds';
 import { FINE, grain } from './ink';
@@ -25,16 +25,18 @@ const TINT: Tint = {
 
 export class Spire extends Scape<Belfry> {
   private readonly swell: Swell;
-  constructor(v: View) { super(v, { rooms: ROOMS, sea: SEA, gaps: [[13, 17], [31, 43]], pools: POOLS, lying: LYING, rings: RINGS, rotten: ROTTEN, stars: STARS }, TINT); this.swell = new Swell(v); }
+  constructor(v: View) { super(v, { rooms: ROOMS, sea: SEA, gaps: [[13, 17], [31, 43]], pools: POOLS, lying: LYING, rings: RINGS, rotten: ROTTEN, stars: STARS, hearths: HEARTHS }, TINT); this.swell = new Swell(v); }
   fresh() { super.fresh(); this.swell.fresh(); this.leaps = false; this.shards = []; this.glare(2); this.glare(3); }
 
-  tick(w: World) { super.tick(w); const r = this.rules(w), pulls = w.hero.move === 'pull'; if (pulls && !this.pulled) this.climbed++; this.pulled = pulls; this.swell.tick(w, r.surge, Math.round(r.land.high)); this.pace += ((r.ride === 1 ? .075 : r.ride === 3 ? -.04 : .0035) - this.pace) * (r.ride === 1 ? .12 : .05); this.works += this.pace; for (const q of this.shards) this.flies(q); const h = w.hero; this.leaps = !w.flown && this.shown < 300 && w.gifts.has('storm') && w.rage >= FLIT.price && !h.hook && !h.grip && h.y > 40 && h.vy < 3.4 && /^(rise|float|drop)$/.test(h.move) && (h.at! < SEA || h.y > 110); if (this.leaps) this.shown++; if (r.part === 2 && this.time % 3 === 0) this.v.bit(w.cam + Math.random() * W, FEET - TOP - 200 - Math.random() * 80, .5, .4, 200, '#9fb6d6', 0); }
+  tick(w: World) { super.tick(w); const r = this.rules(w), pulls = w.hero.move === 'pull'; if (pulls && !this.pulled) this.climbed++; this.pulled = pulls; if (w.hero.hook?.tears) this.tore++; if (r.lever > 30 && w.hero.at! < LEVER.y - CELL) this.down = true; this.swell.tick(w, r.surge, Math.round(r.land.high)); this.pace += ((r.ride === 1 ? .075 : r.ride === 3 ? -.04 : .0035) - this.pace) * (r.ride === 1 ? .12 : .05); this.works += this.pace; for (const q of this.shards) this.flies(q); const h = w.hero; this.leaps = !w.flown && this.shown < 300 && w.gifts.has('storm') && w.rage >= FLIT.price && !h.hook && !h.grip && h.y > 40 && h.vy < 3.4 && /^(rise|float|drop)$/.test(h.move) && (h.at! < SEA || h.y > 110); if (this.leaps) this.shown++; if (r.part === 2 && this.time % 3 === 0) this.v.bit(w.cam + Math.random() * W, FEET - TOP - 200 - Math.random() * 80, .5, .4, 200, '#9fb6d6', 0); }
   react(b: Beat, w: World) {
     super.react(b, w); if (b.k !== 'own') return; const v = this.v, y = FEET + b.z; this.swell.react(b, w);
     if (b.what === 'splash' && b.z > -SURGE.starts) { v.flares.add('crown', b.x, y + 6, b.n > 2 ? 4 : 3, 'tide'); v.flares.add('ripple', b.x, y + 8, 3, 'tide'); }
     if (b.what === 'ring') { this.told++; Object.assign(this.rung[b.n], { t: 0, dir: w.hero.face }); v.flares.add('hit', b.x, y, 2, 'cold', w.hero.face); v.spray(b.x, y, 7, ['#ffffff', '#cfeaff', '#87add5'], 0, y + 240); }
     if (b.what === 'pin') { this.flew++; const f = w.hero.face; v.flares.add('hit', b.x, y + 4, 3, 'cold', f); v.spray(b.x, y + 4, 12, ['#7d1420', '#b3202c', '#4a0d16'], f * .5, y + 300); for (let k = 0; k < 22; k++) v.bit(b.x + (Math.random() - .5) * 26, y + (Math.random() - .5) * 20, (Math.random() - .5) * 3.2, -Math.random() * 2.2 + .3, 70 + Math.random() * 60, FEATHERS[k % 4], .035); }
     if (b.what === 'weight') { v.puff(b.x - 34, y + 4, 34, 14, 'smoke'); v.puff(b.x + 34, y + 4, 34, 14, 'smoke'); v.spray(b.x, y + 6, b.n > 1 ? 14 : 8, ['#8fa3ba', '#566a84', '#2f3c50'], 0, y + 300); }
+    if (b.what === 'lamp') { this.falls2(b.n, b.x, y, w); return; }
+    if (b.what === 'knell') { v.howl(b.x, y - 26, 3, 'cold', 12); for (let k = 0; k < 14; k++) v.bit(CRACK.x + (Math.random() - .5) * 8, y - 10 - Math.random() * 74, (Math.random() - .5) * .5, Math.random() * .6, 50 + Math.random() * 40, DIRT[k % 3], .1); return; }
     if (b.what === 'gives' || b.what === 'link' || b.what === 'lands' || b.what === 'rings' || b.what === 'breaks') { this.bell(b.what, b.x, y, b.y, w); return; }
   }
 
@@ -42,7 +44,7 @@ export class Spire extends Scape<Belfry> {
   protected inside(x: number, y: number) { return inside(x, y); }
   protected moon(n: number) { return MOON[n]; } protected falls(n: number) { return FALLS[n]; } protected dims(g: CanvasRenderingContext2D, w: World) { this.swell.dims(g, w, this.rules(w).surge, Math.round(this.rules(w).land.high)); }
   /** The candles in the nave. */
-  protected fire(w: World, a: Actor, n: number): readonly [number, number] | null { if (n !== 2) return null; const s = this.rules(w).land.slab('lamp')!, d = s.x + s.w / 2 - a.x, far = Math.hypot(d, (s.top - (a.at ?? 0) - a.y - 30) * .8); if (far >= 190) return null; const k = Math.min(1, (190 - far) / 110); return [Math.abs(d) < 46 ? k * .7 : k * Math.sign(d), k]; }
+  protected fire(w: World, a: Actor, n: number): readonly [number, number] | null { const r = this.rules(w); if (n !== 2 || r.lain >= 0) return null; const s = r.land.slab('lamp')!, d = s.x + s.w / 2 - a.x, far = Math.hypot(d, (s.top - (a.at ?? 0) - a.y - 30) * .8); if (far >= 190) return null; const k = Math.min(1, (190 - far) / 110); return [Math.abs(d) < 46 ? k * .7 : k * Math.sign(d), k]; }
   /** Which rooms are to be seen and where each of them ends in the picture: they lie side by side behind their walls, and the bells hang over the shaft. */
   protected open(w: World): Part[] {
     const at = (n: number) => Math.max(0, Math.min(W, Math.round(n * CELL - w.cam))), up = Math.max(0, Math.min(H, Math.round(FEET + this.rules(w).land.high - ROOMS[0].y0 * CELL))), l: Part[] = [];
@@ -61,21 +63,53 @@ export class Spire extends Scape<Belfry> {
   /** All of it that is in the picture, in the measure of the street. */
   street(w: World) {
     const c = this.v.g;
-    this.up = Math.round(this.rules(w).land.high); this.water(w, false); this.gears(w, c); this.chains(w, c); this.rings(w, c); this.swell.draw(w, this.rules(w).surge, false, this.up); this.stones(w, (im, x, y) => c.drawImage(im, x, y, im.width, im.height)); this.moving(w, c); return true;
+    this.up = Math.round(this.rules(w).land.high); this.water(w, false); this.gears(w, c); this.chains(w, c); this.rings(w, c); this.swell.draw(w, this.rules(w).surge, false, this.up); this.stones(w, (im, x, y) => c.drawImage(im, x, y, im.width, im.height)); this.moving(w, c); this.v.props.back(w); this.v.props.upto(w, 999); return true;
   }
   /** What hangs from far above hangs behind the stone. */
   private chains(w: World, c: CanvasRenderingContext2D) { const wt = this.rules(w).land.slab('weight')!; for (const x of [14, wt.w - 14]) this.chain(c, wt.x + x - w.cam, FEET - wt.top - 1, FEET - 60 * CELL); }
   /** What moves or has its own life: the lamp on its chain, the great weight, the gate, the rotten planks, the lever, the hollow in the wall, the hatch. */
   private moving(w: World, c: CanvasRenderingContext2D) {
     const r = this.rules(w), l = r.land, cam = w.cam, S = (id: string) => l.slab(id)!, X = (x: number) => x - cam, Y = (y: number) => FEET - y;
-    const lamp = S('lamp'), mid = Math.round(X(lamp.x + lamp.w / 2)), hung = Math.round(Y(lamp.top)) - PLATE; this.chain(c, mid, hung + 2, Y(22 * CELL), lamp.x + lamp.w / 2 - LAMP.x); this.put(c, 'lamp', mid - 65, hung); for (const [n, [x, y]] of CANDLES.entries()) this.flame(c, mid - 65 + x, hung + y, n);
+    this.lamp(c, w, cam); this.leads(c, r, cam);
     this.wheel(w, c); this.irons(w, c); for (const [i, t] of r.thorns.all.entries()) if (!r.thorns.bent.has(t)) this.spears(c, t, i, cam, false); const wt = S('weight'), wb = this.box('weight'); this.put(c, 'weight', X(wt.x + wt.w / 2) - wb[2] / 2, Y(wt.top) - 5);
-    const gate = S('gate'); if (gate.on) { const g = this.box('gate'), h = Math.max(0, Math.min(g[3], gate.top - 5 * CELL)), hid = Math.max(0, gate.top - 9 * CELL); this.put(c, 'gate', X(gate.x + gate.w / 2) - g[2] / 2, Y(9 * CELL), [0, hid, g[2], Math.max(1, Math.min(g[3] - hid, h))]); }
-    this.rots(w, c);
+    const gate = S('gate'); this.opens(c, r, cam); if (gate.on) { const g = this.box('gate'), h = Math.max(0, Math.min(g[3], gate.top - 5 * CELL)), hid = Math.max(0, gate.top - 9 * CELL); this.put(c, 'gate', X(gate.x + gate.w / 2) - g[2] / 2, Y(9 * CELL), [0, hid, g[2], Math.max(1, Math.min(g[3] - hid, h))]); }
+    this.rots(w, c); this.hearths(w, c);
     const on = r.lever >= 0 ? 'lever1' : 'lever0', lv = this.box(on); this.put(c, on, X(LEVER.x) - lv[2] / 2, Y(LEVER.y) - lv[3] + 2);
-    if (S('crack').on) { const k = this.box('crack'); this.put(c, 'crack', X(CRACK.x) - SIDE, Y(CRACK.y) - k[3]); } this.stars(w, c);
-    const hatch = S('hatch'), hb = this.box('hatch'); this.put(c, 'hatch', X(hatch.x + hatch.w / 2) - hb[2] / 2, Y(hatch.top) - 2); for (const [i, b] of r.bells.all.entries()) this.hangs(c, i, b, X(b.x), Y(TOP)); this.rubble(c, cam);
+    if (S('crack').on) { const k = this.box('crack'); this.put(c, 'crack', X(CRACK.x) - SIDE, Y(CRACK.y) - k[3]); } this.old(c, r, cam); this.stars(w, c);
+    const hatch = S('hatch'), hb = this.box('hatch'); this.put(c, 'hatch', X(hatch.x + hatch.w / 2) - hb[2] / 2, Y(hatch.top) - 2); for (const [x, top] of [[128 * CELL - 5, 72 * CELL], [hatch.x + 1, TOP], [hatch.x + hatch.w - 5, TOP]] as const) this.band(c, Math.round(X(x)), Math.round(Y(top))); for (const [i, b] of r.bells.all.entries()) this.hangs(c, i, b, X(b.x), Y(TOP)); const near = w.gifts.has('chain') && !w.hero.hook ? r.hung(w, w.hero) : null; if (near) this.v.flares.put(c, 'glint', this.time % 44 / 2.6, X(near.x) + 9, Y(near.y) - 12, 2, 'cold'); this.rubble(c, cam);
   }
+  /* ---------- the lamp, the old bell, the lever and its chain ---------- */
+  /** The lamp hangs, trembles, falls with the whole of its chain, and lies there. The chain comes down after it. */
+  private lamp(c: CanvasRenderingContext2D, w: World, cam: number) {
+    const r = this.rules(w), s = r.land.slab('lamp')!, roof = FEET - 22 * CELL, mid = Math.round(s.x + s.w / 2 - cam), falls = r.gives > DROPS.holds;
+    if (r.lain < 0) { const hung = Math.round(FEET - s.top) - PLATE; this.chain(c, mid, hung + 2, falls ? roof + (LAMP.top - s.top) : roof, falls ? Math.sin(this.time * .5) * 3 : s.x + s.w / 2 - LAMP.x); this.put(c, 'lamp', mid - 65, hung); for (const [n, [x, y]] of CANDLES.entries()) this.flame(c, mid - 65 + x, hung + y, n); return; }
+    const b = this.box('wreck'), x = Math.round(LAMP.x - cam), y = FEET - 5 * CELL, top = roof + LAMP.top - DROPS.low + r.lain * 9 + r.lain * r.lain * .12; if (top < y - b[3]) this.chain(c, x + 6, y - 18, top, Math.sin(r.lain * .7) * 7); this.put(c, 'wreck', x - (b[2] >> 1), y - b[3] + 4);
+    if (r.lain < 260 && this.time % 9 === 0) this.v.puff(LAMP.x + SMOKES[this.time / 9 % SMOKES.length | 0], y - b[3] * .6, 46, 4, 'smoke', 0, .1, -.5);
+  }
+  private falls2(n: number, x: number, y: number, w: World) {
+    const v = this.v, roof = FEET - 22 * CELL; if (n === 0) { for (let k = 0; k < 5; k++) v.bit(x + (Math.random() - .5) * 30, roof + 2 + Math.random() * 8, (Math.random() - .5) * .4, .4 + Math.random(), 90, DIRT[k % 3], .09); return; }
+    if (n === 1) { v.spray(x, roof + 4, 16, ['#ffffff', '#ffd48a', '#87add5', '#566a84'], 0, y); v.puff(x, roof + 8, 40, 12, 'smoke'); for (let k = 0; k < 12; k++) v.bit(x + (Math.random() - .5) * 26, roof + 2 + Math.random() * 8, (Math.random() - .5) * 1.4, Math.random() * 1.4, 90, DIRT[k % 3], .14); return; }
+    const f = FEET - 5 * CELL; v.flares.add('crown', x, f + 2, 4, 'tide'); v.flares.add('crown', x - 40, f + 2, 3, 'tide'); v.flares.add('crown', x + 40, f + 2, 3, 'tide'); v.flares.add('ripple', x, f + 4, 4, 'tide'); v.spray(x, f - 6, 34, this.tint.drops, 0, f); v.spray(x, f - 14, 18, ['#ffffff', '#ffe2a8', '#ffb45a', '#cfeaff'], w.hero.face * .3, f); v.kick(x - 24, f, -2); v.kick(x + 24, f, 2);
+  }
+  /** An old bell has come down before the wall that has cracked. Now and then something of the moon runs over it. */
+  private old(c: CanvasRenderingContext2D, r: Belfry, cam: number) {
+    const b = this.box('oldbell'), x = Math.round(KNELL.x - cam) + (r.rung < 26 && r.rung & 2 ? 1 : 0), y = FEET - KNELL.y; if (x < -60 || x > W + 60) return; this.put(c, 'oldbell', x - (b[2] >> 1), y - b[3] + 4); const k = this.time % 150; if (r.crack < 0 && k < 16) this.v.flares.put(c, 'glint', k / 2.6, x - 8, y - b[3] + 16, 2, 'cold');
+  }
+  /** From the lever a chain leads down to the gate. When it is pulled a light runs along it, link by link, so that one sees where it goes. */
+  private way: [number, number][] = [];
+  private leads(c: CanvasRenderingContext2D, r: Belfry, cam: number) {
+    if (LEVER.x - cam < -140 || LEVER.x - cam > W + 60) return; if (!this.way.length) { const x0 = LEVER.x + 5, y0 = LEVER.y - 8, x1 = 115 * CELL + 12, y1 = 9 * CELL + 2; for (let y = y0; y > y1 + 14; y--) this.way.push([x0, y]); const n = x1 - x0; for (let u = 0; u <= n; u++) this.way.push([x0 + u, Math.round(y1 + 14 - Math.sin(u / n * Math.PI / 2) * 12 - Math.sin(u / n * Math.PI) * 5)]); }
+    const i = this.v.ink, pulled = Math.min(14, Math.max(0, r.lever)), head = r.lever < 0 || r.lever > 90 ? -99 : r.lever * 3.2; for (const [n, [x, y]] of this.way.entries()) { const k = (n + pulled) % 6, lit = head - n, px = Math.round(x - cam), py = FEET - y, down = n < this.way.length - (115 * CELL + 12 - LEVER.x - 5) - 1, hue = lit >= 0 && lit < 9 ? '#ffffff' : lit >= 0 && lit < 30 ? '#a9cdf2' : k < 2 ? '#7f95ab' : k < 4 ? '#4a6079' : '#26364a'; i.dot(px, py, i.color(hue)); if (k < 4 || lit >= 0 && lit < 30) for (const o of lit >= 0 && lit < 14 ? [-1, 1] : [1]) down ? i.dot(px + o, py, i.color(lit >= 0 && lit < 14 ? '#cfe4ff' : k < 2 ? '#4a6079' : '#1a2635')) : i.dot(px, py + o, i.color(lit >= 0 && lit < 14 ? '#cfe4ff' : k < 2 ? '#4a6079' : '#1a2635')); } i.flush(c);
+    if (head > 0 && head < this.way.length) { const [x, y] = this.way[Math.floor(head)]; this.v.cold(x - cam, FEET - y, 22, .55); this.v.bit(x, FEET - y, (Math.random() - .5) * .8, -Math.random() * .6, 14, '#cfeaff', .08); }
+  }
+  /** Behind the gate the moon comes down the shaft. As soon as it goes up, that light lies on the floor before it. */
+  private opens(c: CanvasRenderingContext2D, r: Belfry, cam: number) {
+    const g = r.land.slab('gate')!, high = Math.round(g.on ? Math.max(0, Math.min(4 * CELL, g.top - 9 * CELL)) : 4 * CELL), x = Math.round(114 * CELL - cam), y = FEET - 5 * CELL; if (!high || x < -140 || x > W + 80) return; const [a, b, d] = this.tint.air;
+    c.fillStyle = `rgba(${a},${b},${d},.28)`; c.fillRect(x, y - high, 6 * CELL, high); c.fillStyle = `rgba(${a},${b},${d},.3)`; for (let v = 0; v < high; v++) { const u = Math.round((1 - v / (4 * CELL)) * 34 + grain(v * .4, 3) * 3); c.fillRect(x + 6 * CELL - 40 - u, y - v - 1, 40 + u, 1); }
+    for (let v = 0; v < 5; v++) { const long = Math.round((high / (4 * CELL)) * (88 - v * 13)); c.fillStyle = `rgba(${a},${b},${d},.26)`; c.fillRect(x - long, y - 3 + v, long, 1); }
+  }
+  /** Iron on the end of a plank: pale, so that one sees where it ends, and where it goes on. */
+  private band(c: CanvasRenderingContext2D, x: number, y: number) { const i = this.v.ink; for (let v = -2; v < 9; v++) for (let u = 0; u < 4; u++) i.dot(x + u, y + v, i.color(v === -2 ? '#eef6ff' : u === 0 ? '#b9cde2' : u === 3 ? '#4a6079' : v === 2 && u === 1 ? '#1a2635' : '#8ba1b8')); i.flush(c); }
   /* ---------- what turns ---------- */
   /** How far the clockwork behind the great weight has turned, and how fast it does just now. */
   private works = 0; private pace = 0;
@@ -136,13 +170,14 @@ export class Spire extends Scape<Belfry> {
   over(w: World) { const th = this.rules(w).thorns.all; for (const i of new Set(w.actors.flatMap(a => a.nailed ? [a.nailed.n] : []))) this.spears(this.v.g, th[i], i, w.cam, true); this.water(w, true); this.skin(w); this.swell.draw(w, this.rules(w).surge, true, this.up); for (const b of this.rules(w).bells.all) if (b.s === 'falls') { const [, , wide, tall] = this.box('bell'); this.put(this.v.g, 'bell', b.x - w.cam - wide / 2, FEET - TOP - b.y - tall); } }
   /** The first times he is near a ring the two keys for it stand over his head, over a depth the one that takes him further, and at the lever the one for his blade. */
   signs(w: World): { keys: readonly string[]; now?: boolean; how?: 'mash'; part?: number } | null {
-    const h = w.hero, r = this.rules(w); if (w.scene || h.hook) return null; if (h.taken) return { keys: ['blade'], how: 'mash', now: true, part: r.surge.tugs / GRASP.tugs[w.hard] }; if (h.grip) return h.move === 'hang' && this.climbed < 2 ? { keys: ['up'], now: true } : null; if (this.leaps) return { keys: ['leap'], now: true }; if (this.flew < 2 && w.gifts.has('chain') && h.y <= 0 && prey(w, r.land, h)?.move === 'hang') return { keys: ['shield', 'leap'], now: true }; if (h.y > 0 || w.foes().some(f => Math.abs(f.at! + f.y - h.at!) < 60 && Math.abs(f.x - h.x) < 170)) return null;
-    if (r.lever < 0 && Math.abs(h.x - LEVER.x) < 44 && Math.abs(h.at! - LEVER.y) < 4) return { keys: ['blade'], now: true };
+    const h = w.hero, r = this.rules(w); if (w.scene || h.hook) return null; const wood = this.kindles(w); if (wood) return wood; if (h.taken) return { keys: ['blade'], how: 'mash', now: true, part: r.surge.tugs / GRASP.tugs[w.hard] }; if (h.grip) return h.move === 'hang' && this.climbed < 2 ? { keys: ['up'], now: true } : null; if (this.leaps) return { keys: ['leap'], now: true }; if (this.flew < 2 && w.gifts.has('chain') && h.y <= 0 && prey(w, r.land, h)?.move === 'hang') return { keys: ['shield', 'leap'], now: true }; if (h.y > 0 || w.foes().some(f => Math.abs(f.at! + f.y - h.at!) < 60 && Math.abs(f.x - h.x) < 170)) return null;
+    if (r.lever < 0 && Math.abs(h.x - LEVER.x) < 44 && Math.abs(h.at! - LEVER.y) < 4) return { keys: ['blade'], now: true }; if (r.crack < 0 && r.rung > 60 && Math.abs(h.x - KNELL.x) < 46 && Math.abs(h.at! - KNELL.y) < 4 && h.y <= 0) return { keys: ['blade'], now: true };
+    if (r.lever > 30 && r.lever < 999 && !this.down && Math.abs(h.at! - LEVER.y) < 4 && h.y <= 0) return { keys: ['down', 'leap'], now: true }; if (this.tore < 1 && this.says < SAYS && w.gifts.has('chain') && r.hung(w, h) && h.y <= 0 && ++this.says) return { keys: ['shield', 'leap'], now: true };
     return this.told < 2 && this.says < SAYS && w.gifts.has('chain') && (RINGS[within(r.land, h)]?.y ?? 0) - h.at! > 110 && ++this.says ? { keys: ['shield', 'leap'], now: true } : null;
   }
   /** How often he has gone over an edge. */ private climbed = 0; private pulled = false;
   /** How often he has hung on a ring. For how long he has been shown that he can leap once more in the air, over a depth, and whether he is just now. */
-  private told = 0; /** For how long the keys for a ring have been shown him. */ private says = 0; /** How often he has come down on a bird. */ private flew = 0; private shown = 0; private leaps = false;
+  private told = 0; /** For how long the keys for a ring have been shown him. */ private says = 0; /** How often he has come down on a bird. */ private flew = 0; /** He has torn at a bell. He has gone down from the lever to the gate. */ private tore = 0; private down = false; private shown = 0; private leaps = false;
   /** What passes close to the eye, in the measure of the picture. */
   front(w: World) { this.shafts(w); const c = this.v.g, cam = w.cam, high = this.rules(w).land.high; if (cam < ROOMS[2].x0 * CELL) for (const [x, name, low, up = 0] of NEAR) { const b = this.box(name), at = x - cam * 1.32; if (at > -b[2] && at < W) this.put(c, name, at, (low === null ? -up : H - b[3] + low) + (high - 130) * 1.2); } }
 }
@@ -150,6 +185,8 @@ export class Spire extends Scape<Belfry> {
 const SAYS = 360;
 /** What hangs and stands in front of everything on the shore: at which place, what, how far its foot lies under the picture, or its beginning over it. */
 const NEAR: readonly (readonly [x: number, name: string, low: number | null, high?: number])[] = [[-700, 'leaves', 24], [-168, 'branch', null, 14], [300, 'grass', 66], [470, 'branch', null, 6], [760, 'rail', 104], [1010, 'grass', 62], [1190, 'bush', 96], [1290, 'branch', null, 20], [1500, 'grass', 60]];
+/** What trickles out of old stone. Where in the wreck of the lamp its candles still smoke. */
+const DIRT = ['#8fa3ba', '#566a84', '#2f3c50'] as const, SMOKES = [-44, 12, 38, -18] as const;
 /** In the picture of the lamp: the row of the plate he stands on, and where its candles end. */
 const PLATE = 101, CANDLES = [[11, 95], [29, 105], [97, 99], [121, 91]] as const;
 /** For each still water: where the horizon of what lies in it is, how much smaller that lies there, and how dark the water is. */
