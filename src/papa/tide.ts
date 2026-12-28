@@ -64,7 +64,7 @@ export const lurer: Record<string, Move> = {
 const SWING: Hit = { dmg: 16, from: -36, to: 76, depth: 22, push: 5, stop: 8, shake: 6, breaks: true }, TURN: Hit = { dmg: 16, from: -82, to: 74, depth: 28, push: 4, stop: 7, shake: 5, breaks: true }, FALL: Hit = { dmg: 36, from: -4, to: 78, depth: 24, push: 6, lift: 4, stop: 13, shake: 11, breaks: true }, OVER: Hit = { dmg: 12, from: -8, to: 50, depth: 20, up: 80, push: 3, stop: 6, shake: 4, breaks: true };
 export const anchor: Record<string, Move> = {
   /** From far behind him all the way round in front. */
-  haul1: { steps: beats([5, 'Aa6-12/2', { cue: ['adrag'] }], [6, 'Aa13-21/2', { cue: ['effort'] }], [5, 'Aa22-24'], [6, 'Aa25-27', { move: 12, cue: ['aswing'], hit: SWING }], [7, 'Aa28-29'], [14, 'Aa80-92/2', { free: true, cue: ['adrag'] }]) },
+  haul1: { steps: beats([5, 'Aa6-12/2', { cue: ['adrag'] }], [6, 'Aa13-21/2', { cue: ['effort'] }], [5, 'Aa22 Aa24-26'], [6, 'Aa27-28', { move: 12, cue: ['aswing'], hit: SWING }], [7, 'Aa28-29'], [14, 'Aa80-92/2', { free: true, cue: ['adrag'] }]) },
   /** It goes on by itself, and he goes with it: twice around him. */
   haul2: { steps: beats([7, 'Aa28-31', { cue: ['effort'] }], [7, 'Aa32-36', { move: 10, cue: ['aspin'], hit: TURN }], [6, 'Aa37-41', { move: 8, hit: TURN }], [8, 'Aa42-46'], [14, 'Aa80-92/2', { free: true, cue: ['adrag'] }]) },
   /** Up over his head, and down into the stones. */
@@ -72,6 +72,6 @@ export const anchor: Record<string, Move> = {
   /** Out of a roll he throws it as far as the rope goes, puts his heels against the stones, and whoever it has found comes back with it. */
   yank: { steps: beats([5, 'Ab8-9', { move: 8, cue: ['aswing'] }], [7, 'Ay1-5', { move: 6, hit: { dmg: 15, from: 0, to: 128, depth: 20, push: 0, pull: 7, stop: 8, shake: 5, breaks: true } }], [8, 'Ay6-10', { cue: ['effort'] }], [15, 'Ay11-18 Aa84-88/2', { free: true, cue: ['adrag'] }]) },
   /** In the air it pulls him down with it. */
-  heave: { steps: beats([8, 'Ab39-47/2', { cue: ['effort', 'flip'] }], [9, 'Ab49 Ah1-2', { cue: ['aswing'], hit: OVER }], [51, 'Ah3', { hit: OVER }]) },
-  quake: { steps: beats([6, 'Ab52-55', { cue: ['asmash'], hit: { ...FALL, dmg: 28, from: -30, to: 78, depth: 28 } }], [14, 'Ab57-70/2'], [14, 'Ab72-88/2', { free: true, cue: ['adrag'] }]) },
+  heave: { steps: beats([8, 'Ab39-47/2 Ab49 Ah1', { cue: ['effort', 'flip'] }], [9, 'Ah2', { cue: ['aswing'], hit: OVER }], [51, 'Ah3', { hit: OVER }]) },
+  quake: { steps: beats([6, 'Ab53-55', { cue: ['asmash'], hit: { ...FALL, dmg: 28, from: -30, to: 78, depth: 28 } }], [14, 'Ab57-70/2'], [14, 'Ab72-88/2', { free: true, cue: ['adrag'] }]) },
 };

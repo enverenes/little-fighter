@@ -4,7 +4,7 @@
 import type { Ink } from './ink';
 
 /** What somebody has in him: blood, the sea, or fire. Light to dark; the lightest is only ever one dot on something large. */
-const INSIDE = {
+export const INSIDE = {
   blood: ['#f08a78', '#d62a34', '#a81826', '#700d1a', '#430816'],
   sea: ['#e6f2ec', '#a8ccc7', '#6b9799', '#3d6065', '#263f45'],
   fire: ['#fff0b4', '#ffb340', '#e2621e', '#8c3a1c', '#4a1c14'],
@@ -44,6 +44,8 @@ const wild = (a: number, b: number) => a + Math.random() * (b - a);
 
 export class Gore {
   drops: Drop[] = []; private strings: Strand[] = []; private ground = new Map<number, Stain>();
+  /** So far in front of somebody's feet there is still ground for it to fall on. */
+  strip = 99;
   fresh() { this.drops = []; this.strings = []; this.ground.clear(); this.thrown.clear(); }
   get stains() { return this.ground.size; }
   /** Everything that hangs in the water stays behind when the picture goes up. */
@@ -51,10 +53,24 @@ export class Gore {
 
   /** Somebody is struck, and it leaves him at x, y, on the way the blow went; a little of it comes back out of the wound, `wide` behind that. `floor`: where he stands. `lands`: whether there is a ground for it to stay on. */
   burst(of: Inside, x: number, y: number, floor: number, way: number, force: Force, lands = true, wide = 0) {
-    const [strings, dots, clots, long] = GIVES[force], hard = .8 + force * .16, both = !way, side = () => both ? Math.random() < .5 ? 1 : -1 : way > 0 ? 1 : -1, deep = () => floor + wild(-5, 9 + force * 2);
+    const [strings, dots, clots, long] = GIVES[force], hard = .8 + force * .16, both = !way, side = () => both ? Math.random() < .5 ? 1 : -1 : way > 0 ? 1 : -1, deep = () => floor + wild(-5, Math.min(this.strip, 9 + force * 2));
     for (let i = 0; i < strings; i++) { const s = side(); this.strings.push({ x: x + wild(-2, 2), y: y + wild(-4, 4), a: -1.2 + (i + Math.random() * .8) / strings * 1.5, v: wild(5, 9.5) * hard, bend: wild(-.05, .05), left: long + Math.floor(wild(0, 3)), long, way: s, floor: deep(), of, back: i % 3 === 2, lands }); }
     for (let i = 0; i < dots; i++) { const a = wild(-1.7, .75), v = (1.6 + Math.random() ** 1.3 * 9.4) * hard, home = Math.random() < .16, s = home ? -side() : side(); this.drops.push({ x: x + wild(-3, 3) - (home ? wide * s * -1 : 0), y: y + wild(-5, 5), vx: Math.cos(a) * v * s, vy: Math.sin(a) * v, floor: deep(), size: Math.random() < .3 ? 1 : 0, tone: this.tone(), age: 0, of, back: Math.random() < .35, lands, floats: 0 }); }
     for (let i = 0; i < clots; i++) { const a = wild(-1.35, .1), v = wild(2.5, 8.5) * hard; this.drops.push({ x: x + wild(-2, 3) * side(), y: y + wild(-4, 4), vx: Math.cos(a) * v * side(), vy: Math.sin(a) * v, floor: deep(), size: force > 2 && i % 3 === 0 ? 3 : 2, tone: 0, age: 0, of, back: i % 3 === 1, lands, floats: 0 }); }
+  }
+  /** Out of something as large as a house, beside the blade that has gone in from above: up, and on both sides down again. `lean`: more to the one side. */
+  jet(of: Inside, x: number, y: number, floor: number, force: 1 | 2 | 3, lean = 0) {
+    const n = 2 + force * 2, hard = .62 + force * .2, deep = () => floor + wild(-4, Math.min(this.strip, 8 + force * 2));
+    for (let i = 0; i < n; i++) this.strings.push({ x: x + wild(-3, 3), y, a: -1.57 + lean + ((i + Math.random()) / n - .5) * 1.25, v: wild(4.4, 8) * hard, bend: wild(-.05, .05), left: 3 + force + Math.floor(wild(0, 3)), long: 4 + force, way: 1, floor: deep(), of, back: i % 3 === 1, lands: true });
+    for (let i = 0; i < 14 + force * 18; i++) { const a = -1.57 + lean + wild(-.95, .95), v = wild(1.6, 7.4) * hard; this.drops.push({ x: x + wild(-4, 4), y: y + wild(-2, 1), vx: Math.cos(a) * v, vy: Math.sin(a) * v, floor: deep(), size: Math.random() < .34 ? 1 : 0, tone: this.tone(), age: 0, of, back: Math.random() < .3, lands: true, floats: 0 }); }
+    for (let i = 0; i < force * 3 - 1; i++) { const a = -1.57 + lean + wild(-.8, .8), v = wild(2.4, 6) * hard; this.drops.push({ x: x + wild(-3, 3), y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, floor: deep(), size: force > 2 && i % 3 === 0 ? 3 : 2, tone: 0, age: 0, of, back: i % 3 === 1, lands: true, floats: 0 }); }
+  }
+  /** Out of a cut in something large, the way the blade goes on: `a` is ahead at 0 and up a quarter of a circle before that. */
+  spurt(of: Inside, x: number, y: number, floor: number, way: number, a: number, force: Force | 0) {
+    const n = 1 + force * 2, hard = .7 + force * .15, deep = () => floor + wild(-3, Math.min(this.strip, 9 + force * 2)), side = way > 0 ? 1 : -1;
+    for (let i = 0; i < n; i++) this.strings.push({ x: x + wild(-2, 2), y: y + wild(-3, 3), a: a + ((i + Math.random()) / n - .5) * .9, v: wild(4.6, 8.6) * hard, bend: wild(-.05, .05), left: 2 + force + Math.floor(wild(0, 3)), long: 3 + force, way: side, floor: deep(), of, back: false, lands: true });
+    for (let i = 0; i < 6 + force * 14; i++) { const q = a + wild(-.7, .7), v = wild(1.4, 7.6) * hard; this.drops.push({ x: x + wild(-3, 3), y: y + wild(-4, 4), vx: Math.cos(q) * v * side, vy: Math.sin(q) * v, floor: deep(), size: Math.random() < .3 ? 1 : 0, tone: this.tone(), age: 0, of, back: false, lands: true, floats: 0 }); }
+    for (let i = 0; i < force * 3 - 1; i++) { const q = a + wild(-.5, .5), v = wild(2.4, 6.6) * hard; this.drops.push({ x: x + wild(-2, 2), y: y + wild(-2, 2), vx: Math.cos(q) * v * side, vy: Math.sin(q) * v, floor: deep(), size: force > 2 && i % 3 === 0 ? 3 : 2, tone: 0, age: 0, of, back: false, lands: true, floats: 0 }); }
   }
   /** One drop that falls from him. */
   drip(of: Inside, x: number, y: number, floor: number) { this.drops.push({ x, y, vx: 0, vy: 0, floor, size: Math.random() < .3 ? 1 : 0, tone: 1, age: 0, of, back: false, lands: true, floats: 0 }); }

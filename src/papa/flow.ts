@@ -194,7 +194,7 @@ export class Flow {
   /** Whoever is struck in passing bends over it a little and straightens up again (jolt.ts): the drawing so far along the way from how they stand, or none if nobody has drawn one. */
   readonly bends = (a: Actor, to: string, p: number): string | null => { const from = stands(a.who), pic = upright(a.who, a.move) ? this.spot(a.who, from, to, p) : from; return pic === from ? null : pic; };
   /** The drawing that is so far along the way from one to another. Each is seen for as long as the others: where one is missing, nobody waits for it. */
-  private spot(who: Who, from: string, to: string, p: number): string { const w = this.way(who, from, to), i = Math.floor(p * (w.length + 1) + 1e-6); return i > 0 && w.length ? w[Math.min(i, w.length) - 1][1] : from; }
+  spot(who: Who, from: string, to: string, p: number): string { const w = this.way(who, from, to), i = Math.floor(p * (w.length + 1) + 1e-6); return i > 0 && w.length ? w[Math.min(i, w.length) - 1][1] : from; }
   /** Everybody but him. A drawing is a place they come by, not one where they stop: they are on the way to the next one all the time, slowly at first when a blow is to follow; and the blow lands with its own drawing, on its own tick. */
   private glides(a: Actor, d: Move, step: number, t: number, l: Seen): string {
     const who = a.who, s = d.steps[step], next = d.steps[step + 1] ?? (d.loop ? d.steps[0] : null), to = next ? next.pic : homes(l.move, d) ? stands(who) : s.pic, blow = !!next?.hit && !s.hit; let ticks = s.ticks, at = t; l.far = 0; l.to = to;

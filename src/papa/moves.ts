@@ -158,15 +158,15 @@ const hero: Record<string, Move> = {
   dive: { steps: beats([4, 'A1-3/2', { cue: ['effort', 'cloth'] }], [3, 'A6-10/2'], [3, 'A12-14', { cue: ['yspark'] }], [3, 'A16-20/2'], [3, 'A22-24/2 A25'], [3, 'P11-13'], [3, 'P14-16'], [3, 'P17-19', { cue: ['heavy'] }]) },
   plunge: { loop: true, steps: [0, 1, 2].flatMap(k => round('P38-49', 3, k ? {} : { 0: { cue: ['wide'] } })).map(s => ({ ...s, move: 0, hit: { dmg: 10, from: -8, to: 54, depth: 20, up: 70, push: 3.4, stop: 8, shake: 4, breaks: true } })) },
   crash: {
-    steps: beats([7, 'A35-37 A41-42', { cue: ['ground'], shake: 5, hit: { dmg: 19, from: -50, to: 58, depth: 24, push: 4.4, lift: 2.8, stop: 9, shake: 5, breaks: true } }],
+    steps: beats([7, 'A41-42', { cue: ['ground'], shake: 5, hit: { dmg: 19, from: -50, to: 58, depth: 24, push: 4.4, lift: 2.8, stop: 9, shake: 5, breaks: true } }],
       [4, 'A44-46/2'], [4, 'A48-51/3'], [4, 'A54-57/3', { free: true }], [5, 'A60-64/2', { free: true }], [5, 'A67-71/2', { free: true, cue: ['cloth'] }], [3, 'A74-77/3', { free: true }]),
   },
   /* onto whoever staggers: mount.ts says where he is and when each of these begins */
   mount: { steps: safe(beats([4, 'J13 J15', { cue: ['jump'] }], [19, 'J16-28/2 A1-25/3', { cue: ['effort', 'flip'] }], [9, 'P11-19', { cue: ['cloth'] }], [8, 'P38-41', { cue: ['wide'] }], [99, 'P42'])) },
-  pierce: { steps: safe(beats([10, 'A35-37 A41-42', { cue: ['cloth'], light: 'none' }], [30, 'A60-72/2 A70-62/2', { light: 'none' }], [99, 'A60', { light: 'none' }])) },
-  deeper: { steps: safe(beats([6, 'A80 A77 A74', { cue: ['effort'], light: 'none' }], [30, 'A41-42 A60-72/2 A70-62/2', { light: 'none', act: 'cuts' }], [99, 'A60', { light: 'none' }])) },
+  pierce: { steps: safe(beats([3, 'A60', { cue: ['cloth'], light: 'none' }], [25, 'A61-72 A74 A76', { light: 'none' }], [99, 'A79', { light: 'none' }])) },
+  deeper: { steps: safe(beats([6, 'A80 A83', { cue: ['effort'], light: 'none' }], [27, 'A60-64 A66-72 A74 A76', { light: 'none', act: 'cuts' }], [99, 'A79', { light: 'none' }])) },
   /** Out of it again, with everything that comes along. */
-  wrest: { steps: safe(beats([10, 'A83-91/2', { cue: ['effort', 'wrench'], light: 'none' }], [4, 'C12-15'], [99, 'C17', { act: 'tears' }])) },
+  wrest: { steps: safe(beats([11, 'A80 A83 A80 A83', { cue: ['effort', 'wrench'], light: 'none' }], [6, 'C13-16', { act: 'tears' }], [99, 'C17'])) },
   vault: { steps: safe(beats([7, 'O34-28/2', { cue: ['flip', 'cloth'] }], [7, 'O26-20/2'], [12, 'J42-52/2'], [99, 'J54'])) },
   alight: { steps: beats([9, 'J57-61', { cue: ['land'], safe: true }], [9, 'J62-70/2', { cue: ['cloth'], free: true }]) },
   roll: {

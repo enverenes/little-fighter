@@ -37,8 +37,8 @@ export const twin: Record<string, Move> = {
   },
   /* the short blade, and the storm */
   flurry: {
-    steps: beats([17, 'Sa6-15', { cue: ['guard'] }], [6, 'Sa16-19', { move: 12, cue: ['qcut'], hit: NICK }], [7, 'Sa20-25'], [6, 'Sa26-29', { move: 12, cue: ['qcut'], hit: NICK }], [7, 'Sa30-36'], [6, 'Sa45-48', { move: 14, cue: ['qcut'], hit: NICK }], [14, 'Sa49-65/2', { cue: ['guard'] }],
-      [4, 'Sa66-68', { move: 9, cue: ['qstab'], hit: RIP }], [26, 'Sa69-83', { cue: ['cloth'] }]),
+    steps: beats([17, 'Sa6-16', { cue: ['guard'] }], [6, 'Sa17-19', { move: 12, cue: ['qcut'], hit: NICK }], [7, 'Sa20-25 Sa27'], [6, 'Sa28-29', { move: 12, cue: ['qcut'], hit: NICK }], [7, 'Sa30-31 Sa33 Sa40 Sa43 Sa45-46'], [6, 'Sa47-48', { move: 14, cue: ['qcut'], hit: NICK }], [14, 'Sa49-63/2 Sa65-66', { cue: ['guard'] }],
+      [4, 'Sa67-68', { move: 9, cue: ['qstab'], hit: RIP }], [26, 'Sa69-83', { cue: ['cloth'] }]),
   },
   /** Gone, and behind the father. There he stands and waits for a moment. */
   pounce: { steps: beats([13, 'D22-29', { cue: ['flit'] }], [7, 'D30-33', { safe: true }], [21, 'C9 C10 C10 C10', { cue: ['guard'], act: 'appears' }], [6, 'C12-17', { move: 8, cue: ['fcut'], hit: RIP }], [26, 'C18-20 C22-28 E2-10/4', { cue: ['cloth'] }]) },
@@ -49,7 +49,7 @@ export const twin: Record<string, Move> = {
   away: { steps: beats([6, 'D28-30', { cue: ['flit'], safe: true }], [6, 'D31-33', { safe: true, act: 'appears' }], [12, 'D79-88/2', { cue: ['istep'] }]) },
   /* the anchor, and the end of it */
   haul: {
-    steps: beats([19, 'Aa6-13', { cue: ['adrag'] }], [6, 'Aa14-19', { cue: ['guard'] }], [5, 'Aa20-24'], [7, 'Aa25-27', { move: 14, cue: ['aswing'], hit: SWING }], [7, 'Aa28-29'], [9, 'Aa30-31'], [7, 'Aa32-36', { move: 12, cue: ['aspin'], hit: TURN }], [7, 'Aa37-41', { move: 8, hit: TURN }], [10, 'Aa42-46'], [26, 'Aa80-92', { cue: ['adrag'] }]),
+    steps: beats([19, 'Aa6-13', { cue: ['adrag'] }], [6, 'Aa14-19', { cue: ['guard'] }], [5, 'Aa20 Aa22 Aa24-26'], [7, 'Aa27-28', { move: 14, cue: ['aswing'], hit: SWING }], [7, 'Aa28-29'], [9, 'Aa30-31'], [7, 'Aa32-36', { move: 12, cue: ['aspin'], hit: TURN }], [7, 'Aa37-41', { move: 8, hit: TURN }], [10, 'Aa42-46'], [26, 'Aa80-92', { cue: ['adrag'] }]),
   },
   crush: { steps: beats([17, 'Aa6-13', { cue: ['adrag'] }], [13, 'Aa46-56 Aa58', { cue: ['aswing'] }], [5, 'Aa60-62', { move: 10 }], [7, 'Aa63-65', { move: 8, cue: ['asmash'], act: 'tolls', hit: FALL }], [24, 'Aa66-78'], [24, 'Aa79-92', { cue: ['adrag'] }]) },
   yank: { steps: beats([20, 'Ab1-9', { cue: ['guard'] }], [7, 'Ay1-5', { move: 6, cue: ['aswing'], hit: TUG }], [9, 'Ay6-13'], [20, 'Ay14-18 Aa84-92', { cue: ['adrag'] }]) },
