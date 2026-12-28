@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { REST, World, type Pad } from '../src/papa/world';
-import { COSTS, DARK, type Belfry } from '../src/papa/belfry';
+import type { Belfry } from '../src/papa/belfry';
+import { COSTS, DARK } from '../src/papa/level';
 import { CELL } from '../src/papa/land';
 import { GRASP, SURGE } from '../src/papa/surge';
 

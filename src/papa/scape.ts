@@ -1,11 +1,11 @@
 // What a place with heights looks like (land.ts), whatever stands there: black stone with lit edges, planks, rings on chains, water in the gaps and on the ground, old iron, the light that falls on everybody out of the paintings behind them.
 // The picture goes up and down there: `up` is how far. Everything but the backdrops and what is closest to the eye is painted where it is, in the measure of the street, and view.ts moves it.
 // Each place says in a `Lay` what lies where and in a `Tint` what colours it has, and adds what only it has (spire.ts, eaves.ts).
-import { DARK } from './belfry';
 import type { Lit } from './dress';
 import { within } from './hook';
 import { DEEP, FINE, grain } from './ink';
 import { CELL, type Land, type Room } from './land';
+import { DARK, HOLDS } from './level';
 import type { Look } from './stretch';
 import type { Thorn, Thorns } from './thorns';
 import type { View } from './view';
@@ -171,8 +171,8 @@ export abstract class Scape<R extends Rules> implements Look {
     for (const [i, r] of this.lay.rings.entries()) { const q = this.rung[i], x = r.x - w.cam, y = FEET - r.y, lean = q.t < 200 ? Math.sin(q.t * .19) * 9 * Math.exp(-q.t / 55) * q.dir : 0, b = this.box('ring'); if (x < -30 || x > W + 30) continue; this.chain(c, x + lean, y - 9, FEET - this.roofs[i], lean); this.put(c, 'ring', x + lean - b[2] / 2, y - 12); if (i === near) this.v.flares.put(c, 'glint', this.time % 44 / 2.6, x + lean + 3, y - 4, 2, 'cold'); }
   }
   /** The rotten planks: they tremble before they give way, and fall in two. */
-  protected rots(w: World, c: CanvasRenderingContext2D, holds: number) {
-    const r = this.rules(w), k = this.box('rot'); for (const [i, q] of r.rot.entries()) { const s = r.land.slab('rot' + i)!, shakes = q.t > holds - 16 ? (this.time & 2 ? 1 : -1) : 0; if (s.on) this.put(c, 'rot', s.x - w.cam + s.w / 2 - k[2] / 2 + shakes, FEET - s.top - 9 + (q.t >= 0 ? 1 : 0)); }
+  protected rots(w: World, c: CanvasRenderingContext2D) {
+    const r = this.rules(w), k = this.box('rot'); for (const [i, q] of r.rot.entries()) { const s = r.land.slab('rot' + i)!, shakes = q.t > HOLDS - 16 ? (this.time & 2 ? 1 : -1) : 0; if (s.on) this.put(c, 'rot', s.x - w.cam + s.w / 2 - k[2] / 2 + shakes, FEET - s.top - 9 + (q.t >= 0 ? 1 : 0)); }
     for (const s of this.splinters) { const [a, e, t] = this.lay.rotten[s.i], fall = s.t * s.t * .16, x = (a + e) / 2 * CELL - w.cam, y = FEET - t * CELL; this.put(c, 'rot', x - k[2] / 2, y + fall, [0, 0, k[2] / 2 - 2, k[3]]); this.put(c, 'rot', x + 3, y + fall * 1.2, [k[2] / 2 + 2, 0, k[2] / 2 - 2, k[3]]); }
   }
   /** What lies hidden: a small light. */
