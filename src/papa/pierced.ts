@@ -6,7 +6,7 @@ import { FINE, grain } from './ink';
 import { rattles } from './kick';
 import type { Who } from './moves';
 import type { Ride } from './mount';
-import { type Dot, edge, type Skin, solid, Spot } from './skins';
+import { type Dot, edge, lum, type Skin, solid, Spot } from './skins';
 import type { View } from './view';
 import type { Actor, World } from './world';
 
@@ -30,6 +30,10 @@ const KNEES = -9;
 const LIES = 9, HEAVES = 20, HALF = .58, PULLED = .4;
 /** So wide is the hole after each thrust, and at the end. */
 const WIDE = [9, 11, 13, 15] as const, TORN = 19;
+/** Darker than this its skin lies in the shade. */
+const DIM = 44;
+/** So many dots ahead a thread feels for the darker way down: along a fold, a seam, the edge of a muscle. */
+const FOLD = 4;
 /** A thread grows for a while and then dries from above. After that nothing is left of it. */
 const DRIES = 96, GONE = 190;
 const half = (v: number) => Math.round(v * FINE) / FINE;
@@ -68,8 +72,12 @@ export class Pierced {
     const s = this.v.skins.get(o.b.who, o.spot.pic), at = o.spot.at; if (!s) return; const wide = WIDE[o.deep];
     const taken = o.threads.map(t => t.path[0][0]), free = (c: number) => Math.min(99, ...taken.map(q => Math.abs(q - c)));
     for (let i = 0; i < n; i++) {
-      let c = 0; for (let k = 0, most = -1; k < 6; k++) { const q = at[0] + Math.round((Math.random() - .5) * wide), f = free(q); if (f > most) { most = f; c = q; } } if (free(c) < 3) return; taken.push(c); let r = (edge(s, c, at[1]) ?? at[1]) + LIP + 1; const path: Dot[] = [], side = Math.sign(c - at[0]) || 1, long = 12 + Math.random() ** .7 * 62; let drift = 0;
-      while (path.length < long) { path.push([c, r]); if (Math.random() < .3) drift = Math.random() < .22 ? side : Math.random() < .2 ? -side : 0; const to = [c + drift, c, c + side, c - side, c + side * 2].find(q => solid(s, q, r + 1)); if (to === undefined) break; c = to; r++; drift = Math.random() < .6 ? 0 : drift; }
+      let c = 0; for (let k = 0, most = -1; k < 6; k++) { const q = at[0] + Math.round((Math.random() - .5) * wide), f = free(q); if (f > most) { most = f; c = q; } } if (free(c) < 3) return; taken.push(c); let r = (edge(s, c, at[1]) ?? at[1]) + LIP + 1; const path: Dot[] = [], side = Math.sign(c - at[0]) || 1, long = 12 + Math.random() ** .7 * 62; let last = 0;
+      const folds = (q: number, y: number) => { let sum = 0; for (let k = 0; k < FOLD; k++) sum += solid(s, q, y + k) ? lum(s.px[(y + k) * s.w + q]) : 90; return sum / FOLD; }; // it finds the folds, as water would
+      while (path.length < long) {
+        path.push([c, r]); const ways = [c, c + 1, c - 1, c + side * 2].filter((q, k) => solid(s, q, r + 1) && (k < 3 || !solid(s, c, r + 1))); if (!ways.length) break;
+        let best = ways[0], least = Infinity; for (const q of ways) { const k = folds(q, r + 1) + (q === c ? 0 : last && Math.sign(q - c) !== last ? 26 : 7) + Math.random() * 11; if (k < least) { least = k; best = q; } } last = Math.sign(best - c) || (Math.random() < .3 ? 0 : last); c = best; r++;
+      }
       if (path.length > 3) o.threads.push({ path, fast: .55 + Math.random() * .9, born: o.age + Math.floor(Math.random() * 7), drips: 0 });
     }
   }
@@ -94,8 +102,8 @@ export class Pierced {
     for (const t of o.threads) {
       const gone = o.out ? Math.max(0, o.since - DRIES * .4) * .9 : 0, long = t.path.length, head = Math.min(long, Math.floor((o.age - t.born) * t.fast)), end = head >= long; if (head < 1) continue;
       for (let n = Math.floor(gone); n < head; n++) {
-        const [c0, r0] = t.path[n], k = 1 - Math.min(1, (r0 - from[1]) / foot), c = Math.round(c0 + dc * k), r = Math.round(r0 + dr * k); if (end && o.out && grain(n * .7, t.born) < (o.since - 30) / DRIES) continue; const drop = !end && head - n < 3, runs = ((n - o.age * t.fast * .7) % 19 + 19) % 19 < 3;
-        put(c, r, drop ? 1 : runs ? 1 : 2); if (drop || n < long * .6) put(c + 1, r, drop ? 2 : 3); // a drop ahead, and what it has left behind gets thinner on the way
+        const [c0, r0] = t.path[n], k = 1 - Math.min(1, (r0 - from[1]) / foot), c = Math.round(c0 + dc * k), r = Math.round(r0 + dr * k); if (end && o.out && grain(n * .7, t.born) < (o.since - 30) / DRIES) continue; const drop = !end && head - n < 3, runs = ((n - o.age * t.fast * .7) % 23 + 23) % 23 < 3, bead = grain(Math.floor(n / 3) * .83, t.born + 2) > .8, old = head - n > 12 && n > 5; if (old && !runs && !bead && grain(Math.floor(n / 2) * .47, t.born) > .7) continue; // it doesn't hold together for long: beads are left, and gaps between them
+        const shade = solid(s, c, r) && lum(s.px[r * s.w + c]) < DIM ? 1 : 0; put(c, r, drop ? 1 : runs ? 1 + shade : Math.min(3, 2 + shade)); if (drop || bead || n < 5) put(c + 1, r, drop ? 2 : 3); // a drop ahead, and in the shade of its body it is dark as well
       }
       if (end && gone < head && ++t.drips % 17 === 0 && t.drips < 200) { const [c, r] = t.path[head - 1]; v.gore.drip(o.of, x(c) + cam, y(r) + 1, 262 + b.z + Math.random() * 6 - 2); }
     }

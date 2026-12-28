@@ -9,7 +9,7 @@ export interface Skin { readonly w: number; readonly h: number; readonly ax: num
 export type Dot = readonly [col: number, row: number];
 /** So many drawings are kept; so far a place is looked for from one to the next; and so much what is around it may differ there. */
 const KEPT = 70, FAR = 20, ALIKE = 46;
-const lum = (p: number) => ((p & 255) * 3 + (p >> 8 & 255) * 6 + (p >> 16 & 255)) / 10;
+export const lum = (p: number) => ((p & 255) * 3 + (p >> 8 & 255) * 6 + (p >> 16 & 255)) / 10;
 
 /** Whether there is anything of them there. */
 export const solid = (s: Skin, c: number, r: number): boolean => c >= 0 && r >= 0 && c < s.w && r < s.h && s.px[r * s.w + c] >>> 24 > 127;
