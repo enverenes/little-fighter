@@ -16,6 +16,7 @@ import { play as frost } from './ways/frost';
 import { play as gate } from './ways/gate';
 import { floor } from './ways/heights';
 import { play as keeper } from './ways/keeper';
+import { play as hulk } from './ways/hulk';
 import { play as marsh } from './ways/marsh';
 import { play as rails } from './ways/rails';
 import { play as roofs } from './ways/roofs';
@@ -67,7 +68,7 @@ export function dreamer() {
 /** What he presses on every tick. He only looks at what a player can see. */
 export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean; skill?: number } = {}) {
   const skill = opts.skill ?? .7; let i = -1, s = seed * 77 + 5, cool = 0, dodge = 0, plan = '', since = 0, thought = -1, sees = true; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-  const flee = runner(rnd, skill), lurk = lurker(rnd, skill), count = counter(rnd), swim = swimmer(rnd, skill), climb = climber(rnd, skill), own: Record<Name, (w: World) => Pad | null> = { belfry: belfry(rnd, skill), causeway: causeway(rnd, skill), ebb: ebb(rnd, skill), frost: frost(rnd, skill), gate: gate(rnd, skill), rails: rails(rnd, skill), marsh: marsh(rnd, skill), roofs: roofs(rnd, skill), sluice: sluice(rnd, skill), vein: vein(rnd, skill) }, fish = fisher(rnd, skill), buys = buyer(rnd, skill), goes = gardener(rnd, skill), mirrors = keeper(rnd, skill), dreams = dreamer();
+  const flee = runner(rnd, skill), lurk = lurker(rnd, skill), count = counter(rnd), swim = swimmer(rnd, skill), climb = climber(rnd, skill), own: Record<Name, (w: World) => Pad | null> = { belfry: belfry(rnd, skill), causeway: causeway(rnd, skill), ebb: ebb(rnd, skill), frost: frost(rnd, skill), gate: gate(rnd, skill), rails: rails(rnd, skill), marsh: marsh(rnd, skill), hulk: hulk(rnd, skill), roofs: roofs(rnd, skill), sluice: sluice(rnd, skill), vein: vein(rnd, skill) }, fish = fisher(rnd, skill), buys = buyer(rnd, skill), goes = gardener(rnd, skill), mirrors = keeper(rnd, skill), dreams = dreamer();
   /** Where the street has no depth he gets out of the way by rolling, past whoever strikes at him if there is no ground behind. */
   const level = (w: World): Pad => { const l = w.land!, h = w.hero, p = plays(w.giant ? w : floor(w), true); if (p.guard && p.z) { const f = w.foes().filter(q => Math.abs(q.at! - h.at!) < 4).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], [a, b] = l.reach(h.x, h.at!), away = f && f.x > h.x ? -1 : 1; p.x = (away < 0 ? h.x - a : b - h.x) > 120 ? away : -away; } p.z = 0; return p; };
   const plays = (w: World, all = false): Pad => {

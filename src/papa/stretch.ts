@@ -5,7 +5,7 @@ import type { Land } from './land';
 import type { Step, Who } from './moves';
 import type { Actor, Beat, Pad, Wave, World } from './world';
 
-export type Name = 'causeway' | 'gate' | 'rails' | 'vein' | 'sluice' | 'frost' | 'ebb' | 'belfry' | 'roofs' | 'marsh';
+export type Name = 'causeway' | 'gate' | 'rails' | 'vein' | 'sluice' | 'frost' | 'ebb' | 'belfry' | 'roofs' | 'marsh' | 'hulk';
 
 /** Somebody who has to be fought and who belongs to such a stretch alone. The engine shows his bar and gives him what it gives everybody of his size. */
 export interface Rival {

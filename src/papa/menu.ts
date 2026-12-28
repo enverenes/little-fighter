@@ -56,7 +56,7 @@ const FIRST = 300, NEXT = 110; // ms until a held direction moves on again
 /** With what a row of blows begins, whichever blade he holds. */
 const FIRSTS: Record<Arm, string> = { sword: 'cut1', shard: 'quick1', quill: 'throw1', anchor: 'haul1' };
 /** The parts in which he fights his way down a street: one dot for each fight. */
-const FIGHTS: Partial<Record<Point, number>> = { village: stretchOf('roofs')!.parts, reeds: stretchOf('marsh')!.parts, wreck: HOLD.length + 1, cells: CELLS.length, sunk: 5, den: HEARD.length, raft: BOARD.length + 1, out: OUT.length + 1, foundry: FORGE.length + 1, mill: 5, lift: DECK.length, night: 5, rise: RISE.from.length, shells: STALLS.length + 1, bridge: SPAN.length, ruin: 2, sea: MIRROR.length, ...each(p => p.parts) };
+const FIGHTS: Partial<Record<Point, number>> = { village: stretchOf('roofs')!.parts, reeds: stretchOf('marsh')!.parts, wreck: stretchOf('hulk')!.parts, cells: CELLS.length, sunk: 5, den: HEARD.length, raft: BOARD.length + 1, out: OUT.length + 1, foundry: FORGE.length + 1, mill: 5, lift: DECK.length, night: 5, rise: RISE.from.length, shells: STALLS.length + 1, bridge: SPAN.length, ruin: 2, sea: MIRROR.length, ...each(p => p.parts) };
 /** Where each chapter begins in POINTS. */
 export const CHAPTERS = [0, POINTS.indexOf('causeway'), POINTS.indexOf('gate'), POINTS.indexOf('crucible') + 1, POINTS.indexOf('bridge'), POINTS.indexOf('sea')], COUNT = ['one', 'two', 'three', 'four', 'five', 'six'];
 const LEVELS = ['calm', 'rough', 'wild'] as const;

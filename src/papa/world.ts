@@ -54,6 +54,7 @@ import { theyCame, bellFalls, bridgeFalls, bridgeIntro, cellsIntro, childIntro, 
 import type { PartName } from './score';
 import { DRIVES, HANGS, SLASHES, slashes, thuds } from './slash';
 import { Smith } from './smith';
+import { allSailed } from './loft';
 import { hangs, hidden, Snare } from './snare';
 import { aloft, Storm } from './storm';
 import { Himself } from './twin';
@@ -895,7 +896,7 @@ export class World {
   }
   hurt(b: Actor, hit: Hit, by: Actor, dir: number): boolean {
     const s = this.now(b), at = { x: b.x - dir * BODY[b.who].half * .6, z: b.z, y: b.y + BODY[b.who].tall * .55 };
-    if (s.safe || b.move === 'dying' || this.quiet && b.who !== 'hero') return false;
+    if (s.safe && !(this.land && b.who === 'mender' && /^(hang|aim)$/.test(b.move)) || b.move === 'dying' || this.quiet && b.who !== 'hero') return false;
     if (b.who === 'morrow' && this.gaol.plea) { by.freeze = b.freeze = 6; b.flash = 4; this.shake(3); this.say({ k: 'spark', ...at, y: 44, dir, kind: 'blood', big: true }); this.gaol.strike(this, b); return true; }
     if (b.who === 'ram') return this.mill!.ram.struck(this, b, hit, by, dir);
     if (b.who === 'sevrin' && by.who === 'hero' && this.smith.meet(this, b)) return true;
@@ -971,8 +972,9 @@ export class World {
 
   /** The same for her: half of it and she puts out the lights, all of it and nothing is left but a net. */
   private unravel(b: Actor) {
-    if (b.hp <= 0) { b.hp = 0; b.y = 0; b.vy = 0; this.slow = 60; this.flash(.8); this.snare.still(this); this.set(b, 'dying'); this.play(this.run ? leavesIt() : theFortieth()); return; }
-    if (this.phase === 1 && b.hp <= b.max / 2) { b.poise = 0; b.y = 0; this.phase = 2; this.slow = 24; this.snare.nets = []; b.move = ''; this.set(b, 'hurt'); this.play(lightsOut()); return; }
+    if (b.hp <= 0) { b.hp = 0; if (!this.land) b.y = 0; b.vy = 0; this.slow = 60; this.flash(.8); this.snare.still(this); this.set(b, 'dying'); this.play(this.run ? leavesIt() : this.stretch ? allSailed() : theFortieth()); return; }
+    if (this.phase === 1 && b.hp <= b.max / 2) { b.poise = 0; if (!this.land) b.y = 0; this.phase = 2; this.slow = 24; this.snare.nets = []; b.move = ''; this.set(b, 'hurt'); this.play(lightsOut()); return; }
+    if (hangs(b)) { b.poise = 0; b.move = ''; this.set(b, 'hurt'); this.cue('snap', b.x); this.cue('mrip', b.x); this.shake(6); return; } // struck out of her ropes
     if (b.poise >= (this.phase === 2 ? 130 : 110) && b.y <= 0 && b.move !== 'hurt') { b.poise = 0; b.move = ''; this.set(b, 'hurt'); }
   }
 
@@ -1016,7 +1018,7 @@ export class World {
     if (this.waves === FLOOD || this.gale) this.rage = Math.min(100, this.rage + .09); // the bell lies right there and lends him its voice, and so does the storm
     const next = this.waves[this.wave + 1];
     if (!this.locked && next && this.hero.x > next.at) this.rush(this.wave + 1);
-    if (this.mender && !this.met && this.hero.x > NEST.near) { this.locked = true; this.wave = HOLD.length; this.heavyFeet = 0; this.play(fortySailed()); }
+    if (this.mender && !this.met && !this.stretch && this.hero.x > NEST.near) { this.locked = true; this.wave = HOLD.length; this.heavyFeet = 0; this.play(fortySailed()); }
     if ((this.yoke || this.stoker) && !this.up && !this.locked && this.hero.x > LONE[this.yoke ? 'cells' : 'foundry'].near) { this.locked = true; this.wave = this.waves.length; this.heavyFeet = 0; this.hero.hp = this.hero.max; this.say({ k: 'mend', x: this.hero.x, z: this.hero.z }); this.play(this.yoke ? hisChain() : tooCold()); }
     if (!this.locked && !next && this.run && this.hero.x > this.wide - 60 && !this.lights.length) { this.over = true; this.say({ k: 'cleared' }); }
   }

@@ -216,7 +216,7 @@ function listen(w: World) {
     else if (b.k === 'quiet') sound.hush(); else if (b.k === 'strikes') sound.score.strike(b.part, 1, 32, 32);
     else if (b.k === 'lost') { go('fall'); beds({ sea: .4, wind: .3 }); }
     else if (b.k === 'home') { beds({ sea: .3 }, 1.5); go('hollow'); return; }
-    else if (b.k === 'cleared') { if (w.place === 'wreck' && !w.run) { evening(w); return; } go('pass'); }
+    else if (b.k === 'cleared') { if ((w.place === 'wreck' && !w.run) || w.place === 'hulk' && !trial) { evening(w); return; } go('pass'); }
     else if (b.k === 'end' && w.run) { beds({ hush: .8, stillsea: .5 }, 2); go('pass'); }
     else if (b.k === 'turn') { if (!world!.run) { save.arm = b.arm; save.spare = b.spare; } store(save); if (b.strikes) hands.rumble(.5, 90); }
     else if (b.k === 'won') { if (b.gift) win(save, b.gift, b.ulti); if (w.flood && w.place === 'belfry') reached(save, 'flood'); if (b.arm) wields(save, b.arm); store(save); sound.cue('pact', 0, .8); hands.rumble(.8, 260); }
