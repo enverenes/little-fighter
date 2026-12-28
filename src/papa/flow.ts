@@ -97,6 +97,8 @@ const eases = (u: number, ticks: number, blow: boolean): number => blow ? u ** M
 
 /** What only a film could give lies on the second sheet too, and whoever has none of it moves as they did before. `a=n`: one breath of somebody who stands or lies there like that, drawing after drawing, and then from the start again. `a!k.n`: struck there, they take the blow and come back; there are several of these, and `a!0.n` is for whatever falls on them from above. `a/n`: there they turn round, seen from the side they turn to. So long each of them is seen, in ticks. */
 const EACH = 3, TURNS = 2;
+/** His blows that come down on somebody. */
+export const ABOVE = /^(dive|plunge|crash|stab|quake)$/;
 /** A way with so many drawings comes out of a film: each of them is worth seeing. */
 const FILMED = 5;
 /** The key drawing that is nearest to any other one. */
@@ -115,7 +117,7 @@ interface Seen { move: string; step: number; pic: string; from: string; was: str
 
 export class Flow {
   private readonly last = new WeakMap<Actor, Seen>(); private now = 0; /** Whether somebody is near who wants something of him. */ tense = false;
-  /** Whether he who strikes comes down from above. */ above = false;
+  /** Whether his blow comes down from above. */ above = false;
   private readonly ways = new Map<string, Way>(); private readonly counts = new Map<string, number>(); private readonly calms = new Map<Move, Move>(); private all: Ways = {}; private art = '';
   /** 0: on its way. */
   private readonly sheets = new Map<Who, ImageBitmap | 0>(); /** When somebody was last looked at. */ private readonly eyed = new Map<Who, number>();
