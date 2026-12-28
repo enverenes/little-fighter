@@ -7,7 +7,8 @@ import { FINE, grain, patch } from './ink';
 import { MOVES } from './moves';
 import type { Look } from './stretch';
 import type { View } from './view';
-import { STREET, type Beat, type World } from './world';
+import { reach } from './skins';
+import { STREET, type Actor, type Beat, type World } from './world';
 
 const W = 640, TOP = STREET.top, LINE = 236, px = (n: number) => Math.round(n * FINE) / FINE;
 /** How high it lies in the picture: the top of the opening, the two rollers, the edge of the arch, the hub of the wheel, the gutter and its mouths. */
@@ -15,6 +16,8 @@ const HIGH = { top: 59, roll: 15, arch: 33, hub: 231, gutter: 25, mouth: 41 } as
 /** One link of the chain, and one spoke of the wheel, in teeth. */
 const LINK = 8, SPOKES = 8, TURNS = 6, AMBER = ['#fff0b4', '#ffb340', '#e2621e', '#8c3a1c'] as const;
 const DARK = '#170604';
+/** A glint on somebody's claws lasts so many ticks. */
+const GLINTS = 14;
 
 export class Gate implements Look {
   /** Which mouth runs over, and since when. Sparks where the bolt sits. Since when the gate lies on the ground. */
@@ -64,8 +67,6 @@ export class Gate implements Look {
       if (g.jam === 'stuck') { const y = 202; cast(c, 'fire', wx, y, 30, 22, .5 + (t % 30 < 15 ? .3 : 0)); this.put(t % 30 < 15 ? 'bolt1' : 'bolt', wx + (w.yard!.get('bolt')?.part ?? 0) * 15 + tremble, y); }
     }
     if (this.jolt > 0) this.jolt--;
-    // whoever goes for the boy: his way is marked on the stones in front of him
-    for (const a of w.foes()) if (g.hunts.has(a.id) && g.by !== a.id && a.move !== 'rise') { const to = YARD.wheel - 24, d = Math.sign(to - a.x), far = Math.min(96, Math.abs(to - a.x) - 10); for (let i = 14 + (t * .6) % 8; i < far; i += 8) { const k = i / 104, dx = px(a.x - w.cam + d * i), dy = px(TOP + a.z + (Math.abs(to - a.x) < 92 ? (7 - a.z) * i / Math.max(30, Math.abs(to - a.x)) : 0)); c.fillStyle = '#12060a'; patch(c, dx - 2, Math.round(dy) - 1, 5, 3); c.fillStyle = AMBER[k < .35 ? 0 : k < .75 ? 1 : 2]; patch(c, dx - 1, Math.round(dy), 3, 1); } }
   }
   private shade(x: number, y: number, rx: number, ry: number) { const c = this.v.g; c.fillStyle = 'rgba(0,0,0,.45)'; for (let v = -ry; v <= ry; v++) { const e = Math.round(rx * Math.sqrt(1 - v * v / (ry * ry + ry))); c.fillRect(px(x) - e, Math.round(y) + v, e * 2, 1); } }
 
@@ -74,10 +75,13 @@ export class Gate implements Look {
     const g = this.rules(w), v = this.v, cam = w.cam, t = v.time, b = w.lad?.a; if (this.pours.t < 999) this.pours.t++; if (this.seen < 1e6) this.seen++; if (this.gone(w)) return;
     if (b && g.part !== 'comes' && !w.now(b).gone) { const alarm = g.hands === 'gripped' && t % 10 < 5; v.lined(b, v.shows(b, w), b.x - cam, TOP + b.z - b.y, alarm ? '#ff7a3a' : '#e9b071'); }
     for (const a of w.foes()) if (g.hunts.has(a.id) && a.move !== 'rise' && !w.now(a).gone) v.lined(a, v.shows(a, w), a.x - cam, TOP + a.z - a.y, t % 24 < 12 ? '#ff5a2c' : '#ffa040');
-    for (const a of w.foes()) if (g.hunts.has(a.id) && a.move !== 'rise') this.mark(a.x - cam, TOP + a.z - a.y - (a.who === 'hound' ? 36 : a.who === 'jailer' ? 66 : 58) - (t % 24 < 12 ? 1 : 0), g.by === a.id ? t % 10 < 5 ? 0 : 1 : t % 24 < 12 ? 0 : 1);
+    for (const a of w.foes()) if (g.hunts.has(a.id) && a.move !== 'rise' && !w.now(a).gone) this.wants(a, w, g.by === a.id ? 16 : 44);
   }
-  /** A dark little point of fire, downwards, over whoever goes for the boy. */
-  private mark(x: number, y: number, tone: 0 | 1) { const c = this.v.g; x = Math.round(x); y = Math.round(y); c.fillStyle = '#12060a'; for (let i = 0; i < 8; i++) c.fillRect(x - 8 + i, y + i - 1, 16 - i * 2, 3); c.fillStyle = AMBER[tone]; for (let i = 0; i < 7; i++) c.fillRect(x - 7 + i, y + i, 14 - i * 2, 1); c.fillStyle = AMBER[tone + 1]; for (let i = 0; i < 6; i++) c.fillRect(x + 1, y + i + 1, 6 - i, 1); }
+  /** Whoever goes for the boy doesn't look at anybody else: again and again the fire catches on what they stretch out for him, faster once they have him. */
+  private wants(a: Actor, w: World, every: number) {
+    const v = this.v, t = v.time % every, s = t < GLINTS ? v.skins.get(a.who, v.shows(a, w)) : null, back = v.flipped(a.who, a.face), at = s && reach(s, a.face > 0 !== back); if (!s || !at) return;
+    v.flares.put(v.g, 'glint', t / GLINTS * 6, Math.round(a.x - w.cam) + (back ? s.ax - 1 - at[0] : at[0] - s.ax), Math.round(TOP + a.z - a.y) - s.ay + at[1], 2, 'iron', a.face);
+  }
 
   react(b: Beat, w: World) {
     if (b.k !== 'own') return; const v = this.v;
