@@ -11,7 +11,7 @@ export type Does = 'stands' | 'comes' | 'reaches' | 'holds' | 'dazed' | 'melts' 
 export interface Dead { readonly id: number; readonly kind: number; x: number; readonly at: number; face: 1 | -1; does: Does; t: number; /** Ticks in which it doesn't care for any light. */ wild: number; /** How brightly it stands in the light, going up and down softly. */ lit: number; readonly speed: number; readonly from: number; readonly to: number; /** He has struck it down once. */ struck: boolean; /** On which side of him it hangs. */ side: 1 | -1; /** How far its feet have gone, for its drawings. */ way: number }
 /** Where they stand: from field to field, on which one, and how many. */
 export type Bed = readonly [x0: number, x1: number, y: number, n: number];
-export const KINDS = 10;
+export const KINDS = 11;
 const mix = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
 
 export class Throng {

@@ -40,7 +40,7 @@ const SIZES = [[9, 13], [20, 30], [34, 54], [44, 86]] as const;
 /** How long the sprays of a wave stand, and how fast they go up. */
 const SPLASH = { up: 9, stands: 16, lasts: 58 } as const;
 /** Along the bridge far away: where its lamps are, in dots of its painting, and how high they hang over its feet. How fast those go who go home there, how far apart. */
-const HOME = { lamps: [40, 128, 216, 304, 392, 480, 568], high: 47, goes: .22, apart: 15 } as const;
+const HOME = { lamps: [12, 78, 148, 225, 311, 394], high: 77, post: 9, goes: .22, apart: 15 } as const;
 /** Where the middle of a lamp's post is in its piece. */
 const POLE = 18;
 
@@ -95,10 +95,10 @@ export class Arches extends Scape<Mole> {
   }
   /** The bridge goes on far away, in the haze: the way they came. */
   private away(c: CanvasRenderingContext2D, cam: number, y: number) {
-    const im = this.v.img['mole-via'], wide = im.width / FINE, tall = im.height / FINE, from = -(((cam + 240) * FAR.via) % wide), at = this.ends; for (let x = from; x < W; x += wide) if (x + wide > 0) c.drawImage(im, Math.round(x), y - tall + 7, wide, tall); if (at < 0) return;
+    const im = this.v.img['mole-via'], wide = im.width / FINE, tall = im.height / FINE, from = -(((cam + 240) * FAR.via) % wide), at = this.ends; for (let x = from; x < W; x += wide) if (x + wide > 0) c.drawImage(im, Math.round(x), y - tall + 7, wide, tall); { const g = this.v.ink, dark = g.color('#201c2a'); for (let x = from; x < W; x += wide) for (const q of HOME.lamps) for (let v = 1; v < HOME.post; v++) g.dot(Math.round(x + q), y - HOME.high + v, dark); g.flush(c); } if (at < 0) return;
     // its lamps wake one after the other, and those he has left alone go home under them
     const i = this.v.ink; let n = 0; for (let x = from + wide * 2; x > -wide; x -= wide) for (let k = HOME.lamps.length - 1; k >= 0; k--) { const u = Math.round(x + HOME.lamps[k]); if (u < -4 || u > W + 4) continue; if (at < 40 + n++ * 16) continue; const q = grain(this.time * .13, u) > .5 ? 1 : 0; for (const [dx, dy, col] of [[0, 0, '#fff0c0'], [0, -1, '#ffc860'], [1, 0, '#ffc860'], [-1, 0, '#f58a2c'], [0, 1, '#c44a1c']] as const) i.dot(u + dx, y - HOME.high + dy, i.color(col)); if (q) i.dot(u, y - HOME.high - 2, i.color('#f58a2c')); }
-    for (let k = 0; k < this.left; k++) { const u = Math.round(W + 20 + k * HOME.apart + (grain(k, 3) - .5) * 9 - (at - 60) * HOME.goes * (.86 + grain(k, 7) * .28)); if (u < -4 || u > W + 4) continue; const step = Math.floor(this.time / 14 + k) % 2, high = 6 + Math.floor(grain(k, 5) * 3); for (let v = 0; v < high; v++) i.dot(u, y - HOME.high + 14 - v, i.color(v === high - 1 ? '#cabfc4' : '#17141f')); for (let v = 1; v < high - 2; v++) i.dot(u + 1, y - HOME.high + 14 - v, i.color('#17141f')); i.dot(u + (step ? 1 : -1), y - HOME.high + 14, i.color('#17141f')); } i.flush(c);
+    for (let k = 0; k < this.left; k++) { const u = Math.round(W + 20 + k * HOME.apart + (grain(k, 3) - .5) * 9 - (at - 60) * HOME.goes * (.86 + grain(k, 7) * .28)); if (u < -4 || u > W + 4) continue; const step = Math.floor(this.time / 14 + k) % 2, high = 6 + Math.floor(grain(k, 5) * 3); for (let v = 0; v < high; v++) i.dot(u, y - HOME.high + HOME.post - 1 - v, i.color(v === high - 1 ? '#cabfc4' : '#17141f')); for (let v = 1; v < high - 2; v++) i.dot(u + 1, y - HOME.high + HOME.post - 1 - v, i.color('#17141f')); i.dot(u + (step ? 1 : -1), y - HOME.high + HOME.post - 1, i.color('#17141f')); } i.flush(c);
   }
   private ends = -1; private left = 0; private heaves = 0;
   /** One row of the water: it runs along, goes up and down a little, and is dark below. */
@@ -207,9 +207,9 @@ export class Arches extends Scape<Mole> {
   }
   /** A wave runs along the road, over the stones and over him. */
   private breaks(w: World, c: CanvasRenderingContext2D) {
-    const f = this.rules(w).breaker.front; if (!f || f.high < 4) return; const n = f.great ? 'wave1' : 'wave', b = this.box(n), x = Math.round(f.x - w.cam), y = FEET - Math.round(f.high); if (f.dir < 0 && (x - 40 > W || x + b[2] < 0) || f.dir > 0 && x + 40 < 0) return;
-    if (f.great) { const wall = FEET - Math.round(f.high) + 46; for (const [q, name, up] of [[.5, 'surf0', 0], [-.8, 'surf0', 22]] as const) { const s = this.box(name), end = x - b[2] + 60; c.save(); c.beginPath(); c.rect(0, -this.up - 20, Math.max(0, end), H + 60); c.clip(); for (let u = -(((w.cam + this.time * q) % s[2] + s[2]) % s[2]); u < end; u += s[2]) this.put(c, name, u, wall + up - CREST); c.fillStyle = '#0c0a12'; c.fillRect(0, wall + up - CREST + s[3], Math.max(0, end), H); c.restore(); } }
-    c.save(); c.translate(x, y); if (f.dir > 0) c.scale(-1, 1); this.put(c, n, -26, 0); c.fillStyle = '#0c0a12'; c.fillRect(-2, b[3] - 2, b[2] - 30, H); c.restore();
+    const f = this.rules(w).breaker.front; if (!f || f.high < 4) return; const n = f.great ? 'wave1' : 'wave', b = this.box(n), at = f.great ? 189 : 146, x = Math.round(f.x - w.cam), y = FEET - Math.round(f.high) - 3;
+    // The great one doesn't come alone: behind it stands the next, and the next.
+    for (const [q, up] of f.great ? [[2, 14], [1, 7], [0, 0]] : [[0, 0]]) { const o = x - f.dir * q * 134, sway = f.great ? Math.round(Math.sin(this.time / 13 + q * 2) * 3) : 0; if (f.dir > 0 ? o + 90 < 0 || o - at > W : o - 90 > W || o + at < 0) continue; c.save(); c.translate(o, y + up + sway); if (f.dir < 0) c.scale(-1, 1); this.put(c, n, -at, 0); c.fillStyle = '#0f0d15'; c.fillRect(-at, b[3] - 1, b[2], H); c.restore(); }
   }
   /** Where it strikes a wall it goes up. */
   private bursts(w: World, c: CanvasRenderingContext2D) { const q = this.rules(w).breaker.burst; if (!q || q.t > SPLASH.lasts) return; const b = this.box('burst'), t = q.t, k = t < SPLASH.up ? 1 - (1 - t / SPLASH.up) ** 2 : t < SPLASH.stands ? 1 : 1 - ((t - SPLASH.stands) / (SPLASH.lasts - SPLASH.stands)) ** 1.6, x = Math.round(q.x - w.cam) - (b[2] >> 1), y = FEET - q.y + 60, high = Math.round(b[3] * k); if (x > W || x < -b[2]) return; this.put(c, 'burst', x, y - high, [0, 0, b[2], high]); }
