@@ -249,10 +249,10 @@ function listen(w: World) {
   const here = w.stretch?.hum?.(w); sound.loop('breath', Math.max(hum === 'breath' && !w.turned ? .55 : 0, here?.breath ?? 0), .3); sound.loop('drag', hum === 'drag' ? .8 : 0, .08);
   sound.loop('heart', h.hp > 0 ? Math.max(h.hp < 28 ? .75 : 0, here?.heart ?? 0) : 0, .5);
   if (h.hp > 0 && h.hp < 28 && !faint && !w.scene) { faint = true; sound.cue('under', 0, .8); sound.score.numbs(); }
-  hands.other(w.two.spare); hands.ready({ full: w.rage >= 100, two: !!w.two.spare, other: !w.two.rest, bell: w.gifts.has('bell'), loud: w.rage >= PEAL.price, chain: w.gifts.has('chain'), long: w.rage >= CHAIN.price, ember: w.gifts.has('ember'), hot: w.rage >= EMBER.price && w.hot <= 0 }); root.classList.toggle('scene', !!w.scene); root.classList.toggle('caught', /^(caught|gripped|dragged|sink)$/.test(h.move));
+  hands.other(w.two.spare); hands.ready({ great: w.knows('great'), full: w.rage >= 100, two: !!w.two.spare, other: !w.two.rest, bell: w.gifts.has('bell'), loud: w.rage >= PEAL.price, chain: w.gifts.has('chain'), long: w.rage >= CHAIN.price, ember: w.gifts.has('ember'), hot: w.rage >= EMBER.price && w.hot <= 0 }); root.classList.toggle('scene', !!w.scene); root.classList.toggle('caught', /^(caught|gripped|dragged|sink)$/.test(h.move));
 }
 /** Where he can't fight there is nothing for a thumb to press but the first few. */
-const NONE = { full: false, two: false, other: false, bell: false, loud: false, chain: false, long: false, ember: false, hot: false };
+const NONE = { great: false, full: false, two: false, other: false, bell: false, loud: false, chain: false, long: false, ember: false, hot: false };
 /** That night: his heart, louder the nearer a light comes, and the many feet of those who march. */
 function lurking(w: World, n: Night) {
   const h = w.hero, near = n.guards.reduce((d, g) => /^(down|claw)$/.test(g.state) ? d : Math.min(d, Math.abs(g.a.x - h.x)), 999), many = n.guards.filter(g => g.state === 'march').reduce((d, g) => Math.min(d, Math.abs(g.a.x - h.x)), 999);

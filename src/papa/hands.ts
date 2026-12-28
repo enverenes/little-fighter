@@ -87,7 +87,7 @@ export class Hands {
   private swap: HTMLElement | null = null;
   spent() { this.tapped.clear(); }
   /** Which of his signs he can use right now. */
-  ready(on: Partial<Record<'full' | 'two' | 'other' | 'bell' | 'loud' | 'chain' | 'long' | 'ember' | 'hot', boolean>>) { for (const [k, v] of Object.entries(on)) this.root.classList.toggle(k, v); }
+  ready(on: Partial<Record<'full' | 'great' | 'two' | 'other' | 'bell' | 'loud' | 'chain' | 'long' | 'ember' | 'hot', boolean>>) { for (const [k, v] of Object.entries(on)) this.root.classList.toggle(k, v); }
   /** Whatever is held down now belongs to the menu that just closed: it counts again once it has been let go. */
   calm() { this.quiet = true; this.tapped.clear(); }
   /** The controller shakes in his hands, 0 to 1. */

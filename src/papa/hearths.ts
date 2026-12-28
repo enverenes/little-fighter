@@ -6,7 +6,7 @@ import type { Actor, Pad, World } from './world';
 /** Where one of them is built, in fields: the middle of its wood, and the ground it stands on. */
 export interface Hearth { readonly x: number; readonly y: number }
 /** How far from the middle of the wood he kneels, from how far he goes there, and how far away everybody has to be who means him harm. How long the way to his place takes, and how long he sits at least. */
-export const SITS = { off: 47, near: 78, alone: 170, comes: 16, least: 24, asks: 52 } as const;
+export const SITS = { off: 47, near: 78, alone: 170, comes: 16, least: 24, asks: 52, /** For so long a push upwards is remembered while he still comes to a stand. */ hears: 24 } as const;
 /** Which beat of `wakes` is what: he kneels, his palm goes along the blade, the fist is out over the wood, it falls, it catches, he sits down. */
 export const BEATS = { kneels: 0, cuts: 1, holds: 2, falls: 3, burns: 4, sits: 5 } as const;
 const HIS = /^(wakes|warms|sits|departs)$/, CALM = /^(idle|stand|low|ease|walk|run|pant|land)$/;
@@ -14,7 +14,7 @@ const HIS = /^(wakes|warms|sits|departs)$/, CALM = /^(idle|stand|low|ease|walk|r
 export class Hearths {
   /** For each of them: ticks since it caught. -1: it is cold. */ readonly lit: number[];
   /** By which of them he is just now (-1: by none), on which side of it, and since when he has been sitting there. */ at = -1; side: 1 | -1 = -1; sat = 0;
-  private held = true; private t = 0; private from = 0; /** He is on his way down to it, and will stay there. */ private stays = false;
+  private held = true; /** For how long he has been pushing upwards. */ private asks = 0; private t = 0; private from = 0; /** He is on his way down to it, and will stay there. */ private stays = false;
   constructor(w: World, readonly all: readonly Hearth[], /** How high the sea stands there. */ private readonly sea: (x: number) => number) { this.lit = all.map((_, i) => w.fires.includes(w.place + i) ? 999 : -1); }
   /** By which of them he could go down on his knee. */
   near(w: World): number {
@@ -23,9 +23,9 @@ export class Hearths {
   }
   /** What his keys mean by a fire. Up: he goes down to it. Once he sits there anything he does makes him get up again. */
   keys(w: World, p: Pad): Pad {
-    const up = p.z < -.5, any = up || p.attack || p.jump || p.guard || p.rage || p.swap || Math.abs(p.x) > .5, fresh = any && !this.held; this.held = any;
+    const up = p.z < -.5, any = up || p.attack || p.jump || p.guard || p.rage || p.swap || Math.abs(p.x) > .5, fresh = any && !this.held; this.held = any; this.asks = up ? this.asks + 1 : 0;
     if (this.at >= 0) { if (fresh && w.hero.move === 'sits' && this.sat > SITS.least) { if (up) w.say({ k: 'rests', asks: true }); else this.rises(w); } return { ...p, x: 0, z: 0, attack: false, jump: false, guard: false, rage: false, swap: false }; }
-    if (!up || !fresh || p.attack) return p; const i = this.near(w); if (i < 0) return p; this.begins(w, i, this.lit[i] < 0 ? 'wakes' : 'warms'); return { ...p, x: 0, z: 0, attack: false, jump: false, guard: false, rage: false, swap: false };
+    if (!up || this.asks > SITS.hears || p.attack || Math.abs(p.x) > .7) return p; const i = this.near(w); if (i < 0) return p; this.begins(w, i, this.lit[i] < 0 ? 'wakes' : 'warms'); return { ...p, x: 0, z: 0, attack: false, jump: false, guard: false, rage: false, swap: false };
   }
   /** He has sat long enough. */
   rises(w: World) { if (w.hero.move !== 'sits') return; w.set(w.hero, 'departs'); w.cue('cloth', w.hero.x); }

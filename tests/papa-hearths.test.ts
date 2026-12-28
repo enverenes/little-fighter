@@ -40,3 +40,8 @@ test('his moves by the fire keep to the beats the rules count by, and nobody can
   const beats = new Set(HERO.wakes.steps.map(s => s.beat)); assert.deepEqual([...beats], Object.values(BEATS)); for (const m of ['wakes', 'warms', 'sits'] as const) assert.ok(HERO[m].steps.every(s => s.safe), m); assert.ok(HERO.departs.steps.at(-1)!.free);
 });
 test('only names are kept, each once', () => { const s = mend({ ...FRESH, fires: ['belfry0', 'belfry0', 7, 'roofs1'] } as never); assert.deepEqual(s.fires, ['belfry0', 'roofs1']); });
+test('whoever comes running with the key already down, or whose thumb slides upwards on the stick, still goes down to it', () => {
+  { const { w, h } = beside('belfry', TOWER[0].x - 6, 5); for (let i = 0; i < 26; i++) w.step(press({ x: 1 })); for (let i = 0; i < 3; i++) w.step(press({ x: 1, z: -1 })); for (let i = 0; i < 16 && h.move !== 'wakes'; i++) w.step(press({ z: -1 })); assert.equal(h.move, 'wakes'); }
+  { const { w, h } = beside('belfry', TOWER[0].x - 2.2, 5); w.step(press({ x: .6 })); w.step(press({ x: .5, z: -.4 })); for (let i = 0; i < 14 && h.move !== 'wakes'; i++) w.step(press({ x: .3, z: -.9 })); assert.equal(h.move, 'wakes'); }
+  { const { w, h } = beside('belfry', TOWER[0].x - 2.2, 5, { fires: ['belfry0'] }); h.move = 'land'; h.step = h.t = 0; for (let i = 0; i < 400; i++) { w.step(press({ z: -1 })); } assert.ok(/^(warms|sits)$/.test(h.move), h.move); for (let i = 0; i < 400; i++) w.step(press({ z: -1 })); assert.equal(h.move, 'sits', 'a key that stays down does nothing more'); }
+});
