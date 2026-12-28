@@ -1,5 +1,7 @@
 // What the eye sees between two drawings. The rules know nothing of it: a blow lands when it always did, with the drawing that lands it.
 import { cels, round } from './cels';
+import { FINE } from './ink';
+import type { Ride } from './mount';
 import { MOVES, type Move, type Who } from './moves';
 import { PHASES, Sway } from './sway';
 import type { Frame, Spot } from './view';
@@ -95,7 +97,7 @@ const homes = (move: string, d: Move): boolean => move === 'hurt' || d.steps.som
 /** How far along a way: slowly at first when a blow is to follow, or as fast at the end as at the start. */
 const eases = (u: number, ticks: number, blow: boolean): number => blow ? u ** Math.max(1.6, Math.min(3, 1.3 + ticks / 14)) : u;
 
-/** What only a film could give lies on the second sheet too, and whoever has none of it moves as they did before. `a=n`: one breath of somebody who stands or lies there like that, drawing after drawing, and then from the start again. `a!k.n`: struck there, they take the blow and come back; there are several of these, and `a!0.n` is for whatever falls on them from above. `a/n`: there they turn round, seen from the side they turn to. So long each of them is seen, in ticks. */
+/** What only a film could give lies on the second sheet too, and whoever has none of it moves as they did before. `a=n`: one breath of somebody who stands or lies there like that, drawing after drawing, and then from the start again. `a!k.n`: struck there, they take the blow and come back; there are several of these, `a!0.n` is for whatever falls on them from above, and `a!9.n` for as long as he stands on them with his blade in them. `a/n`: there they turn round, seen from the side they turn to. So long each of them is seen, in ticks. */
 const EACH = 3, TURNS = 2;
 /** His blows that come down on somebody. */
 export const ABOVE = /^(dive|plunge|crash|stab|quake)$/;
@@ -110,7 +112,9 @@ function at(m: Move, t: number): [number, number] { let k = t % m.steps.reduce((
 /** Where on their second sheet everybody's ways are. */
 type Ways = Partial<Record<Who, Record<string, Spot>>>;
 /** So many pixels of second sheets stay open at once. Whoever has not been around for longest gives theirs back. */
-const OPEN = 34e6, LONG = 600;
+const OPEN = 14e6, LONG = 600;
+/** So many drawings off them are kept as large as all others are. */
+const KEPT = 40;
 
 /** What was last to be seen of somebody. `over`: the bridge he is on, since when, and on which step it began; `ago`: so many steps later than the rules his loop has begun. */
 interface Seen { move: string; step: number; pic: string; from: string; was: string; over: Bridge | null; since: number; at: number; ago: number; seen: number; /** Everybody but him: the drawing they set out for, how far they have come from `pic`, and how far they were already on the way in when this step began. */ to: string; far: number; got: number; /** By this drawing they come in: their own, or how they stand. */ via: string; /** So many steps of what they do are not theirs to show, because they come from somewhere else: until then they go straight to the drawing of that step. */ joins: number; /** How brightly they shone last, when they were struck, and which of the films of that is shown (-1: none). */ flash: number; blow: number; kind?: number; /** Where they looked last, when they turned round, and how much later than the rules what they do now begins because of it. */ face?: number; turned?: number; late?: number; /** How long this step had lasted when somebody last looked. */ t?: number; /** Everybody but him: the drawing that was really seen last. */ shown?: string; /** The drawing that is held, since when, and when somebody last looked. */ held?: string; kept?: number; looked?: number }
@@ -118,6 +122,7 @@ interface Seen { move: string; step: number; pic: string; from: string; was: str
 export class Flow {
   private readonly last = new WeakMap<Actor, Seen>(); private now = 0; /** Whether somebody is near who wants something of him. */ tense = false;
   /** Whether his blow comes down from above. */ above = false;
+  /** Onto whom he is leaping, or in whom he has his blade (mount.ts). The rules hold them still all that time. */ ride: Ride | null = null;
   private readonly ways = new Map<string, Way>(); private readonly counts = new Map<string, number>(); private readonly calms = new Map<Move, Move>(); private all: Ways = {}; private art = '';
   /** 0: on its way. */
   private readonly sheets = new Map<Who, ImageBitmap | 0>(); /** When somebody was last looked at. */ private readonly eyed = new Map<Who, number>();
@@ -127,12 +132,19 @@ export class Flow {
   /** The game never waits for any of this: until somebody's second sheet is there, one drawing of theirs follows the other. */
   async open(art: string) { this.art = art; void this.sway.open(art).catch(() => 0); try { this.all = await (await fetch(art + 'flow.json')).json() as Ways; } catch { /* then everybody moves as they are drawn */ } }
   sheet(who: Who): ImageBitmap { return this.sheets.get(who) as ImageBitmap; }
+  /** Where a drawing lies on the second sheet of somebody. One pixel is kept there for every dot: these sheets are large. */
+  private readonly lies = new WeakMap<Frame, readonly [who: Who, x: number, y: number]>(); private readonly made = new Map<Frame, HTMLCanvasElement>();
+  /** A drawing off a second sheet, on a sheet of its own and as large as all others. */
+  draw(f: Frame): HTMLCanvasElement {
+    const old = this.made.get(f); if (old) { this.made.delete(f); this.made.set(f, old); return old; } const [who, x, y] = this.lies.get(f)!, all = this.sheets.get(who), c = document.createElement('canvas'), w = f[2], h = f[3]; c.width = w; c.height = h;
+    const g = c.getContext('2d')!; g.imageSmoothingEnabled = false; if (all) g.drawImage(all, x, y, w / FINE, h / FINE, 0, 0, w, h); if (this.made.size >= KEPT) this.made.delete(this.made.keys().next().value!); this.made.set(f, c); return c;
+  }
   /** Whoever is looked at needs their second sheet, however late the list of all of them came, and keeps it for as long as they are there. */
   private need(who: Who) {
     this.eyed.set(who, this.now); if (this.sheets.has(who)) return; const ways = this.all[who]; if (!ways) return; this.sheets.set(who, 0);
     void fetch(`${this.art}flow-${who}.webp`).then(r => r.blob()).then(b => createImageBitmap(b)).then(im => {
       let open = im.width * im.height; for (const s of this.sheets.values()) if (s) open += s.width * s.height; for (const [w] of [...this.eyed].sort((a, b) => a[1] - b[1])) { const s = this.sheets.get(w); if (open <= OPEN || this.now - this.eyed.get(w)! < LONG) break; if (s) { open -= s.width * s.height; this.close(w, s); } }
-      const f = this.drawn(who); for (const n in ways) f[n] = [...ways[n], 1]; this.sheets.set(who, im); this.forgets();
+      const f = this.drawn(who); for (const n in ways) { const [x, y, w, h, ax, ay] = ways[n], own: Frame = [0, 0, w, h, ax, ay, 1]; f[n] = own; this.lies.set(own, [who, x / FINE, y / FINE]); } this.sheets.set(who, im); this.forgets();
     }).catch(() => void setTimeout(() => this.sheets.delete(who), 4000));
   }
   private close(who: Who, sheet: ImageBitmap) { const f = this.drawn(who); for (const n in this.all[who]) delete f[n]; this.sheets.delete(who); this.forgets(); sheet.close(); }
@@ -143,6 +155,12 @@ export class Flow {
   private takes(who: Who, pic: string, last = 0): number { const has = (k: number) => this.many(who, `${pic}!${k}.`) > 0; if (this.above && has(0)) return 0; let n = 0; while (has(n + 1)) n++; return n ? Math.max(0, last) % n + 1 : has(0) ? 0 : -1; }
   /** Struck there, the drawing of this moment, or none any more. */
   private flinches(who: Who, pic: string, l: Seen): string | null { const of = `${pic}!${l.kind ?? -1}.`, i = Math.floor((this.now - l.blow) / EACH); return i < this.many(who, of) ? of + (i + 1) : null; }
+
+  /** With a blade in them from above: the drawing so many ticks after it went deeper. They throw themselves about under it, and then they breathe. Nothing if nobody was ever filmed like that. */
+  writhes(who: Who, pic: string, t: number): string | null {
+    const of = `${pic}!9.`, n = this.many(who, of), i = Math.floor(t / EACH) - n; if (!n) return null; if (i < 0) return of + (i + n + 1);
+    const k = Math.floor(i / 2) % (this.many(who, pic + '=') + 1); return k ? `${pic}=${k}` : pic;
+  }
 
   private way(who: Who, from: string, to: string): Way {
     const key = who + '|' + from + '|' + to; let w = this.ways.get(key); if (!w) this.ways.set(key, w = from === to ? [] : this.by(who, from, to)); return w;
@@ -191,7 +209,7 @@ export class Flow {
   }
   /** Nobody stands stock-still. Only a blow that lands does, unless it goes on and on, and the dead: for them no ways are known. */
   private alive(a: Actor, d: Move, pic: string): string {
-    const l = this.last.get(a)!, s = d.steps[a.step]; if (l.held !== pic) { l.held = pic; l.kept = l.looked = this.now; } if (a.freeze > 0) l.kept! += this.now - l.looked!; l.looked = this.now;
+    const l = this.last.get(a)!, s = d.steps[a.step]; if (l.held !== pic) { l.held = pic; l.kept = l.looked = this.now; } if (a.freeze > 0 && this.ride?.b !== a) l.kept! += this.now - l.looked!; l.looked = this.now;
     const t = this.now - l.kept!; if (t < 2) return pic; let all = t + s.ticks - a.t; for (let i = a.step + 1; d.steps[i]?.pic === pic; i++) all += d.steps[i].ticks; if (s.hit && all < LASTS) return pic;
     const goes = d.loop || a.still || all >= HOLDS, long = goes ? breathes(this.drawn(a.who)[pic]?.[3] ?? 0, SNAPS.test(a.move)) : 0, n = goes ? this.many(a.who, pic + '=') : 0; if (n) { const i = Math.floor(t / Math.max(EACH, long / (n + 1))) % (n + 1); return i ? `${pic}=${i}` : pic; }
     if (!this.sway.has(a.who, pic)) return pic; const turn = goes ? t / long % 1 : Math.min(1, t / Math.max(8, all - 2)) ** .8 / 2; return this.sway.name(a.who, pic, Math.floor(turn * PHASES));
@@ -236,6 +254,9 @@ export class Flow {
     const who = a.who, s = d.steps[step], next = d.steps[step + 1] ?? (d.loop ? d.steps[0] : null), to = next ? next.pic : homes(l.move, d) ? stands(who) : s.pic, blow = !!next?.hit && !s.hit, up = !!d.loop && upright(who, l.move); let ticks = s.ticks, at = t; l.far = 0; l.to = to; if (step === 0 && l.late) { at = Math.max(0, at - l.late); ticks -= l.late; }
     if (t < (l.t ?? 0) && d.loop) { l.from = l.via = s.pic; l.got = 0; } l.t = t; // a loop of one step begins again, but nobody comes in twice
     if (a.freeze > 0) l.blow += this.now - l.seen; l.seen = this.now; if (a.flash > 3 && a.flash > l.flash) { l.blow = this.now; l.kind = this.takes(who, up ? stands(who) : s.pic, l.kind); } l.flash = a.flash; if (up) { const f = this.flinches(who, stands(who), l); if (f) return f; }
+    if (this.ride?.b === a && !s.hit && this.ride.part !== 'off') { // while he is in the air they go on breaking down, and under his blade they are where they broke down to
+      const w = this.way(who, l.from, l.via).filter(([n]) => n > l.got + 1e-6), i = this.ride.part === 'up' ? Math.floor((t + this.ride.t) / (w.length < FILMED ? EACH : 2)) : w.length; if (i < w.length) return w[i][1]; l.from = l.via = s.pic; l.got = 0; return s.pic;
+    }
     if (l.joins > step) { const all = d.steps.slice(d.first ?? 0, l.joins), n = all.reduce((k, x) => k + x.ticks, 0), u = (all.slice(0, step - (d.first ?? 0)).reduce((k, x) => k + x.ticks, 0) + t) / n, w = this.way(who, l.from, l.to = l.move === 'halt' ? stands(who) : d.steps[l.joins].pic), i = Math.floor(u * (w.length + 1)); l.pic = l.from; if (i < 1) return l.from; const [far, pic] = w[Math.min(i, w.length) - 1]; l.far = far; return pic; }
     if (s.hit) { const lands = next?.hit ? Math.ceil(ticks / 2) : Math.min(ticks, LANDS); if (at < lands) return s.pic; at -= lands; ticks -= lands; } // this one has to be seen
     else { const w = this.way(who, l.from, l.via).filter(([n]) => n > l.got + 1e-6), all = w.length && Math.min(ticks - 1, Math.max(w.length, Math.round(Math.min(w.length * 3, ticks * .55)))); if (at < all) { const [n, pic] = w[Math.floor((1 - (1 - at / all) ** (all < w.length * 1.4 ? 1 : 1.4)) * w.length)]; l.to = l.from; l.far = 1 - n; return pic; } at -= all; ticks -= all; }
