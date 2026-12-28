@@ -10,8 +10,6 @@ import type { View } from './view';
 import { STREET, type Actor, type World } from './world';
 
 const TOP = STREET.top;
-/** How flat a ring lies on the ground, and how far behind it the plates still glow. */
-const FLAT = .3, EMBERS = 46;
 /** The blues in the middle of his sword and the steel beside them, and what becomes of them in the fire. */
 const LIGHT: Record<string, string> = { '82,119,133': '#ee6a14', '117,172,190': '#ffb03a' }, STEEL: Record<string, string> = { '50,72,85': '#a83208', '82,79,80': '#8c2a0c', '107,92,82': '#a83208', '134,121,112': '#d2541a', '171,157,147': '#ffb03a', '221,208,194': '#fff0b4' };
 /** The red light his blows leave behind burns with the blade. */
@@ -109,16 +107,6 @@ export class Heat {
     const i = this.v.ink, tone = TONES.iron, fast = Math.max(.01, Math.hypot(vx, vy)), long = Math.min(30, 7 + fast * 3.2) * big;
     for (let q = Math.floor(long); q >= 0; q--) { const k = q / long, r = (q ? 4.4 * (1 - k) ** .62 * (.8 + grain(q * .45, t * .5) * .36) : 4) * big, qx = x - vx / fast * q, qy = y + vy / fast * q; if (k > .6 && grain(q * .7, t) < .32) continue; const c = i.color(cold && k > .3 ? tone[4] : tone[k < .28 ? 1 : k < .64 ? 2 : 3]); for (let dy = -Math.floor(r); dy <= r; dy++) for (let dx = -Math.floor(r); dx <= r; dx++) if (dx * dx + dy * dy <= r * r + .4) i.dot(qx + dx, qy + dy, c); }
     const m = Math.round(2 * big); if (!cold) for (let dy = -m; dy <= m; dy++) for (let dx = -m; dx <= m; dx++) if (dx * dx + dy * dy < m * m + 1) i.dot(x + dx, y + dy, i.color(tone[0]));
-  }
-  /** A blow of his hammer runs out over the hot plates to all sides: small flames stand up where it is, and what it has passed glows a while. */
-  runs(q: { x: number; z: number; r: number }, cam: number) {
-    const i = this.v.ink, x = Math.round(q.x - cam), y = Math.round(TOP + q.z), t = this.v.time, tone = TONES.iron, r = q.r, fade = Math.max(.42, 1 - r / 330);
-    for (let v = -Math.ceil(r * FLAT); v <= r * FLAT; v += 2) for (let u = -Math.ceil(r); u <= r; u += 3) { if (y + v < 238 || y + v > 358 || x + u < 0 || x + u > 640) continue; const back = r - Math.hypot(u, v / FLAT); if (back < 0 || back > EMBERS) continue; const g = grain((q.x + u) * 1.31, v * 2.7 + q.z); if (g < .6 + back / EMBERS * .3) continue; const a = i.color(tone[Math.min(4, 1 + Math.floor(back / EMBERS * 3.4 + (1 - fade)))]); i.dot(x + u, y + v, a); if (g > .86) i.dot(x + u + 1, y + v, a); }
-    for (const front of [false, true]) for (let u = -Math.round(r); u <= r; u++) {
-      if (x + u < -2 || x + u > 642) continue; const arch = (n: number) => Math.round(Math.sqrt(Math.max(0, r * r - n * n)) * FLAT) * (front ? 1 : -1), ya = y + arch(u), yb = y + arch(Math.min(r, u + 1)), low = Math.max(ya, yb), high = Math.min(ya, yb); if (low < 238) continue;
-      const way = Math.asin(Math.max(-1, Math.min(1, u / Math.max(1, r)))) * r * (front ? 1 : -1), n = grain(way * .11 + 50, t * .13) * .6 + grain(way * .37 + 20, t * .29) * .4, up = Math.floor(Math.max(0, n - .32) ** 1.15 * 34 * fade); if (up < 1) continue;
-      for (let v = high; v <= low; v++) i.dot(x + u, v, i.color(tone[n > .5 ? 0 : 1])); for (let k = 1; k <= up; k++) i.dot(x + u + Math.round(Math.sin(k * .6 + way) * k * .08), high - k, i.color(tone[k < up * .34 ? 1 : k < up * .7 ? 2 : 3]));
-    }
   }
   /** So many times has it been the same: three strokes beside his life, and the sign of the blow he means. When the third is there his hammer gleams red: that one he knows by now. */
   marks(w: World, s: Actor) {
