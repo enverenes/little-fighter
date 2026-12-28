@@ -60,7 +60,7 @@ export function way(drawn: Drawn, from: string, to: string, parts: readonly numb
 }
 /** Some ways lead by other drawings, because nobody gets there straight: the bell swings through between his legs before it is behind him, and whoever puts his shovel away takes it down first. The way back is the same. Whoever was filmed on their way goes as in the film. */
 export const VIAS: Partial<Record<Who, Readonly<Record<string, string>>>> = {
-  giant: { 'b20>gw5': 'b29 b210', 'b20>gw13': 'b29 b210', 'b11>b12': 'b211', 'b43>bu1': 'b20' },
+  giant: { 'b20>gw5': 'b36 b36b', 'b20>gw13': 'b36 b36b', 'b11>b12': 'b211', 'b43>bu1': 'b20' },
   mender: { 'nb8>nc0': 'na9', 'nc0>nb3': 'na9' },
   sevrin: { 'sc0>sa6': 'sb0' },
   morrow: { 'ob5>oc0': 'ob11', 'oc0>oc4': 'ob10' },

@@ -238,7 +238,8 @@ const slamTail: Step[] = [
 ];
 const giant: Record<string, Move> = {
   idle: { loop: true, steps: run('b2', 0, 7, 13, { 1: { cue: ['bchain'] } }) },
-  walk: { loop: true, stride: 68, first: 1, rest: [5, 13], steps: run('gw', 0, 15, 4, { 0: { cue: ['bstep'], shake: 2 }, 3: { cue: ['bdrag'] }, 8: { cue: ['bstep'], shake: 2 } }) },
+  /** After a sheet that was made from one drawing of him: long steps, the heel first, and the whole man comes down onto it. The bell stays behind and is pulled along over the ground. */
+  walk: { loop: true, stride: 136, first: 2, rest: [5, 13], steps: run('gw', 0, 15, 8, { 1: { cue: ['bstep'], shake: 2 }, 3: { cue: ['bdrag'] }, 9: { cue: ['bstep'], shake: 2 }, 11: { cue: ['bdrag'] } }) },
   /** Drawn after a sheet that was made from one drawing of him: he tears the bell off the ground, swings it low behind him, stretches to his full height and brings it down. */
   slam: { steps: [{ pic: 'bu1', ticks: 24, cue: ['bchain'] }, { pic: 'bu2', ticks: 16, cue: ['bswing'], move: 10 }, { pic: 'bu3', ticks: 22, cue: ['bstep'], move: 18 }, ...slamTail] },
   /** Every further blow of a string: he heaves the bell straight back up. */
@@ -246,8 +247,8 @@ const giant: Record<string, Move> = {
   sweep: {
     steps: [
       { pic: 'b36', ticks: 9, beat: 0, cue: ['bdrag'] }, { pic: 'b36b', ticks: 8, beat: 0 }, { pic: 'b37', ticks: 8, beat: 1, cue: ['bchain'] }, { pic: 'b37b', ticks: 5, beat: 1 },
-      { pic: 'b38', ticks: 4, beat: 2, cue: ['bswing'], hit: { ...SWEEP, from: -66, to: 60 } }, { pic: 'b39', ticks: 5, beat: 3, hit: SWEEP }, { pic: 'b39', ticks: 5, beat: 4, hit: { ...SWEEP, from: 0, to: 96 } },
-      { pic: 'b39', ticks: 6, beat: 4 }, { pic: 'b20', ticks: 14, beat: 5, cue: ['bslam'], shake: 6 }, { pic: 'b20', ticks: 14, beat: 6 },
+      { pic: 'b38', ticks: 4, beat: 2, cue: ['bswing'], hit: { ...SWEEP, from: -66, to: 60 } }, { pic: 'b39', ticks: 5, beat: 3, hit: SWEEP }, { pic: 'b39c', ticks: 5, beat: 4, hit: { ...SWEEP, from: 0, to: 96 } },
+      { pic: 'b39d', ticks: 6, beat: 4 }, { pic: 'b39e', ticks: 14, beat: 5, cue: ['bslam'], shake: 6 }, { pic: 'b20', ticks: 14, beat: 6 },
     ],
   },
   toll: {
