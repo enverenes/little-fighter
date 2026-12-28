@@ -691,7 +691,8 @@ export class World {
     if (a.move === 'thrown' || a.move === 'flung') { if (a.hp <= 0) { this.cue('body', a.x); this.set(a, 'dying'); } else this.set(a, 'floor'); }
     else if (a.move === 'plunge') this.set(a, 'crash'); else if (a.move === 'heave') this.set(a, 'quake');
     else if (a.move === 'dive') this.set(a, 'crash');
-    else if (a.move === 'leap') { const was = a.struck; this.set(a, 'skid'); a.struck = was; } // whoever it has met in the air isn't met a second time else if (a.move === 'tumble') this.set(a, 'floor'); else if (a.move === 'fall') this.snare.landed(this, a); else if (a.move === 'bound') { if (a.who === 'stoker') this.furnace.landed(this, a); else this.set(a, 'crash'); }
+    // whoever a hound has met in the air isn't met a second time when it comes down
+    else if (a.move === 'leap') { const was = a.struck; this.set(a, 'skid'); a.struck = was; } else if (a.move === 'tumble') this.set(a, 'floor'); else if (a.move === 'fall') this.snare.landed(this, a); else if (a.move === 'bound') { if (a.who === 'stoker') this.furnace.landed(this, a); else this.set(a, 'crash'); }
     else if (a.who === 'hero' && a.move === 'air2') thuds(this, a); else if (a.who === 'hero' && (AIR.has(a.move) || a.move === 'skim' || a.move === 'hail' || SLASHES.test(a.move))) this.set(a, 'land'); // `rise` is also how others come out of the ground
   }
   private travel(a: Actor) {
