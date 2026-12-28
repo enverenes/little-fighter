@@ -166,7 +166,7 @@ export class Menu {
     this.button(this.row('tools'), 'house', 'Leave', this.yes(() => this.host.leave()));
   }
   /** What there is to be tried out, as pictures. */
-  private legs() { const two = this.row('two'); for (const p of this.host.legs()) { const b = document.createElement('button'); b.className = 'way'; const [at, part] = p.split(':'); b.append(this.thumb(part ? 'flood' : pointOf(at) as Point)); this.add(two, b, part ? 'To the bells' : `To the ${pointOf(at)}`, this.yes(() => this.host.leg(p))); } }
+  private legs() { const all = this.host.legs(), each = all.length > 3 ? 3 : all.length; let two = this.row('two'); for (const [i, p] of all.entries()) { if (i && i % each === 0) two = this.row('two'); const b = document.createElement('button'); b.className = 'way'; const [at, part] = p.split(':'); b.append(this.thumb(part ? 'flood' : pointOf(at) as Point)); this.add(two, b, part ? 'To the bells' : `To the ${pointOf(at)}`, this.yes(() => this.host.leg(p))); } }
   /** What he fights with: the one in his hand has the key for a blow under it, the one on his back the key that changes them. Until he has beaten himself a second blade there is nothing to choose. */
   private blades(to: HTMLElement) {
     const s = this.host.save, names = { sword: 'The long sword', shard: 'The short blade', quill: 'The iron feathers', anchor: 'The anchor' }; if (s.arms.length < 2) return;
