@@ -46,7 +46,7 @@ export class Flash {
   /** And there he is. */
   comes(w: World, a: Actor) {
     const t = this.to, was = { x0: a.x, z0: a.z, y0: a.y }; this.to = null; let x = t ? t.x : a.x + a.face * FLIT.far; if (!t && w.ruin) for (let i = 0; i < 20 && w.ruin.over(x, a.z, -10); i++) x += a.face * 6; // from stone to stone
-    const l = w.land; if (l && !t) { const feet = a.at! + a.y; x = a.x; for (let i = 0; i < FLIT.far / 5 && !l.blocked(x + a.face * 5, feet); i++) x += a.face * 5; } // through the air, as far as there is no wall
+    const l = w.land; if (l && !t) { const feet = a.at! + a.y; x = a.x; for (let i = 0; i < FLIT.far / 5 && !l.blocked(x + a.face * 14, feet); i++) x += a.face * 5; } // through the air, as far as there is no wall
     a.x = Math.max(w.edge(-1), Math.min(w.edge(1), x)); if (l) { a.lx = a.x; if (t) l.stands(a, a.x, t.at!); else { const feet = a.at! + a.y; a.at = l.under(a.x, feet); a.y = feet - a.at; a.z = -a.at; a.off = 99; } } else if (t) { a.z = t.z; a.y = 0; a.vy = 0; }
     const way: Way = { ...was, x1: a.x, z1: a.z, y1: a.y, n: Math.max(1, this.n) }; this.ways.push(way); for (const b of t?.met ?? []) { const c = this.torn.find(q => q.b === b); if (c) c.dirs.push(a.face); else this.torn.push({ b, dirs: [a.face], done: 0 }); }
     const up = t?.met.find(b => b.y > 34 && b.y > way.y0 - 20); this.wait = FLIT.thunder; w.say({ k: 'flit', x: way.x0, z: way.z0, y: way.y0 + 26, to: way.x1, toZ: way.z1, toY: way.y1 + 24, n: way.n, face: a.face, met: !!t, over: up && { x: up.x, y: up.y + w.tall(up) * .5, z: up.z } }); w.shake(3);

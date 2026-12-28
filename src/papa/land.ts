@@ -233,4 +233,4 @@ const TOES: readonly (readonly [RegExp, number, number, number])[] = [[/^(idle|h
 export const FOOT = 98;
 /** Whoever hangs on the chain: how high over the ground he comes in, how fast he goes up and down on the way, how tall he is then, and how high a wall may be over which he is still drawn. */
 const DRAWN = { high: 5, climbs: 8, tall: 36, over: 58 } as const;
-const half = (a: Actor) => a.who === 'hero' ? HALF : a.who === 'giant' || a.who === 'morrow' ? 24 : 9;
+const half = (a: Actor) => a.who === 'hero' ? HALF : a.who === 'giant' || a.who === 'morrow' ? 24 : a.who === 'hound' ? 18 : a.who === 'bearer' || a.who === 'fisher' ? 13 : 9;
