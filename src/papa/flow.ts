@@ -97,7 +97,7 @@ const homes = (move: string, d: Move): boolean => move === 'hurt' || d.steps.som
 /** How far along a way: slowly at first when a blow is to follow, or as fast at the end as at the start. */
 const eases = (u: number, ticks: number, blow: boolean): number => blow ? u ** Math.max(1.6, Math.min(3, 1.3 + ticks / 14)) : u;
 
-/** What only a film could give lies on the second sheet too, and whoever has none of it moves as they did before. `a=n`: one breath of somebody who stands or lies there like that, drawing after drawing, and then from the start again. `a!k.n`: struck there, they take the blow and come back; there are several of these, and `a!0.n` is for whatever falls on them from above. `a/n`: there they turn round, seen from the side they turn to. So long each of them is seen, in ticks. */
+/** What only a film could give lies on the second sheet too, and whoever has none of it moves as they did before. `a=n`: one breath of somebody who stands or lies there like that, drawing after drawing, and then from the start again. `a!k.n`: struck there, they take the blow and come back; there are several of these, `a!0.n` is for whatever falls on them from above, and `a!9.n` for as long as he stands on them with his blade in them. `a/n`: there they turn round, seen from the side they turn to. So long each of them is seen, in ticks. */
 const EACH = 3, TURNS = 2;
 /** His blows that come down on somebody. */
 export const ABOVE = /^(dive|plunge|crash|stab|quake)$/;
@@ -158,7 +158,7 @@ export class Flow {
 
   /** With a blade in them from above: the drawing so many ticks after it went deeper. They throw themselves about under it, and then they breathe. Nothing if nobody was ever filmed like that. */
   writhes(who: Who, pic: string, t: number): string | null {
-    const of = `${pic}!0.`, n = this.many(who, of), i = Math.floor(t / EACH) - n; if (!n) return null; if (i < 0) return of + (i + n + 1);
+    const of = `${pic}!9.`, n = this.many(who, of), i = Math.floor(t / EACH) - n; if (!n) return null; if (i < 0) return of + (i + n + 1);
     const k = Math.floor(i / 2) % (this.many(who, pic + '=') + 1); return k ? `${pic}=${k}` : pic;
   }
 
