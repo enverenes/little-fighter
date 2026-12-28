@@ -75,7 +75,7 @@ export type Arm = typeof ARMS[number];
 export type Beat =
   | { k: 'cue'; name: string; x: number; pitch?: number; level?: number }
   | { k: 'voice'; name: string; ghost?: boolean }
-  | { k: 'spark'; x: number; z: number; y: number; dir: number; kind: 'water' | 'blood' | 'iron' | 'stone' | 'fire' | 'coal' | 'wood'; big: boolean }
+  | { k: 'spark'; x: number; z: number; y: number; dir: number; kind: 'water' | 'blood' | 'iron' | 'stone' | 'fire' | 'coal' | 'wood'; big: boolean; /** Only water, and nobody has been struck. */ wet?: true }
   | { k: 'shake'; v: number } | { k: 'kick'; dir: number; v: number; up: number }
   | { k: 'flash'; v: number; rage?: boolean }
   | { k: 'peal'; x: number; z: number }
@@ -851,7 +851,7 @@ export class World {
   }
   /** Would a blow from over there be thrown back right now? */
   parries(from: number) { const h = this.hero; return (from - h.x) * h.face >= 0 && (h.move === 'guard' || h.move === 'hold') && this.guardAge <= LEVELS[this.hard].parry; }
-  wet(x: number, z: number, y: number) { this.say({ k: 'spark', x, z, y, dir: 1, kind: 'water', big: false }); }
+  wet(x: number, z: number, y: number) { this.say({ k: 'spark', x, z, y, dir: 1, kind: 'water', big: false, wet: true }); }
   chip(x: number, z: number) { this.say({ k: 'spark', x, z, y: 3, dir: 1, kind: 'iron', big: false }); }
   /** Thrown back by a guard at the right moment. */
   private reel(a: Actor, dir: number) {

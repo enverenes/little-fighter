@@ -23,6 +23,10 @@ const HOLE = { x: 6, y: 2 } as const, HAND: Record<string, readonly [number, num
 const WATER = 15;
 /** From how far below somebody who climbs up behind the raft is in front of its edge. */
 const EDGE = 9;
+/** What moves over it on the water: every so many ticks one more streak of foam, how long that lives, how far the two sides of it run apart, and how much of the water it lifts. */
+const WAKE = { every: 2, lives: 60, apart: .11, wide: 30 } as const;
+/** A row of the raft's picture is a joint between two planks if so much of it is so dark, and only above its front beam. */
+const JOINT = { dark: 110, much: .5, above: 72 } as const;
 /** Colours of splintered wood. */
 const WOOD = ['#9a7a52', '#5e4630', '#c9a877', '#39291c'];
 
@@ -34,8 +38,9 @@ export class Boards {
   private flow = 0; private cam = 0;
   /** How high the raft lies on the water just now. Everything on it goes along. */
   bob = 0;
+  private wake: { x: number; side: number; t: number; long: number }[] = [];
   constructor(private v: View) {}
-  fresh() { this.flow = 0; }
+  fresh() { this.flow = 0; this.wake = []; }
   /** Where the painting of the sky starts: it moves with the way they have come more than with him. */
   pan(w: World) { return half(-(w.raft!.way * FAR.way + w.cam / (RAFT.wide - W) * FAR.cam)); }
 
@@ -44,6 +49,7 @@ export class Boards {
     this.bob += ((Math.sin(t / 46) * .9 + Math.sin(t / 29) * .5 + heavy) * (r.quay >= 1 ? .3 : 1) - this.bob) * .12;
     if (t % 6 === 0) { const x = r.lo - 14 + Math.random() * (r.hi - r.lo + 28); v.bit(x, LINE - Math.random() * 3, (Math.random() - .5) * .5, -.5 - Math.random() * .5, 22, [PALE, TEAL, WHITE][t / 6 % 3], .06); }
     if (r.shine !== null && t % 14 === 0 && r.shine > .55) { const [x, y] = this.window(w); v.bit(x + (Math.random() - .5) * 26, y + 8 + Math.random() * 22, 0, -.12, 70, '#ffd58a', 0); }
+    for (const m of this.wake) m.t++; this.wake = this.wake.filter(m => m.t < WAKE.lives); if (a && this.below(a) && t % WAKE.every === 0) { const n = t / WAKE.every; this.wake.push({ x: a.x + (grain(n * 3.1, 1.7) - .5) * WAKE.wide, side: n % 2 ? 1 : -1, t: 0, long: 4 + grain(n * 1.9, 5.3) * 9 }); }
     if (!a) return; const x = a.x, side = r.maw.end, edge = side < 0 ? r.port : r.shore;
     if (r.maw.told) for (let i = 0; i < 2; i++) v.bit(edge + side * (8 + Math.random() * 70), TOP + 26 + Math.random() * 40, (Math.random() - .5) * .3, -.3 - Math.random() * .7, 26, [WHITE, PALE, TEAL][i], .01);
     if (a.move === 'idle' && a.hp > 0 && t % 4 === 0) v.bit(x + (Math.random() - .5) * 60, 249 + Math.random() * 5, 0, -.35, 20, [PALE, TEAL][t / 4 % 2], .02);
@@ -73,10 +79,35 @@ export class Boards {
     }
     i.flush(c);
   }
-  /** The way it swims, seen from above: a light down there, and the water that lifts over it. */
+  private below(a: Actor) { return a.hp > 0 && (a.move === 'idle' || a.move === 'heave'); }
+  /** The way it swims, seen from above: its lantern down there, broken by the waves, and the foam that runs apart behind it. */
   private swims(w: World, front: boolean) {
-    const v = this.v, c = v.g, a = w.raft!.maw.a, t = v.time; if (!a || a.hp <= 0 || a.move !== 'idle' && a.move !== 'heave') return; const x = a.x - this.cam, y = front ? LINE + 7 : BACK - 7, low = .5 + Math.sin(t / 15) * .08;
-    c.save(); c.beginPath(); if (front) c.rect(-20, LINE, W + 40, 40); else c.rect(-20, 214, W + 40, 60); c.clip(); v.glimmer(x, y, 52, low); if (!front) v.flares.put(c, 'ring', t / 9, x, y, 3, 'sea'); c.restore();
+    const v = this.v, c = v.g, a = w.raft!.maw.a, t = v.time, y = front ? LINE + 7 : BACK - 9; if (!a && !this.wake.length) return;
+    c.save(); c.beginPath(); if (front) c.rect(-20, LINE, W + 40, 40); else c.rect(-20, 220, W + 40, 54); c.clip();
+    if (a && this.below(a)) {
+      const x = a.x - this.cam, low = (.5 + Math.sin(t / 15) * .08) * (a.move === 'heave' ? .5 : 1); cast(c, 'warm', x, y, 52, 13, low); cast(c, 'warm', x, y, 25, 7, low);
+      for (let n = 0; n < 17; n++) { const at = grain(n * 3.3, Math.floor(t / 7 + n * .37) * .7) * (.5 + low); if (at < .3) continue; const far = (grain(n * 7.7, 2.1) - .5) * 2, l = (2 + at * 9) * (1 - Math.abs(far) * .55); c.fillStyle = at > .62 && Math.abs(far) < .5 ? '#ffe2a4' : at > .45 ? '#d98c3e' : '#80502c'; patch(c, x + far * 30 + Math.sin(t / 13 + n) * 2 - l / 2, y + (n % 9 - 4) * 1.3, l, 1); }
+    }
+    for (const m of this.wake) { const k = m.t / WAKE.lives, l = m.long * (k < .15 ? .3 + k * 4.7 : 1.15 - k); if (l < 1) continue; c.fillStyle = k < .14 ? '#dcecf6' : k < .4 ? '#8fb0d0' : k < .7 ? '#4f7096' : '#2d4a68'; patch(c, m.x - this.cam - l / 2, y + m.side * (1.5 + m.t * WAKE.apart), l, 1); }
+    c.restore();
+  }
+  private open: Record<string, [y: number, from: number, to: number][]> = {};
+  /** The joints between the planks of a piece of the raft: which of their dots are really open. */
+  private joints(name: string) {
+    if (this.open[name]) return this.open[name]; const f = this.v.frames.raft[name], wide = f[2] / FINE, c = document.createElement('canvas'); c.width = f[2]; c.height = f[3]; const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(this.v.img.raft, -f[0], -f[1]);
+    const px = g.getImageData(0, 0, f[2], f[3]).data, dark = (x: number, y: number) => { const p = (y * FINE * f[2] + x * FINE) * 4; return px[p + 3] > 128 && px[p] + px[p + 1] + px[p + 2] < JOINT.dark; }, out: [number, number, number][] = [];
+    for (let y = 4; y < JOINT.above; y++) { let much = 0, from = -1; for (let x = 0; x < wide; x++) if (dark(x, y)) much++; if (much < wide * JOINT.much) continue; for (let x = 0; x <= wide; x++) { const o = x < wide && dark(x, y); if (o && from < 0) from = x; if (!o && from >= 0) { if (x - from > 1) out.push([y, from, x]); from = -1; } } }
+    return this.open[name] = out;
+  }
+  /** It is right under the wood: its lantern shines up through the joints, and in the end the water comes with it. `k`: how near it is. */
+  private glows(w: World, x: number, k: number) {
+    const v = this.v, r = w.raft!, i = v.ink, t = v.time, y0 = TOP + 34, wide = 30 + k * 44, high = 17 + k * 30;
+    for (const n of ['left', 'mid', 'right']) {
+      if (n === 'left' && r.lost[0] || n === 'right' && r.lost[1]) continue; const f = v.frames.raft[n], ox = Math.round(RAFT.from - this.cam - f[4] / FINE), oy = Math.round(BACK - f[5] / FINE);
+      for (const [row, from, to] of this.joints(n)) { const y = oy + row, e = 1 - ((y - y0) / high) ** 2; if (e <= 0) continue; const long = wide * Math.sqrt(e); for (let q = Math.max(Math.ceil(x - long), ox + from); q < Math.min(x + long, ox + to); q++) { const lit = (1 - Math.hypot((q - x) / wide, (y - y0) / high)) * (.55 + k * .95) + (grain(q * .17 + t * .04, y + t * .03) - .5) * .4; if (lit > .1) i.dot(q, y, i.color(lit > .74 ? '#fff0c0' : lit > .5 ? '#ffb45a' : lit > .28 ? '#b5622a' : '#643420')); } }
+    }
+    if (k > .4) cast(v.g, 'warm', x, y0, wide, high * .7, (k - .3) * .62); for (let n = 0; n < k * 46 - 8; n++) { const long = 15 + grain(n * 2.3, 8.1) * 12, p = (t + grain(n * 5.9, 3.3) * long) % long / long, turn = Math.floor((t + grain(n * 5.9, 3.3) * long) / long), q = x + (grain(n * 1.7 + turn, 4.4) - .5) * wide * 1.7, y = y0 + (n % 4 - 1.5) * 14; i.dot(q, y - 4 * p * (1 - p) * (5 + k * 20 * grain(n * 3.7, turn)), i.color(p < .5 ? '#a9c0e4' : '#5b7298')); }
+    i.flush(v.g);
   }
   /** Where the sea licks at the wood: a restless white seam. */
   private seam(from: number, to: number, y: number, seed: number) {
@@ -95,7 +126,8 @@ export class Boards {
     c.globalAlpha = seen; this.seam(r.port - this.cam - 2, r.shore - this.cam + 2, BACK - 1, 3); i.flush(c);
     for (const [n, side] of [[0, -1], [1, 1]] as const) if (r.lost[n]) { const t = r.torn[n]; if (t < 240) { c.save(); c.beginPath(); c.rect(-20, 200, W + 40, LINE - 200 - Math.max(0, t - 60) * .3); c.clip(); const x = (n ? (RAFT.right + RAFT.to) / 2 : (RAFT.from + RAFT.left) / 2) - this.cam + side * (6 + t * .8), y = BACK + 45 + t * .24; c.translate(half(x), half(y)); c.rotate(side * Math.min(.3, Math.floor(t / 5) * .008)); c.translate(-half(x), -half(y)); this.piece(n ? 'right' : 'left', side * (6 + t * .8), t * .24); c.restore(); } } else this.piece(n ? 'right' : 'left');
     this.piece('mid'); if (r.lost[0]) this.piece('sl'); if (r.lost[1]) this.piece('sr'); dark(r.port - this.cam, BACK, r.shore - r.port, LINE - BACK); this.mast(w); const lies = w.yard?.get('lamp'); if (lies && !lies.gone) this.light(lies.x - this.cam, TOP + lies.z - 33); c.globalAlpha = 1;
-    if (a?.move === 'heave' && a.step === 1) { const x = a.x - this.cam; v.glimmer(x, TOP + 36, 60, .5 + a.t / 80); v.flares.put(c, 'ring', v.time / (a.t > 13 ? 3 : 7), x, TOP + 36, 3, v.time % 6 < 3 ? 'smoke' : 'sea'); } if (a?.move === 'over' && !a.step || a?.move === 'loom') v.falls(a.x - this.cam, TOP + a.z + 6, a.move === 'loom' ? 30 : 40 + a.t);
+    if (a && this.below(a) && !(a.move === 'heave' && a.step) && a.x > r.lo - 20 && a.x < r.hi + 20) this.glows(w, a.x - this.cam, a.move === 'heave' ? .12 + a.t / 170 : .06);
+    if (a?.move === 'heave' && a.step === 1) { const x = a.x - this.cam; this.glows(w, x, .45 + a.t / 47); } if (a?.move === 'over' && !a.step || a?.move === 'loom') v.falls(a.x - this.cam, TOP + a.z + 6, a.move === 'loom' ? 30 : 40 + a.t);
   }
   /** The lantern of the beast, by itself. It has never gone out. */
   private light(x: number, y: number, near = 1) { const v = this.v, l = v.frames.raft.lamp, k = .8 + Math.sin(v.time / 8) * .06; v.warmth(x, y + 20, 46, k * near); v.g.drawImage(v.img.raft, l[0], l[1], l[2], l[3], half(x - l[4] / FINE), half(y), l[2] / FINE, l[3] / FINE); v.warmth(x, y + 20, 18, k * near); }

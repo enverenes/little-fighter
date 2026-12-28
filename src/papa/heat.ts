@@ -1,5 +1,6 @@
 // What burns in the foundry, and what comes out of its floor: molten iron on the ground and in the air, the sword on fire, the dark hands,
-// and the marks over Sevrin's head. The rules are in foundry.ts, smith.ts and world.ts.
+// and the marks beside Sevrin's life. The rules are in foundry.ts, smith.ts and world.ts.
+import { lifted } from './gleam';
 import { cast, shed } from './glow';
 import { FINE, grain, TONES } from './ink';
 import { OATH } from './scenes';
@@ -8,6 +9,8 @@ import type { View } from './view';
 import { STREET, type Actor, type World } from './world';
 
 const TOP = STREET.top;
+/** How flat a ring lies on the ground, and how far behind it the plates still glow. */
+const FLAT = .3, EMBERS = 46;
 /** The blues in the middle of his sword and the steel beside them, and what becomes of them in the fire. */
 const LIGHT: Record<string, string> = { '82,119,133': '#ee6a14', '117,172,190': '#ffb03a' }, STEEL: Record<string, string> = { '50,72,85': '#a83208', '82,79,80': '#8c2a0c', '107,92,82': '#a83208', '134,121,112': '#d2541a', '171,157,147': '#ffb03a', '221,208,194': '#fff0b4' };
 /** The red light his blows leave behind burns with the blade. */
@@ -44,8 +47,12 @@ export class Heat {
       for (const p of w.slag.pools) { const k = Math.min(1, p.t / 8, (p.life - p.t) / 60), r = p.r * 2.6; cast(c, 'fire', p.x - cam, TOP + p.z, r, r * .42, .34 * k * (.86 + Math.sin(t / 5 + p.x) * .14)); }
       for (const p of [...w.slag.pools].sort((a, b) => a.z - b.z)) this.pool(p.x - cam, TOP + p.z, p.r, p.t, p.life);
     }
-    for (const b of w.slag.blobs) if (b.t > 0 && !b.home) { const k = b.t / b.long, x = b.to[0] - cam, y = TOP + b.to[1]; cast(c, 'fire', x, y, 18 + Math.floor(k * 4) * 5, 7 + Math.floor(k * 4) * 2, .5 + k * .5); v.flares.put(c, 'ring', t / (k > .7 ? 3 : 8), x, y, 2, 'iron'); v.falls(x, y, 6 + k * 8); }
-    const s = w.sevrin; if (s?.move === 'pour' && s.step < 2) { const y = TOP + w.smith.lane, from = s.x - cam + s.face * 66; for (let i = 0; i < 330; i += 1) if (grain(i * .21 - t * .5, 3) > .62 - (s.step ? .2 : s.t / 90)) v.ink.dot(from + s.face * i, y + Math.sin(i * .3) * .6, v.ink.color(i % 7 < 3 ? '#ffb340' : '#e2621e')); }
+    for (const b of w.slag.blobs) if (b.t > 0 && !b.home) { const k = b.t / b.long, x = b.to[0] - cam, y = TOP + b.to[1]; cast(c, 'fire', x, y, 18 + Math.floor(k * 4) * 5, 7 + Math.floor(k * 4) * 2, .5 + k * .5); v.falls(x, y, 6 + k * 8); }
+    const s = w.sevrin; if (s?.move === 'pour' && s.step < 2) { // the crack in the plates through which it will run lights up from his feet onwards
+      const y = Math.round(TOP + w.smith.lane), from = s.x - cam + s.face * 66, on = s.step ? 330 : s.t * 10.5, tone = TONES.iron, at = (n: number) => y + Math.round((grain(n * .06, 5.3) - .5) * 6);
+      for (let n = 0; n < on; n += 60) cast(c, 'fire', from + s.face * (n + 30), y, 46, 11, .16 + Math.min(.3, (on - n) / 500));
+      for (let n = 0; n < on; n++) { if (grain(n * .31, 9.1) < .17) continue; const back = on - n, k = back < 10 ? 0 : back < 34 ? 1 : grain(n * .2, t * .16) > .5 ? 2 : 3, x = from + s.face * n; v.ink.dot(x, at(n), v.ink.color(tone[k])); if (grain(n * .23, 2.7) > .56) v.ink.dot(x, at(n) + 1, v.ink.color(tone[Math.min(4, k + 1)])); if (n % 23 === 7) for (let q = 1; q < 3 + n % 5; q++) v.ink.dot(x + s.face * (q >> 1), at(n) + (n % 2 ? q : -q), v.ink.color(tone[Math.min(4, k + 1 + (q > 3 ? 1 : 0))])); }
+    }
     v.ink.flush(c); if (w.smith.grasp) this.dark(w, true); if (w.scene && w.hero.move === 'under' && w.place === 'flooded') this.coming(w, w.scene.t);
   }
   /** Something burning comes up under black water: a spark deep down at first, then a light that every wave breaks into pieces of its own. */
@@ -73,16 +80,28 @@ export class Heat {
     const v = this.v, i = v.ink, cam = w.cam;
     for (const b of w.slag.blobs) if (b.t > 0) {
       const x = b.x - cam, y = TOP + b.z - b.y, u = b.t / b.long, vx = (b.to[0] - b.from[0]) / b.long, vy = b.cold ? -b.from[2] * 2 * u / b.long : -b.from[2] / b.long + 4 * b.high * (1 - 2 * u) / b.long, tone = TONES.iron;
-      for (let k = 16; k >= 0; k--) { const r = 4.6 * (1 - k / 20) * (k ? .8 + grain(k, b.t * .7) * .4 : 1), px = x - vx * k * .55, py = y + vy * k * .55, c = i.color(b.cold && k > 5 ? tone[4] : tone[k < 4 ? 1 : k < 9 ? 2 : 3]); if (k > 7 && grain(k * .7, b.t) < .4) continue; for (let dy = -Math.floor(r); dy <= r; dy++) for (let dx = -Math.floor(r); dx <= r; dx++) if (dx * dx + dy * dy <= r * r) i.dot(px + dx, py + dy, c); }
+      const fast = Math.max(.01, Math.hypot(vx, vy)), long = Math.min(30, 7 + fast * 3.2); // one drop, drawn out as long as it is fast, and its thread cools first
+      for (let q = Math.floor(long); q >= 0; q--) { const k = q / long, r = q ? 4.4 * (1 - k) ** .62 * (.8 + grain(q * .45, b.t * .5) * .36) : 4, qx = x - vx / fast * q, qy = y + vy / fast * q; if (k > .6 && grain(q * .7, b.t) < .32) continue; const c = i.color(b.cold && k > .3 ? tone[4] : tone[k < .28 ? 1 : k < .64 ? 2 : 3]); for (let dy = -Math.floor(r); dy <= r; dy++) for (let dx = -Math.floor(r); dx <= r; dx++) if (dx * dx + dy * dy <= r * r + .4) i.dot(qx + dx, qy + dy, c); }
+      if (!b.cold) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (dx * dx + dy * dy < 5) i.dot(x + dx, y + dy, i.color(tone[0]));
     }
     i.flush(v.g); if (w.smith.grasp) this.dark(w, false);
   }
-  /** So many times has it been the same: three strokes beside his life, and the sign of the blow he means. When the third is there it burns over his head. */
+  /** A blow of his hammer runs out over the hot plates to all sides: small flames stand up where it is, and what it has passed glows a while. */
+  runs(q: { x: number; z: number; r: number }, cam: number) {
+    const i = this.v.ink, x = Math.round(q.x - cam), y = Math.round(TOP + q.z), t = this.v.time, tone = TONES.iron, r = q.r, fade = Math.max(.42, 1 - r / 330);
+    for (let v = -Math.ceil(r * FLAT); v <= r * FLAT; v += 2) for (let u = -Math.ceil(r); u <= r; u += 3) { if (y + v < 238 || y + v > 358 || x + u < 0 || x + u > 640) continue; const back = r - Math.hypot(u, v / FLAT); if (back < 0 || back > EMBERS) continue; const g = grain((q.x + u) * 1.31, v * 2.7 + q.z); if (g < .6 + back / EMBERS * .3) continue; const a = i.color(tone[Math.min(4, 1 + Math.floor(back / EMBERS * 3.4 + (1 - fade)))]); i.dot(x + u, y + v, a); if (g > .86) i.dot(x + u + 1, y + v, a); }
+    for (const front of [false, true]) for (let u = -Math.round(r); u <= r; u++) {
+      if (x + u < -2 || x + u > 642) continue; const arch = (n: number) => Math.round(Math.sqrt(Math.max(0, r * r - n * n)) * FLAT) * (front ? 1 : -1), ya = y + arch(u), yb = y + arch(Math.min(r, u + 1)), low = Math.max(ya, yb), high = Math.min(ya, yb); if (low < 238) continue;
+      const way = Math.asin(Math.max(-1, Math.min(1, u / Math.max(1, r)))) * r * (front ? 1 : -1), n = grain(way * .11 + 50, t * .13) * .6 + grain(way * .37 + 20, t * .29) * .4, up = Math.floor(Math.max(0, n - .32) ** 1.15 * 34 * fade); if (up < 1) continue;
+      for (let v = high; v <= low; v++) i.dot(x + u, v, i.color(tone[n > .5 ? 0 : 1])); for (let k = 1; k <= up; k++) i.dot(x + u + Math.round(Math.sin(k * .6 + way) * k * .08), high - k, i.color(tone[k < up * .34 ? 1 : k < up * .7 ? 2 : 3]));
+    }
+  }
+  /** So many times has it been the same: three strokes beside his life, and the sign of the blow he means. When the third is there his hammer gleams red: that one he knows by now. */
   marks(w: World, s: Actor) {
     const m = w.smith, v = this.v, i = v.ink; if (!m.marks || m.age > (m.marks === 3 ? 54 : 900) || m.grasp || s.hp <= 0 || w.scene || w.great) return;
-    const done = m.marks === 3, x = done ? Math.round(s.x - w.cam) : 168, y = done ? Math.round(TOP + s.z - 137) : 332, fresh = m.age < 12, black = i.color('#0a0608'), sx0 = done ? x - 14 : x - 50;
-    for (let k = 0; k < 3; k++) { const lit = k < m.marks, sx = sx0 + k * 11, new1 = k === m.marks - 1 && fresh, c = i.color(done ? m.age % 8 < 4 ? '#ffffff' : '#f0304a' : lit ? new1 ? '#ffffff' : '#ffb340' : '#3a2724'); for (let q = -1; q <= 13; q++) for (let o = -1; o <= 2; o++) i.dot(sx + 3 - Math.round(q * .22) + o, y + q, o < 0 || o > 1 || q < 0 || q > 12 ? black : c); }
-    i.flush(v.g); const sign = KIND[m.of]; if (sign && !(done && m.age % 8 < 4)) { const c = v.g; c.setTransform(1, 0, 0, 1, 0, 0); const by = done ? y * 2 - 50 : y * 2 - 8; v.hud.put(c, fresh || done ? 'box1' : 'box', x * 2 - 22, by); v.hud.icon(c, sign, x * 2, by + 21); c.setTransform(2, 0, 0, 2, 0, 0); }
+    const done = m.marks === 3, x = 168, y = 332, fresh = m.age < 12, black = i.color('#0a0608'); if (done) { const at = lifted(v, s, w), k = m.age % 27 / 4.5; if (at) v.flares.put(v.g, 'glint', k, at[0], at[1], 3, 'blood', s.face < 0 ? 1 : -1); }
+    for (let k = 0; k < 3; k++) { const lit = k < m.marks, sx = x - 50 + k * 11, new1 = k === m.marks - 1 && fresh, c = i.color(done ? m.age % 8 < 4 ? '#ffffff' : '#f0304a' : lit ? new1 ? '#ffffff' : '#ffb340' : '#3a2724'); for (let q = -1; q <= 13; q++) for (let o = -1; o <= 2; o++) i.dot(sx + 3 - Math.round(q * .22) + o, y + q, o < 0 || o > 1 || q < 0 || q > 12 ? black : c); }
+    i.flush(v.g); const sign = KIND[m.of]; if (sign && !(done && m.age % 8 < 4)) { const c = v.g; c.setTransform(1, 0, 0, 1, 0, 0); v.hud.put(c, fresh || done ? 'box1' : 'box', x * 2 - 22, y * 2 - 8); v.hud.icon(c, sign, x * 2, y * 2 + 13); c.setTransform(2, 0, 0, 2, 0, 0); }
   }
   /** Black water in the floor and the hands in it. */
   /** How deep it has him, in units. On his feet hardly at all, on his knees up to the belt. It throws him on his face, and then he goes flat, and his hand last of all. */

@@ -159,6 +159,18 @@ export class Shine {
     if (grim || water) { out.globalCompositeOperation = 'source-atop'; out.globalAlpha = water ? .84 : .34; out.fillStyle = water ? '#06141f' : '#3a0408'; out.fillRect(0, 0, fw + 2, fh + 2); } // he is made of what he stands on
     return this.keep(key, out.canvas);
   }
+  /** Something long that was cut into slices, the way it looks in a place: laid side by side they are one body, and none of them has an edge of its own. Each is found at its number times `wide`, with the line through all of them `up` pixels from the top. */
+  long(who: string, pics: readonly string[], place: Sky, lit: readonly Lit[]): { im: HTMLCanvasElement; wide: number; up: number } | null {
+    const fs = pics.map(p => this.frame(who, p)); if (!fs.every((f): f is Frame => !!f)) return null; const wide = fs[0][2], up = Math.max(...fs.map(f => f[5])), key = who + pics.length + place + '=', old = this.seen(key); if (old) return { im: old, wide, up };
+    const w = wide * fs.length, h = up + Math.max(...fs.map(f => f[3] - f[5])), g = sheet(w, h); fs.forEach((f, n) => this.put(g, who, f, n * wide, up - f[5])); this.lights1(g, w, h, fs[0][4] & 1, up & 1, up, place, lit); return { im: this.keep(key, g.canvas), wide, up };
+  }
+  /** The head of it, on the slices that follow, each so many pixels behind the one before: it has no edge where the neck goes on. */
+  neck(who: string, pic: string, pics: readonly string[], step: number, place: Sky, lit: readonly Lit[]): HTMLCanvasElement | null {
+    const key = who + pic + place + '=', old = this.seen(key); if (old) return old; const f = this.frame(who, pic), fs = pics.map(p => this.frame(who, p)); if (!f || !fs.every((q): q is Frame => !!q)) return null;
+    const w = f[2] + fs[0][2] * 2, own = sheet(w, f[3]); for (let n = fs.length; n; n--) this.put(own, who, fs[n - 1], f[4] + n * step - fs[n - 1][4], f[5] - fs[n - 1][5]); this.put(own, who, f, 0, 0); this.lights1(own, w, f[3], f[4] & 1, f[5] & 1, f[5], place, lit);
+    const g = sheet(f[2], f[3]); this.put(g, who, f, 0, 0); g.globalCompositeOperation = 'source-in'; g.drawImage(own.canvas, 0, 0); return this.keep(key, g.canvas);
+  }
+  private lights1(g: CanvasRenderingContext2D, w: number, h: number, ox: number, oy: number, foot: number, place: Sky, lit: readonly Lit[]) { const d = g.getImageData(0, 0, w, h); stand(d.data, w, h, ox, oy, foot, moodOf(place), lit, { all: 1, rim: true, front: 1, wash: .22 }); g.putImageData(d, 0, 0); }
   /** What stands right before the eye: no light falls on it, so it is made of the dark of the place, in as many shades as it is drawn in. */
   shade(pic: string, place: Sky): HTMLCanvasElement | null {
     const key = 'front' + pic + place, old = this.seen(key); if (old) return old; const f = this.frame('front', pic); if (!f) return null; const g = sheet(f[2], f[3]), t = tone((HUES[place] ?? AIR[place])[HUES[place] ? 1 : 0] as string), k = grey(t); this.put(g, 'front', f, 0, 0);

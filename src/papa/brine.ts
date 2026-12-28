@@ -6,7 +6,7 @@ import { KNEES, type Dead } from './keeper';
 import { sunken } from './mirror';
 import type { View } from './view';
 import { SKIES, WADE } from './turned';
-import { BESIDE, LAY, WAY, type Body } from './waif';
+import { BESIDE, WAY, type Body } from './waif';
 import { STREET, type Actor, type Place, type World } from './world';
 
 const TOP = STREET.top, W = 640, H = 360, half = (v: number) => Math.round(v * FINE) / FINE, [WHITE, PALE, TEAL, DEEP, LAST] = TONES.sea;
@@ -42,6 +42,9 @@ const SHED: readonly (readonly (readonly [name: string, dx: number, up: number])
 interface Falls { name: string; x: number; y: number; vy: number; wait: number }
 interface Ripple { x: number; y: number; age: number; r: number; life: number; seed: number }
 
+/** Where the blade goes down in front of him, how often a ring leaves it, and how far the first one runs and each one after it. */
+const LOWERS = { at: 22, every: 13, r: 26, more: 1.1 } as const;
+
 export class Brine {
   private ripples: Ripple[] = []; private falls: Falls[] = []; /** There is evening light in the water. */ private gold = false; private last = new Map<number, number>(); private wake = 0; private pic = 'ga0'; private from = 'ga0'; private fade = 1; private speed = 1; private side: 1 | -1 = -1; private was: 1 | -1 = -1;
   constructor(private v: View) {}
@@ -56,6 +59,7 @@ export class Brine {
     }
     const m = w.turned?.man; if (m && (w.turned!.below.hugs || w.turned!.homewards) && t % 5 === 0) this.v.bit(m.x + (Math.random() - .3) * 70, TOP + m.z - Math.random() * 8, (Math.random() - .5) * .25, -.3 - Math.random() * .35, 150, ['#ffe2a8', '#ffc27a', '#fff6d8'][t % 3], -.001); // whoever has come home gives off light
     const s = w.waif; if (!w.child) return; if (s.sinks && s.up > 0 && t % 5 === 0) { this.ripple(s.x + (Math.random() - .5) * 90, TOP - BEHIND, 120 + Math.random() * 90, 80); this.v.spray(s.x + (Math.random() - .5) * 120, TOP - 6, 5, [WHITE, PALE, TEAL], 0, TOP); } if (s.up > 0 && (t % 58 === 0 || Math.abs(s.x - this.wake) > 26)) { this.ripple(s.x + (s.x - this.wake), TOP - BEHIND, 150, 120); this.wake = s.x; } if (s.rising > 0 && s.up < 1 && t % 9 === 0) this.ripple(s.x, TOP - BEHIND, 190, 70);
+    const h = w.hero; if (h.move === 'lays' && s.laid > 0 && !w.scene && s.laid % LOWERS.every === 1) this.ripple(h.x + h.face * LOWERS.at, TOP + h.z + 2, LOWERS.r + s.laid * LOWERS.more, 44 + s.laid * .5); // the longer the blade goes down, the farther its rings run
     const p = POSE[s.body], at = p.pics[Math.floor(s.since / p.stay) % p.pics.length]; if (s.sudden) { s.sudden = false; this.pic = this.from = at; this.side = this.was = s.face; this.fade = 1; } if (this.fade < 1) this.fade = Math.min(1, this.fade + this.speed); else if (at !== this.pic || s.face !== this.side) { const via = (LOW.has(at) !== LOW.has(this.pic) || s.face !== this.side) && this.pic !== HALF && s.up >= 1; this.from = this.pic; this.was = this.side; this.pic = via ? HALF : at; if (!via) this.side = s.face; this.fade = 0; this.speed = 1 / (via || this.from === HALF && p.fade < 30 ? QUICK : p.fade); }
     if (w.keeper && EMBER[s.body] && t % 6 === 0) this.v.bit(s.x + (Math.random() - .5) * 56, TOP - 14 - Math.random() * 60, (Math.random() - .5) * .3, -.3 - Math.random() * .35, 130, ['#ffe2a8', '#ffc27a', '#fff6d8'][t % 3], -.001); // and sparks go up from him
     if (s.up < 1 && t % 2 === 0) this.v.bit(s.x + (Math.random() - .5) * 150, TOP - BEHIND - Math.random() * TALL * s.up, 0, .6, 40, ['#7fa9b8', '#4d6f80', '#d6fbff'][t % 3], .16); // the sea runs down from her
@@ -100,7 +104,7 @@ export class Brine {
     c.save(); c.beginPath(); c.rect(x - 70, y, 140, 34); c.clip(); c.globalAlpha = .34; hull(true); c.restore(); c.globalAlpha = 1;
     c.save(); c.beginPath(); c.rect(x - 90, y - 90, 180, 90); c.clip(); if (with1) v.standing({ who: 'girl', face: -a.face } as Actor, with1, x - a.face * 28, y - BOAT.seat, w.place, 1); v.standing(a, pic, x - a.face * 6, y - BOAT.seat, w.place, 1); hull(false); c.restore();
     if (oar) { const hx = x + a.face * 4, hy = y - 21, ex = x + a.face * oar, ey = y + 3; for (const [d, tone] of [[0, '#7a5c3c'], [1, '#2f2018']] as const) i.line(hx, hy + d, ex, ey + d, i.color(tone)); for (let k = 0; k < 4; k++) i.dot(ex + a.face * (k - 1), ey + 1, i.color(k % 2 ? '#dcecf6' : '#7f9fbe')); }
-    i.flush(c); v.flares.put(c, 'ring', t / 13, x, y, 2, 'tide');
+    for (let n = 0; n < 13; n++) { const turns = (t + n * 11.3) / 62, p = turns % 1, q = grain(n * 4.3 + Math.floor(turns), 3.3) * 2 - 1, l = (4 + grain(n * 2.7, 1.1) * 9) * (1.05 - p); for (let e = 0; e < l; e++) i.dot(x + q * 34 + e, y + 1 + p * 7 + Math.abs(q) * 1.5, i.color(p < .3 ? '#7f9fbe' : p < .65 ? '#46638a' : '#2d4a68')); } i.flush(c);
   }
 
   /** The water runs past under him, although the painting of it hardly moves: the sun on it belongs to the horizon, not to him. */
@@ -131,14 +135,17 @@ export class Brine {
   private pool(x: number, y: number, r: number, ry: number, a: number) {
     const c = this.v.g; for (const [part, k] of [[1, .4], [.78, .5], [.5, .7]] as const) { c.fillStyle = `rgba(2,5,14,${a * k})`; const q = r * part, h = ry * part; for (let v = -Math.round(h); v <= h; v++) { const e = Math.round(q * Math.sqrt(Math.max(0, 1 - v * v / (h * h + 1)))); if (e) patch(c, x - e, Math.round(y) + v, e * 2, 1); } }
   }
-  /** Her hand, on its way up: five fingers and the palm, always a little larger, and a ring that closes around the place. */
+  /** Her hand, on its way up: five fingers and the palm, always a little larger, and the water that gives way over it. */
   private lurks(w: World, cam: number) {
     const s = w.waif, a = w.child!, k = s.shade, v = this.v, i = v.ink, t = v.time; if (k <= .02 || w.scene && !w.turned && w.keeper?.part !== 'learns') return; const x = a.x - cam, y = TOP + a.z, wild = Math.sin(t / 3) * k * .8;
     if (x < 4 || x > W - 4) { // it comes along the whole street, from out there
       const side = x < 4 ? 1 : -1, edge = side > 0 ? 0 : W; for (let n = 0; n < 60 * k; n++) { const z = grain(n * 3.3, Math.floor(t / 2) * .7) * STREET.depth, far = grain(n * 7.1, t * .21) * 44 * k; i.line(edge + side * far, TOP + z, edge + side * (far + 5 + 12 * k), TOP + z, i.seen(n % 3 ? TEAL : WHITE)); } i.flush(v.g); this.pool(edge, TOP + 37, 60 * k, 40, .7 * k); return;
     }
     const big = .45 + k * .75; this.pool(x, y, 25 * big, 8 * big, .5 + k * .4); for (let f = 0; f < 5; f++) { const q = -2.75 + f * .56 + wild * .05, far = 27 * big; this.pool(x + Math.cos(q) * far, y + Math.sin(q) * far * .34, 9.5 * big, 3.2 * big, .45 + k * .4); }
-    v.flares.put(v.g, 'ring', t / (k > .72 ? 3 : 8), x, y, 2, k > .72 && t % 4 < 2 ? 'smoke' : 'sea');
+    // small seas run apart from the place, the nearer she is the faster and the whiter, and at the end the water boils over her knuckles
+    for (let n = 0; n < 12 + k * 26; n++) { const long = 34 - k * 16 + grain(n * 2.9, 6.1) * 10, turns = (t + n * 7.3) / long, p = turns % 1, q = grain(n * 5.3 + Math.floor(turns), 1.9) * Math.PI * 2, far = (20 + p * 26) * big, l = (3 + grain(n * 1.7, 2.2) * 6) * (1.1 - p); for (let e = -l / 2; e < l / 2; e++) i.dot(x + Math.cos(q) * far + e, y + Math.sin(q) * far * .32, i.color(p < .22 + k * .2 ? '#dcecf6' : p < .55 ? '#7f9fbe' : '#46638a')); }
+    if (k > .6) for (let n = 0; n < (k - .6) * 60; n++) { const long = 13 + grain(n * 3.7, 2.4) * 9, turns = (t + n * 5.1) / long, p = turns % 1, at = grain(n * 2.1 + Math.floor(turns), 7.7) - .5; i.dot(x + at * 58 * big, y + (n % 5 - 2) * 2 - 4 * p * (1 - p) * (5 + 13 * k * grain(n * 1.3, 3.1)), i.color(p < .5 ? '#dcecf6' : '#7f9fbe')); }
+    i.flush(v.g);
   }
   /** The drawing she is at: on her way from one pose into the next, never two of her at once. */
   private get shown(): readonly [pic: string, side: 1 | -1] {
@@ -177,7 +184,6 @@ export class Brine {
   over(w: World) {
     const v = this.v, i = v.ink, t = v.time; if (w.keeper) this.drowned(w, w.keeper.dead, true);
     for (const a of w.everybody) { const low = this.sunk(a, w); if (low < 1.5 || low > 50) continue; const x = a.x - w.cam, y = TOP + a.z, r = 7 + Math.min(8, low * .28); this.v.flares.put(this.v.g, 'ripple', .8 + (t + Math.floor(a.x)) % 34 / 13, x, y, r > 11 ? 2 : 1, 'tide'); }
-    const h = w.hero; if (h.move === 'lays' && w.waif.laid > 0 && !w.scene) { const x = h.x - w.cam, y = TOP + h.z - 65, n = 22, on = w.waif.laid / LAY.open; for (let k = 0; k < n; k++) { const q = -Math.PI / 2 + k / n * Math.PI * 2, c = i.color(k / n < on ? '#fff0c8' : '#2b3a55'); i.dot(x + Math.cos(q) * 16, y + Math.sin(q) * 16, c); } }
     i.flush(v.g);
   }
 

@@ -15,6 +15,8 @@ const LINE = STREET.top + 37;
 const px = (n: number) => Math.round(n * FINE) / FINE;
 /** Its body from the collar to the tip of the tail, in the order of its pictures. */
 const BODY = [...Array.from({ length: 7 }, (_, i) => `ea${i}`), ...Array.from({ length: 7 }, (_, i) => `eb${i}`), ...Array.from({ length: 21 }, (_, i) => `ec${i % 7}`), ...Array.from({ length: 9 }, (_, i) => `ed${i}`)];
+/** The same with one more in front, so that the first has no edge where the head goes on. */
+const ALONG = [BODY[0], ...BODY];
 /** What light there is lies on the edges: on him more than on anything else, so that he can be told from the wall. */
 const RIM: readonly Lit[] = [{ color: '#c9fbff', side: 1, a: .8 }, { color: '#9acfd7', side: -1, a: .7 }], EDGE: readonly Lit[] = [{ color: '#a6ccc3', side: -1, a: .4 }], RUST: readonly Lit[] = [{ color: '#ffb884', side: -1, a: .8 }, { color: '#9fe6e0', side: 1, a: .7 }];
 interface Bubble { x: number; y: number; r: number; t: number; seed: number }
@@ -22,6 +24,11 @@ interface Bubble { x: number; y: number; r: number; t: number; seed: number }
 export function sweep(h: Actor, y: number): Slice[] {
   const l: Slice[] = [], n = 26; for (let i = 0; i <= n; i++) { const u = i / n, r = -1.9 + u * 2.75, c = Math.cos(r) * h.face, d = Math.sin(r); l.push({ tx: h.x + h.face * 4 + c * 50, ty: y + 4 + d * 40, rx: h.x + h.face * 4 + c * 34, ry: y + 4 + d * 27, age: (1 - u) * 6, cut: !i, s: u * 170 }); } return l;
 }
+
+/** Where a hall with light in it borders on a dark one the light is taken away in so many steps, each so wide. */
+const DIMS = { steps: 11, wide: 14 } as const;
+/** What the water makes of something that swims far behind: all but this much of it has the colour of the water. */
+const FAR = 'rgba(7,38,41,.7)';
 
 export class Silt {
   private bubbles: Bubble[] = []; private push = 0; private breath = 0; private mote = 0; private took = 0;
@@ -60,7 +67,9 @@ export class Silt {
   /* ---------- behind him ---------- */
   back(w: World, s: Sunk) {
     const c = this.v.g, cam = w.cam, img = this.v.img, time = this.v.time;
-    for (let i = Math.floor(cam / HALL); i * HALL < cam + W; i++) { c.save(); c.translate(px(i * HALL - cam), 0); if (i % 2) { c.translate(HALL, 0); c.scale(-1, 1); } c.drawImage(LIT.includes(i) ? img['sunk-far'] : img['sunk-dark'], 0, 0, HALL, H); c.restore(); }
+    for (let i = Math.floor(cam / HALL); i * HALL < cam + W; i++) { c.save(); c.translate(px(i * HALL - cam), 0); if (i % 2) { c.translate(HALL, 0); c.scale(-1, 1); } const lit = LIT.includes(i); c.drawImage(lit ? img['sunk-far'] : img['sunk-dark'], 0, 0, HALL, H);
+      if (lit) for (const side of [-1, 1]) if (i + side >= 0 && !LIT.includes(i + side)) for (let b = 0; b < DIMS.steps; b++) { const x = side > 0 === (i % 2 === 0) ? HALL - (b + 1) * DIMS.wide : b * DIMS.wide; c.globalAlpha = 1 - (b + 1) / (DIMS.steps + 1); c.drawImage(img['sunk-dark'], x * FINE, 0, DIMS.wide * FINE, H * FINE, x, 0, DIMS.wide, H); } // both are the same painting
+      c.globalAlpha = 1; c.restore(); }
     for (const x of POCKETS) if (x > cam - 160 && x < cam + W + 160) { const p = .2 + Math.sin(time / 47 + x) * .05 + Math.sin(time / 19 + x * 2) * .03; this.v.shaft(x - cam, 200, 92, 210, p, true); }
     this.motes(cam, .55, 46, '#456a68'); const e = s.eel; if (e.far && e.state === 'rushes') this.beast(w, e, true);
     if (s.gate < 200 && Math.abs(SUNK.gate - cam - 320) < 420) { const up = Math.min(1, Math.max(0, s.gate - 14) / 60); this.iron(SUNK.gate - cam, LINE + 4 - up * 206, 2); this.weight(w, s); }
@@ -79,8 +88,8 @@ export class Silt {
     const a = w.hero, st = w.now(a), c = this.v.g, y = LINE - a.y + (a.move === 'idle' || a.move === 'drink' ? Math.sin(this.v.time / 26) * 1.6 : 0); this.v.cold(a.x - cam, y, 64, .42); c.save(); c.translate(px(a.x - cam), px(y)); if (a.face < 0) c.scale(-1, 1); c.rotate(-s.lean); this.stamp('diver', st.pic, a.flash > 2); c.restore();
   }
   /** One picture with its point at 0, 0, outlined, or white for a moment. */
-  private stamp(who: string, pic: string, white = false) {
-    const f = this.v.box(who, pic), c = this.v.g, im = white ? this.v.shine.over(who, pic, '#dffcff') : this.v.shine.dressed(who, pic, 'sunk', who === 'diver' ? RIM : who === 'eel' ? EDGE : pic === 'gate' ? RUST : []); if (!im) return; const o = white ? 0 : 1; c.drawImage(im, -(f[4] + o) / FINE, -(f[5] + o) / FINE, im.width / FINE, im.height / FINE);
+  private stamp(who: string, pic: string, white = false, c = this.v.g) {
+    const f = this.v.box(who, pic), im = white ? this.v.shine.over(who, pic, '#dffcff') : this.v.shine.dressed(who, pic, 'sunk', who === 'diver' ? RIM : who === 'eel' ? EDGE : pic === 'gate' ? RUST : []); if (!im) return; const o = white ? 0 : 1; c.drawImage(im, -(f[4] + o) / FINE, -(f[5] + o) / FINE, im.width / FINE, im.height / FINE);
   }
   private piece(pic: string, x: number, y: number, flip = false) { const c = this.v.g; c.save(); c.translate(px(x), px(y)); if (flip) c.scale(-1, 1); this.stamp('sunk', pic); c.restore(); }
   /** A gate seen from its edge, as many pieces of it as there are, with its lowest tip at x, y. It hangs on a chain. */
@@ -100,15 +109,20 @@ export class Silt {
     if (q.state !== 'free') { this.chain(q.x - cam, LINE + 3, y + 7, lean * .5); this.v.ink.flush(c); } else if (q.t < 60) { this.chain(q.x - cam, LINE + 3, Math.min(LINE, LINE - q.high + 10 + q.t * q.t * .05), Math.sin(q.t / 6) * 8); this.v.ink.flush(c); }
     c.globalAlpha = q.state === 'free' ? Math.max(0, Math.min(1, (190 - q.t) / 90)) : 1; if (q.state === 'free' && q.t > 30) this.v.glimmer(x, y - 34, 60, .16 * c.globalAlpha); this.piece(name + at, x, y, at === 2 && q.face > 0); c.globalAlpha = 1;
   }
-  /** Its body along the way it has swum: every slice stands where the head was before it. */
+  /** Its body along the way it has swum: every slice stands where the head was before it. All of them are lit as the one body they are, and the neck goes on into it. Far behind it has the colour of the water. */
   private beast(w: World, e: Eel, far: boolean) {
-    const c = this.v.g, cam = w.cam, img = this.v.img.eel, white = e.a.flash > 2, step = (e.high(2) - e.high(0)) / (EEL.step * 2); c.globalAlpha = far ? .42 : 1;
+    const over = this.v.g, cam = w.cam, white = e.a.flash > 2, step = (e.high(2) - e.high(0)) / (EEL.step * 2), body = this.v.shine.long('eel', ALONG, 'sunk', EDGE); if (!body) return; const c = far ? this.behind() : over;
     for (let i = BODY.length; i >= 1; i--) {
       const x = e.x - e.dir * i * EEL.step - cam; if (x < -30 || x > W + 30) continue; const f = this.v.box('eel', BODY[i - 1]), y = e.high(i), a = Math.atan2(e.high(i - 1) - e.high(i + 1), EEL.step * 2); c.save(); c.translate(px(x), px(LINE - y)); if (e.dir > 0) c.scale(-1, 1); c.rotate(a);
-      c.drawImage(img, f[0], f[1], f[2], f[3], -f[4] / FINE, -f[5] / FINE, f[2] / FINE, f[3] / FINE); const hot = white ? 1 - Math.abs(i - e.struck) / 8 : 0, im = hot > 0 ? this.v.shine.over('eel', BODY[i - 1], '#dffcff') : null; if (im) { c.globalAlpha = hot; c.drawImage(im, -f[4] / FINE, -f[5] / FINE, f[2] / FINE, f[3] / FINE); c.globalAlpha = 1; } c.restore();
+      c.drawImage(body.im, i * body.wide, body.up - f[5], f[2], f[3], -f[4] / FINE, -f[5] / FINE, f[2] / FINE, f[3] / FINE); const hot = white ? 1 - Math.abs(i - e.struck) / 8 : 0, im = hot > 0 ? this.v.shine.over('eel', BODY[i - 1], '#dffcff') : null; if (im) { c.globalAlpha = hot; c.drawImage(im, -f[4] / FINE, -f[5] / FINE, f[2] / FINE, f[3] / FINE); c.globalAlpha = 1; } c.restore();
     }
-    const pic = far ? 'eh0' : e.bitten < 16 && e.state !== 'tears' ? 'eh3' : w.now(e.a).pic; c.save(); c.translate(px(e.x - cam + this.v.jolts.x(e.a)), px(LINE - e.y)); if (e.dir > 0) c.scale(-1, 1); c.rotate(-step * .6 + (e.state === 'hangs' ? Math.sin(e.t * .34) * .07 : 0)); this.stamp('eel', pic, white && e.struck < 5); c.restore(); c.globalAlpha = 1;
+    const pic = far ? 'eh0' : e.bitten < 16 && e.state !== 'tears' ? 'eh3' : w.now(e.a).pic, hot = white && e.struck < 5, head = hot ? null : this.v.shine.neck('eel', pic, ALONG.slice(1, 5), EEL.step * FINE, 'sunk', EDGE), f = this.v.box('eel', pic); c.save(); c.translate(px(e.x - cam + this.v.jolts.x(e.a)), px(LINE - e.y)); if (e.dir > 0) c.scale(-1, 1); c.rotate(-step * .6 + (e.state === 'hangs' ? Math.sin(e.t * .34) * .07 : 0));
+    if (head) c.drawImage(head, -f[4] / FINE, -f[5] / FINE, f[2] / FINE, f[3] / FINE); else this.stamp('eel', pic, hot, c); c.restore(); c.globalAlpha = 1;
+    if (far) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = FAR; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over'; over.drawImage(c.canvas, 0, 0, W, H); }
   }
+  private water?: CanvasRenderingContext2D;
+  /** An empty picture as large as the window, for whatever swims behind the water. */
+  private behind() { if (!this.water) { const m = document.createElement('canvas'); m.width = W * FINE; m.height = H * FINE; this.water = m.getContext('2d')!; } const c = this.water; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W * FINE, H * FINE); c.setTransform(FINE, 0, 0, FINE, 0, 0); c.imageSmoothingEnabled = false; return c; }
   /** Its face, as wide as the drain. */
   private face(w: World, e: Eel) {
     const c = this.v.g, k = e.state === 'peers' ? Math.min(1, e.t / 40) : 1, z = 1 + k * .2 + (e.state === 'sucks' ? Math.sin(e.t / 5) * .012 : 0); c.save(); c.translate(px(SUNK.drain - w.cam), px(LINE - DEPTH.drain + 2 + (1 - k) * 8)); c.scale(z, z); c.globalAlpha = .25 + k * .75; this.stamp('eel', w.now(e.a).pic, e.a.flash > 2); c.restore(); c.globalAlpha = 1;
