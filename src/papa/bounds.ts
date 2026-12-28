@@ -46,8 +46,8 @@ export function air(c: CanvasRenderingContext2D, l: Land, cam: number, line: num
   let stone = false; for (let cy = low; cy <= top && !stone; cy++) for (let cx = x0; cx <= x1; cx++) if (l.cell(cx, cy) === '#') { stone = true; break; }
   const [a, b] = roots && feet - at < 6 ? l.ends(x, at, wide) : [x - wide, x + wide], ends = roots > 0 && (a > x - wide + 4 || b < x + wide - 4); if (!stone && !ends) return false;
   c.save(); c.beginPath(); const put = (u: number, v: number, y0: number, y1: number) => { if (v > u && y1 > y0) c.rect(Math.round(u - cam), line - y1, Math.round(v - cam) - Math.round(u - cam), y1 - y0); };
-  for (let cy = low; cy <= top; cy++) for (let cx = x0, from = -1; cx <= x1 + 1; cx++) {
-    const free = cx <= x1 && l.cell(cx, cy) !== '#'; if (free && from < 0) from = cx; if (free || from < 0) continue; const u = from * CELL, v = cx * CELL, y0 = Math.max(cy * CELL, at), y1 = (cy + 1) * CELL, foot = at + roots; from = -1;
+  for (let cy = low; cy <= top; cy++) for (let cx = x0, from = x0; cx <= x1 + 1; cx++) { // `from`: where the air begins that he is in now
+    if (cx <= x1 && l.cell(cx, cy) !== '#') continue; const u = from * CELL, v = cx * CELL, y0 = Math.max(cy * CELL, at), y1 = (cy + 1) * CELL, foot = at + roots; from = cx + 1; if (v <= u) continue;
     if (!ends || y0 >= foot) put(u, v, y0, y1); else { put(Math.max(u, a - 2), Math.min(v, b + 2), y0, Math.min(y1, foot)); put(u, v, Math.max(y0, foot), y1); }
   }
   if (pic) { const l = side(-1), r = side(1); put(Math.max(l, ends ? a - 2 : l), Math.min(r, ends ? b + 2 : r), at - (roots ? SINKS : 60), at); } else put(x - wide, x + wide, at - 60, at); c.clip(); return true;

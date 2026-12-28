@@ -67,7 +67,7 @@ export class Roofs extends Level {
     l.slab('cargo')!.on = l.slab('bridge')!.on = false; if (part > 2) this.lies(); if (part > 1) this.dropped(); this.begins(part); this.furnish(w); if (part > 2) this.home.part = 'over'; if (intro && !part) w.surf = new Surf(w, { sword: -10 * CELL, z: -2 * CELL, others: [['cairn1', -21.4 * CELL, -2 * CELL], ['cairn2', -18 * CELL, -2 * CELL], ['cairn3', -6 * CELL, -2 * CELL]] });
   }
   private furnish(w: World) {
-    const y = w.yard!, top = -HIS.top, fought = (q: World) => !this.rest || !!q.scene; y.put({ name: 'shoe', pic: 'shoe', x: 7 * CELL, z: -5 * CELL, still: true, stays: true }); y.put({ name: 'house', pic: 'house', x: DOOR.x, z: -10 * CELL - 21, still: true, stays: true });
+    const y = w.yard!, top = -HIS.top, fought = (q: World) => !this.rest || !!q.scene; y.put({ name: 'shoe', pic: 'shoe', x: 7 * CELL, z: -5 * CELL, still: true, stays: true });
     y.put({ name: 'shawl', pic: 'shawl', x: HIS.shawl, z: top, near: 30, waits: fought, done: q => { y.bag.add('shawl'); q.mood = 'cold'; q.cue('cloth', q.hero.x); y.later(24, r => r.say({ k: 'seen', pic: 'raid' })); y.later(60, r => r.voice('wife_in', true)); } }); // it still sounds like her
     y.put({ name: 'grave', pic: 'stones', then: 'mound2', x: HIS.grave, z: top, how: 'hold', pose: 'dig', need: 210, near: 44, stays: true, waits: q => fought(q) || !y.bag.has('shawl'),
       each: (q, me, n) => { me.pic = me.part > .66 ? 'mound1' : me.part > .3 ? 'mound' : 'stones'; if (n % 3 === 2) q.cue('gdrag', me.x, 1.2); if (n % 6 === 3) q.cue('effort', q.hero.x); }, done: q => { y.bag.add('grave'); y.edge = true; q.cue('cloth', q.hero.x); q.play(overHer(HIS.grave)); } });

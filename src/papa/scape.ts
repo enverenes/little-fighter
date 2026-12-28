@@ -34,7 +34,8 @@ export interface Lay {
   readonly rings: readonly { x: number; y: number }[]; readonly rotten: readonly (readonly [x0: number, x1: number, top: number])[]; readonly stars: readonly { x: number; y: number }[];
   /** Where a step in the ground is one piece of stone, and nothing that stands on it. */ whole?(cx: number): boolean;
   /** Walls two fields thick have a piece of their own, `pillar`. */ readonly thin?: boolean;
-  /** What the planks are made of that begin in that field, and from which dot of that piece on. Otherwise wood. */ planks?(from: number, cy: number): readonly [name: string, at: number] | undefined;
+  /** What the planks are made of that begin in that field, and from which dot of that piece on. Otherwise wood. Without a name: something else is drawn there that carries him. */ planks?(from: number, cy: number): readonly [name: string, at: number] | undefined;
+  /** Stone for his feet only: what stands there has a drawing of its own. */ own?(cx: number, cy: number): boolean;
 }
 /** Its colours. `name`: the sheet with its pieces. */
 export interface Tint {
@@ -138,7 +139,7 @@ export abstract class Scape<R extends Rules> implements Look {
   }
   /** One piece of it, painted once: black inside, its edges lit, planks. */
   protected wall(w: World, px: number, py: number) {
-    const key = px + ',' + py; let im = this.walls.get(key); if (im !== undefined) return im; const l = this.rules(w).land, g = sheet(PIECE.w * CELL + PAD * 2, PIECE.h * CELL + PAD * 2), at = (cx: number, cy: number) => this.lay.pools.some(p => cy < p.y && cx >= p.x0 && cx < p.x1) ? ' ' : l.cell(Math.max(l.left, cx), cy), X = (cx: number) => PAD + (cx - px * PIECE.w) * CELL, Y = (cy: number) => PAD + ((py + 1) * PIECE.h - cy - 1) * CELL; let any = false; // Y: the upper edge of that field
+    const key = px + ',' + py; let im = this.walls.get(key); if (im !== undefined) return im; const l = this.rules(w).land, g = sheet(PIECE.w * CELL + PAD * 2, PIECE.h * CELL + PAD * 2), at = (cx: number, cy: number) => this.lay.own?.(cx, cy) || this.lay.pools.some(p => cy < p.y && cx >= p.x0 && cx < p.x1) ? ' ' : l.cell(Math.max(l.left, cx), cy), X = (cx: number) => PAD + (cx - px * PIECE.w) * CELL, Y = (cy: number) => PAD + ((py + 1) * PIECE.h - cy - 1) * CELL; let any = false; // Y: the upper edge of that field
     const each = (f: (cx: number, cy: number, x: number, y: number, k: string) => void) => { for (let cy = py * PIECE.h - 3; cy < (py + 1) * PIECE.h + 3; cy++) for (let cx = px * PIECE.w - 2; cx < (px + 1) * PIECE.w + 2; cx++) { const k = cy < 0 ? at(cx, 0) === '#' ? '#' : ' ' : at(cx, cy); if (k !== ' ') { any = true; f(cx, cy, X(cx), Y(cy), k); } } };
     const edge = (s: number, cy: number, x: number, y: number) => { const b = this.box('side'), v = ((-cy * CELL) % b[3] + b[3]) % b[3], m = Math.min(CELL, b[3] - v), of = s < 0 ? 'side' : 'back'; g.save(); g.translate(s < 0 ? x - SIDE : x + CELL + SIDE, y); if (s > 0) g.scale(-1, 1); this.put(g, of, 0, 0, [0, v, b[2], m]); if (m < CELL) this.put(g, of, 0, m, [0, 0, b[2], CELL - m]); g.restore(); };
     // the dark behind a doorway or in a hollow, and the stones at its sides, which hardly get any light
@@ -158,7 +159,7 @@ export abstract class Scape<R extends Rules> implements Look {
       const u = (cx * CELL % top[2] + top[2]) % top[2], m = Math.min(CELL, top[2] - u), h = top[3] - FRONT; this.put(g, 'top', x, y - LIP + FRONT, [u, FRONT, m, h]); if (m < CELL) this.put(g, 'top', x + m, y - LIP + FRONT, [0, FRONT, CELL - m, h]);
       for (let q = 0; q < CELL; q++) { const n = cx * CELL + q, deep = Math.floor(grain(n * .19, cy * 3.7) * 5); g.fillStyle = this.tint.dark; g.fillRect(x + q, y - LIP + FRONT, 1, deep); } // and it doesn't end like cut with a knife: its shadow is torn, small stones have come off it
       for (let n = 0; n < 2; n++) { const v = grain(cx * 3.1 + n * 5.7, cy * 1.9); if (v < .4) continue; const q = Math.floor(grain(cx * 7.3 + n * 2.9, cy) * 15), long = 3 + Math.floor(v * 4), at = y - LIP + FRONT + Math.floor(v * 7) - 2; g.fillStyle = this.tint.dark; g.fillRect(x + q - 1, at + 1, long + 2, 2); g.fillStyle = this.tint.chip[0]; g.fillRect(x + q, at, long, 2); g.fillStyle = this.tint.chip[1]; g.fillRect(x + q + (n ? 0 : 1), at - 1, long - 2 + n, 1); } });
-    each((cx, cy, x, y, k) => { if (k !== '=') return; let from = cx; while (at(from - 1, cy) === '=') from--; const [name, u0] = this.lay.planks?.(from, cy) ?? ['wood', from * 37 + cy * 61], wood = this.box(name), u = ((cx - from) * CELL + u0) % wood[2], m = Math.min(CELL, wood[2] - u); this.put(g, name, x, y - 2, [u, 0, m, wood[3]]); if (m < CELL) this.put(g, name, x + m, y - 2, [0, 0, CELL - m, wood[3]]); if (from === cx) this.put(g, name + 'end', x - 5, y - 2); if (at(cx + 1, cy) !== '=') this.put(g, name + 'end1', x + CELL - 1, y - 2); });
+    each((cx, cy, x, y, k) => { if (k !== '=') return; let from = cx; while (at(from - 1, cy) === '=') from--; const [name, u0] = this.lay.planks?.(from, cy) ?? ['wood', from * 37 + cy * 61]; if (!name) return; const wood = this.box(name), u = ((cx - from) * CELL + u0) % wood[2], m = Math.min(CELL, wood[2] - u); this.put(g, name, x, y - 2, [u, 0, m, wood[3]]); if (m < CELL) this.put(g, name, x + m, y - 2, [0, 0, CELL - m, wood[3]]); if (from === cx) this.put(g, name + 'end', x + 1 - this.box(name + 'end')[2], y - 2); if (at(cx + 1, cy) !== '=') this.put(g, name + 'end1', x + CELL - 1, y - 2); });
     im = any ? g.canvas : null; this.walls.set(key, im); return im;
   }
   /** How far the picture has been moved up just now. */
