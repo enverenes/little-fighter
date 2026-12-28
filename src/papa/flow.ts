@@ -70,6 +70,8 @@ export const VIAS: Partial<Record<Who, Readonly<Record<string, string>>>> = {
 };
 /** So long it takes to breathe in and out again, in ticks. The bigger, the slower; and whoever has been struck pants. */
 export const breathes = (high: number, struck: boolean): number => Math.round((46 + high / 5) * (struck ? .7 : 1));
+/** Moves in which somebody only stands there and breathes. */
+const CALM = /^(idle|stand|pant)$/;
 /** A drawing that is held for so long is held. In a shorter one he draws himself together, up to the moment he goes on. */
 const HOLDS = 40, SWIMS = 24;
 /** Whoever lies there shorter than that, but at least so long, heaves once, as deep as there is time for: before he goes on the breath is out again. */
@@ -242,16 +244,16 @@ export class Flow {
   private alive(a: Actor, d: Move, pic: string): string {
     const l = this.last.get(a)!, s = d.steps[a.step]; if (l.held !== pic) { l.held = pic; l.kept = l.looked = this.now; } if (a.freeze > 0 && this.ride?.b !== a) l.kept! += this.now - l.looked!; l.looked = this.now;
     const t = this.now - l.kept!; if (t < 2) return pic; let all = t + s.ticks - a.t; for (let i = a.step + 1; d.steps[i]?.pic === pic; i++) all += d.steps[i].ticks; const up = this.up(a.who, a.move, d); if (up?.from === a.step) all = t + up.begin - a.t; if (s.hit && all < LASTS) return pic;
-    const goes = d.loop || a.still || all >= (a.who === 'angler' ? SWIMS : HOLDS), long = goes ? breathes(this.drawn(a.who)[pic]?.[3] ?? 0, SNAPS.test(a.move)) : 0, n = goes || all >= GASPS ? this.many(a.who, pic + '=') : 0; if (n) { const k = Math.floor(t / EACH), i = goes ? Math.floor(t / Math.max(EACH, long / (n + 1))) % (n + 1) : Math.max(0, Math.min(k, Math.floor(all / EACH) - 1 - k, (n + 1) >> 1)); return i ? `${pic}=${i}` : pic; }
+    const goes = d.loop || a.still || all >= (a.who === 'angler' ? SWIMS : HOLDS), long = goes ? breathes(this.drawn(a.who)[pic]?.[3] ?? 0, SNAPS.test(a.move)) * (a.move === 'pant' ? .55 : 1) : 0, n = goes || all >= GASPS ? this.many(a.who, pic + '=') : 0; if (n) { const k = Math.floor(t / EACH), i = goes ? Math.floor(t / Math.max(EACH, long / (n + 1))) % (n + 1) : Math.max(0, Math.min(k, Math.floor(all / EACH) - 1 - k, (n + 1) >> 1)); return i ? `${pic}=${i}` : pic; }
     if (!this.sway.has(a.who, pic)) return pic; const turn = goes ? t / long % 1 : Math.min(1, t / Math.max(8, all - 2)) ** .8 / 2; return this.sway.name(a.who, pic, Math.floor(turn * PHASES));
   }
   /** A move in which nothing happens as one long breath. */
   private calm(d: Move, pic: string): Move { let m = this.calms.get(d); if (!m) this.calms.set(d, m = { loop: true, steps: [{ pic, ticks: d.steps.reduce((n, s) => n + s.ticks, 0) }] }); return m; }
   private shown(a: Actor, d: Move): string {
     let move = a.move, step = a.step, t = a.t; if (a.paused) { ({ move, step, t } = a.paused); d = MOVES[a.who][move]; } const halt = d.stride && a.still ? MOVES[a.who].stand ?? MOVES[a.who].idle : null; if (halt) { d = halt; move = 'halt'; [step, t] = at(halt, a.still! - 1); } // whoever has stopped in the middle of a walk stands there
-    if (a.who !== 'hero' && (halt || move === 'idle' || move === 'stand') && d.steps.length > 1 && this.many(a.who, stands(a.who) + '=')) { for (let i = 0; i < step; i++) t += d.steps[i].ticks; step = 0; d = this.calm(d, stands(a.who)); } // there is a film of how they stand
+    if (a.who !== 'hero' && (halt || CALM.test(move)) && d.steps.length > 1 && this.many(a.who, d.steps[0].pic + '=')) { for (let i = 0; i < step; i++) t += d.steps[i].ticks; step = 0; d = this.calm(d, d.steps[0].pic); } // there is a film of how they stand
     let l = this.last.get(a);
-    if (l && a.who !== 'hero' && d.loop && !d.stride && l.move === move && /^(idle|stand)$/.test(move)) { if (this.gathers) l.ahead = (l.ahead ?? 0) + this.now - (l.eyed ?? this.now); l.eyed = this.now; if (l.ahead) [step, t] = at(d, d.steps.slice(0, step).reduce((n, q) => n + q.ticks, t + l.ahead)); }
+    if (l && a.who !== 'hero' && d.loop && !d.stride && l.move === move && CALM.test(move)) { if (this.gathers) l.ahead = (l.ahead ?? 0) + this.now - (l.eyed ?? this.now); l.eyed = this.now; if (l.ahead) [step, t] = at(d, d.steps.slice(0, step).reduce((n, q) => n + q.ticks, t + l.ahead)); }
     const s = d.steps[step];
     if (a.who === 'hero' && RESTS.has(move)) { if (!l) { this.last.set(a, l = { move: 'ease', step, pic: s.pic, from: s.pic, was: 'ease', over: null, since: this.now, at: 0, ago: 0, seen: this.now, to: '', far: 0, got: 0, via: s.pic, joins: 0, flash: 0, blow: -99 }); } return this.rest(a, d, l); }
     if (!l) { this.last.set(a, l = { move, step, pic: s.pic, from: s.pic, was: move, over: null, since: 0, at: 0, ago: 0, seen: 0, to: s.pic, far: 0, got: 0, via: s.pic, joins: 0, flash: 0, blow: -99 }); if (a.who !== 'hero') return l.shown = this.glides(a, d, step, t, l); }
