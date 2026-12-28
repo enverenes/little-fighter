@@ -10,6 +10,8 @@ import type { Actor } from './world';
 
 /** How far a drawing on the way has come, in hundredths. Not every way has all of them: the longer it is and the slower somebody goes it, the more were drawn. */
 export const PARTS = [12, 25, 37, 50, 62, 75, 87] as const;
+/** The great one in the sea moves so slowly that her ways may have twice as many. */
+export const FINER = [10, 12, 18, 25, 31, 37, 43, 50, 56, 62, 68, 75, 81, 87, 93] as const;
 /** Whoever is struck is struck at once: into these nobody glides. */
 const SNAPS = /^(hurt|thrown|floor|dying|stuck|gasp|crash|shiver|kneel|held|caught|gripped)$/;
 type Drawn = Readonly<Record<string, unknown>>;
@@ -53,8 +55,8 @@ const between = (was: string, move: string): Bridge | null => GOING.has(was + '>
 
 /** The drawings on the way from one to another, as far as somebody has drawn them, each with how far it has come (0 to 1). The way back is the same way. */
 export type Way = readonly (readonly [number, string])[];
-export function way(drawn: Drawn, from: string, to: string): Way {
-  const on = (a: string, b: string) => PARTS.map(n => [n / 100, `${a}>${b}.${n}`] as const).filter(([, n]) => n in drawn), there = on(from, to); return there.length ? there : on(to, from).reverse().map(([n, pic]) => [1 - n, pic] as const);
+export function way(drawn: Drawn, from: string, to: string, parts: readonly number[] = PARTS): Way {
+  const on = (a: string, b: string) => parts.map(n => [n / 100, `${a}>${b}.${n}`] as const).filter(([, n]) => n in drawn), there = on(from, to); return there.length ? there : on(to, from).reverse().map(([n, pic]) => [1 - n, pic] as const);
 }
 /** Some ways lead by other drawings, because nobody gets there straight: the bell swings through between his legs before it is behind him, and whoever puts his shovel away takes it down first. The way back is the same. Whoever was filmed on their way goes as in the film. */
 export const VIAS: Partial<Record<Who, Readonly<Record<string, string>>>> = {

@@ -1,7 +1,7 @@
 // What the open sea looks like: the mirror one walks on, what lies under it, and the last one, who stands behind the street up to her waist in it.
 // The rules are in mirror.ts and waif.ts, the pictures of the others in tide.ts.
 import { FINE, grain, patch, TONES } from './ink';
-import { way } from './flow';
+import { FINER, way } from './flow';
 import { KNEES, type Dead } from './keeper';
 import { sunken } from './mirror';
 import type { View } from './view';
@@ -21,6 +21,8 @@ const POSE: Record<Body, { pics: readonly string[]; stay: number; fade: number }
 const TORN = new Set(['gb7', 'gb8', 'gb9', 'gb10', 'gb11', 'gb12']);
 /** Bent down she is somewhere else than standing up. On the way there one sees this picture. */
 const LOW = new Set(['ga7', 'gb1']), HALF = 'gb2', QUICK = 7;
+/** She was filmed as she breathes: so many ticks every drawing of it is seen. If something hurts her or she screams, she doesn't breathe out first (whatever takes no more than `SUDDEN` ticks). */
+const EACH = 4, SUDDEN = 9;
 /** Where her chest opens, in units above her point: its middle, half its height, half its width. Up to `wide` of the time it grows in `steps` drawings over the picture before, then the open one stands there alone. */
 const CHEST = { up: 104, long: 67, half: 31, wide: .86, steps: 15 } as const;
 /** Her pictures are so high, in units, how far their point lies below them, and how far behind the street she stands. */
@@ -46,9 +48,9 @@ interface Ripple { x: number; y: number; age: number; r: number; life: number; s
 const LOWERS = { at: 22, every: 13, r: 26, more: 1.1 } as const;
 
 export class Brine {
-  private ripples: Ripple[] = []; private falls: Falls[] = []; /** There is evening light in the water. */ private gold = false; private last = new Map<number, number>(); private wake = 0; private pic = 'ga0'; private from = 'ga0'; private fade = 1; private speed = 1; private side: 1 | -1 = -1; private was: 1 | -1 = -1;
+  private ripples: Ripple[] = []; private falls: Falls[] = []; /** There is evening light in the water. */ private gold = false; private last = new Map<number, number>(); private wake = 0; private pic = 'ga0'; /** How far she has breathed in, and whether she is breathing out again. */ private breath = 0; private outward = false; private from = 'ga0'; private fade = 1; private speed = 1; private side: 1 | -1 = -1; private was: 1 | -1 = -1;
   constructor(private v: View) {}
-  fresh() { this.ripples = []; this.falls = []; this.last.clear(); this.pic = this.from = 'ga0'; this.fade = 1; this.side = this.was = -1; }
+  fresh() { this.ripples = []; this.falls = []; this.last.clear(); this.pic = this.from = 'ga0'; this.fade = 1; this.breath = 0; this.side = this.was = -1; }
   ripple(x: number, y: number, r: number, life = 46) { this.ripples.push({ x, y, age: 0, r, life, seed: Math.random() * 60 }); }
 
   tick(w: World) {
@@ -60,7 +62,7 @@ export class Brine {
     const m = w.turned?.man; if (m && (w.turned!.below.hugs || w.turned!.homewards) && t % 5 === 0) this.v.bit(m.x + (Math.random() - .3) * 70, TOP + m.z - Math.random() * 8, (Math.random() - .5) * .25, -.3 - Math.random() * .35, 150, ['#ffe2a8', '#ffc27a', '#fff6d8'][t % 3], -.001); // whoever has come home gives off light
     const s = w.waif; if (!w.child) return; if (s.sinks && s.up > 0 && t % 5 === 0) { this.ripple(s.x + (Math.random() - .5) * 90, TOP - BEHIND, 120 + Math.random() * 90, 80); this.v.spray(s.x + (Math.random() - .5) * 120, TOP - 6, 5, [WHITE, PALE, TEAL], 0, TOP); } if (s.up > 0 && (t % 58 === 0 || Math.abs(s.x - this.wake) > 26)) { this.ripple(s.x + (s.x - this.wake), TOP - BEHIND, 150, 120); this.wake = s.x; } if (s.rising > 0 && s.up < 1 && t % 9 === 0) this.ripple(s.x, TOP - BEHIND, 190, 70);
     const h = w.hero; if (h.move === 'lays' && s.laid > 0 && !w.scene && s.laid % LOWERS.every === 1) this.ripple(h.x + h.face * LOWERS.at, TOP + h.z + 2, LOWERS.r + s.laid * LOWERS.more, 44 + s.laid * .5); // the longer the blade goes down, the farther its rings run
-    const p = POSE[s.body], at = p.pics[Math.floor(s.since / p.stay) % p.pics.length]; if (s.sudden) { s.sudden = false; this.pic = this.from = at; this.side = this.was = s.face; this.fade = 1; } if (this.fade < 1) this.fade = Math.min(1, this.fade + this.speed); else if (at !== this.pic || s.face !== this.side) { const via = (LOW.has(at) !== LOW.has(this.pic) || s.face !== this.side) && this.pic !== HALF && s.up >= 1; this.from = this.pic; this.was = this.side; this.pic = via ? HALF : at; if (!via) this.side = s.face; this.fade = 0; this.speed = 1 / (via || this.from === HALF && p.fade < 30 ? QUICK : p.fade); }
+    const p = POSE[s.body], at = p.pics[Math.floor(s.since / p.stay) % p.pics.length]; if (s.sudden) { s.sudden = false; this.pic = this.from = at; this.side = this.was = s.face; this.fade = 1; this.breath = 0; } const leaves = at !== this.pic || s.face !== this.side; if (this.fade < 1) this.fade = Math.min(1, this.fade + this.speed); else if (this.breathes(leaves && p.fade <= SUDDEN, leaves, t)) { /* first she breathes out */ } else if (leaves) { const via = (LOW.has(at) !== LOW.has(this.pic) || s.face !== this.side) && this.pic !== HALF && s.up >= 1; this.from = this.pic; this.was = this.side; this.pic = via ? HALF : at; if (!via) this.side = s.face; this.fade = 0; this.speed = 1 / (via || this.from === HALF && p.fade < 30 ? QUICK : p.fade); }
     if (w.keeper && EMBER[s.body] && t % 6 === 0) this.v.bit(s.x + (Math.random() - .5) * 56, TOP - 14 - Math.random() * 60, (Math.random() - .5) * .3, -.3 - Math.random() * .35, 130, ['#ffe2a8', '#ffc27a', '#fff6d8'][t % 3], -.001); // and sparks go up from him
     if (s.up < 1 && t % 2 === 0) this.v.bit(s.x + (Math.random() - .5) * 150, TOP - BEHIND - Math.random() * TALL * s.up, 0, .6, 40, ['#7fa9b8', '#4d6f80', '#d6fbff'][t % 3], .16); // the sea runs down from her
     if ((s.body === 'open' || s.body === 'sing') && t % 7 === 0) this.v.bit(s.x + (Math.random() - .5) * 70, TOP - 90 - Math.random() * 110, (Math.random() - .5) * .3, -.25 - Math.random() * .3, 130, ['#ffe2a8', '#ffc27a', '#fff6d8'][t % 3], -.001);
@@ -147,9 +149,15 @@ export class Brine {
     if (k > .6) for (let n = 0; n < (k - .6) * 60; n++) { const long = 13 + grain(n * 3.7, 2.4) * 9, turns = (t + n * 5.1) / long, p = turns % 1, at = grain(n * 2.1 + Math.floor(turns), 7.7) - .5; i.dot(x + at * 58 * big, y + (n % 5 - 2) * 2 - 4 * p * (1 - p) * (5 + 13 * k * grain(n * 1.3, 3.1)), i.color(p < .5 ? '#dcecf6' : '#7f9fbe')); }
     i.flush(v.g);
   }
+  /** In a pose that was filmed she breathes in and out as long as she stays; if she wants to leave it, she comes back to where the film began, a drawing a tick. */
+  private breathes(sudden: boolean, leaves: boolean, t: number) {
+    const drawn = this.v.frames.child, there = (n: number) => `${this.pic}=${n}` in drawn; if (sudden || !there(1)) { this.breath = 0; return false; }
+    if (leaves) { this.outward = false; if (this.breath > 0) this.breath--; return this.breath > 0; }
+    if (t % EACH === 0) { if (this.breath <= 0) this.outward = false; else if (!there(this.breath + 1)) this.outward = true; this.breath += this.outward ? -1 : 1; } return true;
+  }
   /** The drawing she is at: on her way from one pose into the next, never two of her at once. */
   private get shown(): readonly [pic: string, side: 1 | -1] {
-    const k = this.fade; if (k >= 1) return [this.pic, this.side]; if (TORN.has(this.pic)) return k < CHEST.wide && !TORN.has(this.from) ? [this.from, this.was] : [this.pic, this.side]; if (this.was !== this.side) return k < .5 ? [this.from, this.was] : [this.pic, this.side]; const on = way(this.v.frames.child, this.from, this.pic); return [on.length ? on[Math.min(on.length - 1, Math.floor(k * on.length))][1] : k < .5 ? this.from : this.pic, this.side];
+    const k = this.fade; if (k >= 1) return [this.breath > 0 ? `${this.pic}=${this.breath}` : this.pic, this.side]; if (TORN.has(this.pic)) return k < CHEST.wide && !TORN.has(this.from) ? [this.from, this.was] : [this.pic, this.side]; if (this.was !== this.side) return k < .5 ? [this.from, this.was] : [this.pic, this.side]; const on = way(this.v.frames.child, this.from, this.pic, FINER), soft = on.length > 7 ? k * k * (3 - 2 * k) : k; return [on.length ? on[Math.min(on.length - 1, Math.floor(soft * on.length))][1] : k < .5 ? this.from : this.pic, this.side];
   }
   /** Her chest opens. A crack with light in it runs up and down, then what she wears is torn aside, drawing after drawing, and threads still hold across it for a while. */
   private tear(x: number, y: number) {
