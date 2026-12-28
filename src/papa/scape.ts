@@ -15,6 +15,7 @@ export const W = 640, H = 360, FEET = STREET.top;
 /** One piece of the wall that is painted at once: so many fields across and up. */
 const PIECE = { w: 16, h: 9 } as const;
 /** So far above the line he walks on the strip of the ground begins, with its grass; so far the stones themselves; and so far they stick out at a side. */
+/** How far under the skin of the sea it gets darker each time. */ const FATHOMS = [9, 16, 24, 33, 43, 54, 66] as const;
 const LIP = 15, STEP = 7; export const SIDE = 5; /** In this row of the strip the front of its stones begins. */ const FRONT = 21;
 /** Of each piece so much more is painted on every side. The broken edge under a ceiling begins so far up in the stone. */
 const PAD = 24, UNDER = 27;
@@ -154,8 +155,8 @@ export abstract class Scape<R extends Rules> implements Look {
     each((cx, cy, x, y, k) => { if (k !== '#' || stone(cx, cy + 1)) return; let deep = 1; while (deep < 4 && stone(cx, cy - deep)) deep++; const h = Math.min(top[3], wall(cx, cy) || wall(cx - 1, cy) ? LIP + 24 : deep * CELL + LIP), u = (cx * CELL % top[2] + top[2]) % top[2], m = Math.min(CELL, top[2] - u), out = [stone(cx - 1, cy) ? 0 : SIDE, stone(cx + 1, cy) ? 0 : SIDE];
       this.put(g, 'top', x, y - LIP, [u, 0, m, h]); if (m < CELL) this.put(g, 'top', x + m, y - LIP, [0, 0, CELL - m, h]);
       if (out[0]) this.put(g, 'end', x - SIDE, y - STEP - 1); if (out[1]) { g.save(); g.translate(x + CELL + SIDE, y - STEP - 1); g.scale(-1, 1); this.put(g, 'end1', 0, 0); g.restore(); } });
-    // whatever stands on the ground stands behind its front edge: under it the ground goes on
-    each((cx, cy, x, y, k) => { if (k !== '#' || !stone(cx, cy + 1) || this.lay.whole?.(cx)) return; const open = (s: number) => { for (let n = 1; n < 9; n++) { if (!stone(cx + s * n, cy)) return false; if (!stone(cx + s * n, cy + 1)) return true; } return false; }; if (!open(-1) && !open(1)) return;
+    // whatever stands on the ground stands behind its front edge: under it the ground goes on. A step up is ground itself
+    each((cx, cy, x, y, k) => { if (k !== '#' || !stone(cx, cy + 1) || this.lay.whole?.(cx)) return; const open = (s: number) => { for (let n = 1; n < 9; n++) { if (!stone(cx + s * n, cy)) return false; if (!stone(cx + s * n, cy + 1)) return true; } return false; }; if (stone(cx, cy + 4) ? !open(-1) && !open(1) : !open(-1) || !open(1)) return;
       const u = (cx * CELL % top[2] + top[2]) % top[2], m = Math.min(CELL, top[2] - u), h = top[3] - FRONT; this.put(g, 'top', x, y - LIP + FRONT, [u, FRONT, m, h]); if (m < CELL) this.put(g, 'top', x + m, y - LIP + FRONT, [0, FRONT, CELL - m, h]);
       for (let q = 0; q < CELL; q++) { const n = cx * CELL + q, deep = Math.floor(grain(n * .19, cy * 3.7) * 5); g.fillStyle = this.tint.dark; g.fillRect(x + q, y - LIP + FRONT, 1, deep); } // and it doesn't end like cut with a knife: its shadow is torn, small stones have come off it
       for (let n = 0; n < 2; n++) { const v = grain(cx * 3.1 + n * 5.7, cy * 1.9); if (v < .4) continue; const q = Math.floor(grain(cx * 7.3 + n * 2.9, cy) * 15), long = 3 + Math.floor(v * 4), at = y - LIP + FRONT + Math.floor(v * 7) - 2; g.fillStyle = this.tint.dark; g.fillRect(x + q - 1, at + 1, long + 2, 2); g.fillStyle = this.tint.chip[0]; g.fillRect(x + q, at, long, 2); g.fillStyle = this.tint.chip[1]; g.fillRect(x + q + (n ? 0 : 1), at - 1, long - 2 + n, 1); } });
@@ -206,7 +207,11 @@ export abstract class Scape<R extends Rules> implements Look {
   /** The sea in the gaps. `front`: over whoever goes under. */
   protected water(w: World, front: boolean) {
     const c = this.v.g, y = FEET - this.lay.sea, t = this.time, [deep, veil, crest, skin, near, far] = this.tint.sea; for (const [a, b] of this.lay.gaps) { const x0 = Math.round(a * CELL - w.cam), x1 = Math.round(b * CELL - w.cam); if (x1 < 0 || x0 > W) continue;
-      if (!front) { c.fillStyle = deep; c.fillRect(x0, y, x1 - x0, 120); continue; } c.fillStyle = veil; c.fillRect(x0, y + 1, x1 - x0, 120); for (let x = x0; x < x1; x++) { const X = x + Math.round(w.cam), k = grain(X * .09 + t * .012, t * .02), up = k > .6 ? 1 : 0; c.fillStyle = k > .52 ? crest : skin; c.fillRect(x, y - up, 1, 1); if (grain(X * .13 - t * .01, 7 + t * .008) > .63) { c.fillStyle = near; c.fillRect(x, y + 5, 1, 1); } if (grain(X * .1 + t * .006, 3 + t * .006) > .66) { c.fillStyle = far; c.fillRect(x, y + 11, 1, 1); } } }
+      if (!front) { c.fillStyle = deep; c.fillRect(x0, y, x1 - x0, 120); continue; } c.fillStyle = veil; c.fillRect(x0, y + 1, x1 - x0, 120); this.fathoms(c, Math.max(0, x0), Math.min(W, x1), y, Math.round(w.cam)); for (let x = x0; x < x1; x++) { const X = x + Math.round(w.cam), k = grain(X * .09 + t * .012, t * .02), up = k > .6 ? 1 : 0; c.fillStyle = k > .52 ? crest : skin; c.fillRect(x, y - up, 1, 1); if (grain(X * .13 - t * .01, 7 + t * .008) > .63) { c.fillStyle = near; c.fillRect(x, y + 5, 1, 1); } if (grain(X * .1 + t * .006, 3 + t * .006) > .66) { c.fillStyle = far; c.fillRect(x, y + 11, 1, 1); } } }
+  }
+  /** The deeper, the darker, step by step, down to the black in the stone beside it: so no gap ends like a pane of glass. The steps are torn a little, and wander. */
+  protected fathoms(c: CanvasRenderingContext2D, x0: number, x1: number, y: number, cam: number) {
+    c.globalAlpha = .3; c.fillStyle = this.tint.dark; for (const d of FATHOMS) { let from = x0, was = -1; for (let x = x0; x <= x1; x++) { const up = x === x1 ? -2 : Math.floor(grain((x + cam) * .045 + d * 3 + this.time * .004, d) * 5); if (up === was) continue; if (was >= 0) c.fillRect(from, y + d - was, x - from, 120); from = x; was = up; } } c.globalAlpha = 1;
   }
   /** What runs along the ground when the bell strikes it: a crest to either side, and nothing in between. */
   wave(x: number, y: number, r: number, k: number) {

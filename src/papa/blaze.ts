@@ -31,7 +31,7 @@ export const flames = (sizes: readonly (readonly [w: number, h: number])[], wind
     const c = document.createElement('canvas'), pad = Math.abs(wind) + 4; c.width = w + pad * 2; c.height = h; const g = c.getContext('2d')!, k = t / LICKS;
     for (let y = 0; y < h; y++) for (let x = 0; x < c.width; x++) {
       const up = 1 - (y + .5) / h, sway = Math.sin(k * Math.PI * 2 + up * 5 + n) * w * .05 * up, u = (x + .5 - pad - w / 2 - wind * up ** 1.4 - sway) / (w / 2), a = wide(u * 2.4 + 8, up * -2.2 * h / w + k * -4 * -1 - up * .6), b = fine(u * 5 + 16, up * -4.6 * h / w + k * 8);
-      const heat = 1.12 - up ** .85 * 1.12 - Math.abs(u) ** 2.2 * (.55 + up * .9) + ((a - .5) * 1.05 + (b - .5) * .5) * (.25 + up * 1.15), low = up < .16 ? 1 - (1 - up / .16) * (.12 + Math.abs(u) * 1.1) : 1, q = TONES.find(o => heat * low > o[1]); if (q) { g.fillStyle = q[0]; g.fillRect(x, y, 1, 1); }
+      const heat = 1.12 - up ** .85 * 1.12 - Math.abs(u) ** 2.2 * (.55 + up * .9) + ((a - .5) * 1.05 + (b - .5) * .5) * (.25 + up * 1.15), low = up < .16 ? Math.max(0, 1 - (1 - up / .16) * (.12 + Math.abs(u) * 1.3)) : 1, q = TONES.find(o => heat * low > o[1]); if (q) { g.fillStyle = q[0]; g.fillRect(x, y, 1, 1); }
     }
     return c;
   });
