@@ -251,27 +251,18 @@ const hero: Record<string, Move> = {
 
 const SLAM: Hit = { dmg: 20, from: 42, to: 118, depth: 21, push: 5, lift: 3.6, stop: 10, shake: 9, breaks: true };
 const SWEEP: Hit = { dmg: 14, from: -66, to: 116, depth: 30, up: 12, push: 5, lift: 2.8, stop: 7, shake: 5, breaks: true };
+/** Down it comes, and then it has to be pulled out of the stones again. */
 const slamTail: Step[] = [
-  { pic: 'b17', ticks: 11, cue: ['bslam'], shake: 10, hit: SLAM },
-  { pic: 'b18', ticks: 22 },
+  { pic: 'bu4', ticks: 3, cue: ['bswing'] }, { pic: 'bu5', ticks: 11, cue: ['bslam'], shake: 10, hit: SLAM },
+  { pic: 'bu5', ticks: 12 }, { pic: 'bu6', ticks: 22, cue: ['bdrag'] }, { pic: 'b20', ticks: 14 },
 ];
 const giant: Record<string, Move> = {
   idle: { loop: true, steps: run('b2', 0, 7, 10, { 1: { cue: ['bchain'] } }) },
   walk: { loop: true, stride: 68, first: 1, rest: [5, 13], steps: run('gw', 0, 15, 4, { 0: { cue: ['bstep'], shake: 2 }, 3: { cue: ['bdrag'] }, 8: { cue: ['bstep'], shake: 2 } }) },
-  slam: {
-    steps: [
-      { pic: 'b28', ticks: 9, cue: ['bchain'] }, { pic: 'b29', ticks: 8 }, { pic: 'b210', ticks: 7 }, { pic: 'b211', ticks: 7, cue: ['bswing'] },
-      { pic: 'b12', ticks: 7 }, { pic: 'b13', ticks: 13, cue: ['bstep'] }, { pic: 'b14', ticks: 7, move: 14 }, { pic: 'b15', ticks: 4, move: 8, cue: ['bswing'] },
-      { pic: 'b16', ticks: 3, move: 6 }, ...slamTail, { pic: 'b11', ticks: 14, cue: ['bdrag'] }, { pic: 'b10', ticks: 12 },
-    ],
-  },
-  /** Every further blow of a string: he heaves the clapper straight back up. */
-  again: {
-    steps: [
-      { pic: 'b11', ticks: 7, cue: ['bchain'] }, { pic: 'b12', ticks: 7, cue: ['bswing'] }, { pic: 'b13', ticks: 8 }, { pic: 'b14', ticks: 6, move: 18 },
-      { pic: 'b15', ticks: 4, move: 10, cue: ['bswing'] }, { pic: 'b16', ticks: 3, move: 6 }, ...slamTail, { pic: 'b11', ticks: 14, cue: ['bdrag'] }, { pic: 'b10', ticks: 12 },
-    ],
-  },
+  /** Drawn after a sheet that was made from one drawing of him: he tears the bell off the ground, swings it low behind him, stretches to his full height and brings it down. */
+  slam: { steps: [{ pic: 'bu1', ticks: 24, cue: ['bchain'] }, { pic: 'bu2', ticks: 16, cue: ['bswing'], move: 10 }, { pic: 'bu3', ticks: 22, cue: ['bstep'], move: 18 }, ...slamTail] },
+  /** Every further blow of a string: he heaves the bell straight back up. */
+  again: { steps: [{ pic: 'bu6', ticks: 6, cue: ['bchain'] }, { pic: 'bu4', ticks: 8, cue: ['bswing'], move: 10 }, { pic: 'bu3', ticks: 18, cue: ['bstep'], move: 24 }, ...slamTail] },
   sweep: {
     steps: [
       { pic: 'b36', ticks: 21, cue: ['bdrag'] }, { pic: 'b37', ticks: 9, cue: ['bchain'] },

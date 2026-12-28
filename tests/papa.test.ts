@@ -97,8 +97,8 @@ test('whoever he calls it upon goes down under it, in the middle of whatever the
 test('a roll passes through the slam, a raised blade at the right moment throws it back', () => {
   const hit = (act: (w: World, pic: string, t: number) => Pad) => { const w = duel(); w.set(w.giant!, 'slam'); for (let i = 0; i < 140; i++) w.step(act(w, w.now(w.giant!).pic, w.giant!.t)); return w; };
   assert.ok(hit(() => REST).hero.hp < 100, 'standing still hurts');
-  assert.equal(hit((_, pic, t) => press(pic === 'b15' && t > 1 ? { guard: true, x: 1 } : {})).hero.hp, 100, 'rolled');
-  let stagger = false; const p = hit((w, pic) => { stagger ||= w.giant!.move === 'hurt'; return press({ guard: pic === 'b15' || pic === 'b16' || pic === 'b17' }); });
+  assert.equal(hit((_, pic, t) => press(pic === 'bu4' && t > 1 ? { guard: true, x: 1 } : {})).hero.hp, 100, 'rolled');
+  let stagger = false; const p = hit((w, pic) => { stagger ||= w.giant!.move === 'hurt'; return press({ guard: pic === 'bu4' || pic === 'bu5' }); });
   assert.equal(p.hero.hp, 100, 'parried'); assert.ok(stagger, 'the bell reels');
 });
 test('the ring of a toll must be jumped', () => {

@@ -27,7 +27,7 @@ export function nearest(s: Skin, x: number, y: number): Dot | null {
 
 /** Where on the screen the thing is that somebody strikes with, in the drawing one sees just now; nowhere as long as it isn't up yet. */
 export function lifted(v: View, a: Actor, w: World): Dot | null {
-  const pic = v.shows(a, w), s = v.skins.get(a.who, pic); if (!s) return null; const t = tip(a.who, pic); if (t === null) return null; const x = t ? s.ax + t[0] : 0, y = t ? s.ay - t[1] : 0, at = t ? nearest(s, x, y) ?? [x, y] : crest(s); if (!at) return null; const dx = v.flipped(a.who, a.face) ? s.ax - 1 - at[0] : at[0] - s.ax;
+  const pic = v.shows(a, w), s = v.skins.get(a.who, pic); if (!s) return null; const [from, to] = pic.split('>'), t = tip(a.who, pic, !!to && v.flow.filmed(a.who, from, to.slice(0, to.lastIndexOf('.')))); if (t === null) return null; const x = t ? s.ax + t[0] : 0, y = t ? s.ay - t[1] : 0, at = t ? nearest(s, x, y) ?? [x, y] : crest(s); if (!at) return null; const dx = v.flipped(a.who, a.face) ? s.ax - 1 - at[0] : at[0] - s.ax;
   return [Math.round(a.x - w.cam) + dx, Math.round(STREET.top + a.z - a.y) - s.ay + at[1]];
 }
 /** A star of light on it, on somebody whose blow comes in so many ticks. What carries a lantern needs none: there the light itself turns (boards.ts). */

@@ -813,7 +813,7 @@ export class World {
   private turn(a: Actor) { if (Math.abs(this.hero.x - a.x) > 6) a.face = this.hero.x > a.x ? 1 : -1; }
   private think(a: Actor) {
     const h = this.hero, dx = h.x - a.x, gap = Math.abs(dx), dz = h.z - a.z;
-    if ((a.move === 'slam' || a.move === 'again') && !['b15', 'b16', 'b17', 'b18'].includes(this.now(a).pic)) a.z += Math.sign(dz) * Math.min(this.phase === 2 ? 1 : .72, Math.abs(dz));
+    if ((a.move === 'slam' || a.move === 'again') && a.step < this.def(a).steps.findIndex(s => s.hit) - 1) a.z += Math.sign(dz) * Math.min(this.phase === 2 ? 1 : .72, Math.abs(dz)); // once the bell comes down he can't follow any more
     if (a.move !== 'idle' && a.move !== 'walk') return;
     if (h.hp <= 0) { this.set(a, 'idle'); return; }
     if (a.wait > 0) { a.wait--; if (a.move === 'walk') this.set(a, 'idle'); if (a.wait < 20) this.turn(a); return; }
