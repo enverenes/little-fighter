@@ -19,6 +19,8 @@ const THROWN = 40;
 const INWARD = [1, .88, .76, .64, .52] as const;
 /** For so many ticks after it has landed a blow is still going through him; so long the cut is hot, so long it gapes, and then it closes. */
 const GOES = 9, HOT = 12, GAPES = 22, CLOSES = 46;
+/** What glows in a cut in somebody with a fire inside, until it has gone out. */
+const EMBERS = ['#fff0b4', '#ffc65a', '#f08a2c', '#c4501e', '#7d2c18', '#3f1a14', '#22100e'] as const;
 /** Which way each of his blows leaves the wound: 0 is ahead of him, a quarter of a circle less is up. */
 const WAYS: Readonly<Record<string, number>> = { cut1: -1.2, cut2: .3, cut3: -.2, cut4: -.6, slam: -.6, dash: .1, plunge: -1.5, crash: -1.5, quick1: .35, quick2: -1.25, quick3: -2.8, quick4: .1, skim: -.5, stab: -1.15, haul1: -.35, haul2: -.15, haul3: -.6, yank: -2.9, heave: -1.35, quake: -1.3 };
 
@@ -118,14 +120,20 @@ export class Welts {
     }
     g.putImageData(this.sheet, 0, 0, 0, 0, s.w, s.h); const p = v.g; p.save(); p.imageSmoothingEnabled = false; p.translate(x, y); if (v.flipped(a.who, a.face)) p.scale(-1, 1); p.drawImage(c, 0, 0, s.w, s.h, -s.ax, -s.ay, s.w, s.h); p.restore();
   }
-  /** The cut itself, on the body it is in. */
+  /** The cut itself, on the body it is in: a tear, not a line. It runs along the way of the blade, but leaves it by a dot here and there, hangs together by a thread now and then, gapes most in the middle and runs out thin at both ends. */
   over(a: Actor, w: World, x: number, y: number) {
     const q = this.all.get(a.id); if (!q?.stays) return; const v = this.v, i = v.ink, { spot, dots, of, seed } = q, pic = v.shows(a, w), s = v.skins.get(a.who, pic), at = s && spot.in(pic); if (!s || !at) return;
-    const n = dots.length, [dc, dr] = [at[0] - spot.at[0], at[1] - spot.at[1]], flip = v.flipped(a.who, a.face), tone = (t: number) => of === 'sea' ? i.seen(INSIDE.sea[t]) : i.color(INSIDE[of][t]), shut = Math.max(0, (q.t - GAPES) / (CLOSES - GAPES)), dark = of === 'fire' ? i.color('#ffe9a0') : i.color('#0b1218'); let was: Dot | null = null;
-    const put = (c: number, r: number, color: number) => { if (solid(s, c, r)) i.dot(x + (flip ? s.ax - 1 - c : c - s.ax), y - s.ay + r, color); };
-    dots.forEach(([c0, r0], k) => { // from one dot of it to the next, so that nothing is missing in between
-      const c = c0 + dc, r = r0 + dr, off = Math.abs(k - (n - 1) / 2) / (n / 2); if (off > 1 - shut) { was = null; return; } const b: Dot = was ?? [c, r], m = Math.max(1, Math.abs(c - b[0]), Math.abs(r - b[1])); was = [c, r]; if (m > 9) return;
-      for (let j = 1; j <= m; j++) { const cc = Math.round(b[0] + (c - b[0]) * j / m), rr = Math.round(b[1] + (r - b[1]) * j / m), wide = off < .72 && (q.t < GAPES || off < .4); if (q.t < HOT) { put(cc, rr, i.color('#fbfff4')); if (wide) put(cc, rr + 1, tone(1)); } else { put(cc, rr, dark); if (wide) put(cc, rr + 1, dark); put(cc, rr + (wide ? 2 : 1), tone(grain(cc * .5 + seed, rr * .4) > .62 ? 1 : 3)); } }
+    const n = dots.length, [dc, dr] = [at[0] - spot.at[0], at[1] - spot.at[1]], flip = v.flipped(a.who, a.face), tone = (t: number) => of === 'sea' ? i.seen(INSIDE.sea[t]) : i.color(INSIDE[of][t]), shut = Math.max(0, (q.t - GAPES) / (CLOSES - GAPES)), burns = of === 'fire', cold = Math.max(0, (q.t - HOT) / (CLOSES - HOT)) * (EMBERS.length - 2);
+    const put = (c: number, r: number, color: number) => { if (solid(s, c, r)) i.dot(x + (flip ? s.ax - 1 - c : c - s.ax), y - s.ay + r, color); }, ember = (k: number) => i.color(EMBERS[Math.max(0, Math.min(EMBERS.length - 1, Math.round(k)))]);
+    let was: Dot | null = null; dots.forEach(([c0, r0], k) => { // from one dot of it to the next, so that nothing is missing in between
+      const off = Math.abs(k - (n - 1) / 2) / (n / 2); if (off > 1 - shut) { was = null; return; } const a0 = dots[Math.max(0, k - 3)], a1 = dots[Math.min(n - 1, k + 3)], tx = a1[0] - a0[0], ty = a1[1] - a0[1], across: Dot = Math.abs(ty) > Math.abs(tx) ? [1, 0] : [0, 1], rag = Math.round((grain(Math.floor(k / 4) * 1.7 + seed, 3.1) - .5) * 2.6);
+      const c = c0 + dc + across[0] * rag, r = r0 + dr + across[1] * rag, b: Dot = was ?? [c, r], m = Math.max(1, Math.abs(c - b[0]), Math.abs(r - b[1])); was = [c, r]; if (m > 9) return; if (q.t >= HOT && off > .2 && grain(Math.floor(k / 3) * 2.3 + seed, 9.7) > .8) return;
+      const gap = off < .3 && q.t < GAPES + 8 ? 2 : off < .78 ? 1 : 0; for (let j = 1; j <= m; j++) {
+        const cc = Math.round(b[0] + (c - b[0]) * j / m), rr = Math.round(b[1] + (r - b[1]) * j / m), [u, o] = across, own = grain(cc * .5 + seed, rr * .4);
+        if (q.t < HOT) { put(cc, rr, i.color('#fbfff4')); if (gap) put(cc + u, rr + o, tone(1)); continue; }
+        if (burns) { const heat = cold + off * 1.6 + own * 1.2; put(cc, rr, ember(heat)); if (gap) { put(cc + u, rr + o, ember(heat + (gap > 1 ? 0 : 1))); put(cc - u, rr - o, ember(heat + 2.4)); } if (gap > 1) put(cc + u * 2, rr + o * 2, ember(heat + 2)); continue; }
+        put(cc, rr, i.color('#0b1218')); if (gap > 1) put(cc + u, rr + o, i.color('#0b1218')); put(cc + u * (gap + (gap ? 0 : 1)), rr + o * (gap + (gap ? 0 : 1)), tone(own > .62 ? 1 : 3)); if (gap > 1 && own > .45) put(cc - u, rr - o, tone(3));
+      }
     });
     i.flush(v.g);
   }
