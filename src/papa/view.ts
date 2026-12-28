@@ -44,7 +44,7 @@ import { Feats } from './feats';
 import type { Bolt } from './foes';
 import { Heat } from './heat';
 import { Iron } from './iron';
-import { FINE, grain, Ink, laid, LONG, nets, patch, type Slice, type Tone, TRAIL } from './ink';
+import { FINE, grain, Ink, laid, LONG, nets, patch, type Slice, type Tone, TRAIL, TONES } from './ink';
 import { Flares, type Size } from './flare';
 import { ABOVE, Flow } from './flow';
 import { Gore } from './gore';
@@ -349,8 +349,15 @@ export class View {
   puff(x: number, y: number, life: number, size: number, tone: Tone, turn = 0, vx = 0, vy = 0) { this.marks.push({ x, y, age: 0, life, size, tone, turn, vx, vy }); }
   /** Dust thrown up by a boot: a few balls that roll away along the ground. `way` says where to and how hard. */
   kick(x: number, y: number, way: number) { this.flares.add('dust', x, y + 1, Math.abs(way) > 1.3 ? 2 : 1, this.dirt, way < 0 ? 1 : -1); }
-  /** Somebody cries out, or something rings: it leaves to both sides, once more after `again` ticks. */
-  howl(x: number, y: number, size: Size, tone: Tone, again = 0) { for (const f of [1, -1] as const) { this.flares.add('howl', x + f * 6, y, size, tone, f); if (again) this.flares.add('howl', x + f * 6, y, size > 1 ? size - 1 as Size : 1, tone, f, again); } }
+  /** Somebody cries out, or something rings: it tears the wet and the dust out of the air around it, to all sides, and once more after `again` ticks. */
+  howl(x: number, y: number, size: Size, tone: Tone, again = 0) { this.torn(x, y, size, tone); if (again) this.cries.push({ x, y, size: size > 1 ? size - 1 as Size : 1, tone, wait: again }); }
+  private cries: { x: number; y: number; size: Size; tone: Tone; wait: number }[] = [];
+  private torn(x: number, y: number, size: Size, tone: Tone) {
+    const n = 14 + size * 9, of = TONES[tone]; for (let i = 0; i < n; i++) {
+      const a = (i + Math.random()) / n * Math.PI * 2, r = 5 + size * 6 + Math.random() * 8, fast = (2.2 + size * .8) * (.5 + Math.random() * .9);
+      this.bits.push({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r * .9, vx: Math.cos(a) * fast, vy: Math.sin(a) * fast * .85, life: 9 + Math.random() * 14, age: 0, size: 1, color: of[1 + i % 3], fall: .05, floor: 999 });
+    }
+  }
   spray(x: number, y: number, n: number, col: string[], push: number, floor: number) {
     for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = .6 + Math.random() * 2.9; this.bits.push({ x, y, vx: Math.cos(a) * v + push * Math.random() * 1.6, vy: Math.sin(a) * v - 1.5, life: 22 + Math.random() * 26, age: 0, size: Math.random() < .3 ? 2 : 1, color: col[i % col.length], fall: .17, floor: floor + Math.random() * 6 - 2 }); }
   }
@@ -371,6 +378,7 @@ export class View {
   /** One tick of everything that only exists to be looked at. */
   tick(w: World | null, tale: Panel | null = null, t = 0) {
     this.time++; this.flow.tick(); this.flow.tense = !!w && !w.scene && w.foes().some(f => Math.abs(f.x - w.hero.x) < 240); this.flow.above = !!w && ABOVE.test(w.hero.move); this.flow.ride = w?.mount.on ?? null; this.struck.tick(); this.stark.tick(); this.recall.tick(); if (this.words > 0) this.words--; this.paint.loud += ((this.words > 0 ? 1 : 0) - this.paint.loud) * .05; this.feats.tick(w); if (tale) this.paint.tick(tale, t); this.quake *= .86; this.kicks.tick(); this.flash *= .87; this.storm *= .9;
+    this.cries = this.cries.filter(q => --q.wait > 0 || (this.torn(q.x, q.y, q.size, q.tone), false));
     this.bits = this.bits.filter(b => { b.x += b.vx; b.y += b.vy; b.vy += b.fall; b.vx *= .97; if (b.y > b.floor) { b.y = b.floor; b.vx *= .5; b.vy = 0; } return ++b.age < b.life; });
     this.marks = this.marks.filter(m => { m.x += m.vx; m.y += m.vy; m.vx *= .9; return ++m.age < m.life; }); this.gore.tick(w?.ruin ? (x, y) => this.crumble.bare(w, x, y - STREET.top) : w && this.look(w)?.bare ? (x, y) => this.look(w)!.bare!(w, x, y) : undefined, !!w && (w.place === 'church' || inStorm(w))); this.flares.tick(); if (w) { this.hud.tick(w); this.lights.tick(w); } this.hush *= .84; this.ringing = this.ringing.filter(r => ++r.age < TOLL.life); this.ghosts = this.ghosts.filter(g => ++g.age < 13);
     if (!w) return; this.flares.wet = this.strokes.wet = onWater(w.place) || w.place === 'flooded' ? () => true : null;
@@ -787,5 +795,5 @@ export class View {
     if (!ready) { c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(360, 290, 160, 2); c.fillStyle = '#e39a4e'; c.fillRect(360, 290, 160 * part, 2); return; }
     c.setTransform(1, 0, 0, 1, 0, 0); this.hud.icon(c, 'i_play', 884 + (p > .75 ? 3 : 0), 580, 2);
   }
-  fresh() { this.kicks.rest(); this.drift.fresh(); this.pierced.fresh(); this.welts.fresh(); this.skins.fresh(); this.struck.rest(); this.stark.rest(); this.forty.fresh(); this.hum.fresh(); this.strokes.fresh(); this.others.clear(); this.outcry.rest(); this.dusk.fresh(); this.levin.fresh(); this.boards.fresh(); this.casks.fresh(); this.cradle.fresh(); this.pearls.fresh(); this.sedge.fresh(); this.through.fresh(); this.jolts.fresh(); this.stones.fresh(); this.brine.fresh(); this.crumble.fresh(); this.burning.fresh(); this.silt.fresh(); this.fathom.fresh(); for (const l of Object.values(this.looks)) l.fresh?.(); this.arcs = []; this.night = 0; this.ringing = []; this.bits = []; this.marks = []; this.gore.fresh(); this.flares.fresh(); this.hud.fresh(); this.lights.fresh(); this.props.fresh(); this.ghosts = []; this.hush = 0; this.quake = this.flash = this.bars = this.storm = 0; this.hpShown = 100; this.bossShown = 1; this.feats.fresh(); this.paint.fresh(); }
+  fresh() { this.cries = []; this.kicks.rest(); this.drift.fresh(); this.pierced.fresh(); this.welts.fresh(); this.skins.fresh(); this.struck.rest(); this.stark.rest(); this.forty.fresh(); this.hum.fresh(); this.strokes.fresh(); this.others.clear(); this.outcry.rest(); this.dusk.fresh(); this.levin.fresh(); this.boards.fresh(); this.casks.fresh(); this.cradle.fresh(); this.pearls.fresh(); this.sedge.fresh(); this.through.fresh(); this.jolts.fresh(); this.stones.fresh(); this.brine.fresh(); this.crumble.fresh(); this.burning.fresh(); this.silt.fresh(); this.fathom.fresh(); for (const l of Object.values(this.looks)) l.fresh?.(); this.arcs = []; this.night = 0; this.ringing = []; this.bits = []; this.marks = []; this.gore.fresh(); this.flares.fresh(); this.hud.fresh(); this.lights.fresh(); this.props.fresh(); this.ghosts = []; this.hush = 0; this.quake = this.flash = this.bars = this.storm = 0; this.hpShown = 100; this.bossShown = 1; this.feats.fresh(); this.paint.fresh(); }
 }
