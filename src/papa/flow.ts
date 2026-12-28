@@ -108,7 +108,7 @@ function at(m: Move, t: number): [number, number] { let k = t % m.steps.reduce((
 /** Where on their second sheet everybody's ways are. */
 type Ways = Partial<Record<Who, Record<string, Spot>>>;
 /** So many pixels of second sheets stay open at once. Whoever has not been around for longest gives theirs back. */
-const OPEN = 34e6;
+const OPEN = 34e6, LONG = 600;
 
 /** What was last to be seen of somebody. `over`: the bridge he is on, since when, and on which step it began; `ago`: so many steps later than the rules his loop has begun. */
 interface Seen { move: string; step: number; pic: string; from: string; was: string; over: Bridge | null; since: number; at: number; ago: number; seen: number; /** Everybody but him: the drawing they set out for, how far they have come from `pic`, and how far they were already on the way in when this step began. */ to: string; far: number; got: number; /** By this drawing they come in: their own, or how they stand. */ via: string; /** So many steps of what they do are not theirs to show, because they come from somewhere else: until then they go straight to the drawing of that step. */ joins: number; /** How brightly they shone last, when they were struck, and which of the films of that is shown (-1: none). */ flash: number; blow: number; kind?: number; /** Where they looked last, when they turned round, and how much later than the rules what they do now begins because of it. */ face?: number; turned?: number; late?: number; /** How long this step had lasted when somebody last looked. */ t?: number; /** Everybody but him: the drawing that was really seen last. */ shown?: string; /** The drawing that is held, since when, and when somebody last looked. */ held?: string; kept?: number; looked?: number }
@@ -118,19 +118,20 @@ export class Flow {
   /** Whether he who strikes comes down from above. */ above = false;
   private readonly ways = new Map<string, Way>(); private readonly counts = new Map<string, number>(); private readonly calms = new Map<Move, Move>(); private all: Ways = {}; private art = '';
   /** 0: on its way. */
-  private readonly sheets = new Map<Who, ImageBitmap | 0>();
+  private readonly sheets = new Map<Who, ImageBitmap | 0>(); /** When somebody was last looked at. */ private readonly eyed = new Map<Who, number>();
   readonly sway: Sway;
   constructor(private drawn: (who: Who) => Record<string, Frame>, leaf: (who: string, f: Frame) => CanvasImageSource = () => null!) { this.sway = new Sway(who => drawn(who as Who), leaf); }
 
   /** The game never waits for any of this: until somebody's second sheet is there, one drawing of theirs follows the other. */
   async open(art: string) { this.art = art; void this.sway.open(art).catch(() => 0); try { this.all = await (await fetch(art + 'flow.json')).json() as Ways; } catch { /* then everybody moves as they are drawn */ } }
   sheet(who: Who): ImageBitmap { return this.sheets.get(who) as ImageBitmap; }
+  /** Whoever is looked at needs their second sheet, however late the list of all of them came, and keeps it for as long as they are there. */
   private need(who: Who) {
-    const old = this.sheets.get(who); if (old !== undefined) { this.sheets.delete(who); this.sheets.set(who, old); return; } const ways = this.all[who]; if (!ways) return; this.sheets.set(who, 0);
+    this.eyed.set(who, this.now); if (this.sheets.has(who)) return; const ways = this.all[who]; if (!ways) return; this.sheets.set(who, 0);
     void fetch(`${this.art}flow-${who}.webp`).then(r => r.blob()).then(b => createImageBitmap(b)).then(im => {
-      let open = im.width * im.height; for (const s of this.sheets.values()) if (s) open += s.width * s.height; for (const [w, s] of this.sheets) { if (open <= OPEN) break; if (s) { open -= s.width * s.height; this.close(w, s); } }
+      let open = im.width * im.height; for (const s of this.sheets.values()) if (s) open += s.width * s.height; for (const [w] of [...this.eyed].sort((a, b) => a[1] - b[1])) { const s = this.sheets.get(w); if (open <= OPEN || this.now - this.eyed.get(w)! < LONG) break; if (s) { open -= s.width * s.height; this.close(w, s); } }
       const f = this.drawn(who); for (const n in ways) f[n] = [...ways[n], 1]; this.sheets.set(who, im); this.forgets();
-    }).catch(() => 0);
+    }).catch(() => void setTimeout(() => this.sheets.delete(who), 4000));
   }
   private close(who: Who, sheet: ImageBitmap) { const f = this.drawn(who); for (const n in this.all[who]) delete f[n]; this.sheets.delete(who); this.forgets(); sheet.close(); }
   private forgets() { this.ways.clear(); this.counts.clear(); }
@@ -176,7 +177,7 @@ export class Flow {
     const m = l.move === 'low' ? LOW : d; return l.pic = m.steps[at(m, t)[0]].pic;
   }
   /** The drawing of this moment. */
-  pic(a: Actor, d: Move): string { if (a.who === 'hero') return this.shown(a, d); this.looks(a); const pic = this.shown(a, d); return this.round(a, d) ?? this.alive(a, d, pic); }
+  pic(a: Actor, d: Move): string { this.need(a.who); if (a.who === 'hero') return this.shown(a, d); this.looks(a); const pic = this.shown(a, d); return this.round(a, d) ?? this.alive(a, d, pic); }
   /** Whoever looks the other way now has turned round, if anybody has drawn it. */
   private looks(a: Actor) { const l = this.last.get(a); if (!l) return; if (l.face && l.face !== a.face && !SNAPS.test(a.move)) l.turned = this.now; l.face = a.face; }
   /** So many ticks of turning round are still to come. */
@@ -199,8 +200,8 @@ export class Flow {
     let move = a.move, step = a.step, t = a.t; if (a.paused) { ({ move, step, t } = a.paused); d = MOVES[a.who][move]; } const halt = d.stride && a.still ? MOVES[a.who].stand ?? MOVES[a.who].idle : null; if (halt) { d = halt; move = 'halt'; [step, t] = at(halt, a.still! - 1); } // whoever has stopped in the middle of a walk stands there
     if (a.who !== 'hero' && (halt || move === 'idle' || move === 'stand') && d.steps.length > 1 && this.many(a.who, stands(a.who) + '=')) { for (let i = 0; i < step; i++) t += d.steps[i].ticks; step = 0; d = this.calm(d, stands(a.who)); } // there is a film of how they stand
     const s = d.steps[step]; let l = this.last.get(a);
-    if (a.who === 'hero' && RESTS.has(move)) { if (!l) { this.need(a.who); this.last.set(a, l = { move: 'ease', step, pic: s.pic, from: s.pic, was: 'ease', over: null, since: this.now, at: 0, ago: 0, seen: this.now, to: '', far: 0, got: 0, via: s.pic, joins: 0, flash: 0, blow: -99 }); } return this.rest(a, d, l); }
-    if (!l) { this.need(a.who); this.last.set(a, l = { move, step, pic: s.pic, from: s.pic, was: move, over: null, since: 0, at: 0, ago: 0, seen: 0, to: s.pic, far: 0, got: 0, via: s.pic, joins: 0, flash: 0, blow: -99 }); if (a.who !== 'hero') return l.shown = this.glides(a, d, step, t, l); }
+    if (a.who === 'hero' && RESTS.has(move)) { if (!l) { this.last.set(a, l = { move: 'ease', step, pic: s.pic, from: s.pic, was: 'ease', over: null, since: this.now, at: 0, ago: 0, seen: this.now, to: '', far: 0, got: 0, via: s.pic, joins: 0, flash: 0, blow: -99 }); } return this.rest(a, d, l); }
+    if (!l) { this.last.set(a, l = { move, step, pic: s.pic, from: s.pic, was: move, over: null, since: 0, at: 0, ago: 0, seen: 0, to: s.pic, far: 0, got: 0, via: s.pic, joins: 0, flash: 0, blow: -99 }); if (a.who !== 'hero') return l.shown = this.glides(a, d, step, t, l); }
     if (a.who !== 'hero') { if (l.move !== move || l.step !== step) this.turns(a.who, d, move, step, s.pic, l); return l.shown = this.glides(a, d, step, t, l); }
     if (l.move !== move || l.step !== step) { if (l.move !== move) { l.over = !(move === 'run' && l.over === brakes && this.now - l.since < 14) ? between(l.move, move) : null; l.since = l.seen = this.now; l.at = step; l.ago = 0; } l.from = l.pic; l.was = l.move; l.move = move; l.step = step; l.pic = s.pic; }
     return this.crosses(a, d, step, l) ?? (l.ago ? d.steps[(step - l.ago + d.steps.length) % d.steps.length].pic : s.pic);

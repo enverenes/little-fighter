@@ -131,3 +131,12 @@ test('whoever turns round is seen to do it, and what they turned round for begin
 test('a loop of one single step begins again, but nobody comes into it twice', () => {
   const d = MOVES.angler.idle, f = filmed('angler', {}), a = { ...actor('angler', 'crash', 0, 0), freeze: 0, flash: 0, face: 1 } as Actor; assert.equal(d.steps.length, 1); looks(f, a, MOVES.angler.crash, 30); Object.assign(a, { move: 'idle', step: 0, t: 0 }); const l = looks(f, a, d, d.steps[0].ticks * 3); assert.ok(l[0].includes('>') || l[1].includes('>'), 'he comes in once'); assert.ok(l.slice(d.steps[0].ticks).every(p => !p.includes('>')), 'and stays');
 });
+test('whoever is seen before the list of the second sheets has come still gets theirs, and nobody who is there loses it again', async () => {
+  const g = globalThis as any, was = { fetch: g.fetch, bit: g.createImageBitmap }, asked: string[] = [], soon = () => new Promise(r => setTimeout(r, 5)); let come: (v?: unknown) => void = () => {}, closed = 0; const late = new Promise(r => { come = r; });
+  g.fetch = (u: string) => { asked.push(u); return u.endsWith('flow.json') ? late.then(() => ({ json: async () => ({ giant: {}, morrow: {}, veyra: {} }) })) : Promise.resolve({ blob: async () => u, json: async () => ({}) }); }; g.createImageBitmap = async () => ({ width: 5000, height: 5000, close() { closed++; } });
+  try {
+    const f = new Flow(() => ({}) as any), there = [actor('giant', 'idle', 0, 0), actor('morrow', 'idle', 0, 0)], look = (l: Actor[], n = 1) => { for (let i = 0; i < n; i++) { f.tick(); for (const a of l) f.pic(a, MOVES[a.who].idle); } }; const open = f.open('');
+    look(there, 5); assert.ok(!asked.some(u => u.includes('giant'))); come(); await open; look(there); await soon(); assert.deepEqual(asked.filter(u => u.startsWith('flow-')), ['flow-giant.webp', 'flow-morrow.webp']); assert.ok(f.sheet('giant') && f.sheet('morrow')); look(there, 700); assert.equal(closed, 0, 'both are too big together, but both are there');
+    look([actor('morrow', 'idle', 0, 0)], 700); look([actor('veyra', 'idle', 0, 0)]); await soon(); assert.ok(!f.sheet('giant') && f.sheet('veyra'), 'he who has long been gone gives his back'); assert.equal(asked.filter(u => u.startsWith('flow-')).length, 3);
+  } finally { g.fetch = was.fetch; g.createImageBitmap = was.bit; }
+});
