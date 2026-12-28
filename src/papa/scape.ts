@@ -32,6 +32,7 @@ export interface Rules { readonly land: Land; readonly fell: number; readonly th
 export interface Lay {
   readonly rooms: readonly Room[]; readonly sea: number; readonly gaps: readonly (readonly [x0: number, x1: number])[]; readonly pools: readonly { x0: number; x1: number; y: number }[]; readonly lying?: readonly (readonly [far: number, by: number, dark: number])[];
   readonly rings: readonly { x: number; y: number }[]; readonly rotten: readonly (readonly [x0: number, x1: number, top: number])[]; readonly stars: readonly { x: number; y: number }[];
+  /** What the planks are made of that begin in that field, and from which dot of that piece on. Otherwise wood. */ planks?(from: number, cy: number): readonly [name: string, at: number] | undefined;
 }
 /** Its colours. `name`: the sheet with its pieces. */
 export interface Tint {
@@ -153,7 +154,7 @@ export abstract class Scape<R extends Rules> implements Look {
       const u = (cx * CELL % top[2] + top[2]) % top[2], m = Math.min(CELL, top[2] - u), h = top[3] - FRONT; this.put(g, 'top', x, y - LIP + FRONT, [u, FRONT, m, h]); if (m < CELL) this.put(g, 'top', x + m, y - LIP + FRONT, [0, FRONT, CELL - m, h]);
       for (let q = 0; q < CELL; q++) { const n = cx * CELL + q, deep = Math.floor(grain(n * .19, cy * 3.7) * 5); g.fillStyle = this.tint.dark; g.fillRect(x + q, y - LIP + FRONT, 1, deep); } // and it doesn't end like cut with a knife: its shadow is torn, small stones have come off it
       for (let n = 0; n < 2; n++) { const v = grain(cx * 3.1 + n * 5.7, cy * 1.9); if (v < .4) continue; const q = Math.floor(grain(cx * 7.3 + n * 2.9, cy) * 15), long = 3 + Math.floor(v * 4), at = y - LIP + FRONT + Math.floor(v * 7) - 2; g.fillStyle = this.tint.dark; g.fillRect(x + q - 1, at + 1, long + 2, 2); g.fillStyle = this.tint.chip[0]; g.fillRect(x + q, at, long, 2); g.fillStyle = this.tint.chip[1]; g.fillRect(x + q + (n ? 0 : 1), at - 1, long - 2 + n, 1); } });
-    const wood = this.box('wood'); each((cx, cy, x, y, k) => { if (k !== '=') return; let from = cx; while (at(from - 1, cy) === '=') from--; const u = ((cx - from) * CELL + from * 37 + cy * 61) % wood[2], m = Math.min(CELL, wood[2] - u); this.put(g, 'wood', x, y - 2, [u, 0, m, wood[3]]); if (m < CELL) this.put(g, 'wood', x + m, y - 2, [0, 0, CELL - m, wood[3]]); if (from === cx) this.put(g, 'woodend', x - 5, y - 2); if (at(cx + 1, cy) !== '=') this.put(g, 'woodend1', x + CELL - 1, y - 2); });
+    each((cx, cy, x, y, k) => { if (k !== '=') return; let from = cx; while (at(from - 1, cy) === '=') from--; const [name, u0] = this.lay.planks?.(from, cy) ?? ['wood', from * 37 + cy * 61], wood = this.box(name), u = ((cx - from) * CELL + u0) % wood[2], m = Math.min(CELL, wood[2] - u); this.put(g, name, x, y - 2, [u, 0, m, wood[3]]); if (m < CELL) this.put(g, name, x + m, y - 2, [0, 0, CELL - m, wood[3]]); if (from === cx) this.put(g, name + 'end', x - 5, y - 2); if (at(cx + 1, cy) !== '=') this.put(g, name + 'end1', x + CELL - 1, y - 2); });
     im = any ? g.canvas : null; this.walls.set(key, im); return im;
   }
   /** How far the picture has been moved up just now. */
