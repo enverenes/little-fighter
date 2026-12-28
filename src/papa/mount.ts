@@ -17,7 +17,7 @@ const REACH = { x: 78, z: 40 } as const, OVER = 56, UP = { crouch: 4, rise: 19, 
 export const DRIVE = { first: 26, more: 8, out: 16, most: 3, waits: 26 } as const;
 const RIP: Hit = { dmg: DRIVE.out, from: 0, to: 0, depth: 0, push: 0, stop: 6, shake: 9 };
 /** How far from it he comes down again, and how much farther if there is more to come. After how many ticks it is on its feet again. */
-const BACK = { near: 62, far: 44 } as const, RISES = 34, FALLS = .33;
+const BACK = { near: 62, far: 44 } as const, FALLS = .33; export const RISES = 34;
 
 export interface Ride {
   b: Actor; part: 'up' | 'in' | 'out' | 'off'; t: number;
@@ -83,7 +83,7 @@ export class Mount {
   /** Out again. Only this can be the end of it. */
   private tears(w: World, h: Actor, m: Ride) {
     const b = m.b; w.owed.all(w, b); w.flash(.14); w.say({ k: 'stab', x: h.x, z: b.z, y: h.y, n: 9, who: b.who }); w.hurt(b, RIP, h, -m.side); this.spent = b; m.part = 'off'; m.t = -5;
-    if (b.move !== m.move) return; const s = w.def(b).steps; while (s[b.step + 1]?.pic === s[b.step].pic) b.step++; b.t = Math.max(b.t, s[b.step].ticks - RISES);
+    if (b.move !== m.move) return; const s = w.def(b).steps; while (s[b.step + 1]?.pic === s[b.step].pic) b.step++; b.t = Math.max(0, s[b.step].ticks - RISES);
   }
   /** Backwards over his own head, to where he came from. */
   private flies(w: World, h: Actor, m: Ride) {

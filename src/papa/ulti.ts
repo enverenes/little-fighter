@@ -15,6 +15,7 @@ export const TIMES = {
   shade: { blows: [40, 63, 114], free: 40, over: 180 },
 } as const;
 const VIEW = 640, BLOW = { from: 0, to: 0, depth: 0, push: 0, stop: 0 };
+const REELS = /^(hurt|flinch)$/;
 const mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length;
 const small = (a: Actor) => isSmall(a.who), high = (a: Actor) => (a.at ?? 0) + a.y;
 
@@ -59,7 +60,7 @@ export function strike(w: World, f: Feat) {
     if (f.t === a) { w.cue('bswing', h.x); w.shake(8); all(16, 6.6); }
     if (f.t === b) { w.cue('bswing', h.x, .85); w.shake(9); all(16, 2.2); }
     if (f.t === c) { w.cue('bslam', f.x); w.cue('ground', f.x); w.shake(16); for (const o of foes) if (small(o)) { o.freeze = 0; o.y = Math.min(o.y, 20 + (l ? Math.max(0, high(h) - o.at!) : 0)); o.vy = -4; } all(36, 4); }
-    // the blow holds them where it met them, in the air, until the last one comes down
-    if (f.t > a && f.t < c) for (const o of foes) if (!small(o) || f.t > b + 5) o.freeze = Math.max(o.freeze, 2);
+    // the blow holds them where it met them, in the air, until the last one comes down; whoever is too heavy for that goes on reeling, three times as slowly
+    if (f.t > a && f.t < c) for (const o of foes) if (!small(o) || f.t > b + 5) { if (small(o) || !REELS.test(o.move)) o.freeze = Math.max(o.freeze, 2); else if (f.t % 3) o.freeze = Math.max(o.freeze, 1); }
   }
 }

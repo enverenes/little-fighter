@@ -105,7 +105,7 @@ export class Feats {
     c.save(); c.globalAlpha = k; c.beginPath(); c.rect(-12, line, W + 24, H - line + 12); c.clip(); c.beginPath(); c.ellipse(x0, y0, r, r * .3, 0, 0, Math.PI * 2); c.clip();
     c.fillStyle = '#03060d'; c.fillRect(-12, line, W + 24, H - line + 12);
     // what stands on it stands in it too, upside down
-    c.globalAlpha = k * .42; for (const a of w.actors) if (!w.now(a).gone) { c.save(); c.translate(0, (TOP + a.z) * 2 + 1); c.scale(1, -1); v.sprite(a.who, w.now(a).pic, a.x - w.cam, TOP + a.z - a.y, a.face, '#0a1424'); c.restore(); }
+    c.globalAlpha = k * .42; for (const a of w.actors) if (!w.now(a).gone) { c.save(); c.translate(0, (TOP + a.z) * 2 + 1); c.scale(1, -1); v.sprite(a.who, v.shows(a, w), a.x - w.cam, TOP + a.z - a.y, a.face, '#0a1424'); c.restore(); }
     c.globalAlpha = k;
     for (let i = 0; i < 90; i++) { const y = line + 2 + (i * 37 % (H - line)), deep = (y - line) / (H - line), long = 4 + deep * 34 * grain(i * 3.1, 7), x = ((i * 113.7 + Math.sin(v.time / 50 + i) * 9 - w.cam * (.6 + deep * .4)) % 700 + 700) % 700 - 30; c.fillStyle = i % 5 ? '#0e1c33' : '#29486e'; c.fillRect(Math.round(x), y, Math.round(long), 1); }
     const go = soft(part(f.t, T.call, T.up - 4)), near = part(f.t, T.call + 14, T.up + 6);
@@ -168,7 +168,7 @@ export class Feats {
   }
   /** Everything in front of the figures. */
   front(w: World, f: Feat) {
-    const v = this.v, c = v.g, h = w.hero, him = () => v.sprite('hero', w.now(h).pic, h.x - w.cam, TOP + h.z - h.y, h.face, '#0a0c12'), all = (s: string) => { c.fillStyle = s; c.fillRect(-14, -14, W + 28, H + 28); };
+    const v = this.v, c = v.g, h = w.hero, him = () => v.sprite('hero', v.shows(h, w), h.x - w.cam, TOP + h.z - h.y, h.face, '#0a0c12'), all = (s: string) => { c.fillStyle = s; c.fillRect(-14, -14, W + 28, H + 28); };
     if (f.kind === 'hand') {
       const T = TIMES.hand, x = f.x - w.cam, now = f.t - T.shut;
       if (now >= -3 && now < 0) { this.claw(1, x, 0); this.foam(x, 68, 1); }
@@ -183,7 +183,7 @@ export class Feats {
       if (since > 0 && since < 3) { all('#04050a'); v.ink.needle(W / 2, y, a, 900, since === 1 ? 4 : 10, v.ink.color('#ffffff'), v.ink.color('#cfeaff')); }
       else if (since >= 3 && since < 5) all('#ffffff'); else if (since >= 5 && since < 29) { const s = v.ink.color(['#2a2e38', '#6b7683', '#9ba6b0'][(since - 5) / 8 | 0]); v.ink.needle(W / 2, y, a, 900, 1, s, s); }
     }
-    if (f.kind === 'shade') { const since = f.t - TIMES.shade.blows[2]; if (since >= 0 && since < 5) { all(since < 3 ? '#e4edf5' : '#9c1226'); const [gx, y, face] = this.place(w); this.giant.draw(c, v.ink, f.t, Math.round(gx - w.cam), y, face, v.ink.color('#0a0c12')); v.ink.flush(c); v.sprite('hero', w.now(h).pic, h.x - w.cam, TOP + h.z - h.y, h.face, '#e0203c'); } }
+    if (f.kind === 'shade') { const since = f.t - TIMES.shade.blows[2]; if (since >= 0 && since < 5) { all(since < 3 ? '#e4edf5' : '#9c1226'); const [gx, y, face] = this.place(w); this.giant.draw(c, v.ink, f.t, Math.round(gx - w.cam), y, face, v.ink.color('#0a0c12')); v.ink.flush(c); v.sprite('hero', v.shows(h, w), h.x - w.cam, TOP + h.z - h.y, h.face, '#e0203c'); } }
     v.ink.flush(c);
   }
 }

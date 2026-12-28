@@ -6,8 +6,9 @@ import { cels } from '../src/papa/cels';
 import { breathes, BRIDGES, Flow, HALTS, LANDS, LOW, nearest, PARTS, stands, VIAS, way } from '../src/papa/flow';
 import { Jolts } from '../src/papa/jolt';
 import { MOVES, type Who } from '../src/papa/moves';
-import type { Ride } from '../src/papa/mount';
+import { RISES, type Ride } from '../src/papa/mount';
 import { PHASES, places, sway } from '../src/papa/sway';
+import { TIMES } from '../src/papa/ulti';
 import type { Frame } from '../src/papa/view';
 import { World, type Actor } from '../src/papa/world';
 import { player } from './papa-player';
@@ -40,9 +41,9 @@ test('a blow is seen the moment it lands, whoever strikes', () => {
 const by = (who: Who, a: string, b: string) => [a, ...(VIAS[who]?.[a + '>' + b] ?? VIAS[who]?.[b + '>' + a] ?? '').split(' ').filter(Boolean), b];
 test('what is shown is the drawing of the moment or lies on the way to it or on from it, and there is time to see the drawing itself', () => {
   for (const who of whos) for (const [move, d] of Object.entries(MOVES[who])) { if (rests(who, move)) continue;
-    const f = flow(), a = actor(who, move, 0, 0);
+    const f = flow(), a = actor(who, move, 0, 0), from = !d.loop && /^(hurt|stuck|gasp|crash)$/.test(move) ? d.steps.reduce((k, q, i) => q.ticks > d.steps[k].ticks ? i : k, 0) : 99, later = d.steps.slice(from).flatMap((s, i, l) => by(who, s.pic, l[i + 1]?.pic ?? stands(who))), all = new Set<string>(); // whoever lies there sets out for his feet before the rules do
     d.steps.forEach((s, i) => {
-      const next = d.steps[i + 1] ?? (d.loop ? d.steps[0] : { pic: stands(who) }), near = new Set([...by(who, d.steps[i - 1]?.pic ?? s.pic, s.pic), ...by(who, s.pic, next.pic)]); let own = 0; for (let t = 0; t < s.ticks; t++) { Object.assign(a, { step: i, t }); const p = f.pic(a, d); if (p === s.pic) own++; else assert.ok(p.split('.')[0].split('>').every(k => near.has(k)), `${who} ${move} ${i} at ${t}: ${p}`); } assert.ok(own > 0, `${who} ${move} ${i} is never seen`);
+      const next = d.steps[i + 1] ?? (d.loop ? d.steps[0] : { pic: stands(who) }), near = new Set([...by(who, d.steps[i - 1]?.pic ?? s.pic, s.pic), ...by(who, s.pic, next.pic), ...i >= from ? later : []]); let own = 0; for (let t = 0; t < s.ticks; t++) { Object.assign(a, { step: i, t }); const p = f.pic(a, d); all.add(p); if (p === s.pic) own++; else assert.ok(p.split('.')[0].split('>').every(k => near.has(k)), `${who} ${move} ${i} at ${t}: ${p}`); } assert.ok(own > 0 || i > from && all.has(s.pic), `${who} ${move} ${i} is never seen`);
     });
   }
 });
@@ -124,7 +125,19 @@ test('whoever was filmed on their way goes as in the film, even where all others
 test('whoever was filmed standing breathes that film from its first drawing to its last, over and over, whatever step the rules are at', () => {
   const f = filmed('morrow', { 'oc0=': 14 }), d = MOVES.morrow.idle, a = { ...actor('morrow', 'idle', 0, 0), freeze: 0, flash: 0, face: -1 } as Actor, l = looks(f, a, d, 400).slice(20).map(p => p.split('~')[0]); assert.ok(l.every(p => p === 'oc0' || p.startsWith('oc0=')), `${l.find(p => !p.startsWith('oc0'))}`); assert.equal(new Set(l).size, 15);
   const at = (p: string) => +(p.split('=')[1] ?? 0); for (let i = 1; i < l.length; i++) assert.ok([0, 1].includes((at(l[i]) - at(l[i - 1]) + 15) % 15), `${l[i - 1]} -> ${l[i]}`); let same = 0; l.forEach((p, i) => { same = p === l[i - 1] ? same + 1 : 1; assert.ok(same <= 9, p); });
-  const down = { ...actor('morrow', 'hurt', 0, 0), freeze: 0, flash: 0, face: -1 } as Actor, g = filmed('morrow', { 'oc9=': 10 }), seen = looks(g, down, MOVES.morrow.hurt, 59); assert.ok(seen.filter(p => p.startsWith('oc9=')).length > 12, 'beaten, too'); assert.ok(seen.slice(-6).some(p => p.startsWith('oc9>oc10')), 'and then he sets out');
+  const down = { ...actor('morrow', 'hurt', 0, 0), freeze: 0, flash: 0, face: -1 } as Actor, g = filmed('morrow', { 'oc9=': 10 }), lies = { steps: [{ pic: 'oc8', ticks: 13 }, { pic: 'oc9', ticks: 120 }, { pic: 'oc10', ticks: 14 }] }, seen = looks(g, down, lies, 146); assert.ok(seen.filter(p => p.startsWith('oc9=')).length > 40, 'beaten, too'); assert.ok(seen.slice(-40).some(p => p.startsWith('oc9>oc10')), 'and then he sets out');
+});
+test('whoever was down gets up evenly and in one go, through every drawing of it, and stands when the rules say so', () => {
+  let n = 0; for (const who of whos) for (const move of ['hurt', 'stuck', 'gasp', 'crash']) { const d = MOVES[who][move]; if (who === 'hero' || who === 'twin' || !d || d.loop) continue; const from = d.steps.reduce((k, q, i) => q.ticks > d.steps[k].ticks ? i : k, 0), after = d.steps.slice(from + 1), lies = d.steps[from]; if (lies.ticks < 24 || !after.length || after.some(q => q.pic === lies.pic)) continue;
+    const long = d.steps.reduce((k, q) => k + q.ticks, 0), rest = after.reduce((k, q) => k + q.ticks, 0), path = [lies.pic, ...after.map(q => q.pic)]; if (path[path.length - 1] !== stands(who) && (move === 'hurt' || d.steps.some(q => q.hit))) path.push(stands(who)); const ways = path.slice(1).flatMap((p, i) => { const l = way(all, path[i], p).map(q => q[1]); return [...l, ...i < after.length ? [p] : []]; }); if (ways.length <= after.length || path.slice(1).some((p, i) => p !== path[i] && !way(all, path[i], p).length)) continue; n++;
+    const l = looks(flow(), { ...actor(who, move, 0, 0), freeze: 0, flash: 0, face: -1 } as Actor, d, long).map(p => p.split('~')[0]), up = l.slice(long - rest - lies.ticks), first = up.indexOf(ways[0]); assert.ok(first >= 0, `${who} ${move} never sets out`); const seen = up.slice(first); assert.deepEqual([...new Set(seen)], [...new Set(ways)], `${who} ${move}`);
+    const each = ways.map(q => seen.filter(p => p === q).length); assert.ok(Math.min(...each) >= 1 && Math.max(...each) - Math.min(...each) <= 1 + Math.max(...each) / 2, `${who} ${move}: ${each}`); assert.ok(ways.length < 12 || rest + lies.ticks < 55 || Math.min(...each) >= 2, `${who} ${move}: ${each}`); }
+  assert.ok(n > 8, `${n}`);
+});
+test('whoever comes down on somebody who is getting up pushes him down again the way he came, and afterwards he gets up from there', () => {
+  const f = flow(), d = MOVES.stoker.hurt, a = { ...actor('stoker', 'hurt', 0, 0), freeze: 0, flash: 0, face: -1 } as Actor; const before = looks(f, a, d, 14 + 52); assert.ok(before[before.length - 1].startsWith('fb11>fc3') || before[before.length - 1].startsWith('fc3'), before[before.length - 1]);
+  const ride = { b: a, part: 'up', t: 0 } as unknown as NonNullable<Flow['ride']>; f.ride = ride; const down: string[] = []; for (let i = 0; i < 37; i++) { ride.t = i; f.tick(); down.push(f.pic(a, d)); } const names = [...new Set(down.map(p => p.split(/[~=]/)[0]))]; assert.equal(names[names.length - 1], 'fb11'); assert.ok(names.length > 5, names.join(' ')); const at = (p: string) => p === 'fb11' ? 0 : p === 'fc3' ? 100 : +p.split('.')[1] + (p.startsWith('fc3>') ? 100 : 0); for (let i = 1; i < names.length; i++) assert.ok(at(names[i]) < at(names[i - 1]), names.join(' '));
+  f.ride = null; Object.assign(a, { step: 1, t: d.steps[1].ticks - RISES }); const up = looks(f, a, d, RISES + d.steps[2].ticks).map(p => p.split(/[~=]/)[0]), l = [...new Set(up)]; assert.equal(l[0], 'fb11'); assert.ok(l.length >= 15, l.join(' ')); assert.ok(l[l.length - 1].startsWith('fc3>fb0.'), l.join(' '));
 });
 test('whoever is down and struck takes every blow in its own film, never the same twice in a row, and has another one for what comes from above', () => {
   const f = filmed('morrow', { 'oc9!1.': 8, 'oc9!2.': 8, 'oc9!3.': 6, 'oc9!0.': 7 }), d = { steps: [{ pic: 'oc8', ticks: 13 }, { pic: 'oc9', ticks: 400 }] }, a = { ...actor('morrow', 'hurt', 0, 0), freeze: 0, flash: 0, face: -1 } as Actor; looks(f, a, d, 40); const kinds: string[] = [];
@@ -141,9 +154,21 @@ test('while he leaps onto them they go on breaking down, under his blade they th
   ride.part = 'in'; const under = Array.from({ length: 60 }, (_, t) => f.writhes('morrow', 'oc9', t)); assert.equal(under[0], 'oc9!9.1'); assert.equal(new Set(under.filter(p => p!.includes('!'))).size, 7); assert.equal(new Set(under.slice(21)).size, 5, 'then it breathes'); assert.equal(f.writhes('morrow', 'oc10', 3), null, 'nobody was filmed like that');
   for (let i = 0; i < 40; i++) { a.freeze = 2; f.tick(); assert.equal(nearest(f.pic(a, d)), 'oc9'); } f.ride = null; a.freeze = 0; a.t = 12; const after = looks(f, a, d, 20); assert.ok(after.every(p => !p.startsWith('oc8')), after.join(' '));
 });
+test('nobody is made of stone while a great blow holds the street: they breathe until it comes, break down in its grip, throw themselves about with every squeeze, and nobody falls a second time', () => {
+  const T = TIMES.hand; for (const who of ['giant', 'mender', 'morrow', 'yoke', 'stoker', 'sevrin', 'collector', 'veyra'] as const) {
+    const d = MOVES[who].hurt, lies = d.steps.reduce((k, q, i) => q.ticks > d.steps[k].ticks ? i : k, 0), pic = d.steps[lies].pic, f = filmed(who, { [pic + '!9.']: 14 }), a = { ...actor(who, 'idle', 0, 3), freeze: 0, flash: 0, face: -1 } as Actor;
+    const goes = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => { f.great = { kind: 'hand', t: from + i, x: 0 }; if (from + i === T.shut || (T.squeeze as readonly number[]).includes(from + i)) Object.assign(a, { flash: 6, freeze: 2 }); f.tick(); const p = f.pic(a, d === MOVES[who].hurt && a.move === 'hurt' ? d : MOVES[who].idle); if (a.flash > 0) a.flash--; return p; });
+    looks(f, a, MOVES[who].idle, 4); assert.ok(new Set(goes(0, T.up)).size > 2, who + ' stands there like a stone'); Object.assign(a, { move: 'hurt', step: 0, t: 0 }); const l = goes(T.up, T.free); assert.equal(l[0], d.steps[0].pic); assert.ok(new Set(l).size > 12, `${who}: ${[...new Set(l)].join(' ')}`);
+    assert.equal(l.filter((p, i) => p === pic + '!9.1' && l[i - 1] !== p).length, 4, who + ' feels every squeeze'); const down = l.findIndex(p => p === pic + '!9.1'); assert.ok(down < T.shut - T.up, who); assert.ok(l.slice(down).every(p => nearest(p) === pic), who);
+    f.great = null; a.freeze = 0; a.flash = 0; for (let i = 0; i <= lies; i++) for (let t = 0; t < Math.min(16, d.steps[i].ticks); t++) { Object.assign(a, { step: i, t }); f.tick(); assert.equal(nearest(f.pic(a, d)), pic, `${who} falls once more at ${i} ${t}`); }
+  }
+});
 test('whoever turns round is seen to do it, and what they turned round for begins only then; but a blow never waits for it', () => {
   const f = filmed('morrow', { 'oc0/': 6 }), a = { ...actor('morrow', 'idle', 0, 0), freeze: 0, flash: 0, face: -1 } as Actor; looks(f, a, MOVES.morrow.idle, 30); a.face = 1; const l = looks(f, a, MOVES.morrow.idle, 20), one = l.filter(p => p.includes('/')); assert.deepEqual([...new Set(one)], [1, 2, 3, 4, 5, 6].map(i => 'oc0/' + i)); assert.equal(l[0], 'oc0/1'); assert.ok(one.length < 16);
   for (const who of ['morrow', 'sevrin', 'stoker', 'mender', 'veyra', 'yoke', 'giant'] as const) for (const [move, d] of Object.entries(MOVES[who])) { if (!d.steps.some(s => s.hit)) continue; const g = filmed(who, { [stands(who) + '/']: 6 }), b = { ...actor(who, 'idle', 0, 0), freeze: 0, flash: 0, face: -1 } as Actor; looks(g, b, MOVES[who].idle, 12); Object.assign(b, { move, step: 0, t: 0, face: 1 }); d.steps.forEach((s, i) => { for (let t = 0; t < s.ticks; t++) { g.tick(); Object.assign(b, { step: i, t }); const p = g.pic(b, d); if (s.hit && t < LANDS / 2) assert.equal(p, s.pic, `${who} ${move} ${i} at ${t}`); } }); }
+});
+test('whoever turns round while a blow holds everything still, and was never filmed at it, is still there', () => {
+  for (const who of ['mender', 'giant', 'yoke', 'stoker', 'sevrin', 'veyra', 'collector', 'crowned'] as const) { const f = flow(), a = { ...actor(who, 'idle', 0, 0), freeze: 0, flash: 0, face: -1 } as Actor; for (let i = 0; i < 40; i++) { if (i === 20) Object.assign(a, { face: 1, freeze: 6 }); f.tick(); const p = f.pic(a, MOVES[who].idle); assert.ok(p in keys[who] || p in (ways[who] ?? {}) || /~\d+$/.test(p), `${who} ${i}: ${p}`); if (a.freeze > 0) a.freeze--; } }
 });
 test('a loop of one single step begins again, but nobody comes into it twice', () => {
   const d = MOVES.angler.idle, f = filmed('angler', {}), a = { ...actor('angler', 'crash', 0, 0), freeze: 0, flash: 0, face: 1 } as Actor; assert.equal(d.steps.length, 1); looks(f, a, MOVES.angler.crash, 30); Object.assign(a, { move: 'idle', step: 0, t: 0 }); const l = looks(f, a, d, d.steps[0].ticks * 3); assert.ok(l[0].includes('>') || l[1].includes('>'), 'he comes in once'); assert.ok(l.slice(d.steps[0].ticks).every(p => !p.includes('>')), 'and stays');

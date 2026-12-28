@@ -101,8 +101,9 @@ const dusty = (s: Sky, over: number, first: number): string[] => { const own = s
 /** Foam by hand, where the sky is so strong a colour that it would look like sweets. */
 const FOAM: Partial<Record<Sky, readonly string[]>> = { ebb: ['#d9cbdf', '#a08cab', '#766583', '#51445e', '#302a3c'] };
 /** Five tones in the light of a place. Water has the brightest there is on its crests: what glints on the ground there. */
-export function tonesIn(colors: readonly string[], s: Sky, of: 'sea' | 'tide' | 'smoke' | 'soot' | 'wood'): string[] {
-  if (of === 'wood') return colors.map(c => inLight(c, s)); if (of === 'smoke') return dusty(s, 62, 40); if (of === 'soot') return dusty(s, 30, 22); if (of === 'tide' && FOAM[s]) return [...FOAM[s]!];
+export function tonesIn(colors: readonly string[], s: Sky, of: 'sea' | 'tide' | 'smoke' | 'soot' | 'wood' | 'cold'): string[] {
+  if (of === 'wood') return colors.map(c => inLight(c, s)); if (of === 'cold') return colors.map((c, n) => { const own = tone(c), here = tone(inLight(c, s)); return n ? hex(here) : hex(own.map((v, i) => (v + here[i]) / 2)); }); // a flash of steel is white at its heart, and all around it is already the light it flashes in
+  if (of === 'smoke') return dusty(s, 62, 40); if (of === 'soot') return dusty(s, 30, 22); if (of === 'tide' && FOAM[s]) return [...FOAM[s]!];
   const sky = tone((HUES[s] ?? AIR[s])[0]), glint = GLINTS[s]?.find(g => g.on === 'floor')?.color, crest = glint ? tone(glint) : null, body = grey(soil(s)) < 61 ? .84 : 1; // where it is dark, only the crests are bright
   return colors.map((c, n) => { const own = tone(inLight(c, s)), k = grey(own) / grey(sky); return hex(own.map((v, i) => { v += (sky[i] * k - v) * .5; return n === 1 ? v * body : n || !crest ? v : (v + crest[i]) / 2; })); });
 }
