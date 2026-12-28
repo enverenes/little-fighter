@@ -5,6 +5,7 @@ import { FINE } from './ink';
 import type { Ask, Held } from './hands';
 import { isSmall } from './moves';
 import { FLIT } from './flash';
+import { Feats } from './feats';
 import { gleam } from './gleam';
 import type { View } from './view';
 import { threat } from './warn';
@@ -120,8 +121,9 @@ export class Hud {
     for (const a of w.actors) { const n = this.sore.get(a.id); if (!n || a.hp <= 0 || a.grim || !this.sees(a)) continue; const x = Math.round((a.x - w.cam) * FINE) - 24, y = Math.round((STREET.top + this.up + a.z - a.y - TALL(a) + 10) * FINE); c.fillStyle = '#0b0c10'; c.fillRect(x - 2, y - 2, 52, 10); c.fillStyle = '#4a4744'; c.fillRect(x - 1, y - 1, 50, 8); c.fillStyle = '#141216'; c.fillRect(x, y, 48, 6); this.fill(c, x, y, 48, 6, a.hp / a.max, HP); }
   }
   /** `hp` and `boss`: how much was left a moment ago. `see`: 1 in the fight, 0 in a scene. */
-  gauges(w: World, hp: number, boss: number, see: number) {
-    if (see < .05 || w.stretch?.leads) return; const c = this.v.g, h = w.hero; c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; this.foes(c, w); const up = Math.round((1 - see) * -170);
+  gauges(w: World, hp: number, boss: number, all: number) {
+    const see = all * (1 - Feats.hold(w.great)); // something great has the picture to itself: only what is left of the other one stays
+    if (all < .05 || w.stretch?.leads) return; const c = this.v.g, h = w.hero; c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; this.foes(c, w); const up = Math.round((1 - see) * -170);
     // his blade, his life, and what burns in him
     const life = Math.round(262 * Math.min(1.7, h.max / 100)), X = 70, Y = 16 + up; c.fillStyle = '#0e0f13'; c.fillRect(X + 34, Y + 17, life + 4, 13); this.fill(c, X + 36, Y + 18, life, 12, hp / h.max, PALE); if (w.owed.left > .3 && (w.owed.wait > 24 || this.bob % 8 > 2)) this.fill(c, X + 36, Y + 18, life, 12, (h.hp + w.owed.left) / h.max, OWED); this.fill(c, X + 36, Y + 18, life, 12, h.hp / h.max, h.hp < 28 && this.bob % 20 < 8 ? ['#ffd0c8', '#f0485a', '#a5132f'] : HP);
     if (w.owed.shine) { const a = Math.round(life * (h.hp - w.owed.gave) / h.max), b = Math.round(life * h.hp / h.max); c.save(); c.beginPath(); c.rect(X + 36 + a, Y + 18, b - a, 12); c.clip(); this.fill(c, X + 36, Y + 18, life, 12, 1, w.owed.shine > 8 ? PALE : FULL); c.restore(); }
@@ -130,7 +132,7 @@ export class Hud {
     if (w.hot > 0) { c.fillStyle = '#ffeaa4'; c.fillRect(X + 32, Z + 21, Math.round(158 * w.hot / EMBER.burns), 3); } this.frameHoles(c, 'thin', X, Z, 217, 50, 50, [32, 16, 158, 8]);
     this.put(c, 'slot', 14, Y + 10); this.icon(c, w.sunk ? 'i_air' : ARMED[w.arm], 42, Y + 38, w.sunk ? 1 : 1);
     if (!w.sunk && !w.rise && !w.turned) { if (w.two.spare) this.spare(c, w, w.two.spare, 20, Z + 38); this.powers(c, w, X + 12, Z + 38, full); } if (w.run) { c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = see; this.v.lights.carried(w, w.run, w.scars!); c.globalAlpha = 1; c.setTransform(1, 0, 0, 1, 0, 0); }
-    this.lord(c, w, boss, Math.round((1 - see) * 100)); c.setTransform(FINE, 0, 0, FINE, 0, 0);
+    this.lord(c, w, boss, Math.round((1 - all) * 100)); c.setTransform(FINE, 0, 0, FINE, 0, 0);
   }
   /** The frame, but not over what fills it. */
   private frameHoles(c: CanvasRenderingContext2D, name: string, x: number, y: number, wide: number, left: number, right: number, [hx, hy, hw, hh]: Box) { const b = this.box(name); c.save(); c.beginPath(); c.rect(x, y, wide, hy); c.rect(x, y + hy + hh, wide, b[3] - hy - hh); c.rect(x, y + hy, hx, hh); c.rect(x + hx + hw, y + hy, wide - hx - hw, hh); c.clip(); this.frame(c, name, x, y, wide, left, right); c.restore(); }

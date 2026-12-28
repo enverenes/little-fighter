@@ -39,7 +39,7 @@ export class Spire implements Look {
   private readonly walls = new Map<string, HTMLCanvasElement | null>(); private splinters: { i: number; t: number }[] = []; private time = 0;
   private readonly swell: Swell;
   constructor(private v: View) { this.swell = new Swell(v); }
-  fresh() { this.swell.fresh(); this.told = this.shown = 0; this.leaps = false; this.splinters = []; this.shards = []; for (const q of this.rung) q.t = 999; this.lit.clear(); this.glare(2); this.glare(3); }
+  fresh() { this.swell.fresh(); this.leaps = false; this.splinters = []; this.shards = []; for (const q of this.rung) q.t = 999; this.lit.clear(); this.glare(2); this.glare(3); }
   private rules(w: World) { return w.stretch as unknown as Belfry; }
   private box(name: string): Box { return (this.v.frames as unknown as Record<string, Record<string, Box>>).belfry[name]; }
   private get sheet() { return this.v.img.belfry; }
@@ -278,11 +278,11 @@ export class Spire implements Look {
   signs(w: World): { keys: readonly string[]; now?: boolean; how?: 'mash'; part?: number } | null {
     const h = w.hero, r = this.rules(w); if (w.scene || h.hook) return null; if (h.taken) return { keys: ['blade'], how: 'mash', now: true, part: r.surge.tugs / GRASP.tugs[w.hard] }; if (h.grip) return h.move === 'hang' && this.climbed < 2 ? { keys: ['up'], now: true } : null; if (this.leaps) return { keys: ['leap'], now: true }; if (this.flew < 2 && w.gifts.has('chain') && h.y <= 0 && prey(w, r.land, h)?.move === 'hang') return { keys: ['shield', 'leap'], now: true }; if (h.y > 0 || w.foes().some(f => Math.abs(f.at! + f.y - h.at!) < 60 && Math.abs(f.x - h.x) < 170)) return null;
     if (r.lever < 0 && Math.abs(h.x - LEVER.x) < 44 && Math.abs(h.at! - LEVER.y) < 4) return { keys: ['blade'], now: true };
-    return this.told < 2 && w.gifts.has('chain') && (RINGS[within(r.land, h)]?.y ?? 0) - h.at! > 110 ? { keys: ['shield', 'leap'], now: true } : null;
+    return this.told < 2 && this.says < SAYS && w.gifts.has('chain') && (RINGS[within(r.land, h)]?.y ?? 0) - h.at! > 110 && ++this.says ? { keys: ['shield', 'leap'], now: true } : null;
   }
   /** How often he has gone over an edge. */ private climbed = 0; private pulled = false;
   /** How often he has hung on a ring. For how long he has been shown that he can leap once more in the air, over a depth, and whether he is just now. */
-  private told = 0; /** How often he has come down on a bird. */ private flew = 0; private shown = 0; private leaps = false;
+  private told = 0; /** For how long the keys for a ring have been shown him. */ private says = 0; /** How often he has come down on a bird. */ private flew = 0; private shown = 0; private leaps = false;
   /** What runs along the ground when the bell strikes it: a crest to either side, and nothing in between. */
   wave(x: number, y: number, r: number, k: number) {
     const i = this.v.ink, c = i.tones.sea; for (const s of [-1, 1]) for (let u = 0; u < 22; u++) { const at = x + s * (r - u); if (r - u < 0 || at < -4 || at > W + 4) continue; const up = Math.floor(Math.max(0, grain(at * .4, r * .2) * .7 + (1 - Math.abs(u - 5) / 17) * .8 - .45) * 22 * k); for (let v = 0; v <= up; v++) i.dot(at, y + 1 - v, c[v === up ? 0 : v > up * .55 ? 1 : 2]); i.dot(at, y + 2, c[3]); }
@@ -292,6 +292,8 @@ export class Spire implements Look {
   /** What passes close to the eye, in the measure of the picture. */
   front(w: World) { this.shafts(w); const c = this.v.g, cam = w.cam, high = this.rules(w).land.high; if (cam < ROOMS[2].x0 * CELL) for (const [x, name, low, up = 0] of NEAR) { const b = this.box(name), at = x - cam * 1.32; if (at > -b[2] && at < W) this.put(c, name, at, (low === null ? -up : H - b[3] + low) + (high - 130) * 1.2); } }
 }
+/** Whoever has seen the keys for so many pictures knows them, whether he has tried them or not: from then on only the gleam on the ring tells him, and dying doesn't make him a beginner again. */
+const SAYS = 360;
 /** What breaks off an edge. */
 const STONES = ['#6d7f97', '#46566d', '#2f3c50'];
 /** Of each piece so much more is painted on every side. The broken edge under a ceiling begins so far up in the stone. */

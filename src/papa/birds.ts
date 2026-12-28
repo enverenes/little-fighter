@@ -4,7 +4,7 @@ import { CELL, type Land } from './land';
 import type { Actor, World } from './world';
 
 /** Where they sit, which way they look, and from which floor to which one of them goes after him, in fields. The iron comes out of the wall behind it. */
-export const NESTS = [{ x: 145, y: 18.6, face: -1, lo: 10.5, hi: 31 }, { x: 121, y: 52.4, face: 1, lo: 47.5, hi: 60 }, { x: 145, y: 69.2, face: -1, lo: 64, hi: 76 }] as const;
+export const NESTS = [{ x: 145, y: 18.6, face: -1, lo: 10.5, hi: 31 }, { x: 121, y: 52.4, face: 1, lo: 47.5, hi: 57.4 }, { x: 145, y: 69.2, face: -1, lo: 64, hi: 73.2 }] as const;
 /** How high over him and how far beside him one of them circles, how fast at most to the side, up and down, and how fast it gets there. From how near to how far it comes down on him, how long he has to have stood there, how many ticks the curve takes, how low it comes over his feet. How long it leaves him alone after that, and how long it looks for him. */
 const FLY = { over: 88, side: 108, x: 2.5, y: 2.1, more: .15, near: 56, far: 178, stood: 16, dives: 46, low: 5, rests: 104, looks: 70, wakes: 14 } as const;
 /** Between these it flies: here the walls are. */

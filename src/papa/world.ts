@@ -61,7 +61,7 @@ import { Owed } from './owed';
 import { Two, TURN } from './two';
 import { Keeper } from './keeper';
 import { AWAY, Turned } from './turned';
-import { strike, TIMES, type Feat, type Ulti } from './ulti';
+import { strike, swerve, TIMES, type Feat, type Ulti } from './ulti';
 import { SPARE, Waif } from './waif';
 import { BEGINS, DEED } from './won';
 
@@ -545,7 +545,7 @@ export class World {
   /** While something great has the street the rules stand still, and the picture comes to rest where they stand: whoever they put at the edge of it is seen. */
   private settles() { const d = this.cam - this.pane; this.pace = 0; this.pane = Math.abs(d) < .5 ? this.cam : this.pane + within(d * .07, 4); }
   /** Whatever is painted stands where the picture is. */
-  painted<T>(does: () => T): T { const at = this.cam; if (this.land) this.pane = at; this.cam = this.pane; try { return does(); } finally { this.cam = at; } }
+  painted<T>(does: () => T): T { const at = this.cam; if (this.land) this.pane = at + (this.great ? swerve(this.great, this.hero.x, at) : 0); this.cam = this.pane; try { return does(); } finally { this.cam = at; } }
   /** Jump to the end of a scene: everything it changes still happens, silently. */
   skip() {
     const s = this.scene; if (!s) return;

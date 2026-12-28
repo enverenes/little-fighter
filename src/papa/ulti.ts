@@ -14,6 +14,8 @@ export const TIMES = {
   line: { cut: 70, back: 74, fall: 120, free: 166, over: 180 },
   shade: { blows: [40, 63, 114], free: 40, over: 180 },
 } as const;
+/** While the great hand is there and the place is gone, the picture stands with him and the hand both in it, whichever way he looks: so far beside where the rules see him. */
+export const swerve = (f: Feat, x: number, cam: number) => { if (f.kind !== 'hand') return 0; const T = TIMES.hand, soft = (a: number, b: number) => { const k = Math.max(0, Math.min(1, (f.t - a) / (b - a))); return k * k * (3 - 2 * k); }; return Math.round(((f.x + x) / 2 - 320 - cam) * soft(T.call, T.up + 4) * (1 - soft(T.sink - 8, T.free))); };
 const VIEW = 640, BLOW = { from: 0, to: 0, depth: 0, push: 0, stop: 0 };
 const REELS = /^(hurt|flinch)$/;
 const mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length;

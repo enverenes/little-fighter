@@ -18,6 +18,8 @@ const HEAD = 62, DUCKS = 3;
 const ROOM: readonly (readonly [RegExp, number])[] = [[/^(run|walk|rise|float|drop)$/, 15], [/^roll$/, 23], [/^(air|cut6|plunge)/, 21]], GIVES = 2;
 /** Whoever is struck or lies there is drawn behind his feet: so far a wall has to be behind him then, so far the ground goes on there, and so far he is thrown back from the wall in a tick. */
 const BEHIND: readonly (readonly [RegExp, wall: number, ground: number])[] = [[/^hurt$/, 52, 30], [/^thrown$/, 46, 0], [/^floor$/, 62, 40]], BOUNCES = 5, /** And so far a wall is behind him in the air: his cloak and he himself hang back there. */ TRAILS = 28;
+/** How far those who lie there reach to either side. */
+const LIES = /^(hurt|floor|dying|rise)$/, LONG: Partial<Record<Actor['who'], number>> = { fisher: 37, hound: 28, whaler: 33, bearer: 35, jailer: 30, shrike: 28 };
 /** So high `off` is set when something else than his legs has thrown him up: no key ends that sooner. */
 export const FLUNG = 900;
 /** An edge he can take hold of: how high above his feet his hand is, how far below and above that it still finds it, how far beside him. `comes`: in so many ticks he is where he hangs; `swings`: so long his body swings before he can do anything else, `rests`: and so long until he only hangs there. `pulls`: so long he needs to go over it, and `over`: so far behind the edge he stands then. `near`: so far his arm draws him to the wall. `wants`: for so many ticks after he has gone towards it he still wants to have it. `low`: with less than that under it he doesn't hang there, he goes over it at once. */
@@ -100,7 +102,7 @@ export class Land {
     let feet = a.at + a.y; const from = a.lx, on = this.on(a), hangs = a.who === 'shrike' && /^(rise|hang|walk|swoop|perch|starts|held)$/.test(a.move); a.x += a.vx + (on?.dx ?? 0); if (on) feet += on.dy;
     if (a.y <= 0 && !hangs && (mine ? BLOWS.test(a.move) : !/^(hurt|thrown|flung|open|dying|floor)$/.test(a.move) && a.daze <= 0)) { const [l, r] = this.reach(from, a.at, wide); a.x = Math.max(Math.min(l, from), Math.min(Math.max(r, from), a.x)); }
     if (this.blocked(a.x, feet, wide, tall)) { const way = Math.sign(a.x - from); let x = from; if (!this.blocked(x, feet, wide, tall)) while (Math.abs(x - a.x) >= 1 && !this.blocked(x + way, feet, wide, tall)) x += way; else x = this.out(x, feet, wide, tall); a.x = x; a.vx = 0; }
-    if (mine) { this.shies(a, feet); if (a.y <= 0 && !a.falls) this.foots(w, a, from); else if (!a.falls && this.blocked(a.x, feet, wide, HEAD) && !this.blocked(a.x, feet - DUCKS, wide, TALL)) { feet -= DUCKS; a.vy = Math.min(a.vy, 0); } }
+    if (mine) { this.shies(a, feet); if (a.y <= 0 && !a.falls) this.foots(w, a, from); else if (!a.falls && this.blocked(a.x, feet, wide, HEAD) && !this.blocked(a.x, feet - DUCKS, wide, TALL)) { feet -= DUCKS; a.vy = Math.min(a.vy, 0); } } else if (a.y <= 0 && LIES.test(a.move)) this.tumbles(a, feet);
     // up and down
     a.at = this.under(a.x, feet, wide, !!a.falls); if (a.falls) a.falls--; a.y = Math.max(0, feet - a.at);
     if (a.y < .01) a.y = 0;
@@ -125,6 +127,11 @@ export class Land {
     const need = ROOM.find(([r]) => r.test(a.move))?.[1]; if (!need) return; const f = a.face; let d = HALF; if (a.y > 0 && !a.falls) { let q = HALF; while (q < TRAILS && ![12, 30, 48].some(y => this.stone(a.x - f * q, feet + y))) q++; const by = Math.min(GIVES, TRAILS - q); if (by > 0 && !this.blocked(a.x + f * (need - HALF + by), feet)) { a.x += f * by; return; } }
     while (d < need && ![12, 30, 48].some(y => this.stone(a.x + f * d, feet + y))) d++;
     const by = Math.min(GIVES, need - d); if (by > 0 && !this.blocked(a.x - f * by, feet) && (a.y > 0 || this.under(a.x - f * by, a.at! + 1) === a.at)) a.x -= f * by;
+  }
+  /** Whoever goes down beside a wall comes to lie in front of it and not in it. */
+  private tumbles(a: Actor, feet: number) {
+    const need = LONG[a.who]; if (!need) return; for (const f of [1, -1]) { let d = 6; while (d < need && ![6, 18, 34].some(y => this.stone(a.x - f * d, feet + y))) d++; if (d >= need) continue;
+      for (let n = Math.min(BOUNCES, need - d); n > 0; n--) if (!this.blocked(a.x + f * n, feet) && this.under(a.x + f * n, a.at! + 1, 1) === a.at) { a.x += f * n; if (a.vx * f < 0) a.vx = 0; return; } }
   }
   /** Nobody stands on air: whoever has stopped with a foot over the edge draws it back, and a blow for which he sets one foot far out begins further away from there. And nobody strikes with his head in a wall. */
   private foots(w: World, a: Actor, from: number) {
@@ -233,4 +240,4 @@ const TOES: readonly (readonly [RegExp, number, number, number])[] = [[/^(idle|h
 export const FOOT = 98;
 /** Whoever hangs on the chain: how high over the ground he comes in, how fast he goes up and down on the way, how tall he is then, and how high a wall may be over which he is still drawn. */
 const DRAWN = { high: 5, climbs: 8, tall: 36, over: 58 } as const;
-const half = (a: Actor) => a.who === 'hero' ? HALF : a.who === 'giant' || a.who === 'morrow' ? 24 : a.who === 'hound' ? 18 : a.who === 'bearer' || a.who === 'fisher' ? 13 : 9;
+const half = (a: Actor) => a.who === 'hero' ? HALF : a.who === 'giant' || a.who === 'morrow' ? 24 : a.who === 'hound' ? 25 : a.who === 'bearer' || a.who === 'fisher' ? 20 : a.who === 'whaler' ? 16 : 9;
