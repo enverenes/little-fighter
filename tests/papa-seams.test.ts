@@ -15,5 +15,5 @@ test('he sees where they have taken her before he sets out over the stones, and 
   assert.match(main, /w\.empty\) \{.{0,60}go\('gaol'\)/); assert.match(main, /gaol: \(\) => enter\('causeway'/); assert.match(main, /w\.place === 'causeway'\) begin\('cells'\)/); assert.ok(POINTS.indexOf('causeway') + 1 === POINTS.indexOf('cells'));
 });
 test('whoever falls on the way to a fight comes back at the part he had reached, wherever he is', () => {
-  const again = main.slice(main.indexOf('function again')).split('\n}')[0]; assert.match(again, /Math\.max\(w\.wave, save\.at === w\.place \? save\.wave : 0\)/);
+  const again = main.slice(main.indexOf('function again')).split('\n}')[0]; assert.match(again, /Math\.max\(w\.wave, save\.at === pointOf\(w\.place\) \? save\.wave : 0\)/);
 });

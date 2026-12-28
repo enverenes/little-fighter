@@ -35,7 +35,9 @@ test('a plank lets him through from below, holds him from above, and lets him go
 function clings(y = 5) { const t = tower(59.2, y); goes(t.w, i => ({ x: -1, jump: i < 40 }), 90, () => !!t.h.grip); assert.ok(t.h.grip); return t; }
 test('he takes hold of an edge that is too high for his feet, hangs there by one hand until he is told, and pulls himself over it', () => {
   const { w, h, l } = clings(), moves = new Set<string>(), seen = new Set<string>(); goes(w, () => { moves.add(h.move); return { x: -1 }; }, 150); assert.ok(h.grip, 'he only hangs there, also if somebody holds the key towards it'); assert.equal(h.move, 'hang'); assert.ok(moves.has('clings')); assert.equal(h.x, 56 * CELL + 1);
-  const { i } = goes(w, () => ({ z: -1 }), 90, () => { seen.add(w.now(h).pic); return h.at === 11 * CELL && h.y <= 0; }); assert.equal(h.at, 11 * CELL, 'six fields: no leap is so high'); assert.ok(i >= 20 && i <= 26, `${i} ticks: one sees him do it`); assert.ok(seen.size >= 10, `${seen.size} drawings`); assert.ok(!l.blocked(h.x, h.at!)); assert.equal(h.move, 'pull'); assert.ok(h.x < 55 * CELL);
+  // the drawings up to Lq15 stand where he hangs, those from Lq16 on where he stands: the ground has to come exactly between them
+  const fits = () => { const m = /^Lq(\d+)$/.exec(w.now(h).pic); if (m) assert.equal(+m[1] <= 15, !!h.grip, `${m[0]} ${h.grip ? 'at the edge' : 'on the ground'}`); };
+  const { i } = goes(w, () => ({ z: -1 }), 90, () => { seen.add(w.now(h).pic); fits(); return h.at === 11 * CELL && h.y <= 0; }); assert.equal(h.at, 11 * CELL, 'six fields: no leap is so high'); assert.ok(i >= 20 && i <= 26, `${i} ticks: one sees him do it`); assert.ok(seen.size >= 10, `${seen.size} drawings`); assert.ok(!l.blocked(h.x, h.at!)); assert.equal(h.move, 'pull'); assert.ok(h.x < 55 * CELL); for (let k = 0; k < 20; k++) { w.step(REST); fits(); }
   const quick = clings(); goes(quick.w, i => ({ jump: i === 2 }), 34, () => quick.h.y <= 0); assert.equal(quick.h.at, 11 * CELL, 'and a leap does the same, as soon as he has swung in');
 });
 test('he lets go of an edge when he is told to, and can leap away from it', () => {
