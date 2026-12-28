@@ -1,6 +1,7 @@
 // The light of his blows, and the dust under his feet. It is drawn apart from him, on a sheet of its own: while he strikes it belongs to his blade,
 // and from the moment he does something else it hangs in the air where it was and falls to pieces by itself, drawing by drawing.
 import { cels } from './cels';
+import type { Wet } from './flare';
 import { flies } from './flash';
 import type { Move } from './moves';
 import type { Actor, World } from './world';
@@ -49,10 +50,10 @@ export class Strokes {
   /** What still belongs to his blade. */
   own: Glow | null = null;
   private seen = '';
-  /** Where there is still water instead of ground. No dust rises there (flare.ts). */
-  wet: ((x: number, y: number) => boolean) | null = null;
+  /** Where the ground is wet. No dust rises there (flare.ts); from wet stone his boots push the water to the side: `splash`. */
+  wet: ((x: number, y: number) => Wet | null) | null = null; splash: ((x: number, z: number, face: 1 | -1) => void) | null = null;
   /** Dust that flies up beside him, as from under a boot, to the one side or the other. */
-  puff(x: number, z: number, face: 1 | -1, late = 0) { if (!this.wet?.(x, TOP + z)) this.loose.push({ of: PUFF, i: 0, x, y: 0, z, face, t: -late }); }
+  puff(x: number, z: number, face: 1 | -1, late = 0) { const wet = this.wet?.(x, TOP + z); if (wet === 'film') this.splash?.(x, z, face); else if (!wet) this.loose.push({ of: PUFF, i: 0, x, y: 0, z, face, t: -late }); }
   fresh() { this.loose = []; this.own = null; this.seen = ''; }
   /** What has been let go falls apart by itself, and three times as fast once he is no longer near it. */
   falls(h?: Actor) { for (const g of this.loose) if (!g.of.rises) g.i += h && Math.abs(h.x - g.x) > LEFT ? 3 : 1; else if (++g.t > 0 && g.t % 2 === 0) g.i++; this.loose = this.loose.filter(g => g.i < g.of.l.length); }
@@ -65,6 +66,6 @@ export class Strokes {
     const old = AT.get(shown), lit = old && (move.steps.some(q => q.pic === shown) || own?.of === old[0] && old[1] >= own.i) ? old : undefined, only = s.light === 'blade' || own?.of === BURNS && !!lit?.[0].own, late = OUT.indexOf(shown), at = s.light === 'none' ? undefined : only ? [BURNS, late < 0 ? (w.tick >> 2) % 4 : late + 4] as const : lit;
     if (own && (!at || at[0] !== own.of || !only && at[1] < own.i && !move.steps.some(q => q.pic === own.of.l[own.i]))) { this.own = null; if (own.of !== BURNS && own.i + 1 < own.of.l.length && own.i >= own.of.alone) this.loose.push({ ...own, i: own.i + 1 }); }
     if (at) this.own = { of: at[0], i: at[1], ...here };
-    const dust = shown !== this.seen && !this.wet?.(h.x, TOP + h.z) && DUST.get(shown); if (dust) this.loose.push({ of: dust, i: 0, ...here }); this.seen = shown;
+    const dust = shown !== this.seen && DUST.get(shown), wet = dust && this.wet?.(h.x, TOP + h.z); if (dust && !wet) this.loose.push({ of: dust, i: 0, ...here }); else if (wet === 'film') this.splash?.(h.x, h.z, -h.face as 1 | -1); this.seen = shown;
   }
 }

@@ -2,14 +2,14 @@
 // A picture is held for a tick or two and stands in the net of the picture. It is never turned, stretched or faded: when it is over it has fallen to pieces.
 import { on, type Ink, type Tone } from './ink';
 
-/** A sword in flesh, steel on steel, a heavy blow. On the ground: dust, water, lightning, iron, a step. Then fire, a cry, a spark that jumps, a ring on the water, a closed ring that marks a place, steel that catches the light, and lightning from the sky. */
-export type Flare = 'hit' | 'clash' | 'crush' | 'land' | 'crown' | 'shock' | 'melt' | 'dust' | 'flame' | 'howl' | 'spark' | 'ripple' | 'ring' | 'glint' | 'bolt';
+/** A sword in flesh, steel on steel, a heavy blow. On the ground: dust, water, lightning, iron, a step, and the film of water on wet stone, pushed to one side. Then fire, a cry, a spark that jumps, a ring on the water, a closed ring that marks a place, steel that catches the light, and lightning from the sky. */
+export type Flare = 'hit' | 'clash' | 'crush' | 'land' | 'crown' | 'shock' | 'melt' | 'dust' | 'flame' | 'howl' | 'spark' | 'ripple' | 'ring' | 'glint' | 'bolt' | 'wash';
 /** For how many ticks each picture is seen. */
 const HELD: Partial<Record<Flare, number>> = { spark: 1, glint: 1 };
 /** How large it is seen: up to a man's chest, as large as a man, twice that, and what only the greatest do. Whoever asks for a size that nobody has drawn sees the next smaller one. */
 export type Size = 1 | 2 | 3 | 4;
 /** Those that lie on the ground, behind whoever stands there. */
-const LOW: ReadonlySet<Flare> = new Set(['land', 'dust', 'ripple', 'ring']);
+const LOW: ReadonlySet<Flare> = new Set(['land', 'dust', 'ripple', 'ring', 'wash']);
 /** Those that look the same from both sides: now one side is left, now the other. */
 const EVEN: ReadonlySet<Flare> = new Set(['clash', 'crush', 'land', 'crown', 'shock', 'melt', 'flame']);
 
@@ -19,15 +19,19 @@ type Strip = readonly Box[];
 interface Seen { name: Flare; x: number; y: number; strip: string; tone: Tone; face: 1 | -1; age: number; back: boolean }
 
 const DRY: ReadonlySet<Flare> = new Set(['dust', 'land']);
+/** How wet the ground is: stone or planks with a film of water on them, or water one stands in. */
+export type Wet = 'film' | 'water';
 export class Flares {
   private all: Seen[] = []; private strips = new Map<string, Strip>(); private sheets = new Map<string, { s: HTMLCanvasElement; at: Strip }>();
   constructor(private sheet: () => HTMLImageElement, private box: (pic: string) => Box | undefined, private ink: Pick<Ink, 'tones' | 'where'>) {}
-  /** Where there is still water instead of ground. No dust rises there. */
-  wet: ((x: number, y: number) => boolean) | null = null;
+  /** Where the ground is wet. No dust rises there: out of deep water a crown, and from wet stone only what lies on it, thrown to the side. */
+  wet: ((x: number, y: number) => Wet | null) | null = null;
   fresh() { this.all = []; if (this.sheets.size > 60) this.sheets.clear(); }
   /** Something happens at x, y, and runs to the right or to the left. `wait`: only after so many ticks. `back`: behind whoever stands there, so that he is seen against it. */
   add(name: Flare, x: number, y: number, size: Size, tone: Tone, face: 1 | -1 = 1, wait = 0, back = false) {
-    if (DRY.has(name) && this.wet?.(x, y)) { name = size > 1 ? 'crown' : 'ripple'; size = Math.max(1, size - 1) as Size; tone = 'tide'; }
+    const wet = DRY.has(name) ? this.wet?.(x, y) : null;
+    if (wet === 'film') { tone = 'tide'; if (name === 'land') { size = Math.max(1, size - 1) as Size; const out = size * 5; this.all.push({ name: 'wash', x: x - out, y, strip: this.one('wash', size, Math.random()), tone, face: -1, age: -wait, back }); x += out; face = 1; } name = 'wash'; }
+    else if (wet) { name = size > 1 ? 'crown' : 'ripple'; size = Math.max(1, size - 1) as Size; tone = 'tide'; }
     this.all.push({ name, x, y, strip: this.one(name, size, Math.random()), tone, face: EVEN.has(name) && Math.random() < .5 ? -1 : face, age: -wait, back });
   }
   tick() { this.all = this.all.filter(f => ++f.age < this.long(f.name, f.strip)); }

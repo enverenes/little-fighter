@@ -45,7 +45,7 @@ import type { Bolt } from './foes';
 import { Heat } from './heat';
 import { Iron } from './iron';
 import { FINE, grain, Ink, laid, LONG, nets, patch, type Slice, type Tone, TRAIL, TONES } from './ink';
-import { Flares, type Size } from './flare';
+import { Flares, type Size, type Wet } from './flare';
 import { ABOVE, Flow } from './flow';
 import { Gore } from './gore';
 import { Pierced } from './pierced';
@@ -90,6 +90,8 @@ const W = 640, H = 360, ART = 'papa/art/';
 /** What the cold takes from a place. */
 const CHILL = '#d2dbf1';
 const SMOKY: ReadonlySet<Sky> = new Set(['village', 'night', 'foundry', 'mill', 'crucible']);
+/** Rain, tide or a leaking hull: there is a film of water on the stones or the planks, and whoever comes down on them throws it to the side. */
+const SLICK: ReadonlySet<Sky> = new Set(['reeds', 'hide', 'cove', 'wreck', 'church', 'cells', 'den', 'wheel', 'gate', 'causeway', 'sluice', 'shells', 'bridge', 'pier', 'ebb']);
 /** Things so close to the eye that they pass faster than the street: what, and where in their own row, in units. The first five stand up from below, the others hang from above. */
 const NEAR: Record<Place, readonly (readonly [thing: string, x: number, deep: number])[]> = {
   home: [['posts', 20, 84], ['net', 520, -34], ['rocks', 1090, 74]],
@@ -253,6 +255,7 @@ export class View {
       if (b.name === 'bslam') { this.spray(a.x + a.face * 86, y, 46, ['#8a93a3', '#5b6478', '#9ff0ef'], 0, y); this.dust(a.x + a.face * 86, y, 12); this.kick(a.x + a.face * 86, y, 1.5); this.kick(a.x + a.face * 86, y, -1.5); this.flares.add('land', a.x + a.face * 86, y + 2, 4, this.dirt); this.flares.add('clash', a.x + a.face * 86, y - 6, 2, 'iron'); this.hush = .5; }
       if (b.name === 'glass') this.flares.add('glint', a.x - a.face * 26, y - 14, 2, 'cold');
       if (b.name === 'bstep' || b.name === 'bknees') this.dust(a.x, y, 8);
+      if (b.name === 'runstep' && this.flares.wet?.(a.x, y) === 'film') this.drops(a.x - a.face * 6, y, 4, -a.face * 1.5); // his heels throw it up behind him
       if (b.name === 'dstep') this.dust(a.x, y, 4); if (b.name === 'skid' && a.who === 'hound' || b.name === 'hleap') this.kick(a.x - a.face * 14, y, -a.face);
       if (b.name === 'dram' || b.name === 'dchop') { const x = a.x + a.face * 42; this.flares.add('land', x, y + 1, 2, this.dirt); this.kick(x, y, a.face); this.spray(x, y, 16, ['#8a93a3', '#5b6478', '#9ff0ef'], a.face, y); }
       if (b.name === 'dbreak') { const x = a.x + a.face * 16; this.spray(x, y - 34, 34, ['#9a7a52', '#5e4630', '#c9a877', '#39291c'], -a.face * 1.4, y); this.flares.add('crush', x, y - 34, 2, 'wood'); }
@@ -371,8 +374,12 @@ export class View {
   private stabbed(w: World, x: number, floor: number, n: number, who: Who) {
     this.pierced.stab(w, n, who); if (n) { this.hush = Math.max(this.hush, n === 9 ? .6 : .3); return; } this.hush = Math.max(this.hush, .8); if (w.raft) return; this.dust(x, floor, 14); this.flares.add('land', x, floor + 2, 3, this.dirt);
   }
+  /** What lies on wet ground, thrown up in drops: all round, or to one side. */
+  private drops(x: number, y: number, n: number, push: number) {
+    const of = this.ink.tones.tide; for (let i = 0; i < n; i++) this.bits.push({ x: x + (Math.random() - .5) * 8, y: y - 1, vx: (Math.random() - .5) * 2.4 + push * Math.random(), vy: -.4 - Math.random() * 1.7, life: 26, age: 0, size: 1, color: of[1 + i % 3], fall: .17, floor: y + Math.random() * 5 - 2 });
+  }
   dust(x: number, y: number, n: number) {
-    if (this.dirt === 'sea' || this.flares.wet?.(x, y)) { this.spray(x, y - 1, n >> 1, ['#cfe0f0', '#5f82a6'], 0, y); return; } // no dust flies up from wet planks either
+    if (this.dirt === 'sea' || this.flares.wet?.(x, y)) { this.drops(x, y, n >> 1, 0); return; } // no dust flies up from wet planks either
     for (let i = 0; i < n; i++) this.bits.push({ x: x + (Math.random() - .5) * 26, y: y - 1, vx: (Math.random() - .5) * 2.2, vy: -Math.random() * .7, life: 18 + Math.random() * 18, age: 0, size: 2, color: this.earth()[1], fall: -.005, floor: 999 });
   }
 
@@ -385,7 +392,7 @@ export class View {
     this.cries = this.cries.filter(q => --q.wait > 0 || (this.torn(q.x, q.y, q.size, q.tone), false));
     this.bits = this.bits.filter(b => { b.x += b.vx; b.y += b.vy; b.vy += b.fall; b.vx *= .97; if (b.y > b.floor) { b.y = b.floor; b.vx *= .5; b.vy = 0; } return ++b.age < b.life; });
     this.marks = this.marks.filter(m => { m.x += m.vx; m.y += m.vy; m.vx *= .9; return ++m.age < m.life; }); this.gore.tick(w?.ruin ? (x, y) => this.crumble.bare(w, x, y - STREET.top) : w && this.look(w)?.bare ? (x, y) => this.look(w)!.bare!(w, x, y) : undefined, !!w && (w.place === 'church' || inStorm(w))); this.flares.tick(); if (w) { this.hud.tick(w); this.lights.tick(w); } this.hush *= .84; this.ringing = this.ringing.filter(r => ++r.age < TOLL.life); this.ghosts = this.ghosts.filter(g => ++g.age < HANGS);
-    if (!w) return; this.flares.wet = this.strokes.wet = onWater(w.place) || w.place === 'flooded' ? () => true : null; if (w.raft) this.strokes.wet = () => true;
+    if (!w) return; const wet: Wet | null = onWater(w.place) || w.place === 'flooded' ? 'water' : w.raft || SLICK.has(w.place) ? 'film' : null; this.flares.wet = this.strokes.wet = wet && (() => wet); this.strokes.splash = (x, z, face) => this.kick(x, STREET.top + z, face);
     { const h = w.hero, beat = this.time % 54; if (h.who === 'hero' && h.hp > 0 && wounded(h.hp, h.max) === 2 && !w.sunk && !w.rise && !w.scene && !w.great && !onWater(w.place)) for (let n = beat === 0 ? 4 : beat === 11 ? 2 : beat % 13 === 6 ? 1 : 0; n > 0; n--) this.gore.drip('blood', h.x + h.face * 4 + (Math.random() - .5) * 9, STREET.top + h.z - h.y - 20 - Math.random() * 12, STREET.top + h.z + Math.random() * 6 - 1); } // whoever is badly hurt leaves a trail, and with every beat of his heart there is more of it
     if (w.slow) this.flash *= .8; const won = this.won(w); if (won) { if (won[0] !== this.telling) { this.telling = won[0]; this.told = 0; } this.told++; }
     if (w.great && w.great.t < 26) for (let i = 0; i < 3; i++) { // drops lift off the ground and are drawn into the raised blade
