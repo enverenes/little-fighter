@@ -21,9 +21,11 @@ const PLACE: Site['boxes'] = [
   // the rigging: three yards, the nest on top, and one over the deck
   [13, 19, 29, 30, '='], [13, 21, 37, 38, '='], [27, 34, 36, 37, '='], [13, 16, 45, 46, '='], [55, 62, 39, 40, '='],
 ];
-const ROOMS: Site['rooms'] = [{ x0: LEFT, x1: COLS, y0: -1, y1: 62 }];
+const ROOMS: Site['rooms'] = [{ x0: LEFT, x1: COLS - 3, y0: -1, y1: 62 }];
 /** Where he begins: in the breach, before the snare, on the gun deck, behind the bulkhead, under the rigging, on deck, and before her net. In fields. */
-export const BEGINS = [[1.5, HOLD], [47.4, HOLD], [101.5, GUNS], [48.6, GUNS], [31, GUNS], [37.5, DECK], [71, DECK]] as const;
+export const BEGINS = [[1.5, HOLD], [47.4, HOLD], [100.6, GUNS], [48.6, GUNS], [31, GUNS], [37.5, DECK], [71, DECK]] as const;
+/** Where he can wake a fire: up on the deck with the guns, and before her net. */
+export const HEARTHS = [{ x: 97, y: GUNS }, { x: 73.4, y: DECK }] as const;
 const FOES: readonly Foe[] = [
   { who: 'fisher', x: 10, y: HOLD, face: 1, way: 1 }, { who: 'fisher', x: 26, y: 12, face: -1, way: 2 }, { who: 'fisher', x: 34.4, y: 12, face: -1, way: 0 }, { who: 'hound', x: 37, y: HOLD, face: -1, way: 2 },
   { who: 'hound', x: 57.6, y: HOLD, face: -1, way: 1 }, { who: 'whaler', x: 78, y: 13, face: -1, way: 1 }, { who: 'fisher', x: 78.6, y: HOLD, face: -1, way: 1 }, { who: 'bearer', x: 89, y: HOLD, face: -1, way: 1 },
@@ -42,7 +44,7 @@ export const TRAPS: readonly Trap[] = [{ x: 52 * CELL, y: HOLD * CELL, beam: 13 
 export const CASKS = { at: [62.3, 66.4, 70.5], w: 46, top: 88, sinks: .44, rises: .7, deep: 40 } as const;
 /** The grating at the foot of the shaft, how high it goes, how it gets faster and how fast it is at most. The lashing that holds the anchor up, and where that hangs. */
 export const HOIST = { x: 99 * CELL, w: 100, low: HOLD * CELL, high: GUNS * CELL, more: .2, most: 7.6, tosses: 4.4 } as const, LASH = { x: 104.4 * CELL, y: HOLD * CELL + 34 } as const, ANCHOR = { x: 95.5 * CELL, y: 18.6 * CELL } as const;
-const UNDER: Under = { from: 81 * CELL, to: 97 * CELL, at: GUNS * CELL, top: 30 * CELL }, BORE: Bore = { x: 77 * CELL, at: GUNS * CELL, wall: 55 * CELL, ends: 52.4 * CELL };
+export const UNDER: Under = { from: 81 * CELL, to: 97 * CELL, at: GUNS * CELL, top: 30 * CELL }, BORE: Bore = { x: 77 * CELL, at: GUNS * CELL, wall: 55 * CELL, ends: 52.4 * CELL };
 /** Between these it is dark, in units. Where a shawl sits with a light in front of it, and where she sits. How near he has to come before each of them is something else. */
 export const GLOOM = { from: 36 * CELL, to: 55 * CELL, fades: 60 } as const, SHAWL = { x: 44.4 * CELL, near: 15 } as const, HERS = { x: 39.4 * CELL, near: 118 } as const;
 /** Where her net hangs between the masts: from where to where nobody gets out, where she sits, and from where on she hears him. */
@@ -51,7 +53,7 @@ const rope = { h: 12, far: 5, most: 22, slow: 84, leapt: .3, struck: .7, cues: [
 /** Two loose yards over the deck. From up there he gets to her when she hangs in her ropes. */
 export const SPARS: readonly Load[] = [84, 100].map(x => ({ ...rope, x: x * CELL, w: 104, top: (DECK + 4) * CELL }));
 export const STARS = [{ x: 35 * CELL, y: 17 * CELL }, { x: 75.4 * CELL, y: 13 * CELL }, { x: 14.4 * CELL, y: 46 * CELL }] as const;
-const SITE: Site = { left: LEFT, cols: COLS, high: 64, boxes: PLACE, rooms: ROOMS, begins: BEGINS, foes: FOES, sea: SEA, gaps: GAPS, pools: [], rings: [], rotten: [], stars: STARS, loads: SPARS, nests: [{ x: 24, y: 41, face: -1, lo: 30, hi: 50, x0: 8, x1: 34 }], thorns: [] };
+const SITE: Site = { left: LEFT, cols: COLS, high: 64, boxes: PLACE, rooms: ROOMS, begins: BEGINS, foes: FOES, sea: SEA, gaps: GAPS, pools: [], rings: [], rotten: [], stars: STARS, hearths: HEARTHS, loads: SPARS, nests: [{ x: 24, y: 41, face: -1, lo: 30, hi: 50, x0: 8, x1: 34 }], thorns: [] };
 
 export class Hulk extends Level {
   readonly slings: readonly Sling[]; readonly nooses: readonly Noose[]; readonly needle = new Needle(UNDER); readonly gun: Gun; readonly casks = CASKS.at.map(x => ({ x: x * CELL, d: 0, on: false }));

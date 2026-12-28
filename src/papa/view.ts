@@ -519,8 +519,9 @@ export class View {
     this.rends(c, cam, look.rock); this.marked(cam, true); this.outcry.ring(this.ink, cam, STREET.top, true); this.ink.flush(c); this.tolling(cam); for (const a of near) if (!w.now(a).gone && !a.grip && a.y < 90 && !look.wet(w, a.x, STREET.top + a.z)) this.shadow(a, cam); this.levin.under(w); this.glows(cam, true, w.hot > 0);
     for (const g of this.ghosts) { c.globalAlpha = .38 * (1 - g.age / 13); this.sprite(g.who, g.pic, g.x - cam, g.y, g.face, '#8ea5c2'); } c.globalAlpha = 1;
     near.sort((a, b) => (a === w.hero ? 1 : 0) - (b === w.hero ? 1 : 0)); if (great) this.painted(w, great, look, near, up); else for (const a of near) { this.shine.own = look.lamps(a); this.actor(a, w, cam, look.dim(w, a)); } this.shine.own = null;
+    if (w.mender && w.mender.y > 0) this.rigged(w.mender, cam, this.shows(w.mender, w), -up); for (const n of w.snare.nets) this.net(n, cam); if (w.hero.move === 'caught' && !great) this.meshed(w.hero, w, cam);
     for (const b of w.bolts) this.harpoon(b, cam); this.iron.over(w); this.levin.over(w); this.ink.flush(c); this.swings.paint(c, cam, STREET.top); this.glows(cam, false, w.hot > 0); this.outcry.ring(this.ink, cam, STREET.top, false); this.loose(cam); this.marked(cam, false); this.ink.flush(c);
-    const open = Feats.hold(great) < .5; if (!great) this.sheen(w, look, near); if (open) look.over(w); this.ink.flush(c); c.translate(0, -up); this.ink.up = 0; if (open) look.front(w); this.ink.flush(c); c.restore(); this.hem(ox, oy); // the painting of a great blow has no walls
+    const open = Feats.hold(great) < .5; if (!great) this.sheen(w, look, near); if (open) look.over(w); this.ink.flush(c); c.translate(0, -up); this.ink.up = 0; if (open) look.front(w); this.ink.flush(c); this.gloom(w, cam, up); c.restore(); this.hem(ox, oy); // the painting of a great blow has no walls
     look.light(w); this.light(w); this.hud.up = up; this.hud.sees = () => true; c.save(); c.translate(ox, oy + up); this.hud.warn(w); c.restore(); this.hud.takes(w.hero, w); this.unarmed = w.surf && !w.surf.taken ? 1 : this.unarmed * .94; this.hud.gauges(w, this.hpShown, this.bossShown, (1 - this.bars) * (1 - this.unarmed)); this.props.signs(w); const k = look.signs(w); if (k) this.ask(w, k.keys, !!k.now, undefined, k.how, k.part); else if (!w.yard?.at(w)) this.teach(w); this.hud.up = 0; this.lids();
   }
   /** Still water in a place with heights: everything over it is painted once more, upside down, and lies in the water row by row, never quite still. */
@@ -709,10 +710,10 @@ export class View {
     this.web((a, u) => { const r = wide * (.12 * u + .88 * u ** .75) * (1 + .2 * u * Math.sin(a * 2 + n.t * .55) + .1 * u * Math.sin(a * 5 - n.t * .9)), up = Math.sin(a) * r, on = Math.cos(a) * r * .4 + u * u * (5 * Math.sin(a * 3 + n.t * .7) + 3), [px, py] = back(u); return [px + ax * on - ay * up, py + ay * on + ax * up, Math.cos(a) < 0]; });
   }
   /** Fallen on the ground, in folds. */
-  private lies(x: number, y: number, r: number, deep: number, seed: number, rots = 0) { this.web((a, u) => [x + Math.cos(a) * r * u * (1 + .12 * Math.sin(a * 2 + seed)), y - 2 * (1 - u) + Math.sin(a) * deep * u * (1 + .25 * Math.sin(a * 3 + seed)), Math.sin(a) > 0], rots); }
+  lies(x: number, y: number, r: number, deep: number, seed: number, rots = 0) { this.web((a, u) => [x + Math.cos(a) * r * u * (1 + .12 * Math.sin(a * 2 + seed)), y - 2 * (1 - u) + Math.sin(a) * deep * u * (1 + .25 * Math.sin(a * 3 + seed)), Math.sin(a) > 0], rots); }
   /** The net drawn tight around one of his pictures. Every picture is made once for each pull. */
-  private wrap(pic: string, face: number, turn: number) {
-    const key = pic + face + turn, old = this.wraps.get(key); if (old) return old; const S = 120 * FINE, pad = 8 - Math.floor(turn * 2 / 3), c = this.sheet(S, S), g = c.getContext('2d', { willReadFrequently: true })!; g.setTransform(FINE, 0, 0, FINE, 0, 0); this.sprite('hero', pic, 60, 100, face, '', g);
+  private wrap(pic: string, face: number, turn: number, who: Who = 'hero') {
+    const key = who + pic + face + turn, old = this.wraps.get(key); if (old) return old; const S = 120 * FINE, pad = 8 - Math.floor(turn * 2 / 3), c = this.sheet(S, S), g = c.getContext('2d', { willReadFrequently: true })!; g.setTransform(FINE, 0, 0, FINE, 0, 0); this.sprite(who, pic, 60, 100, face, '', g);
     const d = g.getImageData(0, 0, S, S), solid = new Uint8Array(S * S), wide = new Uint8Array(S * S); let n = 0, mx = 0, my = 0; for (let i = 0; i < S * S; i++) if (d.data[i * 4 + 3] > 90) { n++; mx += i % S; my += Math.floor(i / S); } mx /= n; my /= n;
     for (let i = 0; i < S * S; i++) solid[i] = d.data[i * 4 + 3] > 90 && ((i % S - mx) / 58) ** 2 + ((Math.floor(i / S) - my) / 66) ** 2 < 1 ? 1 : 0; // the blade sticks out of it
     for (let y = pad; y < S - pad; y++) for (let x = pad; x < S - pad; x++) if (solid[y * S + x]) for (let v = -pad; v <= pad; v++) for (let u = -pad; u <= pad; u++) if (u * u + v * v <= pad * pad + 1) wide[(y + v) * S + x + u] = 1;
@@ -725,8 +726,10 @@ export class View {
   }
   /** The net around him: it follows his shape and tightens with every pull. */
   private meshed(h: Actor, w: World, cam: number) {
-    const x = Math.round(h.x - cam), y = Math.round(STREET.top + h.z); this.lies(x, y, 21, 5, w.snare.tugs * 1.3); this.ink.flush(this.g); this.g.drawImage(this.wrap(w.now(h).pic, h.face, w.snare.tugs), x - 60, y - 100, 120, 120);
+    const x = Math.round(h.x - cam), y = Math.round(STREET.top + h.z - h.y); this.lies(x, y, 21, 5, w.snare.tugs * 1.3); this.ink.flush(this.g); this.g.drawImage(this.wrap(w.now(h).pic, h.face, w.snare.tugs), x - 60, y - 100, 120, 120);
   }
+  /** Somebody else who hangs in one of them (webs.ts). */
+  netted(who: Who, pic: string, face: number, x: number, y: number, turn: number, place: Sky) { this.standing({ who, face } as Actor, pic, x, y, place, 1); this.lies(x, y, 19, 5, turn * 1.3); this.ink.flush(this.g); this.g.drawImage(this.wrap(pic, face, turn, who), x - 60, y - 100, 120, 120); }
   /** Something holds him: over his head the sign for what sets him free. */
   private tap(h: Actor, cam: number) {
     this.ink.flush(this.g); this.hud.want(this.g, { keys: ['attack'], how: 'mash' }, (h.x - cam) * FINE, (STREET.top + h.z - 66) * FINE);
@@ -740,9 +743,9 @@ export class View {
     }
   }
   /** The rope she hangs from, and where on the planks she will come down. */
-  private rigged(a: Actor, cam: number, pic: string) {
+  private rigged(a: Actor, cam: number, pic: string, top = 0) {
     const x = a.x - cam, y = STREET.top + a.z - a.y, i = this.ink; if (a.move === 'fall') return; const [tx, ty] = a.move === 'climb' ? [a.face * 25, 112] : [-a.face * 2, 104];
-    if (y - ty > 0) for (let v = 0; v < y - ty; v++) { const s = Math.round(Math.sin((v + this.time * 2) * .02) * 1.5 * (1 - v / (y - ty))); i.dot(x + tx + s, v, i.color(v % 4 < 2 ? '#8f8062' : '#5b4d38')); i.dot(x + tx + s + 1, v, i.color('#0d0f14')); }
+    if (y - ty > top) for (let v = top; v < y - ty; v++) { const s = Math.round(Math.sin((v - top + this.time * 2) * .02) * 1.5 * (1 - (v - top) / (y - ty - top))); i.dot(x + tx + s, v, i.color(v % 4 < 2 ? '#8f8062' : '#5b4d38')); i.dot(x + tx + s + 1, v, i.color('#0d0f14')); }
     if (a.move === 'climb') return; const k = a.move === 'aim' ? 1 - a.t / 19 : 1, f = STREET.top + a.z; i.flush(this.g); this.above(a, pic, x, f, k);
   }
   /** She has put out the lights. Only lanterns, the blade and a little of the moon are left, in flat steps like everything else here. */
@@ -755,16 +758,16 @@ export class View {
     }
     c.globalAlpha = 1;
   }
-  private gloom(w: World, cam: number) {
+  private gloom(w: World, cam: number, up = 0) {
     const k = this.night * (1 - Feats.hold(w.great)) * (w.mother.dark ? 1 - this.dusk.bright(w) * .72 : 1); if (k < .03) return; const g = this.shade2; g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.fillStyle = '#04070d'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'destination-out';
     const hole = (x: number, y: number, r: number, m = 1) => open(g, x, y, r * 1.12, m, r * .92);
     if (inStorm(w) || w.raft) for (const [x, y, r, m] of w.raft ? this.boards.lamps(w) : this.dusk.lamps(w)) hole(x, y, r, m); else for (const a of w.actors) {
-      const x = a.x - cam, y = STREET.top + a.z - a.y;
+      const x = a.x - cam, y = STREET.top + a.z - a.y + up;
       if (a.who === 'hero') hole(x, y - 24, 62, .8); else if (hidden(a)) hole(x + a.face * 5, y - 16, a.move === 'huddle' ? 44 + Math.sin(this.time / 17) * 7 : 42 + (grain(this.time * .21, a.id * 9) - .5) * 14); else if (a.who === 'mender') hole(x, y - (a.y > 0 ? 40 : 46), a.move === 'dying' ? 40 : 78);
     }
-    for (const n of w.snare.nets) hole(n.x - cam, STREET.top + n.z - n.y, 30, .7);
+    for (const n of w.snare.nets) hole(n.x - cam, STREET.top + n.z - n.y + up, 30, .7);
     const c = this.g; c.globalAlpha = Math.min(1, k * .93); c.drawImage(g.canvas, 0, 0); c.globalAlpha = 1;
-    for (const a of w.actors) if (hidden(a)) shed(c, 'cold', a.x - cam + a.face * 3, STREET.top + a.z - 20, 30, 30, .55 * k); this.dusk.heard(w, k);
+    for (const a of w.actors) if (hidden(a)) shed(c, 'cold', a.x - cam + a.face * 3, STREET.top + a.z - 20 + up, 30, 30, .55 * k); this.dusk.heard(w, k);
   }
   /** Something he does for the first time (lesson.ts). */
   lesson: Shown | null = null;
