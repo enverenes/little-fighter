@@ -27,7 +27,7 @@ export class Bond {
 
   /** One tick of thought. */
   think(w: World, a: Actor) {
-    const h = w.hero, dx = h.x - a.x, dz = h.z - a.z; a.x = Math.max(w.cam + 34, Math.min(w.cam + 606, a.x)); if (this.stung > 0) this.stung--; if (this.mad > 0) this.mad--;
+    const h = w.hero, dx = h.x - a.x, dz = w.land ? 0 : h.z - a.z; a.x = Math.max(w.cam + 34, Math.min(w.cam + 606, a.x)); if (this.stung > 0) this.stung--; if (this.mad > 0) this.mad--;
     const face = () => { if (Math.abs(h.x - a.x) > 6) a.face = h.x > a.x ? 1 : -1; };
     if (/^(swing|slam|whip|more|coil|spin|shove)$/.test(a.move)) { if (!w.beat(a) && w.into(a) < (a.move === 'slam' ? 21 : a.move === 'more' ? 7 : 15)) { face(); a.z += within(dz, w.phase === 2 ? 1.1 : .8); } return; }
     if (a.move === 'lurch') { a.z += within(dz, .8); if (Math.abs(dx) < 56) this.start(w, a, 'swing'); return; }
@@ -37,7 +37,7 @@ export class Bond {
     if (w.phase === 2) this.alone(w, a, dx, dz, face); else this.laden(w, a, dx, dz, face);
   }
   private go(w: World, a: Actor, x: number, z: number, v: number, on: string, off: string) {
-    const ax = Math.max(w.cam + 34, Math.min(w.cam + 606, x)) - a.x, az = Math.max(4, Math.min(68, z)) - a.z, slack = on === 'dash' && a.move !== on ? 6 : 0, far = Math.abs(ax) > 4 + slack || Math.abs(az) > 2 + slack * .6; /* whoever stands there already doesn't set off again for a hand's breadth, but he still has to come within reach (12) */ if (!far) { w.set(a, off); return false; } if (Math.abs(ax) > 4) a.x += within(ax, v); if (Math.abs(az) > 2) a.z += within(az, v * .7); w.set(a, on); return true;
+    const ax = Math.max(w.cam + 34, Math.min(w.cam + 606, x)) - a.x, az = w.land ? 0 : Math.max(4, Math.min(68, z)) - a.z, slack = on === 'dash' && a.move !== on ? 6 : 0, far = Math.abs(ax) > 4 + slack || Math.abs(az) > 2 + slack * .6; /* whoever stands there already doesn't set off again for a hand's breadth, but he still has to come within reach (12) */ if (!far) { w.set(a, off); return false; } if (Math.abs(ax) > 4) a.x += within(ax, v); if (Math.abs(az) > 2) a.z += within(az, v * .7); w.set(a, on); return true;
   }
   /** With two on his feet. */
   private laden(w: World, a: Actor, dx: number, dz: number, face: () => void) {
@@ -84,7 +84,7 @@ export class Bond {
   }
   /** He sits against the wall now. */
   private laid(w: World, a: Actor) {
-    const k = this.kin = w.spawn('yoke', a.x + a.face * 31, Math.max(2, a.z - 1), a.face, 1); k.hp = 0; k.max = 0; w.set(k, 'kin'); a.move = ''; w.set(a, 'scream'); w.whole(); // he stands up without that weight, and he is small
+    const k = this.kin = w.spawn('yoke', a.x + a.face * 31, Math.max(2, a.z - 1), a.face, 1); k.hp = 0; k.max = 0; if (w.land) w.land.stands(k, k.x, a.at!); w.set(k, 'kin'); a.move = ''; w.set(a, 'scream'); w.whole(); // he stands up without that weight, and he is small
   }
   /** His father's enemy, or whoever this is to him, has struck the one who can't defend himself. */
   private harm(w: World, k: Actor) {
@@ -94,7 +94,7 @@ export class Bond {
   /** One tick of what happens beside the fight: the way the story leads him, and the blade that goes astray. */
   fly(w: World) {
     const a = w.yoke; if (!a) return; if (this.sore > 0) this.sore--; const g = this.way;
-    if (g) { const dx = g.x - a.x, dz = g.z - a.z; a.x += within(dx, g.v); a.z += within(dz, g.v * .8); if (Math.abs(dx) > 3) a.face = dx > 0 ? 1 : -1; if (Math.abs(dx) < 2 && Math.abs(dz) < 2) { this.way = null; if (g.then === 'dying') this.held(w, a); else w.set(a, g.then); if (w.scene) w.closer(a, 32, a.face * 14); } return; }
+    if (g) { const dx = g.x - a.x, dz = w.land ? 0 : g.z - a.z; a.x += within(dx, g.v); a.z += within(dz, g.v * .8); if (Math.abs(dx) > 3) a.face = dx > 0 ? 1 : -1; if (Math.abs(dx) < 2 && Math.abs(dz) < 2) { this.way = null; if (g.then === 'dying') this.held(w, a); else w.set(a, g.then); if (w.scene) w.closer(a, 32, a.face * 14); } return; }
     const k = this.kin, h = w.hero, hit = w.now(h).hit; if (!k || !hit || this.sore > 0 || w.scene || w.great || a.hp <= 0 || h.y > 40) return;
     const ahead = (k.x - h.x) * h.face; if (ahead > hit.from - 14 && ahead < hit.to + 14 && Math.abs(k.z - h.z) < hit.depth) this.harm(w, k);
   }
@@ -111,9 +111,9 @@ export class Bond {
   /** Whatever he was about to do when the great blow came is gone. */
   stagger(w: World, a: Actor) { const hurt = w.phase === 2 ? 'gasp' : 'hurt'; if (w.scene || a.hp <= 0 || a.move === hurt) return; this.want = null; a.y = 0; a.vx = a.vy = 0; a.poise = 0; w.set(a, hurt); }
   /** He lies where he has to lie, whether anybody watched it or not. */
-  settle(w: World) { this.way = null; const a = w.yoke!; if (!this.kin) { a.z = 8; a.y = 0; this.laid(w, a); } a.move = ''; a.wait = 16; a.poise = 0; w.set(a, 'pant'); }
+  settle(w: World) { this.way = null; const a = w.yoke!; if (!this.kin) { if (!w.land) a.z = 8; a.y = 0; this.laid(w, a); } a.move = ''; a.wait = 16; a.poise = 0; w.set(a, 'pant'); }
   /** How fast he has to crawl to be there in time. */
   toHim(w: World) { const a = w.yoke!, k = this.kin!, x = k.x - k.face * LAP; this.lead(w, x, k.z + 2, Math.max(.8, Math.abs(x - a.x) / 190), 'crawl', 'dying'); }
   /** He has him again. */
-  held(w: World, a: Actor) { const k = this.kin; this.way = null; if (k) { a.x = k.x - k.face * LAP; a.z = k.z + 2; a.face = k.face; k.gone = true; this.kin = null; } if (a.move !== 'dying') w.set(a, 'dying'); }
+  held(w: World, a: Actor) { const k = this.kin; this.way = null; if (k) { a.x = k.x - k.face * LAP; a.z = w.land ? k.z : k.z + 2; a.face = k.face; k.gone = true; this.kin = null; } if (a.move !== 'dying') w.set(a, 'dying'); }
 }

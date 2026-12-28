@@ -14,4 +14,4 @@ import { Keel } from './keel';
 import { Vein } from './hush';
 import type { View } from './view';
 
-export const looks = (v: View): Record<Name, Look> => ({ causeway: new Causeway(v), gate: new Gate(v), rails: new Rails(v), vein: new Vein(v), sluice: new Leak(v), frost: new Frost(v), ebb: new Ebb(v), belfry: new Spire(v), roofs: new Eaves(v), marsh: new Fen(v), hulk: new Keel(v), mole: new Arches(v) });
+export const looks = (v: View): Record<Name, Look> => ({ causeway: new Causeway(v), gate: new Gate(v), rails: new Rails(v), vein: new Vein(v), sluice: new Leak(v), frost: new Frost(v), ebb: new Ebb(v), belfry: new Spire(v), roofs: new Eaves(v), marsh: new Fen(v), hulk: new Keel(v), mole: new Arches(v), ward: new Keel(v) });

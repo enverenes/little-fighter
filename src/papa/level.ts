@@ -51,6 +51,8 @@ export abstract class Level implements Stretch {
   }
   /** He walks up and down there until he sees the man. */
   protected waits(a: Actor, f: Foe) { this.land.stands(a, f.x * CELL, f.y * CELL); this.posts.set(a.id, { from: (f.from ?? -999) * CELL, x: f.x * CELL, way: (f.way ?? 0) * CELL, dir: f.face, saw: 0, rest: 40 + a.id * 7 % 60 }); this.w.set(a, 'walk'); }
+  /** Whether nothing is between the two of them that keeps out every sound. */
+  protected near(_a: Actor, _h: Actor) { return true; }
   /** Whether that one lies behind him when he begins at that part of the way. */
   protected passed(f: { readonly who: Small; readonly x: number; readonly y: number }, part: number) { return part > 0 && f.x < this.site.begins[part][0]; }
   /** Whether he has come as far as that part begins. */
@@ -74,7 +76,7 @@ export abstract class Level implements Stretch {
   mind(w: World, a: Actor) {
     if (this.birds.has(a)) { this.birds.mind(w, this.land, a); return true; }
     const p = this.posts.get(a.id), h = w.hero; if (!p || a.move !== 'walk' && a.move !== 'stand') return false;
-    const near = h.hp > 0 && h.x > p.from && Math.abs(h.x - a.x) < (a.who === 'whaler' ? 330 : 240) && Math.abs(h.at! + h.y - a.at!) < 58; p.saw = near ? 150 : Math.max(0, p.saw - 1); if (near && Math.abs(h.at! - a.at!) < 30) return false;
+    const near = h.hp > 0 && this.near(a, h) && h.x > p.from && Math.abs(h.x - a.x) < (a.who === 'whaler' ? 330 : 240) && Math.abs(h.at! + h.y - a.at!) < 58; p.saw = near ? 150 : Math.max(0, p.saw - 1); if (near && Math.abs(h.at! - a.at!) < 30) return false;
     if (p.saw) { a.face = h.x > a.x ? 1 : -1; return true; } // he hears him somewhere over or under himself, and waits
     if (a.move === 'stand') { w.set(a, 'walk'); } if (!p.way) { a.face = p.dir; return true; } if (p.rest-- > 0) return true;
     a.face = p.dir; const x = a.x; a.x += p.dir * .55; const [l, r] = this.land.reach(a.x, a.at!, 14); if ((a.x - p.x) * p.dir > p.way || (p.dir > 0 ? a.x >= r : a.x <= l)) { a.x = x; p.dir = p.dir > 0 ? -1 : 1; p.rest = 50 + Math.floor(w.rand() * 90); } return true;
