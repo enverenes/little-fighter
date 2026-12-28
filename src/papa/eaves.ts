@@ -14,7 +14,7 @@ const TINT: Tint = {
   sea: ['#1c1018', 'rgba(52,24,32,.84)', '#ffc48c', '#c4624a', '#8a4440', '#5c3036'], skin: ['rgba(30,14,20,.62)', '#ffd9a8', '#c4624a', '#6b3438', '#a8584a', '#5c3036'],
 };
 /** The sun over the sea: where it stands in the picture when he comes out of the water, how far it moves with him, and how strong it is, outside and through the windows of a burnt house. */
-const SUN = { x: 470, by: .098, a: [.9, .5] } as const;
+const SUN = { x: 838, by: .098, a: [.9, .5] } as const;
 /** What stands between the sea and him: how far each of the two rows moves with him, sideways and up, and how high its foot stands in the picture when he comes out of the water. */
 const HILL = { by: .22, up: .16, foot: 322 } as const, ROW = { by: .5, up: .5, foot: 306 } as const;
 /** The nearer row: which ruins, and from where on, in its own measure. */
@@ -23,14 +23,15 @@ const ROWS: readonly (readonly [name: string, x: number])[] = [['roofs-row2', 26
 const WALLS = [{ name: 'roofs-in1', x: 1090, y: 200, in: [54, 69, 10, 22] }, { name: 'roofs-in2', x: 3018, y: 200, in: [150, 168, 10, 29] }] as const;
 /** The jetty: from which dot of its boards on each piece of it begins, where its posts stand under it, and which picture of a post. From where to where its pieces go, in fields, and the poles of the rack over one of them. */
 const DECK = 34, POSTS = [[24, 0], [77, 1], [139, 2], [202, 3]] as const, JETTY = [[9, 14], [17, 24], [31, 36], [108, 111]] as const, RACK = [31.6, 34.4] as const;
-/** What still burns: where, in units, how high up, which of the fires, and whether it stands behind the wall in front of him. */
-const FIRES: readonly (readonly [x: number, y: number, size: 0 | 1 | 2])[] = [[1352, 400, 1], [1450, 200, 0], [1880, 540, 2], [1730, 540, 0], [2075, 200, 0], [3010, 660, 1], [3190, 360, 0], [3330, 580, 0]];
+/** What still burns in the walls behind him: where, in units, and which of the fires. And in the row of ruins: in which of them, and where in its painting. */
+const FIRES: readonly (readonly [x: number, y: number, size: 0 | 1 | 2])[] = [[1164, 268, 1], [3096, 268, 1], [3258, 500, 0]];
+const ROOFS: readonly (readonly [row: string, x: number, y: number, size: 0 | 1 | 2])[] = [['roofs-row1', 352, 138, 1], ['roofs-row1', 640, 122, 2], ['roofs-row1', 236, 130, 0]];
 /** How low the far painting ends, and how much of a row lies under its foot. */
-const FAR = 214, DEEP = 120;
+const FAR = 214 + 150, DEEP = 120;
 const SIZES = [[20, 26], [34, 46], [58, 64]] as const;
 
 export class Eaves extends Scape<Roofs> {
-  constructor(v: View) { super(v, { rooms: [], sea: SEA, gaps: GAPS, pools: [], rings: [], rotten: ROTTEN, stars: STARS, planks: (x, y) => y === 4 && x < 46 ? ['deck', DECK] : undefined }, TINT); }
+  constructor(v: View) { super(v, { rooms: [], sea: SEA, gaps: GAPS, pools: [], rings: [], rotten: ROTTEN, stars: STARS, thin: true, whole: x => x < 46, planks: (x, y) => y === 4 && x < 46 ? ['deck', DECK] : undefined }, TINT); }
   react(b: Beat, w: World) {
     super.react(b, w); if (b.k !== 'own') return; const v = this.v, y = FEET + b.z;
     if (b.what === 'splash') { v.flares.add('crown', b.x, y + 6, b.n > 2 ? 4 : 3, 'tide'); v.flares.add('ripple', b.x, y + 8, 3, 'tide'); }
@@ -61,11 +62,14 @@ export class Eaves extends Scape<Roofs> {
   /** The walls behind him: their windows are open, and one sees the evening through them. */
   private insides(w: World, c: CanvasRenderingContext2D) { for (const q of WALLS) { const im = this.v.img[q.name], x = Math.round(q.x - w.cam), wide = im.width / FINE, tall = im.height / FINE; if (x < W && x + wide > 0) c.drawImage(im, x, FEET - q.y - tall, wide, tall); } this.burns(w, c); }
   private fires: HTMLCanvasElement[][] = [];
-  /** What still burns, and its light on the wall behind it, in three flat steps. */
-  private burns(w: World, c: CanvasRenderingContext2D) {
-    if (!this.fires.length) this.fires = blazes(SIZES, [255, 255, 255, 255, 235, 170, 0]); for (const [k, [x, y, n]] of FIRES.entries()) { const at = Math.round(x - w.cam), low = FEET - y; if (at < -90 || at > W + 90 || low + this.up < -20 || low + this.up > H + 90) continue; const im = this.fires[n][(Math.floor((this.time + k * 23) / HOLD)) % FRAMES], big = SIZES[n][1] * .62 + Math.round(Math.sin(this.time / 7 + k) + Math.sin(this.time / 3.1 + k * 2)); c.fillStyle = 'rgba(255,120,48,.07)';
-      for (const r of [1.5, 1.05, .7]) { const q = Math.round(big * r); for (let v = -q; v <= q; v++) { const u = Math.round(Math.sqrt(q * q - v * v) * 1.15 + (grain(v * .4, k) - .5) * 5); if (u > 0) c.fillRect(at - u, low - Math.round(big * .5) + v, u * 2, 1); } } c.drawImage(im, at - (im.width >> 1), low - im.height + 2); }
+  /** One fire and its light on what stands behind it, in three flat steps. */
+  private burn(c: CanvasRenderingContext2D, at: number, low: number, n: 0 | 1 | 2, k: number) {
+    if (!this.fires.length) this.fires = blazes(SIZES, [255, 255, 255, 255, 235, 170, 0]); const im = this.fires[n][(Math.floor((this.time + k * 23) / HOLD)) % FRAMES], big = SIZES[n][1] * .62 + Math.round(Math.sin(this.time / 7 + k) + Math.sin(this.time / 3.1 + k * 2)); c.fillStyle = 'rgba(255,120,48,.07)';
+    for (const r of [1.5, 1.05, .7]) { const q = Math.round(big * r); for (let v = -q; v <= q; v++) { const u = Math.round(Math.sqrt(q * q - v * v) * 1.15 + (grain(v * .4, k) - .5) * 5); if (u > 0) c.fillRect(at - u, low - Math.round(big * .5) + v, u * 2, 1); } } c.drawImage(im, at - (im.width >> 1), low - im.height + 2);
   }
+  private burns(w: World, c: CanvasRenderingContext2D) { for (const [k, [x, y, n]] of FIRES.entries()) { const at = Math.round(x - w.cam), low = FEET - y; if (at > -90 && at < W + 90 && low + this.up > -20 && low + this.up < H + 90) this.burn(c, at, low, n, k); } }
+  /** The row of ruins burns too, where it has not burnt out. */
+  protected back(c: CanvasRenderingContext2D, n: number, cam: number, high: number) { super.back(c, n, cam, high); for (const [name, x, y] of this.lies(n, cam, high)) for (const [k, [row, u, v, size]] of ROOFS.entries()) if (row === name && x + u > -90 && x + u < W + 90) this.burn(c, x + u, y + v, size, k + 9); }
   private rope(c: CanvasRenderingContext2D, x: number, y: number, to: number, lean = 0) { const i = this.v.ink, n = Math.round(y - to); for (let q = 0; q <= n; q++) { const u = Math.round(x - lean * (q / n)), k = (q + 400) % 4; i.dot(u, y - q, i.color(k < 2 ? '#8a5a40' : '#4a2c28')); i.dot(u + 1, y - q, i.color(k === 1 ? '#c98a5c' : '#2a1820')); } i.flush(c); }
   private moving(w: World, c: CanvasRenderingContext2D) {
     const r = this.rules(w), l = r.land, X = (x: number) => Math.round(x - w.cam), Y = (y: number) => FEET - Math.round(y);

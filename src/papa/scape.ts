@@ -32,6 +32,8 @@ export interface Rules { readonly land: Land; readonly fell: number; readonly th
 export interface Lay {
   readonly rooms: readonly Room[]; readonly sea: number; readonly gaps: readonly (readonly [x0: number, x1: number])[]; readonly pools: readonly { x0: number; x1: number; y: number }[]; readonly lying?: readonly (readonly [far: number, by: number, dark: number])[];
   readonly rings: readonly { x: number; y: number }[]; readonly rotten: readonly (readonly [x0: number, x1: number, top: number])[]; readonly stars: readonly { x: number; y: number }[];
+  /** Where a step in the ground is one piece of stone, and nothing that stands on it. */ whole?(cx: number): boolean;
+  /** Walls two fields thick have a piece of their own, `pillar`. */ readonly thin?: boolean;
   /** What the planks are made of that begin in that field, and from which dot of that piece on. Otherwise wood. */ planks?(from: number, cy: number): readonly [name: string, at: number] | undefined;
 }
 /** Its colours. `name`: the sheet with its pieces. */
@@ -144,13 +146,15 @@ export abstract class Scape<R extends Rules> implements Look {
     if (any) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = this.tint.shade; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.globalCompositeOperation = 'source-over'; }
     g.fillStyle = this.tint.dark; each((cx, cy, x, y, k) => { if (k === '#') g.fillRect(x, y, CELL, CELL); });
     const stone = (cx: number, cy: number) => cy < 0 ? at(cx, 0) === '#' : at(cx, cy) === '#', under = this.box('under'), top = this.box('top');
-    each((cx, cy, x, y, k) => { if (k === '#') for (const s of [-1, 1]) if (!stone(cx + s, cy)) edge(s, cy, x, y); });
+    // a wall that is only two fields thick is a piece of its own, if the place has one
+    const thin = this.lay.thin && this.box('pillar'), wall = (cx: number, cy: number) => !!thin && stone(cx, cy) && !stone(cx - 1, cy) && stone(cx + 1, cy) && !stone(cx + 2, cy);
+    each((cx, cy, x, y, k) => { if (k !== '#') return; if (wall(cx, cy) && thin) { const v = ((-cy * CELL) % thin[3] + thin[3]) % thin[3]; this.put(g, 'pillar', x + CELL - (thin[2] >> 1), y, [0, v, thin[2], CELL]); } else if (!wall(cx - 1, cy)) for (const s of [-1, 1]) if (!stone(cx + s, cy)) edge(s, cy, x, y); });
     each((cx, cy, x, y, k) => { if (k !== '#' || stone(cx, cy - 1) || cy <= 0) return; const u = (cx * CELL % under[2] + under[2]) % under[2], m = Math.min(CELL, under[2] - u); this.put(g, 'under', x, y + CELL - UNDER, [u, 0, m, under[3]]); if (m < CELL) this.put(g, 'under', x + m, y + CELL - UNDER, [0, 0, CELL - m, under[3]]); });
-    each((cx, cy, x, y, k) => { if (k !== '#' || stone(cx, cy + 1)) return; let deep = 1; while (deep < 4 && stone(cx, cy - deep)) deep++; const h = Math.min(top[3], deep * CELL + LIP), u = (cx * CELL % top[2] + top[2]) % top[2], m = Math.min(CELL, top[2] - u), out = [stone(cx - 1, cy) ? 0 : SIDE, stone(cx + 1, cy) ? 0 : SIDE];
+    each((cx, cy, x, y, k) => { if (k !== '#' || stone(cx, cy + 1)) return; let deep = 1; while (deep < 4 && stone(cx, cy - deep)) deep++; const h = Math.min(top[3], wall(cx, cy) || wall(cx - 1, cy) ? LIP + 24 : deep * CELL + LIP), u = (cx * CELL % top[2] + top[2]) % top[2], m = Math.min(CELL, top[2] - u), out = [stone(cx - 1, cy) ? 0 : SIDE, stone(cx + 1, cy) ? 0 : SIDE];
       this.put(g, 'top', x, y - LIP, [u, 0, m, h]); if (m < CELL) this.put(g, 'top', x + m, y - LIP, [0, 0, CELL - m, h]);
       if (out[0]) this.put(g, 'end', x - SIDE, y - STEP - 1); if (out[1]) { g.save(); g.translate(x + CELL + SIDE, y - STEP - 1); g.scale(-1, 1); this.put(g, 'end1', 0, 0); g.restore(); } });
     // whatever stands on the ground stands behind its front edge: under it the ground goes on
-    each((cx, cy, x, y, k) => { if (k !== '#' || !stone(cx, cy + 1)) return; const open = (s: number) => { for (let n = 1; n < 9; n++) { if (!stone(cx + s * n, cy)) return false; if (!stone(cx + s * n, cy + 1)) return true; } return false; }; if (!open(-1) && !open(1)) return;
+    each((cx, cy, x, y, k) => { if (k !== '#' || !stone(cx, cy + 1) || this.lay.whole?.(cx)) return; const open = (s: number) => { for (let n = 1; n < 9; n++) { if (!stone(cx + s * n, cy)) return false; if (!stone(cx + s * n, cy + 1)) return true; } return false; }; if (!open(-1) && !open(1)) return;
       const u = (cx * CELL % top[2] + top[2]) % top[2], m = Math.min(CELL, top[2] - u), h = top[3] - FRONT; this.put(g, 'top', x, y - LIP + FRONT, [u, FRONT, m, h]); if (m < CELL) this.put(g, 'top', x + m, y - LIP + FRONT, [0, FRONT, CELL - m, h]);
       for (let q = 0; q < CELL; q++) { const n = cx * CELL + q, deep = Math.floor(grain(n * .19, cy * 3.7) * 5); g.fillStyle = this.tint.dark; g.fillRect(x + q, y - LIP + FRONT, 1, deep); } // and it doesn't end like cut with a knife: its shadow is torn, small stones have come off it
       for (let n = 0; n < 2; n++) { const v = grain(cx * 3.1 + n * 5.7, cy * 1.9); if (v < .4) continue; const q = Math.floor(grain(cx * 7.3 + n * 2.9, cy) * 15), long = 3 + Math.floor(v * 4), at = y - LIP + FRONT + Math.floor(v * 7) - 2; g.fillStyle = this.tint.dark; g.fillRect(x + q - 1, at + 1, long + 2, 2); g.fillStyle = this.tint.chip[0]; g.fillRect(x + q, at, long, 2); g.fillStyle = this.tint.chip[1]; g.fillRect(x + q + (n ? 0 : 1), at - 1, long - 2 + n, 1); } });
