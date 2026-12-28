@@ -186,7 +186,7 @@ export class Rise {
       if (w.take('guard') || w.take('jump')) { if (this.rest <= 0) { const ux = go ? dx : a.face, uy = go ? dy : 0; if (Math.abs(ux) > .2) a.face = ux > 0 ? 1 : -1; a.vx = ux * k.dart; a.vy = uy * k.dart * .9; this.rest = k.rest; w.set(a, 'dart'); } }
       else if (w.take('attack')) { if (Math.abs(p.x) > .2) a.face = p.x > 0 ? 1 : -1; a.vx += a.face * 1.1; a.aim = 0; w.set(a, 'cut'); }
     }
-    if (a.move === 'cut' && a.step === 1 && !a.aim) { a.aim = 1; this.slice(w, a); }
+    if (a.move === 'cut' && a.step === 2 && !a.aim) { a.aim = 1; this.slice(w, a); }
     const steers = fixed || darts ? 0 : cuts ? .5 : 1, soft = fixed || a.move === 'dart' ? .05 : k.soft; a.vx += (dx * k.along * steers - a.vx) * soft; a.vy += (dy * k.up * steers - this.pull(w, a) - a.vy) * soft; a.x += a.vx; a.y += a.vy;
     a.x = Math.max(24, Math.min(616, a.x)); const e = this.high(a); if (e < 20) { a.y += 20 - e; a.vy = Math.max(0, a.vy); } if (e > RISE.shuts + 70) { a.y -= e - RISE.shuts - 70; a.vy = Math.min(0, a.vy); }
     if (!FIXED.has(a.move) && (a.move !== 'cut' && a.move !== 'dart' || w.now(a).free)) { if (go && Math.abs(dx) > .2) a.face = dx > 0 ? 1 : -1; if (go || a.move !== 'cut') w.set(a, go ? 'swim' : 'idle'); }

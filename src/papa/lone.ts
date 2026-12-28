@@ -2,7 +2,7 @@
 // How they think is in bond.ts and furnace.ts, how they move in yoke.ts and stoker.ts.
 import { cast } from './glow';
 import { LOADS } from './furnace';
-import { FINE, grain, TONES, type Slice } from './ink';
+import { FINE, grain, TONES } from './ink';
 import type { View } from './view';
 import { STREET, type Actor, type World } from './world';
 
@@ -19,18 +19,17 @@ export class Lone {
   /* ---------- what their sounds look like ---------- */
   react(name: string, a: Actor, y: number, w: World) {
     const v = this.v, ahead = (n: number) => a.x + a.face * n;
-    const sweep = (r0: number, r1: number, far: number, high: number, flat: number, cy: number, n = 28) => { const l: Slice[] = []; for (let i = 0; i <= n; i++) { const u = i / n, q = r0 + (r1 - r0) * u, x = Math.cos(q) * a.face, d = Math.sin(q) * flat; l.push({ tx: a.x + x * far, ty: Math.min(y + 2, y - cy + d), rx: a.x + x * far * .56, ry: Math.min(y, y - cy + d * .56 - high), age: (1 - u) * 6, cut: !i, s: u * 280 }); } v.arc(l); };
     if (a.who === 'yoke') {
-      if (name === 'qslam') { const x = ahead(a.move === 'crash' ? 30 : 46); v.spray(x, y, 46, STONE, 0, y); v.dust(x, y, 14); v.kick(x, y, 1.6); v.kick(x, y, -1.6); v.flares.add('land', x, y + 2, 4, v.dirt); v.flares.add('clash', x, y - 6, 2, 'iron'); v.hush = .45; }
-      if (name === 'qswing') { sweep(2.5, -.12, 80, 2, 30, 46); v.kick(ahead(56), y, a.face); }
-      if (name === 'qwhip') { if (a.move === 'spin') { sweep(a.step % 4 === 1 ? 3.1 : 0, a.step % 4 === 1 ? -3.1 : -6.2, 64, 1, 12, 40, 34); v.kick(a.x, y, a.face); v.kick(a.x, y, -a.face); } else { sweep(2.2, -.05, 86, 1, 16, 52); v.flares.add('hit', ahead(56), y - 50, 2, 'cold', a.face); } }
+      if (name === 'qslam') { const x = ahead(a.move === 'crash' ? 38 : 46); v.spray(x, y, 46, STONE, 0, y); v.dust(x, y, 14); v.kick(x, y, 1.6); v.kick(x, y, -1.6); v.flares.add('land', x, y + 2, 4, v.dirt); v.flares.add('clash', x, y - 6, 2, 'iron'); v.hush = .45; }
+      if (name === 'qswing') { v.kick(ahead(56), y, a.face); }
+      if (name === 'qwhip') { if (a.move === 'spin') { v.kick(a.x, y, a.face); v.kick(a.x, y, -a.face); } }
       if (name === 'qstep') v.dust(a.x, y, w.phase === 2 ? 4 : 7); if (name === 'qdrag' && (a.move === 'walk' || a.move === 'lurch')) v.spray(ahead(34), y - 2, a.move === 'lurch' ? 14 : 5, ['#ffc65c', '#8a93a3', '#5b6478'], -a.face, y);
       if (name === 'qroar') v.howl(ahead(18), y - a.y - 78, 4, 'sea', 14);
       if (name === 'qshove') { v.flares.add('crush', ahead(48), y - 58, 2, 'cold'); v.kick(ahead(20), y, a.face * 1.4); }
       if (name === 'qrope') v.spray(ahead(8), y - 40, 8, ['#8a7a5a', '#5b4d38', '#a4d6d8'], 0, y); if (name === 'qhurt' && a.move !== 'lift') v.bleeds(a, 6, 52, 14, ['#a4d6d8', '#59858c', '#d6fbff']);
     } else if (a.who === 'stoker') {
       const [dx, dy] = this.door(w, a);
-      if (name === 'tstep') v.dust(a.x, y, 8); if (name === 'tswing' && a.move === 'sweep') { sweep(2.6, 0, 86, 1, 12, 8, 32); v.kick(ahead(64), y, a.face * 1.5); v.spray(ahead(60), y - 4, 22, ['#ffb340', '#8a93a3', '#5b6478'], a.face * 2, y); }
+      if (name === 'tstep') v.dust(a.x, y, 8); if (name === 'tswing' && a.move === 'sweep') { v.kick(ahead(64), y, a.face * 1.5); v.spray(ahead(60), y - 4, 22, ['#ffb340', '#8a93a3', '#5b6478'], a.face * 2, y); }
       if (name === 'tflop') { v.spray(a.x, y, 60, STONE, 0, y); v.dust(a.x, y, 26); for (const s of [-2, -1, 1, 2]) v.kick(a.x + s * 12, y, s); v.flares.add('land', a.x, y + 2, 4, v.dirt); v.flares.add('melt', a.x, y + 1, 3, 'iron'); v.hush = .5; }
       if (name === 'tfling') { v.spray(ahead(50), y - 78, 26, HOT, a.face * 2, y); v.flares.add('glint', ahead(54), y - 84, 2, 'iron'); } if (name === 'tscoop' && a.move !== 'getup') v.spray(ahead(a.move === 'fling' ? -14 : 50), y - (a.move === 'fling' ? 88 : 4), 10, a.move === 'fling' ? HOT : COAL, 0, y);
       if (name === 'tfeed' || name === 'tdoor') { v.spray(ahead(dx + 6), y - dy, name === 'tfeed' ? 24 : 10, HOT, a.face, y); if (name === 'tfeed') v.flares.add('clash', ahead(dx), y - dy, 2, 'iron'); }
