@@ -24,7 +24,7 @@ export const TONES = {
 export type Tone = keyof typeof TONES;
 const INK = Object.fromEntries(Object.entries(TONES).map(([k, v]) => [k, v.map(pack)])) as Record<Tone, number[]>;
 /** What has no light of its own: it is seen in that of the place. */
-const LENT = ['sea', 'tide', 'smoke', 'soot', 'wood'] as const;
+const LENT = ['sea', 'tide', 'smoke', 'soot', 'wood', 'cold'] as const;
 
 /** Where the first dot of the picture begins, 0 or half a unit to the right: the camera moves by half units, and what lies on the ground may not shake against it. */
 let begins = 0; export const nets = (cam: number) => { begins = (Math.round(-cam * FINE) / FINE % 1 + 1) % 1; };
