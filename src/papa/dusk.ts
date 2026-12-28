@@ -14,6 +14,9 @@ interface Streak { x: number; y: number; to: number; age: number }
 /** Drops that burst on her in the dark. Nothing else shows where she stands. */
 interface Drop { x: number; y: number; age: number }
 
+/** Her strokes: the tick of `soar` in which one gets down to the ground, and how many drops it presses off the stones. */
+const BEATS = { at: 5, drops: 26 } as const;
+
 export class Dusk {
   private streaks: Streak[] = []; private drops: Drop[] = []; private wind = 0; private calm = 0;
   constructor(private v: View) {}
@@ -24,6 +27,7 @@ export class Dusk {
     const m = w.mother, t = this.v.time; this.streaks = this.streaks.filter(s => ++s.age < 13); this.drops = this.drops.filter(d => ++d.age < 9);
     this.wind += ((m.wind || m.plea?.blows ? 1 : 0) - this.wind) * .2; this.calm += (((w.gale || w.ruin) && w.mood === 'hope' ? 1 : 0) - this.calm) * .012; if (!w.veyra) return;
     const v = w.veyra; if (m.dark && v.hp > 0 && v.move !== 'fold') for (let i = 0; i < (m.hum ? 5 : 2); i++) { const up = Math.random(), wide = v.y > 0 ? 34 : up > .8 ? 6 : 9 + (1 - up) * 8; this.drops.push({ x: v.x + (Math.random() - .5) * 2 * wide, y: TOP + v.z - v.y - 4 - up * 74, age: 0 }); }
+    if (v.move === 'soar' && !w.beat(v) && v.t === BEATS.at && !m.dark) for (let i = 0; i < BEATS.drops; i++) { const q = (i + Math.random()) / BEATS.drops * Math.PI * 2, r = 9 + Math.random() * 12, fast = 1.7 + Math.random() * 2.1; this.v.bit(v.x + Math.cos(q) * r, TOP + v.z + Math.sin(q) * r * .3, Math.cos(q) * fast, Math.sin(q) * fast * .3 - .12, 9 + Math.random() * 11, [WHITE, PALE, PALE, VIOLET][i % 4], .02); } // under each stroke of her wings the wet runs away to all sides
     if (m.plea?.blows && t % 2 === 0 || m.wind && !w.scene) { const from = m.wind ? m.wind.x : PLEA.at, dir = m.wind ? m.wind.dir : -1; this.v.bit(from + dir * Math.random() * 200, TOP + Math.random() * 74 - Math.random() * 60, dir * (6 + Math.random() * 4), -.2 + Math.random() * .4, 26, ['#c6b9e5', '#8b80a8', '#5d5775'][Math.random() * 3 | 0], 0); }
   }
 
@@ -43,7 +47,7 @@ export class Dusk {
     const v = this.v, i = v.ink, cam = w.cam, t = v.time;
     for (const f of w.storm.falls) if (f.t > 0 && f.t < f.wait) { const k = f.t / f.wait; this.spot(f.x - cam, TOP + f.z, f.r, k); }
     for (const r of w.storm.rods) { const k = r.t / ROD.waits; if (r.state !== 'fly' && (k > .3 || t % 6 < 3)) this.spot(r.x - cam, TOP + r.z, ROD.r, k); }
-    const s = w.veyra; if (s && !w.mother.dark && (s.move === 'soar' || s.move === 'stoop')) { const near = s.move === 'stoop' ? s.y / 104 : 1, x = s.x - cam, y = TOP + s.z; v.falls(x, y, 16 + (1 - near) * 16); v.flares.put(v.g, 'ring', t / (near < 1 ? 4 : 8), x, y, near > .5 ? 3 : 2, 'storm'); }
+    const s = w.veyra; if (s && !w.mother.dark && (s.move === 'soar' || s.move === 'stoop')) { const near = s.move === 'stoop' ? 1 - s.y / 104 : 0, x = s.x - cam, y = TOP + s.z; v.above(s, v.shows(s, w), x, y, near); }
     for (const q of w.quills.all) if (q.state === 'stone') this.lying(q, cam);
     i.flush(v.g); for (const r of w.storm.rods) if (r.state === 'stand' && r.z <= w.hero.z) this.rod(r.x - cam, TOP + r.z, r.t);
   }
