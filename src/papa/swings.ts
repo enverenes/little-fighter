@@ -81,9 +81,11 @@ function sweep(s: Sweep, k: number, seed: number) {
     const u = (on - cx) / rx, w = (up - cy) / ry, rr = u * u + w * w; if (rr < near || rr > 1.17) continue; const r = Math.sqrt(rr);
     let far = (s.to - Math.atan2(w, u) / DEG) * way; far -= Math.floor(far / 360) * 360; if (far > long) continue;
     const q = far / long, out = Math.hypot(rx * u, ry * w) / r, thick = s.wide * Math.min(1, .2 + (far / 18) ** .7) * (1 - q) ** .7 * (.66 + .68 * grain(far / 13, seed)) * thin, d = (1 + (grain(far / 6, seed + 3) - .5) * .04 - r) * out; if (d < 0 || d > Math.max(1, thick)) continue;
-    const v = d / Math.max(1, thick), left = threads(far, d / 16, seed) - (q - .42) * 1.1 - gone - v * v * .4; if (left < 0) continue;
-    const white = .5 - 1.5 * q - k * .12, pale = Math.max(white, .16 - .16 * q) + .2 - .14 * q - k * .03;
-    dots.push(on, up, (v < white ? 0 : v < pale ? 1 : v < pale + .34 ? 2 : 3) + (left < .07 ? 1 : 0) + (q + k * .07 > .6 ? 1 : 0));
+    // each hair of the brush for itself: how dark it is, how far back it reaches, and where it had no more on it
+    const v = d / Math.max(1, thick), hair = Math.floor(d / 1.7 + grain(far / 34, seed + 5) * 1.6), own = grain(hair * 1.73 + 11, seed * 3 + 1), dry = threads(far * out / 42, hair * .31, seed), reach = (.34 + .82 * own) * (1 - v * .3) - gone * .9; if (q > reach) continue;
+    const left = dry - .13 - (q / Math.max(.1, reach)) ** 2 * .34 - gone * .55 - v * .20 - (own < .34 ? .16 : 0); if (left < 0) continue;
+    const white = .34 - 1.3 * q - k * .1 + (own - .5) * .2, pale = Math.max(white, .1 - .12 * q) + .16 - .12 * q - k * .03;
+    dots.push(on, up, Math.max(0, (v < white ? 0 : v < pale ? 1 : v < pale + .3 ? 2 : 3) + (left < .06 ? 1 : 0) + (q + k * .07 > .55 ? 1 : 0) + (own < .42 && v > .08 ? 1 : 0)));
   }
   for (let b = 0; b < Math.min(16, s.wide); b++) { // what flies off its edge stays where it was
     const r = grain(b * 7.3, seed), q = .06 + grain(b * 3.1 + 5, seed + 9) * .7, old = q * .6 + k * .1; if (r < .35 || old > .85 || k > 6) continue; const out = 1.05 + grain(b * 5.7, seed + 4) * .1 + k * .012, one = 50 / Math.max(rx, ry), l = (3 + r * 9) * (1 - k / 9) * one;
