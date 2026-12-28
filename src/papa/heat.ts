@@ -64,14 +64,15 @@ export class Heat {
       for (const [n, [part, tone]] of ([[1, '#4a150c'], [.72, '#a83208'], [.45, '#ee6a14'], [.2, '#ffb03a'], [.07, '#fff0b4']] as const).entries()) { const l = Math.round(wide * share * part * (.45 + grain(row * 1.9 + n * 7, beat * .43) * 1.1)); if (l < 1 || part < .5 && k < .2 + n * .1 || grain(row * 2.7 + n, beat * .2) < .22) continue; c.fillStyle = tone; c.fillRect(x + sway - l, y + row, l * 2, 1); }
     }
   }
-  /** Molten iron on the plates: white where it is thickest, and a black skin that closes over it from the edge. */
+  /** Molten iron on the plates: it has run apart in fingers and thrown drops around itself, is white where it is thickest, and a black skin closes over it from the edge. */
   private pool(x: number, y: number, r: number, age: number, life: number) {
-    const i = this.v.ink, tone = TONES.iron, open = Math.min(1, age / 7), cool = Math.max(0, (age / life - .5) * 2), R = r * open, ry = R * .34; if (R <= 0 || x < -R - 4 || x > 644 + R) return;
-    for (let dy = -Math.ceil(ry); dy <= ry; dy++) for (let dx = -Math.ceil(R); dx <= R; dx++) {
-      const u = dx / R, q = dy / ry, edge = grain(dx * .22 + x * .4, dy * .4 + 7), d = Math.sqrt(u * u + q * q) + (edge - .5) * .42; if (d > 1) continue;
-      const n = grain((dx + x) * .2 + age * .035, dy * .44 - age * .02), deep = d * 2 + (n - .5) * 1.9 + cool * 2.6; if (cool > .82 && n > 1.6 - cool) continue;
-      i.dot(x + dx, y + dy, i.color(deep > 3.6 ? '#1c0f10' : tone[Math.max(0, Math.min(4, Math.floor(deep + .6)))]));
+    const i = this.v.ink, tone = TONES.iron, open = 1 - (1 - Math.min(1, age / 9)) ** 2, cool = Math.max(0, (age / life - .5) * 2), R = r * open, ry = R * .34, seed = Math.round((x + this.v.pan) * .37) % 89; if (R <= 1 || x < -R * 1.4 - 4 || x > 644 + R * 1.4) return;
+    const far = (w: number) => .76 + .46 * grain(Math.cos(w) * 1.7 + seed, Math.sin(w) * 1.7 + seed * .6) + .26 * grain(Math.cos(w) * 5 + seed, Math.sin(w) * 5) ** 2; // how far it has run to this side
+    for (let dy = -Math.ceil(ry * 1.4); dy <= ry * 1.4; dy++) for (let dx = -Math.ceil(R * 1.4); dx <= R * 1.4; dx++) {
+      const u = dx / R, q = dy / ry, d = Math.hypot(u, q) / far(Math.atan2(q, u)); if (d > 1) continue; const n = grain((dx + x + this.v.pan) * .16 + age * .03, dy * .5 - age * .02), deep = d * d * 3.5 + (n - .5) * 1.5 + cool * 2.8; if (cool > .82 && n > 1.6 - cool) continue;
+      i.dot(x + dx, y + dy, i.color(deep > 3.7 ? '#1c0f10' : tone[Math.max(0, Math.min(4, Math.floor(deep + .45)))]));
     }
+    for (let f = 0; f < 7; f++) { const w = f * .9 + seed, k = (1.12 + grain(f * 3.7, seed) * .5) * R, dx = Math.round(Math.cos(w) * k), dy = Math.round(Math.sin(w) * k * .34), l = 1 + Math.floor(grain(f * 1.9, seed + 4) * 3.4), c = i.color(cool > .3 ? '#1c0f10' : tone[cool > .1 || l < 2 ? 3 : 2]); for (let o = 0; o < l; o++) i.dot(x + dx + o, y + dy, c); if (l > 2) i.dot(x + dx + 1, y + dy - 1, c); }
     if (cool < .7) for (let f = 0; f < 4; f++) { const at = (age * .9 + f * 13) % 34, h = Math.sin(at / 34 * Math.PI) * (6 + (f * 7 + Math.floor(x)) % 6) * (1 - cool), fx = x + (grain(f * 3.1, x * .2) - .5) * R * 1.5; for (let k = 0; k < h; k++) i.dot(fx + Math.sin((age + k * 5) / 6 + f) * k * .16, y - k, i.color(tone[k < h * .3 ? 1 : k < h * .7 ? 2 : 3])); }
   }
 
