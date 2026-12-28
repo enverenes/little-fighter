@@ -27,10 +27,10 @@ export function hisHouse(): Script {
   };
 }
 /** There is nothing left of her to bury but her shawl. He stands there with his blade in the ground. Then the bell rings again, as it did that night, and he goes where it rings. */
-export function overHer(): Script {
+export function overHer(at = GRAVE): Script {
   return {
     len: 360, beats: [
-      { at: 0, act: w => { w.mood = 'cold'; w.lead = GRAVE - 58; } }, { at: 74, act: w => { w.lead = null; w.hero.vx = 0; w.hero.face = 1; w.set(w.hero, 'lower'); } }, { at: 150, act: w => w.cue('wail', w.cam + 200, .9) },
+      { at: 0, act: w => { w.mood = 'cold'; w.lead = at - 58; } }, { at: 74, act: w => { w.lead = null; w.hero.vx = 0; w.hero.face = 1; w.set(w.hero, 'lower'); } }, { at: 150, act: w => w.cue('wail', w.cam + 200, .9) },
       { at: 276, act: w => { w.cue('toll', w.cam + 760, .8); w.shake(3); } }, { at: 320, act: w => { w.set(w.hero, 'idle'); w.mood = 'rage'; } },
     ], done: w => { w.lead = null; w.set(w.hero, 'idle'); w.hero.face = 1; w.mood = 'rage'; w.yard!.later(90, q => { q.mood = 'hope'; }); },
   };

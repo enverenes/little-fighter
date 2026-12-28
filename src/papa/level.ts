@@ -16,7 +16,7 @@ export interface Load { readonly x: number; readonly w: number; readonly top: nu
 /** What lies where. Everything in fields, from x to x, from y to y. What comes later in `boxes` lies over what came before: `=` is a plank, `:` a passage or a hollow with something dark behind it, nothing is stone. */
 export interface Site extends Lay {
   readonly left: number; readonly cols: number; readonly high: number; readonly boxes: readonly (readonly [x0: number, x1: number, y0: number, y1: number, what?: '=' | ' ' | ':'])[];
-  /** Where he begins, at first and again. */ readonly begins: readonly (readonly [x: number, y: number])[]; readonly foes: readonly Foe[]; readonly nests?: readonly Perch[]; readonly thorns?: readonly Thorn[]; /** How much each of them can take there. */ readonly strong?: Partial<Record<Small, number>>;
+  /** Where he begins, at first and again. */ readonly begins: readonly (readonly [x: number, y: number])[]; readonly foes: readonly Foe[]; readonly nests?: readonly Perch[]; readonly thorns?: readonly Thorn[]; readonly loads?: readonly Load[]; /** How much each of them can take there. */ readonly strong?: Partial<Record<Small, number>>;
 }
 /** For how many ticks a rotten plank holds, and after how many it is there again. */
 export const HOLDS = 30, BACK = 190;
@@ -31,10 +31,11 @@ export abstract class Level implements Stretch {
   readonly land: Land; t = 0; /** The furthest he has come: where he begins again. */ far = 0; /** He has fallen into a depth: ticks since then. */ fell = -1;
   /** What lay hidden is his: ticks since then. */ readonly found: number[]; /** For each rotten plank: ticks since somebody stepped on it, and since it fell. */ readonly rot: { t: number; gone: number }[];
   /** Old iron, on the ground and out of the walls. */ readonly thorns: Thorns; /** What sits up there on its irons. */ readonly birds: Birds;
-  protected readonly posts = new Map<number, { x: number; way: number; dir: 1 | -1; saw: number; rest: number }>(); protected readonly ear = new Ear(); /** When something was struck last. */ protected struckAt = -99;
+  protected readonly posts = new Map<number, { x: number; way: number; dir: 1 | -1; saw: number; rest: number }>(); protected readonly ear = new Ear(); /** What hangs there and swings. */ protected readonly loads: readonly Hung[]; /** When something was struck last. */ protected struckAt = -99;
   constructor(readonly w: World, readonly site: Site) {
     const l = this.land = new Land(plan(site), site.rooms, site.rings, site.left); this.found = site.stars.map(() => -1); this.rot = site.rotten.map(() => ({ t: -1, gone: -1 })); this.thorns = new Thorns(site.thorns ?? []); this.birds = new Birds(site.nests ?? []); l.sharp = this.thorns.sharp; l.tide = q => this.sea(q);
     l.slabs.push(...site.rotten.map(([a, b, t], i) => this.slab('rot' + i, a * CELL, (b - a) * CELL, t * CELL, 8, true)));
+    this.loads = (site.loads ?? []).map((q, i) => { const s = this.slab('load' + i, q.x - q.w / 2, q.w, q.top, q.h ?? 14, true); l.slabs.push(s); return new Hung(s, q, .5 - i % 2); });
   }
   protected slab(id: string, x: number, w: number, top: number, h: number, plank: boolean): Slab { return { id, x, w, top, h, plank, on: true, dx: 0, dy: 0 }; }
   /** He stands where that part of the way begins, and whoever still waits for him stands there too. Called when everything that moves is in its place. */
@@ -87,6 +88,7 @@ export abstract class Level implements Stretch {
   /** Something moves and takes along whoever stands on it. */
   protected moves(s: Slab, x: number, top: number) { s.dx = x - s.x; s.dy = top - s.top; s.x = x; s.top = top; const h = this.w.hero; if (h.y <= 0 && Math.abs(h.at! - (top - s.dy)) < .01 && h.x + 9 > s.x - s.dx && h.x - 9 < s.x - s.dx + s.w) { h.x += s.dx; h.at = top; h.z = -top; h.lx = h.x; h.px = (h.px ?? h.x) + s.dx; h.pz = h.z; }
     else if (s.dy > 0 && h.y > 0 && !h.grip && h.x + 9 > s.x && h.x - 9 < s.x + s.w && h.at! + h.y >= top - s.dy - 1 && h.at! + h.y < top && h.vy <= s.dy) { h.at = top; h.y = 0; h.vy = h.vx = 0; h.z = -top; h.off = 0; this.w.set(h, 'land'); } s.dx = s.dy = 0; }
+  protected swings(w: World) { for (const q of this.loads) if (q.tick(w, this.land, this.t, (s, x, top) => this.moves(s, x, top))) this.struckAt = this.t; }
   protected rots(w: World) {
     const on = this.land.on(w.hero); for (const [i, r] of this.rot.entries()) { const s = this.land.slab('rot' + i)!, x = s.x + s.w / 2;
       if (r.gone >= 0) { if (++r.gone > BACK) { r.gone = -1; s.on = true; } continue; } if (r.t < 0) { if (on === s) { r.t = 0; w.cue('creak', x, 1.2); } continue; }

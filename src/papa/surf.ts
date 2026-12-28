@@ -12,27 +12,30 @@ export const OTHERS: readonly (readonly [pic: string, x: number, z: number])[] =
 /** How he takes it: the same hand that he holds out to her at the very end. Then it is out of the stones, all the way up over his head, and he brings it down slowly. */
 export const TAKES: Move = { steps: safe(beats([SURF.reach, 'Ba67-76', { cue: ['cloth'] }], [9, 'C12-17', { cue: ['ydraw'] }], [46, 'C18-20 E2-60/4', { cue: ['adrag'] }])) };
 
+/** Where all that is: how far along the way, how far down the street, and what stands around it. */
+export interface Shore { readonly sword: number; readonly z: number; readonly others: readonly (readonly [pic: string, x: number, z: number])[] }
+
 export class Surf {
   /** It is his. */
   taken = false;
   private hums = false;
-  constructor(w: World) {
+  constructor(w: World, private readonly at: Shore = { sword: SURF.sword, z: SURF.z, others: OTHERS }) {
     w.quiet = true; w.mood = 'cold'; w.set(w.hero, 'bare');
-    OTHERS.forEach(([pic, x, z], i) => w.yard!.put({ name: 'heap' + i, pic, x, z, still: true, stays: true }));
-    w.yard!.put({ name: 'sword', pic: 'sword', stays: true, x: SURF.sword, z: SURF.z, near: 34, pose: 'takes', done: (q, t) => this.takes(q, t) });
+    at.others.forEach(([pic, x, z], i) => w.yard!.put({ name: 'heap' + i, pic, x, z, still: true, stays: true }));
+    w.yard!.put({ name: 'sword', pic: 'sword', stays: true, x: at.sword, z: at.z, near: 34, pose: 'takes', done: (q, t) => this.takes(q, t) });
   }
   /** It has called him, and now it is silent. One stands close by when he takes it. It stays where it is until his hand is on it, and answers only then. */
   private takes(w: World, t: Thing) {
     const y = w.yard!, h = w.hero; this.taken = true; y.bag.add('sword'); h.face = 1; w.say({ k: 'quiet' }); w.two.takes(w, 'sword');
-    const near = 8, dx = (SURF.sword - SURF.arm - h.x) / near, dz = (SURF.z - h.z) / near; for (let i = 1; i <= near; i++) y.later(i, q => { q.hero.x += dx; q.hero.z += dz; });
-    y.later(SURF.reach - 1, q => { t.pic = 'sword1'; q.shake(6); q.flash(.5); q.say({ k: 'won', arm: 'sword', x: SURF.sword, up: SURF.grip }); q.say({ k: 'strikes', part: 'free' }); });
-    w.closer({ x: SURF.sword - 12, z: SURF.z, y: 0 }, 48); y.later(SURF.reach + 34, q => q.whole());
+    const near = 8, dx = (this.at.sword - SURF.arm - h.x) / near, dz = (this.at.z - h.z) / near; for (let i = 1; i <= near; i++) y.later(i, q => { q.hero.x += dx; q.hero.z += dz; });
+    y.later(SURF.reach - 1, q => { t.pic = 'sword1'; q.shake(6); q.flash(.5); q.say({ k: 'won', arm: 'sword', x: this.at.sword, up: SURF.grip }); q.say({ k: 'strikes', part: 'free' }); });
+    if (!w.land) w.closer({ x: this.at.sword - 12, z: this.at.z, y: 0 }, 48); y.later(SURF.reach + 34, q => q.whole());
     y.later(SURF.reach + 60, q => { q.quiet = false; q.mood = 'hope'; q.weary(300); });
   }
   /** Until then he can walk, and nothing else. */
   lead(w: World, h: Actor, p: Pad) {
-    h.vx = 0; if (Math.abs(h.x - SURF.sword) < SURF.hums && !this.hums) { this.hums = true; w.cue('lure', SURF.sword); }
+    h.vx = 0; if (Math.abs(h.x - this.at.sword) < SURF.hums && !this.hums) { this.hums = true; w.cue('lure', this.at.sword); }
     if (w.yard!.handle(w, h, p, true)) return; const len = Math.max(1, Math.hypot(p.x, p.z)), dx = p.x / len, dz = p.z / len; if (Math.hypot(dx, dz) < .2) { w.set(h, 'bare'); return; }
-    if (Math.abs(dx) > .2) h.face = dx > 0 ? 1 : -1; w.set(h, 'wade'); h.x = Math.min(SURF.sword - SURF.arm, h.x + dx * SURF.step); h.z += dz * SURF.step * .7; // nobody gets past it
+    if (Math.abs(dx) > .2) h.face = dx > 0 ? 1 : -1; w.set(h, 'wade'); h.x = Math.min(this.at.sword - SURF.arm, h.x + dx * SURF.step); h.z += dz * SURF.step * .7; // nobody gets past it
   }
 }
