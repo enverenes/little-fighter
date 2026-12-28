@@ -231,6 +231,8 @@ export class Land {
 
   /* ---------- the picture ---------- */
   private room(x: number, at: number) { return this.rooms.find(r => x >= (r.more && at >= r.more[0] * CELL ? r.more[1] : r.x0) * CELL && x < r.x1 * CELL && at >= r.y0 * CELL && at < r.y1 * CELL); }
+  /** How high his feet were a tick ago. */
+  private was = 0;
   /** Where the left edge of the picture wants to be: it stays in his room. */
   eye(w: World) {
     const h = w.hero, y = h.at! + h.y, r = this.room(h.x, y) ?? this.rooms[0], l = (r.more && y >= r.more[0] * CELL ? r.more[1] : r.x0) * CELL, e = Math.max(l, r.x1 * CELL - 640), by = h.x - 320;
@@ -246,9 +248,9 @@ export class Land {
     const h = w.hero, feet = (h.at ?? 0) + h.y; if (w.great) { const d = feet + 30 - this.high; this.goal = feet; this.high += Math.sign(d) * Math.min(Math.abs(d) * .14, 8); return; } // a great blow has the whole picture, and he stands in the middle of it
     const r = this.room(h.x, feet) ?? this.rooms[0], still = h.y <= 0 && Math.abs(w.held.z) > .5 && /^(idle)$/.test(h.move); this.looks += ((still ? -Math.sign(w.held.z) * 92 : 0) - this.looks) * .06;
     if (h.y <= 0 || h.grip || now) this.goal = feet; else if (feet < this.goal - 24) this.goal = feet + 24; else if (feet > this.goal + 118) this.goal = feet - 118;
-    const fast = h.y > 0 && !h.grip && !h.hook ? Math.max(0, Math.min(1, (-h.vy - 4) / 5)) : 0; // whoever falls sees what is under him
+    const sinks = h.y <= 0 && this.was - feet < 40 ? this.was - feet - 3 : 0, fast = Math.max(0, Math.min(1, (h.y > 0 && !h.grip && !h.hook ? -h.vy - 4 : sinks) / 5)); this.was = feet; // whoever falls sees what is under him, and so does whoever stands on something that falls
     const lo = r.low ?? r.y0 * CELL + FOOT, hi = Math.max(lo, r.y1 * CELL - (360 - FOOT)), at = Math.max(lo, Math.min(hi, this.goal + this.looks + 30 - this.lower - PIC.falls * fast)); if (now) { this.high = at; this.climb = this.pan = 0; this.ahead = h.face * PIC.ahead; return; }
-    const d = at - this.high; this.climb += (Math.sign(d) * Math.min(Math.abs(d) * (PIC.rises + .04 * fast), 7 + 7 * fast) - this.climb) * PIC.soft; this.high += this.climb;
+    const d = at - this.high; this.climb += (Math.sign(d) * Math.min(Math.abs(d) * (PIC.rises + .04 * fast), 7 + 9 * fast) - this.climb) * PIC.soft; this.high += this.climb;
   }
 }
 /** So far before the end of a room the picture begins to go through the doorway with him: in the doorway he stands in its middle. */

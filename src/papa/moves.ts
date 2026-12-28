@@ -211,6 +211,8 @@ const hero: Record<string, Move> = {
   /** His hand on a shell, and somebody talks in it. */
   hark: swings('Ha88-97', 4, 'cloth', { hum: 'breath' }),
   /** By one hand on an edge (land.ts): he catches it and swings against the wall and off it again, hangs there until he is told, and goes over it around that hand (as long as GRIP.pulls). Then he only gets up. */
+  /** What he stands on goes down with him: his feet wide apart, low, one hand out. */
+  braces: { loop: true, steps: beats([5, 'Si13-23/2', { cue: ['cloth'], free: true }], [5, 'Si21-15/2', { free: true }]) },
   clings: { steps: beats([2, 'Lg1', { cue: ['cloth', 'pebble'] }], [6, 'Lg2-4'], [3, 'Lg5', { cue: ['step', 'pebble'] }], [3, 'Lg6'], [4, 'Lg7'], [20, 'Lg8']) },
   hang: { loop: true, hum: 'breath', steps: beats([64, 'Lg9-16']) },
   pull: { steps: beats([7, 'Lq1-3', { cue: ['effort'] }], [10, 'Lq4-10', { cue: ['cloth'] }], [6, 'Lq11-15'], [4, 'Lq16-17', { cue: ['step'] }], [14, 'Lq18-24', { free: true, cue: ['cloth'] }]) },

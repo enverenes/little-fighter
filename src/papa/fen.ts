@@ -99,7 +99,7 @@ export class Fen extends Scape<Marsh> {
   private shuts(w: World) {
     const c = this.v.g, at = Math.round(DARK.from - 20 - w.cam); this.night ??= this.dusk(); if (at < W && at + this.night.width > 0) {
       const g = this.murk; g.globalCompositeOperation = 'copy'; g.drawImage(this.night, at, 0); g.globalCompositeOperation = 'destination-out'; const t = this.time, l = this.lamp(w); if (l) { const size = Math.max(4, Math.round(l.k * 20 + (grain(t * .09, 3) - .5) * 1.6)), m = this.hole(size); g.drawImage(m, Math.round(l.x - w.cam) - (m.width >> 1), Math.round(FEET - l.y + this.up) - (m.height >> 1)); }
-      const own = this.hole(7); g.globalAlpha = .55; g.drawImage(own, Math.round(w.hero.x - w.cam) - (own.width >> 1), Math.round(FEET - w.hero.at! - w.hero.y - 30 + this.up) - (own.height >> 1)); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; c.drawImage(g.canvas, 0, -this.up, W, H);
+      const own = this.hole(9); g.globalAlpha = .8; g.drawImage(own, Math.round(w.hero.x - w.cam) - (own.width >> 1), Math.round(FEET - w.hero.at! - w.hero.y - 30 + this.up) - (own.height >> 1)); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; c.drawImage(g.canvas, 0, -this.up, W, H);
     }
     const l = this.lamp(w); if (l && l.x > w.cam - 60 && l.x < w.cam + W + 60) { const x = l.x - w.cam, y = FEET - l.y, k = (.82 + (grain(this.time * .11, 3) - .5) * .2) * l.k; this.v.cold(x, y, 13, k); this.v.cold(x, y, 40, k * .5); }
     for (const q of this.rules(w).canes.all) if (q.by && q.stirs > 0 && this.time % 23 > 4) { const x = Math.round(q.x - w.cam), y = FEET - q.at; c.fillStyle = '#c9f5e4'; for (const d of [-4, 2]) patch(c, x + d, y - 33, 2, 1); c.fillStyle = '#7aa399'; for (const d of [-4, 2]) patch(c, x + d, y - 32, 2, 1); }
