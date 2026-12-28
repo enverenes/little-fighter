@@ -25,10 +25,16 @@ export class Dusk {
 
   tick(w: World) {
     const m = w.mother, t = this.v.time; this.streaks = this.streaks.filter(s => ++s.age < 13); this.drops = this.drops.filter(d => ++d.age < 9);
+    for (const f of w.storm.falls) if (f.t > 0 && f.t < f.wait) this.climbs(f.x, f.z, f.r, f.t / f.wait); for (const r of w.storm.rods) if (r.state !== 'fly' && !r.y) this.climbs(r.x, r.z, ROD.r, r.t / ROD.waits);
     this.wind += ((m.wind || m.plea?.blows ? 1 : 0) - this.wind) * .2; this.calm += (((w.gale || w.ruin) && w.mood === 'hope' ? 1 : 0) - this.calm) * .012; if (!w.veyra) return;
     const v = w.veyra; if (m.dark && v.hp > 0 && v.move !== 'fold') for (let i = 0; i < (m.hum ? 5 : 2); i++) { const up = Math.random(), wide = v.y > 0 ? 34 : up > .8 ? 6 : 9 + (1 - up) * 8; this.drops.push({ x: v.x + (Math.random() - .5) * 2 * wide, y: TOP + v.z - v.y - 4 - up * 74, age: 0 }); }
     if (v.move === 'soar' && !w.beat(v) && v.t === BEATS.at && !m.dark) for (let i = 0; i < BEATS.drops; i++) { const q = (i + Math.random()) / BEATS.drops * Math.PI * 2, r = 9 + Math.random() * 12, fast = 1.7 + Math.random() * 2.1; this.v.bit(v.x + Math.cos(q) * r, TOP + v.z + Math.sin(q) * r * .3, Math.cos(q) * fast, Math.sin(q) * fast * .3 - .12, 9 + Math.random() * 11, [WHITE, PALE, PALE, VIOLET][i % 4], .02); } // under each stroke of her wings the wet runs away to all sides
     if (m.plea?.blows && t % 2 === 0 || m.wind && !w.scene) { const from = m.wind ? m.wind.x : PLEA.at, dir = m.wind ? m.wind.dir : -1; this.v.bit(from + dir * Math.random() * 200, TOP + Math.random() * 74 - Math.random() * 60, dir * (6 + Math.random() * 4), -.2 + Math.random() * .4, 26, ['#c6b9e5', '#8b80a8', '#5d5775'][Math.random() * 3 | 0], 0); }
+  }
+
+  /** The nearer it is the more drops let go of the stones it will strike, and the faster they climb. */
+  private climbs(x: number, z: number, r: number, k: number) {
+    for (let n = .7 + k * k * 1.9; n > 0; n--) { if (Math.random() > n) break; const q = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * r * .95, tall = 6 + k * 20; this.v.bit(x + Math.cos(q) * d, TOP + z + Math.sin(q) * d * .38, 0, -.5 - k * 1.5, tall, [PALE, VIOLET, WHITE][Math.floor(Math.random() * (k > .6 ? 3 : 2))], -.03); }
   }
 
   /* ---------- over the bridge ---------- */
@@ -51,10 +57,10 @@ export class Dusk {
     for (const q of w.quills.all) if (q.state === 'stone') this.lying(q, cam);
     i.flush(v.g); for (const r of w.storm.rods) if (r.state === 'stand' && r.z <= w.hero.z) this.rod(r.x - cam, TOP + r.z, r.t);
   }
-  /** Here it will come down: a ring that closes, and small sparks that already know. */
+  /** Here it will come down: the stones turn violet, small sparks already know, and the wet climbs off the ground (tick). */
   private spot(x: number, y: number, r: number, k: number) {
-    const v = this.v, t = v.time; if (x < -r - 10 || x > W + r) return; const now = k > .7, big = r > 52 ? 3 : 2; shed(v.g, 'violet', x, y, r * (now ? 1.1 : .5 + Math.floor(k * 4) * .15), r * (now ? .42 : .2 + Math.floor(k * 4) * .06), now ? t % 6 < 3 ? 1 : .6 : .3 + k * .5);
-    v.flares.put(v.g, k > .35 ? 'ring' : 'ripple', k > .35 ? t / (now ? 3 : 8) : 4.4, x, y, big, 'storm'); for (let n = 0; n < 1 + Math.floor(k * 3.9); n++) { const q = Math.floor(t / 4 + n * 1.7); v.flares.put(v.g, 'shock', now && !n ? 0 : 3 + (q + n) % 2, x + (grain(q * 2.3, n * 4.7) - .5) * r * 1.3, y + (grain(n * 3.3, q * 1.9) - .5) * r * .4, now ? 2 : 1, 'storm', q % 2 ? 1 : -1); }
+    const v = this.v, t = v.time; if (x < -r - 10 || x > W + r) return; const now = k > .7; shed(v.g, 'violet', x, y, r * (now ? 1.25 : .7 + Math.floor(k * 4) * .15), r * (now ? .48 : .28 + Math.floor(k * 4) * .06), now ? t % 6 < 3 ? 1 : .7 : .6 + k * .4);
+    for (let n = 0; n < 2 + Math.floor(k * 3.9); n++) { const q = Math.floor(t / 4 + n * 1.7); v.flares.put(v.g, 'shock', now && !n ? 0 : 3 + (q + n) % 2, x + (grain(q * 2.3, n * 4.7) - .5) * r * 1.3, y + (grain(n * 3.3, q * 1.9) - .5) * r * .4, now ? 2 : 1, 'storm', q % 2 ? 1 : -1); }
   }
   private lying(q: Quill, cam: number) {
     const i = this.v.ink, x = q.x - cam, y = TOP + q.z; if (x < -12 || x > W + 12) return; const old = q.his ? 1 - q.t / 900 : 1 - q.t / 420; if (old < .12 && this.v.time % 6 < 3) return;

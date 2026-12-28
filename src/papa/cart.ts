@@ -25,6 +25,8 @@ const PLANKS = [0, 34, 44, 54, 67, 81, 97, 115, 135, 158, 184];
 /** So far apart are the joints of the iron the tubs hang from. */
 const JOINT = 58;
 const TRACK = 258, STANDS = TOP - CART.ledge;
+/** Where the timbers of the roof are, and what lies on them. */
+const ROOF = 26, SOOT = ['#5b4a40', '#3c302a', '#7a6250', '#3c302a', '#5b4a40', '#ff9a3c'];
 
 export class Rails implements Look {
   private dy = 0; private swing = 0; private tilt = 0; private glow = 0; private done = 99; private lever = -1; private posts: number[] = []; private rest = 90; private deep = 0; private aside = 0;
@@ -41,6 +43,7 @@ export class Rails implements Look {
       const n = Math.abs(r.lean) > .3 ? 7 : r.v > 9 ? 4 : r.v > 6 ? 3 : r.v > 3 ? 1 : 0; for (let i = 0; i < n; i++) if (Math.random() < .3 + k * .5) v.bit(WHEELS[Math.random() * 4 | 0] - 6 + Math.random() * 6, 356 - Math.random() * 4, -r.v * (.5 + Math.random() * .6), -Math.random() * (1.6 + Math.abs(r.lean) * 2.4), 16 + Math.random() * 18, HOT[Math.random() * 4 | 0], .13);
       if (Math.abs(r.lean) > .3 && t % 2 === 0) { const x = r.lean > 0 ? WAGON.to + 28 : WAGON.from - 28; v.bit(x, 340 + Math.random() * 12, -r.v * .4 + (Math.random() - .5) * 3, -2 - Math.random() * 3, 24, HOT[Math.random() * 3 | 0], .16); }
     }
+    if (r.called && r.called.in > -4) for (const l of r.called.lanes) for (let n = 0; n < 2; n++) { const z = WAGON.lanes[l] + (Math.random() - .5) * 18, [lo, hi] = ends(z), fall = .12, vy = 2 + Math.random() * 1.5, down = TOP + z - ROOF; v.bit(lo + Math.random() * (hi - lo), ROOF, -.4 - Math.random() * .5, vy, (Math.sqrt(vy * vy + 2 * fall * down) - vy) / fall, SOOT[Math.random() * 6 | 0], fall); } // what hangs up there shakes the soot out of the timbers, and it falls where it will come
     for (const c of r.carts) if (c.due < -16 && c.due > -50 && t % 2 === 0) v.bit(c.x + (Math.random() - .5) * 60, TRACK - 2, -r.v * .6 - Math.random() * 2, -Math.random() * 2.4, 18, HOT[Math.random() * 4 | 0], .14);
     if (r.edge > 4 && t % 2 === 0) v.bit(w.hero.x + (r.lean > 0 ? 8 : -8), TOP + w.hero.z + 1, -r.lean * 1.5, -1.6 - Math.random() * 2, 14, HOT[Math.random() * 3 | 0], .16);
   }
@@ -124,7 +127,7 @@ export class Rails implements Look {
     if (r.leg === 'leaps') for (const q of r.lost) if (!q.under) v.standing({ who: q.who, face: q.face, id: 0 } as Actor, q.pic, q.x, TOP + q.z + y, 'rails', 1);
     // whatever lies loose on it shows which way it leans
     for (let i = 0; i < 7; i++) { const z = 5 + (i * 23) % 64, [lo, hi] = ends(z), s = turn(i * 97 + 31, 380), x = Math.max(lo + 14, Math.min(hi - 14, WAGON.from + s + this.tilt * (120 + i * 26))); this.cut(`ore${i % 3}`, x, TOP + z + y); }
-    if (Math.abs(r.lean) > .15) { const i = v.ink, dir = Math.sign(r.lean); for (let k = 0; k < 26; k++) { const z = 4 + (k * 31) % 68, [lo, hi] = ends(z), x = lo + 8 + turn(k * 59 + r.t * 3.4 * dir, hi - lo - 24), long = 5 + k % 5; for (let d = 0; d < long; d += 1) if ((d & 1) === 0) i.dot(half(x + d), half(TOP + z), i.color(k % 3 ? '#c09468' : '#ffd9a0')); } i.flush(c); }
+    if (Math.abs(r.lean) > .15) { const i = v.ink, dir = Math.sign(r.lean); for (let k = 0; k < 26; k++) { const z = 4 + (k * 31) % 68, [lo, hi] = ends(z), x = lo + 8 + turn(k * 59 + r.t * 3.4 * dir, hi - lo - 24), long = 2 + k % 3; for (let d = 0; d < long; d++) i.dot(Math.round(x) + d, Math.round(TOP + z) - (k % 4 === 0 && d === long - 1 ? 1 : 0), i.color(['#a87e54', '#c99a68', '#7a5a3c'][k % 3])); } i.flush(c); }
     this.lanes(r);
   }
   /** The fires over there and the lamps on the wall on the planks: they run over them the way they pass. */
@@ -140,10 +143,9 @@ export class Rails implements Look {
     const lx = WAGON.from + 12, ly = TOP + 4 + y, s = half(this.swing); c.fillStyle = '#05070c'; c.fillRect(lx - 2, ly - 72, 4, 72); c.fillStyle = '#4d362a'; c.fillRect(lx - 1, ly - 72, 2, 72); c.fillStyle = '#05070c'; c.fillRect(lx - 2, ly - 73, 20, 4); c.fillStyle = '#6a4c38'; c.fillRect(lx - 1, ly - 72, 18, 2);
     const f = v.frames.raft.lamp, bx = lx + 14 + s, by = ly - 66 + Math.abs(s) * .4; for (let k = 0; k < 6; k += 2) { c.fillStyle = k % 4 ? '#8e8a94' : '#55515b'; c.fillRect(half(lx + 14 + s * k / 6), ly - 69 + k, 1, 2); } c.drawImage(v.img.raft, f[0], f[1], f[2], f[3], half(bx - f[2] / 4), half(by), f[2] / FINE, f[3] / FINE); cast(c, 'fire', bx, by + 18, 58, 58, .5); cast(c, 'warm', bx, by + 18, 24, 24, .5);
   }
-  /** Where something will come through: the lane is marked before anything is to be seen. */
+  /** Where something will come through: the shadow of what hangs up there lies on the lane before anything is to be seen, broader and darker the nearer it is, and soot falls on it (tick). */
   private lanes(r: Ride) {
-    const i = this.v.ink, c = r.called; if (c && c.in > -4) for (const l of c.lanes) { const y = TOP + WAGON.lanes[l], [lo, hi] = ends(WAGON.lanes[l]), long = hi - lo - 24, near = c.in < 30, tone = i.color(near ? '#ffd27a' : '#f08a3a'), edge = i.color(near ? '#ff9a3c' : '#b0502a'); for (let x = 0; x < long; x += 4) if ((x + this.v.time * 2 & 15) < 9) for (const e of [-10, 10]) { i.dot(lo + 12 + x, y + e, edge); i.dot(lo + 13 + x, y + e, edge); i.dot(lo + 14 + x, y + e, edge); }
-      for (let x = 0; x < long; x += 48) { const q = lo + 12 + turn(x - this.v.time * (near ? 4 : 2.5), long); for (let d = 0; d < 6; d++) for (const e of d ? [-d, d] : [0]) { i.dot(q + d, y + e, tone); i.dot(q + d + 1, y + e, tone); } } }
+    const i = this.v.ink, c = r.called; if (c && c.in > -4) { const g = this.v.g, k = Math.min(3, Math.floor((1 - Math.max(0, c.in) / IRON.warns) * 4)); g.fillStyle = `rgba(6,4,8,${.42 + k * .1})`; for (const l of c.lanes) { const y = TOP + WAGON.lanes[l], high = 5 + k * 2; for (let b = -high; b <= high; b++) { const [lo, hi] = ends(WAGON.lanes[l] + b), e = 6 + Math.round(grain(b * 1.7, l * 5.1) * 9) + (Math.abs(b) === high ? 16 : 0); g.fillRect(Math.ceil(lo + e), y + b, Math.floor(hi - lo - e * 2), 1); for (let x = Math.ceil(lo + e); x < hi - e; x += 2) { const n = grain(x * 1.31, b * 2.7 + l); if (n > .84 - k * .05) i.dot(x, y + b, i.color(n > .955 ? '#ff9a3c' : n > .93 ? '#a8481e' : n > .86 ? '#5b4a40' : '#241a18')); } } } }
     for (const q of r.irons) { const [lo, hi] = ends(WAGON.lanes[q.lane]); if (q.x < lo - 34 || q.x > hi + 34) continue; const y = TOP + WAGON.lanes[q.lane], x = Math.round(q.x), g = this.v.g; g.fillStyle = 'rgba(8,5,8,.56)'; for (const [rx, ry] of [[33, 6], [23, 4]]) for (let b = -ry; b <= ry; b++) { const e = Math.round(rx * Math.sqrt(1 - b * b / (ry * ry + ry))), from = Math.max(x - e, Math.ceil(lo + 5)), to = Math.min(x + e, Math.floor(hi - 4)); if (to > from) g.fillRect(from, y + b, to - from, 1); } } i.flush(this.v.g);
   }
 

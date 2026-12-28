@@ -12,6 +12,10 @@ const W = 640, H = 360, TOP = 262, LINE = 240;
 const NEARER = [[556, 118], [602, 123], [690, 131], [792, 144], [886, 161], [862, 184]] as const;
 /** Where the fire burns in the lamp, and how high the lantern hangs under it, seen from its foot. */
 const FIRE = { x: -11, y: -71 } as const;
+/** The wet stones that a light in the hand is thrown back by: one in so many units, how rare they are, and which are two dots wide. */
+const STONES = { wide: 5, deep: 4, few: .58, large: .74 } as const;
+/** The iron of a post that he can hold on to: how high it is, and how often it gleams while the sea draws its breath. */
+const HOLD = { up: 30, every: 44 } as const;
 const px = (v: number) => Math.round(v * FINE) / FINE;
 /** Fire makes everything it falls on warm, in flat steps. */
 const warmed = new Map<string, HTMLCanvasElement>();
@@ -86,16 +90,22 @@ const t = r.tide, crest = t === null ? 0 : t < 0 ? LINE - 90 : TOP - 90 + t * 4.
     c.globalCompositeOperation = 'multiply'; const warm = (x: number, y: number, rx: number, ry: number) => { rx = Math.max(10, Math.round(rx / 10) * 10); ry = Math.max(10, Math.round(ry / 10) * 10); c.drawImage(warmth(rx, ry), px(x) - rx, px(y) - ry); }; CAUSE.posts.forEach((x, n) => { const s = r.since[n], sx = x + FIRE.x - w.cam; if (s >= 0 && sx > -170 && sx < W + 170) warm(sx, TOP + CAUSE.foot - 26, 150 * Math.min(1, (s + 4) / 30), 112 * Math.min(1, (s + 4) / 30)); }); const l = r.light(w); if (l) warm(l.x - w.cam, TOP + l.z - 14, l.r * 1.16, l.r * .86); c.globalCompositeOperation = 'source-over';
     CAUSE.posts.forEach((x, n) => {
       const s = r.since[n], sx = x - w.cam; if (sx < -90 || sx > W + 90) return; if (s >= 0) { const k = Math.min(1, s / 26); cast(c, 'fire', sx, TOP + CAUSE.foot + 8, 96 * k, 30 * k, .5); this.shines(sx + FIRE.x, TOP + CAUSE.foot + 3, 34, hot, k); }
-      if (t !== null && t < 0 && t > -TIDE.breath + 20 && this.time % 16 < 9) this.mark(sx, TOP + CAUSE.foot + 6); // hold on here
     });
-    if (l && w.foes().length) { const tone = [i.color('#c07a30'), i.color('#6a3f1e')], n = Math.round(l.r * 2.2); for (let q = 0; q < n; q++) { const b = grain(q * .7, this.time * .02); if (b < .5) continue; const u = q / n * Math.PI * 2, z = l.z + Math.sin(u) * l.r / 1.5; if (z > -4 && z < 84) i.dot(l.x - w.cam + Math.cos(u) * l.r, TOP + z, tone[b > .62 ? 0 : 1]); } } // so far, and no further
+    if (l && w.foes().length) this.wet(l, w.cam);
     if (l) { const f = this.time % 9 < 5 ? 1 : .94; cast(c, 'fire', l.x - w.cam, TOP + l.z + 1, l.r * .7 * f, l.r * .24 * f, .62); this.shines(l.x - w.cam, TOP + l.z + 3, 16, hot, .4 + r.glow * .6); }
     // foam licks over the edge
     const pale = i.color('#93a4b8'), mid = i.color('#4c5d78'), full = t === null ? 0 : t < 0 ? -Math.min(1, (t + TIDE.breath) / 50) * 5 : 0; for (let x = 0; x < W; x += 1) { const e = LINE + 2 + full + (grain((x + w.cam) * .05, this.time * .011) - .3) * 12 + Math.sin(this.time * .024 + (x + w.cam) * .013) * 2; if (grain((x + w.cam) * .4, this.time * .03) > .42) i.dot(x, e, pale); if (grain((x + w.cam) * .3 + 9, this.time * .02) > .5) i.dot(x, e + 2, mid); }
   }
   /** A light on wet stones: a broken stair of dots that never stands still. */
   private shines(x: number, y: number, n: number, hot: number[], k: number) { const i = this.v.ink; for (let q = 0; q < n; q++) { const u = q / n, yy = y + q * 2, wide = (2.5 + 5 * (1 - u)) * k, go = (grain(q * 1.7, this.time * .05) - .5) * 5; if (grain(q * 3.1, this.time * .08 + 4) < u * .8 || yy > H - 26) continue; for (let d = -wide; d <= wide; d += 1) if (grain(d * .8 + q * 5, this.time * .06) > .34 + u * .3) i.dot(x + go + d, yy, hot[Math.min(3, Math.floor(u * 3 + Math.abs(d) / wide * 1.4))]); } }
-  private mark(x: number, y: number) { const i = this.v.ink, a = i.color('#ffe2a0'); for (let q = 0; q < 72; q++) if ((q + (this.time >> 2)) % 9 > 2) { const u = q / 72 * Math.PI * 2; i.dot(px(x + Math.cos(u) * 27), px(y + Math.sin(u) * 9), a); } }
+/** As far as the light in his hand reaches the wet stones shine, and not one beyond it: whoever is afraid of it stays out there. */
+  private wet(l: { x: number; z: number; r: number }, cam: number) {
+    const i = this.v.ink, hot = [i.color('#ffd98a'), i.color('#d98a35'), i.color('#a8622a'), i.color('#7c421c')];
+    for (let a = Math.floor((l.x - l.r) / STONES.wide); a * STONES.wide < l.x + l.r; a++) for (let b = 0; b * STONES.deep < 80; b++) {
+      const g = grain(a * 3.17, b * 7.31); if (g < STONES.few) continue; const x = a * STONES.wide + grain(b * 5.3, a * 1.9) * STONES.wide, z = b * STONES.deep + grain(a * 2.7, b * 9.1) * STONES.deep, far = Math.hypot(x - l.x, (z - l.z) * 1.5) / l.r; if (far > 1) continue;
+      const on = hot[Math.min(3, Math.floor(far * 2.6 + grain(this.time * .05, a + b * 3.3) * 1.5))], y = TOP + z; i.dot(x - cam, y, on); if (g > STONES.large) i.dot(x - cam + 1, y, on);
+    }
+  }
   /** What stands in the street, one after the other from the back to the front: the lamps, the light on the stones, the light in his hand. */
   upto(w: World, z: number) {
     const r = this.rules(w), c = this.v.g, d = r.down, h = w.hero;
@@ -113,6 +123,7 @@ const t = r.tide, crest = t === null ? 0 : t < 0 ? LINE - 90 : TOP - 90 + t * 4.
     for (const e of this.embers) i.dot(e.x - w.cam, e.y, hot[Math.min(3, Math.floor(e.t / e.long * 4))]);
     if (r.out && r.out.t < 46) { const o = r.out, g = [i.color('#7a83a2'), i.color('#50587a'), i.color('#343a58')]; for (let q = 0; q < 9; q++) { const y = o.y + o.t * .7 + q * 3; if (q * 5 < o.t + 6) i.dot(o.x - w.cam + Math.sin(q * .9 + o.t * .12) * (1 + q * .4), TOP + o.z - y, g[Math.min(2, Math.floor(o.t / 16))]); } }
     i.flush(c); if (t !== null && t >= 0) this.runs(w, t); const wet = [i.color('#eef3f6'), i.color('#a9bbce'), i.color('#5f7592')]; for (const d of this.spray) { const o = wet[Math.min(2, Math.floor(d.t / 20))]; i.dot(d.x - w.cam, d.y, o); if (d.big) { i.dot(d.x - w.cam + .5, d.y, o); i.dot(d.x - w.cam, d.y + .5, o); i.dot(d.x - w.cam + .5, d.y + .5, o); } } if (r.seen(w) === null) this.front(w); else i.flush(c);
+    if (t !== null && t < 0 && t > -TIDE.breath + 20) CAUSE.posts.forEach((x, n) => { const sx = x - w.cam, u = (this.time + n * 9) % HOLD.every / HOLD.every * 8; if (u < 6 && sx > -20 && sx < W + 20) this.v.flares.put(c, 'glint', u, sx, TOP + CAUSE.foot - HOLD.up, 3, 'iron'); }); // what holds gleams, as it does everywhere: hold on to it
     drift(c, this.fogs[2], this.time * .3 + w.cam * 1.2, H - 44, .55);
   }
   /** Black water in front of the stones. */
