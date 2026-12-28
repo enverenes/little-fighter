@@ -8,7 +8,7 @@ import { MOVES, type Who } from '../src/papa/moves';
 import { SWINGS, Swings, type Lance, type Sweep } from '../src/papa/swings';
 import { TONES, type Ink } from '../src/papa/ink';
 
-const frames = JSON.parse(readFileSync('public/papa/art/frames.json', 'utf8')) as Record<string, Record<string, number[]>>, RIGHT = ['collector', 'crowned'];
+const frames = JSON.parse(readFileSync('public/papa/art/frames.json', 'utf8')) as Record<string, Record<string, number[]>>, RIGHT = ['collector', 'crowned', 'listener'];
 const all = Object.entries(SWINGS).flatMap(([who, l]) => Object.entries(l).flatMap(([pic, ways]) => ways.map(way => ({ who, pic, way }))));
 const steps = (who: string, pic: string) => Object.values(MOVES[who as Who]).flatMap(m => m.steps).filter(s => s.pic === pic && s.hit);
 const head = (w: Sweep | Lance) => 'hand' in w ? w.point : [w.at[0] + w.r[0] * Math.cos(w.to * Math.PI / 180), Math.max(0, w.at[1] + w.r[1] * Math.sin(w.to * Math.PI / 180))] as const;

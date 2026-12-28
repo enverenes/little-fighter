@@ -20,19 +20,27 @@ export interface Sweep {
 /** A thrust: from the hand to a little beyond the point. */
 export interface Lance { hand: At; point: At; wide: number; tone?: Tone; late?: number }
 type Way = Sweep | Lance;
-/** Two nails of one hand, side by side. */
-const nails = (up: number, r: At, from: number, to: number): Sweep[] => [0, 1].map(n => ({ at: [14, up - n * 10], r: [r[0] - n * 7, r[1]], from: from + n * 12, to: to - n * 4, wide: 4.6 }));
+/** Two nails of one hand, side by side. `on`: how far ahead of his feet the shoulder is. */
+const nails = (on: number, up: number, r: At, from: number, to: number, apart = 10, wide = 4.6): Sweep[] => [0, 1].map(n => ({ at: [on, up - n * apart], r: [r[0] - n * apart * .7, r[1]], from: from + n * 12, to: to - n * 4, wide }));
 
-/** Whose, and in which drawing it lands. */
+/** Whose, and in which drawing it lands. The small ones have only a little of it. */
 export const SWINGS: Readonly<Record<string, Readonly<Record<string, readonly Way[]>>>> = {
   mender: { na7: [{ hand: [22, 47], point: [88, 50], wide: 2 }], na11: [{ at: [14, 42], r: [54, 58], from: 124, to: -46, wide: 14 }] },
   yoke: { qa7: [{ at: [5, 45], r: [67, 38], from: -152, to: 2, wide: 19 }], qc5: [{ at: [10, 56], r: [66, 35], from: 142, to: 6, wide: 17 }], qc11: [{ at: [0, 46], r: [58, 15], from: -4, to: -176, wide: 14 }], qc10: [{ at: [0, 46], r: [58, 15], from: -176, to: -4, wide: 14 }], qa10: [{ at: [-5, 50], r: [70, 68], from: 54, to: -36, wide: 18 }], qc9: [{ at: [-2, 44], r: [56, 54], from: 102, to: -38, wide: 17 }] },
   morrow: { ob2: [{ at: [2, 25], r: [78, 15], from: -170, to: -6, wide: 7 }, { at: [2, 14], r: [70, 13], from: -168, to: -10, wide: 7 }], ob3: [{ at: [0, 40], r: [70, 18], from: -4, to: -168, wide: 7 }, { at: [0, 27], r: [66, 16], from: -10, to: -172, wide: 7 }], ob8: [{ at: [-2, 42], r: [54, 64], from: 142, to: -38, wide: 8 }] },
   stoker: { fa7: [{ at: [12, 20], r: [68, 15], from: -166, to: -26, wide: 11 }] },
   sevrin: { sb2: [{ at: [8, 38], r: [66, 19], from: -166, to: 6, wide: 13, tone: 'iron' }], sa9: [{ at: [8, 25], r: [58, 60], from: 74, to: -22, wide: 12, tone: 'iron', late: 2 }] },
-  collector: { xe7: [...nails(47, [103, 27], -104, -8), ...nails(23, [100, 17], -108, -8)], xe9: [{ at: [10, 20], r: [92, 104], from: 66, to: -10, wide: 12 }, { at: [2, 20], r: [84, 112], from: 74, to: -10, wide: 9 }] },
+  collector: { xe7: [...nails(14, 47, [103, 27], -104, -8), ...nails(14, 23, [100, 17], -108, -8)], xe9: [{ at: [10, 20], r: [92, 104], from: 66, to: -10, wide: 12 }, { at: [2, 20], r: [84, 112], from: 74, to: -10, wide: 9 }] },
   crowned: { Bu1: [{ hand: [14, 34], point: [58, 28], wide: 1, tone: 'blood' }] },
   veyra: { yb7: [{ at: [2, 52], r: [58, 31], from: -148, to: 2, wide: 14, tone: 'storm' }], yb8: [{ at: [0, 40], r: [44, 46], from: 158, to: 44, wide: 13, tone: 'storm' }] },
+  fisher: { fish8: [{ at: [4, 34], r: [56, 26], from: 128, to: 10, wide: 6 }] },
+  whaler: { wb4: [{ hand: [18, 31], point: [60, 30], wide: 1 }] },
+  bearer: { ba11: [{ at: [4, 34], r: [46, 42], from: 88, to: -48, wide: 8 }] },
+  ladler: { la10: [{ hand: [18, 31], point: [56, 30], wide: 1 }] },
+  husk: { ua7: [{ at: [4, 46], r: [48, 17], from: -112, to: 0, wide: 12 }] },
+  warden: { za10: [{ hand: [20, 31], point: [58, 29], wide: 1 }] },
+  listener: { xc0: nails(0, 40, [40, 30], 96, 2, 9, 3.4) },
+  shrike: { ka8: nails(-4, 36, [34, 30], 78, -34, 8, 3.4) },
 };
 const DEG = Math.PI / 180, LASTS = 10;
 /** `dots`: its picture of just now, ahead, up and how dark, one after the other; `k`: which one. */
@@ -80,7 +88,7 @@ function sweep(s: Sweep, k: number, seed: number) {
 }
 function lance(s: Lance, k: number, seed: number) {
   const dots: number[] = [], [x0, y0] = s.hand, [x1, y1] = s.point, long = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(long);
-  for (let t = 0; t < 4; t++) { // the thrust itself, and the air it has torn along above and below
+  for (let t = 0; t < (s.wide > 1 ? 4 : 2); t++) { // the thrust itself, and the air it has torn along above and below
     const own = t ? .55 + grain(t * 3.7, seed) * .35 : 1, late = t ? .12 + grain(t * 5.1, seed + 2) * .3 : 0, off = t ? (t % 2 ? 1 : -1) * (s.wide + 1.5 + t) : 0, wide = t ? .4 : s.wide;
     for (let p = 0; p <= n * own; p++) {
       const q = p / n, up = y1 + (y0 - y1) * (q + late), x = x1 + (x0 - x1) * (q + late) + k * (t ? 2.4 : 1), w = wide * Math.min(1, q * 5 + .1) * (1 - q / own * .8) * (1 - k / LASTS * .7), m = Math.round(w), old = q * .7 + k * .09 + (t ? .2 : 0);

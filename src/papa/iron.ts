@@ -81,9 +81,9 @@ export class Iron {
     }
     v.ink.flush(v.g);
   }
-  /** Lines of air behind something fast. */
+  /** The air behind something fast: bright close to it, torn and dark farther back. */
   private speed(x: number, y: number, dir: number, t: number) {
-    const i = this.v.ink; for (const [o, long, c] of [[-7, 40, '#cfeaff'], [0, 28, '#87add5'], [6, 34, '#4c5d94']] as const) for (let k = 0; k < long; k++) if (grain(k * .3, t * 2.7 + o) > k / long * .85) i.dot(x - dir * k, y + o, i.color(c)); i.flush(this.v.g);
+    const i = this.v.ink, c = i.tones.cold, held = t >> 1; for (const [o, late, long] of [[-6, 7, 26], [-3, 0, 40], [1, 3, 30], [5, 10, 22]]) for (let k = 0; k < long; k++) if (grain(k * .22 + held * 3.1, o + held) > .2 + k / long * .5) i.dot(x - dir * (k + late), y + o * (1 - k / long * .4), c[Math.min(4, Math.floor(late / 6 + k / long * 3.4))]); i.flush(this.v.g);
   }
   /** The shackle shoots out of the jailer's hand and is back before the arm comes down. */
   private lash(a: Actor, w: World) {
