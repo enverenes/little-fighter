@@ -14,7 +14,7 @@ export class Drift {
   fresh() { this.all.clear(); }
   tick(w: World) {
     for (const a of w.actors) {
-      if (!HEAVY.has(a.who)) continue; const b = this.all.get(a.id), goes = b ? a.x - b.was : 0, s = w.now(a); if (!b || Math.abs(goes) > LEAPS || s.gone) { this.all.set(a.id, { x: a.x, was: a.x, v: 0 }); continue; }
+      if (!HEAVY.has(a.who)) continue; const b = this.all.get(a.id), goes = b ? a.x - b.was : 0, s = w.now(a); if (!b || Math.abs(goes) > LEAPS || s.gone || w.def(a).heaves) { this.all.set(a.id, { x: a.x, was: a.x, v: 0 }); continue; }
       b.was = a.x; if (a.freeze > 0) { b.x += goes; continue; } const d = goes + (a.x - goes - b.x) * MAKES - b.v, thrown = a.flash > 0 && Math.abs(goes) > Math.abs(b.v), stops = b.v * d < 0;
       b.v += thrown ? d : within(d, (stops ? BRAKES : GAINS) * Math.abs(d) + MORE); b.x = a.x + within(b.x + b.v - a.x, s.hit ? STRIKES : BEHIND); // whoever is thrown back is thrown back at once
     }

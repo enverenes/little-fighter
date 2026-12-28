@@ -272,7 +272,7 @@ export class Flow {
   }
   /** Which step it is that somebody goes straight to. A walk begins a little before both feet are next to each other, for those who have something heavy to bring behind them first; and whoever has it behind them already doesn't bring it to the front once more to swing it. */
   private joins(who: Who, move: string, step: number, l: Seen): number {
-    const d = MOVES[who][move], from = l.far >= .5 ? l.to : l.pic; if (!d) return 0; if (d.stride) { const k = d.rest?.find(r => r > step) ?? 0; return step === d.first && this.way(who, stands(who), d.steps[k].pic).length ? (l.from = stands(who), k) : 0; }
+    const d = MOVES[who][move], from = l.far >= .5 ? l.to : l.pic; if (!d) return 0; if (d.stride || d.rest) { const k = d.rest?.find(r => r > step) ?? 0; return step === d.first && this.way(who, stands(who), d.steps[k].pic).length ? (l.from = stands(who), k) : 0; }
     const t = step ? [] : treads(who, from), foot = t[t.length - 1]; if (!foot || this.leads(who, foot, d.steps[0].pic).length) return 0;
     for (let k = 1; k < 4 && d.steps[k] && !d.steps[k].hit; k++) if (this.leads(who, foot, d.steps[k].pic).length) { l.from = from; return k; } return 0;
   }
