@@ -9,6 +9,8 @@ import { FLIT } from './flash';
 import { PREY, prey, within } from './hook';
 import { CELL } from './land';
 import type { Look } from './stretch';
+import { GRASP, SURGE } from './surge';
+import { Swell } from './swell';
 import type { Thorn } from './thorns';
 import type { View } from './view';
 import { STREET, type Actor, type Beat, type World } from './world';
@@ -35,19 +37,20 @@ const sheet = (w: number, h: number) => { const c = document.createElement('canv
 export class Spire implements Look {
   /** Nothing stays lying where there is no ground. */
   private readonly walls = new Map<string, HTMLCanvasElement | null>(); private splinters: { i: number; t: number }[] = []; private time = 0;
-  constructor(private v: View) {}
-  fresh() { this.told = this.shown = 0; this.leaps = false; this.splinters = []; this.shards = []; for (const q of this.rung) q.t = 999; this.lit.clear(); this.glare(2); this.glare(3); }
+  private readonly swell: Swell;
+  constructor(private v: View) { this.swell = new Swell(v); }
+  fresh() { this.swell.fresh(); this.told = this.shown = 0; this.leaps = false; this.splinters = []; this.shards = []; for (const q of this.rung) q.t = 999; this.lit.clear(); this.glare(2); this.glare(3); }
   private rules(w: World) { return w.stretch as unknown as Belfry; }
   private box(name: string): Box { return (this.v.frames as unknown as Record<string, Record<string, Box>>).belfry[name]; }
   private get sheet() { return this.v.img.belfry; }
   /** A piece of the sheet, one dot of it one unit of the picture. */
   private put(g: CanvasRenderingContext2D, name: string, x: number, y: number, part?: Box) { const [a, b, w, h] = this.box(name), [p, q, m, n] = part ?? [0, 0, w, h]; g.drawImage(this.sheet, a + p, b + q, m, n, Math.round(x), Math.round(y), m, n); }
 
-  tick(w: World) { this.time++; const r = this.rules(w), pulls = w.hero.move === 'pull'; if (pulls && !this.pulled) this.climbed++; this.pulled = pulls; this.pace += ((r.ride === 1 ? .075 : r.ride === 3 ? -.04 : .0035) - this.pace) * (r.ride === 1 ? .12 : .05); this.works += this.pace; this.splinters = this.splinters.filter(s => ++s.t < 80); for (const q of this.shards) this.flies(q); for (const q of this.rung) q.t++; this.lights(w); const h = w.hero; this.leaps = !w.flown && this.shown < 300 && w.gifts.has('storm') && w.rage >= FLIT.price && !h.hook && !h.grip && h.y > 40 && h.vy < 3.4 && /^(rise|float|drop)$/.test(h.move) && (h.at! < SEA || h.y > 110); if (this.leaps) this.shown++; if (r.part === 2 && this.time % 3 === 0) this.v.bit(w.cam + Math.random() * W, FEET - TOP - 200 - Math.random() * 80, .5, .4, 200, '#9fb6d6', 0); }
+  tick(w: World) { this.time++; const r = this.rules(w), pulls = w.hero.move === 'pull'; if (pulls && !this.pulled) this.climbed++; this.pulled = pulls; this.swell.tick(w, r.surge, Math.round(r.land.high)); this.pace += ((r.ride === 1 ? .075 : r.ride === 3 ? -.04 : .0035) - this.pace) * (r.ride === 1 ? .12 : .05); this.works += this.pace; this.splinters = this.splinters.filter(s => ++s.t < 80); for (const q of this.shards) this.flies(q); for (const q of this.rung) q.t++; this.lights(w); const h = w.hero; this.leaps = !w.flown && this.shown < 300 && w.gifts.has('storm') && w.rage >= FLIT.price && !h.hook && !h.grip && h.y > 40 && h.vy < 3.4 && /^(rise|float|drop)$/.test(h.move) && (h.at! < SEA || h.y > 110); if (this.leaps) this.shown++; if (r.part === 2 && this.time % 3 === 0) this.v.bit(w.cam + Math.random() * W, FEET - TOP - 200 - Math.random() * 80, .5, .4, 200, '#9fb6d6', 0); }
   react(b: Beat, w: World) {
-    if (b.k !== 'own') return; const v = this.v, y = FEET + b.z;
+    if (b.k !== 'own') return; const v = this.v, y = FEET + b.z; this.swell.react(b, w);
     if (b.what === 'tread') { v.flares.add('ripple', b.x, y + 2, b.n > 1 ? 3 : 2, 'tide'); if (b.n > 1) v.flares.add('crown', b.x, y + 1, 2, 'tide'); else v.spray(b.x, y - 1, 4, ['#cfe0f0', '#5f82a6'], w.hero.face * .4, y); }
-    if (b.what === 'splash') { v.flares.add('crown', b.x, y + 6, b.n > 2 ? 4 : 3, 'tide'); v.flares.add('ripple', b.x, y + 8, 3, 'tide'); }
+    if (b.what === 'splash' && b.z > -SURGE.starts) { v.flares.add('crown', b.x, y + 6, b.n > 2 ? 4 : 3, 'tide'); v.flares.add('ripple', b.x, y + 8, 3, 'tide'); }
     if (b.what === 'ring') { this.told++; Object.assign(this.rung[b.n], { t: 0, dir: w.hero.face }); v.flares.add('hit', b.x, y, 2, 'cold', w.hero.face); v.spray(b.x, y, 7, ['#ffffff', '#cfeaff', '#87add5'], 0, y + 240); }
     if (b.what === 'pin') { this.flew++; const f = w.hero.face; v.flares.add('hit', b.x, y + 4, 3, 'cold', f); v.spray(b.x, y + 4, 12, ['#7d1420', '#b3202c', '#4a0d16'], f * .5, y + 300); for (let k = 0; k < 22; k++) v.bit(b.x + (Math.random() - .5) * 26, y + (Math.random() - .5) * 20, (Math.random() - .5) * 3.2, -Math.random() * 2.2 + .3, 70 + Math.random() * 60, FEATHERS[k % 4], .035); }
     if (b.what === 'nailed') { const s = this.rules(w).thorns.all[b.n].way || w.hero.face; v.flares.add('hit', b.x, y - b.y, 4, 'blood', s); v.flares.add('shock', b.x, y - b.y, 3, 'cold', s); v.spray(b.x, y - b.y, 26, GORE, s * 2.2, y + 40); v.spray(b.x, y - b.y, 10, GORE, -s * .8, y + 40); }
@@ -116,7 +119,7 @@ export class Spire implements Look {
   /** The moon in the air, over everybody it reaches, but never over the stone. And the dust that drifts through it. */
   private shafts(w: World) {
     const c = this.v.g, l = this.rules(w).land, high = l.high, rooms = this.open(w).filter(r => FALLS[r.n]); if (!rooms.length) return; const g = this.haze; g.globalCompositeOperation = 'copy'; g.fillStyle = 'rgba(0,0,0,0)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
-    for (const r of rooms) this.within(g, r, () => { for (const [, x, y] of this.lies(r.n, w.cam, high)) g.drawImage(this.glare(r.n).air!, x, y); }); g.globalCompositeOperation = 'destination-out'; this.stones(w, (p, x, y) => g.drawImage(p, x, y + Math.round(high))); g.globalCompositeOperation = 'source-over'; c.drawImage(g.canvas, 0, 0, W, H);
+    for (const r of rooms) this.within(g, r, () => { for (const [, x, y] of this.lies(r.n, w.cam, high)) g.drawImage(this.glare(r.n).air!, x, y); }); g.globalCompositeOperation = 'destination-out'; this.stones(w, (p, x, y) => g.drawImage(p, x, y + Math.round(high))); g.globalCompositeOperation = 'source-over'; this.swell.dims(g, w, this.rules(w).surge, Math.round(high)); c.drawImage(g.canvas, 0, 0, W, H);
     const i = this.v.ink, t = this.time; for (let k = 0; k < 70; k++) { const x = ((grain(k * 3.7, 1.3) * 1500 + Math.sin(t / 170 + k) * 26 + t * (.05 + k % 5 * .02) - w.cam * .9) % W + W) % W, y = ((grain(1.9, k * 2.9) * 900 + t * (.04 + k % 7 * .015) + Math.sin(t / 90 + k * 2) * 7 + high * .9) % H + H) % H, r = rooms.find(q => x >= q.x && x < q.x + q.w && y >= q.y), b = r ? this.bright(r.n, w.cam, high, x, y, 3, 3) : 0; if (b > .24 && Math.sin(t / 34 + k * 1.7) > -.3) i.dot(x, y, i.color(b > .42 || k % 6 === 0 ? '#e4f0ff' : '#8fa8c6')); } i.flush(c);
   }
 
@@ -124,7 +127,7 @@ export class Spire implements Look {
   /** All of it that is in the picture, in the measure of the street. */
   street(w: World) {
     const c = this.v.g;
-    this.up = Math.round(this.rules(w).land.high); this.water(w, false); this.gears(w, c); this.chains(w, c); this.rings(w, c); this.stones(w, (im, x, y) => c.drawImage(im, x, y, im.width, im.height)); this.moving(w, c); return true;
+    this.up = Math.round(this.rules(w).land.high); this.water(w, false); this.gears(w, c); this.chains(w, c); this.rings(w, c); this.swell.draw(w, this.rules(w).surge, false, this.up); this.stones(w, (im, x, y) => c.drawImage(im, x, y, im.width, im.height)); this.moving(w, c); return true;
   }
   /** Every piece of it that is in the picture, and where. */
   private stones(w: World, put: (im: HTMLCanvasElement, x: number, y: number) => void) {
@@ -245,7 +248,7 @@ export class Spire implements Look {
     for (let v = 0; v < high; v++) { const f = v / high, wide = v === 0 ? 0 : f < .55 ? 1 : 0, off = Math.round(lean * f * f); for (let u = -wide; u <= wide; u++) i.dot(x + u + off, y - v, i.color(v === 0 ? '#7fa9e0' : u ? '#ff8a2a' : f < .6 ? '#fff4c0' : f < .85 ? '#ffc65c' : '#ff8a2a')); } i.flush(c);
   }
   /** Whether there is water under that point of the street, and not stone. */
-  wet(_: World, x: number, y: number) { return POOLS.some(p => Math.abs(FEET - y - p.y * CELL) < 8 && x > p.x0 * CELL && x < p.x1 * CELL); }
+  wet(w: World, x: number, y: number) { return this.rules(w).sea(x) > FEET - y + 4 || POOLS.some(p => Math.abs(FEET - y - p.y * CELL) < 8 && x > p.x0 * CELL && x < p.x1 * CELL); }
   /** The still water, if it is in the picture: from where to where, and how high it stands in the street. `sky`: how the backdrop lies in it, how much smaller and from which row up. What is far away stands on its head under its own horizon, what is near under its own feet. */
   pool(w: World) {
     for (const [i, p] of POOLS.entries()) { const x0 = Math.max(0, Math.round(p.x0 * CELL - w.cam)), x1 = Math.min(W, Math.round(p.x1 * CELL - w.cam)), y = FEET - p.y * CELL, high = H - y - this.up; if (x1 <= x0 || high <= 0 || high >= DEEP) continue; const [far, by, dark] = LYING[i]; const at = (n: number) => Math.round(n * CELL - w.cam); return { x0, x1, ends: [at(p.x0), at(p.x1) - SIDE - 1], y, high, dark, sky: far ? [by, 2 * far - y - this.up] as const : [1, y + this.up] as const }; } return null;
@@ -270,10 +273,10 @@ export class Spire implements Look {
     if (!t.way) this.put(c, n, x, y - b[3] + 3); else if (t.way > 0) this.put(c, n, x + SIDE - 3, y - b[3]); else { c.save(); c.translate(x - SIDE + 3, y - b[3]); c.scale(-1, 1); this.put(c, n, 0, 0); c.restore(); }
     const k = (this.time + i * 71) % 230; if (!front && k < 14) { const p = Math.floor((this.time + i * 71) / 230) % 4; this.v.flares.put(c, 'glint', k / 2.6, t.way ? x + t.way * (b[2] - 2) : x + 8 + p * 15, t.way ? y - 8 - p * 10 : y - b[3] + 8, 1, 'cold'); }
   }
-  over(w: World) { const th = this.rules(w).thorns.all; for (const i of new Set(w.actors.flatMap(a => a.nailed ? [a.nailed.n] : []))) this.spears(this.v.g, th[i], i, w.cam, true); this.water(w, true); this.skin(w); for (const b of this.rules(w).bells.all) if (b.s === 'falls') { const [, , wide, tall] = this.box('bell'); this.put(this.v.g, 'bell', b.x - w.cam - wide / 2, FEET - TOP - b.y - tall); } }
+  over(w: World) { const th = this.rules(w).thorns.all; for (const i of new Set(w.actors.flatMap(a => a.nailed ? [a.nailed.n] : []))) this.spears(this.v.g, th[i], i, w.cam, true); this.water(w, true); this.skin(w); this.swell.draw(w, this.rules(w).surge, true, this.up); for (const b of this.rules(w).bells.all) if (b.s === 'falls') { const [, , wide, tall] = this.box('bell'); this.put(this.v.g, 'bell', b.x - w.cam - wide / 2, FEET - TOP - b.y - tall); } }
   /** The first times he is near a ring the two keys for it stand over his head, over a depth the one that takes him further, and at the lever the one for his blade. */
-  signs(w: World): { keys: readonly string[]; now?: boolean } | null {
-    const h = w.hero, r = this.rules(w); if (w.scene || h.hook) return null; if (h.grip) return h.move === 'hang' && this.climbed < 2 ? { keys: ['up'], now: true } : null; if (this.leaps) return { keys: ['leap'], now: true }; if (this.flew < 2 && w.gifts.has('chain') && h.y <= 0 && prey(w, r.land, h)?.move === 'hang') return { keys: ['shield', 'leap'], now: true }; if (h.y > 0 || w.foes().some(f => Math.abs(f.at! + f.y - h.at!) < 60 && Math.abs(f.x - h.x) < 170)) return null;
+  signs(w: World): { keys: readonly string[]; now?: boolean; how?: 'mash'; part?: number } | null {
+    const h = w.hero, r = this.rules(w); if (w.scene || h.hook) return null; if (h.taken) return { keys: ['blade'], how: 'mash', now: true, part: r.surge.tugs / GRASP.tugs[w.hard] }; if (h.grip) return h.move === 'hang' && this.climbed < 2 ? { keys: ['up'], now: true } : null; if (this.leaps) return { keys: ['leap'], now: true }; if (this.flew < 2 && w.gifts.has('chain') && h.y <= 0 && prey(w, r.land, h)?.move === 'hang') return { keys: ['shield', 'leap'], now: true }; if (h.y > 0 || w.foes().some(f => Math.abs(f.at! + f.y - h.at!) < 60 && Math.abs(f.x - h.x) < 170)) return null;
     if (r.lever < 0 && Math.abs(h.x - LEVER.x) < 44 && Math.abs(h.at! - LEVER.y) < 4) return { keys: ['blade'], now: true };
     return this.told < 2 && w.gifts.has('chain') && (RINGS[within(r.land, h)]?.y ?? 0) - h.at! > 110 ? { keys: ['shield', 'leap'], now: true } : null;
   }

@@ -23,8 +23,8 @@ const GOLD = '#ffe0a0', FAINT = '#c9a468';
 /** The light on him comes from his own blade and from above. */
 const RIM: readonly Lit[] = [{ color: '#ffd9a0', side: 1, a: .8 }, { color: '#ff8a3c', side: -1, a: .7 }], COLD: readonly Lit[] = [{ color: '#7fd0dc', side: 1, a: .6 }, { color: '#6c959e', side: -1, a: .4 }], WARM: readonly Lit[] = [{ color: '#ffc27a', side: 1, a: .95 }, { color: '#6c959e', side: -1, a: .45 }], PALE: readonly Lit[] = [{ color: '#d6fbff', side: 1, a: 1 }, { color: '#8fe0ea', side: -1, a: .9 }];
 /** Its hand in one square of its sheet, in units: how wide the square is, where the middle of the palm lies, and the fingers that close over whoever lies in it. */
-const HAND = 340, PALM = [177, 156] as const;
-const FINGERS: readonly (readonly (readonly [number, number])[])[] = [
+export const HAND = 340, PALM = [177, 156] as const;
+export const FINGERS: readonly (readonly (readonly [number, number])[])[] = [
   [[164, 38], [206, 38], [213, 80], [199, 98], [191, 128], [182, 110], [174, 82]], [[102, 72], [140, 58], [166, 106], [163, 158], [138, 128], [116, 110]], [[230, 78], [268, 82], [264, 112], [246, 136], [212, 163], [221, 126], [230, 108]],
   [[64, 126], [102, 111], [132, 140], [144, 192], [113, 173], [78, 156]], [[272, 164], [270, 206], [238, 194], [214, 182], [186, 172], [206, 161], [240, 156]],
 ];

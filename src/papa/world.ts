@@ -163,6 +163,7 @@ export interface Actor {
   at?: number; lx?: number; off?: number; falls?: number; lets?: number; grip?: Grasp; hook?: Hooked;
   /** Iron has gone through him (thorns.ts): for how long he has been hanging there, on which of them, and where. And for how many ticks he doesn't rule himself after they have thrown him back. */
   nailed?: { t: number; n: number; x: number; y: number }; numb?: number;
+  /** The hand out of the sea has him, and he goes where it goes (surge.ts). */ taken?: true;
 }
 /** Something he can take, standing in its own light. Whatever he doesn't take sinks again. */
 export interface Light { x: number; z: number; prize: Prize; t: number; gone: number }

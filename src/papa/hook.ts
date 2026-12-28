@@ -16,7 +16,7 @@ const FROM = /^(idle|walk|run|land|guard|hold|roll|rise|float|drop|clings|hang)$
 
 /** The ring he would reach from here: ahead of him, over him, and no stone between. The nearest one. */
 export function within(l: Land, a: Actor): number {
-  const y = (a.at ?? 0) + a.y + HOOK.hands; let best = -1, far: number = HOOK.reach; for (const [i, r] of l.rings.entries()) { const dx = (r.x - a.x) * a.face, dy = r.y - y, d = Math.hypot(dx, dy); if (d >= far || dy < 14 || dx < -26 || !l.clear(a.x, y, r.x, r.y)) continue; best = i; far = d; } return best;
+  const y = (a.at ?? 0) + a.y + HOOK.hands; let best = -1, far: number = HOOK.reach; for (const [i, r] of l.rings.entries()) { const dx = (r.x - a.x) * a.face, dy = r.y - y, d = Math.hypot(dx, dy); if (d >= far || dy < 14 || dx < -26 || r.y < (l.tide?.(r.x) ?? -999) + 8 || !l.clear(a.x, y, r.x, r.y)) continue; best = i; far = d; } return best;
 }
 /** Whoever flies within his reach: ahead of him and over him, or anywhere before him while he is in the air himself. The nearest one. */
 export function prey(w: World, l: Land, a: Actor): Actor | undefined {

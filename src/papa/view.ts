@@ -497,7 +497,7 @@ export class View {
     near.sort((a, b) => (a === w.hero ? 1 : 0) - (b === w.hero ? 1 : 0)); if (great) this.painted(w, great, look, near, up); else for (const a of near) { this.shine.own = look.lamps(a); this.actor(a, w, cam, look.dim(w, a)); } this.shine.own = null;
     for (const b of w.bolts) this.harpoon(b, cam); this.iron.over(w); this.levin.over(w); this.ink.flush(c); this.swings.paint(c, cam, STREET.top); this.glows(cam, false, w.hot > 0); this.outcry.ring(this.ink, cam, STREET.top, false); this.loose(cam); this.marked(cam, false); this.ink.flush(c);
     const open = Feats.hold(great) < .5; if (!great) this.sheen(w, look, near); if (open) look.over(w); this.ink.flush(c); c.translate(0, -up); this.ink.up = 0; if (open) look.front(w); this.ink.flush(c); c.restore(); this.hem(ox, oy); // the painting of a great blow has no walls
-    look.light(w); this.light(w); this.hud.up = up; this.hud.sees = () => true; c.save(); c.translate(ox, oy + up); this.hud.warn(w); c.restore(); this.hud.takes(w.hero, w); this.hud.gauges(w, this.hpShown, this.bossShown, 1 - this.bars); const k = look.signs(w); if (k) this.ask(w, k.keys, !!k.now); this.hud.up = 0; this.lids();
+    look.light(w); this.light(w); this.hud.up = up; this.hud.sees = () => true; c.save(); c.translate(ox, oy + up); this.hud.warn(w); c.restore(); this.hud.takes(w.hero, w); this.hud.gauges(w, this.hpShown, this.bossShown, 1 - this.bars); const k = look.signs(w); if (k) this.ask(w, k.keys, !!k.now, undefined, k.how, k.part); this.hud.up = 0; this.lids();
   }
   /** Still water in a place with heights: everything over it is painted once more, upside down, and lies in the water row by row, never quite still. */
   private sheen(w: World, look: Spire, near: readonly Actor[]) {

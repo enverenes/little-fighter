@@ -2,6 +2,7 @@
 import { CELL, Land, type Room, type Slab } from './land';
 import { Bells, Ear } from './bells';
 import { Birds, NESTS } from './birds';
+import { SURGE, Surge } from './surge';
 import { Thorns } from './thorns';
 import { ringerSees } from './peak';
 import type { Plan, Stretch } from './stretch';
@@ -79,10 +80,11 @@ export class Belfry implements Stretch {
   /** The weight: 0 it waits at the bottom, 1 it goes up, 2 it is up, 3 it comes back. */ ride = 0; private speed = 0;
 
   /** Old spears, on the ground and out of the walls. */ readonly thorns = new Thorns();
+  /** What comes up after him. */ readonly surge = new Surge();
   /** What sits in the shaft on its irons. */ readonly birds = new Birds(); /** What hangs over the floor on top. */ readonly bells = new Bells(TOP); private readonly ear = new Ear();
 
   constructor(readonly w: World, part: number, intro: boolean) {
-    const l = this.land, h = w.hero, [x, y] = BEGINS[part] ?? BEGINS[0]; l.sharp = this.thorns.sharp; l.slabs.push(
+    const l = this.land, h = w.hero, [x, y] = BEGINS[part] ?? BEGINS[0]; l.sharp = this.thorns.sharp; l.tide = q => this.sea(q); if (part > 3) this.surge.was(y * CELL); l.slabs.push(
       this.slab('lamp', LAMP.x - LAMP.w / 2, LAMP.w, LAMP.top, 14, true), this.slab('weight', WEIGHT.x, WEIGHT.w, WEIGHT.low, 18, false), this.slab('gate', 115 * CELL, 26, 9 * CELL, 4 * CELL, false), this.slab('crack', CRACK.x, 20, 49 * CELL, 4 * CELL, false), this.slab('hatch', 121 * CELL, 100, TOP, 10, true),
       ...ROTTEN.map(([a, b, t], i) => this.slab('rot' + i, a * CELL, (b - a) * CELL, t * CELL, 8, true)), ...Array.from({ length: WHEEL.n }, (_, i) => { const [x, top] = this.seat(i); return this.slab('seat' + i, x, WHEEL.w, top, 8, true); }));
     l.stands(h, x * CELL, y * CELL); l.safe = { x: x * CELL, at: y * CELL }; this.far = part; if (part > 1) this.pulls(w, true); w.quiet = false;
@@ -93,15 +95,17 @@ export class Belfry implements Stretch {
   private slab(id: string, x: number, w: number, top: number, h: number, plank: boolean): Slab { return { id, x, w, top, h, plank, on: true, dx: 0, dy: 0 }; }
 
   eye(w: World) { return this.land.eye(w); }
+  /** How high the sea stands there. */
+  sea(x: number) { return this.surge.at(x, SEA); }
   /** Whether one stands in the water there. */
-  wet(x: number, at: number) { return POOLS.some(p => at === p.y * CELL && x > p.x0 * CELL && x < p.x1 * CELL); }
+  wet(x: number, at: number) { return this.sea(x) > at + 4 || POOLS.some(p => at === p.y * CELL && x > p.x0 * CELL && x < p.x1 * CELL); }
   /** Who walks through it is heard, and it rises around his boots. */
   private treads(w: World) {
     for (const b of this.ear.hears(w)) { if (b.k !== 'cue' || !TREADS.test(b.name)) continue; const a = w.everybody.find(q => Math.abs(q.x - b.x) < 9 && q.y < 6 && this.wet(q.x, q.at!)); if (!a) continue;
       const hard = !/step$/.test(b.name); w.say({ k: 'cue', name: hard ? 'plop' : 'wade', x: b.x, level: hard ? .8 : a === w.hero ? .5 : .3, pitch: hard ? .9 : 1.1 + w.rand() * .2 }); w.say({ k: 'own', what: 'tread', x: a.x + (hard ? 0 : a.face * 9), z: -a.at!, y: 0, n: hard ? 2 : 1 }); }
   }
-  tune(w: World): readonly [string, number, number] { const g = w.giant; return this.part === 1 && g ? [g.hp <= 0 || w.scene ? '' : w.phase === 2 ? 'boss2' : 'boss', 1, 0] : this.part === 2 ? ['', 1, 1] : ['theme', .8, 3]; }
-  hum(w: World) { const y = (w.hero.at ?? 0) + w.hero.y, out = w.hero.x < 69 * CELL; return { sea: out ? .6 : y < 200 ? .22 : .05, wind: out ? .4 : Math.min(.9, .12 + Math.max(0, y - 900) / 900) }; }
+  tune(w: World): readonly [string, number, number] { const g = w.giant; return this.part === 1 && g ? [g.hp <= 0 || w.scene ? '' : w.phase === 2 ? 'boss2' : 'boss', 1, 0] : this.part === 2 ? ['', 1, 1] : ['theme', this.surge.chases ? 1.25 : .8, 3]; }
+  hum(w: World) { const y = (w.hero.at ?? 0) + w.hero.y, out = w.hero.x < 69 * CELL, s = this.surge, comes = s.t < 0 ? 0 : Math.max(.12, Math.min(1, 1.2 - (y - s.level) / 420)); return { flood: comes * .85, sea: out ? .6 : Math.max(y < 200 ? .22 : .05, comes * .5), wind: out ? .4 : Math.min(.9, .12 + Math.max(0, y - 900) / 900) }; }
 
   /* ---------- keys ---------- */
   keys(w: World, p: Pad): Pad { return this.fell >= 0 ? { ...p, x: 0, z: 0, attack: false, jump: false, guard: false, rage: false, swap: false } : this.land.keys(w, p); }
@@ -121,7 +125,7 @@ export class Belfry implements Stretch {
   fly(w: World) {
     this.t++; const l = this.land, h = w.hero; for (const s of l.slabs) { s.dx = 0; s.dy = 0; }
     if (h.move === 'dying' && !w.over && h.step === w.def(h).steps.length - 1 && h.t > 9) { w.over = true; w.say({ k: 'lost' }); } // whoever climbs wants to go on at once
-    this.treads(w); this.swings(w); this.turns(w); this.weighs(w); this.birds.tick(w); this.rots(w); this.hits(w); if (this.fell < 0) this.thorns.tick(w, l); this.falls(w); this.tower(w); l.sees(w);
+    this.treads(w); this.swings(w); this.turns(w); this.weighs(w); this.birds.tick(w); this.rots(w); this.hits(w); if (this.fell < 0) this.thorns.tick(w, l); this.falls(w); this.tower(w); if (this.fell < 0) this.surge.tick(w, l, this.part > 0); l.lower += ((this.surge.chases ? 66 : 0) - l.lower) * .025; l.sees(w);
     const stage = h.y <= 0 && h.hp > 0 ? BEGINS.reduce((n, [x, y], i) => h.x > (x - 2) * CELL && h.at! >= y * CELL - 1 && (i < 3 || h.x > 118 * CELL) ? i : n, 0) : 0; if (stage > this.far) { this.far = stage; w.wave = stage; h.hp = Math.min(h.max, h.hp + 34); w.cue('crelief', h.x, 1, .5); w.say({ k: 'mend', x: h.x, z: h.z }); }
   }
   private moves(s: Slab, x: number, top: number) { s.dx = x - s.x; s.dy = top - s.top; s.x = x; s.top = top; const h = this.w.hero; if (h.y <= 0 && Math.abs(h.at! - (top - s.dy)) < .01 && h.x + 9 > s.x - s.dx && h.x - 9 < s.x - s.dx + s.w) { h.x += s.dx; h.at = top; h.z = -top; h.lx = h.x; h.px = (h.px ?? h.x) + s.dx; h.pz = h.z; }
@@ -158,7 +162,7 @@ export class Belfry implements Stretch {
   /** What his sword meets besides people: a lever and a wall that has cracked. */
   private hits(w: World) {
     const h = w.hero, hit = w.now(h).hit; if (!hit || h.freeze || this.t - this.struckAt < 12) { this.pulled(w); return; } const y = h.at! + h.y, meets = (x: number, at: number) => { const d = (x - h.x) * h.face; return d > hit.from - 14 && d < hit.to + 14 && Math.abs(y - at) < 46; };
-    if (this.lever < 0 && meets(LEVER.x, LEVER.y)) { this.struckAt = this.t; this.pulls(w); } if (this.crack < 0 && meets(CRACK.x, CRACK.y)) { this.struckAt = this.t; this.crack = 0; this.land.slab('crack')!.on = false; w.cue('wstone', CRACK.x); w.cue('rbreak', CRACK.x, 1.2, .7); w.shake(6); w.say({ k: 'own', what: 'crack', x: CRACK.x, z: -CRACK.y, y: 0, n: 1 }); }
+    if (this.surge.cut(w, h, hit)) { this.struckAt = this.t; return; } if (this.lever < 0 && meets(LEVER.x, LEVER.y)) { this.struckAt = this.t; this.pulls(w); } if (this.crack < 0 && meets(CRACK.x, CRACK.y)) { this.struckAt = this.t; this.crack = 0; this.land.slab('crack')!.on = false; w.cue('wstone', CRACK.x); w.cue('rbreak', CRACK.x, 1.2, .7); w.shake(6); w.say({ k: 'own', what: 'crack', x: CRACK.x, z: -CRACK.y, y: 0, n: 1 }); }
     this.pulled(w);
   }
   private pulls(w: World, was = false) { this.lever = was ? 999 : 0; const g = this.land.slab('gate')!; if (was) { g.on = false; return; } w.cue('clack', LEVER.x); w.cue('dclang', LEVER.x, 1.1, .8); w.cue('gwheel', LEVER.x, 1, .7); w.shake(3); }
@@ -169,10 +173,10 @@ export class Belfry implements Stretch {
   /** Into the water, or past everything. It is dark for a moment, and he stands where he last stood well. */
   private falls(w: World) {
     const h = w.hero, feet = h.at! + h.y;
-    for (const a of w.actors) if (a !== h && !a.gone && a.at! + a.y < SEA - 14) { a.gone = true; a.hp = 0; w.cue('seaplunge', a.x); w.say({ k: 'own', what: 'splash', x: a.x, z: -SEA, y: 0, n: 2 }); w.rage = Math.min(100, w.rage + 8); }
-    if (this.fell < 0) { if (feet < SEA - 16 && h.hp > 0) { this.fell = 0; w.cue('seaplunge', h.x); w.cue('gurgle', h.x, 1, .7); w.shake(4); w.say({ k: 'own', what: 'splash', x: h.x, z: -SEA, y: 0, n: 3 }); } return; }
-    const s = this.land.safe; if (++this.fell < DARK.in) { h.y = Math.max(-SEA, h.y); h.vx = 0; return; }
-    if (this.fell === DARK.in) { h.grip = undefined; h.off = 0; this.land.stands(h, s.x, s.at); h.vx = 0; h.hp -= COSTS; if (h.hp <= 0) { w.set(h, 'dying'); w.slow = 30; } else w.set(h, 'touch'); w.cue('seagasp', h.x, 1, .8); this.land.sees(w, true); w.cuts(); }
+    for (const a of w.actors) { const sea = this.sea(a.x); if (a !== h && !a.gone && a.at! + a.y < sea - 14) { a.gone = true; a.hp = 0; w.cue('seaplunge', a.x); w.say({ k: 'own', what: 'splash', x: a.x, z: -sea, y: 0, n: 2 }); if (sea === SEA) w.rage = Math.min(100, w.rage + 8); } }
+    const sea = this.sea(h.x); if (this.fell < 0) { if (feet < sea - (sea === SEA ? 16 : SURGE.wet) && h.hp > 0) { this.fell = 0; w.cue('seaplunge', h.x); w.cue('gurgle', h.x, 1, .7); w.shake(4); w.say({ k: 'own', what: 'splash', x: h.x, z: -sea, y: 0, n: 3 }); } return; }
+    const s = this.land.safe; if (++this.fell < DARK.in) { h.y = Math.max(-Math.max(h.at!, SEA), h.y); h.vx = 0; return; }
+    if (this.fell === DARK.in) { h.grip = undefined; h.taken = undefined; h.off = 0; this.surge.again(s.at); this.land.stands(h, s.x, s.at); h.vx = 0; h.hp -= COSTS; if (h.hp <= 0) { w.set(h, 'dying'); w.slow = 30; } else w.set(h, 'touch'); w.cue('seagasp', h.x, 1, .8); this.land.sees(w, true); w.cuts(); }
     if (this.fell > DARK.in + DARK.out) this.fell = -1;
   }
   /* ---------- on top ---------- */
@@ -189,5 +193,5 @@ export class Belfry implements Stretch {
 
 export const BELFRY: Plan = {
   wide: COLS * CELL, starts: BEGINS.map(([x]) => x * CELL), waves: [], mood: 'hope', rage: 20, line: 262, air: ['#8fb4d8', .12], back: ['#cfe4ff', .5, 'top'], echo: .3, beds: { sea: .5, wind: .4 }, far: [['creak', .4], ['toll', .12], ['wail', .3]],
-  lamps: [], pieces: true, art: ['belfry-ruin', 'belfry-nave', 'belfry-shaft', 'belfry-top', 'belfry-wheels'], thumb: { pan: -300, put: [['hero', 'Su55', 200, 304, 1]] }, parts: 5, begins: (w, part, intro) => new Belfry(w, part, intro),
+  lamps: [], pieces: true, art: ['belfry-ruin', 'belfry-nave', 'belfry-shaft', 'belfry-top', 'belfry-wheels', 'causeway-wave', 'claw-sea'], thumb: { pan: -300, put: [['hero', 'Su55', 200, 304, 1]] }, parts: 5, begins: (w, part, intro) => new Belfry(w, part, intro),
 };

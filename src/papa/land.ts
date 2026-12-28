@@ -27,7 +27,7 @@ export interface Room { x0: number; x1: number; y0: number; y1: number; /** How 
 export class Land {
   readonly cols: number; readonly rows: number; readonly slabs: Slab[] = [];
   /** How high the lower edge of the picture has been moved. And how far he looks up or down. */
-  high = 0; private looks = 0; private goal = 0;
+  high = 0; /** How far down it looks to what comes after him. */ lower = 0; private looks = 0; private goal = 0;
   /** How far ahead of him the picture looks, and how fast it goes sideways and up just now: it never starts or stops all at once. */
   private ahead = 0; private pan = 0; private climb = 0;
   /** For how long he hasn't gone the way he looks. */ private comes = 99;
@@ -60,6 +60,8 @@ export class Land {
   meets(w: World, a: Actor, b: Actor) { const y = a.at! + a.y, v = b.at! + b.y, tall = w.tall(b); return this.clear(a.x, y + 30, b.x, v + Math.min(30, tall * .5)) || this.clear(a.x, y + 48, b.x, v + Math.min(48, tall * .8)); }
   /** Whether there is stone at that very point. */
   stone(x: number, y: number) { return this.cell(Math.floor(x / CELL), Math.floor(y / CELL)) === '#' || this.slabs.some(s => s.on && !s.plank && x > s.x && x < s.x + s.w && y < s.top && y > s.top - s.h); }
+  /** How high the water stands there: under it no ring holds a chain. */
+  tide?: (x: number) => number;
   /** Whether something stands there into which nobody goes by himself. */
   sharp?: (x: number, at: number) => boolean;
   slab(id: string) { return this.slabs.find(s => s.id === id); }
@@ -87,7 +89,7 @@ export class Land {
   /** One tick of his way. `lands`: what comes of what he was at when his feet touch the ground. */
   travel(w: World, a: Actor, lands: () => void) {
     const wide = half(a), tall = a.who === 'hero' ? TALL : Math.min(70, w.tall(a) * .8), mine = a.who === 'hero'; a.at ??= this.under(a.x, -a.z + 1, wide); a.lx ??= a.x;
-    if (a.nailed) return; if (a.hook) { pulls(w, this, a); return; } if (a.grip) { this.holds(w, a); return; }
+    if (a.nailed || a.taken) return; if (a.hook) { pulls(w, this, a); return; } if (a.grip) { this.holds(w, a); return; }
     // to the side, as far as there is no stone. Whoever has a mind of his own doesn't walk over an edge, but anybody can be thrown over one
     let feet = a.at + a.y; const from = a.lx, on = this.on(a), hangs = a.who === 'shrike' && /^(rise|hang|walk|swoop|perch|starts|held)$/.test(a.move); a.x += a.vx + (on?.dx ?? 0); if (on) feet += on.dy;
     if (a.y <= 0 && !hangs && (mine ? BLOWS.test(a.move) : !/^(hurt|thrown|flung|open|dying|floor)$/.test(a.move) && a.daze <= 0)) { const [l, r] = this.reach(from, a.at, wide); a.x = Math.max(Math.min(l, from), Math.min(Math.max(r, from), a.x)); }
@@ -169,7 +171,7 @@ export class Land {
   /** He leaps at once, also just after the ground has ended; lets himself fall through planks; and a leap ends sooner if its key is let go. */
   keys(w: World, p: Pad): Pad {
     const h = w.hero, free = /^(idle|walk|run|land|guard|hold)$/.test(h.move) || !!w.now(h).free && h.y <= 0, late = h.move === 'drop' && (h.off ?? 99) > 0 && (h.off ?? 99) <= LATE && h.vy <= 0;
-    p = { ...p, z: 0 }; if (h.numb) { h.numb--; return { ...p, x: 0, attack: false, guard: false, jump: false }; } if (h.hook || h.freeze <= 0 && casts(w, this, h, p)) return { ...p, attack: false, guard: false, jump: false }; if (h.grip || h.freeze > 0) return { ...p, attack: false, guard: false };
+    p = { ...p, z: 0 }; if (h.taken) return { ...p, x: 0, attack: false, guard: false, jump: false, rage: false, swap: false }; if (h.numb) { h.numb--; return { ...p, x: 0, attack: false, guard: false, jump: false }; } if (h.hook || h.freeze <= 0 && casts(w, this, h, p)) return { ...p, attack: false, guard: false, jump: false }; if (h.grip || h.freeze > 0) return { ...p, attack: false, guard: false };
     if ((free && h.y <= 0 || late) && !(p.guard && !late) && w.take('jump')) {
       if (w.held.z > .5 && h.y <= 0 && this.under(h.x, h.at! + .4, HALF, true) < h.at! - 1) { h.falls = 12; h.y = .2; h.vy = -1.2; w.set(h, 'drop'); w.cue('cloth', h.x); return p; }
       if (Math.abs(p.x) > .2) h.face = p.x > 0 ? 1 : -1; h.vy = LEAP.up + (this.on(h)?.up ?? 0) * LEAP.takes; h.y = Math.max(h.y, .1); h.vx = Math.abs(p.x) > .2 ? Math.sign(p.x) * LEAP.run * Math.min(1, Math.abs(p.x) * 1.4) : 0; h.off = 99; w.set(h, 'rise'); return p;
@@ -196,7 +198,7 @@ export class Land {
     const r = this.room(h.x, feet) ?? this.rooms[0], still = h.y <= 0 && Math.abs(w.held.z) > .5 && /^(idle)$/.test(h.move); this.looks += ((still ? -Math.sign(w.held.z) * 92 : 0) - this.looks) * .06;
     if (h.y <= 0 || h.grip || now) this.goal = feet; else if (feet < this.goal - 24) this.goal = feet + 24; else if (feet > this.goal + 118) this.goal = feet - 118;
     const fast = h.y > 0 && !h.grip && !h.hook ? Math.max(0, Math.min(1, (-h.vy - 4) / 5)) : 0; // whoever falls sees what is under him
-    const lo = r.low ?? r.y0 * CELL + FOOT, hi = Math.max(lo, r.y1 * CELL - (360 - FOOT)), at = Math.max(lo, Math.min(hi, this.goal + this.looks + 30 - PIC.falls * fast)); if (now) { this.high = at; this.climb = this.pan = 0; this.ahead = h.face * PIC.ahead; return; }
+    const lo = r.low ?? r.y0 * CELL + FOOT, hi = Math.max(lo, r.y1 * CELL - (360 - FOOT)), at = Math.max(lo, Math.min(hi, this.goal + this.looks + 30 - this.lower - PIC.falls * fast)); if (now) { this.high = at; this.climb = this.pan = 0; this.ahead = h.face * PIC.ahead; return; }
     const d = at - this.high; this.climb += (Math.sign(d) * Math.min(Math.abs(d) * (PIC.rises + .04 * fast), 7 + 7 * fast) - this.climb) * PIC.soft; this.high += this.climb;
   }
 }
