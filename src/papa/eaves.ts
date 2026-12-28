@@ -42,7 +42,7 @@ const FACE = [84 * CELL + 17, 27 * CELL - 30] as const;
 const THINGS = [{ name: 'cart', x: 126.4 * CELL, y: 10 * CELL }, { name: 'trap', x: 32.5 * CELL, y: 9 * CELL - 12, hangs: true }] as const;
 /** The black things close to the eye: at which place, what, how far its foot lies under the picture, or its beginning over it. */
 const NEAR: readonly (readonly [x: number, name: string, low: number | null, high?: number])[] = [
-  [-560, 'rail', 96], [-120, 'grass', 70], [310, 'rail', 118], [700, 'branch', null, 22], [1180, 'grass', 74], [1560, 'bush', 112], [2050, 'grass', 70], [2440, 'rail', 112], [2900, 'bush', 118], [3330, 'grass', 72], [3560, 'leaves', 60], [4080, 'bush', 100], [4560, 'grass', 66], [4900, 'branch', null, 10], [5280, 'grass', 70], [5480, 'bush', 104], [5900, 'grass', 64]];
+  [-800, 'rail', 96], [-60, 'grass', 70], [310, 'rail', 118], [700, 'branch', null, 22], [1180, 'grass', 74], [1560, 'bush', 112], [2050, 'grass', 70], [2440, 'rail', 112], [2900, 'bush', 118], [3330, 'grass', 72], [3560, 'leaves', 60], [4080, 'bush', 100], [4560, 'grass', 66], [4900, 'branch', null, 10], [5280, 'grass', 70], [5480, 'bush', 104], [5900, 'grass', 64]];
 /** How low the far painting ends, and how much of a row lies under its foot. */
 const FAR = 214 + 150, DEEP = 120;
 const SIZES = [[13, 24], [21, 36], [34, 50]] as const, /** The wind comes from the sea and blows them so far to the side. */ WIND = -7;

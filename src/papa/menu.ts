@@ -5,14 +5,14 @@ import { MOVES, type Who } from './moves';
 import { RISE } from './rise';
 import { known, LANDS, LAYERS, signsOf, giveSign, TROVE, ways, type Run, type Way } from './run';
 import { over, POINTS, wields, type Point, type Save } from './save';
-import { each, placeAt, stretchOf } from './stretches';
+import { each, placeAt, pointOf, stretchOf } from './stretches';
 import { DEEDS, LAYS, written, type Ask, type Deed, type Held } from './hands';
 import { sign, type Sign } from './signs';
 import { FOLLOWS } from './two';
 import { ULTIS } from './ulti';
-import { ARMS, BOARD, CELLS, DECK, FORGE, HEARD, HOLD, MIRROR, OUT, SEDGE, SPAN, STALLS, type Arm, type Pad } from './world';
+import { ARMS, BOARD, CELLS, DECK, FORGE, HEARD, HOLD, MIRROR, OUT, SEDGE, SPAN, STALLS, type Arm, type Pad, type Place } from './world';
 
-export type Page = 'title' | 'map' | 'pause' | 'settings' | 'keys' | 'wall' | 'ways';
+export type Page = 'title' | 'map' | 'pause' | 'settings' | 'keys' | 'wall' | 'ways' | 'legs';
 /** What the menu needs from the game around it. */
 export interface Host {
   save: Save; pictures: Record<string, HTMLImageElement>;
@@ -28,6 +28,8 @@ export interface Host {
   wall(): void; setOut(): void; goOn(): void;
   /** He takes this way out. */
   take(w: Way): void;
+  /** The places the page has to be tried out, and into one of them. */
+  legs(): readonly Place[]; leg(p: Place): void;
   /** What the last run has opened, until he sets out again. */
   opened: string[];
   /** Is he on a run now, and what he has on him at this moment. */
@@ -71,7 +73,7 @@ export class Menu {
   open(page: Page, on = 0) {
     if (page === 'title' || page === 'pause' || page === 'wall') this.from = page; this.host.catch(null); if (!this.page) { this.since = performance.now(); this.was.go = this.was.no = true; }
     this.page = page; this.items = []; this.alive = []; this.box.replaceChildren(); this.box.className = `menu open ${page} from-${this.from}`;
-    ({ title: () => this.main(), map: () => this.map(), pause: () => this.pause(), settings: () => this.settings(), keys: () => this.keys(), wall: () => this.wall(), ways: () => this.ways() })[page](); this.focus(on, true);
+    ({ title: () => this.main(), map: () => this.map(), pause: () => this.pause(), settings: () => this.settings(), keys: () => this.keys(), wall: () => this.wall(), ways: () => this.ways(), legs: () => this.legs() })[page](); this.focus(on, true);
   }
   close() { this.host.catch(null); this.page = null; this.box.className = 'menu'; this.items = []; this.alive = []; }
 
@@ -163,6 +165,8 @@ export class Menu {
     }
     this.button(this.row('tools'), 'house', 'Leave', this.yes(() => this.host.leave()));
   }
+  /** What there is to be tried out, as pictures. */
+  private legs() { const two = this.row('two'); for (const p of this.host.legs()) { const b = document.createElement('button'); b.className = 'way'; b.append(this.thumb(pointOf(p) as Point)); this.add(two, b, `To the ${pointOf(p)}`, this.yes(() => this.host.leg(p))); } }
   /** What he fights with: the one in his hand has the key for a blow under it, the one on his back the key that changes them. Until he has beaten himself a second blade there is nothing to choose. */
   private blades(to: HTMLElement) {
     const s = this.host.save, names = { sword: 'The long sword', shard: 'The short blade', quill: 'The iron feathers', anchor: 'The anchor' }; if (s.arms.length < 2) return;

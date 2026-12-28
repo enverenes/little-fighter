@@ -130,5 +130,5 @@ export class Belfry extends Level {
 
 export const BELFRY: Plan = {
   wide: COLS * CELL, starts: BEGINS.map(([x]) => x * CELL), waves: [], mood: 'hope', rage: 20, line: 262, air: ['#8fb4d8', .12], back: ['#cfe4ff', .5, 'top'], echo: .3, beds: { sea: .5, wind: .4 }, far: [['creak', .4], ['toll', .12], ['wail', .3]],
-  lamps: [], pieces: true, art: ['belfry-ruin', 'belfry-nave', 'belfry-shaft', 'belfry-top', 'belfry-wheels', 'causeway-wave', 'claw-sea'], thumb: { pan: -300, put: [['hero', 'Su55', 200, 304, 1]] }, parts: 5, begins: (w, part, intro) => new Belfry(w, part, intro),
+  lamps: [], pieces: true, art: ['belfry-ruin', 'belfry-nave', 'belfry-shaft', 'belfry-top', 'belfry-wheels', 'causeway-wave', 'claw-sea', 'belfry-thumb'], thumb: { still: 'belfry-thumb', pan: -300, put: [['hero', 'Su55', 200, 304, 1]] }, parts: 5, begins: (w, part, intro) => new Belfry(w, part, intro),
 };
