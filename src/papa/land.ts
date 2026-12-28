@@ -16,7 +16,7 @@ export const LATE = 7, HALF = 9, TALL = 50;
 /** So tall he is with his head up. In the air no ceiling lets more of him through than that; if only his head is in the way he ducks under the stone, so far in a tick. */
 const HEAD = 62, DUCKS = 3;
 /** So much room he takes up before him besides, so that nothing of him is in a wall: on the run, in the air, in his roll and while he strikes in the air. And so far he gives way in a tick. */
-const ROOM: readonly (readonly [RegExp, number])[] = [[/^(run|walk|rise|float|drop)$/, 15], [/^roll$/, 23], [/^(air|cut6|plunge)/, 21]], GIVES = 2;
+const ROOM: readonly (readonly [RegExp, number])[] = [[/^(run|walk|rise|float|drop)$/, 15], [/^roll$/, 23], [/^(air|cut6|dive|plunge)/, 21]], GIVES = 2;
 /** Whoever is struck or lies there is drawn behind his feet: so far a wall has to be behind him then, so far the ground goes on there, and so far he is thrown back from the wall in a tick. */
 const BEHIND: readonly (readonly [RegExp, wall: number, ground: number])[] = [[/^hurt$/, 52, 30], [/^thrown$/, 46, 0], [/^floor$/, 62, 40]], BOUNCES = 5, /** And so far a wall is behind him in the air: his cloak and he himself hang back there. */ TRAILS = 28;
 /** How far those who lie there reach to either side. */

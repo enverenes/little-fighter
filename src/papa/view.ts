@@ -645,8 +645,8 @@ export class View {
     const floor = this.stark.of(this.sky + '-floor' + now, now ? this.rooms.painting(w, true) : this.ground(this.sky), n, true); for (const x of laid(cam)) c.drawImage(floor, half(x), line, LONG, H - line);
     this.only = n < 2 ? { air: INK, him: INK, them: INK, line: INK, rim: '#e9e6ff' } : null; for (const a of [...w.everybody].sort((a, b) => depth(a) - depth(b))) if (!veiled(w, a) && !hidden(a)) this.actor(a, w, cam); this.only = null; c.globalAlpha = 1; if (w.lens) this.closer(w.lens, cam); this.lids();
   }
-  body(a: Actor, w: World, cam: number, dusk: number, low: number) {
-    const held = !!w.land && !a.grip && air(this.g, w.land, cam, STREET.top, a.x, a.at! + a.y, a.at!, '', ...ARMS[a.who === 'hero' || isSmall(a.who) ? 'small' : 'large']); this.bodily(a, w, cam, dusk, low); if (held) this.g.restore();
+  body(a: Actor, w: World, cam: number, dusk: number, low: number) { // the painting of a great blow has no walls that could hide any of him
+    const held = !!w.land && !w.great && !a.grip && air(this.g, w.land, cam, STREET.top, a.x, a.at! + a.y, a.at!, '', ...ARMS[a.who === 'hero' || isSmall(a.who) ? 'small' : 'large']); this.bodily(a, w, cam, dusk, low); if (held) this.g.restore();
   }
   private bodily(a: Actor, w: World, cam: number, dusk: number, low: number) {
     const s = w.now(a), pic = this.shows(a, w), c = this.g; if (s.gone) return; const [rx, ry] = rattles(a); let x = a.x - cam + this.jolts.x(a) + rx, y = STREET.top + a.z - a.y + low + ry;

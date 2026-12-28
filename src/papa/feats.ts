@@ -40,11 +40,11 @@ export class Feats {
       const T = TIMES.hand;
       if (f.t === T.up) { v.spray(x, SEA - 8, 70, ['#d8ecff', '#8ea5c2', '#eaf6ff'], 0, SEA); this.splash(x, 30); }
       if (f.t > T.up && f.t < T.shut && f.t % 3 === 0) v.spray(x + (Math.random() - .5) * 190, 60 - up + Math.random() * 120, 3, ['#9fc4ea', '#6d82a1'], 0, SEA);
-      if (f.t === T.shut || (T.squeeze as readonly number[]).includes(f.t)) { for (const s of [1, -1] as const) for (const [o, y] of [[14, 134], [40, 122]]) v.gore.burst('blood', x + s * o, y - up, SEA, s, f.t === T.shut ? 4 : 3, false); }
+      if (f.t === T.shut || (T.squeeze as readonly number[]).includes(f.t)) { for (const s of [1, -1] as const) for (const [o, y] of [[14, 134], [40, 122]]) { v.flares.gush(x + s * o, y - up, o > 20 || f.t === T.shut ? 3 : 2, 'blood', s, o > 20 ? -.2 : -.6); if (o > 20) v.gore.burst('blood', x + s * o, y - up, SEA, s, 1, false); } }
       if (f.t === T.sink) this.splash(x, 0); if (f.t === T.sink + 14) { this.splash(x, 46); v.spray(x, SEA - 8, 60, ['#d8ecff', '#8ea5c2', '#eaf6ff'], 0, SEA); }
     }
     if (f.kind === 'line' && f.t === TIMES.line.fall) for (const a of w.actors) if (a !== h && a.move !== 'dying') {
-      const y = TOP + a.z - (big(a) ? 62 : 27); v.gore.burst('blood', a.x + h.face * 8, y, TOP + a.z, h.face, big(a) ? 4 : 3);
+      const y = TOP + a.z - (big(a) ? 62 : 27); v.flares.gush(a.x + h.face * 8, y, big(a) ? 3 : 2, 'blood', h.face, -.4); v.flares.gush(a.x - h.face * 4, y + 6, big(a) ? 3 : 2, 'blood', -h.face as 1 | -1, -.1); v.gore.burst('blood', a.x + h.face * 8, y, TOP + a.z, h.face, big(a) ? 2 : 1);
     }
     if (f.kind === 'shade') {
       const [gx, gy, face] = this.place(w), [a, b, c] = TIMES.shade.blows; this.giant.tick(f.t, gx, gy, face); if (f.t % 4 === 0 && f.t < 160) for (const d of [-96, 88]) v.puff(gx + d + (Math.random() - .5) * 50, gy - up - 2, 24 + Math.random() * 12, 9 + Math.random() * 6, 'night', Math.random() * 40, -face * .6, -.5);
