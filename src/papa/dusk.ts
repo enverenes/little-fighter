@@ -101,7 +101,7 @@ export class Dusk {
   /** After the lights have gone out: rain that breaks on her, the rings of her voice, and the feathers that still stick in her. */
   heard(w: World, k: number) {
     const v = this.v, i = v.ink, a = w.veyra, cam = w.cam; if (!a || k < .3 || !w.mother.dark) return; const x = a.x - cam, y = TOP + a.z - a.y, m = w.mother;
-    if (a.hp > 0) this.v.shape(a, x, y, w.now(a).pic, m.hum ? '#8a7bb6' : '#595079', (m.hum ? .16 + Math.sin(v.time / 4) * .05 : .07) * k);
+    if (a.hp > 0) this.v.shape(a, x, y, v.shows(a, w), m.hum ? '#8a7bb6' : '#595079', (m.hum ? .16 + Math.sin(v.time / 4) * .05 : .07) * k);
     for (const d of this.drops) { const c = i.color(d.age < 3 ? '#e6deff' : d.age < 6 ? '#978cb6' : '#534c6c'); i.dot(d.x - cam, d.y, c); if (d.age > 2) { i.dot(d.x - cam - 1.5, d.y - 1, c); i.dot(d.x - cam + 1.5, d.y - 1, c); } }
     if (m.hum) for (const o of [0, 17, 34]) { const at = m.hum - o, pic = at / 7 - .5; if (at > 0 && at < 42) for (const f of [1, -1] as const) v.flares.put(v.g, 'howl', pic, x + a.face * 4 + f * 6, y - 66, 2, 'storm', f); }
     if (m.hum > DARK.hum - 14 && v.time % 4 < 2) v.flares.put(v.g, 'glint', 2, x + a.face * 6, y - 70, 1, 'storm');

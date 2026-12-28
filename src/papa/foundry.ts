@@ -44,7 +44,7 @@ export function shell(w: World, b: Actor, hit: Hit, by: Actor, dir: number, forc
 /** A spoonful in the air. It comes down after `long` ticks where he stood when it was thrown. */
 export interface Blob { x: number; z: number; y: number; from: readonly [x: number, z: number, y: number]; to: readonly [x: number, z: number]; t: number; long: number; high: number; by: Actor | null; home: boolean; cold: boolean }
 /** Where it still burns. */
-export interface Pool { x: number; z: number; r: number; t: number; life: number }
+export interface Pool { x: number; z: number; r: number; t: number; life: number; /** It runs that way in a crack, one after the other: they are one stream. */ run?: 1 | -1 }
 /** Fire that runs along the street away from the tongs. */
 interface Fuse { x: number; z: number; dir: number; left: number; t: number; by: Actor; struck: boolean }
 const DROP: Hit = { dmg: 11, from: 0, to: 0, depth: 0, push: 3, stop: 6, shake: 5 }, LINE: Hit = { dmg: 12, from: 0, to: 0, depth: 0, push: 3.4, lift: 2.6, stop: 6, shake: 5, breaks: true };
@@ -58,7 +58,7 @@ export class Slag {
   loosen(w: World, wait: number) { const h = w.hero; this.blobs.push({ x: h.x, z: h.z, y: 300, from: [h.x, h.z, 300], to: [h.x, h.z], t: -wait, long: 44, high: 0, by: null, home: false, cold: true }); }
   /** Along the ground, in the lane he stood in. */
   fuse(a: Actor, z: number) { this.fuses.push({ x: a.x + a.face * 74, z, dir: a.face, left: 17, t: 0, by: a, struck: false }); }
-  burn(x: number, z: number, r: number, life: number) { this.pools.push({ x, z, r, t: 0, life }); if (this.pools.length > POOLS) this.pools.shift(); }
+  burn(x: number, z: number, r: number, life: number, run?: 1 | -1) { this.pools.push({ x, z, r, t: 0, life, run }); if (this.pools.length > POOLS) this.pools.shift(); }
   still() { this.blobs = []; this.fuses = []; for (const p of this.pools) p.life = Math.min(p.life, p.t + 40); }
 
   fly(w: World) {
@@ -75,7 +75,7 @@ export class Slag {
       if (!b.cold) this.burn(b.x, b.z, 21, 250); return false;
     });
     this.fuses = this.fuses.filter(f => {
-      if (++f.t % 3) return true; f.x += f.dir * 22; this.burn(f.x, f.z, 14, 128); if (f.t % 9 === 0) w.cue('lsplash', f.x, 1.2);
+      if (++f.t % 3) return true; f.x += f.dir * 22; this.burn(f.x, f.z, 14, 128, f.dir < 0 ? -1 : 1); if (f.t % 9 === 0) w.cue('lsplash', f.x, 1.2);
       if (!f.struck && Math.abs(f.x - h.x) < 17 && Math.abs(f.z - h.z) < 10 && h.y < 9 && w.hot <= 0 && h.hp > 0 && !w.great) { const turned = w.parries(f.x - f.dir * 24); if (w.hurt(h, LINE, turned ? h : f.by, f.dir)) { f.struck = true; if (turned) return false; } }
       return --f.left > 0 && f.x > 0;
     });

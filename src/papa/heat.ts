@@ -1,5 +1,6 @@
 // What burns in the foundry, and what comes out of its floor: molten iron on the ground and in the air, the sword on fire, the dark hands,
 // and the marks beside Sevrin's life. The rules are in foundry.ts, smith.ts and world.ts.
+import type { Pool } from './foundry';
 import { lifted } from './gleam';
 import { cast, shed } from './glow';
 import { FINE, grain, TONES } from './ink';
@@ -20,6 +21,11 @@ const NEXT = 4, TIP = 18, THIN = 9;
 /** The hands: where each one stands around him, how long after the first it comes, and which way it leans. */
 const HANDS: readonly (readonly [x: number, z: number, late: number, face: 1 | -1, big: number])[] = [[-26, -5, 0, -1, 1], [24, -6, 7, 1, 1], [-46, 1, 15, -1, 0], [44, 2, 20, 1, 0], [-15, 7, 11, -1, 0], [17, 8, 17, 1, 0], [-64, -2, 30, -1, 0], [62, -3, 34, 1, 0]];
 const KIND: Record<string, string> = { string: 'i_blade', roll: 'i_roll', air: 'i_leap', chain: 'i_chain', bell: 'i_bell' };
+
+/** How a crack in the plates runs, so many dots up or down from a straight line. */
+const crack = (x: number): number => Math.round((grain(x * .06, 5.3) - .5) * 6);
+/** The pools that have run one after the other in the same crack. */
+const streams = (pools: readonly Pool[]): Pool[][] => { const all: Pool[][] = []; for (const p of pools) if (p.run) { const l = all.find(q => { const e = q[q.length - 1]; return e.run === p.run && e.z === p.z && Math.abs(p.x - e.x) < 24; }); if (l) l.push(p); else all.push([p]); } return all; };
 
 export class Heat {
   constructor(private v: View) {}
@@ -45,11 +51,12 @@ export class Heat {
     const v = this.v, cam = w.cam, c = v.g, t = v.time;
     if (w.slag.pools.length && !w.great) { // the light they throw on the plates around them
       for (const p of w.slag.pools) { const k = Math.min(1, p.t / 8, (p.life - p.t) / 60), r = p.r * 2.6; cast(c, 'fire', p.x - cam, TOP + p.z, r, r * .42, .34 * k * (.86 + Math.sin(t / 5 + p.x) * .14)); }
-      for (const p of [...w.slag.pools].sort((a, b) => a.z - b.z)) this.pool(p.x - cam, TOP + p.z, p.r, p.t, p.life);
+      for (const p of [...w.slag.pools].sort((a, b) => a.z - b.z)) if (!p.run) this.pool(p.x - cam, TOP + p.z, p.r, p.t, p.life);
+      for (const l of streams(w.slag.pools)) this.stream(l, cam);
     }
     for (const b of w.slag.blobs) if (b.t > 0 && !b.home) { const k = b.t / b.long, x = b.to[0] - cam, y = TOP + b.to[1]; cast(c, 'fire', x, y, 18 + Math.floor(k * 4) * 5, 7 + Math.floor(k * 4) * 2, .5 + k * .5); v.falls(x, y, 6 + k * 8); }
     const s = w.sevrin; if (s?.move === 'pour' && s.step < 2) { // the crack in the plates through which it will run lights up from his feet onwards
-      const y = Math.round(TOP + w.smith.lane), from = s.x - cam + s.face * 66, on = s.step ? 330 : s.t * 10.5, tone = TONES.iron, at = (n: number) => y + Math.round((grain(n * .06, 5.3) - .5) * 6);
+      const y = Math.round(TOP + w.smith.lane), from = s.x - cam + s.face * 66, on = s.step ? 330 : s.t * 10.5, tone = TONES.iron, at = (n: number) => y + crack(Math.round(s.x + s.face * (66 + n)));
       for (let n = 0; n < on; n += 60) cast(c, 'fire', from + s.face * (n + 30), y, 46, 11, .16 + Math.min(.3, (on - n) / 500));
       for (let n = 0; n < on; n++) { if (grain(n * .31, 9.1) < .17) continue; const back = on - n, k = back < 10 ? 0 : back < 34 ? 1 : grain(n * .2, t * .16) > .5 ? 2 : 3, x = from + s.face * n; v.ink.dot(x, at(n), v.ink.color(tone[k])); if (grain(n * .23, 2.7) > .56) v.ink.dot(x, at(n) + 1, v.ink.color(tone[Math.min(4, k + 1)])); if (n % 23 === 7) for (let q = 1; q < 3 + n % 5; q++) v.ink.dot(x + s.face * (q >> 1), at(n) + (n % 2 ? q : -q), v.ink.color(tone[Math.min(4, k + 1 + (q > 3 ? 1 : 0))])); }
     }
@@ -62,6 +69,18 @@ export class Heat {
     for (let row = -high; row <= high; row++) {
       const share = Math.sqrt(1 - row * row / (high + 1) ** 2), sway = Math.round((grain(row * .8, beat * .31) - .5) * (3 + up * 13));
       for (const [n, [part, tone]] of ([[1, '#4a150c'], [.72, '#a83208'], [.45, '#ee6a14'], [.2, '#ffb03a'], [.07, '#fff0b4']] as const).entries()) { const l = Math.round(wide * share * part * (.45 + grain(row * 1.9 + n * 7, beat * .43) * 1.1)); if (l < 1 || part < .5 && k < .2 + n * .1 || grain(row * 2.7 + n, beat * .2) < .22) continue; c.fillStyle = tone; c.fillRect(x + sway - l, y + row, l * 2, 1); }
+    }
+  }
+  /** Molten iron in a crack: one stream, wide where the plates have given way and narrow where they haven't, that runs on under its own skin. Here and there some of it gets away along a joint. */
+  private stream(l: readonly Pool[], cam: number) {
+    const i = this.v.ink, tone = TONES.iron, t = this.v.time, dir = l[0].run!, a = l[0], b = l[l.length - 1], y = Math.round(TOP + a.z), left = Math.max(cam - 8, Math.min(a.x, b.x) - a.r), right = Math.min(cam + 648, Math.max(a.x, b.x) + a.r);
+    const old = (x: number): readonly [age: number, cool: number] => { let near = l[0], far = Infinity; for (const p of l) { const d = Math.abs(p.x - x); if (d < far) { far = d; near = p; } } const age = near.t - (x - near.x) * dir / 7.4; return [age, Math.max(0, (age / near.life - .5) * 2)]; };
+    for (let x = Math.floor(left); x <= right; x++) {
+      const [age, cool] = old(x); if (age <= 0) continue; const ends = Math.min(1, (x - left + 1) / 9, (right - x + 1) / 9), open = 1 - (1 - Math.min(1, age / 10)) ** 2, own = 2.4 + 5.4 * grain(x * .052, 8.7) ** 1.4 + 1.8 * grain(x * .21, 3.1), h = own * open * ends * (1 - cool * .3), mid = y + crack(x);
+      for (let dy = -Math.ceil(h * .7); dy <= h; dy++) { const d = Math.abs(dy) / (dy < 0 ? h * .7 : h); if (d > 1 && dy) continue; const n = grain((x - dir * t * .5) * .13, dy * .45 + 2.2), deep = d * d * 3.5 + (n - .5) * 2.1 + cool * 2.8 - (age < 9 ? 1.2 : 0); if (cool > .82 && n > 1.6 - cool) continue; i.dot(x - cam, mid + dy, i.color(deep > 3.6 ? '#1c0f10' : tone[Math.max(0, Math.min(4, Math.floor(deep + .4)))])); }
+      const cell = Math.floor(x / 19), first = x === cell * 19 + Math.floor(grain(cell * 5.3, 1.7) * 17), much = grain(cell * 3.9, 6.1); if (!first || age < 7) continue;
+      if (much > .52) { const down = grain(cell * 2.3, 9.4) > .42 ? 1 : -1, long = Math.min(age - 7, 4 + much * 11) | 0; for (let k = 1; k <= long; k++) { const fx = x + dir * Math.round(k * .9 + (grain(k * .7, cell) - .5) * 2), fy = mid + down * Math.round(own * .5 + k * .42), c = i.color(cool > .25 || k < long * .3 && cool > .1 ? '#1c0f10' : tone[k === long ? 1 : k > long * .55 ? 2 : 3]); i.dot(fx - cam, fy, c); if (k === long && much > .7) i.dot(fx + dir - cam, fy, c); } }
+      if (cool < .7) { const at = (age + cell * 11) % 41, high = Math.sin(at / 41 * Math.PI) ** 2 * (3 + much * 10) * (1 - cool); for (let k = 0; k < high; k++) { i.dot(x - cam + Math.round(Math.sin((age + k * 5) / 6 + cell) * k * .17), mid - k, i.color(tone[k < high * .35 ? 1 : k < high * .7 ? 2 : 3])); if (k < high * .4) i.dot(x + 1 - cam, mid - k, i.color(tone[2])); } }
     }
   }
   /** Molten iron on the plates: it has run apart in fingers and thrown drops around itself, is white where it is thickest, and a black skin closes over it from the edge. */
