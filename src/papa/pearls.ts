@@ -1,12 +1,12 @@
 // The light in the shells, everything one can see of a sound, and the voices that get away. The rules are in market.ts, ears.ts and hoard.ts.
-import { FLAT } from './ears';
+import { FLAT, type Ring } from './ears';
 import { TOSS } from './hoard';
 import { FINE, grain, on, TONES } from './ink';
 import { MART } from './kin';
 import type { View } from './view';
 import { STREET, type Actor, type World } from './world';
 
-const TOP = STREET.top, half = (v: number) => Math.round(v * FINE) / FINE;
+const TOP = STREET.top, W = 640, half = (v: number) => Math.round(v * FINE) / FINE;
 /** What a voice looks like: cold as long as somebody strikes with it, and warm if it is only somebody's voice. */
 const COLD = ['#ffffff', '#d5eee9', '#86b8b6', '#4a7278'], WARM = ['#fffdf0', '#ffe2a8', '#e8a45e', '#8f5a3a'];
 /** Colours of a broken shell. */
@@ -15,6 +15,8 @@ const SHELL = ['#efe3d6', '#cbb3a4', '#8d7468', '#5c4a46'];
 const MOUTH: Record<string, readonly [number, number]> = { xc5: [2, 60], xc6: [37, 41], xc7: [27, 27], xe4: [62, 152], xe5: [90, 77] };
 /** The two of them in `xf7`, and what he holds in his closed hands. */
 const BOTH = [[-54, 146], [96, 86]] as const, HANDS = [44, 63] as const;
+/** Broken shell lies about on the floor: so many units apart. It hops for as long as so much of a sound is running under it, and so high. */
+const CRUMBS = { apart: 8, deep: 5, long: 66, high: 5 } as const;
 /** Something somebody once heard, on its way home. */
 interface Light { x: number; y: number; vx: number; vy: number; t: number; long: number; seed: number; floor: number }
 
@@ -47,11 +49,16 @@ export class Pearls {
   private sucks(x: number, y: number, face: number, far: number) { const a = (Math.random() - .5) * 2.4, r = far * (.6 + Math.random() * .6), n = 16; this.v.bit(x + face * Math.cos(a) * r, y + Math.sin(a) * r, -face * Math.cos(a) * r / n, -Math.sin(a) * r / n, n, COLD[1 + (Math.random() * 2 | 0)], 0); }
 
   /* ---------- on the ground ---------- */
-  under(w: World) {
-    const v = this.v, c = v.g, i = v.ink, cam = w.cam; for (const r of w.ears.rings) { // one can see how far he can be heard
-      const k = 1 - r.r / r.far, n = Math.max(24, Math.round(r.r * 1.15)), col = i.color(r.loud ? k > .5 ? '#ffe9cf' : '#b39a92' : k > .5 ? '#cdb9b4' : '#7d6c72'); if (k <= .04) continue;
-      for (let q = 0; q < n; q++) { if (grain(q * 1.7, r.x * .01 + (v.time >> 2)) > k * 1.1 + .12) continue; const a = q / n * Math.PI * 2, x = r.x - cam + Math.cos(a) * r.r, y = TOP + r.z + Math.sin(a) * r.r * FLAT; if (y < TOP - 18 || y > 356) continue; i.dot(x, y, col); }
+  /** The crumbs hop one after the other as the sound comes by, and the further away it is the fewer of them feel it. */
+  private hops(r: Ring, cam: number) {
+    const i = this.v.ink, k = 1 - r.r / r.far; if (k <= .04) return; const high = CRUMBS.high * (r.loud ? 1 : .6) * Math.min(1, .4 + k), tone = SHELL.map(c => i.color(c)), dark = i.color('#231c20'), to = Math.min(W + cam, r.x + r.r);
+    for (let n = Math.floor(Math.max(cam, r.x - r.r) / CRUMBS.apart); n * CRUMBS.apart < to; n++) for (let j = 0; j * CRUMBS.deep < STREET.depth; j++) {
+      if (grain(n * 5.3, j * 2.9) > .3 + k * .7) continue; const x = (n + grain(n * 3.1, j * 5.7)) * CRUMBS.apart, z = (j + grain(n * 1.7, j * 9.1)) * CRUMBS.deep, u = (r.r - Math.hypot(x - r.x, (z - r.z) / FLAT)) / CRUMBS.long; if (u <= 0 || u >= 1) continue;
+      const own = grain(n * 2.3, j * 4.1), up = Math.round(high * 4 * u * (1 - u) * (.5 + own * .7)), of = tone[(r.loud ? 0 : 1) + (own > .6 ? 0 : own > .25 ? 1 : 2)]; if (up > 1) i.dot(x - cam, TOP + z, dark); i.dot(x - cam, TOP + z - up, of); if (own > .8) i.dot(x - cam + 1, TOP + z - up, of);
     }
+  }
+  under(w: World) {
+    const v = this.v, c = v.g, i = v.ink, cam = w.cam; for (const r of w.ears.rings) this.hops(r, cam); // one can see how far he can be heard
     const h = w.market?.hoard; if (h) for (const s of h.shells) { if (s.t < 0) continue; v.lands(s.x - cam, TOP + s.z, s.t / s.long); }
     i.flush(c); const g = w.market?.her; if (g) { v.warmth(g.x - cam, TOP + g.z + 3, 26, .34); this.mote(g.x - cam, TOP + g.z + 6 + g.y * .16, 1, .3); }
     if (w.yard && w.market) for (const t of w.yard.things) if (t.pic === 'conch' && Math.abs(t.x - cam - 320) < 400) v.warmth(t.x - cam + 18, TOP + t.z - 2, 30, t.gone ? .14 : .3 + t.part * .4);

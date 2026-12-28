@@ -16,6 +16,9 @@ export const solid = (s: Skin, c: number, r: number): boolean => c >= 0 && r >= 
 /** Where their skin begins in this column, seen from above, as near to a row as can be. */
 export function edge(s: Skin, c: number, near: number, far = 9): number | null { for (let d = 0; d <= far; d++) for (const r of d ? [near - d, near + d] : [near]) if (solid(s, c, r) && !solid(s, c, r - 1)) return r; return null; }
 
+/** What somebody holds out farthest to this side of a drawing: the outermost dot of theirs that isn't one of their feet. */
+export function reach(s: Skin, right: boolean): Dot | null { for (let i = 0; i < s.w; i++) { const c = right ? s.w - 1 - i : i; for (let r = 0; r < s.ay - 8; r++) if (solid(s, c, r)) return [c, r]; } return null; }
+
 export class Skins {
   private readonly all = new Map<string, Skin>(); private readonly pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
   constructor(private frame: (who: Who, pic: string) => Frame | undefined, private leaf: (who: Who, f: Frame) => CanvasImageSource) {}

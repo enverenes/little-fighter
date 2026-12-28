@@ -70,7 +70,7 @@ export class Casks {
   }
   /** Where it is going to roll: the grit in the two seams beside it starts to run, crumb by crumb and in bunches, always in the direction it will come, and between them it starts to jump. */
   private lane(q: Cask, cam: number, t: number, k: number) {
-    const i = this.v.ink, near = q.tied < 26 && t % 8 < 4, cols = [i.color(near ? WHITE : '#c9d6ea'), i.color(near ? '#ffe2b0' : '#8ea3c4')];
+    const i = this.v.ink, near = q.tied < 26 && t % 8 < 4, cols = [i.color(near ? '#c9d6ea' : '#74849f'), i.color(near ? '#8ea3c4' : '#4b5975')]; // no brighter than the planks where the moon lies on them
     for (const [side, z] of [q.z - CASK.deep, q.z + CASK.deep].entries()) for (let n = 0; n < 164; n++) { const bunch = grain(Math.floor(n / 5) * 2.7, 3.3 + side + q.id * .7), own = grain(n * 1.9, 7.7 + side); if (own > .34 + bunch * .6) continue; const x = ((n * 4 + t * 2.5 * q.dir) % (W + 16) + W + 16) % (W + 16) - 8, far = (q.dir > 0 ? x : W - x) / W; if (far > .16 + k * 1.2) continue; const up = (t + n * 7) % 16 < 4 ? 1 : 0; for (let m = 0; m < 1 + own * 7; m++) i.dot(half(x) + m, half(TOP + z) - up, cols[(m + n) % 3 ? 0 : 1]); }
     for (let n = 0; n < 26 * k; n++) { const x = grain(n * 3.7, q.id * 1.9 + Math.floor(t / 7) * .37) * W, z = q.z + (grain(n * 1.3, 5.1 + Math.floor(t / 7)) - .5) * CASK.deep * 1.7, up = t % 7; i.dot(half(x), half(TOP + z - (up < 4 ? up : 7 - up) * .8), cols[1]); }
   }
