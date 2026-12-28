@@ -5,9 +5,9 @@ import type { Hit } from './moves';
 import type { Actor, World } from './world';
 
 /** Blows that end in the stones before him: how far away, and what he does instead where there are none: he goes on into the turn, or thrusts over the edge. */
-export const ENDS: Readonly<Record<string, readonly [at: number, instead: string]>> = { cut2: [50, 'cut3'], cut4: [54, 'cut5'], slam: [58, 'cut5'], haul3: [56, 'haul1'] };
+export const ENDS: Readonly<Record<string, readonly [at: number, instead: string]>> = { cut2: [50, 'cut3'], cut4: [54, 'cut5'], slam: [58, 'cut5'], haul3: [56, 'haul1'], thuds: [50, 'land'] };
 /** How high over the ground a blade is when it meets a wall. Whatever isn't named here has nothing to do with walls. */
-const MEETS: readonly (readonly [RegExp, number])[] = [[/^cut1$/, 24], [/^cut2$/, 40], [/^cut3$/, 26], [/^(cut4|slam|dash)$/, 44], [/^cut5$/, 33], [/^cut6$/, 24], [/^(quick\d|stab|skim)$/, 28], [/^air/, 42], [/^(haul\d|yank|heave)$/, 30]];
+const MEETS: readonly (readonly [RegExp, number])[] = [[/^cut1$/, 24], [/^(cut2|thuds)$/, 40], [/^cut3$/, 26], [/^(cut4|slam|dash)$/, 44], [/^cut5$/, 33], [/^cut6$/, 24], [/^(quick\d|stab|skim)$/, 28], [/^air/, 42], [/^(haul\d|yank|heave)$/, 30]];
 /** What stands for the wall among those he has already struck with this blow. */
 const STONE = -1;
 /** So much ground he needs before him to go on running with his sword behind him, and so much for the great arc and the way it carries him. */

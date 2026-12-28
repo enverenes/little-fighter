@@ -28,5 +28,5 @@ test('from the ground he throws up whoever is small, and meets him again up ther
 });
 test('without looking up it is the string of cuts as ever', () => { assert.equal(blows(tower().w, i => ({ attack: i % 8 === 0 }), 90).filter(m => m.startsWith('cut')).slice(0, 4).join(' '), 'cut1 cut2 cut3 cut4'); });
 test('every one of them is somebody who strikes, counts for the watchers, and is over in time', () => {
-  for (const [m, d] of [...Object.entries(aloft), ['cut6', MOVES.hero.cut6] as const]) { assert.ok(d.steps.some(s => s.hit), m); assert.ok(d.steps.some(s => s.free), `${m} lets him go`); assert.ok(DEED[m], m); assert.ok(d.steps.reduce((n, s) => n + s.ticks, 0) <= 46, m); if (m !== 'cut6') assert.ok(SLASHES.test(m)); }
+  for (const [m, d] of [...Object.entries(aloft), ['cut6', MOVES.hero.cut6] as const]) { assert.ok(d.steps.some(s => s.hit), m); assert.ok(d.steps.some(s => s.free), `${m} lets him go`); assert.ok(DEED[m], m); assert.ok(d.steps.reduce((n, s) => n + s.ticks, 0) <= 46, m); if (m !== 'cut6' && m !== 'thuds') assert.ok(SLASHES.test(m)); }
 });

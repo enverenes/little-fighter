@@ -127,5 +127,5 @@ export class Roofs extends Level {
 
 export const ROOFS: Plan = {
   wide: COLS * CELL, starts: BEGINS.map(([x]) => x * CELL), waves: [], mood: 'hope', rage: 0, line: 262, air: ['#c4624a', .12], back: ['#ffb070', .5, 'ground'], echo: .12, beds: { sea: .5, wind: .4 }, far: [['creak', .7], ['wail', .5], ['thunder', .4]],
-  lamps: [], pieces: true, art: ['roofs-far', 'roofs-mid', 'roofs-row1', 'roofs-row2', 'roofs-row3', 'roofs-row4', 'roofs-in1', 'roofs-in2'], thumb: { pan: -200, put: [['hero', 'Su55', 200, 304, 1]] }, parts: 5, begins: (w, part, intro) => new Roofs(w, part, intro),
+  lamps: [], pieces: true, art: ['roofs-far', 'roofs-mid', 'roofs-row1', 'roofs-row2', 'roofs-row3', 'roofs-row4', 'roofs-in1', 'roofs-in2', 'roofs-thumb'], thumb: { still: 'roofs-thumb', pan: -200, put: [['hero', 'Su55', 200, 304, 1]] }, parts: 5, begins: (w, part, intro) => new Roofs(w, part, intro),
 };

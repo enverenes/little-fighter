@@ -72,7 +72,7 @@ export interface Plan {
   /** How large the room sounds, what is always heard there, and what now and then from far away. */
   echo: number; beds: Readonly<Record<string, number>>; far: readonly (readonly [cue: string, level: number])[];
   /** Its small picture in the menu: how far the backdrop is moved, what lies over it, and who stands in it. And how many dots it has there. */
-  thumb: { pan: number; over?: readonly string[]; put: readonly (readonly [who: Who, pic: string, x: number, y: number, face?: 1 | -1])[] }; parts: number;
+  thumb: { /** One picture of it as it is, 320 dots wide, instead of all that follows. */ still?: string; pan: number; over?: readonly string[]; put: readonly (readonly [who: Who, pic: string, x: number, y: number, face?: 1 | -1])[] }; parts: number;
 }
 
 /** What it looks like. All of it may be missing. Everything is painted on `v.g`, in units, from the left edge of the picture. */

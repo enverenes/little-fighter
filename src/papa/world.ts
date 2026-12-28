@@ -52,7 +52,7 @@ import { furnish, GRAVE, meanwhile, rest, strikesIt } from './ends';
 import { Yard } from './yard';
 import { theyCame, bellFalls, bridgeFalls, bridgeIntro, cellsIntro, childIntro, churchIntro, finishIt, floodComes, foundryIntro, galeComes, goesDown, heHums, hearsTheSea, hisChain, intoReeds, leavesIt, lightsOut, letsFind, millIntro, morrowIntro, fortySailed, theFortieth, onlyDown, openDoors, openWater, pastHerWatch, roused, seaGoesBack, seaIntro, sevrinIntro, stepsIn, tooCold, veyraIntro, villageIntro, whatIsLeft, hisHouse, whoLiesThere, wreckIntro } from './scenes';
 import type { PartName } from './score';
-import { HANGS, SLASHES, slashes } from './slash';
+import { DRIVES, HANGS, SLASHES, slashes, thuds } from './slash';
 import { Smith } from './smith';
 import { hangs, hidden, Snare } from './snare';
 import { aloft, Storm } from './storm';
@@ -492,7 +492,7 @@ export class World {
     const s = this.now(a); this.sounds(a, fresh); if (s.shake) this.shake(s.shake);
     // a second blow in one move may strike the same body again, two pictures of one blow may not
     const before = this.def(a).steps[a.step - 1];
-    if (s.hit && !before?.hit) a.struck = [];
+    if (s.hit && !before?.hit) { a.struck = []; if (a.move === 'air2') a.vy = Math.min(a.vy, -DRIVES); }
     if (s.pic === 'wa8') this.bolts.push(loose(a)); if (s.pic === 'nb1') this.snare.throw(this, a);
     if (s.pic === 'oa8') this.gaol.cast(a); if (s.pic === 'oc6') this.gaol.release(this); if (s.pic === 'ja11') doors(this, a); 
     if (s.pic === 'la8') this.slag.toss(this, a); if (s.pic === 'ua9') this.slag.burn(a.x + a.face * 40, a.z, 16, 120); if (a.who === 'sevrin') this.smith.act(this, a, s.pic); if (s.pic === 'fa10' && this.beat(a) === 1) this.furnace.fling(this, a);
@@ -692,7 +692,7 @@ export class World {
     else if (a.move === 'plunge') this.set(a, 'crash'); else if (a.move === 'heave') this.set(a, 'quake');
     else if (a.move === 'dive') this.set(a, 'crash');
     else if (a.move === 'leap') this.set(a, 'skid'); else if (a.move === 'tumble') this.set(a, 'floor'); else if (a.move === 'fall') this.snare.landed(this, a); else if (a.move === 'bound') { if (a.who === 'stoker') this.furnace.landed(this, a); else this.set(a, 'crash'); }
-    else if (a.who === 'hero' && (AIR.has(a.move) || a.move === 'skim' || a.move === 'hail' || SLASHES.test(a.move))) this.set(a, 'land'); // `rise` is also how others come out of the ground
+    else if (a.who === 'hero' && a.move === 'air2') thuds(this, a); else if (a.who === 'hero' && (AIR.has(a.move) || a.move === 'skim' || a.move === 'hail' || SLASHES.test(a.move))) this.set(a, 'land'); // `rise` is also how others come out of the ground
   }
   private travel(a: Actor) {
     if (this.land) { this.land.travel(this, a, () => this.lands(a)); this.stretch!.holds?.(this, a); return; }
@@ -869,7 +869,7 @@ export class World {
       const ahead = (b.x - a.x) * a.face, half = BODY[b.who].half;
       if (ahead < hit.from - half || ahead > hit.to + half || !this.land && Math.abs(b.z - a.z) > hit.depth + (b.who === 'angler' ? 22 : b.who === 'giant' || b.who === 'morrow' || b.who === 'sevrin' || b.who === 'child' || b.who === 'stoker' || b.who === 'ram' || b.who === 'collector' ? 8 : b.who === 'mender' || b.who === 'veyra' || b.who === 'yoke' || b.who === 'crowned' ? 5 : 0)) continue;
       const over = this.land ? b.y - b.z - a.y + a.z : 0; if (this.land ? over < -40 || over > (hit.up ?? 46) : hit.up ? b.y > hit.up : Math.abs(b.y - a.y) > 46) continue;
-      if (this.land && !this.land.meets(this, a, b)) continue; a.struck.push(b.id); if (this.hurt(b, hit, a, a.x < b.x ? 1 : a.x > b.x ? -1 : a.face) && SLASHES.test(a.move)) a.vy = Math.max(a.vy, HANGS); // what he meets up there holds him for a moment
+      if (this.land && !this.land.meets(this, a, b)) continue; a.struck.push(b.id); if (this.hurt(b, hit, a, a.x < b.x ? 1 : a.x > b.x ? -1 : a.face) && SLASHES.test(a.move) && a.move !== 'air2') a.vy = Math.max(a.vy, HANGS); // what he meets up there holds him for a moment
     }
   }
   /** Would a blow from over there be thrown back right now? */

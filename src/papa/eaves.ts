@@ -82,7 +82,7 @@ export class Eaves extends Scape<Roofs> {
     for (const q of CRANES) { const x = Math.round(q.x - w.cam), low = FEET - q.y + ch - CRANE.foot; if (x < -cw - 40 || x > W + cw + 40) continue; c.save(); c.translate(x, 0); if (q.face < 0) c.scale(-1, 1); legs(x, low, q.tall, (y, a, b) => this.put(c, 'crane', -CRANE.wheel, y, [0, a, cw, b - a])); this.put(c, 'crane', -CRANE.wheel, low - ch - q.tall, [0, 0, cw, CRANE.legs[0]]); c.restore(); }
     const arm = Math.round(ARM.x - w.cam), jib = this.box('jib'); if (arm > -jib[2] - 40 && arm < W + 40) { const low = FEET - 10 * CELL + ch - CRANE.foot, need = low - (FEET - ARM.y + jib[3] - 8) - (ch - CRANE.legs[0]); legs(arm, low, need, (y, a, b) => this.put(c, 'crane', arm + ARM.leg - 60, y, [0, a, 130, b - a])); this.put(c, 'jib', arm, FEET - ARM.y - 2); }
     for (const q of THINGS) { const b = this.box(q.name), x = Math.round(q.x - w.cam); if (x > -b[2] && x < W) this.put(c, q.name, x, FEET - q.y - ('hangs' in q ? 0 : b[3] - 6)); }
-    const h = this.box('home'); for (const [at, y, face] of [[DOOR.x, 10 * CELL, 1], [HIS.house, HIS.top, -1]] as const) { const x = Math.round(at - w.cam); if (x < -h[2] - 60 || x > W + h[2] + 60) continue; c.save(); c.translate(x, 0); if (face < 0) c.scale(-1, 1); this.put(c, 'home', -SILL[0], FEET - y - SILL[1]); c.restore(); }
+    for (const [name, at, y] of [['home', DOOR.x, 10 * CELL], ['own', HIS.house, HIS.top]] as const) { const x = Math.round(at - w.cam) - SILL[name][0]; if (x < W && x > -this.box(name)[2]) this.put(c, name, x, FEET - y - SILL[name][1]); }
     for (const [a, b] of CRATES) { const x = Math.round((a + 1) * CELL - w.cam), q = this.box('crates'); if (x > -40 && x < W + 40) this.put(c, 'crates', x - (q[2] >> 1), FEET - (b + 2) * CELL - 4); }
   }
   /** The walls behind him: their windows are open, and one sees the evening through them. */
@@ -130,5 +130,5 @@ export class Eaves extends Scape<Roofs> {
   tick(w: World) { super.tick(w); const pulls = w.hero.move === 'pull'; if (pulls && !this.pulled) this.climbed++; this.pulled = pulls; }
   front(w: World) { const c = this.v.g, cam = w.cam, high = this.rules(w).land.high; for (const [x, name, low, up = 0] of NEAR) { const b = this.box(name), at = Math.round(x - cam * 1.32); if (at > -b[2] && at < W) this.put(c, name, at, Math.round(low === null ? -up + (high - 98) * 1.2 : Math.max(H - b[3] + 6, H - b[3] + low + (high - 98) * 1.2))); } }
 }
-/** In the picture of the house: where its door is, and the ground before it. */
-const SILL = [129, 150] as const;
+/** In the pictures of the two houses: where the way in is, and the ground before it. */
+const SILL = { home: [129, 150], own: [148, 230] } as const;
