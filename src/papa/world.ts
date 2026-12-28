@@ -52,6 +52,7 @@ import { furnish, GRAVE, meanwhile, rest, strikesIt } from './ends';
 import { Yard } from './yard';
 import { theyCame, bellFalls, bridgeFalls, bridgeIntro, cellsIntro, childIntro, churchIntro, finishIt, floodComes, foundryIntro, galeComes, goesDown, heHums, hearsTheSea, hisChain, intoReeds, leavesIt, lightsOut, letsFind, millIntro, morrowIntro, fortySailed, theFortieth, onlyDown, openDoors, openWater, pastHerWatch, roused, seaGoesBack, seaIntro, sevrinIntro, stepsIn, tooCold, veyraIntro, villageIntro, whatIsLeft, hisHouse, whoLiesThere, wreckIntro } from './scenes';
 import type { PartName } from './score';
+import { HANGS, SLASHES, slashes } from './slash';
 import { Smith } from './smith';
 import { hangs, hidden, Snare } from './snare';
 import { aloft, Storm } from './storm';
@@ -459,7 +460,7 @@ export class World {
   into(a: Actor): number { const l = this.def(a).steps, b = l[a.step].beat; let t = a.t; if (b !== undefined) for (let i = a.step - 1; i >= 0 && l[i].beat === b; i--) t += l[i].ticks; return t; }
   /** Something new for Sevrin to count. A jump with several cuts is one thing, and so are two rounds with the short blade: they are over in half the time. */
   private begun(move: string) {
-    const kind = DEED[move]; if (move === 'skim' && this.skims !== 1) return;
+    const kind = DEED[move]; if ((move === 'skim' || SLASHES.test(move)) && this.skims !== 1) return;
     if (move === 'quick1' && kind === this.deed.kind && ++this.quicks % 2) return; if (move !== 'quick1') this.quicks = 0; this.deed = { n: this.deed.n + 1, kind };
   }
   set(a: Actor, move: string) {
@@ -658,7 +659,7 @@ export class World {
       if (a.move === 'guard') { this.set(a, 'hold'); return; }
       if (a.move === 'block' && this.held.guard) { this.set(a, 'hold'); return; }
       if (a.move === 'toss' && this.chain.link) { this.set(a, 'reach'); return; }
-      if (a.y > 0 && (a.move === 'skim' || a.move === 'hail' || a.move === 'heave')) { this.set(a, 'drop'); return; }
+      if (a.y > 0 && (a.move === 'skim' || a.move === 'hail' || a.move === 'heave' || SLASHES.test(a.move))) { this.set(a, 'drop'); return; }
       if (a.move === 'struck' || a.move === 'yield') { this.set(a, 'bare'); return; }
       this.set(a, 'idle'); return;
     }
@@ -681,7 +682,7 @@ export class World {
     else if (a.move === 'plunge') this.set(a, 'crash'); else if (a.move === 'heave') this.set(a, 'quake');
     else if (a.move === 'dive') this.set(a, 'crash');
     else if (a.move === 'leap') this.set(a, 'skid'); else if (a.move === 'tumble') this.set(a, 'floor'); else if (a.move === 'fall') this.snare.landed(this, a); else if (a.move === 'bound') { if (a.who === 'stoker') this.furnace.landed(this, a); else this.set(a, 'crash'); }
-    else if (a.who === 'hero' && (AIR.has(a.move) || a.move === 'skim' || a.move === 'hail')) this.set(a, 'land'); // `rise` is also how others come out of the ground
+    else if (a.who === 'hero' && (AIR.has(a.move) || a.move === 'skim' || a.move === 'hail' || SLASHES.test(a.move))) this.set(a, 'land'); // `rise` is also how others come out of the ground
   }
   private travel(a: Actor) {
     if (this.land) { this.land.travel(this, a, () => this.lands(a)); this.stretch!.holds?.(this, a); return; }
@@ -715,14 +716,16 @@ export class World {
     }
     const s = this.now(a), len = Math.hypot(p.x, p.z), dx = len > 1 ? p.x / len : p.x, dz = len > 1 ? p.z / len : p.z;
     if (this.two.spare && this.want.swap <= BUFFER && !this.quiet && this.turns(a, p, !!s.free)) return;
-    if (AIR.has(a.move)) {
+    if (AIR.has(a.move) || SLASHES.test(a.move) && !!s.free && a.y > 0) {
       if (!this.land) { a.vx += (dx * 2.3 - a.vx) * .12; a.z += dz * .9; }
-      if (dx) a.face = dx > 0 ? 1 : -1;
+      if (dx && (AIR.has(a.move) || this.want.attack <= BUFFER)) a.face = dx > 0 ? 1 : -1;
       if (this.gifts.has('storm') && !this.flight.n && this.want.jump <= BUFFER) { if (this.rage >= FLIT.price) { this.take('jump'); this.flight.goes(this, a, dx); a.vy = 1.6; return; } if (!this.want.jump) this.fails(a); }
       if (this.arm === 'shard' && this.want.attack <= BUFFER && this.skims < 3) { this.take('attack'); this.skims++; this.set(a, 'skim'); a.vy = Math.max(a.vy, 2.5); return; }
       if (this.arm === 'quill' && this.want.attack <= BUFFER && this.skims < 2) { this.take('attack'); this.skims++; this.set(a, 'hail'); a.vy = Math.max(a.vy, 2.2); return; }
       if (this.arm === 'anchor' && this.want.attack <= BUFFER) { this.take('attack'); this.set(a, 'heave'); a.vy = Math.max(a.vy, 3); return; }
-      if (this.take('attack') && this.arm === 'sword') { this.set(a, 'dive'); a.vy = Math.max(a.vy, 4.1); return; }
+      if (this.land && this.arm === 'sword' && this.held.z < .4) { const m = this.want.attack <= BUFFER ? slashes(this.skims, this.held.z < -.4) : null; if (m) { this.take('attack'); this.skims++; this.set(a, m); a.vy = Math.max(a.vy, HANGS); return; } }
+      else if (this.take('attack') && this.arm === 'sword') { this.set(a, 'dive'); a.vy = Math.max(a.vy, 4.1); return; }
+      if (!AIR.has(a.move)) return;
       const want = a.vy > 1.7 ? 'rise' : a.vy > -1.4 ? 'float' : 'drop';
       if (want !== a.move) this.set(a, want);
       return;
@@ -843,7 +846,7 @@ export class World {
       const ahead = (b.x - a.x) * a.face, half = BODY[b.who].half;
       if (ahead < hit.from - half || ahead > hit.to + half || !this.land && Math.abs(b.z - a.z) > hit.depth + (b.who === 'angler' ? 22 : b.who === 'giant' || b.who === 'morrow' || b.who === 'sevrin' || b.who === 'child' || b.who === 'stoker' || b.who === 'ram' || b.who === 'collector' ? 8 : b.who === 'mender' || b.who === 'veyra' || b.who === 'yoke' || b.who === 'crowned' ? 5 : 0)) continue;
       const over = this.land ? b.y - b.z - a.y + a.z : 0; if (this.land ? over < -40 || over > (hit.up ?? 46) : hit.up ? b.y > hit.up : Math.abs(b.y - a.y) > 46) continue;
-      if (this.land && !this.land.meets(this, a, b)) continue; a.struck.push(b.id); this.hurt(b, hit, a, a.x < b.x ? 1 : a.x > b.x ? -1 : a.face);
+      if (this.land && !this.land.meets(this, a, b)) continue; a.struck.push(b.id); if (this.hurt(b, hit, a, a.x < b.x ? 1 : a.x > b.x ? -1 : a.face) && SLASHES.test(a.move)) a.vy = Math.max(a.vy, HANGS); // what he meets up there holds him for a moment
     }
   }
   /** Would a blow from over there be thrown back right now? */

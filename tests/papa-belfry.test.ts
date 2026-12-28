@@ -8,6 +8,7 @@ import { air } from '../src/papa/bounds';
 import { NESTS } from '../src/papa/birds';
 import { HOOK, PREY, prey } from '../src/papa/hook';
 import { CELL } from '../src/papa/land';
+import { TWICE } from '../src/papa/slash';
 import { THORNS } from '../src/papa/thorns';
 import { player } from './papa-player';
 
@@ -175,8 +176,17 @@ test('nobody goes into the spears by himself, and his own blows do not carry the
 test('they bite the man too: once, and throw him back out', () => {
   for (const [from, x, n] of [[92, 1, 1], [99.6, -1, 1], [142, 1, 2], [48, 1, 0]] as const) { const { w, h } = tower(from, 5), t = THORNS[n]; let i = 0; for (; i < 120 && h.hp === 100; i++) w.step(press({ x })); assert.equal(h.hp, 88, `spears ${n}`); for (let k = 0; k < 14 || h.y > 0 && k < 120; k++) w.step(press({ x })); assert.equal(h.hp, 88, 'only once'); assert.ok(t.way ? (h.x - t.x) * t.way > 26 : h.x < t.x || h.x > t.x + t.w, `${h.x / CELL}: he is out of them`); }
 });
+test('in the air he strikes without coming down for it, twice in one leap and no more; looking down he falls on them with the point first', () => {
+  const does = (z: number, every = 3) => { const { w, h } = tower(100, 5), l: string[] = []; let was = '', at = 0, first = 0; for (let i = 0; i < 80 && (i < 4 || h.y > 0); i++) { w.step(press({ jump: i < 16, z: i > 6 ? z : 0, attack: i > 8 && i % every === 0 })); if (h.move !== was || h.step < at && !w.def(h).loop) l.push(was = h.move); at = h.step; if (!first && w.now(h).hit) first = i; w.beats = []; } return { l, first, at: h.at }; };
+  const flat = does(0); assert.equal(flat.l.filter(m => /^air/.test(m)).length, TWICE, flat.l.join(' ')); assert.ok(!flat.l.includes('dive')); assert.ok(flat.first < 20, `it lands after ${flat.first - 9} ticks`); const down = does(1); assert.ok(down.l.includes('dive') && !down.l.some(m => /^air/.test(m)), down.l.join(' '));
+});
+test('a slash in the air meets whoever stands beside him there, and rings on stone', () => {
+  const meets = (at: number, leap: number) => { const { w, h } = tower(100, 5), f = puts(w, 'fisher', 102.4, 5, -1), was = f.hp; for (let i = 0; i < 50; i++) { h.hp = 100; w.step(press({ jump: i < leap, attack: i === at })); } return was - f.hp; };
+  assert.ok(meets(3, 3) > 0, 'just off the ground it meets him'); assert.equal(meets(14, 20), 0, 'high over his head it does not');
+  const q = tower(12.5, 5); let rang = 0; for (let i = 0; i < 40; i++) { q.w.beats = []; q.w.step(press({ jump: i < 5, attack: i === 7 })); rang += q.w.beats.filter(b => b.k === 'cue' && b.name === 'block').length; } assert.ok(rang < 2, `${rang}`);
+});
 test('steel on iron: whoever comes down on them with his blade is thrown up again, higher than he can leap', () => {
-  const { w, h } = tower(91.5, 5), leap = goes(tower(100, 5).w, i => ({ jump: i < 40 }), 60).high; for (let i = 0; i < 80 && h.move !== 'plunge'; i++) w.step(press({ x: i < 14 ? 1 : 0, jump: i < 14, attack: i === 22 })); assert.equal(h.move, 'plunge'); let up = 0, high = 0; for (let i = 0; i < 46; i++) { w.step(REST); if (w.beats.some(b => b.k === 'own' && b.what === 'springs')) up = 1; high = up ? Math.max(high, feet(w)) : 0; w.beats = []; } assert.equal(up, 1); assert.equal(h.hp, 100); assert.ok(high > leap, `${high} against ${leap}`);
+  const { w, h } = tower(91.5, 5), leap = goes(tower(100, 5).w, i => ({ jump: i < 40 }), 60).high; for (let i = 0; i < 80 && h.move !== 'plunge'; i++) w.step(press({ x: i < 14 ? 1 : 0, z: i > 20 ? 1 : 0, jump: i < 14, attack: i === 22 })); assert.equal(h.move, 'plunge'); let up = 0, high = 0; for (let i = 0; i < 46; i++) { w.step(REST); if (w.beats.some(b => b.k === 'own' && b.what === 'springs')) up = 1; high = up ? Math.max(high, feet(w)) : 0; w.beats = []; } assert.equal(up, 1); assert.equal(h.hp, 100); assert.ok(high > leap, `${high} against ${leap}`);
 });
 for (const [seed, skill, part] of [[1, .7, 0], [4, .5, 2], [3, .35, 3]] as const) test(`a player of skill ${skill} climbs from part ${part} to the top and wins`, () => {
   const w = new World('belfry', { seed, wave: part, gifts: GIFTS }), p = player(seed, { skill }); let high = 0, how = ''; for (let i = 0; i < 60 * 240 && !how; i++) { w.step(p(w)); if (w.hero.y <= 0) high = Math.max(high, w.hero.at!); const b = w.beats.find(q => q.k === 'lost' || q.k === 'cleared'); if (b) how = b.k; w.beats = []; }
