@@ -29,7 +29,7 @@ export class Bond {
   think(w: World, a: Actor) {
     const h = w.hero, dx = h.x - a.x, dz = h.z - a.z; a.x = Math.max(w.cam + 34, Math.min(w.cam + 606, a.x)); if (this.stung > 0) this.stung--; if (this.mad > 0) this.mad--;
     const face = () => { if (Math.abs(h.x - a.x) > 6) a.face = h.x > a.x ? 1 : -1; };
-    if (/^(swing|slam|whip|more|coil|spin|shove)$/.test(a.move)) { if (!a.step && a.t < (a.move === 'slam' ? 21 : a.move === 'more' ? 7 : 15)) { face(); a.z += within(dz, w.phase === 2 ? 1.1 : .8); } return; }
+    if (/^(swing|slam|whip|more|coil|spin|shove)$/.test(a.move)) { if (!w.beat(a) && w.into(a) < (a.move === 'slam' ? 21 : a.move === 'more' ? 7 : 15)) { face(); a.z += within(dz, w.phase === 2 ? 1.1 : .8); } return; }
     if (a.move === 'lurch') { a.z += within(dz, .8); if (Math.abs(dx) < 56) this.start(w, a, 'swing'); return; }
     if (a.move === 'back') { if (a.step === 1 && !a.t) face(); return; }
     if (a.move === 'bound') { a.z += within(dz, .7); return; }

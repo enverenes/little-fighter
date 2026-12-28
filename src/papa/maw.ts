@@ -53,7 +53,7 @@ export class Maw {
       if (h.hp <= 0) return; a.x += within(this.goal(w) - a.x, 6.5); if (a.wait === TOLD && this.told) { w.cue('creak', this.edge(w)); w.cue('gurgle', this.edge(w), 1.2); }
       if (a.wait > 0) { a.wait--; return; } this.up(w, a); return;
     }
-    if (a.move === 'loom') a.x += within(this.over(w) - a.x, 1.6); if (a.move === 'over' && !a.step && a.t < 15) a.x += within(this.over(w) - a.x, 1.7);
+    if (a.move === 'loom') a.x += within(this.over(w) - a.x, 1.6); if (a.move === 'over' && !w.beat(a) && w.into(a) < 15) a.x += within(this.over(w) - a.x, 1.7);
     if (a.move === 'heave' && !a.step) a.x += within(Math.max(w.raft!.lo, Math.min(w.raft!.hi, h.x)) - a.x, 2.35);
     if (a.move === 'suck' && a.step === 1 && h.hp > 0 && !w.great && !w.now(h).safe) h.x += a.face * -1 * (w.phase === 2 ? 1.62 : 1.45) * (/^(guard|hold)$/.test(h.move) ? .42 : 1) * (h.y > 0 ? 1.25 : 1);
   }
@@ -88,13 +88,13 @@ export class Maw {
     this.under(w, a);
   }
   /** A picture of it shows for the first time. */
-  act(w: World, a: Actor, pic: string) { if (pic === 'xd10' && a.step === 1) { const x = this.edge(w) - this.end * 6; w.rings.push({ x, z: 34, r: 14, spent: false }); w.wet(x, 34, 8); } }
+  act(w: World, a: Actor, pic: string) { if (pic === 'xd10' && w.beat(a) === 1) { const x = this.edge(w) - this.end * 6; w.rings.push({ x, z: 34, r: 14, spent: false }); w.wet(x, 34, 8); } }
 
   /** How far it is out of the water, and that nobody walks through its teeth. */
   fly(w: World) {
-    const a = this.a, h = w.hero; if (!a) return; const s = w.now(a), k = Math.min(1, a.t / s.ticks), e = 1 - (1 - k) ** 2;
+    const a = this.a, h = w.hero; if (!a) return; const n = w.beat(a), k = Math.min(1, w.into(a) / w.long(a)), e = 1 - (1 - k) ** 2;
     if (a.move === 'rise') a.y = -RISES.side * (1 - e); else if (a.move === 'loom') a.y = -RISES.front * (1 - e); else if (a.move === 'sink') a.y = -RISES.side * k * k; else if (a.move === 'back') a.y = -RISES.front * k * k;
-    else if (a.move === 'lure') a.y = a.step ? -RISES.lure : -110 + (110 - RISES.lure) * e; else if (a.move === 'tail') a.y = !a.step ? this.twice ? -40 * (1 - e) : -RISES.side * (1 - Math.min(1, e * 1.5)) : a.step === 2 ? -120 * k * k : 0;
+    else if (a.move === 'lure') a.y = a.step ? -RISES.lure : -110 + (110 - RISES.lure) * e; else if (a.move === 'tail') a.y = !n ? this.twice ? -40 * (1 - e) : -RISES.side * (1 - Math.min(1, e * 1.5)) : n === 2 ? -120 * k * k : 0;
     else if (a.move === 'glare') { a.y = 0; a.x += within(this.over(w) - a.x, 1.3); } else if (a.move === 'belly') a.y = a.step === 0 ? -140 * (1 - e) : a.step === 2 ? -140 * k * k : 0; else a.y = 0;
     if (h.hp <= 0 || h.y > 40 || a.hp <= 0 || w.mount.on) return;
     if (!facing(a.move) && !/^(idle|heave|tail|lure|belly|tear)$/.test(a.move)) { const x = a.x + a.face * 86; if ((h.x - x) * a.face < 0) h.x += within(x - h.x, 5); } // its mouth is a wall

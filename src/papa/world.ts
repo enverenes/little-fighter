@@ -474,6 +474,8 @@ export class World {
   /** It takes the boy's breath away, once. Then he stands there like that. */
   gapes(boy: Actor) { if (!/^(start|gapes)$/.test(boy.move)) this.set(boy, this.tick - (boy.said?.boygasp ?? -999) > 400 ? 'start' : 'gapes'); }
   /** Shows a certain picture of the move somebody is in. */
+  /** So many ticks the beat lasts that it is in now, with all its drawings. */
+  long(a: Actor): number { const l = this.def(a).steps, s = l[a.step]; return s.beat === undefined ? s.ticks : l.reduce((n, q) => q.beat === s.beat ? n + q.ticks : n, 0); }
   stepTo(a: Actor, step: number) { a.step = step; a.t = 0; this.enter(a); }
   /** What a step sounds like. Whoever isn't seen standing yet isn't heard to stand either. */
   private sounds(a: Actor, fresh: boolean) {
@@ -487,7 +489,7 @@ export class World {
     if (s.hit && !before?.hit) a.struck = [];
     if (s.pic === 'wa8') this.bolts.push(loose(a)); if (s.pic === 'nb1') this.snare.throw(this, a);
     if (s.pic === 'oa8') this.gaol.cast(a); if (s.pic === 'oc6') this.gaol.release(this); if (s.pic === 'ja11') doors(this, a); 
-    if (s.pic === 'la8') this.slag.toss(this, a); if (s.pic === 'ua9') this.slag.burn(a.x + a.face * 40, a.z, 16, 120); if (a.who === 'sevrin') this.smith.act(this, a, s.pic); if (s.pic === 'fa10' && a.step === 1) this.furnace.fling(this, a);
+    if (s.pic === 'la8') this.slag.toss(this, a); if (s.pic === 'ua9') this.slag.burn(a.x + a.face * 40, a.z, 16, 120); if (a.who === 'sevrin') this.smith.act(this, a, s.pic); if (s.pic === 'fa10' && this.beat(a) === 1) this.furnace.fling(this, a);
     if (s.pic === 'za7') this.storm.plant(a); if (s.pic === 'kb6') this.quills.shed(this, a); if (a.who === 'veyra') this.mother.act(this, a, s.pic); if (a.who === 'child') { if (this.turned) this.turned.act(this, a); else if (this.keeper) this.keeper.act(this, a); else this.waif.act(this, a, s.pic); } if (a.who === 'angler') this.raft?.maw.act(this, a, s.pic); if (a.who === 'collector') this.market?.hoard.act(this, a, s.pic); if (a.who === 'twin' && s.act) this.himself.act(this, a, s.act); if (a.who === 'crowned') this.stretch?.rival?.act?.(this, a, s); if (a.who === 'hero') { if (a.move === 'roll' && !a.step) this.scars?.on(this, 'roll', a.x, a.z); if (s.act) this.acts(a, s.act); }
     if (this.hot > 0 && a.who === 'hero' && s.cue?.some(c => SWINGS.has(c))) this.cue('ecut', a.x);
     if (a.move === 'knell' && s.cue?.includes('knell')) this.peal(a);

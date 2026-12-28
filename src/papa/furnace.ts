@@ -36,8 +36,8 @@ export class Furnace {
   think(w: World, a: Actor) {
     const h = w.hero, dx = h.x - a.x, gap = Math.abs(dx), dz = h.z - a.z, second = w.phase === 2; a.x = Math.max(w.cam + 40, Math.min(w.cam + 600, a.x));
     const face = () => { if (Math.abs(h.x - a.x) > 6) a.face = h.x > a.x ? 1 : -1; };
-    if (/^(sweep|fling|coil)$/.test(a.move)) { if (!a.step && a.t < 18) { face(); a.z += within(dz, second ? 1 : .8); } return; }
-    if (a.move === 'suck') { if (!a.step) face(); if (a.t < 40) a.z += within(dz, .4); return; }
+    if (/^(sweep|fling|coil)$/.test(a.move)) { if (!w.beat(a) && w.into(a) < 18) { face(); a.z += within(dz, second ? 1 : .8); } return; }
+    if (a.move === 'suck') { if (!w.beat(a)) face(); if (w.into(a) < 40) a.z += within(dz, .4); return; }
     if (a.move === 'bound') { a.z += within(dz, .6); return; }
     if (!/^(idle|walk|shiver)$/.test(a.move)) return; if (h.hp <= 0) { w.set(a, 'idle'); return; }
     if (this.heat <= 0) { // out of the cold he comes only with coal
@@ -85,7 +85,7 @@ export class Furnace {
       if (hit && !p.hit && !w.scene && !w.great && h.y < 30 && (p.x - h.x) * h.face > hit.from - 16 && (p.x - h.x) * h.face < hit.to + 16 && Math.abs(p.z - h.z) < hit.depth + 4) { p.hit = 18; p.n--; h.freeze = Math.max(h.freeze, 3); w.cue('tcoal', p.x); w.shake(3); this.dust(w, p); }
     }
     if (!a || a.hp <= 0 || w.scene) return;
-    if (a.move === 'suck' && a.step === 1 && h.hp > 0 && !w.great && (h.x - a.x) * a.face > 24 && !w.now(h).safe) { const far = Math.abs(h.x - a.x); if (far < 330) { h.x -= a.face * (w.phase === 2 ? 1.95 : 1.6) * (/^(guard|hold)$/.test(h.move) ? .4 : 1) * (h.y > 0 ? 1.25 : 1); h.z += within(a.z - h.z, .5); } }
+    if (a.move === 'suck' && w.beat(a) === 1 && h.hp > 0 && !w.great && (h.x - a.x) * a.face > 24 && !w.now(h).safe) { const far = Math.abs(h.x - a.x); if (far < 330) { h.x -= a.face * (w.phase === 2 ? 1.95 : 1.6) * (/^(guard|hold)$/.test(h.move) ? .4 : 1) * (h.y > 0 ? 1.25 : 1); h.z += within(a.z - h.z, .5); } }
     if (w.phase === 2 && this.heat > 1 && a.move === 'walk' && w.tick % 24 === 0) w.slag.burn(a.x - a.face * 20, a.z, 11, 100);
   }
   private dust(w: World, p: Heap) { w.say({ k: 'spark', x: p.x, z: p.z, y: 12, dir: 0, kind: 'coal', big: false }); }

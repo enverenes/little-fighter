@@ -46,7 +46,7 @@ export class Lone {
   /* ---------- one tick ---------- */
   tick(w: World) {
     const a = w.stoker, v = this.v; if (!a || w.now(a).gone) return; const [dx, dy] = this.door(w, a), x = a.x + a.face * dx, y = TOP + a.z - a.y - dy, heat = w.furnace.heat;
-    if (a.move === 'suck' && a.step === 1) for (let i = 0; i < 5; i++) { // the air in front of him runs into the door, and takes everything loose along
+    if (a.move === 'suck' && w.beat(a) === 1) for (let i = 0; i < 5; i++) { // the air in front of him runs into the door, and takes everything loose along
       const far = 60 + Math.random() * 230, up = (Math.random() - .5) * far * .5, k = 14 + Math.random() * 12; v.bit(x + a.face * far, y + up + 10, -a.face * far / k * 1.15, -up / k, k, ['#dfe5f2', '#7a83a2', '#ffb340', '#e2621e'][i % 4], 0);
     }
     if (a.hp > 0 && heat > 0 && v.time % (heat > 2 ? 2 : 5) === 0) v.bit(x + (Math.random() - .5) * 12, y - 4, (Math.random() - .5) * .5, -.4 - Math.random() * .8, 20 + Math.random() * 20, HOT[Math.random() * 4 | 0], -.015);
@@ -58,11 +58,11 @@ export class Lone {
   /** The heaps, of which one sees less and less from the top down, and the light of his fire on the ground. */
   under(w: World) {
     const v = this.v, c = v.g, a = w.stoker;
-    for (const p of w.furnace.heaps) { if (p.n <= 0 || a?.move === 'feed' && a.step === 0 && w.furnace.at === p) continue; const f = v.coal, high = Math.round(f[3] * [0, .5, .76, 1][Math.min(LOADS, p.n)]), x = p.x - w.cam + (p.hit > 12 ? p.hit % 2 ? 1 : -1 : 0); c.save(); c.translate(Math.round(x * FINE) / FINE, Math.round((TOP + p.z) * FINE) / FINE); c.drawImage(v.img.stoker, f[0], f[1], f[2], high, -f[4] / FINE, -high / FINE, f[2] / FINE, high / FINE); c.restore(); }
+    for (const p of w.furnace.heaps) { if (p.n <= 0 || a?.move === 'feed' && !w.beat(a) && w.furnace.at === p) continue; const f = v.coal, high = Math.round(f[3] * [0, .5, .76, 1][Math.min(LOADS, p.n)]), x = p.x - w.cam + (p.hit > 12 ? p.hit % 2 ? 1 : -1 : 0); c.save(); c.translate(Math.round(x * FINE) / FINE, Math.round((TOP + p.z) * FINE) / FINE); c.drawImage(v.img.stoker, f[0], f[1], f[2], high, -f[4] / FINE, -high / FINE, f[2] / FINE, high / FINE); c.restore(); }
     if (!a) return; const fire = this.warmth(w, a); if (fire <= 0) return; const [dx, dy] = this.door(w, a), r = 74 + fire * 60; const k = Math.min(.8, .2 + fire * .3) * (.88 + Math.sin(v.time / 5) * .08); cast(c, 'fire', a.x + a.face * (dx + 18) - w.cam, TOP + a.z, r, r * .3, k); cast(c, 'fire', a.x + a.face * dx - w.cam, TOP + a.z - a.y - dy, r * .7, r * .7, k * .7);
   }
   /** How much of his fire one sees, 0 to about 1.6. */
-  private warmth(w: World, a: Actor) { const pic = w.now(a).pic; return pic === 'fc10' || pic === 'fc11' ? 0 : a.hp <= 0 ? .3 : a.move === 'suck' ? 1 + Math.min(.6, a.t / 100) : a.move === 'blast' && a.step < 4 ? 1.6 : a.move === 'shiver' ? .12 : .25 + w.furnace.heat * .16; }
+  private warmth(w: World, a: Actor) { const pic = w.now(a).pic; return pic === 'fc10' || pic === 'fc11' ? 0 : a.hp <= 0 ? .3 : a.move === 'suck' ? 1 + Math.min(.6, w.into(a) / 100) : a.move === 'blast' && a.step < 4 ? 1.6 : a.move === 'shiver' ? .12 : .25 + w.furnace.heat * .16; }
   /** Right after he has been painted: the iron on him glows when he has too much inside, and there is frost on him when he has nothing. */
   skin(a: Actor, w: World, x: number, y: number, pic: string) {
     if (a.who !== 'stoker' || a.hp <= 0) return; const v = this.v, c = v.g, hot = w.phase === 2 && w.up ? Math.max(0, w.furnace.heat - 1) / 3 : 0, blaze = a.move === 'stuff' && a.step > 2 ? .5 : hot * (.24 + Math.sin(v.time / 7) * .05);

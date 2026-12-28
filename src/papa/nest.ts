@@ -38,9 +38,9 @@ export class Nest {
   think(w: World, a: Actor) {
     const h = w.hero, dx = h.x - a.x, gap = Math.abs(dx), dz = h.z - a.z, second = w.phase === 2, face = () => { if (Math.abs(h.x - a.x) > 6) a.face = h.x > a.x ? 1 : -1; };
     if (this.plea) { a.x = PLEA.at; a.z += within(36 - a.z, .5); a.face = -1; if (a.move !== 'bar' && a.move !== 'beg' && a.move !== 'gust') w.set(a, 'bar'); return; }
-    if (a.move === 'gust' && a.step === 0) { face(); return; }
-    if ((a.move === 'cut' || a.move === 'glide') && a.step === 0) { face(); a.z += within(dz, second ? .9 : .75); return; }
-    if (a.move === 'call' && a.step === 0) { face(); return; }
+    if (a.move === 'gust' && !w.beat(a)) { face(); return; }
+    if ((a.move === 'cut' || a.move === 'glide') && !w.beat(a)) { face(); a.z += within(dz, second ? .9 : .75); return; }
+    if (a.move === 'call' && !w.beat(a)) { face(); return; }
     if (a.move === 'mount') { a.y = a.step ? Math.min(HIGH, a.y + HIGH / 20) : 0; face(); return; }
     if (a.move === 'soar') { // over him, and always a little late
       this.air++; face(); a.x += within(dx * .055, 3.4); a.z += within(dz * .07, 1.4); a.y = HIGH + Math.sin(this.air / 9) * 5;

@@ -35,9 +35,9 @@ export class Gaoler {
   think(w: World, a: Actor) {
     if (this.plea) { this.offers(w, a); return; }
     const h = w.hero, dx = h.x - a.x, gap = Math.abs(dx), dz = h.z - a.z, second = w.phase === 2, face = () => { if (Math.abs(h.x - a.x) > 6) a.face = h.x > a.x ? 1 : -1; };
-    if (a.move === 'hook') { if (a.step < 3) { face(); a.z += within(dz, second ? 1.3 : 1); } return; }
-    if ((a.move === 'slam' || a.move === 'whip' || a.move === 'snap') && a.step === 0) { face(); a.z += within(dz, second ? 1 : .75); return; }
-    if (a.move === 'slam' && a.step === 1) { a.z += within(dz, .5); return; }
+    if (a.move === 'hook') { if (w.beat(a) < 3) { face(); a.z += within(dz, second ? 1.3 : 1); } return; }
+    if ((a.move === 'slam' || a.move === 'whip' || a.move === 'snap') && !w.beat(a)) { face(); a.z += within(dz, second ? 1 : .75); return; }
+    if (a.move === 'slam' && w.beat(a) === 1) { a.z += within(dz, .5); return; }
     if (a.move !== 'idle' && a.move !== 'walk') return;
     if (h.hp <= 0) { w.set(a, 'idle'); return; }
     const go = (x: number, z: number, v: number) => { const ax = x - a.x, az = Math.max(6, Math.min(68, z)) - a.z; if (Math.abs(ax) > 4) a.x += within(ax, v); if (Math.abs(az) > 2) a.z += within(az, v * .7); w.set(a, Math.abs(ax) > 4 || Math.abs(az) > 2 ? 'walk' : 'idle'); };

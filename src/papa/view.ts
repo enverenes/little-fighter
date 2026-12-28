@@ -276,7 +276,7 @@ export class View {
       if (b.name === 'toll') this.howl(a.x + a.face * 8, y - 84, 3, 'sea', 20);
       if (b.name === 'scream') { this.dust(a.x, y, 16); this.spray(a.x, y - 26, 40, ['#c4202b', '#ff5a3c', '#5b0a10'], 0, y); }
       if (b.name === 'knell') this.flares.add('crown', a.x + a.face * 46, y, 3, 'sea');
-      if (a.who === 'mender') this.weaves(b.name, a, y); this.lone.react(b.name, a, y, w); this.clatter(b.name, a, y); this.smithy(b.name, a, y);
+      if (a.who === 'mender') this.weaves(b.name, a, y); this.lone.react(b.name, a, y, w); this.clatter(b.name, a, y, w); this.smithy(b.name, a, y);
       if (b.name === 'fdie' || b.name === 'frise') this.spray(a.x, y - 8, 18, ['#a4d6d8', '#59858c', '#d6fbff'], 0, y);
     }
   }
@@ -295,10 +295,10 @@ export class View {
   get rim() { return this.edge; }
   get coal() { return this.frames.stoker.heap; }
   /** What the sounds of the prison look like. */
-  private clatter(name: string, a: Actor, y: number) {
+  private clatter(name: string, a: Actor, y: number, w: World) {
     const ahead = (n: number) => a.x + a.face * n, stone = ['#8a93a3', '#5b6478', '#c4743a'];
     if (name === 'gslam') { const x = ahead(46); this.spray(x, y, 46, stone, 0, y); this.dust(x, y, 14); this.kick(x, y, 1.6); this.kick(x, y, -1.6); this.flares.add('land', x, y + 2, 4, this.dirt); this.flares.add('clash', x, y - 6, 3, 'iron'); this.hush = .5; }
-    if (name === 'gwhip') { const back = a.step > 3; this.kick(ahead(back ? -70 : 80), y, back ? -a.face : a.face); this.spray(ahead(back ? -80 : 84), y - 6, 14, stone, back ? -a.face : a.face, y); }
+    if (name === 'gwhip') { const back = w.beat(a) > 3; this.kick(ahead(back ? -70 : 80), y, back ? -a.face : a.face); this.spray(ahead(back ? -80 : 84), y - 6, 14, stone, back ? -a.face : a.face, y); }
     if (name === 'gstep' || name === 'gfall') this.dust(a.x, y, name === 'gfall' ? 22 : 8); if (name === 'gknees') { this.dust(a.x, y, 24); this.kick(a.x, y, 1.6); this.kick(a.x, y, -1.6); this.flares.add('land', a.x, y + 2, 3, this.dirt); }
     if (name === 'groar') this.howl(ahead(8), y - 88, 4, 'iron', 14);
     if (name === 'gheave') { this.spray(ahead(20), y - 10, 40, stone, 0, y); this.dust(a.x, y, 14); }

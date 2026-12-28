@@ -7,7 +7,7 @@ import type { Actor, World } from './world';
 
 const TOSS: Hit = { dmg: 14, from: 0, to: 0, depth: 0, push: 9, lift: 4.4, stop: 6, shake: 8, breaks: true };
 /** From where he can take a blow out of the air: standing, walking, showing his fingers, or getting his hammer back up. */
-const READY = /^(idle|walk|one|two|three)$/, LOOSE = new Set(['sa11', 'sb3', 'sb7', 'sc7']);
+const READY = /^(idle|walk|one|two|three)$/, LOOSE = new Set(['sa11', 'sb3', 'sb3b', 'sb7', 'sb7b', 'sc7']);
 /** Where his fist is, ahead of his feet and above them, and the way over his shoulder. */
 const FIST = { x: 33, y: 26 } as const;
 type Want = 'slam' | 'sweep' | 'pour' | 'shout';
@@ -36,9 +36,9 @@ export class Smith {
     const h = w.hero, dx = h.x - a.x, gap = Math.abs(dx), dz = h.z - a.z, second = w.phase === 2, face = () => { if (Math.abs(h.x - a.x) > 6) a.face = h.x > a.x ? 1 : -1; };
     if (this.grasp || a.move === 'bow') return;
     if (a.move === 'catch') { this.hold(w, a); return; }
-    if (a.move === 'slam' && a.step < 2) { if (a.step === 0) face(); a.z += within(dz, second ? 1 : .8); return; }
-    if (a.move === 'sweep' && a.step === 0) { face(); a.z += within(dz, .7); return; }
-    if (a.move === 'pour' && a.step === 0) { face(); this.lane = h.z; return; }
+    if (a.move === 'slam' && w.beat(a) < 2) { if (!w.beat(a)) face(); a.z += within(dz, second ? 1 : .8); return; }
+    if (a.move === 'sweep' && !w.beat(a)) { face(); a.z += within(dz, .7); return; }
+    if (a.move === 'pour' && !w.beat(a)) { face(); this.lane = h.z; return; }
     if (a.move !== 'idle' && a.move !== 'walk') return;
     if (h.hp <= 0) { w.set(a, 'idle'); return; }
     const go = (x: number, z: number, v: number) => { const ax = x - a.x, az = Math.max(6, Math.min(68, z)) - a.z; if (Math.abs(ax) > 4) a.x += within(ax, v); if (Math.abs(az) > 2) a.z += within(az, v * .7); w.set(a, Math.abs(ax) > 4 || Math.abs(az) > 2 ? 'walk' : 'idle'); };
@@ -64,7 +64,7 @@ export class Smith {
   }
   /** What leaves his hands on certain pictures. */
   act(w: World, a: Actor, pic: string) {
-    if (pic === 'sa9' && !w.scene) w.rings.push({ x: a.x + a.face * 62, z: a.z, r: 22, spent: false });
+    if (pic === 'sa9' && !w.scene && w.def(a).steps[a.step - 1]?.pic !== pic) w.rings.push({ x: a.x + a.face * 62, z: a.z, r: 22, spent: false });
     if (pic === 'sb6') w.slag.fuse(a, this.lane); if (pic === 'sd5' && !w.scene) for (let i = 0; i < 4; i++) w.slag.loosen(w, 20 + i * 26);
     if (pic === 'sc6') this.throw(w, a);
   }
