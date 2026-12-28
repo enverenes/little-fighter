@@ -51,9 +51,9 @@ export class Welts {
   }
   /** Which dots of somebody the blade goes over in this drawing of him. */
   private lies(h: Actor, pic: string, b: Actor, shown: string): Dot[] {
-    const v = this.v, rim = this.rim(pic), s = v.skins.get(b.who, shown); if (!rim.length || !s) return []; const flip = v.flipped(b.who, b.face), up = h.z - h.y - b.z + b.y, ahead = Math.sign(b.x - h.x) === h.face && Math.abs(b.x - h.x) > 14; let most: Dot[] = [];
+    const v = this.v, rim = this.rim(pic), s = v.skins.get(b.who, shown); if (!rim.length || !s) return []; const flip = v.flipped(b.who, b.face), up = h.z - h.y - b.z + b.y, ahead = Math.sign(b.x - h.x) === h.face && Math.abs(b.x - h.x) > 14, off = v.drift.off(b); let most: Dot[] = [];
     for (const k of INWARD) {
-      const l: Dot[] = []; for (const [u, q] of rim) { if (ahead && u < 0) continue; const x = Math.round(u * k), dx = Math.floor(h.x + (h.face > 0 ? x : -x - 1) - b.x + .5), c = flip ? s.ax - 1 - dx : s.ax + dx, r = Math.round((q - TURNS) * k + TURNS + up) + s.ay; if (solid(s, c, r)) l.push([c, r]); }
+      const l: Dot[] = []; for (const [u, q] of rim) { if (ahead && u < 0) continue; const x = Math.round(u * k), dx = Math.floor(h.x + (h.face > 0 ? x : -x - 1) - b.x - off + .5), c = flip ? s.ax - 1 - dx : s.ax + dx, r = Math.round((q - TURNS) * k + TURNS + up) + s.ay; if (solid(s, c, r)) l.push([c, r]); }
       if (l.length > most.length) most = l; if (most.length > 7) break;
     } return most;
   }
@@ -65,15 +65,15 @@ export class Welts {
   /** A dot of one of their drawings, counted from their feet as they stand on the picture. */
   private beside(b: Actor, shown: string, [c, r]: Dot): Dot { const s = this.v.skins.get(b.who, shown); return s ? [this.v.flipped(b.who, b.face) ? s.ax - 1 - c : c - s.ax, r - s.ay] : [0, 0]; }
   /** Where somebody bleeds and which way, as long as the last wound is open. */
-  where(a: Actor): { x: number; y: number; dir: number } | null { const q = this.all.get(a.id); return q && q.t < GAPES ? { x: a.x + q.place[0] + .5, y: 262 + a.z - a.y + q.place[1], dir: q.dir } : null; }
+  where(a: Actor): { x: number; y: number; dir: number } | null { const q = this.all.get(a.id); return q && q.t < GAPES ? { x: a.x + this.v.drift.off(a) + q.place[0] + .5, y: 262 + a.z - a.y + q.place[1], dir: q.dir } : null; }
 
   /** Somebody is struck by him, says the beat. The rules only know about where; here it is seen. */
   lands(w: World, q: Extract<Beat, { k: 'spark' }>): Struck {
     const v = this.v, h = w.hero, b = w.actors.find(a => a !== h && a.flash >= 4 && a.z === q.z && Math.abs(a.x - q.dir * w.half(a) * .6 - q.x) < .51), y = 262 + q.z - q.y, way = WAYS[h.move] ?? -.5, shown = b && v.shows(b, w), s = b && v.skins.get(b.who, shown!); if (!b || !s) return { x: q.x, y, big: false, way, high: .5 };
     const big = !isSmall(b.who) && !/^(echo|twin|child|ram)$/.test(b.who), flip = v.flipped(b.who, b.face), l = w.now(h).hit ? this.lies(h, w.now(h).pic, b, shown!) : []; if (!l.length) { // it doesn't reach them in this drawing: then where they are nearest to its point, or where the rules say
-      const tip = this.rim(w.now(h).pic).reduce<Dot | null>((m, d) => !m || d[0] > m[0] ? d : m, null), dx = tip ? Math.round(h.x + tip[0] * h.face - b.x) : Math.round(q.x - b.x), up = tip ? h.y - h.z + b.z - b.y - tip[1] : q.y - b.y; l.push(this.touches(s, flip ? s.ax - 1 - dx : s.ax + dx, s.ay - Math.round(up)));
+      const tip = this.rim(w.now(h).pic).reduce<Dot | null>((m, d) => !m || d[0] > m[0] ? d : m, null), dx = tip ? Math.round(h.x + tip[0] * h.face - b.x - v.drift.off(b)) : Math.round(q.x - b.x), up = tip ? h.y - h.z + b.z - b.y - tip[1] : q.y - b.y; l.push(this.touches(s, flip ? s.ax - 1 - dx : s.ax + dx, s.ay - Math.round(up)));
     }
-    const [c, r] = l[l.length >> 1]; this.all.set(b.id, this.welt(b, shown!, l, big && l.length > 3, big ? GOES : 0, q.kind === 'fire' || b.who === 'stoker' ? 'fire' : 'sea', q.dir || h.face)); return { x: b.x + (flip ? s.ax - 1 - c : c - s.ax) + .5, y: 262 + b.z - b.y + r - s.ay, big, way, high: 1 - r / s.ay };
+    const [c, r] = l[l.length >> 1]; this.all.set(b.id, this.welt(b, shown!, l, big && l.length > 3, big ? GOES : 0, q.kind === 'fire' || b.who === 'stoker' ? 'fire' : 'sea', q.dir || h.face)); return { x: b.x + v.drift.off(b) + (flip ? s.ax - 1 - c : c - s.ax) + .5, y: 262 + b.z - b.y + r - s.ay, big, way, high: 1 - r / s.ay };
   }
   /** Something has gone into somebody at just this dot. */
   pricks(b: Actor, shown: string, at: Dot, dir: number) { this.all.set(b.id, this.welt(b, shown, [at], false, 0, 'sea', dir)); }
@@ -89,7 +89,7 @@ export class Welts {
   }
   /** The blade goes on through them, and what is inside goes with it. */
   private on(h: Actor, a: Actor, q: Welt, w: World) {
-    const v = this.v, shown = v.shows(a, w), s = v.skins.get(a.who, shown), l = this.lies(h, v.shows(h, w), a, shown); if (!s || l.length <= q.dots.length || l.length < 4) return; const flip = v.flipped(a.who, a.face), x = (c: number) => a.x + (flip ? s.ax - 1 - c : c - s.ax) + .5, y = (r: number) => 262 + a.z - a.y + r - s.ay;
+    const v = this.v, shown = v.shows(a, w), s = v.skins.get(a.who, shown), l = this.lies(h, v.shows(h, w), a, shown); if (!s || l.length <= q.dots.length || l.length < 4) return; const flip = v.flipped(a.who, a.face), x = (c: number) => a.x + v.drift.off(a) + (flip ? s.ax - 1 - c : c - s.ax) + .5, y = (r: number) => 262 + a.z - a.y + r - s.ay;
     const at = q.spot.in(shown), far = ([c, r]: Dot) => at ? Math.hypot(c - at[0], r - at[1]) : 0, first = l[0], last = l[l.length - 1], [to, from] = far(first) > far(last) ? [first, l[Math.min(l.length - 1, 6)]] : [last, l[Math.max(0, l.length - 7)]];
     v.gore.spurt(q.of, x(to[0]), y(to[1]), 262 + a.z, h.face, Math.atan2(to[1] - from[1], (x(to[0]) - x(from[0])) * h.face), 0); q.spot = new Spot(v.skins, a.who, shown, l[l.length >> 1]); q.dots = l; q.reach = null;
   }

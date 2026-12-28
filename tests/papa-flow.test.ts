@@ -99,3 +99,13 @@ test('the rules know nothing of it: watched or not, the same fight ends the same
 test('the bosses have more to show in a blow than the few drawings it is made of', () => {
   let n = 0; for (const who of ['giant', 'mender', 'morrow', 'sevrin', 'veyra', 'child'] as const) { if (!ways[who]) continue; n++; const got = new Set(Object.keys(ways[who]).map(k => k.split('.')[0])); assert.ok(got.size >= 12, who); } assert.ok(n > 0);
 });
+test('in a walk one step follows the other, and nobody goes the long way round between two of them', () => {
+  for (const who of whos) {
+    const d = MOVES[who].walk; if (who === 'hero' || !d) continue; const drawn = Object.fromEntries([...Object.entries(keys[who] ?? {}), ...Object.entries(ways[who] ?? {})].map(([n, q]) => [n, q as unknown as Frame])), f = new Flow(() => drawn), own = new Set(d.steps.map(s => s.pic)), a = actor(who, 'walk', 0, 0);
+    for (let round = 0; round < 3; round++) d.steps.forEach((s, i) => { for (let t = 0; t < s.ticks; t++) { Object.assign(a, { step: i, t }); const pic = f.pic(a, d).split('~')[0], [from, to] = pic.split(/[>.]/); if (round) assert.ok(own.has(from) && (to === undefined || own.has(to)), `${who} at step ${i}: ${pic}`); } });
+  }
+});
+test('on a way in there is never more than one drawing left out in one tick, if there is time for all of them', () => {
+  const drawn = Object.fromEntries([...Object.entries(keys.giant), ...Object.entries(ways.giant)].map(([n, q]) => [n, q as unknown as Frame])), f = new Flow(() => drawn), d = MOVES.giant.slam, a = actor('giant', 'slam', 0, 0), l: string[] = []; for (const [i, s] of d.steps.slice(0, 4).entries()) for (let t = 0; t < s.ticks; t++) { Object.assign(a, { step: i, t }); l.push(f.pic(a, d).split('~')[0]); }
+  const at = (n: string) => { const [p, q, k] = n.split(/[>.]/), row = ['b28', 'b29', 'b210', 'b211'], i = row.indexOf(p); return k === undefined ? i : row[i + 1] === q ? i + +k / 100 : NaN; }; l.forEach((n, i) => { if (i && at(n) >= 0 && at(l[i - 1]) >= 0) assert.ok(at(n) - at(l[i - 1]) <= .27, `${l[i - 1]} -> ${n}`); }); assert.ok(l.some(n => n.startsWith('b28>b29')) && l.some(n => n.startsWith('b29>b210')), 'the clapper swings through between his legs');
+});
