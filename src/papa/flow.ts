@@ -55,7 +55,7 @@ export type Way = readonly (readonly [number, string])[];
 export function way(drawn: Drawn, from: string, to: string): Way {
   const on = (a: string, b: string) => PARTS.map(n => [n / 100, `${a}>${b}.${n}`] as const).filter(([, n]) => n in drawn), there = on(from, to); return there.length ? there : on(to, from).reverse().map(([n, pic]) => [1 - n, pic] as const);
 }
-/** Some ways lead by other drawings, because nobody gets there straight: the bell swings through between his legs before it is behind him, and whoever puts his shovel away takes it down first. The way back is the same. */
+/** Some ways lead by other drawings, because nobody gets there straight: the bell swings through between his legs before it is behind him, and whoever puts his shovel away takes it down first. The way back is the same. Whoever was filmed on their way goes as in the film. */
 export const VIAS: Partial<Record<Who, Readonly<Record<string, string>>>> = {
   giant: { 'b20>b36': 'b29 b210', 'b20>gw5': 'b29 b210', 'b20>gw13': 'b29 b210', 'b11>b12': 'b211' },
   mender: { 'nb8>nc0': 'na9', 'nc0>nb3': 'na9' },
@@ -167,7 +167,7 @@ export class Flow {
   }
   /** The drawings one leads by, with both of them: straight on, or by a third one. Nothing if nobody has drawn a way. */
   private leads(who: Who, from: string, to: string): string[] {
-    const there = VIAS[who]?.[from + '>' + to], back = VIAS[who]?.[to + '>' + from]; return there ? [from, ...there.split(' '), to] : back ? [from, ...back.split(' ').reverse(), to] : way(this.drawn(who), from, to).length ? [from, to] : [];
+    const n = way(this.drawn(who), from, to).length, there = VIAS[who]?.[from + '>' + to], back = VIAS[who]?.[to + '>' + from]; if (n >= FILMED) return [from, to]; return there ? [from, ...there.split(' '), to] : back ? [from, ...back.split(' ').reverse(), to] : n ? [from, to] : [];
   }
   /** Out of the middle of a walk the foot comes down first, and only then somebody strikes: straight away, or by how they stand. */
   private halts(who: Who, from: string, to: string): string[] {
