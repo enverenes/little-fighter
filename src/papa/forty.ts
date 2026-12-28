@@ -14,7 +14,8 @@ export class Forty {
     if (l.n === CREW) { const up = Math.max(0, age - 150); return [l.x + Math.sin(age / 41) * Math.min(7, age / 16), l.y - Math.min(30, age * .3) - up * up * .0021 - up * .12]; } // it hangs there for a while, as if it had to count them once more
     const v = .52 + (l.n * 29 % 17) / 34; return [l.x + Math.sin(l.sway + age / (17 + l.n % 7 * 2)) * Math.min(15, age / 8), l.y - age * v - age * age * .0042 * v];
   }
-  tick() { this.lit = this.lit.filter(l => { l.age++; return this.at(l, l.age)[1] > -12; }); }
+  /** `up`: how far the picture has been moved up. */
+  tick(up = 0) { this.lit = this.lit.filter(l => { l.age++; return this.at(l, l.age)[1] > -12 - up; }); }
   /** In whole dots: small and round, as they hung in the net, and what they leave in the air. */
   over(i: Ink, cam: number) {
     for (const l of this.lit) {

@@ -7,7 +7,7 @@ import type { World } from './world';
 export interface Bore { x: number; at: number; wall: number; ends: number }
 /** How wide and how high it is where one can stand on it, where its rope is, how it gets faster and how fast it is at most; how far before it somebody is met. */
 export const GUN = { w: 60, top: 32, rope: 42, more: .085, most: 6.2, nose: 48, tail: 26, loses: .62, ropes: 14 } as const;
-const RUNS: Hit = { dmg: 99, from: 0, to: 0, depth: 0, push: 7, lift: 4.4, stop: 5, shake: 6, breaks: true }, HIS: Hit = { ...RUNS, dmg: 14, push: 5 };
+const RUNS: Hit = { /* a shield is no help against it */ dmg: 200, from: 0, to: 0, depth: 0, push: 7, lift: 4.4, stop: 5, shake: 6, breaks: true }, HIS: Hit = { ...RUNS, dmg: 14, push: 5 };
 
 export class Gun {
   part: 'waits' | 'rolls' | 'rests' = 'waits'; t = 0; x: number; v = 0; /** How far its wheels have turned, in units of way. */ way = 0; /** Ticks since the bulkhead broke, -1: it still stands there. */ broken = -1; private met: number[] = [];

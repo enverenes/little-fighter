@@ -22,7 +22,7 @@ const HEMP = ['#17130f', '#4d3e2e', '#83694b', '#c4a57a'] as const, THREADS = ['
 /** Where the night is lightest when he begins, how far that goes along with him, and how strong it is on him. How low the sky ends, and how much of his climb it goes along with. */
 const GLOW = { x: 518, by: .12, a: .8 } as const, FAR = { rises: .15 } as const;
 /** From where to where there are boards behind him: the hold and the deck with the guns. Outside of that he sees the sky. In units. */
-const HOLDS = { x0: -20, x1: 105 * CELL, top: 20 * CELL } as const, ARMED = { x0: 34 * CELL, x1: 105 * CELL, low: 21 * CELL, top: 30 * CELL } as const, WALL = { by: .82, bilge: SEA - 8 } as const;
+const HOLDS = { x0: -20, x1: 105 * CELL, top: 20 * CELL } as const, ARMED = { x0: 34 * CELL, x1: 105 * CELL, low: 21 * CELL, top: 30 * CELL } as const, WALL = { by: .82, bilge: SEA } as const;
 /** Where the masts stand, in units, and which of them is seen from the other side. In the picture: where a mast's middle is, and in which row its foot. */
 const MASTS: readonly (readonly [x: number, at: number, flip: boolean])[] = [[14.5 * CELL, 21 * CELL, false], [58.5 * CELL, 31 * CELL, true], [HALL.from - 8, HALL.at, false], [HALL.to + 10, HALL.at, true]], MAST = [152, 550] as const;
 /** The yards are only what is left of them: which piece lies there, by the field it begins in. */

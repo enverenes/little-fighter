@@ -23,7 +23,7 @@ const PLACE: Site['boxes'] = [
 ];
 const ROOMS: Site['rooms'] = [{ x0: LEFT, x1: COLS - 3, y0: -1, y1: 62 }];
 /** Where he begins: in the breach, before the snare, on the gun deck, behind the bulkhead, under the rigging, on deck, and before her net. In fields. */
-export const BEGINS = [[1.5, HOLD], [47.4, HOLD], [100.6, GUNS], [48.6, GUNS], [31, GUNS], [37.5, DECK], [71, DECK]] as const;
+export const BEGINS = [[1.5, HOLD], [48.4, HOLD], [100.6, GUNS], [48.6, GUNS], [31, GUNS], [37.5, DECK], [71, DECK]] as const;
 /** Where he can wake a fire: up on the deck with the guns, and before her net. */
 export const HEARTHS = [{ x: 97, y: GUNS }, { x: 73.4, y: DECK }] as const;
 const FOES: readonly Foe[] = [
@@ -44,7 +44,7 @@ export const TRAPS: readonly Trap[] = [{ x: 52 * CELL, y: HOLD * CELL, beam: 13 
 export const CASKS = { at: [62.3, 66.4, 70.5], w: 46, top: 88, sinks: .44, rises: .7, deep: 40 } as const;
 /** The grating at the foot of the shaft, how high it goes, how it gets faster and how fast it is at most. The lashing that holds the anchor up, and where that hangs. */
 export const HOIST = { x: 99 * CELL, w: 100, low: HOLD * CELL, high: GUNS * CELL, more: .2, most: 7.6, tosses: 4.4 } as const, LASH = { x: 104.4 * CELL, y: HOLD * CELL + 34 } as const, ANCHOR = { x: 95.5 * CELL, y: 18.6 * CELL } as const;
-export const UNDER: Under = { from: 81 * CELL, to: 97 * CELL, at: GUNS * CELL, top: 30 * CELL }, BORE: Bore = { x: 77 * CELL, at: GUNS * CELL, wall: 55 * CELL, ends: 52.4 * CELL };
+export const UNDER: Under = { from: 81 * CELL, to: 93.6 * CELL, at: GUNS * CELL, top: 30 * CELL }, BORE: Bore = { x: 77 * CELL, at: GUNS * CELL, wall: 55 * CELL, ends: 52.4 * CELL };
 /** Between these it is dark, in units. Where a shawl sits with a light in front of it, and where she sits. How near he has to come before each of them is something else. */
 export const GLOOM = { from: 36 * CELL, to: 55 * CELL, fades: 60 } as const, SHAWL = { x: 44.4 * CELL, near: 15 } as const, HERS = { x: 39.4 * CELL, near: 118 } as const;
 /** Where her net hangs between the masts: from where to where nobody gets out, where she sits, and from where on she hears him. */
@@ -99,7 +99,7 @@ export class Hulk extends Level {
   private gloom(w: World) {
     const h = w.hero, d = this.shawl, a = this.she, at = GUNS * CELL; if (this.part === 'way') w.snare.dark = this.dark(h.x, h.at! + h.y) * .9;
     if (d) { if (d.gone || d.hp <= 0) { this.shawl = null; this.bites(w); } else if (h.at === at && h.y < 40 && Math.abs(h.x - d.x) < SHAWL.near && !w.now(h).safe) { w.snare.burst(w, d); } }
-    if (!a) return; if (this.left < 0) { if (h.at === at && Math.abs(h.x - a.x) < HERS.near && h.y < 60) { this.left = 0; a.hp = a.max = 540; w.set(a, 'climb'); w.cue('mwail', a.x, 1.1, .8); w.shake(4); w.wet(a.x, a.z, 14); } return; }
+    if (!a) return; if (this.left < 0) { if (a.poise || h.at === at && Math.abs(h.x - a.x) < HERS.near && h.y < 60) { this.left = 0; a.poise = 1; a.hp = a.max = 540; w.set(a, 'climb'); w.cue('mwail', a.x, 1.1, .8); w.shake(4); w.wet(a.x, a.z, 14); } return; }
     this.left++; if (a.step > 0) { a.y += 5.2; a.vy = 0; } if (a.y > 10.6 * CELL || a.move !== 'climb') { a.gone = true; this.she = null; w.cue('plank', a.x, .7); w.cue('wood', a.x, .8, .6); }
   }
   /** Whoever strikes it or runs into it is in the net, and it wasn't laid there for nothing. */

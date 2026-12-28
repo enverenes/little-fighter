@@ -23,13 +23,16 @@ const small = (a: Actor) => isSmall(a.who), high = (a: Actor) => (a.at ?? 0) + a
 /** Whoever hangs in the air or is out of reach doesn't fall on his knees. */
 const met = (w: World, a: Actor) => a.y <= 0 && !w.now(a).safe;
 /** Whoever is too heavy to be thrown goes down under it, whatever they were about to do. */
-const down = (w: World, a: Actor) => { if (a.hp <= 0 || a.move === 'dying') return; a.move = ''; w.set(a, a.who === 'angler' ? w.raft!.maw.reels : 'hurt'); };
+const down = (w: World, a: Actor) => { if (a.hp <= 0 || a.move === 'dying') return; if (a.move === 'huddle') { w.snare.found(w, a); return; } a.move = ''; w.set(a, a.who === 'angler' ? w.raft!.maw.reels : 'hurt'); };
+
+/** Nets with a shawl over them, and she herself while nobody has met her yet: nothing to take hold of. A blow still tears them open or drives her up. */
+const rag = (w: World, a: Actor) => a.who === 'mender' && a !== w.mender;
 
 /** One tick of it: what happens to everybody on the screen. */
 export function strike(w: World, f: Feat) {
   const h = w.hero, l = w.land; if (l) f.of ??= w.foes().filter(a => Math.abs(high(a) - high(h)) < 130 && l.meets(w, h, a)).map(a => a.id);
-  const foes = w.foes().filter(a => Math.abs(a.x - w.cam - VIEW / 2) < VIEW / 2 + 40 && (!f.of || f.of.includes(a.id))), middle = foes.length ? mean(foes.map(a => a.x)) : h.x + h.face * 170;
-  const all = (dmg: number, lift = 0) => { for (const a of foes) w.hurt(a, { ...BLOW, dmg, ...(lift && small(a) ? { lift, push: 1.6 } : {}), shake: 4 }, h, a.x < h.x ? -1 : 1); };
+  const seen = w.foes().filter(a => Math.abs(a.x - w.cam - VIEW / 2) < VIEW / 2 + 40 && (!f.of || f.of.includes(a.id))), foes = seen.filter(a => !rag(w, a)), middle = foes.length ? mean(foes.map(a => a.x)) : h.x + h.face * 170;
+  const all = (dmg: number, lift = 0) => { for (const a of seen) if (!a.gone) w.hurt(a, { ...BLOW, dmg, ...(lift && small(a) ? { lift, push: 1.6 } : {}), shake: 4 }, h, a.x < h.x ? -1 : 1); };
   ({ hand, line, shade })[f.kind](); l?.sees(w);
 
   /** He drives the sword into the street, the street turns into black water, and what he made his deal with reaches up through it. */
