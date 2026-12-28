@@ -8,6 +8,7 @@ import { Jolts } from '../src/papa/jolt';
 import { MOVES, type Who } from '../src/papa/moves';
 import { RISES, type Ride } from '../src/papa/mount';
 import { PHASES, places, sway } from '../src/papa/sway';
+import { TIMES } from '../src/papa/ulti';
 import type { Frame } from '../src/papa/view';
 import { World, type Actor } from '../src/papa/world';
 import { player } from './papa-player';
@@ -152,6 +153,15 @@ test('while he leaps onto them they go on breaking down, under his blade they th
   assert.ok(l.slice(down).every(p => p === 'oc9' || p.startsWith('oc9=')) && l.includes('oc9=1'), 'and there they breathe until he comes down');
   ride.part = 'in'; const under = Array.from({ length: 60 }, (_, t) => f.writhes('morrow', 'oc9', t)); assert.equal(under[0], 'oc9!9.1'); assert.equal(new Set(under.filter(p => p!.includes('!'))).size, 7); assert.equal(new Set(under.slice(21)).size, 5, 'then it breathes'); assert.equal(f.writhes('morrow', 'oc10', 3), null, 'nobody was filmed like that');
   for (let i = 0; i < 40; i++) { a.freeze = 2; f.tick(); assert.equal(nearest(f.pic(a, d)), 'oc9'); } f.ride = null; a.freeze = 0; a.t = 12; const after = looks(f, a, d, 20); assert.ok(after.every(p => !p.startsWith('oc8')), after.join(' '));
+});
+test('nobody is made of stone while a great blow holds the street: they breathe until it comes, break down in its grip, throw themselves about with every squeeze, and nobody falls a second time', () => {
+  const T = TIMES.hand; for (const who of ['giant', 'mender', 'morrow', 'yoke', 'stoker', 'sevrin', 'collector', 'veyra'] as const) {
+    const d = MOVES[who].hurt, lies = d.steps.reduce((k, q, i) => q.ticks > d.steps[k].ticks ? i : k, 0), pic = d.steps[lies].pic, f = filmed(who, { [pic + '!9.']: 14 }), a = { ...actor(who, 'idle', 0, 3), freeze: 0, flash: 0, face: -1 } as Actor;
+    const goes = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => { f.great = { kind: 'hand', t: from + i, x: 0 }; if (from + i === T.shut || (T.squeeze as readonly number[]).includes(from + i)) Object.assign(a, { flash: 6, freeze: 2 }); f.tick(); const p = f.pic(a, d === MOVES[who].hurt && a.move === 'hurt' ? d : MOVES[who].idle); if (a.flash > 0) a.flash--; return p; });
+    looks(f, a, MOVES[who].idle, 4); assert.ok(new Set(goes(0, T.up)).size > 2, who + ' stands there like a stone'); Object.assign(a, { move: 'hurt', step: 0, t: 0 }); const l = goes(T.up, T.free); assert.equal(l[0], d.steps[0].pic); assert.ok(new Set(l).size > 12, `${who}: ${[...new Set(l)].join(' ')}`);
+    assert.equal(l.filter((p, i) => p === pic + '!9.1' && l[i - 1] !== p).length, 4, who + ' feels every squeeze'); const down = l.findIndex(p => p === pic + '!9.1'); assert.ok(down < T.shut - T.up, who); assert.ok(l.slice(down).every(p => nearest(p) === pic), who);
+    f.great = null; a.freeze = 0; a.flash = 0; for (let i = 0; i <= lies; i++) for (let t = 0; t < Math.min(16, d.steps[i].ticks); t++) { Object.assign(a, { step: i, t }); f.tick(); assert.equal(nearest(f.pic(a, d)), pic, `${who} falls once more at ${i} ${t}`); }
+  }
 });
 test('whoever turns round is seen to do it, and what they turned round for begins only then; but a blow never waits for it', () => {
   const f = filmed('morrow', { 'oc0/': 6 }), a = { ...actor('morrow', 'idle', 0, 0), freeze: 0, flash: 0, face: -1 } as Actor; looks(f, a, MOVES.morrow.idle, 30); a.face = 1; const l = looks(f, a, MOVES.morrow.idle, 20), one = l.filter(p => p.includes('/')); assert.deepEqual([...new Set(one)], [1, 2, 3, 4, 5, 6].map(i => 'oc0/' + i)); assert.equal(l[0], 'oc0/1'); assert.ok(one.length < 16);
