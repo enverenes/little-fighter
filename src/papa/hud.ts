@@ -5,8 +5,9 @@ import { FINE } from './ink';
 import type { Ask, Held } from './hands';
 import { isSmall } from './moves';
 import { FLIT } from './flash';
+import { gleam } from './gleam';
 import type { View } from './view';
-import { threat, type Help } from './warn';
+import { threat } from './warn';
 import { ARMED, TURN } from './two';
 import { EMBER, PEAL, STREET, type Actor, type Arm, type Pad, type World } from './world';
 
@@ -26,9 +27,6 @@ const ARROWS: Record<string, readonly number[]> = { right: [8, 12, 126, 127, 126
 const BUTTONS: Record<string, string> = { A: '#8fd06a', B: '#e2606a', X: '#6aa8e8', Y: '#f0c65a' };
 /** What stands for a thing he does, when a finger on glass does it. */
 const DOES: Record<Ask, string> = { attack: 'i_blade', jump: 'i_leap', guard: 'i_shield', rage: 'i_rage', swap: 'i_swap', left: 'i_left', right: 'i_right', up: 'i_up', down: 'i_down', skip: 'i_play' };
-const HELP: Record<Help, readonly [sign: string, light: string, deep: string]> = { guard: ['i_shield', '#f4ead2', '#8d9bab'], roll: ['i_roll', '#e24c3a', '#6c1019'], jump: ['i_leap', '#9fc6e0', '#334763'] };
-/** The sign over whoever is about to strike, dot by dot: large enough to be seen out of the corner of an eye. */
-const ALARM = ['.#####.', '#######', '#######', '#######', '#######', '.#####.', '.#####.', '..###..', '..###..', '.......', '..###..', '.#####.', '..###..'];
 /** Three rows of colour for a bar: where the light falls on it, its body and its foot. */
 type Fill = readonly [string, string, string];
 const HP: Fill = ['#dc4a3e', '#a11622', '#5a0a15'], PALE: Fill = ['#fff3d6', '#e8d9b0', '#b39a6a'], EMBERS: Fill = ['#e8ab5a', '#ad5722', '#602a13'], FULL: Fill = ['#fff6cc', '#ffb340', '#d9601e'], BREATH: Fill = ['#d6fbff', '#6a95a4', '#1b5668'], OWED: Fill = ['#ffbe78', '#c8742c', '#6e3a18'];
@@ -104,20 +102,13 @@ export class Hud {
   over(a: Actor, w: World, q: Want, high = 66) { this.want(this.v.g, q, (a.x - w.cam) * FINE, (STREET.top + this.up + a.z - a.y - high) * FINE + Math.round(Math.sin(this.bob / 14) * 2)); }
 
   /* ---------- the fight ---------- */
-  /** Whoever is about to strike him carries a sign: a shield where his guard holds, somebody running where only getting away helps, somebody leaping where it comes along the ground. */
+  /** Whoever is about to strike him gleams (gleam.ts). */
   warn(w: World) {
     if (w.turned) return; // it is his own hand
-    if (w.scene || w.great || w.hero.hp <= 0) return; const c = this.v.g; c.setTransform(1, 0, 0, 1, 0, 0);
+    if (w.scene || w.great || w.hero.hp <= 0) return;
     for (const a of w.actors) {
-      if (a === w.hero || !this.sees(a)) continue; const n = threat(a, w); if (n) this.mark(a, w, n.help, n.wait);
+      if (a === w.hero || !this.sees(a)) continue; const n = threat(a, w); if (n) gleam(this.v, a, w, n.help, n.wait);
     }
-    c.setTransform(FINE, 0, 0, FINE, 0, 0);
-  }
-  /** One of these signs, over somebody whose blow comes in so many ticks. It drops onto his head, and grows and turns white when it is time. */
-  mark(a: Actor, w: World, help: Help, wait: number) {
-    const c = this.v.g, [, light, deep] = HELP[help], now = wait < 10, n = now ? 4 : 3, x = Math.round((a.x - w.cam) * FINE), box = this.v.box(a.who, w.now(a).pic), y = Math.round((STREET.top + this.up + a.z - a.y - Math.min(TALL(a), box ? box[5] / FINE + 5 : 999)) * FINE) - Math.max(0, wait - 28) * 5 - (now && wait % 4 < 2 ? 3 : 0), l = x - Math.round(3.5 * n), t = Math.max(96, y - ALARM.length * n); c.setTransform(1, 0, 0, 1, 0, 0);
-    const dots = (dx: number, dy: number, tone: (i: number, j: number) => string) => ALARM.forEach((row, j) => { for (let i = 0; i < 7; i++) if (row[i] === '#') { c.fillStyle = tone(i, j); c.fillRect(l + i * n + dx, t + j * n + dy, n, n); } });
-    for (const [dx, dy] of [[-n, 0], [n, 0], [0, -n], [0, n]]) dots(dx, dy, () => '#0b0f18'); dots(0, 0, (i, j) => now ? '#ffffff' : i > 3 && j < 9 || j > 10 && i > 3 ? deep : light); c.setTransform(FINE, 0, 0, FINE, 0, 0);
   }
   /** Something is missing here: what, and that it doesn't open without it. In pixels, `y` is its foot. */
   lack(c: CanvasRenderingContext2D, sign: string, x: number, y: number) {

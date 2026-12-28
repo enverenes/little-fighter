@@ -55,6 +55,7 @@ import { Pierced } from './pierced';
 import { Skins } from './skins';
 import { Welts } from './welts';
 import { Bolts } from './bolt';
+import { gleam } from './gleam';
 import { cast, drift, haze, open, rim, shed, wisp, streak } from './glow';
 import { EARTH, FLAME, Strokes, COLD, SILK, WATER, shines, type Glow, type Ground } from './strokes';
 import { Struck, type Cut } from './struck';
@@ -288,12 +289,11 @@ export class View {
     if (name === 'gslam') { const x = ahead(62); this.spray(x, y, 46, stone, 0, y); this.dust(x, y, 14); this.kick(x, y, 1.6); this.kick(x, y, -1.6); this.flares.add('land', x, y + 2, 4, this.dirt); this.flares.add('clash', x, y - 6, 3, 'iron'); this.hush = .5; }
     if (name === 'gwhip') { const back = a.step > 3, l: Slice[] = [], n = 34; for (let i = 0; i <= n; i++) { const u = i / n, r = Math.PI * (back ? u : 1 - u) , x = Math.cos(r) * a.face, d = Math.sin(r) * 13; l.push({ tx: a.x + x * 100, ty: y - 9 + d, rx: a.x + x * 56, ry: y - 12 + d * .55, age: (1 - u) * 6, cut: !i, s: u * 300 }); } this.arcs.push(l); this.kick(ahead(back ? -70 : 80), y, back ? -a.face : a.face); this.spray(ahead(back ? -80 : 84), y - 6, 14, stone, back ? -a.face : a.face, y); }
     if (name === 'gstep' || name === 'gfall') this.dust(a.x, y, name === 'gfall' ? 22 : 8); if (name === 'gknees') { this.dust(a.x, y, 24); this.kick(a.x, y, 1.6); this.kick(a.x, y, -1.6); this.flares.add('land', a.x, y + 2, 3, this.dirt); }
-    if (name === 'gwhirl') this.flares.add('glint', a.x, y - 106, 2, 'iron'); if (name === 'glift') this.flares.add('glint', ahead(-14), y - 104, 2, 'iron'); if (name === 'gcoil') this.flares.add('glint', ahead(-46), y - 24, 2, 'iron');
     if (name === 'groar') this.howl(ahead(8), y - 88, 4, 'iron', 14);
     if (name === 'gheave') { this.spray(ahead(20), y - 10, 40, stone, 0, y); this.dust(a.x, y, 14); }
     if (name === 'gstruck' && a.move !== 'hurt') this.gore.burst('blood', ahead(14), y - 50, y, -a.face, 1);
     if (name === 'gkey') this.flares.add('glint', ahead(61), y - 60, 1, 'iron');
-    if (name === 'jcoil') this.flares.add('glint', ahead(-26), y - 50, 1, 'iron'); if (name === 'jdoor') for (const s of [-70, 70]) { this.dust(a.x + s, STREET.top + 4, 10); this.flares.add('clash', a.x + s, STREET.top - 40, 2, 'iron'); }
+    if (name === 'jdoor') for (const s of [-70, 70]) { this.dust(a.x + s, STREET.top + 4, 10); this.flares.add('clash', a.x + s, STREET.top - 40, 2, 'iron'); }
     if (name === 'jkeys' && a.move === 'call') this.howl(ahead(16), y - 54, 1, 'iron', 10);
     if (name === 'tgrab') this.flares.add('dust', ahead(12), y, 1, this.dirt, -a.face as 1 | -1); if (name === 'hchain') this.flares.add('glint', ahead(42), y - 37, 1, 'cold');
     if (name === 'skid' && a.move === 'dragged') { this.kick(ahead(8), y, a.face); this.kick(ahead(-4), y, a.face * .6); }
@@ -309,11 +309,11 @@ export class View {
     if (name === 'vslam') { const x = ahead(60); this.spray(x, y - 4, 64, hot, 0, y); this.dust(x, y, 14); this.kick(x, y, 1.6); this.kick(x, y, -1.6); this.flares.add('land', x, y + 2, 4, this.dirt); this.flares.add('melt', x, y + 1, 3, 'iron'); this.flares.add('clash', x, y - 8, 3, 'iron'); this.hush = .5; }
     if (name === 'vsweep') { const l: Slice[] = [], n = 30; for (let i = 0; i <= n; i++) { const u = i / n, q = 2.7 - u * 2.75, x = Math.cos(q) * a.face, d = Math.sin(q) * 11; l.push({ tx: a.x + x * 84, ty: y - 46 + d, rx: a.x + x * 46, ry: y - 50 + d * .55, age: (1 - u) * 6, cut: !i, s: u * 260 }); } this.arcs.push(l); this.kick(ahead(50), y, a.face); }
     if (name === 'vstep') this.dust(a.x, y, 8); if (name === 'vkneel') { this.dust(a.x, y, 20); this.kick(a.x, y, 1.4); this.kick(a.x, y, -1.4); } if (name === 'vfall') { this.dust(a.x, y, 40); this.spray(a.x, y - 30, 60, ['#3c3a40', '#77716c', '#a9a29a', '#ffb340'], 0, y); this.flares.add('land', a.x, y + 2, 4, this.dirt); }
-    if (name === 'vlift') this.flares.add('glint', ahead(-22), y - 104, 2, 'iron'); if (name === 'vdip') { this.flares.add('glint', ahead(-20), y - 112, 2, 'iron'); this.spray(ahead(-20), y - 108, 18, hot, 0, y); }
+    if (name === 'vdip') this.spray(ahead(-20), y - 108, 18, hot, 0, y);
     if (name === 'vcatch') { this.flares.add('clash', ahead(32), y - 72, 3, 'iron'); this.hush = .6; } if (name === 'vpour') { this.spray(ahead(72), y - 8, 40, hot, a.face * 2, y); this.flares.add('melt', ahead(74), y + 1, 3, 'iron'); }
     if (name === 'vshout') this.howl(ahead(8), y - 96, 4, 'iron', 14);
     if (name === 'vcrack') this.spray(a.x, y - 66, 50, hot, 0, y); if (name === 'vthrow') this.kick(a.x, y, -a.face);
-    if (name === 'lscoop') this.flares.add('glint', ahead(a.move === 'jab' ? 6 : -22), y - 14, 1, 'iron'); if (name === 'lthrow') this.spray(ahead(42), y - 46, 18, hot, a.face, y);
+    if (name === 'lthrow') this.spray(ahead(42), y - 46, 18, hot, a.face, y);
     if (name === 'umould') { this.spray(a.x, y - 30, 34, [...hot, '#5a4436', '#3c2c26'], 0, y); this.dust(a.x, y, 12); } if (name === 'lrise') this.dust(a.x, y, 9);
     if (name === 'uslam') { const x = ahead(34); this.spray(x, y - 3, 40, hot, 0, y); this.dust(x, y, 10); this.kick(x, y, 1.2); this.kick(x, y, -1.2); this.flares.add('melt', x, y + 1, 2, 'iron'); this.hush = .35; } if (name === 'ustep') this.dust(a.x, y, 4);
     if (name === 'eglow') { this.flares.add('crush', ahead(28), y - 34, 3, 'iron'); this.spray(ahead(28), y - 34, 40, hot, a.face, y); }
@@ -333,7 +333,7 @@ export class View {
     if (name === 'yleap') { this.kick(a.x, y, 1.6); this.kick(a.x, y, -1.6); this.spray(a.x, y - 20, 30, dark, 0, y); } if (name === 'ycry' && a.move === 'cry') { this.howl(ahead(6), y - 70, 4, 'storm', 14); this.storm = 1; }
     if (name === 'ycall' && a.who === 'veyra') this.flares.add('glint', ahead(10), y - 92, 2, 'storm'); if (name === 'yhurt' || name === 'yfall' || name === 'ydie') this.bleeds(a, -6, 44, name === 'yhurt' ? 16 : 40, dark); if (name === 'ykneel') { this.dust(a.x, y, 12); this.kick(a.x, y, 1); this.kick(a.x, y, -1); }
     if (name === 'kclaw') this.flares.add('hit', ahead(12), y - a.y - 8, 2, 'storm', a.face); if (name === 'khurt' || name === 'kdie' || name === 'kfall') this.bleeds(a, 0, 16, 14, dark); if (name === 'kfall') { this.dust(a.x, y, 9); this.kick(a.x, y, 1); this.kick(a.x, y, -1); } if (name === 'kshriek') this.flares.add('howl', ahead(12), y - a.y - 22, 1, 'storm', a.face);
-    if (name === 'zplant') { this.flares.add('clash', ahead(21), y - 3, 2, 'iron'); this.spray(ahead(21), y, 22, ['#fff4cf', '#ffc65c', '#8a93a3'], 0, y); this.dust(ahead(21), y, 6); } if (name === 'zswing') this.flares.add('glint', ahead(a.move === 'plant' ? 6 : -18), y - (a.move === 'plant' ? 96 : 44), 1, 'iron'); if (name === 'zstab') this.flares.add('hit', ahead(34), y - 38, 2, 'cold', a.face);
+    if (name === 'zplant') { this.flares.add('clash', ahead(21), y - 3, 2, 'iron'); this.spray(ahead(21), y, 22, ['#fff4cf', '#ffc65c', '#8a93a3'], 0, y); this.dust(ahead(21), y, 6); } if (name === 'zstab') this.flares.add('hit', ahead(34), y - 38, 2, 'cold', a.face);
   }
   /** One figure as one flat shape, so faint as it has to be. */
   shape(a: Actor, x: number, y: number, pic: string, color: string, seen: number) { this.g.globalAlpha = seen; this.sprite(a.who, pic, x, y, a.face, color); this.g.globalAlpha = 1; }
@@ -445,12 +445,12 @@ export class View {
     if (this.feats.drawWaves(cam)) this.actor(him, w, cam); if (great) this.feats.front(w, great); this.ink.flush(c); if (dusk < 1 || great?.kind !== 'line') this.glows(cam, false, w.hot > 0); this.outcry.ring(this.ink, cam, STREET.top, false); this.forty.over(this.ink, cam); this.hum.over(this.ink, cam); this.loose(cam); this.marked(cam, false); this.ink.flush(c); if (w.place === 'church') this.rain(cam); if (inStorm(w)) this.dusk.rain(w);
     look?.over?.(w); this.ink.flush(c); if (!w.lift && w.place !== 'rails') this.mist(sky, cam * 1.25, H - 36, smoky ? .4 : w.past ? .15 : w.raft ? .3 : .85, .5); if (!w.ruin && !w.turned) this.near(w.place, cam, great ? 1 - dusk : 1); if (w.den) this.rooms.over(w, great ? 1 - dusk : 1); if (w.raft) this.boards.over(w, great ? 1 - dusk : 1); if (w.lift) this.cradle.over(w, great ? 1 - dusk : 1); this.gloom(w, cam);
     c.restore(); this.hem(half(sx) + this.kicks.x, half(sy) + this.kicks.y); if (w.lens) this.closer(w.lens, cam);
-    look?.light?.(w); this.light(w); if (w.den) this.rooms.shut(w); if (w.run) this.lights.over(w); this.lights.drawn(w); if (w.past) this.evening(w, w.past); else if (w.night) { const s = this.burning.signs(w, w.night); if (s) this.ask(w, s[0], !!s[1]); } else { this.hud.sees = a => (this.night < .5 || !!w.raft) && !veiled(w, a) && !hidden(a); this.hud.warn(w); if (w.turned?.asks && !w.scene) this.hud.over(w.turned.man ?? w.child!, w, { keys: ['right'], how: 'hold' }, w.turned.man ? 62 : 44); this.hud.takes(w.hero, w); this.unarmed = w.surf && !w.surf.taken ? 1 : this.unarmed + ((w.waif.beyond || w.keeper?.free || w.turned?.part === 'man' || w.turned?.part === 'over' ? 1 : 0) - this.unarmed) * .06; this.hud.gauges(w, this.hpShown, this.bossShown, (1 - this.bars) * (1 - this.unarmed)); if (w.sevrin) this.heat2.marks(w, w.sevrin); } if (!w.run && !w.night && !w.past) { this.props.signs(w); const k = look?.signs?.(w); if (k) this.ask(w, k.keys, !!k.now, k.sign, k.how, k.part); else if (!w.yard?.at(w)) this.teach(w); }
+    look?.light?.(w); this.light(w); if (w.den) this.rooms.shut(w); if (w.run) this.lights.over(w); this.lights.drawn(w); if (w.past) this.evening(w, w.past); else if (w.night) { const s = this.burning.signs(w, w.night); if (s) this.ask(w, s[0], !!s[1]); } else { this.hud.sees = a => (this.night < .5 || !!w.raft) && !veiled(w, a) && !hidden(a); c.save(); c.translate(half(sx) + this.kicks.x, half(sy) + this.kicks.y + (w.raft ? half(this.boards.bob) : 0)); this.hud.warn(w); c.restore(); if (w.turned?.asks && !w.scene) this.hud.over(w.turned.man ?? w.child!, w, { keys: ['right'], how: 'hold' }, w.turned.man ? 62 : 44); this.hud.takes(w.hero, w); this.unarmed = w.surf && !w.surf.taken ? 1 : this.unarmed + ((w.waif.beyond || w.keeper?.free || w.turned?.part === 'man' || w.turned?.part === 'over' ? 1 : 0) - this.unarmed) * .06; this.hud.gauges(w, this.hpShown, this.bossShown, (1 - this.bars) * (1 - this.unarmed)); if (w.sevrin) this.heat2.marks(w, w.sevrin); } if (!w.run && !w.night && !w.past) { this.props.signs(w); const k = look?.signs?.(w); if (k) this.ask(w, k.keys, !!k.now, k.sign, k.how, k.part); else if (!w.yard?.at(w)) this.teach(w); }
     this.lids();
   }
   /** 1: his sword is gone for good. Nobody counts wounds any more. */ private unarmed = 0;
   /** In what he remembers he has no bars and no blade, only the keys he will need. */
-  private evening(w: World, e: Past) { const v = w.eve, s = e.shows(w); if (w.hide) this.recall.lids(w.hide.shut); if (v?.girl && v.aims) this.hud.mark(v.girl, w, 'guard', v.aims / 2); if (s) this.ask(w, s.keys, !!s.now, v ? undefined : '', s.how, s.part); else this.props.signs(w); } // with the sticks a sign says what the key is for; later there is neither a blade nor a shield
+  private evening(w: World, e: Past) { const v = w.eve, s = e.shows(w); if (w.hide) this.recall.lids(w.hide.shut); if (v?.girl && v.aims) gleam(this, v.girl, w, 'guard', v.aims / 2); if (s) this.ask(w, s.keys, !!s.now, v ? undefined : '', s.how, s.part); else this.props.signs(w); } // with the sticks a sign says what the key is for; later there is neither a blade nor a shield
   /** The same under water, where nobody stands on anything. */
   private under(w: World, s: Sunk) {
     if (this.calm) this.quake = 0; const c = this.g, q = this.quake; c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.fillStyle = '#020a0d'; c.fillRect(0, 0, W, H); const ox = half((Math.random() - .5) * q) + this.kicks.x, oy = half((Math.random() - .5) * q * .8) + this.kicks.y; c.save(); c.translate(ox, oy + half(this.silt.low));
@@ -475,7 +475,7 @@ export class View {
     near.sort((a, b) => (a === w.hero ? 1 : 0) - (b === w.hero ? 1 : 0)); if (great) this.painted(w, great, look, near, up); else for (const a of near) { this.shine.own = look.lamps(a); this.actor(a, w, cam, look.dim(w, a)); } this.shine.own = null;
     for (const b of w.bolts) this.harpoon(b, cam); this.iron.over(w); this.levin.over(w); for (const a of this.arcs) this.ink.stroke(a, cam, 'sea'); this.ink.flush(c); this.glows(cam, false, w.hot > 0); this.outcry.ring(this.ink, cam, STREET.top, false); this.loose(cam); this.marked(cam, false); this.ink.flush(c);
     const open = Feats.hold(great) < .5; if (!great) this.sheen(w, look, near); if (open) look.over(w); this.ink.flush(c); c.translate(0, -up); this.ink.up = 0; if (open) look.front(w); this.ink.flush(c); c.restore(); this.hem(ox, oy); // the painting of a great blow has no walls
-    look.light(w); this.light(w); this.hud.up = up; this.hud.sees = () => true; this.hud.warn(w); this.hud.takes(w.hero, w); this.hud.gauges(w, this.hpShown, this.bossShown, 1 - this.bars); const k = look.signs(w); if (k) this.ask(w, k.keys, !!k.now); this.hud.up = 0; this.lids();
+    look.light(w); this.light(w); this.hud.up = up; this.hud.sees = () => true; c.save(); c.translate(ox, oy + up); this.hud.warn(w); c.restore(); this.hud.takes(w.hero, w); this.hud.gauges(w, this.hpShown, this.bossShown, 1 - this.bars); const k = look.signs(w); if (k) this.ask(w, k.keys, !!k.now); this.hud.up = 0; this.lids();
   }
   /** Still water in a place with heights: everything over it is painted once more, upside down, and lies in the water row by row, never quite still. */
   private sheen(w: World, look: Spire, near: readonly Actor[]) {
@@ -636,7 +636,6 @@ export class View {
   }
   /** What the net-mender's sounds look like. */
   private weaves(name: string, a: Actor, y: number) {
-    if (name === 'mcoil' && a.move !== 'rise') { const [dx, dy] = a.move === 'thrust' ? [-46, 68] : a.move === 'sweep' ? [-34, 96] : [0, a.y - 6]; this.flares.add('glint', a.x + a.face * dx, y - dy, 2, 'iron'); }
     if (name === 'mthrust' && a.move === 'thrust') this.flares.add('hit', a.x + a.face * 30, y - 49, 3, 'cold', a.face);
     if (name === 'msweep') { const l: Slice[] = [], n = 26; for (let i = 0; i <= n; i++) { const u = i / n, r = -2.1 + u * 2.55, x = Math.cos(r) * a.face, v = Math.sin(r); l.push({ tx: a.x + x * 72, ty: Math.min(y + 3, y - 34 + v * 66), rx: a.x + x * 34, ry: y - 38 + v * 32, age: (1 - u) * 7, cut: !i, s: u * 190 }); } this.arcs.push(l); this.spray(a.x + a.face * 58, y, 18, ['#7fa9b8', '#4d6f80', '#d6fbff'], a.face, y); this.kick(a.x + a.face * 58, y, a.face); }
     if (name === 'mfall') { this.spray(a.x, y, 40, ['#7fa9b8', '#6b5a44', '#d6fbff'], 0, y); this.dust(a.x, y, 12); this.kick(a.x, y, 1.4); this.kick(a.x, y, -1.4); this.flares.add('land', a.x, y + 2, 3, this.dirt); this.flares.add('crown', a.x, y + 1, 2, 'sea'); this.hush = .4; }
