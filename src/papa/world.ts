@@ -636,7 +636,7 @@ export class World {
   }
   /** What he has just asked for. While a blow stands still nothing of it is forgotten. */
   private read(p: Pad) {
-    const on = this.hero.freeze > 0 ? 0 : 1; for (const k of ['attack', 'jump', 'guard', 'rage', 'swap'] as const) this.want[k] = p[k] && !this.held[k] ? 0 : this.want[k] + (k !== 'guard' && this.hero.move === 'roll' && this.want[k] > 0 && this.want[k] <= BUFFER ? 0 : k === 'jump' && BLOWS.test(this.hero.move) ? on / 2 : on); /* what he wants in the middle of a roll he still wants at the end of it, and a leap asked for in a blow comes when the blow lets go */
+    const on = this.hero.freeze > 0 ? 0 : 1; for (const k of ['attack', 'jump', 'guard', 'rage', 'swap'] as const) this.want[k] = p[k] && !this.held[k] ? 0 : this.want[k] + (k !== 'guard' && this.hero.move === 'roll' && this.want[k] > 0 && this.want[k] <= BUFFER ? 0 : k === 'jump' && /^air/.test(this.hero.move) ? on / 6 : k === 'jump' && BLOWS.test(this.hero.move) ? on / 2 : on); /* what he wants in the middle of a roll he still wants at the end of it, and a leap asked for in a blow comes when the blow lets go */
     this.holdA = p.attack ? this.holdA + 1 : 0; this.held = p;
   }
   take(k: 'attack' | 'jump' | 'guard' | 'rage' | 'swap') { if (this.want[k] > BUFFER) return false; this.want[k] = 99; return true; }

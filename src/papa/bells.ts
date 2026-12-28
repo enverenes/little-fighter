@@ -5,7 +5,7 @@ import type { Actor, Beat, World } from './world';
 /** Where they hang, in units, and how high their mouths are over the floor. */
 const HUNG = [[2510, 126], [2680, 148], [2850, 126]] as const;
 /** So long it takes until the next one can give way. For so many ticks it creaks and sways before the chain breaks; how fast it falls; how far to either side it reaches, and how much further he does; what it does to the man and to the ringer; from how far its ringing hurts him, how much, and for how long he hears nothing after that; how often it can be struck. How far his chain reaches for it, and how long it creaks when he has torn at it. */
-export const BELL = { rests: 260, gives: 46, g: .46, wide: 28, his: 26, man: 24, ringer: 58, heard: 330, rings: 12, deaf: 250, holds: 3, reach: 230, torn: 12 } as const;
+export const BELL = { rests: 260, gives: 46, g: .46, wide: 28, his: 26, man: 24, ringer: 58, heard: 330, rings: 12, deaf: 250, holds: 3, reach: 230, torn: 12, /** The first one of all gives him so much longer to look up. */ learns: 44 } as const;
 export interface Bell { readonly x: number; /** Its mouth over the floor. */ y: number; v: number; s: 'hangs' | 'gives' | 'falls' | 'stands' | 'gone'; /** Ticks since that began. */ t: number; struck: number; /** Ticks since it was struck. */ rung: number; met: boolean }
 
 /** What has been said since somebody last listened, whether the page has taken the beats away in between or not. */
@@ -33,7 +33,7 @@ export class Bells {
     const g = w.giant, h = w.hero, said = this.ear.hears(w); if (this.deaf > 0) this.deaf--; for (const b of this.all) { b.t++; b.rung++; }
     if (g && w.phase === 2 && g.hp > 0 && !w.scene) { const slam = /^(slam|again)$/.test(g.move) && said.some(q => q.k === 'cue' && q.name === 'bslam'), toll = g.move === 'toll' && said.some(q => q.k === 'cue' && q.name === 'toll'); if (this.rests > 0) this.rests--; if (slam) this.crushes(w, g); if (this.rests <= 0 && (this.first || slam || toll)) this.shakes(w); }
     for (const b of this.all) {
-      if (b.s === 'gives') { if (b.t % 15 === 4) w.cue('creak', b.x, 1.3 - b.t * .012); if (b.t % 4 === 1) this.says(w, b, 'gives'); if (b.t >= BELL.gives) { b.s = 'falls'; b.t = 0; w.cue('chainsnap', b.x, .85); w.cue('gchain', b.x, .8); w.shake(4); this.says(w, b, 'link'); } }
+      if (b.s === 'gives') { const t = b.t + BELL.learns; if (t % 15 === 4) w.cue('creak', b.x, 1.3 - b.t * .012); if (t % 4 === 1) this.says(w, b, 'gives', t % 20 === 1 ? 1 : 0); if (b.t >= BELL.gives) { b.s = 'falls'; b.t = 0; w.cue('chainsnap', b.x, .85); w.cue('gchain', b.x, .8); w.shake(4); this.says(w, b, 'link'); } }
       else if (b.s === 'falls') this.falls(w, b, g);
       else if (b.s === 'stands') this.stands(w, b, g, h);
     }
@@ -42,8 +42,8 @@ export class Bells {
   private crushes(w: World, g: Actor) { const x = g.x + g.face * 74; for (const b of this.all) if (b.s === 'stands' && Math.abs(b.x - x) < 52) this.breaks(w, b); }
   /** The beams shake, and the nearest bell that still hangs gives way. */
   private shakes(w: World) {
-    if (this.loose) return; this.first = false; this.rests = BELL.rests;
-    const l = this.all.filter(b => b.s === 'hangs').sort((a, b) => Math.abs(a.x - w.hero.x) - Math.abs(b.x - w.hero.x))[0]; if (l) { l.s = 'gives'; l.t = 0; w.cue('dclang', l.x, .7, .7); w.cue('gchain', l.x, 1.2, .6); }
+    if (this.loose) return; const first = this.first; this.first = false; this.rests = BELL.rests;
+    const l = this.all.filter(b => b.s === 'hangs').sort((a, b) => Math.abs(a.x - w.hero.x) - Math.abs(b.x - w.hero.x))[0]; if (l) { l.s = 'gives'; l.t = first ? -BELL.learns : 0; w.cue('dclang', l.x, .7, .7); w.cue('gchain', l.x, 1.2, .6); }
   }
   /** What has once given way comes down, also when nobody rings any more. Then it strikes nobody. */
   private falls(w: World, b: Bell, g: Actor | null) {

@@ -37,7 +37,7 @@ export class Spire extends Scape<Belfry> {
     if (b.what === 'weight') { v.puff(b.x - 34, y + 4, 34, 14, 'smoke'); v.puff(b.x + 34, y + 4, 34, 14, 'smoke'); v.spray(b.x, y + 6, b.n > 1 ? 14 : 8, ['#8fa3ba', '#566a84', '#2f3c50'], 0, y + 300); }
     if (b.what === 'lamp') { this.falls2(b.n, b.x, y, w); return; }
     if (b.what === 'knell') { v.howl(b.x, y - 26, 3, 'cold', 12); for (let k = 0; k < 14; k++) v.bit(CRACK.x + (Math.random() - .5) * 8, y - 10 - Math.random() * 74, (Math.random() - .5) * .5, Math.random() * .6, 50 + Math.random() * 40, DIRT[k % 3], .1); return; }
-    if (b.what === 'gives' || b.what === 'link' || b.what === 'lands' || b.what === 'rings' || b.what === 'breaks') { this.bell(b.what, b.x, y, b.y, w); return; }
+    if (b.what === 'gives' || b.what === 'link' || b.what === 'lands' || b.what === 'rings' || b.what === 'breaks') { this.bell(b.what, b.x, y, b.y, w, b.n); return; }
   }
 
   /* ---------- behind everything ---------- */
@@ -151,8 +151,8 @@ export class Spire extends Scape<Belfry> {
     return this.cuts;
   }
   /** What one of them does: dust before its chain breaks, the floor when it lands, sound when it is struck, pieces at the end. */
-  private bell(what: string, x: number, floor: number, high: number, w: World) {
-    const v = this.v, [, , wide, tall] = this.box('bell'); if (what === 'gives') { for (let n = 0; n < 3; n++) v.bit(x + (Math.random() - .5) * 34, floor - high - tall - Math.random() * 8, (Math.random() - .5) * .3, .4 + Math.random(), 60, ['#8fa3ba', '#566a84', '#2f3c50'][n], .09); return; }
+  private bell(what: string, x: number, floor: number, high: number, w: World, say = 0) {
+    const v = this.v, [, , wide, tall] = this.box('bell'); if (what === 'gives') { for (let n = 0; n < 3; n++) v.bit(x + (Math.random() - .5) * 34, floor - high - tall - Math.random() * 8, (Math.random() - .5) * .3, .4 + Math.random(), 60, ['#8fa3ba', '#566a84', '#2f3c50'][n], .09); if (say % 10) v.flares.add('glint', x, floor - high - tall - 16, 3, 'cold'); if (Math.random() < .5) v.dust(x + (Math.random() - .5) * 36, floor, 1); return; }
     if (what === 'link') { v.flares.add('hit', x, floor - high - tall - 20, 2, 'cold'); v.spray(x, floor - high - tall - 20, 10, ['#ffffff', '#87add5', '#566a84'], 0, floor); return; }
     if (what === 'lands') { v.flares.add('land', x, floor + 2, 4, 'smoke'); v.kick(x - 20, floor, -2); v.kick(x + 20, floor, 2); v.dust(x, floor, 16); v.spray(x, floor - 3, 36, ['#8fa3ba', '#566a84', '#2f3c50', '#c9d6ea'], 0, floor); v.howl(x, floor - 44, 4, 'cold', 16); v.hush = .5; return; }
     if (what === 'rings') { v.howl(x, floor - 46, 4, 'cold', 12); v.flares.add('clash', x - w.hero.face * 24, floor - 34, 3, 'cold', w.hero.face); return; }
@@ -160,9 +160,9 @@ export class Spire extends Scape<Belfry> {
   }
   /** One of them as it hangs, sways or stands there, its broken chain, and the shadow of what is coming down. */
   private hangs(c: CanvasRenderingContext2D, i: number, b: Bell, x: number, floor: number) {
-    const [, , wide, tall] = this.box('bell'), up = 380, whole = b.s === 'hangs' || b.s === 'gives', sway = b.s === 'gives' ? Math.round(Math.sin(b.t * .9) * Math.min(3, .6 + b.t / 14)) : 0;
+    const [, , wide, tall] = this.box('bell'), up = 380, whole = b.s === 'hangs' || b.s === 'gives', sway = b.s === 'gives' ? Math.round(Math.sin(b.t * .9) * Math.min(3, Math.max(.6, .6 + b.t / 14))) : 0;
     if (whole) this.chain(c, x + sway, floor - b.y - tall + 6, floor - up, sway); else { const t = b.s === 'falls' ? b.t : b.s === 'stands' ? b.t + 24 : 200, lean = Math.sin(t * .13 + i) * 13 * Math.exp(-t / 70); this.chain(c, x + lean, floor - HOOKS[i], floor - up, lean); }
-    if (b.s === 'gives' || b.s === 'falls') { const k = b.s === 'falls' ? 1 : .35 + b.t / BELL.gives * .5; for (const [r, a] of [[34, .3], [24, .34]] as const) { c.fillStyle = `rgba(3,5,11,${a})`; for (let v = -4; v <= 4; v++) { const u = Math.round(r * k * Math.sqrt(1 - (v / 4.6) ** 2)); c.fillRect(Math.round(x) - u, Math.round(floor) - 2 + v, u * 2, 1); } } }
+    if (b.s === 'gives' || b.s === 'falls') { const k = b.s === 'falls' ? 1 : Math.max(.2, .35 + b.t / BELL.gives * .5); for (const [r, a] of [[34, .3], [24, .34]] as const) { c.fillStyle = `rgba(3,5,11,${a})`; for (let v = -4; v <= 4; v++) { const u = Math.round(r * k * Math.sqrt(1 - (v / 4.6) ** 2)); c.fillRect(Math.round(x) - u, Math.round(floor) - 2 + v, u * 2, 1); } } }
     if (b.s === 'falls' || b.s === 'gone') return; const at = Math.round(x + sway + (b.s === 'stands' && b.rung < 26 && b.rung & 2 ? 1 : 0) - wide / 2), top = Math.round(floor - b.y - tall + (b.s === 'stands' ? 2 : 0)); this.put(c, 'bell', at, top); if (b.struck) this.cracks(c, at, top, b.struck);
   }
   /** It cracks where it is struck, further every time. */
@@ -172,12 +172,12 @@ export class Spire extends Scape<Belfry> {
   signs(w: World): { keys: readonly string[]; now?: boolean; how?: 'mash'; part?: number } | null {
     const h = w.hero, r = this.rules(w); if (w.scene || h.hook) return null; const wood = this.kindles(w); if (wood) return wood; if (h.taken) return { keys: ['blade'], how: 'mash', now: true, part: r.surge.tugs / GRASP.tugs[w.hard] }; if (h.grip) return h.move === 'hang' && this.climbed < 2 ? { keys: ['up'], now: true } : null; if (this.leaps) return { keys: ['leap'], now: true }; if (this.flew < 2 && w.gifts.has('chain') && h.y <= 0 && prey(w, r.land, h)?.move === 'hang') return { keys: ['shield', 'leap'], now: true }; if (h.y > 0 || w.foes().some(f => Math.abs(f.at! + f.y - h.at!) < 60 && Math.abs(f.x - h.x) < 170)) return null;
     if (r.lever < 0 && Math.abs(h.x - LEVER.x) < 44 && Math.abs(h.at! - LEVER.y) < 4) return { keys: ['blade'], now: true }; if (r.crack < 0 && r.rung > 60 && Math.abs(h.x - KNELL.x) < 46 && Math.abs(h.at! - KNELL.y) < 4 && h.y <= 0) return { keys: ['blade'], now: true };
-    if (r.lever > 30 && r.lever < 999 && !this.down && Math.abs(h.at! - LEVER.y) < 4 && h.y <= 0) return { keys: ['down', 'leap'], now: true }; if (this.tore < 1 && this.says < SAYS && w.gifts.has('chain') && r.hung(w, h) && h.y <= 0 && ++this.says) return { keys: ['shield', 'leap'], now: true };
+    if (r.lever > 30 && r.lever < 999 && !this.down && this.drops < SAYS && Math.abs(h.at! - LEVER.y) < 4 && h.y <= 0 && ++this.drops) return { keys: ['down', 'leap'], now: true }; if (this.tore < 1 && this.says < SAYS && w.gifts.has('chain') && r.hung(w, h) && h.y <= 0 && ++this.says) return { keys: ['shield', 'leap'], now: true };
     return this.told < 2 && this.says < SAYS && w.gifts.has('chain') && (RINGS[within(r.land, h)]?.y ?? 0) - h.at! > 110 && ++this.says ? { keys: ['shield', 'leap'], now: true } : null;
   }
   /** How often he has gone over an edge. */ private climbed = 0; private pulled = false;
   /** How often he has hung on a ring. For how long he has been shown that he can leap once more in the air, over a depth, and whether he is just now. */
-  private told = 0; /** For how long the keys for a ring have been shown him. */ private says = 0; /** How often he has come down on a bird. */ private flew = 0; /** He has torn at a bell. He has gone down from the lever to the gate. */ private tore = 0; private down = false; private shown = 0; private leaps = false;
+  private told = 0; /** For how long the keys for a ring have been shown him. */ private says = 0; /** How often he has come down on a bird. */ private flew = 0; /** He has torn at a bell. He has gone down from the lever to the gate. */ private tore = 0; private down = false; private drops = 0; private shown = 0; private leaps = false;
   /** What passes close to the eye, in the measure of the picture. */
   front(w: World) { this.shafts(w); const c = this.v.g, cam = w.cam, high = this.rules(w).land.high; if (cam < ROOMS[2].x0 * CELL) for (const [x, name, low, up = 0] of NEAR) { const b = this.box(name), at = x - cam * 1.32; if (at > -b[2] && at < W) this.put(c, name, at, (low === null ? -up : H - b[3] + low) + (high - 130) * 1.2); } }
 }

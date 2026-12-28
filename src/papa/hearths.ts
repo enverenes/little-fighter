@@ -6,7 +6,7 @@ import type { Actor, Pad, World } from './world';
 /** Where one of them is built, in fields: the middle of its wood, and the ground it stands on. */
 export interface Hearth { readonly x: number; readonly y: number }
 /** How far from the middle of the wood he kneels, from how far he goes there, and how far away everybody has to be who means him harm. How long the way to his place takes, and how long he sits at least. */
-export const SITS = { off: 47, near: 78, alone: 170, comes: 16, least: 24 } as const;
+export const SITS = { off: 47, near: 78, alone: 170, comes: 16, least: 24, asks: 52 } as const;
 /** Which beat of `wakes` is what: he kneels, his palm goes along the blade, the fist is out over the wood, it falls, it catches, he sits down. */
 export const BEATS = { kneels: 0, cuts: 1, holds: 2, falls: 3, burns: 4, sits: 5 } as const;
 const HIS = /^(wakes|warms|sits|departs)$/, CALM = /^(idle|stand|low|ease|walk|run|pant|land)$/;
@@ -40,7 +40,7 @@ export class Hearths {
       if (b === BEATS.falls && n === 14) { says('stirs'); w.cue('eglow', x, .8, .6); }
       if (b === BEATS.burns && n === 0) this.burns(w, h, says);
     }
-    if (h.move === 'sits' && this.sat++ === 0) { if (h.hp < h.max) { w.cue('crelief', h.x, 1, .5); w.say({ k: 'mend', x: h.x, z: h.z }); } h.hp = h.max; w.say({ k: 'rests' }); }
+    if (h.move === 'sits' && ++this.sat === SITS.asks) w.say({ k: 'rests' }); if (h.move === 'sits' && this.sat === 1) { if (h.hp < h.max) { w.cue('crelief', h.x, 1, .5); w.say({ k: 'mend', x: h.x, z: h.z }); } h.hp = h.max; }
   }
   private burns(w: World, h: Actor, says: (what: string, k?: number) => void) { this.lit[this.at] = 0; says('catches'); w.cue('eburst', this.all[this.at].x * CELL, .85); w.cue('gpull', h.x, .6, .5); w.shake(5); w.kick(-h.face as 1 | -1, 2); w.say({ k: 'woken', of: w.place + this.at }); }
   /** How loud the nearest of them is. */

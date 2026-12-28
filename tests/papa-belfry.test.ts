@@ -138,12 +138,12 @@ function under(hx: number, gx: number) {
   return { ...t, g, bells: r.bells.all, runs: (n: number, pad: (i: number) => Partial<Pad> = () => ({})) => { for (let i = 0; i < n; i++) { still(); w.step(press(pad(i))); } } };
 }
 test('in the second half a bell comes down on whoever stands under it, on him and on the ringer', () => {
-  const him = under(2510, 2860), had = him.h.hp; him.runs(BELL.gives + 60); assert.equal(him.bells[0].s, 'stands', 'the one closest to him'); assert.deepEqual(him.bells.slice(1).map(b => b.s), ['hangs', 'hangs'], 'one after the other'); assert.ok(him.h.hp <= had - BELL.man * .5, `${had} to ${him.h.hp}`);
-  const away = under(2510, 2860), hp = away.h.hp; away.runs(BELL.gives + 60, i => ({ x: i > 40 ? 1 : 0 })); assert.equal(away.bells[0].s, 'stands'); assert.equal(away.h.hp, hp, 'there is time to get out from under it');
-  const ringer = under(2440, 2512), was = ringer.g.hp; ringer.runs(BELL.gives + 34); assert.equal(ringer.bells[0].s, 'gone', 'it breaks on him'); assert.ok(ringer.g.hp <= was - BELL.ringer); assert.equal(ringer.g.move, 'hurt');
+  const him = under(2510, 2860), had = him.h.hp; him.runs(BELL.learns + BELL.gives + 60); assert.equal(him.bells[0].s, 'stands', 'the one closest to him'); assert.deepEqual(him.bells.slice(1).map(b => b.s), ['hangs', 'hangs'], 'one after the other'); assert.ok(him.h.hp <= had - BELL.man * .5, `${had} to ${him.h.hp}`);
+  const away = under(2510, 2860), hp = away.h.hp; away.runs(BELL.learns + BELL.gives + 60, i => ({ x: i > 40 ? 1 : 0 })); assert.equal(away.bells[0].s, 'stands'); assert.equal(away.h.hp, hp, 'there is time to get out from under it');
+  const ringer = under(2440, 2512), was = ringer.g.hp; ringer.runs(BELL.learns + BELL.gives + 34); assert.equal(ringer.bells[0].s, 'gone', 'it breaks on him'); assert.ok(ringer.g.hp <= was - BELL.ringer); assert.equal(ringer.g.move, 'hurt');
 });
 test('a bell that stands there rings when it is struck, and that is what he cannot bear', () => {
-  const { h, g, l, w, bells, runs } = under(2600, 2870); runs(BELL.gives + 60); const b = bells[1]; assert.equal(b.s, 'stands'); l.stands(h, b.x + 46, TOP); h.face = -1; w.set(h, 'idle'); const was = g.hp; runs(12, i => ({ attack: i === 0 })); assert.equal(b.struck, 1); assert.equal(g.hp, was - BELL.rings); assert.equal(g.move, 'winces', 'he holds his own with both hands');
+  const { h, g, l, w, bells, runs } = under(2600, 2870); runs(BELL.learns + BELL.gives + 60); const b = bells[1]; assert.equal(b.s, 'stands'); l.stands(h, b.x + 46, TOP); h.face = -1; w.set(h, 'idle'); const was = g.hp; runs(12, i => ({ attack: i === 0 })); assert.equal(b.struck, 1); assert.equal(g.hp, was - BELL.rings); assert.equal(g.move, 'winces', 'he holds his own with both hands');
   for (let k = 0; k < 6 && b.s === 'stands'; k++) { l.stands(h, b.x + 46, TOP); h.face = -1; w.set(h, 'idle'); runs(50, i => ({ attack: i === 0 })); } assert.equal(b.s, 'gone', 'and in the end it breaks'); assert.equal(b.struck, BELL.holds); assert.equal(g.hp, was - BELL.rings, 'for a while he is deaf after it');
 });
 test('nothing in the tower asks for a sound that isn\'t there', () => {

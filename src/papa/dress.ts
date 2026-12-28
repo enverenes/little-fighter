@@ -3,7 +3,7 @@
 
 export type Tone = readonly [r: number, g: number, b: number];
 /** One light on a figure: its colour, the side of the screen it comes from (1 right, -1 left, 0 from above) and how strong it is, 0 to 1. `edge`: the colour it has where it comes over somebody's outline from behind, if that isn't its own. */
-export interface Lit { color: string; side: -1 | 0 | 1; a: number; edge?: string }
+export interface Lit { color: string; side: -1 | 0 | 1; a: number; edge?: string; /** How far it also reaches into the shade, because it is so near. */ fills?: number }
 /** What is left of every colour in a place, what is left of it in the shadow, and the air itself, with how much of it lies on everybody. `wash`: so far every colour goes over into that of the light, the way moonlight takes the colours out of things. `front`: what is left of every colour on the side that somebody turns to us, because the light comes from behind him. */
 export interface Mood { readonly light: Tone; readonly dark: Tone; readonly air: Tone; readonly thick: number; readonly wash: number; readonly front?: Tone }
 /** `all`: how much of the light of the place he takes on. `rim`: whether his outline is made dark as well, because nobody has drawn it dark. `steel`: whatever shines in his hand shines down to its point. `edge`: and it never lies in his own shade, because somebody has to look out for it. `lamps`: he carries lights, and everything yellow on him is one. */
@@ -64,6 +64,8 @@ const GRAZED = .34, LIES = .72;
 const WHOLE = .65, GAP = 14, FROM = [[-.8, -.6], [0, -1], [.8, -.6]] as const, THREE = [0, 1, 2] as const, EYE = [.3, .59, .11] as const;
 let room = 0, dots = new Int32Array(0), far = new Int16Array(0), hill = new Float32Array(0), soft = new Float32Array(0), part = new Int32Array(0), size = new Int32Array(0), edge = new Uint8Array(0), turn = [soft, soft, soft], mean = [soft, soft, soft];
 const root = (i: number) => { while (part[i] !== i) i = part[i] = part[part[i]]; return i; };
+/** Close to a fire even his shady side isn't the colour of the place any more. */
+const filled = (shade: readonly number[], lit: readonly Lit[]) => { const l = lit.find(q => q.fills); if (!l) return shade; const c = tone(l.color), by = (shade[0] + shade[1] + shade[2]) / (c[0] + c[1] + c[2]) * 1.12; return shade.map((v, i) => v + (c[i] * by - v) * l.fills!); };
 /** Somebody who stands in a place, the way its painter would have set him into it. The light comes from behind him and from above: what he turns to us lies in the shade of the place, and only what is turned to a light is lit, in two flat steps.
  *  A whole patch of his drawing is lit or it isn't, so that no border runs through it that nobody has drawn; only the large ones are lit in part. Where a light meets his outline there is one row of bright dots, and it ends where he gets thin. */
 export function stand(p: Uint8ClampedArray, wide: number, high: number, ox: number, oy: number, foot: number, m: Mood, lit: readonly Lit[], how: How) {
@@ -78,7 +80,7 @@ export function stand(p: Uint8ClampedArray, wide: number, high: number, ox: numb
   for (let k = 0; k < 2; k++) { for (let o = 1; o < n - 1; o++) soft[o] = (hill[o - 1] + hill[o] * 2 + hill[o + 1]) / 4; for (let o = v; o < n - v; o++) hill[o] = (soft[o - v] + soft[o] * 2 + soft[o + v]) / 4; }
   // the patches of his drawing, and how far each of them is turned to the lights
   for (let o = 0; o < n; o++) part[o] = o; for (let o = v + 1; o < end; o++) { const c = dots[o]; if (c < 0) continue; if (dots[o - 1] === c) part[root(o)] = root(o - 1); if (dots[o - v] === c) part[root(o)] = root(o - v); }
-  const all = THREE.map(k => { const l = from(lit, (k - 1) as -1 | 0 | 1), top = Math.max(.001, ...l.c), rims = lit.filter(q => q.side === k - 1 && q.edge), rim = rims.length ? tone(rims[0].edge!) : l.c.map(q => q * 255); return { a: l.a, sky: k === 1 ? l.c : l.c.map(q => (.42 + .58 * q / top) * 1.08), rim }; }), shade = m.front ?? m.dark;
+  const all = THREE.map(k => { const l = from(lit, (k - 1) as -1 | 0 | 1), top = Math.max(.001, ...l.c), rims = lit.filter(q => q.side === k - 1 && q.edge), rim = rims.length ? tone(rims[0].edge!) : l.c.map(q => q * 255); return { a: l.a, sky: k === 1 ? l.c : l.c.map(q => (.42 + .58 * q / top) * 1.08), rim }; }), shade = filled(m.front ?? m.dark, lit);
   for (const k of THREE) { if (!all[k].a) continue; const to = turn[k], sum = mean[k], [lx, ly] = FROM[k]; sum.fill(0, 0, n); for (let o = v + 1; o < end; o++) if (dots[o] >= 0) { const e = (hill[o - 1] - hill[o + 1]) / 2 * lx + (hill[o - v] - hill[o + v]) / 2 * ly; to[o] = e; sum[root(o)] += e; } }
   for (let o = v + 1; o < end; o++) if (dots[o] >= 0) size[root(o)]++;
   const large = WHOLE * r * r, step = (k: number, o: number) => { const q = root(o), e = turn[k][o], u = size[q] > large ? e : mean[k][q] / size[q] * .75 + e * .25; return u > LIES ? 2 : u > GRAZED ? 1 : 0; };
