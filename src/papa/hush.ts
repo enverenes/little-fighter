@@ -3,6 +3,7 @@
 import { cast } from './glow';
 import { grain, laid, LONG as PIECE } from './ink';
 import type { Who } from './moves';
+import { ACROSS, FOOT, gap, slabs, type Gap, type Slabs } from './slabs';
 import type { Look } from './stretch';
 import { BREATH, CHAINS, DOOR, END, PITS, speed, VEIN, type Iron, type Kind, type Pit, type Ring, type Vein as Rules } from './vein';
 import type { View } from './view';
@@ -13,6 +14,8 @@ const W = 640, H = 360, LINE = VEIN.line;
 const DOT = 2, NX = W / DOT + 1, NY = H / DOT;
 /** Which dot of four by four gives way first. In how many steps it gets dark. */
 const STEPS = 5;
+/** The first moment after a sound has reached a stone: all its joints are as bright as that. */
+const CREST = 2, AFTER = 5, abgr = (c: string) => (255 << 24 | parseInt(c.slice(5, 7), 16) << 16 | parseInt(c.slice(3, 5), 16) << 8 | parseInt(c.slice(1, 3), 16)) >>> 0;
 /** For how many ticks a place stays visible after a sound has passed it. */
 const STAYS: Readonly<Record<Kind, number>> = { forge: 86, door: 104, step: 34, blow: 64, iron: 58, fall: 70, drip: 52, cry: 58 };
 /** Along the ground it takes longer than up the walls. */
@@ -23,6 +26,9 @@ const FADE = Object.fromEntries((Object.keys(STAYS) as Kind[]).map(k => [k, fade
 /** What each step of the dark does to a dot: how much of the picture it hides, and how much of the lines it lets through. */
 const HIDES = Uint32Array.from({ length: STEPS + 1 }, (_, n) => ((255 - Math.round(n / STEPS * 214)) << 24 | 7 << 16 | 3 << 8 | 2) >>> 0), LETS = Uint32Array.from({ length: STEPS + 1 }, (_, n) => (Math.round(n / STEPS * 255) << 24) >>> 0);
 const COLD = '#8fd6e2', PALE = '#d8f4f6', FAINT = '#3f7486', EMBER = '#ff9a44', GLOW = '#ffce7a', ASH = '#a8481c';
+const BRIGHT = [abgr(PALE), abgr(COLD)] as const, HOT = [abgr(GLOW), abgr(EMBER)] as const, DIM = [abgr(COLD), abgr(FAINT)] as const;
+/** The great blow comes as a wall that is bent, and once more where the ground begins: how much later it is on each row. */
+const LEAN = Float32Array.from({ length: H + 40 }, (_, y) => { const up = Math.min(y, LINE) - 150, low = Math.max(0, y - LINE); return up * up / 560 + low * .42 + low * low / 420; });
 /** For so many ticks the light of the lift is still to be seen, on its way back up. */
 const UP = 96;
 interface Speck { x: number; y: number; vx: number; vy: number; t: number; life: number; to: number; stone: number }
@@ -32,8 +38,8 @@ const px = (v: number) => Math.round(v * 2) / 2;
 export class Vein implements Look {
   private readonly seen = new Float32Array(NX * NY); private readonly slow = new Float32Array(NX * (LINE / DOT));
   private readonly dark = sheet(NX, NY); private readonly mask = sheet(NX, NY); private readonly glowing = sheet(NX, LINE / DOT); private readonly lines = sheet(W + DOT, H); private readonly veins = sheet(W + DOT, LINE);
-  private a: ImageData | null = null; private b: ImageData | null = null; private o: ImageData | null = null;
-  private readonly made = new Map<string, HTMLCanvasElement | null>(); private readonly edges = new Map<Pit, readonly [number, number][]>();
+  private readonly fresh0 = sheet(NX, NY); private n: ImageData | null = null; private slabs: Slabs | null = null; private readonly gaps = new Map<Pit, Gap>(); private a: ImageData | null = null; private b: ImageData | null = null; private o: ImageData | null = null;
+  private readonly made = new Map<string, HTMLCanvasElement | null>();
   private specks: Speck[] = []; private rung = new Map<Iron, number>(); private shakes = 0; private struck = 0; private door = 0; private him = 1; private flood = 0;
   constructor(private v: View) {}
   fresh() { this.specks = []; this.rung.clear(); this.shakes = 0; this.struck = 0; this.door = 0; this.him = 1; this.flood = 0; }
@@ -41,24 +47,22 @@ export class Vein implements Look {
   /* ---------- what a sound does to the dark ---------- */
   /** How far a point of the picture is from the place of a sound, along the ground and up the wall. */
   private way(r: Ring, x: number, y: number) { const y0 = STREET.top + r.z, dy = y >= LINE ? Math.abs(y - y0) * FLAT : (y0 - LINE) * FLAT + (LINE - y); return Math.hypot(x - r.x, dy); }
-  /** The great blow comes as a wall that is bent, and once more where the ground begins. */
-  private static lean(y: number) { const up = Math.min(y, LINE) - 150, low = Math.max(0, y - LINE); return up * up / 560 + low * .42 + low * low / 420; }
   private strong(w: World, r: Ring) { return r.k === 'door' ? 1 : r.k === 'forge' ? .8 + .2 * Math.min(1, w.cam / 2200) : r.n; }
   /** How bright it is at a place just now. */
   private lit(w: World, s: Rules, x: number, y: number) {
-    let most = 0; for (const r of s.rings) { const great = r.k === 'forge' || r.k === 'door', d = great ? Math.abs(r.x - x) + Vein.lean(y) : this.way(r, x, y); if (!great && d > r.far) continue; const since = r.t - d / speed(r.k), life = STAYS[r.k]; if (since < 0 || since > life) continue; most = Math.max(most, this.strong(w, r) * (great ? 1 : (1 - d / r.far) ** .5) * (since < 4 ? 1 : (1 - since / life) ** .8)); } return Math.min(1, most);
+    let most = 0; for (const r of s.rings) { const great = r.k === 'forge' || r.k === 'door', d = great ? Math.abs(r.x - x) + LEAN[Math.max(0, Math.round(y))] : this.way(r, x, y); if (!great && d > r.far) continue; const since = r.t - d / speed(r.k), life = STAYS[r.k]; if (since < 0 || since > life) continue; most = Math.max(most, this.strong(w, r) * (great ? 1 : (1 - d / r.far) ** .5) * (since < 4 ? 1 : (1 - since / life) ** .8)); } return Math.min(1, most);
   }
-  private measure(w: World, s: Rules, ox: number) {
-    const f = this.seen, sl = this.slow, h = w.hero; f.fill(0); sl.fill(0);
+  private measure(w: World, s: Rules, ox: number, pan: number, N: Uint32Array) {
+    const f = this.seen, sl = this.slow, h = w.hero, st = this.slabs!; f.fill(0); sl.fill(0); N.fill(0); const wall0 = ((-pan >> 1) % ACROSS + ACROSS) % ACROSS, floor0 = (ox % ACROSS + ACROSS) % ACROSS;
     const spot = (x: number, y0: number, r: number, k: number) => { for (let j = Math.max(0, Math.floor((y0 - r) / DOT)); j < Math.min(NY, (y0 + r * .6) / DOT); j++) { const y = j * DOT + 1, dy = y > y0 ? (y - y0) * FLAT : (y0 - y) * 1.1; for (let i = Math.max(0, Math.floor((x - r) / DOT) - ox); i < Math.min(NX, (x + r) / DOT - ox); i++) { const d = Math.hypot((ox + i) * DOT + 1 - x, dy); if (d < r) { const q = j * NX + i, v = k * (1 - d / r); if (v > f[q]) f[q] = v; } } } };
     for (const r of s.rings) {
-      const life = STAYS[r.k], k = this.strong(w, r), v = speed(r.k);
-      const fade = FADE[r.k]; if (r.k === 'forge' || r.k === 'door') {
-        const left = Math.abs(r.x - (ox * DOT + 1)), right = Math.abs(r.x - (ox + NX) * DOT); if (r.t - Math.max(left, right) / v > LONG || r.t * v < Math.min(left, right) && (r.x < ox * DOT || r.x > (ox + NX) * DOT)) continue;
-        for (let j = 0, q = 0; j < NY; j++) { const y = j * DOT + 1, late = r.t - Vein.lean(y) / v, wall = y < LINE; for (let i = 0; i < NX; i++, q++) { const since = late - Math.abs(r.x - (ox + i) * DOT - 1) / v; if (since < 0 || since >= LONG) continue; const n = since | 0; if (n <= life) { const b = k * fade[n]; if (b > f[q]) f[q] = b; } if (wall && ORE[n] > sl[q]) sl[q] = ORE[n]; } }
+      const life = STAYS[r.k], k = this.strong(w, r), v = speed(r.k), fade = FADE[r.k], [first, then] = this.tones(w, s, r);
+      if (r.k === 'forge' || r.k === 'door') {
+        const left = Math.abs(r.x - (ox * DOT + 1)), right = Math.abs(r.x - (ox + NX) * DOT); if (r.t - Math.max(left, right) / v > LONG || r.t * v < Math.min(left, right) - 30 && (r.x < ox * DOT || r.x > (ox + NX) * DOT)) continue;
+        for (let j = 0, q = 0; j < NY; j++) { const wall = j < FOOT, row = j * ACROSS, y = j * DOT + 1; let o = wall ? wall0 : floor0; for (let i = 0; i < NX; i++, q++, o = o + 1 === ACROSS ? 0 : o + 1) { const m = row + o, since = r.t - st.late[m] - (LEAN[y + st.y[m]] + Math.abs(r.x - (ox + i) * DOT - 1 - st.x[m])) / v; if (since < 0 || since >= LONG) continue; const n = since | 0; if (n <= life) { const b = k * fade[n]; if (b > f[q]) { f[q] = b; N[q] = n < CREST ? first : n < AFTER ? then : 0; } } if (wall && ORE[n] > sl[q]) sl[q] = ORE[n]; } }
       } else {
-        const R = Math.min(r.far, r.t * v), y0 = STREET.top + r.z, base = (y0 - LINE) * FLAT; if (R < 2 || r.t * v - r.far > life * v || r.x + R < ox * DOT || r.x - R > ox * DOT + W) continue; const i0 = Math.max(0, Math.floor((r.x - R) / DOT) - ox), i1 = Math.min(NX, Math.ceil((r.x + R) / DOT) - ox + 1);
-        for (let j = Math.max(0, Math.floor((y0 - R) / DOT)); j < Math.min(NY, (y0 + R / FLAT) / DOT + 1); j++) { const y = j * DOT + 1, dy = y >= LINE ? Math.abs(y - y0) * FLAT : base + LINE - y; if (dy > R) continue; for (let i = i0, q = j * NX + i0; i < i1; i++, q++) { const dx = (ox + i) * DOT + 1 - r.x, d = Math.sqrt(dx * dx + dy * dy); if (d > R) continue; const since = r.t - d / v; if (since > life) continue; const b = k * Math.sqrt(1 - d / r.far) * fade[since | 0]; if (b > f[q]) f[q] = b; } }
+        const R = Math.min(r.far, r.t * v), y0 = STREET.top + r.z, base = (y0 - LINE) * FLAT, more = 28; if (R < 2 || r.t * v - r.far > life * v || r.x + R + more < ox * DOT || r.x - R - more > ox * DOT + W) continue; const i0 = Math.max(0, Math.floor((r.x - R - more) / DOT) - ox), i1 = Math.min(NX, Math.ceil((r.x + R + more) / DOT) - ox + 1);
+        for (let j = Math.max(0, Math.floor((y0 - R - more) / DOT)); j < Math.min(NY, (y0 + R / FLAT + more) / DOT + 1); j++) { const wall = j < FOOT, row = j * ACROSS, y = j * DOT + 1; let o = ((wall ? wall0 : floor0) + i0) % ACROSS; for (let i = i0, q = j * NX + i0; i < i1; i++, q++, o = o + 1 === ACROSS ? 0 : o + 1) { const m = row + o, Y = y + st.y[m], dy = wall ? base + LINE - Y : Math.abs(Y - y0) * FLAT, dx = (ox + i) * DOT + 1 + st.x[m] - r.x, d = Math.sqrt(dx * dx + dy * dy); if (d > R) continue; const since = r.t - st.late[m] * .6 - d / v; if (since < 0 || since > life) continue; const b = k * Math.sqrt(1 - d / r.far) * fade[since | 0]; if (b > f[q]) { f[q] = b; N[q] = since < CREST ? first : since < AFTER - 1 ? then : 0; } } }
       }
     }
     if (!s.fall && h.hp > 0) spot(h.x, STREET.top + h.z, 44, .42 * this.him); // so much he always knows of the ground: his blade is there
@@ -68,10 +72,18 @@ export class Vein implements Look {
     if (this.door > 0) for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const x = (ox + i) * DOT + 1, y = j * DOT + 1, d = Math.hypot((x - DOOR) * .8, y > LINE ? (y - LINE) * 1.2 : (y - 190) * .9); const b = this.door * (.9 - Math.max(0, d - 60) / 260); if (b > f[j * NX + i]) f[j * NX + i] = b; }
   }
 
+  /** What colour the joints have in the first moment. A sound that somebody down here has heard comes back warm. */
+  private tones(w: World, s: Rules, r: Ring): readonly [number, number] {
+    if (r.k === 'door') return HOT; if (r.k === 'forge') return BRIGHT; const caught = r.k === 'cry' || !r.mute && r.k !== 'drip' && w.actors.some(a => { const m = s.minds.get(a.id); return !!m && a.hp > 0 && Math.hypot(a.x - r.x, (a.z - r.z) * 1.2) < r.far && s.loud(a.x) <= .08; }); return r.k === 'fall' || caught ? HOT : r.k === 'iron' || r.k === 'blow' ? BRIGHT : DIM;
+  }
+
   /* ---------- one tick ---------- */
   tick(w: World) {
     const s = w.stretch as Rules; this.flood = w.great ? Math.min(.92, this.flood + .09) : this.flood * .94 - .004; if (this.shakes > 0) this.shakes--; if (this.struck > 0) this.struck--; for (const i of s.irons) { const n = this.rung.get(i) ?? 0; if (n > 0) this.rung.set(i, n * .986 - .002); }
     this.him += ((s.end > 6 && s.end < END.still ? .0 : 1) - this.him) * .06; this.door = Math.max(0, Math.min(1, (s.end - END.still) / (END.open - END.still)));
+    for (const r of s.rings) if (r.k === 'drip' && r.t === 1) for (let n = -1; n < 2; n++) this.specks.push({ x: r.x, y: STREET.top + r.z, vx: n * .6 + (Math.random() - .5) * .4, vy: -1.2 - Math.random() * .5, t: 0, life: 24, to: STREET.top + r.z + 1, stone: 0 });
+    for (const p of PITS) if (Math.abs(p.x - w.cam - W / 2) < W / 2 && Math.random() < .09 * this.warm(w, s, p)) this.specks.push({ x: p.x + (Math.random() - .5) * p.half * 1.5, y: STREET.top + p.z1 - 6 - Math.random() * 10, vx: (Math.random() - .5) * .3, vy: -.35 - Math.random() * .35, t: 0, life: 44 + Math.random() * 40, to: 999, stone: -1 });
+    for (const a of w.actors) { const m = s.minds.get(a.id); if (m?.at && a.hp > 0 && (m.s === 'stirs' || m.s === 'hunts' && m.t < 40) && this.v.time % 5 === 0) this.specks.push({ x: a.x, y: STREET.top + a.z - (a.who === 'husk' ? 34 : 30) + Math.random() * 8, vx: (m.at.x > a.x ? 1 : -1) * (.9 + Math.random()), vy: -.5 + Math.random() * .4, t: 0, life: 16 + Math.random() * 10, to: 999, stone: -1 }); }
     this.specks = this.specks.filter(p => { p.t++; if (p.t < 0) return true; p.x += p.vx; p.y += p.vy; p.vy += p.stone > 0 ? .34 : p.stone < 0 ? 0 : .11; if (p.y > p.to) { p.y = p.to; if (p.stone && p.vy > 2) { p.vy *= -.28; p.vx = p.vx * .6 + (grain(p.x, p.t) - .5) * 1.6; } else { p.vy = 0; p.vx = 0; } } return p.t < p.life; });
   }
   react(b: Beat, w: World) {
@@ -85,17 +97,15 @@ export class Vein implements Look {
   }
 
   /* ---------- holes ---------- */
-  /** Its rim, broken off differently everywhere. The upper row first, then back along the lower one. */
-  private rim(p: Pit) {
-    let e = this.edges.get(p); if (e) return e; const top: [number, number][] = [], low: [number, number][] = [], n = Math.ceil(p.half / 4); for (let i = -n; i <= n; i++) { const x = i * p.half / n, round = Math.max(0, Math.abs(i) - n + 2) * 5; top.push([x, p.z0 + round + (grain(p.x + i * 7, 3) - .5) * 5]); low.unshift([x, p.z1 - round + (grain(p.x + i * 5, 9) - .5) * 5]); } e = [...top, ...low]; this.edges.set(p, e); return e;
-  }
-  private hole(c: CanvasRenderingContext2D, p: Pit, x: number, cut = 0) { c.beginPath(); this.rim(p).forEach(([dx, z], i) => { const X = Math.round(x + dx), Y = Math.round(STREET.top + Math.min(z, cut || 999)); if (i) c.lineTo(X, Y); else c.moveTo(X, Y); }); c.closePath(); }
-  under(w: World) { const c = this.v.g; for (const p of PITS) { const x = p.x - w.cam; if (x < -90 || x > W + 90) continue; c.fillStyle = '#010203'; this.hole(c, p, x); c.fill(); }
+  private hole(p: Pit) { let g = this.gaps.get(p); if (!g) this.gaps.set(p, g = gap(p)); return g; }
+  /** Those that are to be seen, and where in the picture they begin. */
+  private *holes(cam: number) { for (const p of PITS) if (Math.abs(p.x - cam - W / 2) < W / 2 + 80) { const g = this.hole(p); yield [p, g, g.x - cam, STREET.top + g.z] as const; } }
+  under(w: World) { const c = this.v.g; for (const [, g, x, y] of this.holes(w.cam)) c.drawImage(g.black, px(x), y);
     for (const i of (w.stretch as Rules).irons) if (i.falls > 60 && Math.abs(i.x - w.cam - W / 2) < W / 2 + 90) for (let k = 0; k < 17; k++) { c.fillStyle = k % 3 ? FAINT : COLD; this.stone(c, i.x - w.cam + (grain(k + i.x, 4) - .5) * 116, STREET.top + 8 + grain(k, i.x) * 62, 2 + grain(k * 7, 5) * 5, k + i.x); } }
   /** Whoever falls into one is behind its front rim. */
   over(w: World) {
     const s = w.stretch as Rules, c = this.v.g, floor = this.v.ground('vein'); for (const [p, a] of [...(s.fall ? [[s.fall.pit, w.hero] as const] : []), ...[...s.sinks].map(([id, q]) => [q.pit, w.actors.find(o => o.id === id)] as const)]) {
-      if (!a) continue; const x = p.x - w.cam; c.save(); c.beginPath(); c.rect(x - 120, STREET.top + p.z1 - 5, 240, H); c.clip(); for (const at of laid(w.cam)) c.drawImage(floor, px(at), LINE, PIECE, H - LINE); c.restore();
+      if (!a) continue; const q = this.hole(p), x = px(q.x - w.cam); c.save(); c.beginPath(); q.low.forEach((z, i) => c.rect(x + i, STREET.top + q.z + (z < 0 ? p.z1 - q.z : z), 1, H)); c.clip(); for (const at of laid(w.cam)) c.drawImage(floor, px(at), LINE, PIECE, H - LINE); c.restore();
     }
   }
 
@@ -121,50 +131,36 @@ export class Vein implements Look {
 
   /* ---------- the dark ---------- */
   light(w: World) {
-    const s = w.stretch as Rules, v = this.v, c = v.g, cam = w.cam, ox = Math.floor(cam / DOT), off = ox * DOT - cam, h = w.hero; this.measure(w, s, ox);
+    const s = w.stretch as Rules, v = this.v, c = v.g, cam = w.cam, ox = Math.floor(cam / DOT), off = ox * DOT - cam, h = w.hero, lines = v.img['vein-lines'], ore = v.img['vein-ore'], pan = Math.round(v.pan - off); if (!lines || !ore) return; this.slabs ??= slabs(lines);
     const dg = this.dark.getContext('2d')!, mg = this.mask.getContext('2d')!, og = this.glowing.getContext('2d')!, a = this.a ??= dg.createImageData(NX, NY), b = this.b ??= mg.createImageData(NX, NY), o = this.o ??= og.createImageData(NX, LINE / DOT), f = this.seen;
-    const A = new Uint32Array(a.data.buffer), B = new Uint32Array(b.data.buffer), O = new Uint32Array(o.data.buffer), sl = this.slow, wall = sl.length;
+    const ng = this.fresh0.getContext('2d')!, n0 = this.n ??= ng.createImageData(NX, NY), A = new Uint32Array(a.data.buffer), B = new Uint32Array(b.data.buffer), O = new Uint32Array(o.data.buffer), sl = this.slow, wall = sl.length; this.measure(w, s, ox, pan, new Uint32Array(n0.data.buffer)); ng.putImageData(n0, 0, 0);
     for (let j = 0, q = 0; j < NY; j++) for (let i = 0; i < NX; i++, q++) { const n = Math.min(STEPS, f[q] * STEPS + .5 | 0); A[q] = HIDES[n]; B[q] = LETS[n]; if (q < wall) O[q] = LETS[Math.min(STEPS, sl[q] * STEPS + .5 | 0)]; }
-    dg.putImageData(a, 0, 0); mg.putImageData(b, 0, 0); og.putImageData(o, 0, 0); c.imageSmoothingEnabled = false; const lines = v.img['vein-lines'], ore = v.img['vein-ore']; if (!lines || !ore) return;
+    dg.putImageData(a, 0, 0); mg.putImageData(b, 0, 0); og.putImageData(o, 0, 0); c.imageSmoothingEnabled = false;
     // lines: the wall goes by slower than the ground, and where there is a hole there are none
-    const g = this.lines.getContext('2d')!; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W + DOT, H); g.imageSmoothingEnabled = false; const pan = Math.round(v.pan - off); g.drawImage(lines, 0, 0, 1080, LINE, pan, 0, 1080, LINE);
+    const g = this.lines.getContext('2d')!; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W + DOT, H); g.imageSmoothingEnabled = false; g.drawImage(lines, 0, 0, 1080, LINE, pan, 0, 1080, LINE);
     for (const at of laid(ox * DOT, DOT)) g.drawImage(lines, 0, LINE, PIECE, H - LINE, at, LINE, PIECE, H - LINE);
-    for (const p of PITS) { const x = p.x - ox * DOT; if (x < -90 || x > W + 90) continue; g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; this.hole(g, p, x); g.fill(); g.globalCompositeOperation = 'source-over'; this.broken(g, p, x); }
-    g.globalCompositeOperation = 'destination-out'; for (const q of w.actors) if (Math.abs(q.x - cam - W / 2) < W / 2 + 60) this.cuts(g, q, w, ox * DOT);
-    g.globalCompositeOperation = 'destination-in'; g.drawImage(this.mask, 0, 0, NX * DOT, H); const k = this.veins.getContext('2d')!; k.globalCompositeOperation = 'source-over'; k.clearRect(0, 0, W + DOT, LINE); k.imageSmoothingEnabled = false; k.drawImage(ore, pan, 0); k.globalCompositeOperation = 'destination-in'; k.drawImage(this.glowing, 0, 0, NX * DOT, LINE);
+    for (const [, q, x, y] of this.holes(ox * DOT)) { g.globalCompositeOperation = 'destination-out'; g.drawImage(q.black, x, y); g.globalCompositeOperation = 'source-over'; g.drawImage(q.edge, x, y); }
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(this.mask, 0, 0, NX * DOT, H); g.globalCompositeOperation = 'source-atop'; g.drawImage(this.fresh0, 0, 0, NX * DOT, H); g.globalCompositeOperation = 'source-over';
+    for (const [p, q, x, y] of this.holes(ox * DOT)) { const k = this.warm(w, s, p); if (k) { g.globalAlpha = k; g.drawImage(q.deep, x, y); g.globalAlpha = 1; } }
+    g.globalCompositeOperation = 'destination-out'; for (const q of w.actors) if (Math.abs(q.x - cam - W / 2) < W / 2 + 60) this.cuts(g, q, w, ox * DOT); g.globalCompositeOperation = 'source-over';
+    const k = this.veins.getContext('2d')!; k.globalCompositeOperation = 'source-over'; k.clearRect(0, 0, W + DOT, LINE); k.imageSmoothingEnabled = false; k.drawImage(ore, pan, 0); k.globalCompositeOperation = 'destination-in'; k.drawImage(this.glowing, 0, 0, NX * DOT, LINE);
     c.save(); c.drawImage(this.dark, off, 0, NX * DOT, H); c.drawImage(this.lines, off, 0); if (s.end < END.still) { c.globalAlpha = s.end > 0 ? Math.max(0, Math.round((1 - s.end / 60) * 5) / 5) : 1; c.drawImage(this.veins, off, 0); c.globalAlpha = 1; }
+    for (const [p] of this.holes(cam)) cast(c, 'fire', p.x - cam, STREET.top + p.z1 - 3, p.half * 1.5, 15, .55 * this.warm(w, s, p));
     if (s.intro && s.t < UP) this.cage(px(-cam), Math.round(LINE - 1 - s.t * s.t * .034), 1 - s.t / UP);
-    this.waves(w, s); this.gate(w, s); for (const p of PITS) this.near(w, p); for (const i of s.irons) this.iron(w, s, i); this.traps(w, s);
-    for (const q of [...w.actors].sort((m, n) => m.z - n.z)) if (q !== h && q.hp > 0 && s.minds.has(q.id)) { const m = s.minds.get(q.id)!, y = STREET.top + q.z - 30, lit = this.lit(w, s, q.x, y), hears = m.s === 'stirs' || m.s === 'hunts' && m.t < 40, wakes = hears || m.s === 'hunts' || m.s === 'roams', breath = .5 + .5 * Math.sin((m.t % BREATH) / BREATH * Math.PI * 2); this.piece(q, w, 'line', wakes ? EMBER : ASH, Math.max(lit * 1.1, this.door, hears ? .8 : 0)); this.piece(q, w, 'ember', EMBER, m.s === 'sleeps' ? .2 + breath * .3 : m.s === 'stirs' ? (v.time >> 2 & 1 ? 1 : .7) : 1); if (hears) this.ear(w, q, m.at); }
+    this.gate(w, s); for (const i of s.irons) this.iron(w, s, i); this.traps(w, s);
+    for (const q of [...w.actors].sort((m, n) => m.z - n.z)) if (q !== h && q.hp > 0 && s.minds.has(q.id)) { const m = s.minds.get(q.id)!, y = STREET.top + q.z - 30, lit = this.lit(w, s, q.x, y), hears = m.s === 'stirs' || m.s === 'hunts' && m.t < 40, wakes = hears || m.s === 'hunts' || m.s === 'roams', breath = .5 + .5 * Math.sin((m.t % BREATH) / BREATH * Math.PI * 2); if (hears) cast(c, 'fire', q.x - cam, STREET.top + q.z, 40, 11, .5 + .3 * (v.time >> 2 & 1)); this.piece(q, w, 'line', wakes ? EMBER : ASH, Math.max(lit * 1.1, this.door, hears ? .8 : 0)); this.piece(q, w, 'ember', EMBER, m.s === 'sleeps' ? .2 + breath * .3 : m.s === 'stirs' ? (v.time >> 2 & 1 ? 1 : .7) : 1); }
     { const on = s.fall ? Math.max(0, 1 - s.fall.t / 16) : 1 - v.props.dim(w); this.piece(h, w, 'line', this.door > .3 ? EMBER : COLD, Math.max(.7 * this.him, this.lit(w, s, h.x, STREET.top + h.z - 26), this.door * .7) * on); this.piece(h, w, 'blade', PALE, .9 * Math.max(.25, this.him) * on); }
     for (const p of this.specks) { if (p.t < 0) continue; const y = Math.round(p.y), x = Math.round(p.x - cam), lit = Math.max(p.stone < 0 ? .8 * (1 - p.t / p.life) + .1 : p.stone > 1 ? .5 : .35, this.lit(w, s, p.x, p.y)); if (p.life - p.t < 14 && p.t % 2) continue; c.globalAlpha = Math.round(lit * 5) / 5; c.fillStyle = p.stone < 0 ? EMBER : p.stone > 1 ? COLD : p.stone ? FAINT : COLD; if (p.stone > 1) this.stone(c, x, y, p.stone * .62, p.vy === 0 || p.to - p.y < 1 ? p.to : p.life); else c.fillRect(x, y, 1, p.stone ? 1 : 2); }
     c.globalAlpha = 1; c.restore();
-  }
-  /** It has heard something over there. */
-  private ear(w: World, a: Actor, at: { x: number; z: number } | null) {
-    if (!at) return; const c = this.v.g, way = at.x > a.x ? 1 : -1, x = Math.round(a.x - w.cam) + way * 9, y = Math.round(STREET.top + a.z - a.y) - (a.who === 'husk' ? 58 : 45), n = this.v.time % 24 >> 3; c.fillStyle = GLOW; c.globalAlpha = 1;
-    for (let q = 0; q <= n; q++) { const r = 5 + q * 4; for (let i = -r; i <= r; i++) { const an = i / r * .95; c.fillRect(Math.round(x + way * Math.cos(an) * r), Math.round(y + Math.sin(an) * r), 1, 1); } }
   }
   /** A broken piece of the roof: black, with a light edge and one crack. */
   private stone(c: CanvasRenderingContext2D, x: number, y: number, r: number, seed: number) {
     const at = Array.from({ length: 6 }, (_, i) => { const an = i / 6 * Math.PI * 2 + .3, q = r * (.72 + grain(seed + i * 3.1, seed) * .5); return [Math.round(x + Math.cos(an) * q * 1.25), Math.round(y - r * .7 + Math.sin(an) * q * .85)] as const; }), tone = c.fillStyle; c.fillStyle = '#070b0f'; c.beginPath(); at.forEach(([X, Y], i) => i ? c.lineTo(X, Y) : c.moveTo(X, Y)); c.closePath(); c.fill(); c.fillStyle = tone;
     const line = (a: readonly [number, number], b: readonly [number, number]) => { const n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]), 1); for (let k = 0; k < n; k++) c.fillRect(Math.round(a[0] + (b[0] - a[0]) * k / n), Math.round(a[1] + (b[1] - a[1]) * k / n), 1, 1); }; at.forEach((q, i) => line(q, at[(i + 1) % 6])); c.fillStyle = FAINT; line(at[4], [Math.round(x), Math.round(y - r * .5)]); line([Math.round(x), Math.round(y - r * .5)], at[1]);
   }
-  /** Broken stone all around, and a little of the wall that goes down. */
-  private broken(g: CanvasRenderingContext2D, p: Pit, x: number) {
-    const e = this.rim(p), n = e.length / 2; for (let i = 0; i < e.length; i++) { const [ax, az] = e[i], [bx, bz] = e[(i + 1) % e.length], len = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az))), top = i < n - 1; for (let k = 0; k < len; k++) { const X = Math.round(x + ax + (bx - ax) * k / len), Y = Math.round(STREET.top + az + (bz - az) * k / len); g.fillStyle = grain(X, Y) > .24 ? EMBER : GLOW; g.fillRect(X, Y, top ? 1 : 2, top ? 2 : 1); if (top && (X & 3) === 0) { const deep = 4 + grain(p.x + ax, k) * 13; for (let d = 2; d < deep; d += 2) { g.fillStyle = d < 6 ? ASH : '#5e2a14'; g.fillRect(X, Math.min(Y + d, STREET.top + p.z1 - 3), 1, 1); } } } }
-  }
-  /** Whoever stands at its rim feels it. */
-  private near(w: World, p: Pit) { const h = w.hero, d = Math.max(0, Math.abs(h.x - p.x) - p.half); if (d > 46 || h.hp <= 0) return; const c = this.v.g, k = Math.round((1 - d / 46) * 4) / 4, e = this.rim(p); c.fillStyle = EMBER; c.globalAlpha = k * .8; for (const [dx, z] of e) if (Math.abs(p.x + dx - h.x) < 62) c.fillRect(Math.round(p.x + dx - w.cam), Math.round(STREET.top + z), 2, 1); c.globalAlpha = 1; }
+  /** How much of the light from down there can be seen: when a sound has just gone over the hole, and by whoever stands at its edge. */
+  private warm(w: World, s: Rules, p: Pit) { const h = w.hero, d = Math.max(0, Math.abs(h.x - p.x) - p.half), near = h.hp > 0 && d < 46 ? 1 - d / 46 : 0; return Math.round(Math.max(near * .9 * this.him, Math.min(1, this.lit(w, s, p.x, STREET.top + (p.z0 + p.z1) / 2) * 1.1)) * 5) / 5; }
 
-  /** The front of every sound: a row of dots that runs over the ground and up the wall. */
-  private waves(w: World, s: Rules) {
-    const c = this.v.g, cam = w.cam; for (const r of s.rings) {
-      const R = r.t * speed(r.k); if (r.k === 'forge' || r.k === 'door') { const way = r.k === 'door' || r.x > cam + W ? -1 : 1; for (let y = 1; y < H; y += 2) { const x = Math.round(r.x + way * (R - Vein.lean(y)) - cam); if (x < -8 || x > W + 8) continue; const n = grain(y, r.t); c.fillStyle = r.k === 'door' ? GLOW : PALE; c.globalAlpha = n > .3 ? 1 : .4; c.fillRect(x, y, 1, 2); if (n > .55) { c.fillStyle = r.k === 'door' ? EMBER : COLD; c.globalAlpha = .6; c.fillRect(x - way * (2 + Math.floor(n * 7)), y, 2, 1); } } c.globalAlpha = 1; continue; }
-      if (R > r.far) continue; const y0 = STREET.top + r.z, k = (1 - R / r.far) * r.n, caught = r.k === 'cry' || !r.mute && r.k !== 'drip' && w.actors.some(a => { const m = s.minds.get(a.id); return !!m && a.hp > 0 && Math.hypot(a.x - r.x, (a.z - r.z) * 1.2) < r.far && s.loud(a.x) <= .08; }); c.fillStyle = r.k === 'fall' || caught ? EMBER : r.k === 'iron' || r.k === 'blow' ? PALE : COLD; c.globalAlpha = Math.max(caught ? .8 : .2, Math.round(k * 5) / 5); const wide = caught ? 2 : 1, step = r.k === 'drip' || r.k === 'step' && !caught ? 5 : 3, n = Math.max(6, Math.round(R * 6.28 / step));
-      for (let i = 0; i < n; i++) { const an = i / n * Math.PI * 2, x = r.x + Math.cos(an) * R, y = y0 + Math.sin(an) * R / FLAT; if (y >= LINE && y < H) c.fillRect(Math.round(x - cam), Math.round(y), wide, 1); } const base = (y0 - LINE) * FLAT; if (R > base) for (let y = LINE - 1; y > 0; y -= step) { const d = base + LINE - y; if (d >= R) break; const dx = Math.sqrt(R * R - d * d); c.fillRect(Math.round(r.x - dx - cam), y, 1, 1); c.fillRect(Math.round(r.x + dx - cam), y, 1, 1); } c.globalAlpha = 1;
-    }
-  }
   /** A piece of rail on a chain. The roof above some of them has cracks. */
   private iron(w: World, s: Rules, i: Iron) {
     const x = i.x - w.cam; if (x < -60 || x > W + 60) return; const c = this.v.g, n = this.rung.get(i) ?? 0, y = STREET.top + i.z - 74, lit = Math.max(.24, n, this.lit(w, s, i.x, y)), sway = Math.sin(this.v.time * .19) * n * 9; c.globalAlpha = Math.round(lit * this.him * 5) / 5; if (!c.globalAlpha) return;
