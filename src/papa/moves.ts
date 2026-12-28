@@ -247,7 +247,7 @@ const giant: Record<string, Move> = {
     steps: [
       { pic: 'b36', ticks: 9, beat: 0, cue: ['bdrag'] }, { pic: 'b36b', ticks: 8, beat: 0 }, { pic: 'b37', ticks: 8, beat: 1, cue: ['bchain'] }, { pic: 'b37b', ticks: 5, beat: 1 },
       { pic: 'b38', ticks: 4, beat: 2, cue: ['bswing'], hit: { ...SWEEP, from: -66, to: 60 } }, { pic: 'b39', ticks: 5, beat: 3, hit: SWEEP }, { pic: 'b39', ticks: 5, beat: 4, hit: { ...SWEEP, from: 0, to: 96 } },
-      { pic: 'b39', ticks: 4, beat: 4 }, { pic: 'b20', ticks: 16, beat: 5, cue: ['bslam'], shake: 6 }, { pic: 'b20', ticks: 14, beat: 6 },
+      { pic: 'b39', ticks: 6, beat: 4 }, { pic: 'b20', ticks: 14, beat: 5, cue: ['bslam'], shake: 6 }, { pic: 'b20', ticks: 14, beat: 6 },
     ],
   },
   toll: {
