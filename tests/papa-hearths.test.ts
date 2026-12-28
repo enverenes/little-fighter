@@ -45,3 +45,6 @@ test('whoever comes running with the key already down, or whose thumb slides upw
   { const { w, h } = beside('belfry', TOWER[0].x - 2.2, 5); w.step(press({ x: .6 })); w.step(press({ x: .5, z: -.4 })); for (let i = 0; i < 14 && h.move !== 'wakes'; i++) w.step(press({ x: .3, z: -.9 })); assert.equal(h.move, 'wakes'); }
   { const { w, h } = beside('belfry', TOWER[0].x - 2.2, 5, { fires: ['belfry0'] }); h.move = 'land'; h.step = h.t = 0; for (let i = 0; i < 400; i++) { w.step(press({ z: -1 })); } assert.ok(/^(warms|sits)$/.test(h.move), h.move); for (let i = 0; i < 400; i++) w.step(press({ z: -1 })); assert.equal(h.move, 'sits', 'a key that stays down does nothing more'); }
 });
+test('beside every fire of the long way he sits on ground, whichever side he comes from', () => {
+  for (const place of ['roofs', 'marsh', 'hulk', 'belfry', 'mole', 'ward'] as const) { const w = new World(place, { seed: 1, wave: 0, gifts: [] }), l = w.land!, q = (w.stretch as unknown as { hearths: Hearths }).hearths; for (const [i, f] of q.all.entries()) for (const side of [-1, 1]) { const at = f.y * CELL; l.stands(w.hero, f.x * CELL + side * 12, at); q.begins(w, i, 'sits'); assert.equal(l.under(w.hero.x, at + 2, 2), at, `${place} ${i} ${side}`); assert.ok(!l.stone(w.hero.x, at + 20), `${place} ${i} ${side}: in the stone`); } }
+});

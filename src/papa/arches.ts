@@ -220,10 +220,15 @@ export class Arches extends Scape<Mole> {
   /** Where it strikes a wall it goes up. */
   private bursts(w: World, c: CanvasRenderingContext2D) { const q = this.rules(w).breaker.burst; if (!q || q.t > SPLASH.lasts) return; const b = this.box('burst'), t = q.t, k = t < SPLASH.up ? 1 - (1 - t / SPLASH.up) ** 2 : t < SPLASH.stands ? 1 : 1 - ((t - SPLASH.stands) / (SPLASH.lasts - SPLASH.stands)) ** 1.6, x = Math.round(q.x - w.cam) - (b[2] >> 1), y = FEET - q.y + 60, high = Math.round(b[3] * k); if (x > W || x < -b[2]) return; this.put(c, 'burst', x, y - high, [0, 0, b[2], high]); }
   /** The key over his head: his blade, where there is fire to be had or something to be set on fire, and up at a cold hearth. */
+  /** For how long he has stood before something that wants to burn and had no fire. */ private lost = 0;
   signs(w: World): { keys: readonly string[]; now?: boolean } | null {
     const h = w.hero, r = this.rules(w); if (w.scene || h.y > 0 || r.ends >= 0 || /^(hurt|thrown|floor|dying|caught)$/.test(h.move)) return null; const at = h.at!, near = (x: number, y: number, far = 58) => Math.abs(h.x - x) < far && Math.abs(at - y) < 26, l = r.lamps;
-    const cold = l.took < 2 && w.hot <= 0 && l.all.some(q => q.lit > 12 && near(q.x, q.at)), dark = w.hot > 0 && l.all.some(q => q.lit < 0 && near(q.x, q.at)), wood = w.hot > 0 && (l.tinder[0].t < 0 && near(HEAP.x, HEAP.at, 74) || l.tinder[1].t < 0 && near(DRAW.rope.x, DRAW.at) || r.beacon.on < 0 && near(BEACON.x, 34 * CELL, 80));
-    if (cold || dark || wood) { if (++this.keyed > 14 && this.keyed < 700) return { keys: ['blade'], now: true }; } else this.keyed = 0; return this.kindles(w);
+    // before something that wants fire, with a cold blade: over there one burns
+    const wants = w.hot <= 0 && (l.tinder[0].t < 0 && near(HEAP.x, HEAP.at, 86) || l.tinder[1].t < 0 && near(DRAW.rope.x, DRAW.at, 40) || l.took > 0 && l.all.some(q => q.lit < 0 && near(q.x + 10, q.at, 50)) || r.beacon.on < 0 && near(BEACON.x, 34 * CELL, 80));
+    const from = wants ? [...l.all.filter(q => q.lit > 12).map(q => [q.x + LAMP.arm, q.at + LAMP.high + 30]), ...BASKETS.map(q => [q.x, q.y + 58]), ...HEARTHS.filter((_, n) => r.hearths.lit[n] >= 0).map(q => [q.x * CELL, q.y * CELL + 74])].filter(([x, y]) => x > w.cam + 14 && x < w.cam + W - 14 && FEET + this.up - y > 40 && FEET + this.up - y < H - 30).sort((a, b) => Math.abs(a[0] - h.x) - Math.abs(b[0] - h.x))[0] : undefined;
+    this.lost = from ? this.lost + 1 : 0; if (from && this.lost > 80) this.v.hud.want(this.v.g, { keys: ['attack'], now: true }, Math.round(from[0] - w.cam) * FINE, (FEET + this.up - from[1]) * FINE);
+    const cold = l.took < 2 && w.hot <= 0 && l.all.some(q => q.lit > 12 && near(q.x + 10, q.at, l.took ? 58 : 96)), dark = w.hot > 0 && l.all.some(q => q.lit < 0 && near(q.x, q.at)), wood = w.hot > 0 && (l.tinder[0].t < 0 && near(HEAP.x, HEAP.at, 74) || l.tinder[1].t < 0 && near(DRAW.rope.x, DRAW.at) || r.beacon.on < 0 && near(BEACON.x, 34 * CELL, 80));
+    if (cold || dark || wood) { if (++this.keyed > (l.took ? 14 : 4) && this.keyed < 700) return { keys: ['blade'], now: true }; } else this.keyed = 0; return this.kindles(w);
   }
   front(w: World) { const c = this.v.g, high = this.rules(w).land.high, cam = w.cam; for (const [x, name, low] of NEAR) { const b = this.box(name), at = Math.round(x - cam * 1.32); if (at > -b[2] && at < W) this.put(c, name, at, Math.round(H - Math.min(b[3], low) + Math.max(0, high - FAR.high) * .3)); } }
 }

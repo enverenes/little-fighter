@@ -39,7 +39,7 @@ const FOES: readonly Foe[] = [
 ];
 export const SEA = TIDE.high;
 /** The lamps: where each of them stands. The first one burns. */
-export const POSTS = ([[6, ROAD], [27, ROAD], [50.6, 16], [84, ROAD], [130.4, ROAD], [177.6, 18], [258, 22]] as const).map(([x, y]) => [x * CELL, y * CELL] as const);
+export const POSTS = ([[16, ROAD], [27, ROAD], [50.6, 16], [84, ROAD], [130.4, ROAD], [177.6, 18], [258, 22]] as const).map(([x, y]) => [x * CELL, y * CELL] as const);
 /** Driftwood across the road, as high as a house. A bridge that somebody has pulled up, and the rope that holds it: tied to the post of the lamp before it. */
 export const HEAP = { x: 31 * CELL, w: 76, h: 128, at: ROAD * CELL, burns: 96 } as const, DRAW = { x: 132 * CELL, w: 6 * CELL, at: ROAD * CELL, thick: 12, high: 132, rope: { x: 130.8 * CELL, y: ROAD * CELL + 44 }, falls: 34 } as const;
 /** Every piece of the road that the old bridge still carries: from where to where, how high, which part of the painting is under it, and at which ends it has broken off (1 the left one, 2 the right one). In fields, and dots of the painting. */

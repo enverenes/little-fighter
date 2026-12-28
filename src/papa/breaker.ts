@@ -4,7 +4,7 @@ import type { Hit } from './moves';
 import type { Actor, World } from './world';
 
 /** How long it stands still, draws back, stays away, heaps up; how fast it runs, how far it reaches over the road, how fast it falls back. */
-export const BREATH = { rests: 96, draws: 92, out: 236, heaps: 46, runs: 6.4, over: 62, falls: 74 } as const;
+export const BREATH = { rests: 64, draws: 84, out: 236, heaps: 46, runs: 6.4, over: 62, falls: 74 } as const;
 /** How high it stands, how low it lies at the end of a breath, and how high it stands around a wave. In units. */
 export const TIDE = { high: 240, low: 128, swells: 252 } as const;
 /** The last one, that comes after him: how long the sea draws back for it, how far behind him it begins, how fast it is, how much faster while he is far away, and how far over the road it reaches. */

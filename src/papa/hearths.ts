@@ -29,8 +29,8 @@ export class Hearths {
   }
   /** He has sat long enough. */
   rises(w: World) { if (w.hero.move !== 'sits') return; w.set(w.hero, 'departs'); w.cue('cloth', w.hero.x); }
-  /** He goes to his place beside it, on the side he comes from. */
-  begins(w: World, i: number, move: 'wakes' | 'warms' | 'sits' | 'departs') { const h = w.hero, x = this.all[i].x * CELL; this.at = i; this.t = this.sat = 0; this.stays = move === 'wakes' || move === 'warms'; this.side = h.x > x ? 1 : -1; this.from = h.x; h.face = this.side < 0 ? 1 : -1; h.vx = h.vy = 0; w.set(h, move); if (move !== 'wakes' && move !== 'warms') { this.t = SITS.comes; h.x = h.lx = x + this.side * SITS.off; } }
+  /** He goes to his place beside it, on the side he comes from, if there is ground there. */
+  begins(w: World, i: number, move: 'wakes' | 'warms' | 'sits' | 'departs') { const h = w.hero, x = this.all[i].x * CELL; this.at = i; this.t = this.sat = 0; this.stays = move === 'wakes' || move === 'warms'; const at = this.all[i].y * CELL, floor = (n: number) => !w.land || w.land.under(x + n * SITS.off, at + 2, 2) === at; this.side = h.x > x ? 1 : -1; if (!floor(this.side) && floor(-this.side)) this.side = this.side < 0 ? 1 : -1; this.from = h.x; h.face = this.side < 0 ? 1 : -1; h.vx = h.vy = 0; w.set(h, move); if (move !== 'wakes' && move !== 'warms') { this.t = SITS.comes; h.x = h.lx = x + this.side * SITS.off; } }
   tick(w: World) {
     for (let i = 0; i < this.lit.length; i++) if (this.lit[i] >= 0) { this.lit[i]++; const { x, y } = this.all[i]; if (this.sea(x * CELL) > y * CELL + 8) { this.lit[i] = -1; w.cue('quench', x * CELL); w.say({ k: 'own', what: 'drowns', x: x * CELL, z: -y * CELL, y: 0, n: i }); } } if (this.at < 0) return; const h = w.hero, q = this.all[this.at], x = q.x * CELL; if (h.move === 'idle' && this.stays) { w.set(h, 'sits'); this.stays = false; } if (!HIS.test(h.move)) { this.at = -1; return; }
     if (++this.t <= SITS.comes) { const k = this.t / SITS.comes; h.x = this.from + (x + this.side * SITS.off - this.from) * k * k * (3 - 2 * k); } h.vx = 0;
