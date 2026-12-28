@@ -201,7 +201,7 @@ export class Flow {
   /** Whoever looks the other way now has turned round, if anybody has drawn it. */
   private looks(a: Actor) { const l = this.last.get(a); if (!l) return; if (l.face && l.face !== a.face && !SNAPS.test(a.move)) l.turned = this.now; l.face = a.face; }
   /** So many ticks of turning round are still to come. */
-  private turning(who: Who, l: Seen): number { return l.turned === undefined ? 0 : Math.max(0, this.many(who, stands(who) + '/') * TURNS - (this.now - l.turned)); }
+  private turning(who: Who, l: Seen): number { const all = this.many(who, stands(who) + '/') * TURNS; return l.turned === undefined ? 0 : Math.min(all, Math.max(0, all - (this.now - l.turned))); }
   /** The drawing in which they turn round: while they stand or walk, or before they begin with what they turned round for. */
   private round(a: Actor, d: Move): string | null {
     const l = this.last.get(a)!; if (l.turned === undefined) return null; if (a.freeze > 0) l.turned++; const left = this.turning(a.who, l); if (!left || !(l.late || upright(a.who, l.move))) { l.turned = undefined; return null; }

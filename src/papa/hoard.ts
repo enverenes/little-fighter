@@ -78,7 +78,7 @@ export class Hoard {
     const h = w.hero; if (w.scene) return;
     if ((a.move === 'voice' && pic === 'xe4' || a.move === 'both' && pic === 'xe4') && a.hp > 0) w.yard?.later(8, q => { const l = /^(voice|both)$/.test(a.move) ? this.line() : null; if (l) q.voice(l, true); });
     if (a.move === 'hers' && pic === 'xe5') w.voice('wife_laugh'); if (a.move === 'lure' && pic === 'xf4') w.voice('lost_dark', true);
-    if (pic === 'xe9' && a.move === 'slam') { w.rings.push({ x: a.x + a.face * 74, z: a.z, r: 24, spent: false }); w.chip(a.x + a.face * 70, a.z); } if (pic === 'xf9' && a.move === 'smash') { w.rings.push({ x: a.x + a.face * 88, z: a.z, r: 30, spent: false }); w.say({ k: 'shards', x: a.x + a.face * 88, z: a.z, y: 14, n: 46 }); }
+    if (pic === 'xe9' && a.move === 'slam') { w.rings.push({ x: a.x + a.face * 74, z: a.z, r: 24, spent: false }); w.pounds(a.x + a.face * 70, a.z); } if (pic === 'xf9' && a.move === 'smash') { w.rings.push({ x: a.x + a.face * 88, z: a.z, r: 30, spent: false }); w.say({ k: 'shards', x: a.x + a.face * 88, z: a.z, y: 14, n: 46 }); }
     if (pic === 'xf6' && a.move === 'throw') { const n = 3 + this.third, k = w.ears.of(a) ?? h; for (let i = 0; i < n; i++) { const own = !i, x = own ? k.x : h.x + (i % 2 ? 1 : -1) * (34 + i * 22 + w.rand() * 22); this.shells.push({ x0: a.x + a.face * 76, z0: a.z, x: Math.max(MART.lo + 12, Math.min(MART.hi - 12, x)), z: own ? k.z : 8 + w.rand() * 60, t: -i * 5, long: 52 + i * 4, turn: i }); } }
   }
   /** Something small in his hands, and it calls. */
@@ -91,7 +91,7 @@ export class Hoard {
   /** The house that rolls, and what is in the air. */
   fly(w: World) {
     const a = this.a, h = w.hero; if (this.goes !== null) { const d = this.goes - a.x; if (Math.abs(d) < 2) this.goes = null; else { a.x += within(d, pulls(a, 1.15)); w.set(a, 'walk'); } }
-    if (a.move === 'roll' && a.hp > 0) { a.x += a.face * ROLLS; const lo = MART.lo + HALF, hi = MART.hi - HALF; if (a.x <= lo || a.x >= hi) { a.x = Math.max(lo, Math.min(hi, a.x)); w.shake(9); w.kick(a.face, 4.5); if (this.bounces-- > 0) { a.face = a.face > 0 ? -1 : 1; a.struck = []; a.z += within(h.z - a.z, 26); w.cue('rcrack', a.x); w.chip(a.x, a.z); } else { a.face = a.face > 0 ? -1 : 1; a.move = ''; w.set(a, 'crash'); } } }
+    if (a.move === 'roll' && a.hp > 0) { a.x += a.face * ROLLS; const lo = MART.lo + HALF, hi = MART.hi - HALF; if (a.x <= lo || a.x >= hi) { a.x = Math.max(lo, Math.min(hi, a.x)); w.shake(9); w.kick(a.face, 4.5); if (this.bounces-- > 0) { a.face = a.face > 0 ? -1 : 1; a.struck = []; a.z += within(h.z - a.z, 26); w.cue('rcrack', a.x); w.pounds(a.x, a.z); } else { a.face = a.face > 0 ? -1 : 1; a.move = ''; w.set(a, 'crash'); } } }
     this.shells = this.shells.filter(s => {
       if (++s.t < s.long) return true; w.cue('shellbreak', s.x, 1.25 + s.turn * .06); w.say({ k: 'shards', x: s.x, z: s.z, y: 4, n: 12 });
       if (h.hp > 0 && h.y < SPLIT.y && Math.abs(h.x - s.x) < SPLIT.x && Math.abs(h.z - s.z) < SPLIT.z) w.hurt(h, { dmg: 7, from: 0, to: 0, depth: 0, push: 3, stop: 5, shake: 4 }, a, h.x > s.x ? 1 : -1); return false;

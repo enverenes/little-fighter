@@ -71,7 +71,7 @@ export type Arm = typeof ARMS[number];
 export type Beat =
   | { k: 'cue'; name: string; x: number; pitch?: number; level?: number }
   | { k: 'voice'; name: string; ghost?: boolean }
-  | { k: 'spark'; x: number; z: number; y: number; dir: number; kind: 'water' | 'blood' | 'iron' | 'stone' | 'fire' | 'coal' | 'wood'; big: boolean; /** Only water, and nobody has been struck. */ wet?: true }
+  | { k: 'spark'; x: number; z: number; y: number; dir: number; kind: 'water' | 'blood' | 'iron' | 'stone' | 'fire' | 'coal' | 'wood'; big: boolean; /** Only water, and nobody has been struck. */ wet?: true; /** Only the ground has been. */ floor?: true }
   | { k: 'shake'; v: number } | { k: 'kick'; dir: number; v: number; up: number }
   | { k: 'flash'; v: number; rage?: boolean }
   | { k: 'peal'; x: number; z: number }
@@ -835,6 +835,8 @@ export class World {
   parries(from: number) { const h = this.hero; return (from - h.x) * h.face >= 0 && (h.move === 'guard' || h.move === 'hold') && this.guardAge <= LEVELS[this.hard].parry; }
   wet(x: number, z: number, y: number) { this.say({ k: 'spark', x, z, y, dir: 1, kind: 'water', big: false, wet: true }); }
   chip(x: number, z: number) { this.say({ k: 'spark', x, z, y: 3, dir: 1, kind: 'iron', big: false }); }
+  /** The same with bare fists, or with a shell: there are no sparks in that, only what the ground is made of. */
+  pounds(x: number, z: number) { this.say({ k: 'spark', x, z, y: 3, dir: 1, kind: 'stone', big: false, floor: true }); }
   /** Thrown back by a guard at the right moment. */
   private reel(a: Actor, dir: number) {
     if (a.who === 'angler') { this.raft!.maw.stagger(this, a); return; } if (this.turned) { this.turned.winces(this, a); return; } a.plan = []; if (!isSmall(a.who)) a.poise = 0;
