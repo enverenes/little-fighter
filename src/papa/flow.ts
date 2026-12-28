@@ -70,7 +70,7 @@ export const VIAS: Partial<Record<Who, Readonly<Record<string, string>>>> = {
 /** So long it takes to breathe in and out again, in ticks. The bigger, the slower; and whoever has been struck pants. */
 export const breathes = (high: number, struck: boolean): number => Math.round((46 + high / 5) * (struck ? .7 : 1));
 /** A drawing that is held for so long is held. In a shorter one he draws himself together, up to the moment he goes on. */
-const HOLDS = 40;
+const HOLDS = 40, SWIMS = 24;
 /** And a blow that goes on for so long is no blow but a stream of fire, or a leap. */
 const LASTS = 24;
 /** How somebody stands when nothing happens: every way in and out of a move begins or ends there. */
@@ -211,7 +211,7 @@ export class Flow {
   private alive(a: Actor, d: Move, pic: string): string {
     const l = this.last.get(a)!, s = d.steps[a.step]; if (l.held !== pic) { l.held = pic; l.kept = l.looked = this.now; } if (a.freeze > 0 && this.ride?.b !== a) l.kept! += this.now - l.looked!; l.looked = this.now;
     const t = this.now - l.kept!; if (t < 2) return pic; let all = t + s.ticks - a.t; for (let i = a.step + 1; d.steps[i]?.pic === pic; i++) all += d.steps[i].ticks; if (s.hit && all < LASTS) return pic;
-    const goes = d.loop || a.still || all >= HOLDS, long = goes ? breathes(this.drawn(a.who)[pic]?.[3] ?? 0, SNAPS.test(a.move)) : 0, n = goes ? this.many(a.who, pic + '=') : 0; if (n) { const i = Math.floor(t / Math.max(EACH, long / (n + 1))) % (n + 1); return i ? `${pic}=${i}` : pic; }
+    const goes = d.loop || a.still || all >= (a.who === 'angler' ? SWIMS : HOLDS), long = goes ? breathes(this.drawn(a.who)[pic]?.[3] ?? 0, SNAPS.test(a.move)) : 0, n = goes ? this.many(a.who, pic + '=') : 0; if (n) { const i = Math.floor(t / Math.max(EACH, long / (n + 1))) % (n + 1); return i ? `${pic}=${i}` : pic; }
     if (!this.sway.has(a.who, pic)) return pic; const turn = goes ? t / long % 1 : Math.min(1, t / Math.max(8, all - 2)) ** .8 / 2; return this.sway.name(a.who, pic, Math.floor(turn * PHASES));
   }
   /** A move in which nothing happens as one long breath. */
