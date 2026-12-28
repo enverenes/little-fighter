@@ -170,7 +170,7 @@ const hero: Record<string, Move> = {
       [4, 'A44-46/2'], [4, 'A48-51/3'], [4, 'A54-57/3', { free: true }], [5, 'A60-64/2', { free: true }], [5, 'A67-71/2', { free: true, cue: ['cloth'] }], [3, 'A74-77/3', { free: true }]),
   },
   /* onto whoever staggers: mount.ts says where he is and when each of these begins */
-  mount: { steps: safe(beats([4, 'J13 J15', { cue: ['jump'] }], [19, 'J16-28/2 A1-25/3', { cue: ['effort', 'flip'] }], [9, 'P11-19', { cue: ['cloth'] }], [8, 'P38-41', { cue: ['wide'] }], [99, 'P42'])) },
+  mount: { steps: safe(beats([4, 'J13 J15', { cue: ['jump'] }], [19, 'J16-20/2 Xi4 Xi6-15', { cue: ['effort', 'flip'] }], [9, 'P11-19', { cue: ['cloth'] }], [8, 'P38-41', { cue: ['wide'] }], [99, 'P42'])) },
   pierce: { steps: safe(beats([3, 'A60', { cue: ['cloth'], light: 'none' }], [25, 'A61-72 A74 A76', { light: 'none' }], [99, 'A79', { light: 'none' }])) },
   deeper: { steps: safe(beats([6, 'A80 A83', { cue: ['effort'], light: 'none' }], [27, 'A60-64 A66-72 A74 A76', { light: 'none', act: 'cuts' }], [99, 'A79', { light: 'none' }])) },
   /** Out of it again, with everything that comes along. */
