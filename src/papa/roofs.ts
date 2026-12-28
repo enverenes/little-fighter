@@ -12,9 +12,9 @@ const PLACE: Site['boxes'] = [
   // shallow water, the beach, and planks on posts, as far as there still are any
   [LEFT, -4, 0, 2], [-4, 9, 0, 5], [9, 14, 4, 5, '='], [17, 24, 4, 5, '='], [31, 36, 4, 5, '='], [31, 35, 8, 9, '='],
   // the wall of the harbour and the street on it, as far as the square, where it has fallen into the sea
-  [46, 106, 0, 10], [104, 106, 8, 10, ' '], [49, 51, 10, 12],
+  [46, 106, 0, 10], [104, 106, 8, 10, ' '], [49, 51, 11, 12, '='],
   // the first house: through it, or from its beams on to its roof, and from there on to the arm of the crane
-  [54, 56, 14, 23], [67, 69, 14, 20], [60, 62, 10, 12], [56, 67, 14, 15, '='], [51, 54, 15, 16, '='], [56, 61, 18, 19, '='], [61, 69, 22, 23, '='], [72, 82, 22, 23, '='],
+  [54, 56, 14, 23], [67, 69, 14, 20], [60, 62, 11, 12, '='], [56, 67, 14, 15, '='], [51, 54, 15, 16, '='], [56, 61, 18, 19, '='], [61, 69, 22, 23, '='], [72, 82, 22, 23, '='],
   // the second one is whole but for its roof; a dark passage leads through it
   [84, 94, 10, 27], [84, 94, 10, 14, ':'],
   // under the square a piece of a floor sticks out of the wall, over the water

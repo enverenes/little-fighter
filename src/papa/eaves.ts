@@ -48,7 +48,7 @@ const FAR = 214 + 150, DEEP = 120;
 const SIZES = [[13, 24], [21, 36], [34, 50]] as const, /** The wind comes from the sea and blows them so far to the side. */ WIND = -7;
 
 export class Eaves extends Scape<Roofs> {
-  constructor(v: View) { super(v, { rooms: [], sea: SEA, gaps: GAPS, pools: [], rings: [], rotten: ROTTEN, stars: STARS, thin: true, whole: x => x < 46, own: (x, y) => CRATES.some(([a, b]) => (x === a || x === a + 1) && y >= b && y < b + 2), planks: (x, y) => y === 4 && x < 46 || y === 8 ? ['deck', DECK] : BEAMS[x + ',' + y] }, TINT); }
+  constructor(v: View) { super(v, { rooms: [], sea: SEA, gaps: GAPS, pools: [], rings: [], rotten: ROTTEN, stars: STARS, thin: true, whole: x => x < 46, planks: (x, y) => CRATES.some(([a, b]) => x === a && y === b + 1) ? ['', 0] : y === 4 && x < 46 || y === 8 ? ['deck', DECK] : BEAMS[x + ',' + y] }, TINT); }
   react(b: Beat, w: World) {
     super.react(b, w); if (b.k !== 'own') return; const v = this.v, y = FEET + b.z;
     if (b.what === 'splash') { v.flares.add('crown', b.x, y + 6, b.n > 2 ? 4 : 3, 'tide'); v.flares.add('ripple', b.x, y + 8, 3, 'tide'); }
