@@ -2,8 +2,8 @@
 // A picture is held for a tick or two and stands in the net of the picture. It is never turned, stretched or faded: when it is over it has fallen to pieces.
 import { on, type Ink, type Tone } from './ink';
 
-/** A sword in flesh, steel on steel, a heavy blow. On the ground: dust, water, lightning, iron, a step, and the film of water on wet stone, pushed to one side. Then fire, a cry, a spark that jumps, a ring on the water, a closed ring that marks a place, steel that catches the light, and lightning from the sky. */
-export type Flare = 'hit' | 'clash' | 'crush' | 'land' | 'crown' | 'shock' | 'melt' | 'dust' | 'flame' | 'howl' | 'spark' | 'ripple' | 'ring' | 'glint' | 'bolt' | 'wash';
+/** A sword in flesh, steel on steel, a heavy blow. On the ground: dust, water, lightning, iron, a step, and the film of water on wet stone, pushed to one side. Then fire, a cry, a spark that jumps, a ring on the water, a closed ring that marks a place, steel that catches the light, lightning from the sky, smoke, and what is in somebody. */
+export type Flare = 'hit' | 'clash' | 'crush' | 'land' | 'crown' | 'shock' | 'melt' | 'dust' | 'flame' | 'howl' | 'spark' | 'ripple' | 'ring' | 'glint' | 'bolt' | 'wash' | 'wisp' | 'gush';
 /** For how many ticks each picture is seen. */
 const HELD: Partial<Record<Flare, number>> = { spark: 1, glint: 1 };
 /** How large it is seen: up to a man's chest, as large as a man, twice that, and what only the greatest do. Whoever asks for a size that nobody has drawn sees the next smaller one. */
@@ -34,6 +34,8 @@ export class Flares {
     else if (wet) { name = size > 1 ? 'crown' : 'ripple'; size = Math.max(1, size - 1) as Size; tone = 'tide'; }
     this.all.push({ name, x, y, strip: this.one(name, size, Math.random()), tone, face: EVEN.has(name) && Math.random() < .5 ? -1 : face, age: -wait, back, till });
   }
+  /** What is in somebody leaves the wound at x, y the way the blow goes: up, ahead or down, in strokes of a wet brush. `a`: 0 is ahead, a quarter of a circle less is up. */
+  gush(x: number, y: number, size: Size, tone: Tone, face: 1 | -1, a: number, back = false) { if (Math.abs(a) > 1.9) { face = -face as 1 | -1; a = -Math.PI * Math.sign(a) + a; a = -a; } this.all.push({ name: 'gush', x, y, strip: this.one('gush', size, a < -.7 ? 0 : a < .12 ? .4 : .7), tone, face, age: 0, back }); }
   tick() { this.all = this.all.filter(f => ++f.age < this.long(f.name, f.strip)); }
   draw(c: CanvasRenderingContext2D, cam: number, low: boolean) { for (const f of this.all) if (f.age >= 0 && (f.back || LOW.has(f.name)) === low) {
     if (f.till) { const x = Math.round(f.till[0] - cam); c.save(); c.beginPath(); c.rect(f.till[1] > 0 ? x - 200 : x, f.y - 200, 200, 400); c.clip(); } this.show(c, f.strip, Math.floor(f.age / (HELD[f.name] ?? 2)), f.x - cam, f.y, f.tone, f.face); if (f.till) c.restore();
@@ -41,6 +43,10 @@ export class Flares {
   /** One picture with its middle, its foot or its root at x, y. `at`: how far along it is, from 0 to 6; a ring goes around once in 6 and never ends. */
   put(c: CanvasRenderingContext2D, name: Flare, at: number, x: number, y: number, size: Size, tone: Tone, face: 1 | -1 = 1) {
     const strip = this.one(name, size, 0), n = this.strip(strip).length, i = Math.floor((at + (name === 'ring' ? 0 : .5)) / 6 * n); this.show(c, strip, name === 'ring' ? (i % n + n) % n : Math.min(n - 1, i), x, y, tone, face);
+  }
+  /** Smoke, `r` wide, in one of its ways and to one of its sides, each decided by `seed`: ribbons of a dry brush that rise, bend and are drawn out until their threads tear. `k`: from 0 to 1. */
+  wisp(c: CanvasRenderingContext2D, x: number, y: number, r: number, k: number, seed: number, tone: Tone) {
+    const s = Math.abs(Math.floor(seed)), strip = this.one('wisp', r < 9 ? 1 : r < 14 ? 2 : r < 22 ? 3 : 4, s % 3 / 3), n = this.strip(strip).length; this.show(c, strip, Math.min(n - 1, Math.floor(k * n)), x, y + r * .6, tone, s % 2 ? 1 : -1);
   }
   /** Lightning over the whole height of the picture, one of three: it feels its way down, strikes, dies away, and is crumbs. */
   bolt(c: CanvasRenderingContext2D, which: number, pic: number, x: number, y: number, tone: Tone, face: 1 | -1 = 1) { this.show(c, 'bolt3' + 'abc'[which % 3], pic, x, y, tone, face); }

@@ -28,7 +28,7 @@ const PLACE: Site['boxes'] = [
   // the yard, and the way out of it
   [115, 118, YARD, 13, ' '], [118, 150, YARD, 30, ' '], [150, COLS, YARD, 14, ' '],
 ];
-const ROOMS: Site['rooms'] = [{ x0: 118, x1: 150, y0: 7, y1: 33, low: 198 }, { x0: 115, x1: 154, y0: 36, y1: 72 }, { x0: LEFT, x1: 118, y0: -1, y1: 34 }, { x0: LEFT, x1: 118, y0: -1, y1: 72 }];
+const ROOMS: Site['rooms'] = [{ x0: 118, x1: 150, y0: 7, y1: 33, low: 198 }, { x0: 115, x1: 154, y0: 36, y1: 72 }, { x0: LEFT, x1: 78, y0: -1, y1: 34 }, { x0: 78, x1: 118, y0: -1, y1: 72 }];
 /** Where he begins: behind the gate, in the block, at the well, up on the gallery, in the row of cells, and before the yard. In fields. */
 export const BEGINS = [[-3, HALL], [46, HALL], [76.6, 20], [116.6, TOP], [146, ROW], [116.4, YARD]] as const;
 export const HEARTHS = [{ x: 48.6, y: HALL }, { x: 130.6, y: ROW }] as const;

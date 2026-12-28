@@ -18,7 +18,7 @@ export class Ball {
   tick(w: World, struck: (b: Blow, i: number) => void) {
     const h = w.hero, q = BALL;
     for (const [i, b] of this.blows.entries()) {
-      if (this.t[i] < 0) { const d = b.x - h.x; if (h.hp > 0 && d > -40 && d < b.lead && Math.abs(h.at! + h.y - b.at) < 70 && this.t.every((t, k) => k >= i || t >= 0)) { this.t[i] = 0; w.cue('qdrag', b.x, .8); } continue; } if (this.t[i] > 9000) continue; const t = ++this.t[i];
+      if (this.t[i] < 0) { const d = b.x - h.x; if (h.hp > 0 && d > (b.breaks ? -240 : -40) && d < b.lead && Math.abs(h.at! + h.y - b.at) < 70 && (b.breaks || this.t.every((t, k) => k >= i || t >= 0))) { this.t[i] = 0; w.cue('qdrag', b.x, .8); } continue; } if (this.t[i] > 9000) continue; const t = ++this.t[i];
       if (t < q.tells) { if (t % 13 === 1) { w.cue('ground', b.x, .7 + t / 90, .6); w.shake(2); w.say({ k: 'own', what: 'trickles', x: b.x, z: -b.at, y: 40, n: i }); } continue; }
       if (t === q.tells) { w.cue('qslam', b.x, .9); w.cue('pcrash', b.x, .8); w.cue('chainsnap', b.x, .6, .5); w.shake(13); w.say({ k: 'own', what: 'through', x: b.x, z: -b.at, y: 34, n: i }); struck(b, i); }
       if (t < q.tells + q.flies && this.hit !== i) for (const a of [...w.actors]) { if (a.hp <= 0 || a.gone || Math.abs(a.x - b.x) > q.wide || a.at! + a.y > b.at + q.high || a.at! + a.y < b.at - 30 || w.now(a).safe) continue; const dir = a.x >= b.x ? 1 : -1; this.by.x = b.x - dir * 30; this.by.at = a.at; this.by.y = a.y; this.by.face = dir; w.hurt(a, a === h ? SMASH : { ...SMASH, dmg: 80 }, this.by, dir); if (a === h) this.hit = i; }

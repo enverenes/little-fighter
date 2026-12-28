@@ -8,7 +8,7 @@ import type { View } from './view';
 import type { Actor, Beat, World } from './world';
 
 /** For so many ticks all of them is light, and then only what lies this near to the cut, one number for each tick. On somebody of his own size it is half as much. */
-const WHOLE = 2, NEAR = [26, 18, 12, 8, 6, 4, 3, 2] as const;
+const WHOLE = 2, NEAR = [15, 8, 4, 2] as const;
 /** The light, the half light and the lines, and how much of a drawing is each of the two darker ones. Where the light ends it is one step darker for so many dots. */
 const BLEACHED = ['#fbfff4', '#b4c3c6', '#3c4a58'] as const, DARK = .16, DIM = .46, ENDS = 2;
 /** A light of his blade turns around a point so far above his feet. Where it is this bright it is the blade itself. */

@@ -162,7 +162,7 @@ export class View {
   /** A drawing of light as it is to be seen here: the dust and the stone in it have the colour of the ground, and the rest burns if his blade does. `made`: the tones it has instead, for the light of his doubles and for that of a flash. */
   private lit(pic: string, f: Frame, on: Ground, hot: boolean, made?: readonly string[]) {
     const key = pic + on + hot + this.ink.where + (made?.[0] ?? ''), old = this.glowing.get(key); if (old) return old; const [x, y, w, h] = f; let c: HTMLCanvasElement; if (hot) c = this.heat2.kindled(this.img.glow, f); else { c = this.sheet(w, h); c.getContext('2d')!.drawImage(this.img.glow, x, y, w, h, 0, 0, w, h); }
-    if (made || /^[BKDAR]/.test(pic)) { const g = c.getContext('2d', { willReadFrequently: true })!, d = g.getImageData(0, 0, w, h), p = new Uint32Array(d.data.buffer), earth = this.earth(on), to = new Map([...EARTH.map((e, i) => [this.ink.color(e), earth[i]] as const), ...(made ? FLAME.map((e, i) => [this.ink.color(e), this.ink.color(made[i])] as const) : [])]); for (let i = 0; i < p.length; i++) p[i] = to.get(p[i]) ?? p[i]; g.putImageData(d, 0, 0); }
+    if (made || /^[BKDARG]/.test(pic)) { const g = c.getContext('2d', { willReadFrequently: true })!, d = g.getImageData(0, 0, w, h), p = new Uint32Array(d.data.buffer), earth = this.earth(on), to = new Map([...EARTH.map((e, i) => [this.ink.color(e), earth[i]] as const), ...(made ? FLAME.map((e, i) => [this.ink.color(e), this.ink.color(made[i])] as const) : [])]); for (let i = 0; i < p.length; i++) p[i] = to.get(p[i]) ?? p[i]; g.putImageData(d, 0, 0); }
     this.glowing.set(key, c); if (this.glowing.size > 160) this.glowing.delete(this.glowing.keys().next().value!); return c;
   }
   /** What rises under his feet: the ground of this place itself, only a little lighter, and at sea the water. */
@@ -266,11 +266,11 @@ export class View {
       const back = b.big ? 3 : 2, at = steel || b.kind === 'blood' ? null : this.welts.lands(w, b);
       if (at?.big) { // into somebody large: everything that happens there happens on his body, where the blade is, and goes the way it goes
         this.flares.add('hit', at.x, at.y, b.big ? 2 : 1, w.hot > 0 ? 'iron' : 'cold', way); if (b.kind === 'stone' && at.high > .74) { this.flares.add('clash', at.x, at.y, 2, 'iron', way); this.spray(at.x, at.y, b.big ? 20 : 10, col, b.dir * 1.2, STREET.top + b.z); } // up there it is iron
-        this.gore.spurt(w.stoker ? 'fire' : 'sea', at.x, at.y, STREET.top + b.z, w.hero.face, at.way, b.big ? 3 : 2); this.hush = Math.max(this.hush, b.big ? .62 : .26); return;
+        this.flares.gush(at.x, at.y, b.big ? 3 : 2, w.stoker ? 'iron' : 'sea', w.hero.face, at.way); this.gore.spurt(w.stoker ? 'fire' : 'sea', at.x, at.y, STREET.top + b.z, w.hero.face, at.way, b.big ? 2 : 1); this.hush = Math.max(this.hush, b.big ? .62 : .26); return;
       }
       this.flares.add('hit', at?.x ?? b.x, at?.y ?? y, 1, steel || w.hot > 0 ? 'iron' : 'cold', way); // the point itself is small; all that is large bursts behind them, so that one sees both of them against it
       if (steel) this.flares.add('clash', b.x, y, back, 'iron', way, 0, b.big); else if (b.kind === 'stone') { this.flares.add('crush', b.x, y, back, 'cold', way, 0, true); this.flares.add('clash', b.x, y, 2, 'iron', way); }
-      else { this.flares.add(b.big ? 'crush' : 'hit', b.x, y, back, w.hot > 0 ? 'iron' : 'cold', way, 0, true); const of = b.kind === 'water' ? 'sea' : 'blood'; if (w.sunk || w.rise) this.gore.cloud(of, b.x, y, b.big ? 90 : 50, b.dir * 1.3); else this.gore.burst(of, b.x + way * 21, y - 3, STREET.top + b.z, b.dir, b.big ? 2 : 1, !onWater(w.place), 21); }
+      else { this.flares.add(b.big ? 'crush' : 'hit', b.x, y, back, w.hot > 0 ? 'iron' : 'cold', way, 0, true); const of = b.kind === 'water' ? 'sea' : 'blood'; if (w.sunk || w.rise) this.gore.cloud(of, b.x, y, b.big ? 90 : 50, b.dir * 1.3); else { this.flares.gush(b.x + way * 8, y - 2, b.big ? 3 : 2, of, way, at?.way ?? -.3, true); this.gore.burst(of, b.x + way * 21, y - 3, STREET.top + b.z, b.dir, b.big ? 2 : 1, !onWater(w.place), 21); } }
       this.hush = Math.max(this.hush, b.big ? .62 : .26);
       if (!bleeds) this.spray(b.x, y, b.big ? 26 : 13, col, b.dir * 1.6, STREET.top + b.z);
     }
@@ -284,7 +284,7 @@ export class View {
       if (w.sunk) { this.silt.react(b.name, b.x, w); return; } if (w.rise) { this.fathom.react(b.name, b.x, w); return; } if (w.raft) this.boards.react(b.name, b.x, w); if (inStorm(w)) this.gale(b.name, b.x, w); if (onWater(w.place) || w.arm === 'anchor') this.brine.splash(b.name, b.x, w);
       if (b.name === 'hcatch' || b.name === 'gcatch') { this.flares.add('clash', b.x, STREET.top + w.hero.z - 30, 2, b.name === 'hcatch' ? 'cold' : 'iron'); }
       const a = whose(b.name, b.x, w.actors); if (!a) return; const y = STREET.top + a.z, firm = (x: number) => !w.land || w.land.open(x, a.at!); // where there is no ground nothing comes out of it
-      if (b.name === 'ground') { const drawn = a.who === 'hero' && /^(crash|cut4|slam|dash|hand|burst)$/.test(a.move), x = a.x + a.face * (a.move === 'dash' ? 58 : drawn ? 28 : a.move === 'crash' ? 50 : 76); if (!firm(x)) return; this.spray(x, y, 30, drawn ? ['#ec6252', '#c6262a', '#f8b0a0', '#746a72'] : ['#9fb4e0', '#5b6478', '#d8ecff'], 0, y); this.dust(x, y, 10); if (!drawn) { this.kick(x, y, 1); this.kick(x, y, -1); } if (!drawn && a.move !== 'crash') { this.flares.add('land', x, y + 2, 3, this.dirt); this.flares.add('crush', x, y - 4, 3, w.hot > 0 ? 'iron' : this.dirt); } }
+      if (b.name === 'ground') { const drawn = a.who === 'hero' && /^(crash|cut4|slam|dash|hand|burst)$/.test(a.move), x = a.x + a.face * (a.move === 'dash' ? 58 : drawn ? 28 : a.move === 'crash' ? 50 : 76); if (!firm(x)) return; this.spray(x, y, drawn ? 9 : 24, drawn ? ['#ec6252', '#746a72', '#5b525a', '#3c343c'] : ['#9fb4e0', '#5b6478', '#d8ecff'], 0, y); if (!drawn) { this.kick(x, y, 1); this.kick(x, y, -1); } if (!drawn && a.move !== 'crash') { this.flares.add('land', x, y + 2, 3, this.dirt); this.flares.add('crush', x, y - 4, 3, w.hot > 0 ? 'iron' : this.dirt); } }
       if (b.name === 'bslam' && firm(a.x + a.face * 86)) { // where the bell comes down the stones burst, and the water on them stands up behind it
         const full = !!w.now(a).hit, x = a.x + a.face * (full ? 94 : 86); this.spray(x, y, full ? 70 : 46, ['#8a93a3', '#5b6478', '#9ff0ef'], 0, y); this.dust(x, y, 12); for (const s of [-1, 1]) this.kick(x + s * (full ? 22 : 0), y, s * 1.5); this.flares.add('land', x, y + 2, 4, this.dirt); this.hush = .5;
         if (full) { this.flares.add('crown', x, y - 1, 4, 'cold', 1, 0, true); this.flares.add('crush', x, y - 2, 3, this.dirt, 1, 1, true); } this.flares.add('clash', x + a.face * (full ? 20 : 0), y - (full ? 3 : 6), 2, 'iron');
@@ -388,7 +388,7 @@ export class View {
   cold(x: number, y: number, r: number, a: number) { shed(this.g, 'cold', x, y, r, r, a); }
   /** A tall light standing on the ground at x, y. */
   shaft(x: number, y: number, wide: number, high: number, a: number, cold: boolean) { const c = this.g; c.save(); c.beginPath(); c.rect(x - wide, y - high * 1.1, wide * 2, high * 1.1 + 4); c.clip(); shed(c, cold ? 'cold' : 'warm', x, y, wide, high, a); c.restore(); }
-  puff(x: number, y: number, life: number, size: number, tone: Tone, turn = 0, vx = 0, vy = 0) { this.marks.push({ x, y, age: 0, life, size, tone, turn, vx, vy }); }
+  puff(x: number, y: number, life: number, size: number, tone: Tone, turn = 0, vx = 0, vy = 0) { this.marks.push({ x, y, age: 0, life, size, tone, turn: turn || Math.random() * 99, vx, vy }); }
   /** Dust thrown up by a boot: a few balls that roll away along the ground. `way` says where to and how hard. */
   kick(x: number, y: number, way: number) { this.flares.add('dust', x, y + 1, Math.abs(way) > 1.3 ? 2 : 1, this.dirt, way < 0 ? 1 : -1); }
   /** Somebody cries out, or something rings: it tears the wet and the dust out of the air around it, to all sides, and once more after `again` ticks. */
@@ -415,7 +415,7 @@ export class View {
   }
   dust(x: number, y: number, n: number) {
     if (this.dirt === 'sea' || this.flares.wet?.(x, y)) { this.drops(x, y, n >> 1, 0); return; } // no dust flies up from wet planks either
-    for (let i = 0; i < n; i++) this.bits.push({ x: x + (Math.random() - .5) * 26, y: y - 1, vx: (Math.random() - .5) * 2.2, vy: -Math.random() * .7, life: 18 + Math.random() * 18, age: 0, size: 2, color: this.earth()[1], fall: -.005, floor: 999 });
+    for (let i = 0; i < n; i++) this.bits.push({ x: x + (Math.random() - .5) * 26, y: y - 1, vx: (Math.random() - .5) * 2.6, vy: -.3 - Math.random() * 1.3, life: 14 + Math.random() * 14, age: 0, size: 1, color: this.earth()[1 + i % 3], fall: .09, floor: y + Math.random() * 3 });
   }
 
   /** While he screams: dust is pushed out over the ground in rings and embers are torn upward. */
@@ -830,7 +830,7 @@ export class View {
   }
   /** `under` paints what lies behind the figures: the dust. */
   private marked(cam: number, under: boolean) {
-    if (under) this.gore.flying(this.ink, cam, true); if (under) for (const m of this.marks) this.ink.puff(m.x - cam, m.y, m.size, Math.floor(m.age / 3) * 3 / m.life, m.turn, m.tone); this.ink.flush(this.g); this.flares.draw(this.g, cam, under);
+    if (under) this.gore.flying(this.ink, cam, true); if (under) for (const m of this.marks) this.flares.wisp(this.g, m.x - cam, m.y, m.size, m.age / m.life, m.turn, m.tone); this.ink.flush(this.g); this.flares.draw(this.g, cam, under);
   }
   private readonly outcry = new Outcry(); private readonly fling = (x: number, y: number, vx: number, vy: number, life: number, color: string, fall: number, floor: number) => { this.bits.push({ x, y, vx, vy, life, age: 0, size: 1, color, fall, floor }); };
   /** Where one of the hundred drops of the rain is on the screen. */

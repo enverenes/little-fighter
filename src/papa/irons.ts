@@ -18,7 +18,7 @@ const TINT: Tint = {
   sea: ['#0a100f', 'rgba(8,13,12,.84)', '#c3d3c5', '#526a64', '#32423f', '#1c2625'], skin: ['rgba(8,13,12,.5)', '#e6eddc', '#7f9c93', '#263331', '#9fb8ac', '#526a64'],
 };
 /** Rust from its shadow to its light: what the falling ball and the torn chains throw off. */
-const RUST = ['#d98a45', '#b85a26', '#8a3a18', '#55200f'], PLASTER = ['#c3d3c5', '#7f9c93', '#415450'];
+const RUST = ['#d98a45', '#b85a26', '#8a3a18', '#55200f'], PLASTER = ['#8d9c92', '#66746d', '#3b4844'];
 /** The rooms: from where to where, on which floor and up to where, in fields; which painting lies behind it, and where that begins, in units. The cells are really there: whoever comes out of one comes out of its door. */
 interface Room { readonly x0: number; readonly x1: number; readonly low: number; readonly top: number; readonly name: string; readonly from: number }
 const CELLS = 'ward-cells', DEN = 'ward-den';
@@ -98,8 +98,8 @@ export class Irons extends Scape<Ward> {
   /** Where the iron has been: a hole, and as long as it lies there the ball on its chain. */
   private holes(w: World, c: CanvasRenderingContext2D) {
     const t = this.rules(w).ball.t, hole = this.box('hole'), ball = this.box('ball'); for (const [i, b] of BLOWS.entries()) {
-      const x = Math.round(b.x - w.cam), y = FEET - b.at; if (t[i] < BALL.tells || x < -90 || x > W + 90) continue; if (b.tears) { if (t[i] > 9000) continue; } else if (!b.breaks) this.put(c, 'hole', x - (hole[2] >> 1), y - 34 - (hole[3] >> 1)); if (t[i] > 9000) continue;
-      const k = t[i] - BALL.tells, out = k < BALL.flies ? k / BALL.flies : k < BALL.lies ? 1 : 1 - Math.min(1, (k - BALL.lies) / BALL.back), low = k < BALL.flies ? 34 : Math.round(34 - Math.min(1, (k - BALL.flies) / 9) * (34 - (ball[3] >> 1))); if (out <= 0) continue; const bx = x, by = y - low; this.links(c, x, y - 40, x, by, k * 2); c.save(); if (out < 1 && k > BALL.lies) { c.beginPath(); c.arc(x, y - 34, 26, 0, 6.3); c.clip(); } this.put(c, 'ball', bx - (ball[2] >> 1), (k > BALL.lies ? y - Math.round((ball[3] >> 1) + (1 - out) * 22) : by) - (ball[3] >> 1)); c.restore();
+      const x = Math.round(b.x - w.cam), y = FEET - b.at; if (t[i] < BALL.tells || x < -90 || x > W + 90) continue; if (b.tears) { if (t[i] > 9000) continue; } else if (!b.breaks) this.put(c, i & 1 ? 'hole' : 'hole1', x - (hole[2] >> 1), y - 34 - (hole[3] >> 1)); if (t[i] > 9000) continue;
+      const k = t[i] - BALL.tells, out = k < BALL.flies ? k / BALL.flies : k < BALL.lies ? 1 : 1 - Math.min(1, (k - BALL.lies) / BALL.back), low = k < BALL.flies ? 34 : Math.round(34 - Math.min(1, (k - BALL.flies) / 9) * (34 - (ball[3] >> 1))); if (b.breaks && k >= BALL.flies) { const q = k - BALL.flies, by = y - 34 + Math.round(.16 * q * q); if (by + this.up < H + 40) this.put(c, 'ball', x - (ball[2] >> 1), by - (ball[3] >> 1)); continue; } if (out <= 0) continue; const bx = x, by = y - low; this.links(c, x, y - 40, x, by, k * 2); c.save(); if (out < 1 && k > BALL.lies) { c.beginPath(); c.arc(x, y - 34, 26, 0, 6.3); c.clip(); } this.put(c, 'ball', bx - (ball[2] >> 1), (k > BALL.lies ? y - Math.round((ball[3] >> 1) + (1 - out) * 22) : by) - (ball[3] >> 1)); c.restore();
     }
   }
   /** The floor of the gallery that will not hold. */

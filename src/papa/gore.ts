@@ -15,7 +15,7 @@ const seen = (ink: Ink, of: Inside, t: number) => of === 'sea' ? ink.seen(INSIDE
 /** A light cut, a heavy blow, what ends a man, and what ends something as large as a house. */
 export type Force = 1 | 2 | 3 | 4;
 /** Strings, single dots, clots, and for how long the wound goes on giving. */
-const GIVES: Record<Force, readonly [strings: number, dots: number, clots: number, long: number]> = { 1: [3, 40, 5, 4], 2: [6, 84, 11, 5], 3: [8, 130, 18, 7], 4: [13, 240, 34, 9] };
+const GIVES: Record<Force, readonly [strings: number, dots: number, clots: number, long: number]> = { 1: [2, 10, 5, 4], 2: [3, 20, 10, 5], 3: [5, 38, 16, 7], 4: [9, 90, 30, 9] };
 /** It bursts out, the air holds it back at once, and from then on it only falls. */
 const BURST = 7, HELD = .82, FREE = .985, DOWN = .2;
 

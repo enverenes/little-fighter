@@ -100,16 +100,6 @@ export class Ink {
   }
   /** A thin ring, one unit wide. */
   ring(x: number, y: number, r: number, ry: number, c: number) { const n = Math.ceil(r * 7); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; this.dot(x + Math.cos(a) * r, y + Math.sin(a) * ry, c); } }
-  /** A ball of dust with a lit top; holes eat it from the inside until only crumbs are left. */
-  puff(x: number, y: number, r: number, k: number, seed: number, tone: Tone = 'smoke') {
-    const c = this.tones[tone], R = r * (.55 + .6 * (1 - Math.pow(1 - k, 2))), n = Math.ceil(R * 1.5), low = Math.min(n, Math.floor(r * .42)), lobes = [[0, 0, .8], [-.62, .16, .55], [.6, .2, .52], [-.2, -.42, .5], [.32, -.3, .46]].map((l, i) => [l[0] * (.8 + grain(seed, i) * .5), l[1], l[2] * l[2]]);
-    for (let dy = -n; dy <= low; dy++) for (let dx = -n; dx <= n; dx++) {
-      const u = dx / R, v = dy / R; let deep = 9; for (let i = 0; i < 5; i++) { const l = lobes[i], a = u - l[0], b = v - l[1], d = (a * a + b * b) / l[2]; if (d < deep) deep = d; }
-      if (deep > 1) continue; deep = Math.sqrt(deep);
-      const w = grain(dx * .34 + seed * 1.2, dy * .34 + seed * .5) * .85 + grain(dx + seed, dy) * .15; if (w < (k - .28) * 1.45) continue;
-      this.dot(x + dx, y + dy, c[Math.max(0, Math.min(3, Math.floor(1.35 + v * 1.5 + u * .4 + deep * .35 + k * 1.1)))]);
-    }
-  }
   /** The light behind the blade as one stroke of a broad, dry brush: bright at the edge, torn on the inside, pointed at both ends. It hangs in the air and falls to pieces, a few pictures in all. */
   stroke(t: Slice[], cam: number, tone: Tone) {
     const c = this.tones[tone];

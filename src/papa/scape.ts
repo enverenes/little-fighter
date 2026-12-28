@@ -215,8 +215,8 @@ export abstract class Scape<R extends Rules> implements Look {
   /** Sparks go up out of them, and now and then one of them flies far. */
   /** Where the drops come down, and in how many ticks. */ private drips: [number, number, number][] = [];
   private sparks(w: World) { this.stir++; this.drips = this.drips.filter(d => { if (--d[2]) return true; for (let k = 0; k < 3; k++) this.v.bit(d[0] + (k - 1) * 2, d[1] - 2, (k - 1) * .5 + (Math.random() - .5) * .3, -.7 - Math.random() * .5, 14, k % 2 ? '#e8323c' : '#7a0f1a', .12); return false; }); const q = this.rules(w).hearths, v = this.v; if (q.sat === 1) this.sat++; for (const [i, f] of q.all.entries()) if (q.lit[i] >= 0 && Math.abs(f.x * CELL - w.cam - W / 2) < W / 2 + 40 && this.time % 6 === i % 6) v.bit(f.x * CELL + (Math.random() - .5) * 26, FEET - f.y * CELL - 18 - Math.random() * 26, (Math.random() - .5) * .5, -.5 - Math.random() * .8, 44 + Math.random() * 46, q.lit[i] < 60 && Math.random() < .5 ? '#ff5a48' : SPARKS[Math.floor(Math.random() * SPARKS.length)], -.004); }
-  /** What lies hidden: a small light. */
-  protected stars(w: World, c: CanvasRenderingContext2D) { const found = this.rules(w).found, g = this.v.ink; for (const [i, s] of this.lay.stars.entries()) if (found[i] < 0) { const y = Math.round(Math.sin(this.time / 22 + i) * 2); for (const [dx, dy, col] of STAR) g.dot(s.x - w.cam + dx, FEET - s.y - 24 + y + dy, g.color(col)); g.flush(c); } }
+  /** What lies hidden: a float of glass with a small flame in it. */
+  protected stars(w: World, c: CanvasRenderingContext2D) { const found = this.rules(w).found; for (const [i, s] of this.lay.stars.entries()) if (found[i] < 0) { const [x, y, a, b, ax, ay] = this.v.frames.oath[`glass${Math.floor(this.time / 9 + i * 3) % 7 ? 0 : 1}`] as number[], sway = Math.round(Math.sin(this.time / 38 + i) * 2); c.drawImage(this.v.img.oath, x, y, a, b, Math.round(s.x - w.cam) - ax + sway, FEET - s.y - 24 - ay + Math.round(Math.sin(this.time / 22 + i) * 2), a, b); } }
   /** A candle burns, dot by dot, never twice the same, with a little light around it. */
   protected flame(c: CanvasRenderingContext2D, x: number, y: number, n: number) {
     const i = this.v.ink, t = this.time, k = grain(t * .11 + n * 7, n * 3), high = 5 + Math.round(k * 4), lean = Math.round((grain(n * 5, t * .07) - .5) * 3); for (const [r, a] of [[13, .1], [8, .13]] as const) { c.globalAlpha = a; c.fillStyle = '#ff9a3c'; const q = r + (k > .55 ? 1 : 0); for (let v = -q; v <= q; v++) { const u = Math.round(Math.sqrt(q * q - v * v)); c.fillRect(Math.round(x) - u, Math.round(y) - 3 + v, u * 2 + 1, 1); } } c.globalAlpha = 1;
@@ -261,7 +261,5 @@ export const haloOf = (r: number): HTMLCanvasElement => { const g = sheet(r * 2,
 const CHIPS = 6, CHIP = 13;
 /** On still water: in which row under its skin, how long, and how fast they wander. */
 const GLINT = [[4, .1, .012], [9, .08, -.009], [17, .06, .008], [28, .05, -.006], [42, .04, .005]] as const;
-/** A small light, dot by dot. */
-const STAR: readonly (readonly [number, number, string])[] = [[0, 0, '#ffffff'], [1, 0, '#fff3c8'], [-1, 0, '#fff3c8'], [0, 1, '#fff3c8'], [0, -1, '#fff3c8'], [2, 0, '#ffcf6a'], [-2, 0, '#ffcf6a'], [0, 2, '#ffcf6a'], [0, -2, '#ffcf6a'], [0, 3, '#d98a3a'], [0, -3, '#d98a3a']];
 /** What runs out of somebody. */
 export const GORE = ['#7d1420', '#b3202c', '#4a0d16'];
