@@ -17,5 +17,5 @@ export const WAY: readonly Goal<Belfry>[] = [
 ];
 const AGAIN: readonly Again[] = [{ x: 89.6, y: 5, lo: 76, hi: 114, to: [86, 9] }];
 /** Out from under a falling bell; everything else he does as he does everywhere. */
-export const play = (rnd: () => number, skill: number) => climber<Belfry>(rnd, skill, WAY, AGAIN, (r, w, h, p) => { if (!w.giant) return undefined; const b = r.bells.loose; if (r.part === 2) return p; if (!b || b.s === 'gives' && b.t < 8 + (1 - skill) * 40 || Math.abs(h.x - b.x) > 46 || h.y > 0) return null; p.x = b.x < 120.5 * CELL + 46 ? 1 : b.x > 147.5 * CELL - 46 ? -1 : Math.sign(h.x - b.x) || 1; return p; });
+export const play = (rnd: () => number, skill: number) => climber<Belfry>(rnd, skill, WAY, AGAIN, (r, w, h, p) => { if (!w.giant) return undefined; const b = r.bells.loose; if (r.part === 2) { const q = w.yard!.get('bell'); if (q && !w.scene) { const d = q.x - h.x, way = Math.sign(d) || 1; if (Math.abs(d) > 40 || h.face !== way) p.x = way; else p.attack = w.tick % 23 === 0; return p; } return r.brims >= 0 && !w.quiet ? null : p; } if (!b || b.s === 'gives' && b.t < 8 + (1 - skill) * 40 || Math.abs(h.x - b.x) > 46 || h.y > 0) return null; p.x = b.x < 120.5 * CELL + 46 ? 1 : b.x > 147.5 * CELL - 46 ? -1 : Math.sign(h.x - b.x) || 1; return p; });
 export { TOP };

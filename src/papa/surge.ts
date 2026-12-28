@@ -21,6 +21,7 @@ export class Surge {
   /** It has shown itself. */ seen = false; /** Ticks since the hatch over it is shut. */ shut = -1;
   /** How often he has torn at it since it has him. */ tugs = 0;
   private calm = 0; private next = 200; private eyes = 0;
+  /** Nobody holds it back any more: how high it wants to stand then, everywhere around the tower. Null as long as somebody does. */ brim: number | null = null;
 
   /** Whoever begins further up has it behind him already. */
   was(at: number) { this.t = SURGE.roars + 1; this.seen = true; this.eyes = at; this.level = at - 250; this.calm = 90; }
@@ -30,6 +31,7 @@ export class Surge {
   at(x: number, sea: number) { return this.t > SURGE.roars && x > SURGE.x0 - 3 * CELL ? Math.max(sea, this.level) : sea; }
 
   tick(w: World, l: Land, over: boolean) {
+    if (this.brim !== null) { this.t++; this.speed += (within((this.brim - this.level) * .06, 3.2) - this.speed) * .07; this.level += this.speed; return; }
     const h = w.hero, feet = h.at! + h.y; if (this.t < 0) { if (over || h.y > 0 || h.hp <= 0 || h.at! < SURGE.from || h.x < SURGE.x0) return; this.t = 0; this.eyes = feet; this.level = Math.max(SURGE.starts, feet - 700); w.cue('ostorm', h.x, .7); w.cue('groar', h.x, .55, .6); w.shake(5); w.say({ k: 'own', what: 'roars', x: h.x, z: -feet, y: 0, n: 0 }); return; }
     this.t++; this.eyes += (feet - this.eyes) * (feet < this.eyes ? .12 : .05);
     if (this.t < SURGE.roars) { if (this.t % 13 === 0) { w.shake(2 + this.t / 30); w.say({ k: 'own', what: 'roars', x: h.x, z: -feet, y: 0, n: 1 + this.t }); } return; }
@@ -44,6 +46,10 @@ export class Surge {
     const c = this.hand; if (++this.shut === 0) { this.speed = 5; this.turns('sinks'); } if (c.s !== 'rests') { c.high -= 7; if (c.high < this.level - GRASP.hides) this.turns('rests'); }
     if (this.shut < 400 && this.level < SURGE.ends && this.speed > 0) { this.level = Math.min(SURGE.ends, this.level + this.speed); if (this.level === SURGE.ends) { this.speed = -.25; w.cue('seastroke', 123.5 * CELL, .8); w.shake(9); w.say({ k: 'own', what: 'hatch', x: 123.5 * CELL, z: -78 * CELL, y: 0, n: 0 }); } } else this.level = Math.max(70 * CELL, this.level - .3);
   }
+  /** It comes up to there, all around, and stays until it is told to go. */
+  brims(to: number) { this.brim = to; this.seen = true; this.t = Math.max(this.t, SURGE.roars + 1); this.level = Math.max(this.level, to - 170); this.speed = 0; this.turns('rests'); }
+  /** From where to where one can see it. */
+  get wide(): readonly [number, number] { return this.brim === null ? [SURGE.x0, SURGE.x1] : [SURGE.x0 - 24 * CELL, SURGE.x1 + 26 * CELL]; }
   /** He has been under it, and stands somewhere again. */
   again(at: number) { if (this.t < 0) return; this.level = Math.min(this.level, at - SURGE.back); this.eyes = at; this.speed = 0; this.calm = SURGE.calm; this.hand.s = 'rests'; this.next = GRASP.waits[1] * .6; }
 

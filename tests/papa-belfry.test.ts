@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { REST, World, type Pad } from '../src/papa/world';
-import { BEGINS, POOLS, RINGS, ROOMS, ROTTEN, TOP, WHEEL, type Belfry } from '../src/papa/belfry';
+import { BEGINS, BRIM, POOLS, RINGS, ROOMS, ROTTEN, TOP, WHEEL, type Belfry } from '../src/papa/belfry';
 import { BELL } from '../src/papa/bells';
 import { air, ARMS } from '../src/papa/bounds';
 import { NESTS } from '../src/papa/birds';
@@ -162,6 +162,17 @@ test('nobody who lives there walks over an edge by himself', () => {
 test('whoever begins further up can go on from there, and the boss waits on top', () => {
   for (const [part, [x, y]] of BEGINS.entries()) { const w = new World('belfry', { seed: 2, wave: part, gifts: GIFTS }); assert.equal(w.hero.at, y * CELL, `part ${part}`); assert.ok(Math.abs(w.hero.x - x * CELL) < 1); assert.ok(!w.giant); }
   const { w, l, h } = tower(131, 78); assert.equal(h.at, TOP); goes(w, () => ({ x: 1 }), 60); assert.ok(w.giant, 'he is there'); assert.equal(l.slab('hatch')!.on, true);
+});
+test('his bell lies there when he has fallen: struck, its voice is in the blade, the sea stands under the floor all around, and when the last of them has fallen it goes', () => {
+  const { w, h, r } = tower(131, 78, []); goes(w, () => ({ x: 1 }), 60); const g = w.giant!; for (let i = 0; i < 400 && w.scene; i++) w.step(REST); w.phase = 2; g.hp = 1; w.hurt(g, { dmg: 50, from: 0, to: 0, depth: 0, push: 0, stop: 4 }, h, 1); assert.equal(g.hp, 0);
+  for (let i = 0; i < 900 && !w.yard!.get('bell'); i++) w.step(REST); const bell = w.yard!.get('bell')!; assert.ok(bell, 'it lies there'); for (let i = 0; i < 300; i++) w.step(REST); assert.equal(w.over, false); assert.equal(r.brims, -1, 'it waits for him'); w.beats = [];
+  h.hp = 20; w.land!.stands(h, bell.x - 34, TOP); h.face = 1; goes(w, i => ({ attack: i % 23 === 0 }), 90, () => w.gifts.has('bell')); assert.ok(w.gifts.has('bell')); assert.ok(w.beats.some(b => b.k === 'won' && b.gift === 'bell')); assert.ok(h.hp > 60, 'he gets some of his life back'); assert.ok(w.rage >= 60, 'enough to ring it twice');
+  let most = 0, cleared = false; const came = new Set<number>(); for (let i = 0; i < 6000 && !cleared; i++) { h.hp = 100; w.step(REST); for (const f of w.foes()) { if (!came.has(f.id)) { came.add(f.id); assert.equal(f.at, TOP); assert.ok(Math.abs(f.x - h.x) > 40, 'not right where he stands'); } if (f.move !== 'rise' && f.hp > 0) f.hp = 0, f.move = '', w.set(f, 'dying'); } most = Math.max(most, w.stretch!.land ? r.surge.level : 0); cleared = w.beats.some(b => b.k === 'cleared'); }
+  assert.ok(cleared); assert.equal(came.size, BRIM.crowds.flat().length); assert.ok(most > TOP - 40 && most < TOP - 4, `it stood at ${most - TOP}`); assert.ok(r.surge.level < TOP - 200, 'it goes'); assert.equal(h.at, TOP);
+});
+test('whoever falls after that begins again with the bell in his blade, and not with the ringer', () => {
+  const w = new World('belfry', { seed: 4, flood: true }), h = w.hero, r = w.stretch as unknown as Belfry; assert.equal(h.at, TOP); assert.ok(w.gifts.has('bell')); assert.equal(w.giant!.hp, 0); assert.equal(w.foes().length, 0); let came = false; for (let i = 0; i < 400 && !came; i++) { w.step(REST); came = w.foes().length > 0; } assert.ok(came, 'they come at once'); assert.ok(Math.abs(r.surge.level - BRIM.level) < 60);
+  goes(w, () => ({ x: -1 }), 400); h.hp = 100; assert.equal(h.at, TOP, 'he stays up there'); goes(w, i => { h.hp = 100; return { x: 1, jump: i % 50 < 20 }; }, 500); assert.ok(feet(w) >= TOP);
 });
 /** Somebody of theirs, standing there. */
 const puts = (w: World, who: 'fisher' | 'hound' | 'bearer' | 'jailer', x: number, y: number, face: 1 | -1, wait = 900) => { const f = w.person(who, x * CELL, 0, face, wait); w.actors.push(f); w.land!.stands(f, x * CELL, y * CELL); return f; };

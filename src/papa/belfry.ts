@@ -5,8 +5,9 @@ import { NESTS } from './birds';
 import { HOLDS, Hung, Level, type Foe, type Load, type Site } from './level';
 import { SURGE, Surge } from './surge';
 import { THORNS } from './thorns';
-import { ringerSees } from './peak';
+import { ringerSees, takesIt } from './peak';
 import type { Plan } from './stretch';
+import type { Small } from './moves';
 import type { Actor, World } from './world';
 
 const LEFT = -24, COLS = 156, ROWS = 100;
@@ -53,6 +54,10 @@ export const LEVER = { x: 111 * CELL, y: 12 * CELL }, CRACK = { x: 146 * CELL, y
 export const RINGS = [{ x: 107.4 * CELL, y: 16.2 * CELL }, { x: 123.6 * CELL, y: 18.4 * CELL }, { x: 122.6 * CELL, y: 58 * CELL }] as const;
 /** From here to there still water stands on the stone, on the old quay and in the nave, in fields. One walks through it, and it gives everything back. */
 export const POOLS = [{ x0: -22, x1: -2, y: 5 }, { x0: 84, x1: 113, y: 5 }] as const;
+/** What comes when nobody rings any more. How high the sea stands then, a little under the floor of the bells, and after how many ticks the first of them climb out of it. Who comes, and where, in fields. `rest`: how long it is quiet between them, and `after` them. */
+export const BRIM = { level: 78 * CELL - 20, first: 96, rest: 40, after: 150, rage: 90, heals: 45, crowds: [[['fisher', 126], ['fisher', 144]], [['hound', 124], ['whaler', 145], ['fisher', 130]], [['hound', 145], ['fisher', 124], ['hound', 128], ['fisher', 141]]] } as const satisfies { crowds: readonly (readonly (readonly [Small, number])[])[]; [k: string]: unknown };
+/** Where he lies, and his bell beside him. */
+const LAIN = 143 * CELL;
 /** What lies hidden behind the wall and in the hollow: more life. */
 export const STARS = [{ x: 148.2 * CELL, y: 45 * CELL }, { x: 117.4 * CELL, y: 55 * CELL }] as const;
 
@@ -63,6 +68,7 @@ export class Belfry extends Level {
   /** The lever has been struck, the wall has given way: ticks since then. */
   lever = -1; crack = -1;
   /** 0 on his way, 1 the hatch is shut and somebody is there, 2 the bells are silent. */ part = 0; private wait = 0;
+  /** Ticks since he has struck the bell that lies there. -1: he hasn't. */ brims = -1; private crowd = 0; private calm = 0;
   /** The lamp. */ private readonly lamp: Hung;
   /** How far the wheel has gone around, in the measure of the picture: clockwise. */ turned = .3;
   /** The weight: 0 it waits at the bottom, 1 it goes up, 2 it is up, 3 it comes back. */ ride = 0; private speed = 0;
@@ -70,22 +76,22 @@ export class Belfry extends Level {
   /** What comes up after him. */ readonly surge = new Surge(); /** What hangs over the floor on top. */ readonly bells = new Bells(TOP);
 
   constructor(w: World, part: number, intro: boolean) {
-    super(w, SITE); const l = this.land; if (part > 3) this.surge.was(BEGINS[part][1] * CELL); l.slabs.push(
+    super(w, SITE); const l = this.land; if (w.flood) part = 4; if (part > 3) this.surge.was(BEGINS[part][1] * CELL); l.slabs.push(
       this.slab('lamp', LAMP.x - LAMP.w / 2, LAMP.w, LAMP.top, 14, true), this.slab('weight', WEIGHT.x, WEIGHT.w, WEIGHT.low, 18, false), this.slab('gate', 115 * CELL, 26, 9 * CELL, 4 * CELL, false), this.slab('crack', CRACK.x, 20, 49 * CELL, 4 * CELL, false), this.slab('hatch', 121 * CELL, 100, TOP, 10, true),
       ...Array.from({ length: WHEEL.n }, (_, i) => { const [x, top] = this.seat(i); return this.slab('seat' + i, x, WHEEL.w, top, 8, true); })); this.lamp = new Hung(l.slab('lamp')!, LAMP, .8);
-    if (part > 1) this.pulls(w, true); this.begins(part); if (intro) w.cue('birds', 300);
+    if (part > 1) this.pulls(w, true); this.begins(part); if (w.flood) this.floods(w); else if (intro) w.cue('birds', 300);
   }
   protected passed(f: { who: string; x: number; y: number }, part: number) { return f.who === 'shrike' ? part > 2 && f.y < BEGINS[part][1] : f.x < BEGINS[part][0] && f.y < 6 && part > 0 || part > 2 && f.y < BEGINS[part][1]; }
   protected reaches(h: Actor, i: number) { return super.reaches(h, i) && (i < 3 || h.x > 118 * CELL); }
 
   sea(x: number) { return this.surge.at(x, SEA); }
-  tune(w: World): readonly [string, number, number] { const g = w.giant; return this.part === 1 && g ? [g.hp <= 0 || w.scene ? '' : w.phase === 2 ? 'boss2' : 'boss', 1, 0] : this.part === 2 ? ['', 1, 1] : ['theme', this.surge.chases ? 1.25 : .8, 3]; }
+  tune(w: World): readonly [string, number, number] { const g = w.giant; if (this.brims >= 0 && !w.scene) return [this.crowd >= BRIM.crowds.length && !w.foes().length ? '' : 'fight', 1, 2]; return this.part === 1 && g ? [g.hp <= 0 || w.scene ? '' : w.phase === 2 ? 'boss2' : 'boss', 1, 0] : this.part === 2 ? ['', 1, 1] : ['theme', this.surge.chases ? 1.25 : .8, 3]; }
   hum(w: World) { const y = (w.hero.at ?? 0) + w.hero.y, out = w.hero.x < 69 * CELL, s = this.surge, comes = s.t < 0 ? 0 : Math.max(.12, Math.min(1, 1.2 - (y - s.level) / 420)); return { flood: comes * .85, sea: out ? .6 : Math.max(y < 200 ? .22 : .05, comes * .5), wind: out ? .4 : Math.min(.9, .12 + Math.max(0, y - 900) / 900) }; }
 
   /* ---------- one tick ---------- */
   protected goes(w: World) {
     const l = this.land; if (this.lamp.tick(w, l, this.t, (s, x, top) => this.moves(s, x, top))) this.struckAt = this.t;
-    this.turns(w); this.weighs(w); this.birds.tick(w); this.rots(w); this.hits(w); if (this.fell < 0) this.thorns.tick(w, l); this.falls(w); this.tower(w); if (this.fell < 0) this.surge.tick(w, l, this.part > 0); l.lower += ((this.surge.chases ? 66 : 0) - l.lower) * .025;
+    this.turns(w); this.weighs(w); this.birds.tick(w); this.rots(w); this.hits(w); if (this.fell < 0) this.thorns.tick(w, l); this.falls(w); this.tower(w); if (this.fell < 0) this.surge.tick(w, l, this.part > 0); this.comes(w); l.lower += ((this.surge.chases ? 66 : 0) - l.lower) * .025;
   }
   /** The great weight waits at the bottom. As soon as he stands on it the other end of its chains falls, and it shoots up with him. Once he has left it and is further down, it comes back for him. */
   private weighs(w: World) {
@@ -124,8 +130,28 @@ export class Belfry extends Level {
     }
     if (this.part) this.bells.tick(w); if (this.part === 1 && g && g.hp <= 0) this.part = 2;
   }
+  /** He is silent, and his bell lies there. Whoever strikes it has its voice in his blade, and nobody holds the sea back any more. */
+  wins(w: World) {
+    w.quiet = true; const g = w.giant!, h = w.hero; w.yard!.put({ name: 'bell', x: g.x + g.face * 34, z: -TOP, how: 'strike', near: 44, done: q => { q.quiet = false; q.gifts.add('bell'); q.flood = true; q.rage = Math.max(q.rage, BRIM.rage); h.hp = Math.min(h.max, h.hp + BRIM.heals); q.say({ k: 'mend', x: h.x, z: h.z }); q.say({ k: 'won', gift: 'bell' }); this.brims = 0; q.play(takesIt()); } });
+  }
+  /** Whoever has fallen after that begins again with it: the other one lies there, and the bell has rung. */
+  private floods(w: World) {
+    const h = w.hero; w.actors.splice(0, w.actors.length, h); const g = w.giant = w.spawn('giant', LAIN, 0, -1, 600); this.land.stands(g, LAIN, TOP); g.hp = 0; g.move = 'dying'; g.step = w.def(g).steps.length - 1; this.land.stands(h, LAIN - 110, TOP); this.land.safe = { x: h.x, at: TOP }; h.face = 1; this.part = 2; this.brims = 0; this.surge.shut = 0; this.land.slab('hatch')!.plank = false;
+    w.gifts.add('bell'); w.rage = Math.max(w.rage, BRIM.rage); w.wave = this.far = 4; this.land.sees(w, true);
+  }
+  /** The sea comes up to the floor and stands there, and out of it climb those it has. When the last of them has fallen it goes, for now. */
+  private comes(w: World) {
+    const b = BRIM, s = this.surge, h = w.hero; if (this.brims < 0 || w.scene || h.hp <= 0) return; const t = ++this.brims; if (t === 1) s.brims(b.level); if (t % 170 === 60 && s.brim === b.level) w.say({ k: 'own', what: 'crests', x: h.x + (w.rand() < .5 ? -1 : 1) * (90 + w.rand() * 120), z: -s.level, y: 0, n: 1 });
+    if (t === 34) { w.cue('seastroke', h.x, .7); w.shake(8); } if (t < b.first) return; const left = w.foes().length;
+    if (this.crowd < b.crowds.length) { if (left > (this.crowd > 1 ? 1 : 0) || ++this.calm < (this.crowd ? b.rest : 1)) return; this.calm = 0; for (const [who, x] of b.crowds[this.crowd++]) this.climbs(w, who, x * CELL); return; }
+    if (left || ++this.calm < 30) return; if (this.calm === 30) { s.brims(TOP - 420); w.mood = 'hope'; w.quiet = true; w.cue('osink', h.x, .8); w.cue('crelief', h.x, 1, .5); } if (this.calm === b.after && !w.over) { w.over = true; w.say({ k: 'cleared' }); }
+  }
+  /** One of them comes over the edge, not right where he stands, and not behind the one who lies there. */
+  private climbs(w: World, who: Small, x: number) {
+    const h = w.hero, g = w.giant!, free = (at: number) => Math.min(Math.abs(at - h.x) - 50, Math.abs(at - g.x) - 74); for (let k = 1; k < 9 && free(x) < 0; k++) { const at = [x - k * 22, x + k * 22].filter(q => q > 119.8 * CELL && q < 148.2 * CELL).sort((a, b) => free(b) - free(a))[0]; if (at !== undefined && free(at) >= 0) x = at; }
+    const a = w.drown(x, 0, undefined, who); this.land.stands(a, x, TOP); a.face = h.x > x ? 1 : -1; w.set(a, 'rise'); w.cue('emerge', x); w.say({ k: 'own', what: 'crests', x, z: -this.surge.level, y: 0, n: 1 }); }
   /** Nobody leaves the floor up there while the hatch is shut, and whoever is that big doesn't leave it at all. */
-  holds(w: World, a: Actor) { if (a.who === 'giant' || a === w.hero && this.part === 1) { const e = a.who === 'giant' ? 40 : 12; a.x = a.lx = Math.max(119 * CELL + e, Math.min(149 * CELL - e, a.x)); } }
+  holds(w: World, a: Actor) { if (a.who === 'giant' || a === w.hero && (this.part === 1 || this.brims >= 0)) { const e = a.who === 'giant' ? 40 : 12; a.x = a.lx = Math.max(119 * CELL + e, Math.min(149 * CELL - e, a.x)); } }
 }
 
 export const BELFRY: Plan = {

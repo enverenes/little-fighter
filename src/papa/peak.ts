@@ -29,6 +29,15 @@ export function ringerFalls(): Script {
     len: 560, brief: [[0, 230], [340, 450]], beats: [
       { at: 24, act: w => w.shove() }, { at: 96, act: w => { w.set(w.hero, 'idle'); w.say({ k: 'quiet' }); w.mood = 'hope'; } }, { at: 250, act: w => w.set(w.hero, 'lower') },
       { at: 374, act: w => w.say({ k: 'cue', name: 'toll', x: he(w).x, pitch: .5, level: .4 }) }, { at: 420, act: w => { w.set(w.hero, 'idle'); w.hero.face = -1; } },
-    ], done: w => { w.over = true; w.say({ k: 'cleared' }); },
+    ], done: w => { if (w.gifts.has('bell')) { w.over = true; w.say({ k: 'cleared' }); } else w.stretch!.wins!(w); },
+  };
+}
+/** Its voice goes over into his blade, and out over the town. Then it is quiet, and far below something answers. */
+export function takesIt(): Script {
+  return {
+    len: 210, brief: [[0, 118]], beats: [
+      { at: 3, act: w => { w.cue('knell', he(w).x); w.flash(.5); w.shake(7); } }, { at: 6, act: w => { w.beats.push({ k: 'peal', x: he(w).x + he(w).face * 34, z: he(w).z }); } },
+      { at: 62, act: w => { w.set(w.hero, 'idle'); w.cue('ostorm', w.hero.x, .7); w.cue('groar', w.hero.x, .5, .7); w.shake(6); } }, { at: 88, act: w => { w.cue('seasurge', w.hero.x, .8); w.shake(9); } },
+    ], done: w => { w.mood = 'rage'; w.set(w.hero, 'idle'); },
   };
 }

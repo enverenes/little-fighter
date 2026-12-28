@@ -317,7 +317,7 @@ export class World {
   /** Behind the next corner there are more of them. */
   get more() { return this.wave < this.waves.length - 1; }
   /** The sea has come into the church after the bell fell. */
-  readonly flood: boolean;
+  flood: boolean;
   /** He walks back through the village, and nobody is there any more. */
   readonly empty: boolean;
   /** Only what is played: of every scene no more than its brief stretches (Scene.brief). */

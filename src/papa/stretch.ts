@@ -47,6 +47,8 @@ export interface Stretch {
   readonly rival?: Rival | null;
   /** The last one of the last fight has fallen. */
   won?(w: World): void;
+  /** Whoever stood in the way has fallen, and what he leaves behind is still to be taken. */
+  wins?(w: World): void;
   /** Who plays: which piece (score.ts), what share of its loudness, and how many seconds until it is there. Without it the fight plays in a fight and nobody otherwise. */
   tune?(w: World): readonly [name: string, level: number, fade: number];
   /** Other loops and how loud each is just now. All of them have to be named every time, also those that are silent. */

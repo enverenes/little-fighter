@@ -32,9 +32,9 @@ export class Swell {
   private line(s: Surge) { const t = this.time; return Math.round(LINE - s.level + Math.sin(t / 23) * 2.2 + Math.sin(t / 9.7) * 1.1); }
 
   tick(w: World, s: Surge, up: number) {
-    this.time++; this.heaps = this.heaps.filter(q => ++q.t < HEAP.lasts); if (!s.seen && s.t < SURGE.roars) return; const y = this.line(s), v = this.v, c = s.hand; if (y + up > H + 60) return; const wide = SURGE.x1 - SURGE.x0;
-    for (let k = 0; k < 2; k++) if (Math.random() < .62) v.bit(SURGE.x0 + 6 + Math.random() * (wide - 12), y - 14 - Math.random() * 12, (Math.random() - .5) * 1.1, -1.2 - Math.random() * (1.4 + Math.max(0, s.speed)), 26 + Math.random() * 22, FOAM[Math.random() * 3 | 0], .1);
-    if (this.time % 5 === 0) for (const [x, d] of [[SURGE.x0 + 5, 1], [SURGE.x1 - 5, -1]] as const) if (Math.random() < .5) v.spray(x, y - 12, 4, FOAM, d * 1.2, y + 30); // against the walls it goes up
+    this.time++; this.heaps = this.heaps.filter(q => ++q.t < HEAP.lasts); if (!s.seen && s.t < SURGE.roars) return; const y = this.line(s), v = this.v, c = s.hand; if (y + up > H + 60) return; const [x0, x1] = s.wide, wide = x1 - x0;
+    for (let k = 0; k < (s.brim === null ? 2 : 5); k++) if (Math.random() < .62) v.bit(x0 + 6 + Math.random() * (wide - 12), y - 14 - Math.random() * 12, (Math.random() - .5) * 1.1, -1.2 - Math.random() * (1.4 + Math.max(0, s.speed)), 26 + Math.random() * 22, FOAM[Math.random() * 3 | 0], .1);
+    if (this.time % 5 === 0 && s.brim === null) for (const [x, d] of [[SURGE.x0 + 5, 1], [SURGE.x1 - 5, -1]] as const) if (Math.random() < .5) v.spray(x, y - 12, 4, FOAM, d * 1.2, y + 30); // against the walls it goes up
     if (c.s !== 'rests' && this.time % 4 === 0) v.spray(c.x + (Math.random() < .5 ? -1 : 1) * (34 + Math.random() * 16), y - 16, 4, FOAM, 0, y + 30); // it breaks against the wrist
     if (/^(open|shut|holds)$/.test(c.s) && this.time % 4 === 0) v.spray(c.x + (Math.random() - .5) * 120, LINE - c.high + (Math.random() - .3) * 60, 2, FOAM, 0, y);
   }
@@ -42,13 +42,13 @@ export class Swell {
   /** `front`: before everybody, else behind everybody. */
   draw(w: World, s: Surge, front: boolean, up: number) {
     if (s.t < SURGE.roars) return; const c = this.v.g, y = this.line(s), im = this.v.img['causeway-wave'], X = (x: number) => Math.round(x - w.cam); if (!im || y + up > H + 50) return;
-    c.save(); c.beginPath(); c.rect(X(SURGE.x0), -up - 20, SURGE.x1 - SURGE.x0, H + 60); for (const [a, b, low, high] of HOLLOWS) c.rect(X(a * CELL), LINE - high * CELL, (b - a) * CELL, (high - low) * CELL); c.clip();
-    if (front) { if (s.hand.s === 'holds') this.fingers(w, s); this.crest(w, im, y, this.time * .8, this.time >> 3 & 1); for (const [i, [n, a]] of DEEPER.entries()) { c.fillStyle = `rgba(6,10,20,${a})`; c.beginPath(); for (let u = -5; u < 32; u++) { const x = SURGE.x0 + u * STEP, q = this.time * .02 + i * 1.7; c.rect(X(x), y + n + uneven(u, q), STEP, H + 60); } c.fill(); } }
-    else { this.crest(w, this.far ??= this.dusk(im), y - 17, -this.time * .5 + 190, this.time + 4 >> 3 & 1); if (s.hand.s !== 'rests') this.palm(w, s); }
+    c.save(); c.beginPath(); const [x0, x1] = s.wide; c.rect(X(x0), -up - 20, x1 - x0, H + 60); for (const [a, b, low, high] of HOLLOWS) c.rect(X(a * CELL), LINE - high * CELL, (b - a) * CELL, (high - low) * CELL); c.clip();
+    if (front) { if (s.hand.s === 'holds') this.fingers(w, s); this.crest(w, im, y, this.time * .8, this.time >> 3 & 1); for (const [i, [n, a]] of DEEPER.entries()) { c.fillStyle = `rgba(6,10,20,${a})`; c.beginPath(); for (let u = -5; u * STEP < x1 - x0; u++) { const x = x0 + u * STEP, q = this.time * .02 + i * 1.7; c.rect(X(x), y + n + uneven(u, q), STEP, H + 60); } c.fill(); } }
+    else { this.crest(w, this.far ??= this.dusk(im), y - (s.brim === null ? 17 : 36), -this.time * .5 + 190, this.time + 4 >> 3 & 1); if (s.hand.s !== 'rests') this.palm(w, s); }
     c.restore();
   }
   /** No moonlight stands in the water: what of it lies in the air ends where the waves are. */
-  dims(g: CanvasRenderingContext2D, w: World, s: Surge, up: number) { if (!s.seen && s.t < SURGE.roars) return; const y = this.line(s) + up; if (y < H + 20) for (let u = 0; u * STEP < SURGE.x1 - SURGE.x0; u++) g.clearRect(Math.round(SURGE.x0 + u * STEP - w.cam), y - 6 + uneven(u, this.time * .02), STEP, H); }
+  dims(g: CanvasRenderingContext2D, w: World, s: Surge, up: number) { if (!s.seen && s.t < SURGE.roars) return; const y = this.line(s) + up; if (y < H + 20) for (let u = 0, [x0, x1] = s.wide; u * STEP < x1 - x0; u++) g.clearRect(Math.round(x0 + u * STEP - w.cam), y - 6 + uneven(u, this.time * .02), STEP, H); }
   /** The same waves, further off: there is less light on them. */
   private dusk(im: CanvasImageSource) { const a = document.createElement('canvas'); a.width = 1280; a.height = 600; const g = a.getContext('2d')!; g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(12,20,34,.55)'; g.fillRect(0, 0, 1280, 600); return a; }
   private crest(w: World, im: CanvasImageSource, y: number, along: number, row: number) {
