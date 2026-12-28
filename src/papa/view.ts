@@ -614,18 +614,28 @@ export class View {
     if (name === 'mwail') this.howl(a.x, y - 74, 3, 'sea', 14);
     if (name === 'mhurt') this.bleeds(a, 0, 46, 24, ['#3c7263', '#255048', '#a9bbd3']);
   }
-  /** A casting net: spokes of rope run from the knot to a rim with weights on it, and the knot is always a little late. */
-  private web(x: number, y: number, r: number, ry: number, kx: number, ky: number, turn: number) {
-    const i = this.ink, n = 11, rim = Array.from({ length: n }, (_, k) => { const a = turn + k / n * Math.PI * 2; return [x + Math.cos(a) * r, y + Math.sin(a) * ry + Math.sin(k * 2.4 + turn * 3) * 1.2]; }), at = (k: number, u: number) => [kx + (rim[k % n][0] - kx) * u, ky + (rim[k % n][1] - ky) * u];
-    for (const [down, spoke, ring, edge] of [[1, '#0d0f14', '#0d0f14', '#0d0f14'], [0, '#8f8062', '#6f6350', '#d9c899']] as const) {
-      for (let k = 0; k < n; k++) { i.line(kx, ky + down, rim[k][0], rim[k][1] + down, i.color(spoke)); for (const u of [.36, .68]) { const a = at(k, u), b = at(k + 1, u); i.line(a[0], a[1] + down, b[0], b[1] + down, i.color(ring)); } const b = rim[(k + 1) % n]; i.line(rim[k][0], rim[k][1] + down, b[0], b[1] + down, i.color(edge)); }
+  /** A casting net: knotted meshes run from the knot to a rim with beads on it, the same ones that hang on her cloak. `at` says where a point of it is, `a` round the rim and `u` from the knot to the rim, and whether that is its near side. `rots`: so much of it has come undone. */
+  private web(at: (a: number, u: number) => readonly [x: number, y: number, near: boolean], rots = 0) {
+    const i = this.ink, n = 11, rows = [0, .34, .6, .82, 1], end = rows.length - 1, p = (j: number, k: number) => at((k + j / 2) / n * Math.PI * 2, rows[j]);
+    const rope = (a: ReturnType<typeof at>, b: ReturnType<typeof at>, c: string, id: number) => { if (rots && grain(id * 1.7, 3.1) < rots) return; i.line(a[0], a[1] + 1, b[0], b[1] + 1, i.color('#0d0f14')); i.line(a[0], a[1], b[0], b[1], i.color(c)); };
+    for (const near of [false, true]) {
+      for (let j = 1; j <= end; j++) for (let k = 0; k < n; k++) { const q = p(j, k); if (q[2] !== near) continue; rope(p(j - 1, k), q, near ? '#8fa5ad' : '#465866', j * 40 + k); if (j > 1) rope(p(j - 1, k + 1), q, near ? '#71889a' : '#384855', j * 40 + k + 20); }
+      for (let k = 0; k < n; k++) {
+        const q = p(end, k); if (q[2] !== near) continue; rope(q, p(end, k + 1), near ? '#dfe8e6' : '#71889a', 300 + k); if (rots && grain(k * 2.3, 7.7) < rots) continue; const [x, y] = [Math.round(q[0]), Math.round(q[1])], c = k % 2 ? ['#f3ead0', '#c9b98d'] : ['#d6fbff', '#6fb3bc'];
+        for (let u = -1; u < 3; u++) for (let v = -1; v < 3; v++) i.dot(x + u, y + v, i.color(u < 0 || v < 0 || u > 1 || v > 1 ? '#0d0f14' : c[u || v ? 1 : 0]));
+      }
     }
-    for (const [bx, by] of rim) for (let u = -1; u < 3; u++) for (let v = -1; v < 3; v++) i.dot(bx + u, by + v, i.color(u < 0 || v < 0 || u > 1 || v > 1 ? '#0d0f14' : v ? '#8a5a3a' : '#d08a55'));
   }
+  /** It leaves her hand as a twist of rope, opens on its way and comes mouth first, with the beads ahead and the knot trailing after. */
   private net(n: Net, cam: number) {
-    const x = n.x - cam, y = STREET.top + n.z - n.y; if (n.state === 'floor') { if (n.t < 56 || n.t % 4 < 2) this.web(x, y, 25, 7, x + 2, y - 1, .3); return; }
-    const k = Math.min(1, n.t / 15); this.web(x, y, 8 + k * 17, 7 + k * 10, x - n.vx * 2.6 * k, y - 4 * k + n.vy * 2, n.t * .16);
+    const x = n.x - cam, y = STREET.top + n.z - n.y; if (n.state === 'floor') { this.lies(x, y, 25, 7, n.x, Math.max(0, n.t - 44) / 36); return; }
+    const k = Math.min(1, n.t / 13), v = Math.hypot(n.vx, n.vy), ax = n.vx / v, ay = -n.vy / v, wide = 4 + 16 * k, long = 13 + 17 * k, lags = (u: number) => (1 - u) ** 2 * (5 * Math.sin(n.t * .5 - u * 3) + 7 * k), i = this.ink;
+    const at = (on: number, up: number) => [x + ax * on - ay * up, y + ay * on + ax * up] as const, back = (u: number) => at(-long * (1 - u), -lags(u) * Math.sign(ax));
+    for (let u = 0; u < 1; u += .06) { const [px, py] = back(-u * .8), c = u * 20 % 5 < 3 ? '#71889a' : '#465866'; i.dot(px, py + 1, i.color('#0d0f14')); i.dot(px, py, i.color(c)); } // the end of the rope she held
+    this.web((a, u) => { const r = wide * (.12 * u + .88 * u ** .75) * (1 + .2 * u * Math.sin(a * 2 + n.t * .55) + .1 * u * Math.sin(a * 5 - n.t * .9)), up = Math.sin(a) * r, on = Math.cos(a) * r * .4 + u * u * (5 * Math.sin(a * 3 + n.t * .7) + 3), [px, py] = back(u); return [px + ax * on - ay * up, py + ay * on + ax * up, Math.cos(a) < 0]; });
   }
+  /** Fallen on the ground, in folds. */
+  private lies(x: number, y: number, r: number, deep: number, seed: number, rots = 0) { this.web((a, u) => [x + Math.cos(a) * r * u * (1 + .12 * Math.sin(a * 2 + seed)), y - 2 * (1 - u) + Math.sin(a) * deep * u * (1 + .25 * Math.sin(a * 3 + seed)), Math.sin(a) > 0], rots); }
   /** The net drawn tight around one of his pictures. Every picture is made once for each pull. */
   private wrap(pic: string, face: number, turn: number) {
     const key = pic + face + turn, old = this.wraps.get(key); if (old) return old; const S = 120 * FINE, pad = 8 - Math.floor(turn * 2 / 3), c = this.sheet(S, S), g = c.getContext('2d', { willReadFrequently: true })!; g.setTransform(FINE, 0, 0, FINE, 0, 0); this.sprite('hero', pic, 60, 100, face, '', g);
@@ -635,13 +645,13 @@ export class View {
     const paint = (i: number, hex: string) => { for (let k = 0; k < 3; k++) d.data[i * 4 + k] = parseInt(hex.slice(1 + k * 2, 3 + k * 2), 16); d.data[i * 4 + 3] = 255; }, step = 15; d.data.fill(0);
     for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) {
       const i = y * S + x, bend = Math.round(Math.sin(y * .08 + turn) * 4), p = ((x + bend + y + turn * 2) % step + step) % step, q = ((x + bend - y - turn) % step + step) % step;
-      if (!wide[i]) { if (wide[i - 1] || wide[i + 1] || wide[i - S] || wide[i + S]) paint(i, '#0d0f14'); } else if (!wide[i - 1] || !wide[i + 1] || !wide[i - S] || !wide[i + S]) paint(i, '#d9c899'); else if (!p && !q || p + q === 1) paint(i, '#e9dcb4'); else if (!p) paint(i, '#b7a47c'); else if (!q) paint(i, '#8f8062');
+      if (!wide[i]) { if (wide[i - 1] || wide[i + 1] || wide[i - S] || wide[i + S]) paint(i, '#0d0f14'); } else if (!wide[i - 1] || !wide[i + 1] || !wide[i - S] || !wide[i + S]) paint(i, '#a9bbc0'); else if (!p && !q || p + q === 1) paint(i, '#dfe8e6'); else if (!p) paint(i, '#8fa5ad'); else if (!q) paint(i, '#71889a');
     }
     g.putImageData(d, 0, 0); this.wraps.set(key, c); return c;
   }
   /** The net around him: it follows his shape and tightens with every pull. */
   private meshed(h: Actor, w: World, cam: number) {
-    const x = Math.round(h.x - cam), y = Math.round(STREET.top + h.z); this.web(x, y, 21, 5, x, y - 2, .3 + w.snare.tugs * .2); this.ink.flush(this.g); this.g.drawImage(this.wrap(w.now(h).pic, h.face, w.snare.tugs), x - 60, y - 100, 120, 120);
+    const x = Math.round(h.x - cam), y = Math.round(STREET.top + h.z); this.lies(x, y, 21, 5, w.snare.tugs * 1.3); this.ink.flush(this.g); this.g.drawImage(this.wrap(w.now(h).pic, h.face, w.snare.tugs), x - 60, y - 100, 120, 120);
   }
   /** Something holds him: over his head the sign for what sets him free. */
   private tap(h: Actor, cam: number) {
