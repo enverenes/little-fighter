@@ -12,7 +12,7 @@ import { intoReeds } from './scenes';
 import type { Plan } from './stretch';
 import type { Actor, Pad, World } from './world';
 
-const LEFT = -12, COLS = 254, DIKE = 14;
+const LEFT = -12, COLS = 258, DIKE = 14;
 const PLACE: Site['boxes'] = [
   // where the road ends, with a rise in it
   [LEFT, 26, 0, 5], [12, 19, 5, 7],
@@ -50,6 +50,8 @@ const rope = { h: 14, far: 18, most: 36, slow: 96, leapt: .55, struck: 1.1, cues
 /** Traps for eels, as large as a man: one before the hut, two in the tree. */
 export const LOADS: readonly Load[] = [{ ...rope, x: 78 * CELL, w: 54, top: 10 * CELL }, { ...rope, x: 144.4 * CELL, w: 56, top: 12.6 * CELL, far: 10 }, { ...rope, x: 136.4 * CELL, w: 56, top: 26.8 * CELL, far: 12 }];
 export const ROTTEN = [[190, 193, DIKE], [199, 202, DIKE]] as const;
+/** Where he can wake a fire: on the stage where the boat lies, and before the dark. In fields. */
+export const HEARTHS = [{ x: 91.4, y: 6 }, { x: 181.5, y: DIKE }] as const;
 export const STARS = [{ x: -9.4 * CELL, y: 5 * CELL }, { x: 72 * CELL, y: 21 * CELL }, { x: 131.6 * CELL, y: 30.2 * CELL }] as const;
 /** The boat on its line, and who comes on board where. */
 export const BOAT: Way = { x: 93.3 * CELL, to: 135.8 * CELL, w: 112, top: 86 }, ABOARD: readonly Boards[] = [{ at: 103.4 * CELL, who: 'fisher', side: -1 }, { at: 113 * CELL, who: 'fisher', side: 1 }, { at: 118 * CELL, who: 'hound', side: -1 }];
@@ -60,7 +62,7 @@ export const TREE: Tree = { x: 148 * CELL, y: 5 * CELL, boughs: [[149, 155, 16.4
 export const DARK = { from: 183 * CELL, to: 208.6 * CELL, fades: 70 } as const, POST = { x: 238 * CELL, hull: 247 * CELL } as const;
 /** From where on something comes through the field, how fast, and how near it comes before it jumps. For how long it only rustles first. */
 const FIELD = { sees: 210.4 * CELL, runs: 230 * CELL, fast: 2.9, springs: 104, starts: 50, second: 60 } as const;
-const SITE: Site = { left: LEFT, cols: COLS, high: 64, boxes: PLACE, rooms: ROOMS, begins: BEGINS, foes: FOES, sea: SEA, gaps: GAPS, pools: [], rings: [], rotten: ROTTEN, stars: STARS, loads: LOADS,
+const SITE: Site = { left: LEFT, cols: COLS, high: 64, boxes: PLACE, rooms: ROOMS, begins: BEGINS, foes: FOES, sea: SEA, gaps: GAPS, pools: [], rings: [], rotten: ROTTEN, stars: STARS, hearths: HEARTHS, loads: LOADS,
   nests: [{ x: 155.6, y: 27, face: -1, lo: 16, hi: 44, x0: 147, x1: 164 }],
   thorns: [{ x: 190 * CELL, y: 9 * CELL, w: 60, h: 26, way: 0 }, { x: 199 * CELL, y: 9 * CELL, w: 60, h: 26, way: 0 }] };
 
@@ -124,6 +126,7 @@ export class Marsh extends Level {
 const GONE = 34;
 
 export const MARSH: Plan = {
-  wide: COLS * CELL, starts: BEGINS.map(([x]) => x * CELL), waves: [], mood: 'hope', rage: 0, line: 262, air: ['#8d8c4e', .12], back: ['#e9e6a8', .5, 'ground'], echo: .07, beds: { marsh: 1, wind: .24, sea: .12 }, far: [['reedrush', .4], ['reedrush', .3], ['birds', .16], ['creak', .5], ['wail', .3]],
+  wide: POST.hull + 92, // the way ends in the hole in her side; her bow stands behind it
+  starts: BEGINS.map(([x]) => x * CELL), waves: [], mood: 'hope', rage: 0, line: 262, air: ['#8d8c4e', .12], back: ['#e9e6a8', .5, 'ground'], echo: .07, beds: { marsh: 1, wind: .24, sea: .12 }, far: [['reedrush', .4], ['reedrush', .3], ['birds', .16], ['creak', .5], ['wail', .3]],
   lamps: [], pieces: true, art: ['marsh-far', 'marsh-mid', 'marsh-row1', 'marsh-row2', 'marsh-in', 'marsh-thick', 'marsh-tree', 'marsh-hull', 'marsh-thumb'], thumb: { still: 'marsh-thumb', pan: -200, put: [['hero', 'Su55', 200, 304, 1]] }, parts: 6, begins: (w, part, intro) => new Marsh(w, part, intro),
 };

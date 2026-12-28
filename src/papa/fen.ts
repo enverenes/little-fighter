@@ -3,7 +3,7 @@ import { CANE, MAT, type Cane } from './canes';
 import { FINE, grain, patch } from './ink';
 import { CELL } from './land';
 import { FEET, H, Scape, sheet, W, type Part, type Pool, type Tint } from './scape';
-import { BOAT, DARK, GAPS, LOADS, POST, ROTTEN, SEA, STARS, TREE, type Marsh } from './marsh';
+import { BOAT, DARK, GAPS, HEARTHS, LOADS, POST, ROTTEN, SEA, STARS, TREE, type Marsh } from './marsh';
 import { Turned } from './turn';
 import type { Lit } from './dress';
 import type { View } from './view';
@@ -22,7 +22,7 @@ const FAR = { end: 388, line: 214 } as const;
 /** What stands between the light and him: how far each of the two rows moves with him, sideways and up, and how high its foot stands in the picture when he begins. */
 const HILL = { by: .2, up: .16, foot: 262 } as const, ROW = { by: .48, up: .5, foot: 300 } as const;
 /** The nearer row: which of the two, and from where on, in its own measure. */
-const ROWS: readonly (readonly [name: string, x: number])[] = [['marsh-row1', -260], ['marsh-row2', 540], ['marsh-row1', 1340], ['marsh-row2', 2120]];
+const ROWS: readonly (readonly [name: string, x: number])[] = [['marsh-row1', -308], ['marsh-row2', 492], ['marsh-row1', 1292], ['marsh-row2', 2072]];
 /** How much of a row lies under its foot. */
 const DEEP = 120;
 /** Walls right behind him: the hut from inside, and the thicket. Where they begin and how high they stand, in units. */
@@ -33,16 +33,16 @@ const POSTS: readonly (readonly [from: number, to: number, at: readonly number[]
 /** Which planks are what, by the field they begin in. */
 const BOARDS: Readonly<Record<string, readonly [string, number]>> = { '64,9': ['deck', 34], '81,9': ['deck', 150], '52,5': ['deck', 90], '88,5': ['deck', 260], '61,7': ['beam', 20], '138,8': ['beam', 70], '62,15': ['beam', 120], '68,20': ['', 0] };
 /** The hut's two walls, where its reeds lie on them, and how far they hang over. */
-const HUT = { walls: [66 * CELL, 73 * CELL], low: 14 * CELL, high: 21 * CELL, thatch: 64.6 * CELL } as const;
+const HUT = { walls: [66 * CELL, 73 * CELL], low: 14 * CELL, high: 21 * CELL, thatch: 64 * CELL } as const;
 /** From how high each of the traps hangs. */
 const HANGS = [20.6 * CELL, 22.9 * CELL, 35.4 * CELL] as const;
 /** The line that holds the tree: the post it goes to, and how far it sags. And the one the boat goes along: from post to post. */
 const LINE = { x: 1784, y: 262, sag: 96, falls: 46 } as const, HAUL = { x0: 1852, x1: 2730, y: 134, sag: 16 } as const;
 /** In the picture of the tree: where its foot is. And how much of it stays in the ground. */
-const FOOT = [430, 744] as const;
+const FOOT = [384, 738] as const;
 /** What stands and hangs about: its foot, or the knot it hangs from, in units. */
 const THINGS: readonly { readonly name: string; readonly x: number; readonly y: number; readonly hangs?: boolean; readonly over?: boolean }[] = [
-  { name: 'lamp', x: -150, y: 100 }, { name: 'stake', x: LINE.x, y: 118 }, { name: 'stake', x: HAUL.x1 + 6, y: 100 }, { name: 'baskets', x: 1196, y: 100 }, { name: 'net', x: 1240, y: 156, hangs: true }, { name: 'net', x: 2790, y: 176, hangs: true }, { name: 'spears', x: 1450, y: 200 }, { name: 'baskets', x: 2870, y: 100 }, { name: 'net', x: 1270, y: 314, hangs: true }, { name: 'lamp', x: 3400, y: 280 }, { name: 'spears', x: 3560, y: 280 }];
+  { name: 'lamp', x: -150, y: 100 }, { name: 'rack', x: 164, y: 100 }, { name: 'idol', x: 768, y: 100 }, { name: 'stake', x: LINE.x, y: 98 }, { name: 'moor', x: HAUL.x0 - 2, y: 98 }, { name: 'moor', x: HAUL.x1 + 4, y: 100 }, { name: 'baskets', x: 1196, y: 100 }, { name: 'net', x: 1240, y: 156, hangs: true }, { name: 'net', x: 2790, y: 176, hangs: true }, { name: 'spears', x: 1450, y: 200 }, { name: 'baskets', x: 2870, y: 100 }, { name: 'net', x: 1270, y: 314, hangs: true }, { name: 'lamp', x: 3388, y: 280 }, { name: 'spears', x: 3466, y: 280 }, { name: 'idol', x: 3540, y: 280 }];
 /** The black things close to the eye: at which place, what, how far its foot lies under the picture. */
 const NEAR: readonly (readonly [x: number, name: string, low: number])[] = [
   [-620, 'near0', 96], [-140, 'near2', 70], [330, 'near1', 116], [820, 'near2', 66], [1230, 'near0', 112], [1700, 'near2', 66], [2140, 'near1', 104], [2700, 'near0', 120], [3300, 'near2', 60], [3820, 'near0', 96], [4300, 'near2', 70], [4760, 'near1', 112], [5180, 'near0', 104], [5640, 'near2', 64], [6060, 'near0', 110], [6520, 'near2', 66]];
@@ -54,7 +54,7 @@ const LAMP: Record<string, readonly [number, number]> = { xa0: [32, 20], xa1: [3
 const RINGS = [[62, 0], [84, .28], [104, .52], [122, .76]] as const, MURK = { a: .9, color: '#040706' } as const;
 
 export class Fen extends Scape<Marsh> {
-  constructor(v: View) { super(v, { rooms: [], sea: SEA, gaps: GAPS, pools: [], rings: [], rotten: ROTTEN, stars: STARS, thin: true, own: (x, y) => y >= 14 && y < 21 && x >= 66 && x < 75, planks: (x, y) => BOARDS[x + ',' + y] }, TINT); }
+  constructor(v: View) { super(v, { rooms: [], sea: SEA, gaps: GAPS, pools: [], rings: [], rotten: ROTTEN, stars: STARS, hearths: HEARTHS, thin: true, own: (x, y) => y >= 14 && y < 21 && x >= 66 && x < 75, planks: (x, y) => BOARDS[x + ',' + y] }, TINT); }
   fresh() { super.fresh(); this.snapped = -1; this.pressed = 0; }
   react(b: Beat, w: World) {
     super.react(b, w); if (b.k !== 'own') return; const v = this.v, y = FEET + b.z;
@@ -142,10 +142,10 @@ export class Fen extends Scape<Marsh> {
   }
   private moving(w: World, c: CanvasRenderingContext2D) {
     const r = this.rules(w), l = r.land, X = (x: number) => Math.round(x - w.cam), Y = (y: number) => FEET - Math.round(y); { const b = this.box('stump'), x = X(TREE.x) - (b[2] >> 1); if (x < W && x > -b[2]) this.put(c, 'stump', x, FEET - TREE.y - b[3] + 6); }
-    for (const [i, q] of LOADS.entries()) { const s = l.slab('load' + i)!, on = i === 0 || s.on; if (!on) continue; const x = X(s.x + s.w / 2), y = Y(s.top), b = this.box('eel'); if (x < -90 || x > W + 90) continue; this.rope(c, x, y - 26, X(q.x), Y(HANGS[i])); for (const d of [-1, 1]) this.rope(c, x, y - 26, x + d * (s.w / 2 - 6), y, 0, 1); this.put(c, 'eel', x - (b[2] >> 1), y - 3); }
+    for (const [i, q] of LOADS.entries()) { const s = l.slab('load' + i)!, on = i === 0 || s.on; if (!on) continue; const x = X(s.x + s.w / 2), y = Y(s.top), b = this.box('eel'); if (x < -90 || x > W + 90) continue; this.rope(c, x, y - 26, X(q.x), Y(HANGS[i])); for (const d of [-1, 1]) this.rope(c, x, y - 26, x + d * (s.w / 2 - 6), y, 0, 1); this.put(c, 'eel', x - (b[2] >> 1), y - 7); }
     this.reeds(w, c); for (const m of r.canes.mats) if (m.slab.on) { const b = this.box('mat' + (m.of.x > 700 ? 1 : 0)), x = X(m.slab.x + m.slab.w / 2) - (b[2] >> 1); if (x < W && x > -b[2]) this.put(c, 'mat' + (m.of.x > 700 ? 1 : 0), x, Y(m.slab.top) - 5); }
     { const s = l.slab('punt')!, b = this.box('boat'), x = X(s.x + s.w / 2) - (b[2] >> 1); if (x < W && x > -b[2]) this.put(c, 'boat', x, Y(s.top) - BOATS); }
-    this.rots(w, c); this.stars(w, c); for (const [i, t] of r.thorns.all.entries()) this.spears(c, t, i, w.cam, false);
+    this.rots(w, c); this.hearths(w, c); this.stars(w, c); for (const [i, t] of r.thorns.all.entries()) this.spears(c, t, i, w.cam, false);
   }
 
   /* ---------- the reeds ---------- */
@@ -165,7 +165,7 @@ export class Fen extends Scape<Marsh> {
   private tall(c: CanvasRenderingContext2D, q: Cane, x: number, y: number) {
     const [, , bw, bh] = this.box('tall'), foot = y + 4; if (!q.cut) {
       const shakes = q.stirs > 0 ? Math.sin(this.time * .9) * 2.4 : 0, wind = Math.sin((this.time + q.x) / 47) * 2.2 + q.tall * (3 + q.n * 5) + shakes; for (let r = 0; r < bh;) { const off = (v: number) => Math.round(wind * ((bh - v) / bh) ** 2), o = off(r); let n = 1; while (r + n < bh && off(r + n) === o) n++; this.put(c, 'tall', x - (bw >> 1) + o, foot - bh + r, [0, r, bw, n]); r += n; }
-      if (q.n) { const i = this.v.ink, s = -q.tall; for (let v = 0; v < 9; v++) { const deep = 15 - Math.abs(v - 4) * 3 + Math.floor(grain(v * 1.7, q.x) * 6); for (let u = 0; u < deep; u++) i.dot(x + s * (bw / 2 - 9 - u), foot - 30 + v, i.color(u > deep - 2 ? '#8d9160' : '#070b09')); } i.flush(c); } return;
+      if (q.n) { const i = this.v.ink, s = -q.tall; for (let v = 0; v < 9; v++) { const deep = 15 - Math.abs(v - 4) * 3 + Math.floor(grain(v * 1.7, q.x) * 6); for (let u = 0; u < deep; u++) i.dot(x + s * (STEMS - u), foot - 30 + v, i.color(u > deep - 2 ? '#8d9160' : '#070b09')); } i.flush(c); } return;
     }
     const b = this.box('stub'); this.put(c, 'stub', x - (b[2] >> 1), foot - b[3]); if (q.cut >= CANE.falls) return; const k = (q.cut / CANE.falls) ** 1.9, i = q.tall > 0 ? 0 : 1, t = (this.sheaves[i] ??= new Turned(() => this.sheet, this.box('tall'), [bw >> 1, bh - 14])).at(q.tall * k * Math.PI / 2); c.drawImage(t.im, x - t.x + q.tall * Math.round(MAT.from * k), foot - 14 - t.y + Math.round((q.at - SEA) * k ** 3));
   }
@@ -191,5 +191,7 @@ export class Fen extends Scape<Marsh> {
 /** What flies about when a blade goes through them. */
 const STRAW = ['#a89a58', '#7d7440', '#565330', '#b08a54', '#3d3f28'];
 /** In the picture of the ship: the left foot of the hole in its side. In that of the boat: in which row its boards lie. */
-const HULL = [96, 330] as const, BOATS = 6;
+const HULL = [123, 433] as const, BOATS = 6;
+/** Half the width of a tall sheaf where its stems stand; its leaves go further out. */
+const STEMS = 18;
 void BOAT;
