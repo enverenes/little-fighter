@@ -1,13 +1,14 @@
-// Where the thing is that somebody will strike with, in their drawings just before a blow and at it: dots to the right of the feet in the sheet, and dots above them. Whoever isn't here holds it higher than all else they have.
-export const TIPS: Readonly<Record<string, Readonly<Record<string, readonly [number, number]>>>> = {
+// Where the thing is that somebody will strike with, in their drawings just before a blow and at it: dots to the right of the feet in the sheet, and dots above them. Whoever isn't here holds it higher than all else they have; `null`: nothing is lifted yet.
+type Tip = readonly [number, number] | null;
+export const TIPS: Readonly<Record<string, Readonly<Record<string, Tip>>>> = {
   mender: { nc0: [-21, 90], na6: [40, 80], na7: [-74, 49], na10: [17, 96], na11: [-39, 8] },
   giant: { b20: [-65, 17], b11: [-79, 19], b12: [55, 86], b13: [52, 109], b14: [30, 124], b15: [-20, 112], b16: [-102, 32], b17: [-88, 16], b36: [88, 24], b37: [74, 38], b38: [-62, 42] },
   morrow: { oc0: [-40, 5], ob6: [46, 37], ob7: [42, 49], ob8: [-54, 8], ob0: [50, 29], ob1: [39, 23], ob2: [-71, 22], ob3: [54, 44] },
-  yoke: { qb0: [-31, 8], qd0: [-35, 8], qa5: [42, 9], qa6: [42, 16], qa7: [-58, 47], qb4: [-40, 11], qc4: [28, 80], qc5: [-65, 60], qc6: [23, 44], qc11: [50, 48], qd3: [-53, 69], qd4: [-54, 62] },
-  stoker: { fa6: [47, 24], fa7: [-62, 6], fb8: [5, 92] },
+  yoke: { qb0: [-31, 8], qd0: [-35, 8], qa5: [42, 9], qa6: [42, 16], qa7: [-58, 47], qa9: [-20, 94], qb4: [-40, 11], qc4: [28, 80], qc5: [-65, 60], qc6: [23, 44], qc11: [50, 48], qd3: [-53, 69], qd4: [-54, 62] },
+  stoker: { fb0: null, fa6: [47, 24], fa7: [-62, 6], fb6: null, fb7: [40, 88], fb8: [5, 92] },
   sevrin: { sc0: [-20, 86], sa6: [47, 22], sa7: [27, 77], sa8: [-52, 12], sa9: [-46, 6], sb0: [47, 33], sb1: [46, 21] },
-  veyra: { yb6: [44, 8], yb7: [-55, 50], yb0: [21, 82], yb10: [-53, 16] },
-  collector: { xe4: [57, 159], xe5: [84, 85], xe6: [-84, 100], xe7: [74, 10], xe8: [50, 154], xe9: [79, 9], xf7: [-34, 153], xf8: [28, 160], xf9: [86, 28] },
+  veyra: { yc0: null, yb6: [44, 8], yb7: [-55, 50], yb0: [21, 82], yb10: [-53, 16] },
+  collector: { xe0: null, xe1: null, xe4: [57, 159], xe5: [84, 85], xe6: [-84, 100], xe7: [74, 10], xe8: [50, 154], xe9: [79, 9], xf7: [-34, 153], xf8: [28, 160], xf9: [86, 28] },
   angler: { xd0: [86, 137], xd1: [85, 145], xd2: [79, 155], xd3: [90, 124], xd4: [0, 147], xd4b: [0, 135] },
   crowned: { Sa0: [-42, 78], Ha4: [-47, 92], Ha0: [-47, 93], Hb0: [38, 16], Hc0: [76, 8], Wa0: [-76, 11], Wa1: [-82, 28], Wa2: [-79, 19], Wa3: [-73, 7], Wa4: [-77, 6], Wb0: [52, 20], Bu0: [28, 32], Bu1: [52, 28] },
   fisher: { fish6: [32, 55], fish7: [46, 39], fish8: [-52, 32] },
@@ -25,9 +26,9 @@ export const TIPS: Readonly<Record<string, Readonly<Record<string, readonly [num
 
 /** What goes farther than this from one drawing to the next is swung, too fast for a gleam to go with it. */
 const SWUNG = 70;
-/** The same in any drawing, also in a breath or a jerk of one (`a=3`, `a!1.4`, `a~2`) and on the way from one to another (`a>b.62`): it goes along while a thing is lifted, and stays where it was when that comes down. Null where nobody has said. */
-export function tip(who: string, pic: string): readonly [number, number] | null {
-  const t = TIPS[who]; if (!t) return null; const [a, b] = pic.split('>'); if (!b) return t[a.replace(/[=!/~].*$/, '')] ?? null;
-  const dot = b.lastIndexOf('.'), p = +b.slice(dot + 1) / 100, x = t[a], y = t[b.slice(0, dot)]; if (!x || !y) return (p < .5 ? x : y) ?? null;
+/** The same in any drawing, also in a breath or a jerk of one (`a=3`, `a!1.4`, `a~2`) and on the way from one to another (`a>b.62`): it goes along while a thing is lifted, and stays where it was when that comes down. Undefined where nobody has said. */
+export function tip(who: string, pic: string): Tip | undefined {
+  const t = TIPS[who]; if (!t) return undefined; const [a, b] = pic.split('>'); if (!b) return t[a.replace(/[=!/~].*$/, '')];
+  const dot = b.lastIndexOf('.'), p = +b.slice(dot + 1) / 100, x = t[a], y = t[b.slice(0, dot)]; if (!x || !y) return p < .5 ? x : y;
   return Math.hypot(y[0] - x[0], y[1] - x[1]) > SWUNG ? p < .7 ? x : y : [Math.round(x[0] + (y[0] - x[0]) * p), Math.round(x[1] + (y[1] - x[1]) * p)];
 }
