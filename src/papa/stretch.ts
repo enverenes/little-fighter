@@ -5,7 +5,7 @@ import type { Land } from './land';
 import type { Step, Who } from './moves';
 import type { Actor, Beat, Pad, Wave, World } from './world';
 
-export type Name = 'causeway' | 'gate' | 'rails' | 'vein' | 'sluice' | 'frost' | 'ebb' | 'belfry' | 'roofs';
+export type Name = 'causeway' | 'gate' | 'rails' | 'vein' | 'sluice' | 'frost' | 'ebb' | 'belfry' | 'roofs' | 'marsh';
 
 /** Somebody who has to be fought and who belongs to such a stretch alone. The engine shows his bar and gives him what it gives everybody of his size. */
 export interface Rival {
@@ -45,6 +45,8 @@ export interface Stretch {
   eye?(w: World): number | null;
   /** Whoever stands in the way here (above). */
   readonly rival?: Rival | null;
+  /** Somebody who is there to be seen and has no part in any fight. */
+  readonly guest?: Actor | null;
   /** The last one of the last fight has fallen. */
   won?(w: World): void;
   /** Whoever stood in the way has fallen, and what he leaves behind is still to be taken. */

@@ -5,7 +5,7 @@ import { mower, reaps } from './reaper';
 import { husk, ladler } from './foundry';
 import { echo, lurer } from './mirror';
 import type { Hit, Small } from './moves';
-import { busy, lane, toward, turnTo } from './pace';
+import { busy, deep, lane, toward, turnTo } from './pace';
 import { shrike, warden } from './storm';
 import type { Actor, World } from './world';
 
@@ -25,7 +25,7 @@ export const MINDS: Record<Small, (w: World, a: Actor) => void> = {
     if (a.move !== 'walk' && a.move !== 'stand') return;
     const gap = Math.abs(h.x - a.x); turnTo(a, h);
     if (a.wait <= 0 && gap > 62 && gap < 150 && Math.abs(dz) < 16 && busy(w) < 2) { w.set(a, 'spring'); return; }
-    const far = 112 + a.id % 3 * 14, x = h.x + a.side * far, z = a.wait > 0 ? lane(a, h) : h.z, way = Math.abs(x - a.x) + Math.abs(Math.max(4, Math.min(70, z)) - a.z);
+    const far = 112 + a.id % 3 * 14, x = h.x + a.side * far, z = a.wait > 0 ? lane(a, h) : h.z, way = Math.abs(x - a.x) + Math.abs(deep(a, z) - a.z);
     if (way < (a.move === 'stand' ? 34 : 7)) { w.set(a, 'stand'); return; }
     w.set(a, 'walk'); a.face = x > a.x ? 1 : -1; toward(a, x, z, 2.5);
   },

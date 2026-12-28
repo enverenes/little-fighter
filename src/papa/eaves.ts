@@ -4,6 +4,7 @@ import { CELL } from './land';
 import { FINE, grain } from './ink';
 import { FEET, H, Scape, sheet, W, type Part, type Tint } from './scape';
 import { CARGO, DOOR, GAPS, HIS, LOADS, ROTTEN, SEA, STACK, STARS, type Roofs } from './roofs';
+import { Turned } from './turn';
 import type { View } from './view';
 import type { Actor, Beat, World } from './world';
 
@@ -105,19 +106,11 @@ export class Eaves extends Scape<Roofs> {
     const g = r.cargo; if (g.down < 0) { const y = Y(g.y); if (g.cut < 0) this.rope(c, X(CARGO.x), y - 74, Y(CARGO.knot) + 14); const b = this.box('net'); this.put(c, 'net', X(CARGO.x) - (b[2] >> 1), y - b[3]); } else { const b = this.box('heap'); this.put(c, 'heap', X(CARGO.x) - (b[2] >> 1), Y(CARGO.ground) + 5 - b[3]); }
     this.chimney(w, c);
   }
-  /** The chimney as it stands there, dot by dot. */
-  private whole: ImageData | null = null; private leans = { a: -1, im: null as HTMLCanvasElement | null };
-  /** It stands, leans, falls over its right foot, and lies over the water. Every dot of it is turned by itself, so that none of them gets another size. */
+  private stack: Turned | null = null;
+  /** It stands, leans, falls over its right foot, and lies over the water. */
   private chimney(w: World, c: CanvasRenderingContext2D) {
     const r = this.rules(w), s = r.stack, foot = FEET - STACK.foot, px = Math.round(STACK.x + STACK.w - w.cam); if (px < -440 || px > W + 60) return; if (s.down) { this.put(c, 'bridge', px - 1, foot - 39); return; }
-    const [, , bw, bh] = this.box('stack'), k = r.lean(), off = Math.round((bw - STACK.w) / 2); if (!k) this.put(c, 'stack', px - STACK.w - off, foot - bh + 2); else {
-      if (!this.whole) { const g = sheet(bw, bh), [x, y] = this.box('stack'); g.drawImage(this.sheet, x, y, bw, bh, 0, 0, bw, bh); this.whole = g.getImageData(0, 0, bw, bh); }
-      const a = Math.round(k * 220) / 220 * Math.PI / 2, wide = bh + 90, tall = bh + 60; if (this.leans.a !== a) {
-        const g = sheet(wide, tall), d = g.createImageData(wide, tall), p = d.data, q = this.whole.data, cos = Math.cos(a), sin = Math.sin(a), ox = 60, oy = tall - 30;
-        for (let y = 0; y < tall; y++) for (let x = 0; x < wide; x++) { const u = x - ox, v = y - oy, sx = Math.round(u * cos + v * sin) + bw - off, sy = Math.round(-u * sin + v * cos) + bh - 2; if (sx < 0 || sy < 0 || sx >= bw || sy >= bh) continue; const i = (sy * bw + sx) * 4; if (!q[i + 3]) continue; const o = (y * wide + x) * 4; p[o] = q[i]; p[o + 1] = q[i + 1]; p[o + 2] = q[i + 2]; p[o + 3] = 255; }
-        g.putImageData(d, 0, 0); this.leans = { a, im: g.canvas };
-      } c.drawImage(this.leans.im!, px - 60, foot - tall + 30);
-    }
+    const [, , bw, bh] = this.box('stack'), k = r.lean(), off = Math.round((bw - STACK.w) / 2); if (!k) this.put(c, 'stack', px - STACK.w - off, foot - bh + 2); else { this.stack ??= new Turned(() => this.sheet, this.box('stack'), [bw - off, bh - 2]); const t = this.stack.at(k * Math.PI / 2); c.drawImage(t.im, px - t.x, foot - t.y); }
     // what his sword has taken out of its foot
     const i = this.v.ink, left = px - STACK.w - off + 3; if (s.t < 20) for (let n = 0; n < s.n; n++) for (let y = 0; y < 7 + n * 2; y++) { const deep = 9 + n * 7 - Math.abs(y - 3 - n) * 2 + Math.floor(grain(y * 1.7, n * 5) * 6); for (let x = 0; x < deep; x++) i.dot(left + x, foot - 26 + y - n * 2, i.color(x > deep - 2 ? '#442227' : '#0a0609')); } i.flush(c);
   }

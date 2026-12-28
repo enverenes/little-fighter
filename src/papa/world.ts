@@ -510,7 +510,7 @@ export class World {
   /** How much of an evening can be seen in the water under them, 0 to 1. */
   get warm() { return this.waif.once?.warm ?? this.turned?.below.warm ?? 0; }
   /** Everybody there is to be seen. */
-  get everybody() { const s = this.waif.small ?? this.turned?.man, q = this.reeds?.seeker, l = q && !q.hidden ? q.a : this.lad && !this.lad.away ? this.lad.a : null; return s || l ? [...this.actors, ...(l ? [l] : []), ...(s ? [s] : [])] : this.actors; }
+  get everybody() { const s = this.waif.small ?? this.turned?.man, q = this.reeds?.seeker, l = q && !q.hidden ? q.a : this.stretch?.guest ? this.stretch.guest : this.lad && !this.lad.away ? this.lad.a : null; return s || l ? [...this.actors, ...(l ? [l] : []), ...(s ? [s] : [])] : this.actors; }
   /** One tick of a body: its picture goes on, and it moves. */
   moves(a: Actor) { this.advance(a); this.travel(a); }
   play(s: Omit<Scene, 't' | 'next'>) { this.scene = { ...s, t: 0, next: 0 }; }
@@ -691,7 +691,7 @@ export class World {
     if (a.move === 'thrown' || a.move === 'flung') { if (a.hp <= 0) { this.cue('body', a.x); this.set(a, 'dying'); } else this.set(a, 'floor'); }
     else if (a.move === 'plunge') this.set(a, 'crash'); else if (a.move === 'heave') this.set(a, 'quake');
     else if (a.move === 'dive') this.set(a, 'crash');
-    else if (a.move === 'leap') this.set(a, 'skid'); else if (a.move === 'tumble') this.set(a, 'floor'); else if (a.move === 'fall') this.snare.landed(this, a); else if (a.move === 'bound') { if (a.who === 'stoker') this.furnace.landed(this, a); else this.set(a, 'crash'); }
+    else if (a.move === 'leap') { const was = a.struck; this.set(a, 'skid'); a.struck = was; } // whoever it has met in the air isn't met a second time else if (a.move === 'tumble') this.set(a, 'floor'); else if (a.move === 'fall') this.snare.landed(this, a); else if (a.move === 'bound') { if (a.who === 'stoker') this.furnace.landed(this, a); else this.set(a, 'crash'); }
     else if (a.who === 'hero' && a.move === 'air2') thuds(this, a); else if (a.who === 'hero' && (AIR.has(a.move) || a.move === 'skim' || a.move === 'hail' || SLASHES.test(a.move))) this.set(a, 'land'); // `rise` is also how others come out of the ground
   }
   private travel(a: Actor) {

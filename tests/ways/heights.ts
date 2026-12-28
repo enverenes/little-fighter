@@ -10,18 +10,20 @@ export interface Goal<R> { x: number; y: number; from?: number; waits?: (r: R) =
 /** Where one can fall to besides (between `lo` and `hi`), and for which of the goals he tries again from there. In fields: where he goes first, and then what for. */
 export interface Again { x: number; y: number; lo: number; hi: number; to: readonly [x: number, y: number] }
 /** Only those he can walk to: whoever is on another floor doesn't concern him yet. */
-export function floor(w: World): World { const o = Object.create(w) as World, h = w.hero, l = w.land!; o.foes = () => { const [a, b] = l.reach(h.x, h.at!); return w.foes().filter((q: Actor) => Math.abs(q.at! - h.at!) < 4 && q.y < 90 && q.x > a - 24 && q.x < b + 24); }; return o; }
+export function floor(w: World): World { const o = Object.create(w) as World, h = w.hero, l = w.land!; o.foes = () => { const [a, b] = l.reach(h.x, h.at!); return w.foes().filter((q: Actor) => Math.abs(q.at! - h.at!) < 4 && q.y < 90 && q.x > a - 24 && q.x < b + 24 && !w.now(q).gone); }; return o; }
 
 /** The spears on the ground between him and where he wants to go: he leaps over them. */
 const spears = (r: Level, h: Actor, way: number, to: number) => r.thorns.all.find(t => !t.way && t.y === h.at && (t.x + t.w / 2 - h.x) * way > 0 && (to - t.x - t.w / 2) * way > 0);
 
+/** What carries him like ground, although it isn't always there. */
+const FIXED = /^(bough|lies)/;
 /** He climbs from goal to goal, fights whoever stands on the same floor, and starts again from where he has fallen to. How well he aims depends on how good he is. */
 export const climber = <R extends Level>(rnd: () => number, skill: number, WAY: readonly Goal<R>[], AGAIN: readonly Again[], first?: (r: R, w: World, h: Actor, p: Pad) => Pad | null | undefined) => {
   let birds = 0, sure = false, k = -1, was = false, off = 0, still = 0, again: Again | null = null, hop = 0; const at = { x: 0, k: 0 };
   return (w: World): Pad | null => {
     const r = w.stretch as unknown as R, l = r.land, h = w.hero, p: Pad = { ...REST }; if (w.scene || h.hp <= 0 || r.fell >= 0) { was = false; return p; } const does = first?.(r, w, h, p); if (does !== undefined) return does;
     if (k < 0) { const [a, b] = l.reach(h.x, h.at!); k = Math.max(0, WAY.findIndex(g => g.y * CELL === h.at && g.x * CELL > a - 12 && g.x * CELL < b + 12)); } // the climb can also begin further up
-    const out = (q: Pad) => { was = !!q.jump; return q; }, firm = h.y <= 0 && !h.grip, on = l.on(h), here = (g: Goal<R>) => firm && (g.on ? !!on?.id.startsWith(g.on) : Math.abs(h.at! - g.y * CELL) < 1);
+    const out = (q: Pad) => { was = !!q.jump; return q; }, firm = h.y <= 0 && !h.grip, stood = l.on(h), on = stood && FIXED.test(stood.id) ? null : stood, here = (g: Goal<R>) => firm && (g.on ? !!on?.id.startsWith(g.on) : Math.abs(h.at! - g.y * CELL) < 1);
     // a bird that hangs over him: he sends his chain to it, or strikes when it is there, or he doesn't see it
     const bird = w.foes().find(q => q.who === 'shrike' && /^(hang|swoop)$/.test(q.move)); if (!bird) birds = 0; else if (birds++ === 0) sure = rnd() < skill;
     if (birds > 300) sure = false; // he can't get at it: he goes on below it

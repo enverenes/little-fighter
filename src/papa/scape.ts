@@ -22,6 +22,8 @@ const PAD = 24, UNDER = 27;
 export type Box = readonly [x: number, y: number, w: number, h: number];
 /** A painting as light: how bright it is behind every eight dots, and what hangs in its air where the light comes in. */
 interface Glare { w: number; h: number; l: Float32Array; air: HTMLCanvasElement | null }
+/** Still water in the picture: from where to where, in one or several parts, where the stones of a bank stand in it, its line, how high the picture of it is, how dark it gets further down and in which colour, and how the backdrop lies in it. */
+export interface Pool { x0: number; x1: number; parts: readonly (readonly [number, number])[]; ends: readonly number[]; y: number; high: number; dark: number; tone?: string; sky: readonly [number, number] }
 /** A room, and the part of the picture in which it is seen. */
 export interface Part { n: number; x: number; y: number; w: number; h: number }
 const LEAST = .36;
@@ -194,13 +196,13 @@ export abstract class Scape<R extends Rules> implements Look {
   /** Whether there is water under that point of the street, and not stone. */
   wet(w: World, x: number, y: number) { return this.rules(w).sea(x) > FEET - y + 4 || this.lay.pools.some(p => Math.abs(FEET - y - p.y * CELL) < 8 && x > p.x0 * CELL && x < p.x1 * CELL); }
   /** The still water, if it is in the picture: from where to where, and how high it stands in the street. `sky`: how the backdrop lies in it, how much smaller and from which row up. What is far away stands on its head under its own horizon, what is near under its own feet. */
-  pool(w: World) {
-    for (const [i, p] of this.lay.pools.entries()) { const x0 = Math.max(0, Math.round(p.x0 * CELL - w.cam)), x1 = Math.min(W, Math.round(p.x1 * CELL - w.cam)), y = FEET - p.y * CELL, high = H - y - this.up; if (x1 <= x0 || high <= 0 || high >= DEEP) continue; const [far, by, dark] = this.lay.lying![i]; const at = (n: number) => Math.round(n * CELL - w.cam); return { x0, x1, ends: [at(p.x0), at(p.x1) - SIDE - 1], y, high, dark, sky: far ? [by, 2 * far - y - this.up] as const : [1, y + this.up] as const }; } return null;
+  pool(w: World): Pool | null {
+    for (const [i, p] of this.lay.pools.entries()) { const x0 = Math.max(0, Math.round(p.x0 * CELL - w.cam)), x1 = Math.min(W, Math.round(p.x1 * CELL - w.cam)), y = FEET - p.y * CELL, high = H - y - this.up; if (x1 <= x0 || high <= 0 || high >= DEEP) continue; const [far, by, dark] = this.lay.lying![i]; const at = (n: number) => Math.round(n * CELL - w.cam); return { x0, x1, parts: [[x0, x1]], ends: [at(p.x0), at(p.x1) - SIDE - 1], y, high, dark, sky: far ? [by, 2 * far - y - this.up] as const : [1, y + this.up] as const }; } return null;
   }
   /** Its skin: a broken line of light, and short glints that wander. It stands over the soles of whoever walks in it. */
   protected skin(w: World) {
-    const p = this.pool(w); if (!p) return; const c = this.v.g, t = this.time, X = Math.round(w.cam); c.fillStyle = this.tint.skin[0]; c.fillRect(p.x0, p.y - 1, p.x1 - p.x0, 2);
-    for (let x = p.x0; x < p.x1; x++) { const k = grain((x + X) * .07 + t * .01, t * .017); c.fillStyle = k > .56 ? this.tint.skin[1] : k > .42 ? this.tint.skin[2] : this.tint.skin[3]; c.fillRect(x, p.y - 1, 1, 1); for (const [n, d, s] of GLINT) if (n < p.high && grain((x + X) * d + t * s, n * 1.7 + t * .006) > .7) { c.fillStyle = n < 12 ? this.tint.skin[4] : this.tint.skin[5]; c.fillRect(x, p.y + n, 1, 1); } }
+    const p = this.pool(w); if (!p) return; const c = this.v.g, t = this.time, X = Math.round(w.cam); c.fillStyle = this.tint.skin[0]; for (const [a, b] of p.parts) c.fillRect(a, p.y - 1, b - a, 2);
+    for (const [a, b] of p.parts) for (let x = a; x < b; x++) { const k = grain((x + X) * .07 + t * .01, t * .017); c.fillStyle = k > .56 ? this.tint.skin[1] : k > .42 ? this.tint.skin[2] : this.tint.skin[3]; c.fillRect(x, p.y - 1, 1, 1); for (const [n, d, s] of GLINT) if (n < p.high && grain((x + X) * d + t * s, n * 1.7 + t * .006) > .7) { c.fillStyle = n < 12 ? this.tint.skin[4] : this.tint.skin[5]; c.fillRect(x, p.y + n, 1, 1); } }
     // at its two ends the stones of the bank stand in it
     for (const x of p.ends) { c.save(); c.beginPath(); c.rect(x, p.y - STEP, SIDE + 1, p.high + STEP); c.clip(); this.stones(w, (im, u, v) => c.drawImage(im, u, v, im.width, im.height)); c.restore(); }
   }
