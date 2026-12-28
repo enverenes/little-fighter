@@ -29,7 +29,7 @@ export interface Host {
   /** He takes this way out. */
   take(w: Way): void;
   /** The places the page has to be tried out, and into one of them. */
-  legs(): readonly Place[]; leg(p: Place): void;
+  legs(): readonly string[]; leg(p: string): void;
   /** What the last run has opened, until he sets out again. */
   opened: string[];
   /** Is he on a run now, and what he has on him at this moment. */
@@ -166,7 +166,7 @@ export class Menu {
     this.button(this.row('tools'), 'house', 'Leave', this.yes(() => this.host.leave()));
   }
   /** What there is to be tried out, as pictures. */
-  private legs() { const two = this.row('two'); for (const p of this.host.legs()) { const b = document.createElement('button'); b.className = 'way'; b.append(this.thumb(pointOf(p) as Point)); this.add(two, b, `To the ${pointOf(p)}`, this.yes(() => this.host.leg(p))); } }
+  private legs() { const two = this.row('two'); for (const p of this.host.legs()) { const b = document.createElement('button'); b.className = 'way'; const [at, part] = p.split(':'); b.append(this.thumb(part ? 'flood' : pointOf(at) as Point)); this.add(two, b, part ? 'To the bells' : `To the ${pointOf(at)}`, this.yes(() => this.host.leg(p))); } }
   /** What he fights with: the one in his hand has the key for a blow under it, the one on his back the key that changes them. Until he has beaten himself a second blade there is nothing to choose. */
   private blades(to: HTMLElement) {
     const s = this.host.save, names = { sword: 'The long sword', shard: 'The short blade', quill: 'The iron feathers', anchor: 'The anchor' }; if (s.arms.length < 2) return;
@@ -223,7 +223,7 @@ export class Menu {
     const key = (p + (other ? '+' : '')) as Point, done = this.thumbs[key]; if (done) return done;
     const o = document.createElement('canvas'), c = o.getContext('2d')!, I = this.host.pictures; o.width = 640; o.height = 360;
     if (p === 'home' || p === 'chain') { c.imageSmoothingEnabled = false; c.drawImage(I[p === 'home' ? 'home-bed' : 'cell-bound'], 40, 15, 240, 135, 0, 0, 640, 360); return this.thumbs[p] = o; }
-    const still = stretchOf(placeAt(p))?.thumb.still; if (still) { c.imageSmoothingEnabled = false; c.drawImage(I[still], 0, 0, 640, 360); return this.thumbs[key] = o; }
+    const still = p === 'flood' ? 'belfry-bells' : stretchOf(placeAt(p))?.thumb.still; if (still) { c.imageSmoothingEnabled = false; c.drawImage(I[still], 0, 0, 640, 360); return this.thumbs[key] = o; }
     const place = p === 'flood' ? 'church' : p === 'out' ? 'cells' : p === 'risen' ? 'flooded' : p === 'plea' ? 'pier' : p === 'ruin' || p === 'gale' ? 'bridge' : p === 'child' || p === 'keeper' || p === 'turned' ? 'deep' : p === 'village' ? 'roofs' : p, line = { village: 224, reeds: 238, wreck: 226, church: 240, cells: 240, sunk: 299, rise: 0, den: 240, raft: 218, wheel: 236, foundry: 240, mill: 251, crucible: 240, night: 224, flooded: 240, shells: 240, lift: 252, bridge: 240, pier: 240, sea: 225, deep: 237, ...each(p => p.line) }[place]; c.imageSmoothingEnabled = false; c.setTransform(FINE, 0, 0, FINE, -130 * FINE, -148 * FINE);
     const wide = (im: HTMLImageElement, x: number, y: number) => c.drawImage(im, x, y, im.width / FINE, im.height / FINE); if (p === 'ruin') { this.fallen(c); return this.thumbs[key] = o; } if (p === 'gale') { c.drawImage(I['fall-far'], -330, 0, 1080, 360); c.fillStyle = 'rgba(5,4,16,.5)'; c.fillRect(0, 236, 640, 130); } else if (p === 'lift') this.lowered(c); else if (p === 'rise') this.drawn(c); else wide(I[place + '-far'], { village: -300, reeds: -60, wreck: -170, church: -100, cells: p === 'out' ? -420 : 0, sunk: -250, rise: 0, den: -250, raft: -20, wheel: -230, foundry: -420, mill: -300, crucible: -250, night: -20, flooded: 0, shells: -16, lift: 0, bridge: -330, pier: -210, sea: -250, deep: -250, ...each(p => p.thumb.pan) }[place], 0); if (p !== 'sunk' && p !== 'lift' && p !== 'rise') wide(I[place + '-floor'], place === 'sea' || place === 'deep' ? -250 : 0, line); const put = (who: Who, pic: string, x: number, y: number, face: 1 | -1 = -1) => this.host.figure(c, who, pic, x, y, face);
     const own = stretchOf(placeAt(p)); for (const n of own?.thumb.over ?? []) { c.fillStyle = 'rgba(2,4,8,.4)'; c.fillRect(0, 0, 640, 360); c.drawImage(I[n], own!.thumb.pan, 0); }

@@ -10,7 +10,7 @@ import { Thorns, type Thorn } from './thorns';
 import type { Actor, Pad, World } from './world';
 
 /** Who waits where, in fields, looks which way, and how far to either side he goes while he sees nobody. */
-export interface Foe { readonly who: Small; readonly x: number; readonly y: number; readonly face: 1 | -1; readonly way?: number }
+export interface Foe { readonly who: Small; readonly x: number; readonly y: number; readonly face: 1 | -1; readonly way?: number; /** He notices nobody who hasn't come as far as this yet. */ readonly from?: number }
 /** What hangs on a chain or a rope and swings: its middle and its upper face, how far it swings by itself and how far at most, how slowly, and how hard it is pushed by somebody who leaps on to it or strikes it. `cues`: what is heard when he leaps on it and when he strikes it. */
 export interface Load { readonly x: number; readonly w: number; readonly top: number; readonly far: number; readonly most: number; readonly slow: number; readonly leapt: number; readonly struck: number; readonly h?: number; readonly cues?: readonly [string, string] }
 /** What lies where. Everything in fields, from x to x, from y to y. What comes later in `boxes` lies over what came before: `=` is a plank, `:` a passage or a hollow with something dark behind it, nothing is stone. */
@@ -25,15 +25,17 @@ export const COSTS = 10, DARK = { in: 14, out: 26 } as const;
 const STRONG: Partial<Record<Small, number>> = { fisher: 38, hound: 18, whaler: 34, bearer: 66, jailer: 50 };
 /** What is heard when somebody sets his foot down, or comes down with all of himself. */
 const TREADS = /^(step|runstep|\w?step|land|heavy|fall|body|roll|ground)$/;
+/** So much more life he has for each light he has found, and keeps. */
+export const STAR = 10;
 const plan = (s: Site) => { const g = Array.from({ length: s.high }, () => Array<string>(s.cols - s.left).fill(' ')); for (const [a, b, c, d, k] of s.boxes) for (let y = c; y < d; y++) for (let x = a; x < b; x++) g[y][x - s.left] = k ?? '#'; return g.map(r => r.join('')).reverse(); };
 
 export abstract class Level implements Stretch {
   readonly land: Land; t = 0; /** The furthest he has come: where he begins again. */ far = 0; /** He has fallen into a depth: ticks since then. */ fell = -1;
   /** What lay hidden is his: ticks since then. */ readonly found: number[]; /** For each rotten plank: ticks since somebody stepped on it, and since it fell. */ readonly rot: { t: number; gone: number }[];
   /** Old iron, on the ground and out of the walls. */ readonly thorns: Thorns; /** What sits up there on its irons. */ readonly birds: Birds;
-  protected readonly posts = new Map<number, { x: number; way: number; dir: 1 | -1; saw: number; rest: number }>(); protected readonly ear = new Ear(); /** What hangs there and swings. */ protected readonly loads: readonly Hung[]; /** When something was struck last. */ protected struckAt = -99;
+  protected readonly posts = new Map<number, { from: number; x: number; way: number; dir: 1 | -1; saw: number; rest: number }>(); protected readonly ear = new Ear(); /** What hangs there and swings. */ protected readonly loads: readonly Hung[]; /** When something was struck last. */ protected struckAt = -99;
   constructor(readonly w: World, readonly site: Site) {
-    const l = this.land = new Land(plan(site), site.rooms, site.rings, site.left); this.found = site.stars.map(() => -1); this.rot = site.rotten.map(() => ({ t: -1, gone: -1 })); this.thorns = new Thorns(site.thorns ?? []); this.birds = new Birds(site.nests ?? []); l.sharp = this.thorns.sharp; l.tide = q => this.sea(q);
+    const l = this.land = new Land(plan(site), site.rooms, site.rings.map(r => ({ ...r })), site.left); this.found = site.stars.map((_, i) => w.stars.includes(w.place + i) ? 999 : -1); this.rot = site.rotten.map(() => ({ t: -1, gone: -1 })); this.thorns = new Thorns(site.thorns ?? []); this.birds = new Birds(site.nests ?? []); l.sharp = this.thorns.sharp; l.tide = q => this.sea(q);
     l.slabs.push(...site.rotten.map(([a, b, t], i) => this.slab('rot' + i, a * CELL, (b - a) * CELL, t * CELL, 8, true)));
     this.loads = (site.loads ?? []).map((q, i) => { const s = this.slab('load' + i, q.x - q.w / 2, q.w, q.top, q.h ?? 14, true); l.slabs.push(s); return new Hung(s, q, .5 - i % 2); });
   }
@@ -46,7 +48,7 @@ export abstract class Level implements Stretch {
     l.sees(w, true);
   }
   /** He walks up and down there until he sees the man. */
-  protected waits(a: Actor, f: Foe) { this.land.stands(a, f.x * CELL, f.y * CELL); this.posts.set(a.id, { x: f.x * CELL, way: (f.way ?? 0) * CELL, dir: f.face, saw: 0, rest: 40 + a.id * 7 % 60 }); this.w.set(a, 'walk'); }
+  protected waits(a: Actor, f: Foe) { this.land.stands(a, f.x * CELL, f.y * CELL); this.posts.set(a.id, { from: (f.from ?? -999) * CELL, x: f.x * CELL, way: (f.way ?? 0) * CELL, dir: f.face, saw: 0, rest: 40 + a.id * 7 % 60 }); this.w.set(a, 'walk'); }
   /** Whether that one lies behind him when he begins at that part of the way. */
   protected passed(f: { readonly who: Small; readonly x: number; readonly y: number }, part: number) { return part > 0 && f.x < this.site.begins[part][0]; }
   /** Whether he has come as far as that part begins. */
@@ -70,7 +72,7 @@ export abstract class Level implements Stretch {
   mind(w: World, a: Actor) {
     if (this.birds.has(a)) { this.birds.mind(w, this.land, a); return true; }
     const p = this.posts.get(a.id), h = w.hero; if (!p || a.move !== 'walk' && a.move !== 'stand') return false;
-    const near = h.hp > 0 && Math.abs(h.x - a.x) < (a.who === 'whaler' ? 330 : 240) && Math.abs(h.at! + h.y - a.at!) < 58; p.saw = near ? 150 : Math.max(0, p.saw - 1); if (near && Math.abs(h.at! - a.at!) < 30) return false;
+    const near = h.hp > 0 && h.x > p.from && Math.abs(h.x - a.x) < (a.who === 'whaler' ? 330 : 240) && Math.abs(h.at! + h.y - a.at!) < 58; p.saw = near ? 150 : Math.max(0, p.saw - 1); if (near && Math.abs(h.at! - a.at!) < 30) return false;
     if (p.saw) { a.face = h.x > a.x ? 1 : -1; return true; } // he hears him somewhere over or under himself, and waits
     if (a.move === 'stand') { w.set(a, 'walk'); } if (!p.way) { a.face = p.dir; return true; } if (p.rest-- > 0) return true;
     a.face = p.dir; const x = a.x; a.x += p.dir * .55; const [l, r] = this.land.reach(a.x, a.at!, 14); if ((a.x - p.x) * p.dir > p.way || (p.dir > 0 ? a.x >= r : a.x <= l)) { a.x = x; p.dir = p.dir > 0 ? -1 : 1; p.rest = 50 + Math.floor(w.rand() * 90); } return true;
@@ -83,7 +85,7 @@ export abstract class Level implements Stretch {
     this.t++; const l = this.land, h = w.hero; for (const s of l.slabs) { s.dx = 0; s.dy = 0; }
     if (h.move === 'dying' && !w.over && h.step === w.def(h).steps.length - 1 && h.t > 9) { w.over = true; w.say({ k: 'lost' }); } // whoever climbs wants to go on at once
     this.treads(w); this.goes(w); l.sees(w);
-    const stage = h.y <= 0 && h.hp > 0 ? this.site.begins.reduce((n, _, i) => this.reaches(h, i) ? i : n, 0) : 0; if (stage > this.far) { this.far = stage; w.wave = stage; h.hp = Math.min(h.max, h.hp + 34); w.cue('crelief', h.x, 1, .5); w.say({ k: 'mend', x: h.x, z: h.z }); }
+    const stage = h.y <= 0 && h.hp > 0 ? this.site.begins.reduce((n, _, i) => this.reaches(h, i) ? i : n, 0) : 0; if (stage > this.far) { this.far = stage; w.wave = stage; h.hp = Math.max(Math.min(h.max, h.hp + 34), stage === this.site.begins.length - 1 ? Math.ceil(h.max * .7) : 0); w.cue('crelief', h.x, 1, .5); w.say({ k: 'mend', x: h.x, z: h.z }); }
   }
   /** Something moves and takes along whoever stands on it. */
   protected moves(s: Slab, x: number, top: number) { s.dx = x - s.x; s.dy = top - s.top; s.x = x; s.top = top; const h = this.w.hero; if (h.y <= 0 && Math.abs(h.at! - (top - s.dy)) < .01 && h.x + 9 > s.x - s.dx && h.x - 9 < s.x - s.dx + s.w) { h.x += s.dx; h.at = top; h.z = -top; h.lx = h.x; h.px = (h.px ?? h.x) + s.dx; h.pz = h.z; }
@@ -97,7 +99,7 @@ export abstract class Level implements Stretch {
   /** Whether his blade reaches that point just now. */
   protected cuts(h: Actor, hit: Hit, x: number, at: number) { const d = (x - h.x) * h.face; return d > hit.from - 14 && d < hit.to + 14 && Math.abs(h.at! + h.y - at) < 46; }
   /** What lay hidden gives him more life. */
-  protected finds(w: World) { const h = w.hero; for (const [i, s] of this.site.stars.entries()) if (this.found[i] >= 0) this.found[i]++; else if (Math.abs(h.x - s.x) < 18 && Math.abs(h.at! + h.y - s.y) < 26) { this.found[i] = 0; h.max += 10; h.hp = h.max; w.cue('fizz', h.x); w.cue('chime', h.x, .8, .8); w.say({ k: 'mend', x: h.x, z: h.z }); } }
+  protected finds(w: World) { const h = w.hero; for (const [i, s] of this.site.stars.entries()) if (this.found[i] >= 0) this.found[i]++; else if (Math.abs(h.x - s.x) < 18 && Math.abs(h.at! + h.y - s.y) < 26) { this.found[i] = 0; w.say({ k: 'star', of: w.place + i }); h.max += STAR; h.hp = h.max; w.cue('fizz', h.x); w.cue('chime', h.x, .8, .8); w.say({ k: 'mend', x: h.x, z: h.z }); } }
   /** How far under the skin of a depth he has to be before it has him, and what else happens when he stands on firm ground again. */
   protected deep(_sea: number) { return 16; } protected again(_at: number) {}
   /** Into the water, or past everything. It is dark for a moment, and he stands where he last stood well. */

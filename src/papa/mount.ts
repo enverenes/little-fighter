@@ -3,7 +3,7 @@ import { isSmall, MOVES, type Hit } from './moves';
 import type { Actor, World } from './world';
 
 /** What somebody looks like who staggers. Every blow cuts deeper then. */
-export const OPEN = /^(hurt|stuck|gasp|crash|shiver)$/;
+export const OPEN = /^(hurt|stuck|gasp|crash|shiver|winces)$/;
 /** Where he comes down on them, by the picture in which they stagger: so far in front of its middle, and so high. Whoever is not here he can't get onto. While the beast at the raft only has its teeth in the wood he stays on the wood too. */
 export const PERCH: Readonly<Record<string, readonly [front: number, up: number]>> = {
   b110: [2, 101], nb10: [4, 48], nb7: [-6, 53], oc9: [-10, 83], sc10: [2, 57], yc8: [-4, 41], qb5: [4, 75], qa10: [10, 79], qd5: [4, 50], qc9: [2, 60], fb11: [-4, 61], fc2: [12, 35],

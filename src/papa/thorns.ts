@@ -15,9 +15,10 @@ const THORN = { dmg: 12, up: 6, off: 4.4, away: 2.6, numb: 16, rests: 36, low: 1
 const KNOCKED = /^(hurt|thrown|flung|open|floor|tumble|bound|reel|drag|pulled)$/;
 
 export class Thorns {
+  /** Those that something heavy has come down on. */ readonly bent = new Set<Thorn>();
   private rest = 0; constructor(readonly all: readonly Thorn[] = THORNS) {}
   /** Nobody sets his foot there of his own will. */
-  readonly sharp = (x: number, at: number) => this.all.some(t => t.way ? (x - t.x) * t.way < THORN.deep + 11 && (x - t.x) * t.way > -4 && at < t.y + t.h && at + 40 > t.y : at === t.y && x > t.x - 5 && x < t.x + t.w + 5);
+  readonly sharp = (x: number, at: number) => this.all.some(t => !this.bent.has(t) && (t.way ? (x - t.x) * t.way < THORN.deep + 11 && (x - t.x) * t.way > -4 && at < t.y + t.h && at + 40 > t.y : at === t.y && x > t.x - 5 && x < t.x + t.w + 5));
   /** Whether so much of somebody is in them that it goes through. */
   private meets(t: Thorn, a: Actor) { const feet = a.at! + a.y, d = (a.x - t.x) * t.way; return t.way ? d > -8 && d < 9 + THORN.deep && feet < t.y + t.h - 3 && feet + 44 > t.y : feet < t.y + THORN.low && feet > t.y - 10 && a.x > t.x + 2 && a.x < t.x + t.w - 2; }
 
@@ -25,9 +26,9 @@ export class Thorns {
     const h = w.hero; if (this.rest > 0) this.rest--;
     for (const a of w.actors) {
       if (a.nailed) { this.hangs(w, l, a); continue; } if (a === h || a.hp <= 0 || a.gone || !isSmall(a.who)) continue;
-      const t = this.all.find(q => this.meets(q, a) && (!q.way || KNOCKED.test(a.move) && a.vx * q.way < .3)); if (t) this.takes(w, a, t);
+      const t = this.all.find(q => !this.bent.has(q) && this.meets(q, a) && (!q.way || KNOCKED.test(a.move) && a.vx * q.way < .3)); if (t) this.takes(w, a, t);
     }
-    if (h.hp <= 0 || this.rest || h.grip || h.hook || w.great || w.scene) return; const t = this.all.find(q => this.meets(q, h)); if (t) this.bites(w, h, t);
+    if (h.hp <= 0 || this.rest || h.grip || h.hook || w.great || w.scene) return; const t = this.all.find(q => !this.bent.has(q) && this.meets(q, h)); if (t) this.bites(w, h, t);
   }
   /** It goes through him, and he stays there. */
   private takes(w: World, a: Actor, t: Thorn) {
@@ -43,7 +44,7 @@ export class Thorns {
     if (k.t > THORN.hangs) { a.nailed = undefined; a.move = ''; w.set(a, 'dying'); }
   }
   private bites(w: World, h: Actor, t: Thorn) {
-    const n = this.all.indexOf(t); if (!t.way && h.move === 'plunge') { // steel on iron
+    const n = this.all.indexOf(t); if (!t.way && (h.move === 'plunge' || h.move === 'crash' && !h.step && h.t < 3)) { // steel on iron, however fast he has come down
       h.y = Math.max(h.y, t.y + 14 - h.at!); h.vy = THORN.leaps; h.vx = w.held.x * LEAP.run; h.off = FLUNG; h.freeze = Math.max(h.freeze, 6); w.flight.n = 0; this.rest = 10; w.set(h, 'rise'); w.kick(h.face, 3.4, 1); w.shake(4); w.cue('dclang', h.x, 1.2); w.cue('flip', h.x); w.say({ k: 'spark', x: h.x, z: -t.y, y: 18, dir: h.face, kind: 'iron', big: true }); w.say({ k: 'own', what: 'springs', x: h.x, z: -t.y, y: 18, n }); return;
     }
     const side = t.way || (h.x < t.x + t.w / 2 ? -1 : 1); if (/^(guard|hold|block)$/.test(h.move)) h.move = ''; if (!w.hurt(h, { dmg: THORN.dmg, from: 0, to: 0, depth: 0, push: 0, stop: 7, shake: 6, breaks: true }, h, side)) return;

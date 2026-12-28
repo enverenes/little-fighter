@@ -3,7 +3,7 @@ import test from 'node:test';
 import { REST, World, type Actor, type Pad } from '../src/papa/world';
 import { CELL } from '../src/papa/land';
 import { MOVES } from '../src/papa/moves';
-import { aloft, slashes, SLASHES, TWICE } from '../src/papa/slash';
+import { aloft, slashes, SLASHES } from '../src/papa/slash';
 import { DEED } from '../src/papa/won';
 
 const press = (p: Partial<Pad>): Pad => ({ ...REST, ...p }), GIFTS = ['bell', 'chain', 'ember', 'storm'];
@@ -16,14 +16,12 @@ function tower(who?: 'fisher' | 'jailer', far = 40, x = 100, y = 5) {
 /** The blows he strikes while these keys are pressed, one after the other. */
 function blows(w: World, pad: (i: number) => Partial<Pad>, ticks: number, each: () => void = () => {}) { const had: string[] = []; let last = w.hero.move; for (let i = 0; i < ticks; i++) { w.step(press(pad(i))); each(); const m = w.hero.move; if (m !== last) { if (/^(air|cut|dive|plunge)/.test(m)) had.push(m); last = m; } } return had; }
 
-test('in the air he strikes twice, once around him and once down, and never a third time', () => {
-  const { w } = tower(); assert.deepEqual(blows(w, i => ({ jump: i < 30, attack: i > 12 && i % 9 === 0 }), 64).filter(m => m.startsWith('air')), ['air1', 'air2']); assert.equal(slashes(TWICE, false), null); assert.equal(slashes(TWICE, true), null);
+test('in the air he strikes once, and with the second press he throws himself up once more and comes down on them, and nothing else', () => {
+  const { w, h } = tower(); let low = 0, high = 0; const had = blows(w, i => ({ jump: i < 30, attack: i > 12 && i % 9 === 0 }), 90, () => { if (h.move === 'air1') low = Math.max(low, h.at! + h.y); if (h.move === 'dive') high = Math.max(high, h.at! + h.y); }); assert.deepEqual(had.slice(0, 3), ['air1', 'dive', 'plunge'], had.join(' ')); assert.ok(high > low + 8, `${low} and then ${high}`); assert.equal(had.filter(m => m === 'dive' || m.startsWith('air')).length, 2, had.join(' '));
+  assert.deepEqual([slashes(0, false), slashes(0, true), slashes(1, false), slashes(1, true)], ['air1', 'airup', null, null]);
 });
-test('the second goes on where the first has left the blade: behind him, over his head, down before him; and he comes down with it, and ends it on the ground if that comes first', () => {
-  const { w, h, f } = tower('jailer', 40); const pics: string[] = [], fell: number[] = []; let hits = 0, hp = f!.hp;
-  for (let i = 0; i < 90; i++) { w.step(press({ jump: i < 30, attack: i === 14 || i === 26 })); if (h.move === 'air2') { const s = w.now(h); if (s.hit) fell.push(h.vy); if (pics.at(-1) !== s.pic) pics.push(s.pic); } if (h.move === 'thuds' && !pics.includes('thuds')) pics.push('thuds'); if (f!.hp < hp) { hits++; hp = f!.hp; } }
-  const way = pics.filter(p => p.startsWith('Xw')).map(p => +p.slice(2)); assert.ok(way[0] <= 2 && way.length > 9 && way.every((n, i) => !i || n > way[i - 1]), `${way}`); assert.ok(fell.length && fell.every(v => v < -3), `he hangs in the air: ${fell}`); assert.equal(pics.at(-1), 'thuds'); assert.ok(hits <= 2, `one leap, ${hits} hits`);
-  const seen = MOVES.hero.air2.steps.map(s => s.pic); assert.equal(new Set(seen).size, seen.length, 'no drawing twice');
+test('two quick presses are enough for it, and it meets whoever stands there twice', () => {
+  const { w, f } = tower('jailer', 40); let hits = 0, hp = f!.hp; const had = blows(w, i => ({ jump: i < 12, attack: i === 8 || i === 15 }), 90, () => { if (f!.hp < hp) { hits++; hp = f!.hp; } }); assert.deepEqual(had.slice(0, 3), ['air1', 'dive', 'plunge'], had.join(' ')); assert.ok(hits >= 2, `${hits}`);
 });
 test('whoever looks up strikes over his head, and whoever looks down falls on them', () => {
   assert.deepEqual(blows(tower().w, i => ({ jump: i < 30, z: i > 10 ? -1 : 0, attack: i === 18 }), 40), ['airup']); assert.equal(blows(tower().w, i => ({ jump: i < 30, z: i > 10 ? 1 : 0, attack: i === 18 }), 40)[0], 'dive');
@@ -34,5 +32,5 @@ test('from the ground he throws up whoever is small, and meets him again up ther
 });
 test('without looking up it is the string of cuts as ever', () => { assert.equal(blows(tower().w, i => ({ attack: i % 8 === 0 }), 90).filter(m => m.startsWith('cut')).slice(0, 4).join(' '), 'cut1 cut2 cut3 cut4'); });
 test('every one of them is somebody who strikes, counts for the watchers, and is over in time', () => {
-  for (const [m, d] of [...Object.entries(aloft), ['cut6', MOVES.hero.cut6] as const]) { assert.ok(d.steps.some(s => s.hit), m); assert.ok(d.steps.some(s => s.free), `${m} lets him go`); assert.ok(DEED[m], m); assert.ok(d.steps.reduce((n, s) => n + s.ticks, 0) <= 46, m); if (m !== 'cut6' && m !== 'thuds') assert.ok(SLASHES.test(m)); }
+  for (const [m, d] of [...Object.entries(aloft), ['cut6', MOVES.hero.cut6] as const]) { assert.ok(d.steps.some(s => s.hit), m); assert.ok(d.steps.some(s => s.free), `${m} lets him go`); assert.ok(DEED[m], m); assert.ok(d.steps.reduce((n, s) => n + s.ticks, 0) <= 46, m); if (m !== 'cut6') assert.ok(SLASHES.test(m)); }
 });

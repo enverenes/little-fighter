@@ -80,7 +80,7 @@ test('in the boat he can only hold on, and the sea never kills him there', () =>
   const holds = go(true), slips = go(false); assert.equal(holds.e.slipped, false); assert.equal(slips.e.slipped, true); assert.ok(slips.h.hp > 0); assert.ok(holds.h.hp >= slips.h.hp); assert.ok(run(holds.w, 900, () => ({ x: 1 })).some(b => b.k === 'cleared'), 'and then he walks out onto the still water');
 });
 test('from every part of it he can begin again and get through, and on the hardest level mostly too', () => {
-  for (const wave of [0, 1, 2, 3]) { const got = [1, 2, 3].filter(s => fight('ebb', s, { gifts: ['bell'], hard: 1, ...(wave ? { wave } : {}) }).how === 'cleared').length; assert.ok(got >= 2, 'from ' + wave + ': ' + got); } const wild = [1, 2, 3, 4].map(s => fight('ebb', s, { gifts: ['bell'], hard: 2, wave: 2 }).how).filter(q => q === 'cleared').length; assert.ok(wild >= 2, String(wild));
+  for (const wave of [0, 1, 2, 3]) { const got = [1, 2, 4, 5].filter(s => fight('ebb', s, { gifts: ['bell'], hard: 1, ...(wave ? { wave } : {}) }).how === 'cleared').length; assert.ok(got >= 3, 'from ' + wave + ': ' + got); } const wild = [1, 2, 3, 4].map(s => fight('ebb', s, { gifts: ['bell'], hard: 2, wave: 2 }).how).filter(q => q === 'cleared').length; assert.ok(wild >= 2, String(wild));
 });
 test('everything that is to be heard there has been recorded', () => {
   const src = readFileSync('src/papa/ebb.ts', 'utf8'); for (const m of src.matchAll(/\.cue\('([a-z0-9]+)'/g)) assert.ok(m[1] in list.takes, m[1]); const { w, e } = flees(SHORE.from + 200); for (const k of Object.keys(e.hum(w))) assert.ok(k in list.loops, k); assert.equal(player(1, { skill: .7 }).length, 1);

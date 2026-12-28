@@ -22,7 +22,7 @@ const GOES = 9, HOT = 12, GAPES = 22, CLOSES = 46;
 /** What glows in a cut in somebody with a fire inside, until it has gone out. */
 const EMBERS = ['#fff0b4', '#ffc65a', '#f08a2c', '#c4501e', '#7d2c18', '#3f1a14', '#22100e'] as const;
 /** Which way each of his blows leaves the wound: 0 is ahead of him, a quarter of a circle less is up. */
-const WAYS: Readonly<Record<string, number>> = { cut1: -1.2, cut2: .3, cut3: -.2, cut4: -.6, cut5: .05, cut6: -1.25, slam: -.6, dash: .1, plunge: -1.5, crash: -1.5, quick1: .35, quick2: -1.25, quick3: -2.8, quick4: .1, skim: -.5, air1: -.15, air2: 1.1, thuds: 1.1, airup: -1.25, stab: -1.15, haul1: -.35, haul2: -.15, haul3: -.6, yank: -2.9, heave: -1.35, quake: -1.3 };
+const WAYS: Readonly<Record<string, number>> = { cut1: -1.2, cut2: .3, cut3: -.2, cut4: -.6, cut5: .05, cut6: -1.25, slam: -.6, dash: .1, plunge: -1.5, crash: -1.5, quick1: .35, quick2: -1.25, quick3: -2.8, quick4: .1, skim: -.5, air1: -.15, airup: -1.25, stab: -1.15, haul1: -.35, haul2: -.15, haul3: -.6, yank: -2.9, heave: -1.35, quake: -1.3 };
 
 /** How far from the cut everything is, in thirds of a dot, for a drawing and some of the air around it. */
 interface Reach { readonly w: number; readonly h: number; readonly d: Uint16Array }

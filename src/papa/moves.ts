@@ -177,7 +177,7 @@ const hero: Record<string, Move> = {
   vault: { steps: safe(beats([7, 'O34-28/2', { cue: ['flip', 'cloth'] }], [7, 'O26-20/2'], [12, 'J42-52/2'], [99, 'J54'])) },
   alight: { steps: beats([9, 'Jl2-6', { cue: ['land'], safe: true }], [9, 'Jl7-12', { cue: ['cloth'], free: true }]) },
   roll: {
-    steps: beats([3, 'O8 O11 O13', { move: 9, cue: ['roll'], safe: true }], [4, 'O16-19/3', { move: 19, safe: true }], [4, 'O22-25/3', { move: 21, safe: true }], [4, 'O28-31/3', { move: 19, safe: true }], [4, 'O34-37/3', { move: 9, safe: true, cue: ['step'] }], [5, 'O40 O43 O45', { move: 3, free: true }]),
+    steps: beats([3, 'O8 O11 O13', { move: 9, cue: ['roll'], safe: true }], [4, 'O16-19/3', { move: 19, safe: true }], [4, 'O22-25/3', { move: 21, safe: true }], [4, 'O28-31/3', { move: 19, safe: true }], [4, 'O34-37/3', { move: 9, safe: true, cue: ['step'] }], [5, 'O40 O43', { move: 3 }], [6, 'O45 O46 O48', { free: true }]),
   },
   guard: { steps: beats([3, 'U4 U6 U7', { cue: ['guard'] }]) },
   hold: { loop: true, hum: 'breath', steps: round('U17-35/2', 6) },
@@ -251,6 +251,8 @@ const hero: Record<string, Move> = {
 
 const SLAM: Hit = { dmg: 20, from: 42, to: 118, depth: 21, push: 5, lift: 3.6, stop: 10, shake: 9, breaks: true };
 const SWEEP: Hit = { dmg: 14, from: -66, to: 116, depth: 30, up: 12, push: 5, lift: 2.8, stop: 7, shake: 5, breaks: true };
+/** Whoever only ever stands before him and strikes gets the bell itself against his chest: it doesn't go through a guard, and it doesn't reach behind him. */
+const FEND: Hit = { dmg: 8, from: -4, to: 100, depth: 26, up: 44, push: 8.6, lift: 3.4, stop: 8, shake: 7 };
 /** Down it comes, and then it has to be pulled out of the stones again. */
 const slamTail: Step[] = [
   { pic: 'bu4', ticks: 3, cue: ['bswing'] }, { pic: 'bu4b', ticks: 11, cue: ['bslam'], shake: 10, hit: SLAM },
@@ -271,6 +273,8 @@ const giant: Record<string, Move> = {
       { pic: 'b39d', ticks: 6, beat: 4 }, { pic: 'b39e', ticks: 14, beat: 5, cue: ['bslam'], shake: 6 }, { pic: 'b20', ticks: 14, beat: 6 },
     ],
   },
+  /** Enough. He draws the bell in to his belly, and then he has room again. */
+  fends: { steps: [{ pic: 'b36', ticks: 24, cue: ['bchain'] }, { pic: 'b38', ticks: 4, cue: ['bswing'] }, { pic: 'bs1', ticks: 7, cue: ['heavy'], shake: 5, hit: FEND }, { pic: 'bs1', ticks: 9 }, { pic: 'b20', ticks: 12, cue: ['bdrag'] }] },
   toll: {
     steps: [
       { pic: 'b40', ticks: 15, cue: ['bchain'] }, { pic: 'b41', ticks: 14, cue: ['bswing'] },
@@ -285,6 +289,8 @@ const giant: Record<string, Move> = {
   beats: { steps: [{ pic: 'b40', ticks: 10, cue: ['bswing'], safe: true }, { pic: 'b41', ticks: 8, safe: true }, { pic: 'b42', ticks: 13, cue: ['toll'], shake: 6, safe: true }, { pic: 'b43', ticks: 13, safe: true }] },
   /** The bell is cracked. What was in it runs out, and what he has never wanted to hear comes in. */
   bursts: { steps: [{ pic: 'b44', ticks: 34, cue: ['bcrack', 'bhurt'], safe: true, shake: 8 }, { pic: 'b45', ticks: 46, cue: ['bgasp'], safe: true }, { pic: 'b46', ticks: 70, cue: ['bknees'], safe: true, shake: 7 }] },
+  /** A bell rings right beside him. He holds his own with both hands, and hears nothing else. */
+  winces: { steps: [{ pic: 'b44', ticks: 12, cue: ['bhurt', 'bcrack'] }, { pic: 'b45', ticks: 26, cue: ['bgasp'] }, { pic: 'b44', ticks: 14 }, { pic: 'b45', ticks: 22 }, { pic: 'b43', ticks: 12, cue: ['bstep'] }] },
   hurt: { steps: [{ pic: 'b19', ticks: 13, cue: ['bhurt', 'bcrack'] }, { pic: 'b110', ticks: 40, move: -8 }, { pic: 'b111', ticks: 12, cue: ['bstep'] }] },
   dying: {
     steps: [

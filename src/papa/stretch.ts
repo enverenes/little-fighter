@@ -37,6 +37,7 @@ export interface Stretch {
   boy?(w: World, lad: Lad): boolean;
   /** One tick of thought for one of the drowned. Says whether that was all it thinks. */
   mind?(w: World, a: Actor): boolean;
+  /** Something heavy that only just hangs there and that his chain could tear down from where he stands. */ hung?(w: World, h: Actor): { x: number; y: number; pulls: () => void } | null;
   /** He has hold of something that belongs to this place, and keeps hold of it (yard.ts would let go). */
   busy?(): boolean;
   /** Somebody of a fight has just come in. */

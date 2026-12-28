@@ -398,7 +398,7 @@ test('whoever had begun with the evening goes on from his chains, and the evenin
 });
 test('what was saved comes back, and nothing broken or invented gets in', () => {
   for (const junk of [null, 3, 'x', [], { at: 'moon', wave: 99, music: 7, ultis: 'all', gifts: ['sword'] }]) { const m = mend(junk); assert.deepEqual({ ...m, wave: 0 }, { ...FRESH, wave: 0 }); assert.ok(m.wave <= 4); }
-  const s = mend(null); reached(s, 'village', 3); assert.deepEqual([s.at, s.wave, s.reach], ['village', 3, 1]); reached(s, 'flood'); reached(s, 'flood'); assert.deepEqual(s.gifts, ['bell'], 'the bell is his, once');
+  const s = mend(null); reached(s, 'village', 3); assert.deepEqual([s.at, s.wave, s.reach], ['village', 3, 1]); reached(s, 'flood'); reached(s, 'flood'); assert.deepEqual(s.gifts, ['bell', 'chain'], 'the bell is his, once, and the chain of the lamp that fell with him');
   reached(s, 'chain'); assert.deepEqual([s.at, s.wave, s.reach], ['chain', 0, POINTS.indexOf('flood')], 'going back keeps what he has seen'); assert.deepEqual(mend(JSON.parse(JSON.stringify(s))), s);
   const old = mend({ v: 7, at: 'bridge', wave: 2, reach: 14, gifts: ['bell', 'chain', 'ember'], arms: ['sword', 'shard'], arm: 'shard', ultis: ['hand', 'line'], learned: ['cut'], finds: ['doll'], music: .3, marks: 40 }); // the story was another one then
   assert.deepEqual([old.at, old.wave, old.gifts, old.arms, old.arm, old.ultis, old.learned, old.finds], ['chain', 0, [], ['sword'], 'sword', ['hand'], [], []]); assert.deepEqual([old.reach, old.music, old.marks], [POINTS.indexOf('bridge'), .3, 40], 'the fights he had reached stay open, and his settings and runs are his'); reached(old, 'village'); assert.deepEqual([old.gifts, old.arms], [[], ['sword']], 'and he wins everything again');

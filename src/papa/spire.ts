@@ -69,7 +69,7 @@ export class Spire extends Scape<Belfry> {
   private moving(w: World, c: CanvasRenderingContext2D) {
     const r = this.rules(w), l = r.land, cam = w.cam, S = (id: string) => l.slab(id)!, X = (x: number) => x - cam, Y = (y: number) => FEET - y;
     const lamp = S('lamp'), mid = Math.round(X(lamp.x + lamp.w / 2)), hung = Math.round(Y(lamp.top)) - PLATE; this.chain(c, mid, hung + 2, Y(22 * CELL), lamp.x + lamp.w / 2 - LAMP.x); this.put(c, 'lamp', mid - 65, hung); for (const [n, [x, y]] of CANDLES.entries()) this.flame(c, mid - 65 + x, hung + y, n);
-    this.wheel(w, c); this.irons(w, c); for (const [i, t] of r.thorns.all.entries()) this.spears(c, t, i, cam, false); const wt = S('weight'), wb = this.box('weight'); this.put(c, 'weight', X(wt.x + wt.w / 2) - wb[2] / 2, Y(wt.top) - 5);
+    this.wheel(w, c); this.irons(w, c); for (const [i, t] of r.thorns.all.entries()) if (!r.thorns.bent.has(t)) this.spears(c, t, i, cam, false); const wt = S('weight'), wb = this.box('weight'); this.put(c, 'weight', X(wt.x + wt.w / 2) - wb[2] / 2, Y(wt.top) - 5);
     const gate = S('gate'); if (gate.on) { const g = this.box('gate'), h = Math.max(0, Math.min(g[3], gate.top - 5 * CELL)), hid = Math.max(0, gate.top - 9 * CELL); this.put(c, 'gate', X(gate.x + gate.w / 2) - g[2] / 2, Y(9 * CELL), [0, hid, g[2], Math.max(1, Math.min(g[3] - hid, h))]); }
     this.rots(w, c);
     const on = r.lever >= 0 ? 'lever1' : 'lever0', lv = this.box(on); this.put(c, on, X(LEVER.x) - lv[2] / 2, Y(LEVER.y) - lv[3] + 2);

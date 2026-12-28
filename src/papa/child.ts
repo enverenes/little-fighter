@@ -85,7 +85,7 @@ export const child: Record<string, Move> = {
   /** His cut. Flat down, and then it lies there. */
   slaps: { steps: [{ pic: 'gh0', ticks: 4, cue: ['orise'], safe: true }, { pic: 'gh2', ticks: 7 }, { pic: 'gh3', ticks: 5, cue: ['oclaw'] }, { pic: 'gh4', ticks: 4, cue: ['oslam'], shake: 8, hit: BACK }, { pic: 'gh5', ticks: 9 }, { pic: 'gh6', ticks: 34, cue: ['odrip'] }, { pic: 'gh7', ticks: 8, cue: ['oclaw'] }, { pic: 'gh0', ticks: 8, cue: ['osink'] }] },
   /** The next one, out of the last: it only lifts itself off the water. */
-  strikes: { steps: [{ pic: 'gh7', ticks: 4, cue: ['oclaw'] }, { pic: 'gh2', ticks: 7 }, { pic: 'gh3', ticks: 5 }, { pic: 'gh4', ticks: 4, cue: ['oslam'], shake: 8, hit: BACK }, { pic: 'gh5', ticks: 9 }, { pic: 'gh6', ticks: 34, cue: ['odrip'] }, { pic: 'gh7', ticks: 8, cue: ['oclaw'] }, { pic: 'gh0', ticks: 8, cue: ['osink'] }] },
+  strikes: { steps: [{ pic: 'gh7', ticks: 30, cue: ['oclaw'] }, { pic: 'gh2', ticks: 7 }, { pic: 'gh3', ticks: 5 }, { pic: 'gh4', ticks: 4, cue: ['oslam'], shake: 8, hit: BACK }, { pic: 'gh5', ticks: 9 }, { pic: 'gh6', ticks: 34, cue: ['odrip'] }, { pic: 'gh7', ticks: 8, cue: ['oclaw'] }, { pic: 'gh0', ticks: 8, cue: ['osink'] }] },
   /** His heaviest. The fist, and the water rings. */
   hammers: { steps: [{ pic: 'gh1', ticks: 5, cue: ['orise'] }, { pic: 'gh9', ticks: 13, cue: ['odrip'] }, { pic: 'gh5', ticks: 5, cue: ['oslam'], shake: 11, hit: HAMMER }, { pic: 'gh5', ticks: 10 }, { pic: 'gh6', ticks: 46, cue: ['odrip'] }, { pic: 'gh7', ticks: 10, cue: ['oclaw'] }, { pic: 'gh0', ticks: 8, cue: ['osink'] }] },
   /** Where he ran it runs after him, along the water. */

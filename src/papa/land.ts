@@ -21,6 +21,10 @@ const ROOM: readonly (readonly [RegExp, number])[] = [[/^(run|walk|rise|float|dr
 const BEHIND: readonly (readonly [RegExp, wall: number, ground: number])[] = [[/^hurt$/, 52, 30], [/^thrown$/, 46, 0], [/^floor$/, 62, 40]], BOUNCES = 5, /** And so far a wall is behind him in the air: his cloak and he himself hang back there. */ TRAILS = 28;
 /** How far those who lie there reach to either side. */
 const LIES = /^(hurt|floor|dying|rise)$/, LONG: Partial<Record<Actor['who'], number>> = { fisher: 37, hound: 28, whaler: 33, bearer: 35, jailer: 30, shrike: 28 };
+/** Whoever leaps at a plank from below or from beside it and would come through it with his head at least gets his feet onto it too: so much is missing at most, so far ahead of him it counts, so fast he may be falling already, and so much faster he gets in a tick, so that nobody sees it. */
+export const HELPS = { misses: 42, ahead: 34, falls: 2.4, more: .7 } as const;
+/** So he only flies. */
+const AIRY = /^(rise|float|drop)$/;
 /** So high `off` is set when something else than his legs has thrown him up: no key ends that sooner. */
 export const FLUNG = 900;
 /** An edge he can take hold of: how high above his feet his hand is, how far below and above that it still finds it, how far beside him. `comes`: in so many ticks he is where he hangs; `swings`: so long his body swings before he can do anything else, `rests`: and so long until he only hangs there. `pulls`: so long he needs to go over it, and `over`: so far behind the edge he stands then. `near`: so far his arm draws him to the wall. `wants`: for so many ticks after he has gone towards it he still wants to have it. `low`: with less than that under it he doesn't hang there, he goes over it at once. */
@@ -43,7 +47,7 @@ export class Land {
   /** Where he last stood on something that stays. */ safe = { x: 0, at: 0 };
   private readonly map: readonly string[];
   /** The first line of the plan is its highest one. `#` is stone, `=` a plank, everything else is air. */
-  constructor(plan: readonly string[], readonly rooms: readonly Room[], /** Rings his chain can take hold of. */ readonly rings: readonly { x: number; y: number }[] = [], /** Its first column. */ readonly left = 0) { const long = Math.max(...plan.map(r => r.length)); this.rows = plan.length; this.cols = left + long; this.map = [...plan].reverse().map(r => r.padEnd(long, ' ')); }
+  constructor(plan: readonly string[], readonly rooms: readonly Room[], /** Rings his chain can take hold of. */ readonly rings: readonly { x: number; y: number; /** To which side he always leaves it. */ dir?: 1 | -1 }[] = [], /** Its first column. */ readonly left = 0) { const long = Math.max(...plan.map(r => r.length)); this.rows = plan.length; this.cols = left + long; this.map = [...plan].reverse().map(r => r.padEnd(long, ' ')); }
   get wide() { return this.cols * CELL; }
   /** Where it begins. */
   get from() { return this.left * CELL; }
@@ -103,6 +107,7 @@ export class Land {
     let feet = a.at + a.y; const from = a.lx, on = this.on(a), hangs = a.who === 'shrike' && /^(rise|hang|walk|swoop|perch|starts|held)$/.test(a.move) || roped(a); a.x += a.vx + (on?.dx ?? 0); if (on) feet += on.dy;
     if (a.y <= 0 && !hangs && (mine ? BLOWS.test(a.move) : !/^(hurt|thrown|flung|open|dying|floor)$/.test(a.move) && a.daze <= 0)) { const [l, r] = this.reach(from, a.at, wide); a.x = Math.max(Math.min(l, from), Math.min(Math.max(r, from), a.x)); }
     if (this.blocked(a.x, feet, wide, tall)) { const way = Math.sign(a.x - from); let x = from; if (!this.blocked(x, feet, wide, tall)) while (Math.abs(x - a.x) >= 1 && !this.blocked(x + way, feet, wide, tall)) x += way; else x = this.out(x, feet, wide, tall); a.x = x; a.vx = 0; }
+    if (mine && a.y > 0 && a.vy < -HELPS.falls && !a.falls && w.held.z <= .5 && AIRY.test(a.move)) this.meetsEnd(a, from, feet);
     if (mine) { this.shies(a, feet); if (a.y <= 0 && !a.falls) this.foots(w, a, from); else if (!a.falls && this.blocked(a.x, feet, wide, HEAD) && !this.blocked(a.x, feet - DUCKS, wide, TALL)) { feet -= DUCKS; a.vy = Math.min(a.vy, 0); } } else if (a.y <= 0 && LIES.test(a.move)) this.tumbles(a, feet);
     // up and down
     a.at = this.under(a.x, feet, wide, !!a.falls); if (a.falls) a.falls--; a.y = Math.max(0, feet - a.at);
@@ -118,6 +123,12 @@ export class Land {
     // the ground has ended under him
     if (a.y > 0 && a.vy <= 0 && !hangs) { if (mine) { if (/^(idle|walk|run|land|guard|hold|roll|pull)$/.test(a.move)) { a.off = a.off ? a.off : 1; w.set(a, 'drop'); a.vx = w.held.x * LEAP.run; } else if (/^(cut|quick|dash|slam)/.test(a.move) && a.y > 14) w.set(a, 'drop'); } else if (isSmall(a.who) && a.y > 6 && !/^(thrown|flung|dying|leap|spring|bound|tumble|rise)$/.test(a.move)) { a.move = ''; w.set(a, 'thrown'); } }
     a.lx = a.x; a.z = -a.at; if (mine) this.grabs(w, a);
+  }
+  /** Whoever comes down beside a plank and is already too low for it doesn't fly on through the wood: he falls along its end, and there his hands find it. */
+  private meetsEnd(a: Actor, from: number, feet: number) {
+    const way = Math.sign(a.x - from) as 1 | -1 | 0; if (!way || way !== a.face) return; const stops = (end: number, top: number) => { if (feet < top - 2 && feet + HEAD > top && (end - from) * way >= HALF - 1 && (end - a.x) * way < HALF) a.x = end - way * HALF; }, cx = Math.floor((a.x + way * HALF) / CELL);
+    for (let cy = Math.floor(feet / CELL); cy * CELL < feet + HEAD; cy++) if (this.cell(cx, cy) === '=' && !/[=#]/.test(this.cell(cx - way, cy))) stops((way > 0 ? cx : cx + 1) * CELL, (cy + 1) * CELL);
+    for (const s of this.slabs) if (s.on && s.plank) stops(way > 0 ? s.x : s.x + s.w, s.top);
   }
   /** He keeps the room before him that what he is at takes up, as long as there is some behind him. */
   private shies(a: Actor, feet: number) {
@@ -203,8 +214,19 @@ export class Land {
       if (Math.abs(p.x) > .2) h.face = p.x > 0 ? 1 : -1; h.vy = LEAP.up + (this.on(h)?.up ?? 0) * LEAP.takes; h.y = Math.max(h.y, .1); h.vx = Math.abs(p.x) > .2 ? Math.sign(p.x) * LEAP.run * Math.min(1, Math.abs(p.x) * 1.4) : 0; h.off = 99; w.set(h, 'rise'); return p;
     }
     if (h.y <= 0 && !p.guard && Math.abs(p.x) > .2 && /^(idle|walk|run|land)$/.test(h.move) && this.faces(h, p.x > 0 ? 1 : -1)) { h.face = p.x > 0 ? 1 : -1; p.x = 0; }
-    if (/^(rise|float|drop|air\w+)$/.test(h.move)) { if (!p.jump && h.vy > LEAP.cut && (h.off ?? 0) < FLUNG) h.vy = LEAP.cut; h.vx += (p.x * LEAP.run - h.vx) * LEAP.turns; }
+    if (h.y <= 0) this.helped = -999; if (/^(rise|float|drop|air\w+)$/.test(h.move)) { if (!p.jump && h.vy > LEAP.cut && (h.off ?? 0) < FLUNG) h.vy = LEAP.cut; h.vx += (p.x * LEAP.run - h.vx) * LEAP.turns; this.helps(w, h); }
     return p;
+  }
+  /** Half through a plank and down again: that never happens to him. */ private helped = -999;
+  private helps(w: World, h: Actor) {
+    if (h.falls || h.y <= 0 || w.held.z > .5 || h.vy < -HELPS.falls || (h.off ?? 0) >= FLUNG) return; const feet = h.at! + h.y, high = feet + (h.vy > 0 ? h.vy * h.vy / (2 * LEAP.rise) : 0), top = this.plank(h.x, Math.abs(w.held.x) > .2 ? Math.sign(w.held.x) * HELPS.ahead : 0, Math.max(feet, high - 1), high + HELPS.misses); if (top === null || top <= this.helped) return; if (feet > top - 6) this.helped = top;
+    const v = Math.sqrt(2 * LEAP.rise * (top + 3 - feet)); if (h.vy < v) h.vy = Math.min(v, Math.max(h.vy, -1) + HELPS.more);
+  }
+  /** The lowest plank between those two heights that he is under or on his way to, if he can stand on it. */
+  private plank(x: number, on: number, low: number, high: number): number | null {
+    const l = Math.min(x, x + on) - HALF, r = Math.max(x, x + on) + HALF; let top = Infinity;
+    for (let cy = Math.max(0, Math.ceil(low / CELL) - 1); (cy + 1) * CELL <= high && top === Infinity; cy++) for (let cx = Math.floor(l / CELL); cx <= Math.floor((r - .001) / CELL); cx++) if ((cy + 1) * CELL > low && this.cell(cx, cy) === '=' && !this.blocked(Math.max(cx * CELL + 4, Math.min((cx + 1) * CELL - 4, x)), (cy + 1) * CELL)) top = (cy + 1) * CELL;
+    for (const s of this.slabs) if (s.on && s.plank && s.top > low && s.top <= high && s.top < top && s.x < r && s.x + s.w > l) top = s.top; return top === Infinity ? null : top;
   }
 
   /* ---------- the picture ---------- */
@@ -236,7 +258,7 @@ const PIC = { ahead: 34, turns: .05, goes: .09, rises: .1, soft: .3, falls: 70 }
 /** What carries him forward and stops where the ground does. */
 const BLOWS = /^(cut\d|quick\d|haul\d|stab|slam|guard|parry|hurt|land|howl|rage|yank|pull)$/;
 /** How far from the edge he needs to be for what he is at, so that both his feet are on something, how much of that he makes up in a tick, and how far from a wall, so that he doesn't lean into it. */
-const TOES: readonly (readonly [RegExp, number, number, number])[] = [[/^(idle|hold|guard)$/, 5, .7, 15], [/^cut5$/, 32, 1.7, 32], [/^(cut3|quick3|stab)$/, 22, 1.4, 32], [/^dash$/, 0, 1.6, 32], [/^cut1$/, 13, 1.4, 24], [/^(cut\d|quick\d|haul\d|slam|thuds)$/, 13, 1.6, 30]];
+const TOES: readonly (readonly [RegExp, number, number, number])[] = [[/^(idle|hold|guard)$/, 5, .7, 15], [/^cut5$/, 32, 1.7, 32], [/^(cut3|quick3|stab)$/, 22, 1.4, 32], [/^dash$/, 0, 1.6, 32], [/^cut1$/, 13, 1.4, 24], [/^(cut\d|quick\d|haul\d|slam)$/, 13, 1.6, 30]];
 /** With the picture on the ground of the plan, this much of what lies below his line is seen: the figures' line is 262 units down. */
 export const FOOT = 98;
 /** Whoever hangs on the chain: how high over the ground he comes in, how fast he goes up and down on the way, how tall he is then, and how high a wall may be over which he is still drawn. */

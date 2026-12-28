@@ -4,8 +4,8 @@ import type { Actor, Beat, World } from './world';
 
 /** Where they hang, in units, and how high their mouths are over the floor. */
 const HUNG = [[2510, 126], [2680, 148], [2850, 126]] as const;
-/** So long it takes until the next one can give way. For so many ticks it creaks and sways before the chain breaks; how fast it falls; how far to either side it reaches, and how much further he does; what it does to the man and to the ringer; from how far its ringing hurts him, how much, and for how long he hears nothing after that; how often it can be struck. */
-export const BELL = { rests: 260, gives: 46, g: .46, wide: 28, his: 26, man: 24, ringer: 58, heard: 330, rings: 12, deaf: 250, holds: 3 } as const;
+/** So long it takes until the next one can give way. For so many ticks it creaks and sways before the chain breaks; how fast it falls; how far to either side it reaches, and how much further he does; what it does to the man and to the ringer; from how far its ringing hurts him, how much, and for how long he hears nothing after that; how often it can be struck. How far his chain reaches for it, and how long it creaks when he has torn at it. */
+export const BELL = { rests: 260, gives: 46, g: .46, wide: 28, his: 26, man: 24, ringer: 58, heard: 330, rings: 12, deaf: 250, holds: 3, reach: 230, torn: 12 } as const;
 export interface Bell { readonly x: number; /** Its mouth over the floor. */ y: number; v: number; s: 'hangs' | 'gives' | 'falls' | 'stands' | 'gone'; /** Ticks since that began. */ t: number; struck: number; /** Ticks since it was struck. */ rung: number; met: boolean }
 
 /** What has been said since somebody last listened, whether the page has taken the beats away in between or not. */
@@ -20,6 +20,13 @@ export class Bells {
   constructor(/** How high the floor is. */ private floor: number) {}
   /** Which of them is about to come down, or on its way. */
   get loose(): Bell | null { return this.all.find(b => b.s === 'gives' || b.s === 'falls') ?? null; }
+  /** The one his chain reaches from where he stands: ahead of him, the nearest. */
+  near(w: World, h: Actor): { x: number; y: number; far: number; pulls: () => void } | null {
+    if (this.loose || h.y > 0) return null; const l = this.all.filter(b => b.s === 'hangs' && (b.x - h.x) * h.face > -20).map(b => ({ b, far: Math.hypot(b.x - h.x, b.y - 30) })).filter(q => q.far < BELL.reach).sort((a, b) => a.far - b.far)[0];
+    return l ? { x: l.b.x, y: this.floor + l.b.y + 6, far: l.far, pulls: () => this.tears(w, l.b) } : null;
+  }
+  /** He tears one of them down himself: then it doesn't creak for long. */
+  private tears(w: World, b: Bell) { this.first = false; this.rests = Math.max(this.rests, BELL.rests / 2); b.s = 'gives'; b.t = BELL.gives - BELL.torn; w.cue('dclang', b.x, .8); w.cue('gchain', b.x, 1.1, .8); this.says(w, b, 'gives'); }
   private says(w: World, b: Bell, what: string, n = 0) { w.say({ k: 'own', what, x: b.x, z: -this.floor, y: b.y, n: this.all.indexOf(b) * 10 + n }); }
 
   tick(w: World) {
@@ -50,9 +57,9 @@ export class Bells {
   private stands(w: World, b: Bell, g: Actor | null, h: Actor) {
     const hit = w.now(h).hit; if (!hit || h.freeze || w.tick - this.blow < 13 || h.y > 80) return; const d = (b.x - h.x) * h.face; if (d < hit.from - 26 || d > hit.to + 26) return;
     this.blow = w.tick; b.struck++; b.rung = 0; h.freeze = Math.max(h.freeze, 5); w.kick(h.face, 3); w.cue('bellhit', b.x, 1.1); w.cue('knell', b.x, .8 + b.struck * .12, .8); w.say({ k: 'spark', x: b.x - h.face * 20, z: -this.floor, y: 34, dir: h.face, kind: 'stone', big: true }); this.says(w, b, 'rings');
-    if (g && g.hp > 0 && !w.scene && !this.deaf && Math.abs(g.x - b.x) < BELL.heard) { this.deaf = BELL.deaf; g.hp = Math.max(1, g.hp - BELL.rings); g.flash = 5; this.staggers(w, g); } if (b.struck >= BELL.holds) this.breaks(w, b);
+    if (g && g.hp > 0 && !w.scene && !this.deaf && Math.abs(g.x - b.x) < BELL.heard) { this.deaf = BELL.deaf; g.hp = Math.max(1, g.hp - BELL.rings); g.flash = 5; this.staggers(w, g, 'winces'); } if (b.struck >= BELL.holds) this.breaks(w, b);
   }
   private breaks(w: World, b: Bell) { b.s = 'gone'; b.t = 0; w.cue('rbreak', b.x, .8); w.cue('wstone', b.x, 1.1, .7); w.shake(7); this.says(w, b, 'breaks'); }
   /** It goes through his head. For a moment he is nobody's enemy. */
-  private staggers(w: World, g: Actor) { if (g.hp <= 0) return; g.plan = []; g.poise = 0; g.move = ''; w.set(g, 'hurt'); }
+  private staggers(w: World, g: Actor, how = 'hurt') { if (g.hp <= 0) return; g.plan = []; g.poise = 0; g.move = ''; w.set(g, how); }
 }

@@ -10,14 +10,15 @@ const SHAFT = { x0: 121.6, x1: 144.4 } as const;
 export const NESTS: readonly Perch[] = [{ x: 145, y: 18.6, face: -1, lo: 10.5, hi: 31, ...SHAFT }, { x: 121, y: 52.4, face: 1, lo: 47.5, hi: 57.4, ...SHAFT }, { x: 145, y: 69.2, face: -1, lo: 64, hi: 73.2, ...SHAFT }];
 /** How high over him and how far beside him one of them circles, how fast at most to the side, up and down, and how fast it gets there. From how near to how far it comes down on him, how long he has to have stood there, how many ticks the curve takes, how low it comes over his feet. How long it leaves him alone after that, and how long it looks for him. */
 const FLY = { over: 88, side: 108, x: 2.5, y: 2.1, more: .15, near: 56, far: 178, stood: 16, dives: 46, low: 5, rests: 104, looks: 70, wakes: 14 } as const;
-interface Nest { x: number; y: number; face: 1 | -1; lo: number; hi: number; /** The walls, in units. */ left: number; right: number; /** Ticks since it has seen him, since he has come by, and until it comes down on him again. */ lost: number; saw: number; rest: number; vx: number; vy: number; /** Over what stands in its way (1) or under it. */ round: 1 | -1; /** The curve: where it began, where he stood, and where it comes up again. */ way: { x: number; y: number; hx: number; hy: number; to: number } | null }
+interface Nest { i: number; x: number; y: number; face: 1 | -1; lo: number; hi: number; /** The walls, in units. */ left: number; right: number; /** Ticks since it has seen him, since he has come by, and until it comes down on him again. */ lost: number; saw: number; rest: number; vx: number; vy: number; /** Over what stands in its way (1) or under it. */ round: 1 | -1; /** The curve: where it began, where he stood, and where it comes up again. */ way: { x: number; y: number; hx: number; hy: number; to: number } | null }
 const least = (v: number, m: number) => Math.max(-m, Math.min(m, v));
 
 export class Birds {
+  /** Those that stay where they sit for now. */ readonly holds = new Set<number>();
   private readonly of = new Map<number, Nest>(); /** For how many ticks he has been standing. */ private stood = 0;
   constructor(readonly all: readonly Perch[] = NESTS) {}
   has(a: Actor) { return this.of.has(a.id); }
-  sits(w: World, l: Land, a: Actor, n: Perch) { const x = n.x * CELL, y = n.y * CELL; this.of.set(a.id, { x, y, face: n.face, lo: n.lo, hi: n.hi, left: n.x0 * CELL, right: n.x1 * CELL, lost: 999, saw: 0, rest: 0, vx: 0, vy: 0, round: 1, way: null }); a.x = a.lx = x; a.at = l.under(x, y, 12); a.y = y - a.at; a.z = -a.at; a.vy = 0; a.face = n.face; a.side = n.face; w.set(a, 'perch'); }
+  sits(w: World, l: Land, a: Actor, n: Perch) { const x = n.x * CELL, y = n.y * CELL; this.of.set(a.id, { i: this.all.indexOf(n), x, y, face: n.face, lo: n.lo, hi: n.hi, left: n.x0 * CELL, right: n.x1 * CELL, lost: 999, saw: 0, rest: 0, vx: 0, vy: 0, round: 1, way: null }); a.x = a.lx = x; a.at = l.under(x, y, 12); a.y = y - a.at; a.z = -a.at; a.vy = 0; a.face = n.face; a.side = n.face; w.set(a, 'perch'); }
   tick(w: World) { this.stood = w.hero.y <= 0 ? this.stood + 1 : 0; }
   /** So far it goes, if no stone is in the way. Says whether nothing was. */
   private goes(l: Land, a: Actor, dx: number, dy: number) {
@@ -25,7 +26,7 @@ export class Birds {
   }
   /** All it thinks and does. */
   mind(w: World, l: Land, a: Actor) {
-    const n = this.of.get(a.id)!, h = w.hero, feet = h.at! + h.y, y = a.at! + a.y, sees = h.hp > 0 && feet >= n.lo * CELL && feet < n.hi * CELL && h.x > n.left - 60; n.lost = sees ? 0 : n.lost + 1; if (a.move !== 'swoop') n.way = null;
+    const n = this.of.get(a.id)!, h = w.hero, feet = h.at! + h.y, y = a.at! + a.y, sees = !this.holds.has(n.i) && h.hp > 0 && feet >= n.lo * CELL && feet < n.hi * CELL && h.x > n.left - 60; n.lost = sees ? 0 : n.lost + 1; if (a.move !== 'swoop') n.way = null;
     if (a.move === 'perch') { n.saw = sees ? n.saw + 1 : 0; if (n.saw > FLY.wakes) { a.face = h.x > a.x ? 1 : -1; a.side = -a.face; a.wait = 50; w.set(a, 'starts'); n.vx = a.face * 1.2; n.vy = 1.4; } return; }
     if (a.move === 'starts') { this.goes(l, a, n.vx, n.vy); return; }
     if (a.move === 'hang') { a.face = h.x > a.x ? 1 : -1; n.vx *= .86; n.vy *= .86; this.goes(l, a, n.vx, n.vy + .25); return; }
