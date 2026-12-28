@@ -30,7 +30,7 @@ export class Lone {
     } else if (a.who === 'stoker') {
       const [dx, dy] = this.door(w, a);
       if (name === 'tstep') v.dust(a.x, y, 8); if (name === 'tswing' && a.move === 'sweep') { v.kick(ahead(64), y, a.face * 1.5); v.spray(ahead(60), y - 4, 22, ['#ffb340', '#8a93a3', '#5b6478'], a.face * 2, y); }
-      if (name === 'tflop') { v.spray(a.x, y, 60, STONE, 0, y); v.dust(a.x, y, 26); for (const s of [-2, -1, 1, 2]) v.kick(a.x + s * 12, y, s); v.flares.add('land', a.x, y + 2, 4, v.dirt); v.flares.add('melt', a.x, y + 1, 3, 'iron'); v.hush = .5; }
+      if (name === 'tflop') { v.spray(a.x, y, 60, STONE, 0, y); v.dust(a.x, y, 26); for (const s of [-2, -1, 1, 2]) v.kick(a.x + s * 12, y, s); v.flares.add('land', a.x, y + 2, 4, v.dirt); for (const s of [-1, 1] as const) v.flares.add('melt', a.x + s * 46, y + 1, 2, 'iron', s, s > 0 ? 2 : 0, true); v.hush = .5; }
       if (name === 'tfling') { v.spray(ahead(50), y - 78, 26, HOT, a.face * 2, y); v.flares.add('glint', ahead(54), y - 84, 2, 'iron'); } if (name === 'tscoop' && a.move !== 'getup') v.spray(ahead(a.move === 'fling' ? -14 : 50), y - (a.move === 'fling' ? 88 : 4), 10, a.move === 'fling' ? HOT : COAL, 0, y);
       if (name === 'tfeed' || name === 'tdoor') { v.spray(ahead(dx + 6), y - dy, name === 'tfeed' ? 24 : 10, HOT, a.face, y); if (name === 'tfeed') v.flares.add('clash', ahead(dx), y - dy, 2, 'iron'); }
       if (name === 'tcoal' && a.move !== 'dying') v.spray(ahead(dx), y - dy, 40, [...COAL, '#ffb340', '#e2621e'], a.face * 1.5, y); if (name === 'tgrunt') v.spray(ahead(dx), y - dy, 18, HOT, a.face, y);

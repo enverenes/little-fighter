@@ -112,6 +112,8 @@ function room(d: Move, step: number, t: number): [number, boolean] { let n = -t;
 const LETS = 18;
 /** Whether something comes down there: a blow, a tail on the water, a bell that is struck, knees on stone, a cry that breaks out. The ground shakes under it, and the way there begins slowly and ends all at once. */
 const strikes = (s: Step): boolean => !!s.hit || (s.shake ?? 0) >= 4;
+/** A drawing seen no longer than this right before the blow is already part of the fall. */
+const FALLS = 5;
 /** After a blow, or when they come to themselves again, they go back to how they stand. After anything else nobody knows what they will do next, so they stay as they are. */
 const homes = (move: string, d: Move): boolean => move === 'hurt' || d.steps.some(s => s.hit);
 /** How far along a way: slowly at first when a blow is to follow, or as fast at the end as at the start. */
@@ -186,6 +188,8 @@ export class Flow {
     const k = Math.floor(i / 2) % (this.many(who, pic + '=') + 1); return k ? `${pic}=${k}` : pic;
   }
 
+  /** Whether every bit of the way from one drawing to another has really been drawn. */
+  filmed(who: Who, from: string, to: string): boolean { return way(this.drawn(who), from, to).length >= FILMED; }
   private way(who: Who, from: string, to: string): Way {
     const key = who + '|' + from + '|' + to; let w = this.ways.get(key); if (!w) this.ways.set(key, w = from === to ? [] : this.by(who, from, to)); return w;
   }
@@ -258,7 +262,7 @@ export class Flow {
   private alive(a: Actor, d: Move, pic: string): string {
     const l = this.last.get(a)!, s = d.steps[a.step]; if (l.held !== pic) { l.held = pic; l.kept = l.looked = this.now; } if (a.freeze > 0 && this.ride?.b !== a) l.kept! += this.now - l.looked!; l.looked = this.now;
     const t = this.now - l.kept!; if (t < 2) return pic; let all = t + s.ticks - a.t; for (let i = a.step + 1; d.steps[i]?.pic === pic; i++) all += d.steps[i].ticks; const up = this.up(a.who, a.move, d); if (up?.from === a.step) all = t + up.begin - a.t; if (s.hit && all < LASTS) return pic;
-    const goes = d.loop || a.still || all >= (a.who === 'angler' ? SWIMS : HOLDS), long = goes ? breathes(this.drawn(a.who)[pic]?.[3] ?? 0, SNAPS.test(a.move)) * (a.move === 'pant' ? .55 : 1) : 0, n = goes || all >= GASPS ? this.many(a.who, pic + '=') : 0; if (n) { const k = Math.floor(t / EACH), i = goes ? Math.floor(t / Math.max(EACH, long / (n + 1))) % (n + 1) : Math.max(0, Math.min(k, Math.floor(all / EACH) - 1 - k, (n + 1) >> 1)); return i ? `${pic}=${i}` : pic; }
+    const goes = d.loop || a.still || all >= (a.who === 'angler' ? SWIMS : HOLDS), long = goes ? Math.min(d.loop || a.still ? Infinity : all, breathes(this.drawn(a.who)[pic]?.[3] ?? 0, SNAPS.test(a.move)) * (a.move === 'pant' ? .55 : 1)) : 0, n = goes || all >= GASPS ? this.many(a.who, pic + '=') : 0; if (n) { const k = Math.floor(t / EACH), i = goes ? Math.floor(t / Math.max(EACH, long / (n + 1))) % (n + 1) : Math.max(0, Math.min(k, Math.floor(all / EACH) - 1 - k, (n + 1) >> 1)); return i ? `${pic}=${i}` : pic; }
     if (!this.sway.has(a.who, pic)) return pic; const turn = goes ? t / long % 1 : Math.min(1, t / Math.max(8, all - 2)) ** .8 / 2; return this.sway.name(a.who, pic, Math.floor(turn * PHASES));
   }
   /** A move in which nothing happens as one long breath. */
@@ -304,7 +308,7 @@ export class Flow {
   spot(who: Who, from: string, to: string, p: number): string { const w = this.way(who, from, to), i = Math.floor(p * (w.length + 1) + 1e-6); return i > 0 && w.length ? w[Math.min(i, w.length) - 1][1] : from; }
   /** Everybody but him. A drawing is a place they come by, not one where they stop: they are on the way to the next one all the time, slowly at first when a blow is to follow; and the blow lands with its own drawing, on its own tick. */
   private glides(a: Actor, d: Move, step: number, t: number, l: Seen): string {
-    const who = a.who, s = d.steps[step], next = d.steps[step + 1] ?? (d.loop ? d.steps[0] : null), to = next ? next.pic : homes(l.move, d) ? stands(who) : s.pic, blow = !!next && !s.hit && strikes(next), up = !!d.loop && upright(who, l.move), hurts = up ? stands(who) : d.loop && !this.many(who, s.pic + '!1.') ? d.steps[0].pic : s.pic; let ticks = s.ticks, at = t; l.far = 0; l.to = to; if (step === 0 && l.late) { at = Math.max(0, at - l.late); ticks -= l.late; }
+    const who = a.who, s = d.steps[step], next = d.steps[step + 1] ?? (d.loop ? d.steps[0] : null), to = next ? next.pic : homes(l.move, d) ? stands(who) : s.pic, then = d.steps[step + 2], blow = !!next && !s.hit && (strikes(next) || !!then && next.ticks <= FALLS && strikes(then)), up = !!d.loop && upright(who, l.move), hurts = up ? stands(who) : d.loop && !this.many(who, s.pic + '!1.') ? d.steps[0].pic : s.pic; let ticks = s.ticks, at = t; l.far = 0; l.to = to; if (step === 0 && l.late) { at = Math.max(0, at - l.late); ticks -= l.late; }
     if (t < (l.t ?? 0) && d.loop) { l.from = l.via = s.pic; l.got = 0; } l.t = t; // a loop of one step begins again, but nobody comes in twice
     if (a.freeze > 0 && !this.grips) l.blow += (this.now - l.seen) * (this.great ? SLOWS : 1); l.seen = this.now; if (a.flash > 3 && a.flash > l.flash) { l.blow = this.now; l.opens = step === 0 && t < 2; l.kind = this.takes(who, hurts, l.kind); } l.flash = a.flash; if (up || d.loop && !REELS.test(l.move)) { const f = this.flinches(who, hurts, l); if (f) return f; }
     const rise = this.up(who, l.move, d), stage = (i: number) => { const [pic, from, on, far] = rise!.list[i]; l.pic = from; l.to = on; l.far = far; return pic; };

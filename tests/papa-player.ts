@@ -24,9 +24,9 @@ import { REST, World, type Actor, type Arm, type Beat, type Pad, type Place } fr
 export interface Fight { flood?: boolean; out?: boolean; gifts?: string[]; arm?: Arm; stubborn?: boolean; half?: 'plea' | 'dark' | 'song' | 'keeper'; fall?: boolean; wave?: number; hard?: Hard }
 export interface Result { how: string; sec: number; hp: number; lost: number; by: Record<string, number> }
 /** The pictures of a blow that is on its way, and those of them he jumps over instead of rolling away. */
-const WARNING = new Set(['b14', 'b15', 'b37', 'fish7', 'hha7', 'br0', 'br1', 'br4', 'br5', 'ba10', 'wb3', 'na6', 'na10', 'ja7', 'ob1', 'ob7', 'la11', 'ua6', 'ua8', 'sa7', 'sb0', 'ka7', 'za9', 'yb6', 'yb3', 'c11', 's28', 'd25', 'ia1', 'gh2', 'gh9', 'q0', 'q9', 'm2', 'x0', 'x6', 'v0', 'v1', 'v2', 'qa6', 'qa9', 'qc4', 'qc6', 'qd3', 'fa6', 'fc0']), OVER = new Set(['b37', 'ob1', 'fa6']);
-/** Slow blows: he waits this many ticks before he moves out of the way. */
-const PATIENT: Record<string, number> = { fish7: 2, ua6: 15, ua8: 18, sa7: 10, sb0: 12, la11: 8, ka7: 5, za9: 14, yb6: 13, c11: 10, s28: 9, d25: 9, ia1: 14, gh2: 9, gh9: 12, q0: 9, q9: 7, m2: 13, x0: 14, x6: 20, v0: 13, v1: 14, v2: 15, qa6: 10, qa9: 12, qc4: 5, qc6: 9, qd3: 5, fa6: 14, fc0: 12 };
+const WARNING = new Set(['bu3', 'b37', 'fish7', 'hha7', 'br0', 'br1', 'br4', 'br5', 'ba10', 'wb3', 'na6', 'na10', 'ja7', 'ob1', 'ob7', 'la11', 'ua6', 'ua8', 'sa7', 'sb0', 'ka7', 'za9', 'yb6', 'yb3', 'c11', 's28', 'd25', 'ia1', 'gh2', 'gh9', 'q0', 'q9', 'm2', 'x0', 'x6', 'v0', 'v1', 'v2', 'qa6', 'qa9', 'qc4', 'qc6', 'qd3', 'fa6', 'fc0']), OVER = new Set(['b37', 'ob1', 'fa6']);
+/** Slow blows: he waits this many ticks before he moves out of the way, or until so many are left of that drawing. */
+const PATIENT: Record<string, number> = { bu3: -4, fish7: 2, ua6: 15, ua8: 18, sa7: 10, sb0: 12, la11: 8, ka7: 5, za9: 14, yb6: 13, c11: 10, s28: 9, d25: 9, ia1: 14, gh2: 9, gh9: 12, q0: 9, q9: 7, m2: 13, x0: 14, x6: 20, v0: 13, v1: 14, v2: 15, qa6: 10, qa9: 12, qc4: 5, qc6: 9, qd3: 5, fa6: 14, fc0: 12 };
 
 /** Nobody is left to fight here: he takes what there is to take, opens what is shut, and goes where it leads. What lies on the way he takes along. */
 export function hands(w: World, i: number): Pad | null {
@@ -92,7 +92,7 @@ export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean
       else if (sky) { const dx = sky.x - h.x, dz = sky.z - h.z; dodge--; if (w.arm === 'quill') { p.x = h.face !== Math.sign(dx) ? Math.sign(dx) : 0; p.z = Math.abs(dz) > 9 ? Math.sign(dz) : 0; if (--cool <= 0) { p.attack = true; cool = 9 + rnd() * 8; } } else if (Math.abs(dx) < 56 && Math.abs(dz) < 13 && --cool <= 0) { plan = 'air'; since = 0; p.jump = true; p.x = Math.sign(dx); cool = 26 + rnd() * 20; } else { p.x = Math.abs(dx) > 44 ? Math.sign(dx) * .5 : 0; p.z = Math.abs(dz) > 9 ? Math.sign(dz) : 0; } }
       else if (!f) { dodge--; p.x = w.mill?.ram.a ? 0 : claw ? h.x < w.cam + 170 ? 1 : h.x > w.cam + 470 ? -1 : h.face : w.met || w.veyra ? 0 : 1; } else {
         const dx = f.x - h.x, dz = f.z - h.z, reach = f.who === 'giant' || f.who === 'morrow' || f.who === 'sevrin' || f.who === 'stoker' || f.who === 'ram' ? 68 : 52, near = w.arm === 'shard' ? reach - 12 : w.arm === 'anchor' ? 66 : w.arm === 'quill' ? 190 : reach, bolt = w.bolts.some(b => b.state === 'out' && Math.abs(b.z - h.z) < 12 && (h.x - b.x) * b.dir > 0 && Math.abs(h.x - b.x) < 90); dodge--;
-        const late = (q: Actor) => q.t > (q.who === 'hound' ? 12 : (PATIENT[w.now(q).pic] ?? 2) + (q.move === 'press' ? 7 : 0)), d = w.foes().find(q => WARNING.has(w.now(q).pic) && Math.abs(q.x - h.x) < 130 && late(q)) ?? (bolt ? f : undefined);
+        const waits = (q: Actor) => { const p = PATIENT[w.now(q).pic] ?? 2; return p < 0 ? w.now(q).ticks + p : p; }, late = (q: Actor) => q.t > (q.who === 'hound' ? 12 : waits(q) + (q.move === 'press' ? 7 : 0)), d = w.foes().find(q => WARNING.has(w.now(q).pic) && Math.abs(q.x - h.x) < 130 && late(q)) ?? (bolt ? f : undefined);
         // two marks over the smith's head: a third of the same is a mistake, and he usually sees it
         const n = w.sevrin && w.smith.marks === 2 && w.deed.kind === w.smith.of ? w.deed.n : -1; if (n >= 0 && n !== thought) { thought = n; sees = !opts.stubborn && rnd() < .8; }
         const other = n >= 0 && sees;
