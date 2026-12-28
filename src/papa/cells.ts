@@ -34,7 +34,7 @@ export function jailer(w: World, a: Actor) {
   toward(a, gap > 118 ? h.x - a.face * 100 : gap < 74 && !wall ? h.x - a.face * 104 : a.x, a.wait > 30 ? lane(a, h) : h.z, 1.15);
 }
 /** The keys have turned: two doors in the wall are open. */
-export function doors(w: World, a: Actor) { for (const s of [-1, 1]) w.drown(a.x + a.face * 30 + s * (58 + w.rand() * 30), 5 + w.rand() * 12, undefined, 'wretch'); }
+export function doors(w: World, a: Actor) { if (w.land) { w.stretch?.keyed?.(w, a); return; } for (const s of [-1, 1]) w.drown(a.x + a.face * 30 + s * (58 + w.rand() * 30), 5 + w.rand() * 12, undefined, 'wretch'); }
 
 /** Arms around his legs. */
 export class Grip {

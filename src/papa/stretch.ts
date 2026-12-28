@@ -6,7 +6,7 @@ import type { Land } from './land';
 import type { Step, Who } from './moves';
 import type { Actor, Beat, Pad, Wave, World } from './world';
 
-export type Name = 'causeway' | 'gate' | 'rails' | 'vein' | 'sluice' | 'frost' | 'ebb' | 'belfry' | 'roofs' | 'marsh' | 'hulk';
+export type Name = 'causeway' | 'gate' | 'rails' | 'vein' | 'sluice' | 'frost' | 'ebb' | 'belfry' | 'roofs' | 'marsh' | 'hulk' | 'mole';
 
 /** Somebody who has to be fought and who belongs to such a stretch alone. The engine shows his bar and gives him what it gives everybody of his size. */
 export interface Rival {
@@ -43,6 +43,8 @@ export interface Stretch {
   /** Something heavy that only just hangs there and that his chain could tear down from where he stands. */ hung?(w: World, h: Actor): { x: number; y: number; pulls: () => void } | null;
   /** He has hold of something that belongs to this place, and keeps hold of it (yard.ts would let go). */
   busy?(): boolean;
+  /** A jailer has lifted his keys: who listens to that here. */
+  keyed?(w: World, a: Actor): void;
   /** Somebody of a fight has just come in. */
   enters?(w: World, a: Actor): void;
   /** Where the picture looks: its left edge. Null: at him, as everywhere else. */

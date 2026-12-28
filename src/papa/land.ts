@@ -31,7 +31,7 @@ export const FLUNG = 900;
 export const GRIP = { hands: 60, less: 13, more: 7, far: 7, wants: 16, comes: 4, swings: 8, rests: 23, pulls: 23, over: [21, 15, 11], again: 16, near: 8, low: 98 } as const;
 
 /** A piece of ground that moves, gives way or comes and goes: from where to where, how high its top lies, and how thick it is. One can jump up through a plank. */
-export interface Slab { id: string; x: number; w: number; top: number; h: number; plank: boolean; on: boolean; /** How far it has moved in this tick. */ dx: number; dy: number; /** How fast it goes up just now: whoever leaps from it takes some of that with him. */ up?: number }
+export interface Slab { id: string; x: number; w: number; top: number; h: number; plank: boolean; on: boolean; /** No hand holds on to it. */ bare?: boolean; /** How far it has moved in this tick. */ dx: number; dy: number; /** How fast it goes up just now: whoever leaps from it takes some of that with him. */ up?: number }
 /** Somebody's hand on an edge: where he hangs, how high it is, for how long he has been there, and how long ago he began to pull himself over it. `on`: what it belongs to, if that moves. `from`: where he came from, seen from there. */
 export interface Grasp { x: number; top: number; t: number; up: number; on?: Slab; low: boolean; from: readonly [number, number] }
 /** A piece of the plan the picture doesn't look out of, in fields: from, to, and from below, to above. */
@@ -183,7 +183,7 @@ export class Land {
       const c = this.cell(cx, cy), before = this.cell(cx - face, cy), top = (cy + 1) * CELL; if (!finds(top) || (at - x) * face < 0) continue;
       if (c === '#' ? [1, 2, 3].every(n => this.cell(cx, cy + n) !== '#') : c === '=' && before !== '=' && before !== '#') return { x: at, top };
     }
-    for (const s of this.slabs) { const e = face > 0 ? s.x : s.x + s.w, d = (e - x) * face; if (s.on && d >= 0 && d <= HALF + GRIP.far && finds(s.top) && !this.blocked(e - face * HALF, s.top - GRIP.hands, HALF - 1, GRIP.hands - 4)) return { x: e, top: s.top, on: s }; }
+    for (const s of this.slabs) { const e = face > 0 ? s.x : s.x + s.w, d = (e - x) * face; if (s.on && !s.bare && d >= 0 && d <= HALF + GRIP.far && finds(s.top) && !this.blocked(e - face * HALF, s.top - GRIP.hands, HALF - 1, GRIP.hands - 4)) return { x: e, top: s.top, on: s }; }
     return null;
   }
   /** He hangs there until he is told: up or a leap, and he pulls himself over it; down or away from it, and he lets go. */
