@@ -92,6 +92,8 @@ export interface Move {
   rest?: readonly number[];
   /** The drawing it begins with, if that isn't the first one. */
   first?: number;
+  /** Whoever crawls comes on in heaves: so many units with the first tick of each step. The hand that holds on stays where it is, and the eye sees them there and nowhere else. */
+  heaves?: readonly number[];
 }
 
 /** What his full bar lets loose: nobody can touch him, and with its last beat he is free again. */

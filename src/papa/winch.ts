@@ -72,9 +72,7 @@ export class Gate implements Look {
 
   /* ---------- in front of everybody ---------- */
   over(w: World) {
-    const g = this.rules(w), v = this.v, cam = w.cam, t = v.time, b = w.lad?.a; if (this.pours.t < 999) this.pours.t++; if (this.seen < 1e6) this.seen++; if (this.gone(w)) return;
-    if (b && g.part !== 'comes' && !w.now(b).gone) { const alarm = g.hands === 'gripped' && t % 10 < 5; v.lined(b, v.shows(b, w), b.x - cam, TOP + b.z - b.y, alarm ? '#ff7a3a' : '#e9b071'); }
-    for (const a of w.foes()) if (g.hunts.has(a.id) && a.move !== 'rise' && !w.now(a).gone) v.lined(a, v.shows(a, w), a.x - cam, TOP + a.z - a.y, t % 24 < 12 ? '#ff5a2c' : '#ffa040');
+    const g = this.rules(w); if (this.pours.t < 999) this.pours.t++; if (this.seen < 1e6) this.seen++; if (this.gone(w)) return;
     for (const a of w.foes()) if (g.hunts.has(a.id) && a.move !== 'rise' && !w.now(a).gone) this.wants(a, w, g.by === a.id ? 16 : 44);
   }
   /** Whoever goes for the boy doesn't look at anybody else: again and again the fire catches on what they stretch out for him, faster once they have him. */
