@@ -53,7 +53,8 @@ export class Eaves extends Scape<Roofs> {
     super.react(b, w); if (b.k !== 'own') return; const v = this.v, y = FEET + b.z;
     if (b.what === 'splash') { v.flares.add('crown', b.x, y + 6, b.n > 2 ? 4 : 3, 'tide'); v.flares.add('ripple', b.x, y + 8, 3, 'tide'); }
     if (b.what === 'brick') { v.flares.add('clash', b.x, y - b.y, 3, 'iron', w.hero.face > 0 ? -1 : 1); v.spray(b.x, y - b.y, 14, TINT.dirt, -w.hero.face * 1.2, y); v.puff(b.x, y - 12, 26, 14, 'smoke'); for (let k = 0; k < 6; k++) v.bit(STACK.x + Math.random() * STACK.w, y - STACK.tall + Math.random() * 60, (Math.random() - .5) * .8, -.4, 90, TINT.grit[k % 3], .12); }
-    if (b.what === 'lies') { for (let k = 0; k < 9; k++) v.puff(STACK.x + 60 + k * 42, y + 2, 46, 22, 'smoke'); v.spray(STACK.x + 200, y, 40, TINT.dirt, .4, y + 200); v.flares.add('land', STACK.x + 380, y + 2, 4, 'smoke'); }
+    if (b.what === 'lies') { for (let k = 0; k < 14; k++) { const far = k % 4 > 0; v.puff(far ? STACK.x + STACK.w + STACK.tall - 34 + Math.random() * 80 : STACK.x + STACK.w - 20 + Math.random() * 26, y + 3 - Math.random() * 5, 20 + Math.random() * 34, 7 + Math.random() * (far ? 24 : 8), k % 3 ? 'soot' : 'smoke', Math.random() * 3, (Math.random() - .3) * .6, -Math.random() * .3); }
+      for (let k = 0; k < 26; k++) v.bit(STACK.x + STACK.w + Math.random() * STACK.tall, y - Math.random() * 6, (Math.random() - .5) * .8, .2 + Math.random(), 90, TINT.grit[k % 3], .14); v.spray(STACK.x + 200, y, 40, TINT.dirt, .4, y + 200); v.flares.add('land', STACK.x + 380, y + 2, 4, 'smoke'); }
     if (b.what === 'knot') v.spray(b.x, y, 8, TINT.wood, 0, y + 300);
     if (b.what === 'bursts') { v.puff(b.x - 26, y + 2, 40, 18, 'smoke'); v.puff(b.x + 26, y + 2, 40, 18, 'smoke'); v.spray(b.x, y - 8, 30, TINT.wood, 0, y); v.flares.add('land', b.x, y + 2, 3, 'smoke'); }
   }
