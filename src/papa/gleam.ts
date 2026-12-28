@@ -30,5 +30,5 @@ export function lifted(v: View, a: Actor, w: World): Dot | null {
   const pic = v.shows(a, w), s = v.skins.get(a.who, pic); if (!s) return null; const t = tip(a.who, pic); if (t === null) return null; const x = t ? s.ax + t[0] : 0, y = t ? s.ay - t[1] : 0, at = t ? nearest(s, x, y) ?? [x, y] : crest(s); if (!at) return null; const dx = v.flipped(a.who, a.face) ? s.ax - 1 - at[0] : at[0] - s.ax;
   return [Math.round(a.x - w.cam) + dx, Math.round(STREET.top + a.z - a.y) - s.ay + at[1]];
 }
-/** A star of light on it, on somebody whose blow comes in so many ticks. */
-export function gleam(v: View, a: Actor, w: World, help: Help, wait: number) { const at = lifted(v, a, w); if (at) v.flares.put(v.g, 'glint', gleams(wait), at[0], at[1], isSmall(a.who) ? 2 : 3, GLEAMS[help], a.face < 0 ? 1 : -1); }
+/** A star of light on it, on somebody whose blow comes in so many ticks. What carries a lantern needs none: there the light itself turns (boards.ts). */
+export function gleam(v: View, a: Actor, w: World, help: Help, wait: number) { const at = a.who === 'angler' ? null : lifted(v, a, w); if (at) v.flares.put(v.g, 'glint', gleams(wait), at[0], at[1], isSmall(a.who) ? 2 : 3, GLEAMS[help], a.face < 0 ? 1 : -1); }

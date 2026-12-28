@@ -21,11 +21,12 @@ export const TONES = {
   tide: ['#cfe0f0', '#a9c4dc', '#5f82a6', '#38537a', '#1d2f4d'],
   amber: ['#f6dca2', '#dcb676', '#a97f4c', '#775637', '#4c382a'],
   azure: ['#f0faff', '#a4dcff', '#4aa2ec', '#235fae', '#142f60'],
+  wood: ['#e3c795', '#b08b5c', '#7a5b3c', '#4d3827', '#2b2018'],
 } as const;
 export type Tone = keyof typeof TONES;
 const INK = Object.fromEntries(Object.entries(TONES).map(([k, v]) => [k, v.map(pack)])) as Record<Tone, number[]>;
 /** What has no light of its own: it is seen in that of the place. */
-const LENT = ['sea', 'tide', 'smoke', 'soot'] as const;
+const LENT = ['sea', 'tide', 'smoke', 'soot', 'wood'] as const;
 
 /** Where the first dot of the picture begins, 0 or half a unit to the right: the camera moves by half units, and what lies on the ground may not shake against it. */
 let begins = 0; export const nets = (cam: number) => { begins = (Math.round(-cam * FINE) / FINE % 1 + 1) % 1; };

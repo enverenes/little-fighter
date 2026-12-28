@@ -140,7 +140,7 @@ export class Flow {
     const g = c.getContext('2d')!; g.imageSmoothingEnabled = false; if (all) g.drawImage(all, x, y, w / FINE, h / FINE, 0, 0, w, h); if (this.made.size >= KEPT) this.made.delete(this.made.keys().next().value!); this.made.set(f, c); return c;
   }
   /** Whoever is looked at needs their second sheet, however late the list of all of them came, and keeps it for as long as they are there. */
-  private need(who: Who) {
+  need(who: Who) {
     this.eyed.set(who, this.now); if (this.sheets.has(who)) return; const ways = this.all[who]; if (!ways) return; this.sheets.set(who, 0);
     void fetch(`${this.art}flow-${who}.webp`).then(r => r.blob()).then(b => createImageBitmap(b)).then(im => {
       let open = im.width * im.height; for (const s of this.sheets.values()) if (s) open += s.width * s.height; for (const [w] of [...this.eyed].sort((a, b) => a[1] - b[1])) { const s = this.sheets.get(w); if (open <= OPEN || this.now - this.eyed.get(w)! < LONG) break; if (s) { open -= s.width * s.height; this.close(w, s); } }

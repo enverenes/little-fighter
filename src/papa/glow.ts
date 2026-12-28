@@ -3,8 +3,8 @@
 import { cut, FINE, grain, patch } from './ink';
 
 const W = 640, H = 360;
-export type Glow = 'cold' | 'warm' | 'fire' | 'violet' | 'dark';
-const RGB: Record<Glow, readonly [number, number, number]> = { cold: [120, 220, 235], warm: [255, 214, 150], fire: [255, 128, 40], violet: [176, 140, 255], dark: [0, 0, 0] };
+export type Glow = 'cold' | 'warm' | 'fire' | 'blood' | 'violet' | 'dark';
+const RGB: Record<Glow, readonly [number, number, number]> = { cold: [120, 220, 235], warm: [255, 214, 150], fire: [255, 128, 40], blood: [255, 66, 52], violet: [176, 140, 255], dark: [0, 0, 0] };
 /** How strong it is from the middle to the edge. The dark is cut open with one that has a wide, even middle. */
 const FADES = { lamp: [[0, .55], [.34, .24], [.8, .06], [1, 0]], hole: [[0, 1], [.34, .94], [.6, .62], [.82, .24], [1, 0]] } as const;
 const STEPS = { lamp: 5, hole: 7 };
