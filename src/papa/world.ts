@@ -534,6 +534,8 @@ export class World {
   }
   /** Which way one looks ahead of him: his face, and for the picture something between the two as long as it turns. */
   get way() { return this.soft ? this.ahead / AHEAD : this.hero.face; }
+  /** While something great has the street the rules stand still, and the picture comes to rest where they stand: whoever they put at the edge of it is seen. */
+  private settles() { const d = this.cam - this.pane; this.pace = 0; this.pane = Math.abs(d) < .5 ? this.cam : this.pane + within(d * .07, 4); }
   /** Whatever is painted stands where the picture is. */
   painted<T>(does: () => T): T { const at = this.cam; if (this.land) this.pane = at; this.cam = this.pane; try { return does(); } finally { this.cam = at; } }
   /** Jump to the end of a scene: everything it changes still happens, silently. */
@@ -579,7 +581,7 @@ export class World {
     if (!still) { this.owed.tick(this); this.two.tick(); this.mount.tick(); this.lad?.tick(this); this.den?.fly(this); this.raft?.fly(this); this.lift?.fly(this); this.market?.fly(this); this.stand?.fly(this); this.stretch?.fly(this); this.heel?.fly(this); this.homing?.fly(this); this.ears.tick(this); }
     if (!still) { for (const a of this.actors) if (a.freeze === 0 && a.daze === 0) this.strike(a); this.ripple(); fly(this); this.snare.fly(this); this.gaol.fly(this); this.chain.fly(this); this.slag.fly(this); this.storm.fly(this); this.quills.fly(this); this.flight.fly(this); this.mother.fly(this); this.waif.fly(this); this.keeper?.fly(this); this.turned?.fly(this); this.bond.fly(this); this.furnace.fly(this); this.ruin?.fly(this); this.mill?.fly(this); this.smith.drag(this, this.want.attack === 0 || this.want.jump === 0 || this.want.guard === 0); this.crowd(); this.stage(); this.scars?.watch(this); }
     this.actors = this.actors.filter(a => !a.gone);
-    if (!this.great && !this.lens) { if (this.land) this.land.pans(this); else this.pan(this.locked ? .05 : .09); }
+    if (this.great) this.settles(); else if (!this.lens) { if (this.land) this.land.pans(this); else this.pan(this.locked ? .05 : .09); }
   }
 
   /** One tick of the evening. */

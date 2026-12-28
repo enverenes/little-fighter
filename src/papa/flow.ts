@@ -100,6 +100,14 @@ interface Up { from: number; begin: number; each: number; list: readonly (readon
 const FALLEN = /^(hurt|stuck|gasp|crash)$/, UPS = 3.5, THROWN = 3, DOWNS = 2;
 /** What a full bar lets loose stops them for so long in the first moment of it, before they go down. And the great shadow slows them by so much. */
 const STOPS = 5, SLOWS = 2 / 3;
+/** While he gathers it, and between the blows of the great shadow, time runs out for them: within so many ticks it is as slow as this or slower, so that what is left before their blow lasts as long as he needs. Afterwards the rules catch up with the picture, which waits for them at half speed. */
+const CRAWLS = 1 / 4, FADES = 12;
+/** So many ticks further on in what they do, but never into a blow that hasn't landed, nor past the end. */
+function later(d: Move, step: number, t: number, by: number): [number, number] {
+  for (t += by; t >= d.steps[step].ticks; step = (step + 1) % d.steps.length) { const next = d.steps[step + 1] ?? (d.loop ? d.steps[0] : null); if (!next || strikes(next)) return [step, d.steps[step].ticks - 1]; t -= d.steps[step].ticks; } return [step, t];
+}
+/** So many ticks they have until something comes down, or until the end. And whether by then they only draw themselves together: that part goes by as fast as ever, or he would stand there after all. */
+function room(d: Move, step: number, t: number): [number, boolean] { let n = -t; for (let i = 0; i < d.steps.length; i++) { const k = (step + i) % d.steps.length, next = d.steps[k + 1] ?? (d.loop ? d.steps[0] : null); n += d.steps[k].ticks; if (!next || strikes(next)) return [n - 1, !!next && !i]; } return [999, false]; }
 /** Whoever is to strike lets go so long before it lands, at the earliest: until then they draw themselves together. */
 const LETS = 18;
 /** Whether something comes down there: a blow, a tail on the water, a bell that is struck, knees on stone, a cry that breaks out. The ground shakes under it, and the way there begins slowly and ends all at once. */
@@ -107,7 +115,7 @@ const strikes = (s: Step): boolean => !!s.hit || (s.shake ?? 0) >= 4;
 /** After a blow, or when they come to themselves again, they go back to how they stand. After anything else nobody knows what they will do next, so they stay as they are. */
 const homes = (move: string, d: Move): boolean => move === 'hurt' || d.steps.some(s => s.hit);
 /** How far along a way: slowly at first when a blow is to follow, or as fast at the end as at the start. */
-const eases = (u: number, ticks: number, blow: boolean): number => blow ? u ** Math.max(1.6, Math.min(3, 1.3 + ticks / 14)) : u;
+const eases = (u: number, ticks: number, blow: boolean): number => blow ? u ** Math.max(1.6, Math.min(3, 1.3 + ticks / 14)) : u, SLOWLY = 1.3 + LETS / 14;
 
 /** What only a film could give lies on the second sheet too, and whoever has none of it moves as they did before. `a=n`: one breath of somebody who stands or lies there like that, drawing after drawing, and then from the start again. `a!k.n`: struck there, they take the blow and come back; there are several of these, `a!0.n` is for whatever falls on them from above, and `a!9.n` for as long as he stands on them with his blade in them. `a/n`: there they turn round, seen from the side they turn to. So long each of them is seen, in ticks. */
 const EACH = 3, TURNS = 2;
@@ -129,7 +137,7 @@ const OPEN = 14e6, LONG = 600;
 const KEPT = 40;
 
 /** What was last to be seen of somebody. `over`: the bridge he is on, since when, and on which step it began; `ago`: so many steps later than the rules his loop has begun. */
-interface Seen { move: string; step: number; pic: string; from: string; was: string; over: Bridge | null; since: number; at: number; ago: number; seen: number; /** Everybody but him: the drawing they set out for, how far they have come from `pic`, and how far they were already on the way in when this step began. */ to: string; far: number; got: number; /** By this drawing they come in: their own, or how they stand. */ via: string; /** So many steps of what they do are not theirs to show, because they come from somewhere else: until then they go straight to the drawing of that step. */ joins: number; /** How brightly they shone last, when they were struck, and which of the films of that is shown (-1: none). */ flash: number; blow: number; kind?: number; /** With that blow began what they do now. */ opens?: boolean; /** Since when something great has them in its grip. */ grip?: number; /** So many ticks they have breathed on while the rules stood still, and when that was last counted. */ ahead?: number; eyed?: number; /** How far they have got up, and since when they go down again because he comes down on them. */ up?: number; falls?: number; /** Where they looked last, when they turned round, and how much later than the rules what they do now begins because of it. */ face?: number; turned?: number; late?: number; /** How long this step had lasted when somebody last looked. */ t?: number; /** Everybody but him: the drawing that was really seen last. */ shown?: string; /** The drawing that is held, since when, and when somebody last looked. */ held?: string; kept?: number; looked?: number }
+interface Seen { move: string; step: number; pic: string; from: string; was: string; over: Bridge | null; since: number; at: number; ago: number; seen: number; /** Everybody but him: the drawing they set out for, how far they have come from `pic`, and how far they were already on the way in when this step began. */ to: string; far: number; got: number; /** By this drawing they come in: their own, or how they stand. */ via: string; /** So many steps of what they do are not theirs to show, because they come from somewhere else: until then they go straight to the drawing of that step. */ joins: number; /** How brightly they shone last, when they were struck, and which of the films of that is shown (-1: none). */ flash: number; blow: number; kind?: number; /** With that blow began what they do now. */ opens?: boolean; /** Since when something great has them in its grip. */ grip?: number; /** So many ticks they have breathed on while the rules stood still, and when that was last counted. */ ahead?: number; eyed?: number; /** How far the rules were then. */ clock?: number; /** How far they have got up, and since when they go down again because he comes down on them. */ up?: number; falls?: number; /** Where they looked last, when they turned round, and how much later than the rules what they do now begins because of it. */ face?: number; turned?: number; late?: number; /** How long this step had lasted when somebody last looked. */ t?: number; /** Everybody but him: the drawing that was really seen last. */ shown?: string; /** The drawing that is held, since when, and when somebody last looked. */ held?: string; kept?: number; looked?: number }
 
 export class Flow {
   private readonly last = new WeakMap<Actor, Seen>(); private now = 0; /** Whether somebody is near who wants something of him. */ tense = false;
@@ -233,6 +241,12 @@ export class Flow {
   pic(a: Actor, d: Move): string { this.need(a.who); if (a.who === 'hero') return this.shown(a, d); this.looks(a); const pic = this.shown(a, d); return this.round(a, d) ?? this.alive(a, d, pic); }
   /** Whoever looks the other way now has turned round, if anybody has drawn it. */
   private looks(a: Actor) { const l = this.last.get(a); if (!l) return; if (l.face && l.face !== a.face && !SNAPS.test(a.move)) l.turned = this.now; l.face = a.face; }
+  /** Whoever is in the middle of something when time runs out for them. */
+  private crawls(a: Actor): boolean { const g = this.great; return this.gathers || !!g && g.kind === 'shade' && g.t < TIMES.shade.blows[2] && a.freeze > 0; }
+  private pace(g: Feat, [all, draws]: [number, boolean], had: number): number {
+    const left = all - had, lasts = Math.max(1, (g.kind === 'hand' ? TIMES.hand.up : g.kind === 'line' ? TIMES.line.cut : TIMES.shade.blows[2]) - g.t); if (!draws) return Math.max(0, Math.min(CRAWLS, left / lasts), Math.min(1 - g.t / FADES, left / FADES / 2));
+    if (left > LETS) return 1; const u = Math.max(0, 1 - left / LETS), p = u ** SLOWLY; return (Math.min(1, p + (1 - p) / lasts) ** (1 / SLOWLY) - u) * LETS; // a blow begins slowly: every drawing of it is seen for as long as the others here
+  }
   /** So many ticks of turning round are still to come. */
   private turning(who: Who, l: Seen): number { const all = this.many(who, stands(who) + '/') * TURNS; return l.turned === undefined ? 0 : Math.min(all, Math.max(0, all - (this.now - l.turned))); }
   /** The drawing in which they turn round: while they stand or walk, or before they begin with what they turned round for. */
@@ -253,7 +267,11 @@ export class Flow {
     let move = a.move, step = a.step, t = a.t; if (a.paused) { ({ move, step, t } = a.paused); d = MOVES[a.who][move]; } const halt = d.stride && a.still ? MOVES[a.who].stand ?? MOVES[a.who].idle : null; if (halt) { d = halt; move = 'halt'; [step, t] = at(halt, a.still! - 1); } // whoever has stopped in the middle of a walk stands there
     if (a.who !== 'hero' && (halt || CALM.test(move)) && d.steps.length > 1 && this.many(a.who, d.steps[0].pic + '=')) { for (let i = 0; i < step; i++) t += d.steps[i].ticks; step = 0; d = this.calm(d, d.steps[0].pic); } // there is a film of how they stand
     let l = this.last.get(a);
-    if (l && a.who !== 'hero' && d.loop && !d.stride && l.move === move && CALM.test(move)) { if (this.gathers) l.ahead = (l.ahead ?? 0) + this.now - (l.eyed ?? this.now); l.eyed = this.now; if (l.ahead) [step, t] = at(d, d.steps.slice(0, step).reduce((n, q) => n + q.ticks, t + l.ahead)); }
+    if (l && a.who !== 'hero' && l.move === move) {
+      const clock = d.steps.slice(0, step).reduce((n, q) => n + q.ticks, t), past = Math.min(6, this.now - (l.eyed ?? this.now)), went = clock - (l.clock ?? clock), had = l.ahead ?? 0; l.eyed = this.now; l.clock = clock;
+      if (d.loop && !d.stride && CALM.test(move)) { if (this.gathers) l.ahead = had + past; if (l.ahead) [step, t] = at(d, clock + l.ahead); }
+      else { l.ahead = this.crawls(a) ? had + past * this.pace(this.great!, room(d, step, t), had) : !t && l.step !== step && strikes(d.steps[step]) ? 0 : Math.max(0, had - Math.max(went, 0) / 2); if (l.ahead >= 1) [step, t] = later(d, step, t, Math.floor(l.ahead)); }
+    }
     const s = d.steps[step];
     if (a.who === 'hero' && RESTS.has(move)) { if (!l) { this.last.set(a, l = { move: 'ease', step, pic: s.pic, from: s.pic, was: 'ease', over: null, since: this.now, at: 0, ago: 0, seen: this.now, to: '', far: 0, got: 0, via: s.pic, joins: 0, flash: 0, blow: -99 }); } return this.rest(a, d, l); }
     if (!l) { this.last.set(a, l = { move, step, pic: s.pic, from: s.pic, was: move, over: null, since: 0, at: 0, ago: 0, seen: 0, to: s.pic, far: 0, got: 0, via: s.pic, joins: 0, flash: 0, blow: -99 }); if (a.who !== 'hero') return l.shown = this.glides(a, d, step, t, l); }

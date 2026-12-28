@@ -31,8 +31,8 @@ export const crowned: Record<string, Move> = {
   hook: { steps: beats([8, 'Ha1 Ha2', { cue: ['cwlift'] }], [22, 'Ha3 Ha0 Ha0'], [64, 'Ha4 Ha0 Ha4 Ha0 Ha4 Ha0 Ha4 Ha0'], [4, 'Hb0', { cue: ['cwfall'] }], [3, 'Hc0', { hit: POINT, shake: 8 }], [9, 'Hc1 Hc0 Hc0'], [12, 'Hd1-6', { cue: ['cwdrag'] }]) },
   /** It has caught nobody, and now it is in the ground up to the ring. */
   stuck: { steps: beats([22, 'Hs0 Hs1 Hs0 Hs2', { cue: ['cwstuck'] }], [20, 'Hs1 Hs0 Hs1 Hs2', { cue: ['cwstuck'] }]) },
-  back: { steps: beats([14, 'Hd6 Hd6 Sa0 Sa0', { cue: ['cwcloth'] }]) },
-  sweep: { steps: beats([8, 'Wa1 Wa2', { cue: ['cwback'] }], [18, 'Wa0 Wa3 Wa3'], [3, 'Wa4', { cue: ['cwsweep'] }], [4, 'Wb0', { hit: SHAFT }], [8, 'Wb0', { hit: EDGE }], [12, 'Wc0-2'], [18, 'Hd6 Sa0', { cue: ['cwcloth'] }]) },
+  back: { steps: beats([20, 'Hd6', { cue: ['cwcloth'] }], [4, 'Sa0']) },
+  sweep: { steps: beats([8, 'Wa1 Wa2', { cue: ['cwback'] }], [18, 'Wa0 Wa3 Wa3'], [3, 'Wa4', { cue: ['cwsweep'] }], [4, 'Wb0', { hit: SHAFT }], [8, 'Wb0', { hit: EDGE }], [12, 'Wc0-2'], [18, 'Hd6', { cue: ['cwcloth'] }], [4, 'Sa0']) },
   butt: { steps: beats([13, 'Bu0', { cue: ['cwcloth'] }], [4, 'Bu1', { move: 8, hit: BUTT, cue: ['cwbutt'] }], [18, 'Bu1 Bu0 Sa0']) },
   /** He leans into it, and then he is smoke, and what is left of him for others to run into is the blade that he drags behind him. */
   lean: { steps: beats([24, 'Ra0 Ra0 Ra1 Ra2', { cue: ['cwlean'] }]) },
@@ -46,7 +46,7 @@ export const crowned: Record<string, Move> = {
   /** The shaft on the ground, and the sea does as it is told. */
   toll: { steps: beats([24, 'Tb1 Tb2 Tb2', { cue: ['cwlift'] }], [6, 'Ta0', { cue: ['cwtoll'] }], [25, 'Ta0', { shake: 9 }]) },
   /** On one knee. The crown stays where it is. */
-  hurt: { steps: beats([8, 'Hs2', { cue: ['cwhurt'] }], [52, 'Ka0', { cue: ['cwkneel'] }], [14, 'Hd6 Sa0', { cue: ['cwcloth'] }]) },
+  hurt: { steps: beats([8, 'Hs2', { cue: ['cwhurt'] }], [52, 'Ka0', { cue: ['cwkneel'] }], [14, 'Kc0 Sa0', { cue: ['cwcloth'] }]) },
   /** The last blow drives him before it. He holds on to his scythe, and it tears open the ground until he stands still, and then he goes down. */
   dying: { steps: safe(beats([26, 'Hd3-6', { cue: ['cwdrag'] }], [8, 'Hs2'], [40, 'Ka0', { cue: ['cwkneel'] }])) },
 };

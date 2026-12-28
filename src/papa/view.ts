@@ -433,7 +433,7 @@ export class View {
   /* ---------- one picture ---------- */
   draw(w: World) { this.drift.shown(w, () => this.paints(w)); }
   private paints(w: World) {
-    this.land = w.land; const sky = this.sky = w.carry ? w.carry.lost ? 'lost' : 'dusk' : w.empty ? 'late' : w.place; this.ink.comes(sky, (c, t) => tonesIn(c, sky, t), c => inLight(c, sky)); nets(w.cam);
+    this.land = w.land; const sky = this.sky = w.carry ? w.carry.lost ? 'lost' : 'dusk' : w.empty ? 'late' : w.place; if (Feats.hold(w.great) > .5) this.ink.comes('gone', c => c, c => c); else this.ink.comes(sky, (c, t) => tonesIn(c, sky, t), c => inLight(c, sky)); nets(w.cam); // where a great blow has taken the place away, its light is gone too
     this.reels.want([]); if (w.sunk) { this.under(w, w.sunk); return; } if (w.rise) { this.ascent(w, w.rise); return; } if (w.land) { this.tall(w, w.land); return; } const cut = this.struck.now; if (cut) { this.cut(w, cut); return; } if (this.stark.now >= 0) { this.lightning(w, this.stark.now); return; }
     if (this.calm) this.quake = 0; const c = this.g, q = this.quake, sx = (Math.random() - .5) * q, sy = (Math.random() - .5) * q * .8, cam = w.cam, line = HORIZON[w.place];
     c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.fillStyle = '#05070c'; c.fillRect(0, 0, W, H);

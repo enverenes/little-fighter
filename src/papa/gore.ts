@@ -1,7 +1,7 @@
 // Blood: square dots and nothing else. It leaves the wound as strings that tear into drops on their way. Every drop falls,
 // and where it comes down it stays: a few flat dots on the stones, which dry, grow dark and go out one after the other.
 // Everything is told in units, and one dot is one unit. Nothing is ever turned, stretched or faded.
-import type { Ink } from './ink';
+import { grain, type Ink } from './ink';
 
 /** What somebody has in him: blood, the sea, or fire. Light to dark; the lightest is only ever one dot on something large. */
 export const INSIDE = {
@@ -115,10 +115,15 @@ export class Gore {
   paper(ink: Ink, x: number, y: number, face: number, big: number, grow: number, seed: number) {
     let all = this.thrown.get(seed * 8 + big); if (!all) { let q = seed * 7919 + 77; const r = (a = 0, b = 1) => { q = q * 16807 % 2147483647; return a + q / 2147483647 * (b - a); }, cells = new Map<number, [number, number, number, number]>(), dot = (u: number, v: number, t: number, d: number) => { u = Math.round(u); v = Math.round(v); cells.set((u + 900) * 2000 + v, [u, v, t, d]); }; all = [];
       const clot = (u: number, v: number, n: 1 | 2 | 3, d: number) => FLYING[n][r() < .5 ? 0 : 1].forEach((row, j) => [...row].forEach((t, i) => { if (t !== '.') dot(u + i, v + j, Math.max(1, +t), d); }));
-      for (let i = 0; i < 9; i++) { const a = -1.15 + (i + r(.1, .9)) / 9 * 1.55, long = r(34, 118) * big, wide = r(2.6, 8) * big, c = Math.cos(a), s = Math.sin(a), up = Math.abs(s) > .7; let shake = 0;
-        for (let d = 0; d < long; d += .7) { const k = d / long, sag = d * d * .0026, w = Math.max(1, Math.round(wide * (1 - k) ** 1.2 * r(.6, 1.35))); shake += r(-.45, .45); if (r() < .06 + k * .8) continue; if (r() < .035) clot(c * d, s * d + sag, 1, d); for (let j = 0; j < w; j++) { const o = j - (w >> 1) + shake; dot(c * d + (up ? o : 0), s * d + sag + (up ? 0 : o), !j && w > 2 ? 2 : j > w * .6 ? 4 : 3, d); } } // light from above, dark below
-        clot(c * long, s * long + long * long * .0026, r() < .4 ? 3 : 2, long); if (r() < .7) clot(c * long * r(1.1, 1.3), s * long * 1.15 + long * long * .003, 2, long * 1.2); }
-      for (let i = 0; i < 150 * big; i++) { const a = r(-1.5, .7), d = r(18, 60) + r() ** 2 * 190 * big, n = r(); if (n > .86) clot(Math.cos(a) * d, Math.sin(a) * d + d * d * .002, n > .96 ? 2 : 1, d); else dot(Math.cos(a) * d, Math.sin(a) * d + d * d * .002, n < .5 ? 3 : 2, d); }
+      for (let i = 0; i < 15; i++) { // a string is thick where it left him, runs thin at once, and then tears into drops, the farther the smaller
+        const a = -1.2 + (i + r(.05, .95)) / 15 * 1.6, main = i % 3 === 1, long = (main ? r(88, 138) : r(34, 84)) * big * (1.1 - .4 * Math.abs(a + .4)), wide = (main ? r(3.4, 5.4) : r(2.2, 4)) * big, c = Math.cos(a), s = Math.sin(a), own = r(0, 90);
+        for (let d = 0; d < long * 1.3; d += .5) {
+          const k = d / long, full = Math.max(0, Math.min(1, (grain(d / 6 + own, i * 3.7) + .5 - 1.1 * k) / .3)), h = wide * Math.max(.16, (1 - Math.min(1, k)) ** 1.7) * (.6 + .7 * grain(d / 9 + own, i * 5.1 + 9)) * (.35 + .65 * full) * (full > 0 ? 1 : 0), off = (grain(d / 40 + own, i + 50) - .5) * 9 * k; if (h < .3) continue;
+          for (let o = -h; o <= h; o += .7) { const e = o / h; dot(c * d - s * (o + off), s * d + c * (o + off) + d * d * .0021, h > 2.2 && e < -.5 && grain(d / 5, i + 20) > .52 ? 2 : h > 1.6 && e > .5 ? 4 : 3, d); } // light from above, dark below
+        }
+        if (main) for (let q = 0; q < 3; q++) { const d = long * (1.08 + q * .15 + r(0, .12)); clot(c * d + r(-3, 3), s * d + d * d * .0021 + r(-3, 3), q ? r() < .5 ? 1 : 2 : 3, d); }
+      }
+      for (let i = 0; i < 46 * big; i++) { const a = r(-1.4, .55), d = r(24, 70) + r() ** 1.6 * 150 * big; if (r() < .3) clot(Math.cos(a) * d, Math.sin(a) * d + d * d * .002, 1, d); else for (let q = 0, n = 1 + Math.floor(r(0, 3)); q < n; q++) dot(Math.cos(a) * (d + q), Math.sin(a) * (d + q) + d * d * .002, 3, d); }
       all.push(...cells.values()); this.thrown.set(seed * 8 + big, all); }
     const far = grow * 260 * big; for (const [u, v, t, d] of all) if (d < far) ink.dot(Math.round(x) + u * face, Math.round(y) + v, ink.color(INSIDE.blood[t]));
   }

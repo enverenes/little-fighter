@@ -21,6 +21,8 @@ export const TONES = {
   tide: ['#cfe0f0', '#a9c4dc', '#5f82a6', '#38537a', '#1d2f4d'],
   amber: ['#f6dca2', '#dcb676', '#a97f4c', '#775637', '#4c382a'],
   azure: ['#f0faff', '#a4dcff', '#4aa2ec', '#235fae', '#142f60'],
+  /** The black water he calls up: no lamp of any place shines on it. */
+  abyss: ['#dfeaf8', '#9ab6d8', '#5474a0', '#2d466a', '#17263e'],
   wood: ['#e3c795', '#b08b5c', '#7a5b3c', '#4d3827', '#2b2018'],
 } as const;
 export type Tone = keyof typeof TONES;
