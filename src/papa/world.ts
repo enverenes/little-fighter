@@ -142,6 +142,7 @@ export interface Actor {
   freeze: number; flash: number;
   /** Who the current blow already struck. */
   struck: number[];
+  /** How often he has been brought to his knees. And for how long he still strides past whoever has driven him into a corner. */ knelt?: number; march?: number;
   wait: number; poise: number; plan: string[]; aim: number; side: number; gone: boolean;
   /** Ticks left in which the bell still rings in its skull and it can't do anything at all. */
   daze: number;
@@ -284,6 +285,10 @@ export const MIRROR: readonly Wave[] = [
   { at: 1570, foes: [[220, 34, 0, 'bearer'], [-210, 20, 60, 'lurer'], [160, 58, 200, 'echo'], [-230, 44, 420, 'whaler'], [200, 22, 620, 'lurer'], [240, 50, 700, 'shrike']] },
   { at: 2130, foes: [[140, 24, 0, 'echo'], [-140, 52, 20, 'echo'], [210, 60, 240, 'lurer'], [-210, 16, 260, 'lurer'], [230, 36, 560, 'husk'], [-240, 40, 640, 'warden'], [120, 40, 900, 'echo'], [-190, 30, 960, 'lurer']] },
 ];
+/** Every time somebody large has been brought to his knees it takes so much more to do it again. */
+const FIRMER = 60;
+/** The ringer out of his corner: so near a wall has to be, so many ticks he walks and up to so many more, so fast; for so long whoever stands there sees him come, and so far before him are his feet. */
+const PAST = { near: 90, takes: 84, more: 40, v: 1.6, warns: 26, feet: 40 } as const, TRAMPLES: Hit = { dmg: 7, from: 0, to: 40, depth: 20, push: 4.2, lift: 3.2, stop: 5, shake: 4 };
 const NEUTRAL = new Set(['idle', 'walk', 'run', 'land', 'guard', 'hold']);
 const AIR = new Set(['rise', 'float', 'drop']);
 /** What he can break off with a roll, any time. What he paid for with rage he sees through. */
@@ -819,8 +824,10 @@ export class World {
     if ((a.move === 'slam' || a.move === 'again') && a.step < this.def(a).steps.findIndex(s => s.hit) - 1) a.z += Math.sign(dz) * Math.min(this.phase === 2 ? 1 : .72, Math.abs(dz)); // once the bell comes down he can't follow any more
     if (a.move !== 'idle' && a.move !== 'walk') return;
     if (h.hp <= 0) { this.set(a, 'idle'); return; }
+    if (a.march) { this.marches(a); return; }
     if (a.wait > 0) { a.wait--; if (a.move === 'walk') this.set(a, 'idle'); if (a.wait < 20) this.turn(a); return; }
     this.turn(a);
+    if (this.land && this.cornered(a)) return;
     const roll = this.rand();
     if (gap > 150 && roll < (this.phase === 2 ? .02 : .006)) { this.string(a); return; }
     if (gap > 104 || Math.abs(dz) > 26) {
@@ -828,6 +835,16 @@ export class World {
     }
     if (gap < 52 || roll < .32) { this.set(a, 'sweep'); if (this.phase === 2 && this.rand() < .5) a.plan = ['slam']; return; }
     if (roll < .62) this.string(a); else { this.set(a, 'slam'); if (this.phase === 2 && roll > .8) a.plan = ['sweep']; }
+  }
+  /** With a wall at his back he doesn't stay where he has been driven: more often than not he walks past whoever stands there, out into the open. */
+  private cornered(a: Actor) {
+    const [l, r] = this.land!.reach(a.x, a.at!, 24), near = Math.min(a.x - l, r - a.x); if (near > PAST.near || r - l < PAST.near * 3 || a.hp > a.max * .92 || this.rand() > (this.phase === 2 ? .8 : .6)) return false;
+    a.face = a.x - l < r - a.x ? 1 : -1; a.march = PAST.takes + Math.floor(this.rand() * PAST.more); a.side = 0; this.set(a, 'walk'); return true;
+  }
+  /** Whoever doesn't get out from under his feet is trampled down, once. And there he turns round with the bell. */
+  private marches(a: Actor) {
+    const [l, r] = this.land!.reach(a.x, a.at!, 24); if (a.move !== 'walk') this.set(a, 'walk'); a.x += a.face * PAST.v; a.march!--; const h = this.hero, d = (h.x - a.x) * a.face; if (++a.side > PAST.warns && a.side < 900 && d > -6 && d < PAST.feet && h.y < 26 && this.hurt(h, TRAMPLES, a, a.face)) a.side = 900;
+    if (a.march! > 0 && (a.face > 0 ? r - a.x : a.x - l) > PAST.near) return; a.march = 0; this.turn(a); this.set(a, 'sweep');
   }
   /** He rings his own head first: as many tolls, so many blows. */
   private string(a: Actor) {
@@ -948,7 +965,7 @@ export class World {
     b.poise += dmg; if (b.who === 'mender') { this.unravel(b); return; } if (b.who === 'morrow') { this.gaol.wear(this, b); return; } if (b.who === 'sevrin') { this.smith.wear(this, b); return; } if (b.who === 'veyra') { this.mother.wear(this, b); return; } if (b.who === 'child') { if (this.turned) this.turned.wear(this, b); else if (this.keeper) this.keeper.wear(this, b); else this.waif.wear(this, b, dmg); return; } if (b.who === 'twin') { this.himself.wear(this, b); return; } if (b.who === 'yoke') { this.bond.wear(this, b); return; } if (b.who === 'stoker') { this.furnace.wear(this, b, dmg); return; } if (b.who === 'angler') { this.raft!.maw.wear(this, b, dmg); return; } if (b.who === 'collector') { this.market!.hoard.wear(this, b); return; } if (b.who === 'crowned') { this.stretch!.rival!.wear(this, b, dmg); return; }
     if (b.hp <= 0) { b.hp = 0; b.plan = []; this.rings = []; this.slow = 70; this.flash(1); this.set(b, 'dying'); this.actors.forEach(o => { if (isSmall(o.who) && o.move !== 'dying') { o.hp = 0; o.y = 0; o.daze = 0; this.set(o, 'dying'); } }); this.play(this.run ? leavesIt() : this.land ? ringerFalls() : bellFalls()); return; }
     if (this.phase === 1 && b.hp <= b.max / 2) { b.plan = []; b.poise = 0; this.set(b, 'hurt'); this.phase = 2; this.slow = 30; this.play(this.run ? roused() : this.land ? ringerHears() : hearsTheSea()); return; }
-    if (b.poise >= (this.phase === 2 ? 130 : 115) && b.move !== 'hurt') { b.poise = 0; b.plan = []; this.set(b, 'hurt'); }
+    if (b.poise >= (this.phase === 2 ? 130 : 115) + (this.land ? FIRMER * (b.knelt ?? 0) : 0) && b.move !== 'hurt') { b.poise = 0; b.plan = []; b.knelt = (b.knelt ?? 0) + 1; this.set(b, 'hurt'); }
   }
 
   /** The same for her: half of it and she puts out the lights, all of it and nothing is left but a net. */

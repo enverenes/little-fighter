@@ -79,7 +79,7 @@ import { sunken } from './mirror';
 import { HOLE, Rooms } from './rooms';
 import { Post } from './post';
 import { whose } from './whose';
-import { air } from './bounds';
+import { air, ARMS } from './bounds';
 import { EMBER, PEAL, STREET, WIDTH, type Actor, type Beat, type Place, type World } from './world';
 
 /** Where a picture lies in its sheet and the point between its feet, all in pixels. */
@@ -595,7 +595,7 @@ export class View {
   private glows(cam: number, low: boolean, hot: boolean, over = '') {
     const c = this.g, put = (g: Glow, of: Strokes) => {
       const pic = g.of.l[g.i], f = this.frames.glow[pic]; if (!f || g.t < 0 || low && this.flares.wet?.(g.x, STREET.top + g.z)) return; const im = over ? this.shine.over('glow', pic, over) : this.lit(pic, f, this.soil, hot && of === this.strokes, of !== this.strokes ? WATER : g.flash ? COLD : this.silk ? SILK : undefined); if (!im) return;
-      const held = !!this.land && air(c, this.land, cam, STREET.top, g.x, g.y - g.z, -g.z, pic); c.save(); c.translate(half(g.x - cam), half(STREET.top + g.z - g.y)); if (g.face < 0) c.scale(-1, 1); const blade = g !== of.own && g.of.own, part = (u: number, v: number, w: number, h: number) => { if (w > 0 && h > 0) c.drawImage(im, u, v, w, h, u - f[4], v + .5 - f[5], w, h); };
+      const held = !!this.land && air(c, this.land, cam, STREET.top, g.x, g.y - g.z, -g.z, pic, Math.max(104, f[4], f[2] - f[4]) + 2, Math.max(118, f[5])); c.save(); c.translate(half(g.x - cam), half(STREET.top + g.z - g.y)); if (g.face < 0) c.scale(-1, 1); const blade = g !== of.own && g.of.own, part = (u: number, v: number, w: number, h: number) => { if (w > 0 && h > 0) c.drawImage(im, u, v, w, h, u - f[4], v + .5 - f[5], w, h); };
       if (blade) { const v = Math.max(0, Math.min(f[3], f[5] - blade[1])), u = Math.max(0, Math.min(f[2], f[4] + blade[0])); part(0, 0, f[2], v); part(u, v, f[2] - u, f[3] - v); } else part(0, 0, f[2], f[3]); c.restore(); if (held) c.restore();
     };
     for (const s of [...this.others.values(), this.strokes]) { for (const g of s.loose) if (!!g.of.rises === low) put(g, s); if (!low && s.own) put(s.own, s); }
@@ -621,7 +621,7 @@ export class View {
     this.only = n < 2 ? { air: INK, him: INK, them: INK, line: INK, rim: '#e9e6ff' } : null; for (const a of [...w.everybody].sort((a, b) => depth(a) - depth(b))) if (!veiled(w, a) && !hidden(a)) this.actor(a, w, cam); this.only = null; c.globalAlpha = 1; if (w.lens) this.closer(w.lens, cam); this.lids();
   }
   body(a: Actor, w: World, cam: number, dusk: number, low: number) {
-    const held = !!w.land && !a.grip && air(this.g, w.land, cam, STREET.top, a.x, a.at! + a.y, a.at!, ''); this.bodily(a, w, cam, dusk, low); if (held) this.g.restore();
+    const held = !!w.land && !a.grip && air(this.g, w.land, cam, STREET.top, a.x, a.at! + a.y, a.at!, '', ...ARMS[a.who === 'hero' || isSmall(a.who) ? 'small' : 'large']); this.bodily(a, w, cam, dusk, low); if (held) this.g.restore();
   }
   private bodily(a: Actor, w: World, cam: number, dusk: number, low: number) {
     const s = w.now(a), pic = this.shows(a, w), c = this.g; if (s.gone) return; const [rx, ry] = rattles(a); let x = a.x - cam + this.jolts.x(a) + rx, y = STREET.top + a.z - a.y + low + ry;

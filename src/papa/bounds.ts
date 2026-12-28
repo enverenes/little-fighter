@@ -16,6 +16,8 @@ const RUNS = [66, 164] as const;
 const LONG = 58, OFF = [2.5, 3.6] as const;
 /** So far the light of a blow goes out of the drawing, to the side, up and down; and so deep into the ground its foot is still seen. */
 const WIDE = 104, HIGH = 118, SINKS = 7;
+/** Whoever is large reaches so far with what he holds, and a man so far. */
+export const ARMS = { large: [270, 250], small: [150, 124] } as const;
 /** Light that comes up out of the ground: the first letters of its drawings, and how high it does. The rest of such a drawing is only in the air. */
 const ROOTS: readonly (readonly [RegExp, number])[] = [[/^(A(3[5-7]|[4-8]\d)|Ab)\d*$/, 80], [/^(G\d|Rc|Rl|Aa[6-9]|Ag)/, 20], [/^(C3[2-9]|C4|L|D[789])/, 14]];
 
@@ -37,16 +39,16 @@ export function strikes(w: World, l: Land, a: Actor, hit: Hit) {
   a.struck.push(STONE); const heavy = !!hit.breaks; a.vx = -a.face * OFF[heavy ? 1 : 0]; w.cue('block', x, heavy ? 1.05 : 1.3, heavy ? .7 : .45); w.cue('pebble', x); a.freeze = Math.max(a.freeze, heavy ? 5 : 3); w.kick(-a.face, heavy ? 2.6 : 1.3); w.say({ k: 'own', what: 'chips', x, z: -a.at!, y: a.y + up, n: heavy ? 2 : 1 });
 }
 
-/** Lets the painter paint only where there is air. `line`: where the ground of height 0 lies in the picture. `pic`: the light, or nothing for somebody's own drawing, which only walls hold back. Says whether there was anything to hold back; then the painter has to put the old bounds in place again. */
-export function air(c: CanvasRenderingContext2D, l: Land, cam: number, line: number, x: number, feet: number, at: number, pic: string): boolean {
-  const roots = pic ? ROOTS.find(([r]) => r.test(pic))?.[1] ?? 0 : 0, x0 = Math.floor((x - WIDE) / CELL), x1 = Math.floor((x + WIDE) / CELL), low = Math.floor((at + 1) / CELL), top = Math.floor((feet + HIGH) / CELL);
-  const side = (s: 1 | -1) => { let q = x; while (Math.abs(q - x) < WIDE && !l.stone(q + s * 2, at + 4)) q += s * 2; return q; };
+/** Lets the painter paint only where there is air. `line`: where the ground of height 0 lies in the picture. `pic`: the light, or nothing for somebody's own drawing, which only walls hold back. `wide`, `high`: how far that reaches. Says whether there was anything to hold back; then the painter has to put the old bounds in place again. */
+export function air(c: CanvasRenderingContext2D, l: Land, cam: number, line: number, x: number, feet: number, at: number, pic: string, wide = WIDE, high = HIGH): boolean {
+  const roots = pic ? ROOTS.find(([r]) => r.test(pic))?.[1] ?? 0 : 0, x0 = Math.floor((x - wide) / CELL), x1 = Math.floor((x + wide) / CELL), low = Math.floor((at + 1) / CELL), top = Math.floor((feet + high) / CELL);
+  const side = (s: 1 | -1) => { let q = x; while (Math.abs(q - x) < wide && !l.stone(q + s * 2, at + 4)) q += s * 2; return q; };
   let stone = false; for (let cy = low; cy <= top && !stone; cy++) for (let cx = x0; cx <= x1; cx++) if (l.cell(cx, cy) === '#') { stone = true; break; }
-  const [a, b] = roots && feet - at < 6 ? l.ends(x, at, WIDE) : [x - WIDE, x + WIDE], ends = roots > 0 && (a > x - WIDE + 4 || b < x + WIDE - 4); if (!stone && !ends) return false;
+  const [a, b] = roots && feet - at < 6 ? l.ends(x, at, wide) : [x - wide, x + wide], ends = roots > 0 && (a > x - wide + 4 || b < x + wide - 4); if (!stone && !ends) return false;
   c.save(); c.beginPath(); const put = (u: number, v: number, y0: number, y1: number) => { if (v > u && y1 > y0) c.rect(Math.round(u - cam), line - y1, Math.round(v - cam) - Math.round(u - cam), y1 - y0); };
   for (let cy = low; cy <= top; cy++) for (let cx = x0, from = -1; cx <= x1 + 1; cx++) {
     const free = cx <= x1 && l.cell(cx, cy) !== '#'; if (free && from < 0) from = cx; if (free || from < 0) continue; const u = from * CELL, v = cx * CELL, y0 = Math.max(cy * CELL, at), y1 = (cy + 1) * CELL, foot = at + roots; from = -1;
     if (!ends || y0 >= foot) put(u, v, y0, y1); else { put(Math.max(u, a - 2), Math.min(v, b + 2), y0, Math.min(y1, foot)); put(u, v, Math.max(y0, foot), y1); }
   }
-  if (pic) { const l = side(-1), r = side(1); put(Math.max(l, ends ? a - 2 : l), Math.min(r, ends ? b + 2 : r), at - (roots ? SINKS : 60), at); } else put(x - WIDE, x + WIDE, at - 60, at); c.clip(); return true;
+  if (pic) { const l = side(-1), r = side(1); put(Math.max(l, ends ? a - 2 : l), Math.min(r, ends ? b + 2 : r), at - (roots ? SINKS : 60), at); } else put(x - wide, x + wide, at - 60, at); c.clip(); return true;
 }

@@ -4,7 +4,7 @@ import test from 'node:test';
 import { REST, World, type Pad } from '../src/papa/world';
 import { BEGINS, COSTS, HOLDS, POOLS, RINGS, ROOMS, ROTTEN, TOP, WHEEL, type Belfry } from '../src/papa/belfry';
 import { BELL } from '../src/papa/bells';
-import { air } from '../src/papa/bounds';
+import { air, ARMS } from '../src/papa/bounds';
 import { NESTS } from '../src/papa/birds';
 import { HOOK, PREY, prey } from '../src/papa/hook';
 import { CELL } from '../src/papa/land';
@@ -191,4 +191,25 @@ test('steel on iron: whoever comes down on them with his blade is thrown up agai
 for (const [seed, skill, part] of [[1, .7, 0], [4, .5, 2], [3, .35, 3]] as const) test(`a player of skill ${skill} climbs from part ${part} to the top and wins`, () => {
   const w = new World('belfry', { seed, wave: part, gifts: GIFTS }), p = player(seed, { skill }); let high = 0, how = ''; for (let i = 0; i < 60 * 240 && !how; i++) { w.step(p(w)); if (w.hero.y <= 0) high = Math.max(high, w.hero.at!); const b = w.beats.find(q => q.k === 'lost' || q.k === 'cleared'); if (b) how = b.k; w.beats = []; }
   assert.equal(how, 'cleared', `${how} at ${high / CELL}`); assert.equal(high, TOP);
+});
+
+// ---------- nothing of anybody in a wall ----------
+test('against a wall he stands still instead of running on the spot', () => {
+  const { w, h } = tower(111, 12); for (let i = 0; i < 90; i++) w.step(press({ x: 1 })); const x = h.x; for (let i = 0; i < 10; i++) { w.step(press({ x: 1 })); assert.ok(h.move !== 'run' && h.move !== 'walk', h.move); } assert.equal(h.x, x); assert.ok(114 * CELL - h.x >= 14);
+});
+test('in a low passage his head stays under the ceiling', () => {
+  const { w, h, l } = tower(117, 5); let top = 0; for (let i = 0; i < 40; i++) { w.step(press({ jump: i < 20 })); top = Math.max(top, h.y); } assert.ok(top > 8 && top <= 4 * CELL - 60, `${top}`); assert.equal(l.blocked(h.x, h.at! + h.y), false);
+});
+test('whoever is struck or thrown with a wall behind him comes off it again', () => {
+  for (const [move, need] of [['hurt', 50], ['floor', 60]] as const) { const { w, h } = tower(113.3, 12); h.face = -1; h.move = ''; w.set(h, move); for (let i = 0; i < 16; i++) w.step(press()); assert.ok(114 * CELL - h.x >= need, `${move} ${114 * CELL - h.x}`); }
+});
+test('the ringer walks out of his corner, over whoever stays in his way', () => {
+  const w = new World('belfry', { seed: 5, wave: 4 }), h = w.hero, l = w.land!; l.stands(h, 137 * CELL, 78 * CELL); for (let i = 0; i < 400 && (!w.giant || w.scene); i++) w.step(press()); const g = w.giant!; assert.ok(g); g.hp = g.max * .8; l.stands(g, 145 * CELL, 78 * CELL); let trod = false, x = g.x;
+  for (let i = 0; i < 1500 && !g.march; i++) { h.hp = h.max; l.stands(h, g.x - 60, 78 * CELL); w.step(press()); l.stands(g, 145 * CELL, 78 * CELL); } assert.ok(g.march, 'he never goes'); x = g.x; l.stands(h, g.x - 60, 78 * CELL); w.set(h, 'idle');
+  for (let i = 0; i < 130 && g.march; i++) { const hp = h.hp; w.step(press()); if (h.hp < hp) trod = true; } assert.ok(trod, 'nobody was trodden on'); assert.ok(x - g.x > 5 * CELL, `${x - g.x}`);
+});
+test('beside a wall nothing is missing of somebody large, not even what he lifts over his head', () => {
+  const { l } = tower(140, 78), r: number[][] = [], c = { save() {}, beginPath() {}, clip() {}, rect: (...q: number[]) => r.push(q) } as unknown as CanvasRenderingContext2D, x = 142 * CELL; assert.ok(air(c, l, 0, 262, x, TOP, TOP, '', ...ARMS.large));
+  for (const [dx, up] of [[0, 130], [-40, 202], [60, 190], [-120, 60], [-200, 20]]) assert.ok(r.some(([a, b, w, h]) => x + dx >= a && x + dx < a + w && 262 - TOP - up >= b && 262 - TOP - up < b + h), `${dx} ${up}`);
+  assert.ok(!r.some(([a, b, w, h]) => 150 * CELL >= a && 150 * CELL < a + w && 262 - TOP - 60 >= b && 262 - TOP - 60 < b + h), 'the wall still holds him back');
 });
