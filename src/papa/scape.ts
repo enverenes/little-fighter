@@ -1,7 +1,7 @@
 // What a place with heights looks like (land.ts), whatever stands there: black stone with lit edges, planks, rings on chains, water in the gaps and on the ground, old iron, the light that falls on everybody out of the paintings behind them.
 // The picture goes up and down there: `up` is how far. Everything but the backdrops and what is closest to the eye is painted where it is, in the measure of the street, and view.ts moves it.
 // Each place says in a `Lay` what lies where and in a `Tint` what colours it has, and adds what only it has (spire.ts, eaves.ts).
-import { BLOOD, LICKS, flames } from './blaze';
+import { BLOOD, flames, licks } from './blaze';
 import type { Lit } from './dress';
 import type { Hearth, Hearths } from './hearths';
 import { within } from './hook';
@@ -200,11 +200,11 @@ export abstract class Scape<R extends Rules> implements Look {
   private warmed(w: World, a: Actor): readonly [number, number] | null { const [k, side] = this.rules(w).hearths.warms(a.x, (a.at ?? 0) + a.y); return k > 0 ? [Math.min(1, k * 1.6) * side, k] : null; }
   /** Driftwood in a ring of stones. As long as it is cold it is no more than that; then flames stand in it, first red and small, and everything around it that is there takes on their light. */
   protected hearths(w: World, c: CanvasRenderingContext2D) {
-    const q = this.rules(w).hearths, b = this.box('hearth'); if (!q.all.length) return; if (!this.burning.length) { this.burning = [flames(FLAMES, 0, BLOOD), flames(FLAMES, 0)]; this.halo = [.88, 1, 1.12].map(k => haloOf(Math.round(118 * k))); }
+    const q = this.rules(w).hearths, b = this.box('hearth'); if (!q.all.length) return; if (!this.burning.length) { this.burning = [BLOOD, undefined].map(of => flames(this.v, FLAMES, of)); this.halo = [.88, 1, 1.12].map(k => haloOf(Math.round(118 * k))); }
     for (const [i, f] of q.all.entries()) {
       const x = Math.round(f.x * CELL - w.cam), y = FEET - f.y * CELL + 3, t = q.lit[i]; if (x < -150 || x > W + 150 || y + this.up < -40 || y + this.up > H + 150) continue; const near = x > -60 && x < W + 60;
       if (t >= 0) { const s = this.halo[Math.round(1 + Math.sin(this.time / 5 + i) * .6 + Math.sin(this.time / 2.3 + i * 2) * .6)], k = Math.min(1, t / 20); c.save(); c.globalCompositeOperation = 'color-dodge'; c.globalAlpha = k; c.drawImage(s, x - (s.width >> 1), y - 24 - (s.height >> 1)); c.restore(); }
-      if (!near) continue; const red = t < 44 ? 0 : 1, at = (n: number, dx: number, dy: number, late: number) => { const im = this.burning[red][n][Math.floor((this.time + late) / 3) % LICKS]; c.drawImage(im, x + dx - (im.width >> 1), y - dy - im.height + 1); };
+      if (!near) continue; const red = t < 44 ? 0 : 1, at = (n: number, dx: number, dy: number, late: number) => { const im = licks(this.burning[red][n], this.time + late); c.drawImage(im, x + dx - (im.width >> 1), y - dy - im.height + 1); };
       if (t >= 0) at(t < 10 ? 1 : t < 22 ? 2 : 3, 0, 8, 0); this.put(c, 'hearth', x - (b[2] >> 1), y - b[3] + 1); if (t >= 0) { at(1, -3, 5, 31); if (t > 6) at(0, 11, 4, 13); if (t > 14) at(0, -15, 4, 47); }
       else if (this.stir < 200 && q.at === i) { const g = this.v.ink; for (let n = 0; n < Math.min(16, this.stir / 3); n++) if (grain(n * 2.3, Math.floor(this.time / 6 + n) * .7) > .4) g.dot(x - 9 + grain(n * 3.1, 2) * 16, y - 6 - grain(1.7, n * 2.2) * 12, g.color(n % 3 ? '#d8262c' : '#ff7a52')); g.flush(c); }
     }
@@ -254,7 +254,7 @@ export abstract class Scape<R extends Rules> implements Look {
   light(w: World) { const f = this.rules(w).fell; if (f < 0) return; const c = this.v.g, k = f < DARK.in ? f / DARK.in : 1 - (f - DARK.in) / DARK.out; c.globalAlpha = Math.round(Math.max(0, Math.min(1, k)) * 6) / 6; c.fillStyle = '#02040a'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
 }
 /** How large the flames of a fire by the way are, in dots, and what flies up out of them. */
-const FLAMES = [[13, 15], [22, 28], [32, 46], [40, 62]] as const, SPARKS = ['#ffd27a', '#ff9a3c', '#f58a2c', '#c44a1c'] as const;
+const FLAMES = ['fire1', 'fire3', 'fire4', 'fire5'] as const, SPARKS = ['#ffd27a', '#ff9a3c', '#f58a2c', '#c44a1c'] as const;
 /** The light of a fire on what stands around it: in steps, uneven like stone. It only makes brighter what is there, so that nothing hangs in the air. */
 export const haloOf = (r: number): HTMLCanvasElement => { const g = sheet(r * 2, r * 2), d = g.createImageData(r * 2, r * 2); for (let y = 0; y < r * 2; y++) for (let x = 0; x < r * 2; x++) { const k = 1 - Math.hypot(x - r, (y - r) * 1.15) / r + (grain(Math.floor(x / 3) * 1.7, Math.floor(y / 2) * 2.3) - .5) * .13, s = Math.ceil(Math.max(0, k) * 6) / 6; if (s > 0) d.data.set([Math.round(158 * s ** .7), Math.round(98 * s ** .8), Math.round(34 * s), 255], (y * r * 2 + x) * 4); } g.putImageData(d, 0, 0); return g.canvas as HTMLCanvasElement; };
 /** Rotten wood: when its corner goes, and how much of it that is. */

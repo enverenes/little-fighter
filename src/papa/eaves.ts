@@ -1,5 +1,5 @@
 // What the village looks like on the way over its roofs (roofs.ts): the evening over the sea, the hill and its houses, planks on posts, cranes with what hangs from them, and the chimney.
-import { flames, LICKS, lit } from './blaze';
+import { flames, licks, lit } from './blaze';
 import { CELL } from './land';
 import { FINE, grain } from './ink';
 import { FEET, H, Scape, sheet, W, type Part, type Tint } from './scape';
@@ -46,7 +46,7 @@ const NEAR: readonly (readonly [x: number, name: string, low: number | null, hig
   [-800, 'rail', 96], [-60, 'grass', 70], [310, 'rail', 118], [700, 'branch', null, 22], [1180, 'grass', 74], [1560, 'bush', 112], [2050, 'grass', 70], [2440, 'rail', 112], [2900, 'bush', 118], [3330, 'grass', 72], [3560, 'leaves', 60], [4080, 'bush', 100], [4560, 'grass', 66], [4900, 'branch', null, 10], [5280, 'grass', 70], [5480, 'bush', 104], [5900, 'grass', 64]];
 /** How low the far painting ends, and how much of a row lies under its foot. */
 const FAR = 214 + 150, DEEP = 120;
-const SIZES = [[13, 24], [21, 36], [34, 50]] as const, /** The wind comes from the sea and blows them so far to the side. */ WIND = -7;
+const SIZES = [[13, 24], [21, 36], [34, 50]] as const, /** The wind comes from the sea and blows them to the side. */ GUSTS = ['gust1', 'gust2', 'gust3'] as const;
 
 export class Eaves extends Scape<Roofs> {
   constructor(v: View) { super(v, { rooms: [], sea: SEA, gaps: GAPS, pools: [], rings: [], rotten: ROTTEN, stars: STARS, hearths: HEARTHS, thin: true, whole: x => x < 46, planks: (x, y) => CRATES.some(([a, b]) => x === a && y === b + 1) ? ['', 0] : y === 4 && x < 46 || y === 8 ? ['deck', DECK] : BEAMS[x + ',' + y] }, TINT); }
@@ -92,8 +92,8 @@ export class Eaves extends Scape<Roofs> {
   private fires: HTMLCanvasElement[][] = []; private readonly glows = new Map<number, HTMLCanvasElement[]>();
   /** One fire and its light on what stands behind it: `im` is that, and `u`, `v` where the fire's foot is in it. */
   private burn(c: CanvasRenderingContext2D, at: number, low: number, n: 0 | 1 | 2, k: number, name: string, u: number, v: number) {
-    if (!this.fires.length) this.fires = flames(SIZES, WIND); let q = this.glows.get(k); if (!q) this.glows.set(k, q = [.9, 1, 1.1].map(r => lit(this.v.img[name], FINE, u, v - SIZES[n][1] * .4, Math.round((46 + n * 26) * r), grain)));
-    const s = q[Math.round(1 + Math.sin(this.time / 5 + k) * .7 + Math.sin(this.time / 2.3 + k * 2) * .7)]; c.drawImage(s, at - (s.width >> 1), Math.round(low - SIZES[n][1] * .4) - (s.height >> 1)); const im = this.fires[n][Math.floor((this.time + k * 23) / 3) % LICKS]; c.drawImage(im, at - (im.width >> 1), low - im.height + 1);
+    if (!this.fires.length) this.fires = flames(this.v, GUSTS); let q = this.glows.get(k); if (!q) this.glows.set(k, q = [.9, 1, 1.1].map(r => lit(this.v.img[name], FINE, u, v - SIZES[n][1] * .4, Math.round((46 + n * 26) * r), grain)));
+    const s = q[Math.round(1 + Math.sin(this.time / 5 + k) * .7 + Math.sin(this.time / 2.3 + k * 2) * .7)]; c.drawImage(s, at - (s.width >> 1), Math.round(low - SIZES[n][1] * .4) - (s.height >> 1)); const im = licks(this.fires[n], this.time + k * 23); c.drawImage(im, at - (im.width >> 1), low - im.height + 1);
   }
   private burns(w: World, c: CanvasRenderingContext2D) { for (const [k, [x, y, n]] of FIRES.entries()) { const at = Math.round(x - w.cam), low = FEET - y; if (at > -90 && at < W + 90 && low + this.up > -20 && low + this.up < H + 90) { const q = WALLS[x > 2000 ? 1 : 0]; this.burn(c, at, low, n, k, q.name, x - q.x, this.v.img[q.name].height / FINE - (y - q.y)); } } }
   /** The row of ruins burns too, where it has not burnt out. */

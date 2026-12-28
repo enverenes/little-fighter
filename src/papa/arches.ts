@@ -1,7 +1,7 @@
 // What the road out to the prison looks like (mole.ts): an old bridge of stone in the open sea, under a sky that is torn open in one place, and the prison at its end. Everything there is the grey of wet stone and of bone; the only warm thing is fire, and whatever is in its light.
 // The sea isn't a surface but many rows of water, one behind the other as far as the horizon. When it breathes in all of them sink, and what lies at its bottom comes out: pillars, wrecks, and those who stand there.
 import { BEACON, Beacon } from './beacon';
-import { LICKS, flames } from './blaze';
+import { flames, licks } from './blaze';
 import { FINE, grain } from './ink';
 import { BRAND, LAMP } from './lamps';
 import { CELL } from './land';
@@ -36,7 +36,7 @@ const NEAR: readonly (readonly [x: number, name: string, low: number])[] = [[-26
 /** The room under the great lamp: from where to where, how low and how high. In units. */
 const TOWER = { x0: 139 * CELL, x1: 153 * CELL, low: 15 * CELL, top: 32 * CELL, by: .9 } as const;
 /** The flames of a lamp, of a fire basket, and of the driftwood. */
-const SIZES = [[9, 13], [20, 30], [34, 54], [44, 86]] as const;
+const FIRES = ['fire1', 'fire3', 'fire4', 'fire6'] as const;
 /** How long the sprays of a wave stand, and how fast they go up. */
 const SPLASH = { up: 9, stands: 16, lasts: 58 } as const;
 /** Along the bridge far away: where its lamps are, in dots of its painting, and how high they hang over its feet. How fast those go who go home there, how far apart. */
@@ -140,7 +140,7 @@ export class Arches extends Scape<Mole> {
     const [gx, gy, gw, gh] = GRATE, up = Math.round(this.rules(w).opens * (gh - 34)); c.fillStyle = TINT.dark; c.fillRect(x + gx, y + gy, gw, gh); if (up < gh) this.put(c, 'grate', x + gx, y + gy, [0, up, gw, gh - up]); this.put(c, 'gate', x, y); }
 
   /* ---------- fire ---------- */
-  private flick(n: number, late: number) { this.fires ??= flames(SIZES, 2); return this.fires[n][Math.floor((this.time + late) / 3) % LICKS]; }
+  private flick(n: number, late: number) { this.fires ??= flames(this.v, FIRES); return licks(this.fires[n], this.time + late); }
   private at(c: CanvasRenderingContext2D, n: number, x: number, y: number, late: number) { const im = this.flick(n, late); c.drawImage(im, Math.round(x) - (im.width >> 1), Math.round(y) - im.height + 1); }
   /** What a fire does to what is around it: that gets brighter, in steps. The stones and whatever stands on them get all of it, the sky behind them next to nothing: it is far away. */
   private shed(_c: CanvasRenderingContext2D, x: number, y: number, r: number, k: number) { if (x > -r && x < W + r && y + this.up > -r && y + this.up < H + r && k > 0) this.glows.push([Math.round(x), Math.round(y), r, Math.min(1, k)]); }
