@@ -54,6 +54,7 @@ export abstract class Scape<R extends Rules> implements Look {
   protected readonly walls = new Map<string, HTMLCanvasElement | null>(); protected splinters: { i: number; t: number }[] = []; protected time = 0;
   constructor(protected v: View, protected readonly lay: Lay, protected readonly tint: Tint) {}
   fresh() { this.splinters = []; for (const q of this.rung) q.t = 999; this.lit.clear(); }
+  /** The stone of this place where it breaks: its light, its body in two tones, its black. */ get rock(): readonly [string, string, string, string] { return [this.tint.chip[1], this.tint.grit[0], this.tint.grit[1], this.tint.dark]; }
   protected rules(w: World) { return w.stretch as unknown as R; }
   protected box(name: string): Box { return (this.v.frames as unknown as Record<string, Record<string, Box>>)[this.tint.name][name]; }
   protected get sheet() { return this.v.img[this.tint.name]; }
@@ -65,7 +66,7 @@ export abstract class Scape<R extends Rules> implements Look {
     if (b.k !== 'own') return; const v = this.v, y = FEET + b.z;
     if (b.what === 'tread') { v.flares.add('ripple', b.x, y + 2, b.n > 1 ? 3 : 2, 'tide'); if (b.n > 1) v.flares.add('crown', b.x, y + 1, 2, 'tide'); else v.spray(b.x, y - 1, 4, this.tint.drops, w.hero.face * .4, y); }
     if (b.what === 'nailed') { const s = this.rules(w).thorns.all[b.n].way || w.hero.face; v.flares.add('hit', b.x, y - b.y, 4, 'blood', s); v.flares.add('shock', b.x, y - b.y, 3, 'cold', s); v.spray(b.x, y - b.y, 26, GORE, s * 2.2, y + 40); v.spray(b.x, y - b.y, 10, GORE, -s * .8, y + 40); }
-    if (b.what === 'falls') { const f = w.hero.face; for (let k = 0; k < 2; k++) v.bit(w.hero.x + f * (47 + k * 2), y - 33 + k * 3, 0, .2, 40, k ? '#7a0f1a' : '#c8202c', .14); }
+    if (b.what === 'falls') { const f = w.hero.face; for (let k = 0; k < 2; k++) v.bit(w.hero.x + f * (34 + k), y - 25 + k * 2, 0, .2, 18, k ? '#e8323c' : '#a81420', .14); this.drips.push([w.hero.x + f * 34, y, 18]); }
     if (b.what === 'stirs') this.stir = 0; if (b.what === 'drowns') for (let k = 0; k < 4; k++) v.puff(b.x - 18 + k * 12, y - 20 - k % 2 * 14, 50 + k * 8, 16, 'smoke', 0, (k - 1.5) * .15, -.7);
     if (b.what === 'catches') { for (let k = 0; k < 34; k++) v.bit(b.x + (Math.random() - .5) * 30, y - 6 - Math.random() * 24, (Math.random() - .5) * 1.9, -.8 - Math.random() * 2.2, 40 + Math.random() * 50, k % 3 ? '#ff5a48' : '#ffd9c0', .012); v.puff(b.x - 6, y - 50, 46, 13, 'smoke', 0, .1, -.5); v.puff(b.x + 8, y - 60, 56, 16, 'smoke', 0, -.1, -.6); }
     if (b.what === 'drips') v.spray(b.x, y - b.y, 2, GORE, 0, y + 30);
@@ -209,7 +210,8 @@ export abstract class Scape<R extends Rules> implements Look {
   protected kindles(w: World): { keys: readonly string[]; now: boolean } | null { const q = this.rules(w).hearths, i = q.near(w); return i >= 0 && (q.lit[i] < 0 || this.sat < 3) ? { keys: ['up'], now: true } : null; }
   private sat = 0;
   /** Sparks go up out of them, and now and then one of them flies far. */
-  private sparks(w: World) { this.stir++; const q = this.rules(w).hearths, v = this.v; if (q.sat === 1) this.sat++; for (const [i, f] of q.all.entries()) if (q.lit[i] >= 0 && Math.abs(f.x * CELL - w.cam - W / 2) < W / 2 + 40 && this.time % 6 === i % 6) v.bit(f.x * CELL + (Math.random() - .5) * 26, FEET - f.y * CELL - 18 - Math.random() * 26, (Math.random() - .5) * .5, -.5 - Math.random() * .8, 44 + Math.random() * 46, q.lit[i] < 60 && Math.random() < .5 ? '#ff5a48' : SPARKS[Math.floor(Math.random() * SPARKS.length)], -.004); }
+  /** Where the drops come down, and in how many ticks. */ private drips: [number, number, number][] = [];
+  private sparks(w: World) { this.stir++; this.drips = this.drips.filter(d => { if (--d[2]) return true; for (let k = 0; k < 3; k++) this.v.bit(d[0] + (k - 1) * 2, d[1] - 2, (k - 1) * .5 + (Math.random() - .5) * .3, -.7 - Math.random() * .5, 14, k % 2 ? '#e8323c' : '#7a0f1a', .12); return false; }); const q = this.rules(w).hearths, v = this.v; if (q.sat === 1) this.sat++; for (const [i, f] of q.all.entries()) if (q.lit[i] >= 0 && Math.abs(f.x * CELL - w.cam - W / 2) < W / 2 + 40 && this.time % 6 === i % 6) v.bit(f.x * CELL + (Math.random() - .5) * 26, FEET - f.y * CELL - 18 - Math.random() * 26, (Math.random() - .5) * .5, -.5 - Math.random() * .8, 44 + Math.random() * 46, q.lit[i] < 60 && Math.random() < .5 ? '#ff5a48' : SPARKS[Math.floor(Math.random() * SPARKS.length)], -.004); }
   /** What lies hidden: a small light. */
   protected stars(w: World, c: CanvasRenderingContext2D) { const found = this.rules(w).found, g = this.v.ink; for (const [i, s] of this.lay.stars.entries()) if (found[i] < 0) { const y = Math.round(Math.sin(this.time / 22 + i) * 2); for (const [dx, dy, col] of STAR) g.dot(s.x - w.cam + dx, FEET - s.y - 24 + y + dy, g.color(col)); g.flush(c); } }
   /** A candle burns, dot by dot, never twice the same, with a little light around it. */

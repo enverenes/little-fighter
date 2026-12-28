@@ -1,0 +1,104 @@
+// What he once made for her cradle, out of driftwood and floats, as he sees it in the fire: it hangs over black water, on the right the house, and with every word he gives there is less of the house. Everything stands on a board of 320 by 180 dots of its own.
+import { cels } from './cels';
+import { MOVES } from './moves';
+import type { Oath } from './sworn';
+import { FLOATS, VOWS, type Vows } from './vows';
+import type { View } from './view';
+import { grain } from './ink';
+
+const W = 320, H = 180, SEA = 113, HOUSE = 186, BALL = { x: 100, y: 146, r: 32, feet: 168 } as const, FORK = 63, HALF = 16, R = 8.7, TOP = [34, 100, 165] as const;
+/** What hangs further down, on the forks: not to be had yet. */
+const LATER = [[['ghost', 'twice'], ['wing', 'ring']], [['flame', 'trail'], ['hook', 'whirl']], [['blood', 'rises'], ['catch', 'wall']]] as const, LOW = [79, 102] as const;
+const ink = (s: string) => (255 << 24 | parseInt(s.slice(5, 7), 16) << 16 | parseInt(s.slice(3, 5), 16) << 8 | parseInt(s.slice(1, 3), 16)) >>> 0, inks = (...l: string[]) => l.map(ink);
+const ROPE = inks('#150e14', '#33222a', '#5a3d36', '#8a6246', '#c0935e', '#e8c386'), GLOWS = inks('#ffc04e', '#ef8d2c', '#8a3414', '#3a1712'), SPARK = inks('#6e2413', '#b84a18', '#ef8d2c', '#ffc04e', '#fff0b4'), RIPPLE = inks('#0c1022', '#161a35'), RING = inks('#ffe9b0', '#fff7cf', '#ffc04e', '#ef8d2c'), WET = inks('#a9d4c6', '#4a8088', '#24505a');
+const noise = (x: number, y: number) => { const q = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return q - Math.floor(q); };
+/** In the great float he does what he looks at, over and over: which drawings, each so many ticks, and at which tick of it something happens around him. */
+interface Shows { readonly pics: readonly (readonly [pic: string, ticks: number])[]; readonly long: number; readonly at: number }
+const of = (move: string, from = 0, to = 1) => { const s = MOVES.hero[move].steps, l = s.slice(Math.floor(s.length * from), Math.ceil(s.length * to)); return l.map(q => [q.pic, q.ticks] as const); }, /** He waits with the sword low behind him: upright he would be higher than the glass. */ rest = (n: number) => cels('I1-95/2').slice(0, Math.round(n / 3)).map(p => [p, 3] as const);
+const shows = (at: number, ...l: (readonly (readonly [string, number])[])[]): Shows => { const pics = l.flat(); return { pics, long: pics.reduce((n, q) => n + q[1], 0), at }; }, until = (move: string, n = 40) => { let t = n; for (const s of MOVES.hero[move].steps) { if (s.hit) return t; t += s.ticks; } return t; };
+const SHOWS: Record<Oath, Shows> = {
+  breath: shows(40, rest(40), of('roll'), rest(60)), counter: shows(0, rest(40), of('roll', 0, .6), of('dash'), rest(50)), great: shows(until('howl'), rest(40), of('howl'), rest(60)), heavy: shows(0, rest(40), of('slam'), rest(50)),
+  split: shows(until('slam'), rest(40), of('slam'), rest(70)), turned: shows(56, rest(40), of('guard'), of('block'), of('cut1'), rest(50)), steady: shows(46, rest(40), of('slam'), rest(50)),
+};
+
+/** In the glass there is a little light on everything, most of it from above and from the left: his hair would be lost in the dark otherwise. */
+const lifts = (p: number, edge: boolean) => { let r = p & 255, g = p >> 8 & 255, b = p >> 16 & 255; const l = r * .3 + g * .59 + b * .11, k = Math.max(0, 1 - l / 60) * (edge ? 1 : .42); r += 34 * k; g += 48 * k; b += 58 * k; return (255 << 24 | Math.min(255, Math.round(b)) << 16 | Math.min(255, Math.round(g)) << 8 | Math.min(255, Math.round(r))) >>> 0; };
+
+export class Boughs {
+  private readonly board: HTMLCanvasElement; private readonly c: CanvasRenderingContext2D; private readonly d: ImageData; private readonly a: Uint32Array; private readonly small: CanvasRenderingContext2D;
+  private bits = new Map<string, { w: number; h: number; x: number; y: number; p: Uint32Array }>(); private films: (Uint32Array | null)[] = []; private order: Record<'wife' | 'girl', Float32Array> | null = null; private time = 0; private light = 1;
+  constructor(private readonly v: View) { const make = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }; this.board = make(W, H); this.c = this.board.getContext('2d')!; this.d = this.c.createImageData(W, H); this.a = new Uint32Array(this.d.data.buffer); this.small = make(160, 110).getContext('2d', { willReadFrequently: true })!; }
+  /** A piece of the sheet, as dots. */
+  private bit(name: string) {
+    let b = this.bits.get(name); if (b) return b; const [x, y, w, h, ax, ay] = this.v.frames.oath[name] as number[], c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(this.v.img.oath, x, y, w, h, 0, 0, w, h);
+    b = { w, h, x: ax, y: ay, p: new Uint32Array(g.getImageData(0, 0, w, h).data.buffer) }; this.bits.set(name, b); return b;
+  }
+  private put(name: string, x: number, y: number) { const b = this.bit(name), a = this.a; x = Math.round(x); y = Math.round(y); for (let j = 0; j < b.h; j++) { const Y = y + j; if (Y < 0 || Y >= H) continue; for (let i = 0; i < b.w; i++) { const X = x + i, p = b.p[j * b.w + i]; if (X >= 0 && X < W && p >>> 24) a[Y * W + X] = p; } } }
+  private dot(x: number, y: number, c: number) { x = Math.round(x); y = Math.round(y); if (x >= 0 && x < W && y >= 0 && y < H) this.a[y * W + x] = c; }
+  /** What he remembers: the pictures of that evening. */
+  private film(n: number): Uint32Array { n %= 70; const had = this.films[n]; if (had) return had; const im = this.v.img['cell-dream'], cols = Math.round(im.width / W), g = this.small.canvas.ownerDocument.createElement('canvas'); g.width = W - HOUSE; g.height = H; const c = g.getContext('2d', { willReadFrequently: true })!; c.drawImage(im, n % cols * W + HOUSE, Math.floor(n / cols) * H, W - HOUSE, H, 0, 0, W - HOUSE, H); return this.films[n] = new Uint32Array(c.getImageData(0, 0, W - HOUSE, H).data.buffer); }
+  /** In which order somebody goes: the face last. */
+  private goes(name: 'wife' | 'girl', x: number, y: number) { const b = this.bit(name), o = new Float32Array(b.w * b.h), at = (i: number, j: number) => { const X = b.x + i, Y = b.y + j; return Y > 108 ? Math.hypot(X - x, (216 - Y - y) * .8) * .9 + 4 : Math.hypot(X - x, (Y - y) * .8); }; let far = 1; for (let j = 0; j < b.h; j++) for (let i = 0; i < b.w; i++) if (b.p[j * b.w + i] >>> 24) far = Math.max(far, at(i, j)); for (let j = 0; j < b.h; j++) for (let i = 0; i < b.w; i++) o[j * b.w + i] = Math.max(0, 1 - at(i, j) / far) * .82 + grain(i * 1.7, j * 2.3) * .18; return o; }
+  /** Dot by dot somebody turns to light. 0: still there, 1: gone. */
+  private fades(name: 'wife' | 'girl', p: number) {
+    if (p <= 0) return; this.order ??= { wife: this.goes('wife', 254, 38), girl: this.goes('girl', 284, 75) }; const b = this.bit(name), o = this.order[name], q = p * 1.12;
+    for (let j = 0; j < b.h; j++) { const Y = b.y + j, roll = p >= 1 && Y >= 110 ? Math.round((.6 + .02 * (Y - 109)) * Math.sin(Y * .83 + this.time * .045)) : 0; for (let i = 0; i < b.w; i++) { const n = j * b.w + i, c = b.p[n]; if (!(c >>> 24)) continue; const k = q - o[n]; if (k <= 0) continue; const X = b.x + i, was = this.a[Y * W + X]; if (k > .07) { const m = b.p[j * b.w + Math.max(0, Math.min(b.w - 1, i + roll))]; this.a[Y * W + X] = m >>> 24 ? m : c; } else this.a[Y * W + X] = k > .035 ? SPARK[grain(X, Y) > .4 ? 2 : 3] : ((was & 255) + (was >> 8 & 255)) > 150 ? RING[0] : GLOWS[2]; } }
+  }
+  /** The house, and how much light is left in it: it goes in steps, from the fire outwards. */
+  private house(level: number) {
+    const f = this.film(Math.floor(this.time * .4)), a = this.a, w = W - HOUSE; for (let y = 0; y < H; y++) { const x0 = y < SEA - 4 ? Math.round(3 * Math.sin(y * .37) + 2 * Math.sin(y * 1.3)) : Math.round(6 * noise(1, y)) - 2; for (let i = Math.max(0, x0); i < w; i++) {
+      const x = HOUSE + i, s = Math.min(3, Math.floor((Math.hypot(x - 300, (y - 68) * (y > 108 ? .4 : 1)) + 3 * Math.sin(y * .21 + x * .13)) / 22)) / 3, k = 1 - (1 - level) * (.35 + .85 * Math.max(0, s)), p = f[y * w + i], r = p & 255, g = p >> 8 & 255, b = p >> 16 & 255; a[y * W + x] = (255 << 24 | Math.round(b * k / 3) * 3 << 16 | Math.round(g * k * .97 / 3) * 3 << 8 | Math.round(r * k / 3) * 3) >>> 0; } }
+  }
+  /** A light over black water, broken into rows. */
+  private shine(x: number, strong: number, y0: number = SEA) { const t = this.time / 60; for (let y = Math.max(SEA, Math.round(y0)); y < H; y++) { const d = (y - SEA) / (H - SEA), w = 1.4 + 2.6 * d + 1.6 * Math.sin(y * 1.9 + t * 5 + x), n = noise(Math.round(x), y + Math.floor(t * 7) * 3); if (n < .32 + .25 * d) continue; const c = GLOWS[Math.min(3, Math.floor(d * 2.4 + n * 1.6 + (1 - strong) * 2))], o = 1.8 * Math.sin(y * .9 + t * 4 + x * .3) * (.4 + d); for (let i = Math.trunc(x + o - w); i <= Math.trunc(x + o + w); i++) this.dot(i, y, c); } }
+  /** Two strands, from here to there. */
+  private cord(x0: number, y0: number, x1: number, y1: number, lit = 1) { for (let y = Math.round(y0); y <= Math.round(y1); y++) { const x = Math.round(x0 + (x1 - x0) * (y - y0) / Math.max(1, y1 - y0)), k = (y - y0) % 3.4 < 1.9 ? 3 : 2; this.dot(x - 1, y, ROPE[k + lit - 2]); this.dot(x, y, ROPE[k + lit]); this.dot(x + 1, y, ROPE[k + lit - 1]); } }
+  private float(sign: string, state: 'lit' | 'open' | 'far', x: number, y: number) { this.put(state === 'lit' ? `lit-${sign}${Math.floor(this.time / 9 + x) % 2}` : `${state}-${sign}`, Math.round(x) - 10, Math.round(y) - 14); }
+
+  /** One picture of it. */
+  private paint(q: Vows) {
+    const a = this.a, t = this.time / 60, sworn = q.sworn.length, p = q.part, level = 1 - .055 * (sworn + p); this.light += (level - this.light) * .1; a.set(this.bit('wall').p); this.house(this.light);
+    const gone = (n: number) => sworn >= n ? 1 : sworn === n - 1 ? p : 0; this.fades('wife', gone(4)); this.fades('girl', gone(7));
+    for (let j = 0; j < 46; j++) { const y = 112 + Math.floor(noise(j, 3) * 66), x = noise(j, 7) * HOUSE, l = 3 + Math.floor(noise(j, 11) * 13), s = Math.sin(t * 1.3 + j * 1.7); if (s > -.2) for (let i = Math.max(0, Math.floor(x + s * 3)); i < Math.min(HOUSE, Math.floor(x + s * 3) + Math.floor(l * (.6 + .4 * s))); i++) this.dot(i, y, RIPPLE[j % 3 ? 0 : 1]); }
+    const kick = q.caught >= 0 && q.caught < 90 ? 2.6 * Math.exp(-q.caught / 32) * Math.sin(q.caught / 8) : 0, sway = (b: number, n: number) => n * Math.sin(t * 1.1 + b * 1.9), all: { sign: string; id: Oath; x: number; y: number }[] = [], shakes = q.held > 0 ? 1.4 * p * Math.sin(this.time * 1.7) : 0;
+    const hang = (b: number, x: number, ids: readonly Oath[]) => { const s = sway(b, 1.2) + kick * (b === 1 ? 1 : .45); let px = x, py = 12; for (const [i, id] of ids.entries()) { const f = FLOATS.find(o => o.id === id)!, X = x + s * (i + 1) * .55 + (q.pick === f ? shakes : 0), sign = id === 'steady' ? 'fast' : id; this.cord(px, py, X, f.y - R); all.push({ sign, id, x: X, y: f.y }); px = X; py = f.y + R + 1; } return { x: x + s * 1.25, px, py }; };
+    for (const [b, x] of TOP.entries()) {
+      const e = hang(b, x, (['breath', 'heavy', 'turned'] as const)[b] === 'breath' ? ['breath', 'counter'] : b === 1 ? ['heavy', 'split'] : ['turned', 'steady']); this.cord(e.px, e.py, e.x, FORK); const s = e.x - x;
+      for (const [side, two] of LATER[b].entries()) { const X = Math.round(e.x) + (side ? HALF : -HALF), w = s * 1.2 + sway(b * 2 + side + 4, .7); this.cord(X, FORK + 3, X + w * .4, LOW[0] - R, 0); this.cord(X + w * .4, LOW[0] + R, X + w * .7, LOW[1] - R, 0); this.float(two[0], 'far', X + w * .4, LOW[0]); this.float(two[1], 'far', X + w * .7, LOW[1]); }
+      this.put(`fork${b}`, Math.round(e.x) - 22, FORK - 6);
+    }
+    hang(7, 67, ['great']); this.put('top', this.bit('top').x, this.bit('top').y);
+    for (const f of all) { const F = FLOATS.find(o => o.id === f.id)!, state = q.state(F); if (state === 'lit') this.shine(f.x, f.y > 40 ? .75 : .55); this.float(f.sign, state, f.x, f.y); if (state === 'lit') this.put('knot', f.x - 3, f.y - 14 - (q.last === f.id && q.caught >= 0 ? Math.max(0, 5 - q.caught / 2.2) : 0)); }
+    const at = all.find(f => f.id === q.pick.id)!; if (q.going < 0) for (let j = -11; j <= 11; j++) for (let i = -11; i <= 11; i++) { const r = Math.hypot(i, j); if (r > R && r <= R + 1.15) this.dot(Math.round(at.x) + i, Math.round(at.y) + j, RING[0]); }
+    this.shows(q); this.words(q, at); return at;
+  }
+  /** The words he can still give: small flames over the water. The one he is about to give goes up to its float, and around it light closes that comes out of the house. */
+  private words(q: Vows, at: { x: number; y: number }) {
+    const t = this.time / 60, home = (n: number) => [146 + n % 4 * 12, 128 - n % 2 * 6 + (n > 3 ? 14 : 0)] as const, flame = (x: number, y: number) => this.put(`flame${Math.floor(t * 9 + x) % 3}`, x - 3, y - 4 + 1.4 * Math.sin(t * 2.3 + x));
+    for (let n = 0; n < Math.min(8, q.owes); n++) { const [x, y] = home(n); if (n === q.owes - 1 && q.held > 0) { const u0 = Math.min(1, q.part / .34), u = u0 * u0 * (3 - 2 * u0), v = 1 - u; flame(v * v * x + 2 * u * v * (at.x + 26) + u * u * at.x, v * v * y + 2 * u * v * (at.y + 34) + u * u * (at.y + 1)); } else { this.shine(x, .35, y + 10); flame(x, y); } }
+    if (q.held > 0) {
+      for (let k = 0; k < 150; k++) if (k / 150 <= q.part) { const g = -Math.PI / 2 + 2 * Math.PI * k / 150; for (const r of [10.7, 11.5]) this.dot(Math.round(at.x) + r * Math.cos(g), Math.round(at.y) + r * Math.sin(g), RING[q.part - k / 150 < .07 ? 1 : r < 11 ? 2 : 3]); }
+      for (let i = 0; i < 90; i++) { const from = i / 90 * .72, u = (q.part - from) / (.2 + .1 * noise(i, 3)); if (u < 0 || u > 1.1) continue; const x0 = 215 + noise(i, 1) * 88, y0 = 40 + noise(i, 2) * 64; for (let k = 3; k >= 0; k--) { let v = u - k * .05; if (v < 0 || v > 1) continue; v = v * v * (3 - 2 * v) * .55 + v * v * .45; const o = 1 - v, bx = x0 - 45, by = y0 - 28 + noise(i, 4) * 58, cx = at.x + 28 + noise(i, 5) * 32, cy = at.y - 26 + noise(i, 6) * 48; this.dot(o ** 3 * x0 + 3 * o * o * v * bx + 3 * o * v * v * cx + v ** 3 * at.x, o ** 3 * y0 + 3 * o * o * v * by + 3 * o * v * v * cy + v ** 3 * at.y, SPARK[k === 3 ? 0 : k === 2 ? 1 : k === 1 ? 2 : i % 3 ? 3 : 4]); } }
+    }
+    if (q.caught >= 0 && q.caught < 34) { const u = q.caught / 60, r = u < .034 ? 11.6 : 10.6; if (u < .1) for (let j = -12; j <= 12; j++) for (let i = -12; i <= 12; i++) { const d = Math.hypot(i, j); if (d <= r && !(u >= .066 && d < 8.8)) this.dot(at.x + i, at.y + j, RING[u < .034 ? 1 : 0]); } for (let k = 0; k < 16; k++) { const g = k * 2.4, s = (34 + 20 * noise(k, 5)) * u; if (u < .32 + .2 * noise(k, 6)) this.dot(at.x + (10 + s) * Math.cos(g), at.y + (10 + s) * Math.sin(g) + 60 * u * u, SPARK[u < .12 ? 4 : u < .28 ? 3 : 1]); } }
+  }
+  /** The great float: what he would be able to do is seen in it. */
+  private shows(q: Vows) {
+    const { x: cx, y: cy, r, feet } = BALL, s = SHOWS[q.pick.id], t = q.since % s.long, a = this.a, c = this.small; let i = 0, n = 0; while (i < s.pics.length - 1 && n + s.pics[i][1] <= t) n += s.pics[i++][1]; const pic = s.pics[i][0];
+    this.put('ball', this.bit('ball').x, this.bit('ball').y); const [x, y, w, h, ax, ay] = this.v.frames.hero[pic]; c.clearRect(0, 0, 160, 110); c.imageSmoothingEnabled = false; const X = 80 - Math.round(ax / 2), Y = 100 - Math.round(ay / 2); c.drawImage(this.v.img.hero, x, y, w, h, X, Y, Math.round(w / 2), Math.round(h / 2)); const d = new Uint32Array(c.getImageData(0, 0, 160, 110).data.buffer);
+    for (let j = 0; j < 110; j++) for (let k = 0; k < 160; k++) { let p = d[j * 160 + k]; if (p >>> 24 < 129) continue; p = lifts(p, (d[(j - 1) * 160 + k] ?? 0) >>> 24 < 129 || (d[j * 160 + k - 1] ?? 0) >>> 24 < 129); const px = cx - 86 + k, py = feet - 100 + j, e = Math.hypot(px - cx, py - cy); if (e > r - 2 || py > feet) continue; a[py * W + px] = p; if (noise(px, py + Math.floor(this.time / 10)) > .5) { const ry = feet + 1 + Math.floor((feet - py) * .22); if (ry < H && Math.hypot(px - cx, ry - cy) < r - 2) a[ry * W + px] = (255 << 24 | (p >> 16 & 255) >> 2 << 16 | (p >> 8 & 255) >> 2 << 8 | (p & 255) >> 2) >>> 0; } }
+    const u = t - s.at, inside = (px: number, py: number, k: number) => { if (Math.hypot(px - cx, py - cy) < r - 2 && py <= feet) this.dot(px, py, k); };
+    if (q.pick.id === 'breath') for (let k = 0; k < 13; k++) { const fast = (t < s.at ? t * 1.6 : s.at * 1.6 + Math.min(u, 70) * .16 + Math.max(0, u - 70) * 1.6), py = cy - r + (noise(k, 2) * 60 + fast) % 58, px = cx - 26 + k * 4.2; inside(px, py, WET[1]); inside(px, py + 1, WET[0]); if (t < s.at || u > 70) inside(px, py - 1, WET[2]); }
+    if (q.pick.id === 'split' && u >= 0 && u < 40) for (let k = 0; k < 6; k++) { const o = u - k * 4; if (o < 0 || o > 22) continue; const px = cx + 6 + k * 5; for (let m = 0; m < 5; m++) inside(px + (noise(k, m) - .5) * 7, feet - (1.6 + noise(m, k) * 1.7) * o + .11 * o * o, m % 2 ? ROPE[4] : ROPE[3]); inside(px, feet, ROPE[5]); inside(px + 1, feet, ROPE[4]); }
+    if ((q.pick.id === 'turned' || q.pick.id === 'steady') && u >= 0 && u < 22) { const side = q.pick.id === 'turned' ? 1 : -1; for (let m = 0; m < 9; m++) { const g = (m / 8 - .5) * 2.4 + (side < 0 ? Math.PI : 0), v = u * (1.1 + noise(m, 5)); inside(cx + side * 9 + Math.cos(g) * v, cy + 1 + Math.sin(g) * v + u * u * .03, u < 5 ? SPARK[4] : u < 12 ? SPARK[3] : SPARK[1]); } }
+    if (q.pick.id === 'great' && u >= 0 && u < 56) for (let m = 0; m < 30; m++) { const v = u - noise(m, 7) * 26; if (v > 0 && v < 30) inside(cx - 26 + noise(m, 8) * 52, feet - v * (1 + noise(m, 9)), SPARK[v < 10 ? 4 : v < 20 ? 3 : 1]); }
+    this.put('rim', this.bit('rim').x, this.bit('rim').y);
+  }
+  /** Over the whole screen, as far as it is there already: it comes out of the fire. */
+  draw(q: Vows, fire: readonly [x: number, y: number]) {
+    this.time++; const at = this.paint(q), o = q.open; if (o < 1) { const far = o * 380, a = this.a; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = Math.hypot(x - fire[0] / 2, y - fire[1] / 2) + (grain(Math.floor(x / 2) * 1.7, Math.floor(y / 2) * 2.3) - .5) * 26; if (d > far) a[y * W + x] = d < far + 5 && o > 0 ? SPARK[d < far + 2 ? 3 : 1] : 0; } }
+    this.c.putImageData(this.d, 0, 0); const g = this.v.g; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(this.board, 0, 0, W * 4, H * 4);
+    if (o < 1 || q.going >= 0) return; if (q.may && q.t > VOWS.comes + 20) this.v.hud.want(g, { keys: ['attack'], how: 'hold', now: true, part: q.part }, Math.round(at.x + (at.x < 140 ? 20 : -20)) * 4, Math.round(at.y + 8) * 4);
+    else if (!q.owes && (q.caught < 0 ? q.t > 90 : q.caught > VOWS.looks)) this.v.hud.want(g, { keys: ['jump'], now: true }, 154 * 4, 160 * 4);
+  }
+}

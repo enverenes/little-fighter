@@ -6,7 +6,7 @@ import type { Actor, Pad, World } from './world';
 /** Where one of them is built, in fields: the middle of its wood, and the ground it stands on. */
 export interface Hearth { readonly x: number; readonly y: number }
 /** How far from the middle of the wood he kneels, from how far he goes there, and how far away everybody has to be who means him harm. How long the way to his place takes, and how long he sits at least. */
-export const SITS = { off: 50, near: 78, alone: 170, comes: 16, least: 24 } as const;
+export const SITS = { off: 47, near: 78, alone: 170, comes: 16, least: 24 } as const;
 /** Which beat of `wakes` is what: he kneels, his palm goes along the blade, the fist is out over the wood, it falls, it catches, he sits down. */
 export const BEATS = { kneels: 0, cuts: 1, holds: 2, falls: 3, burns: 4, sits: 5 } as const;
 const HIS = /^(wakes|warms|sits|departs)$/, CALM = /^(idle|stand|low|ease|walk|run|pant|land)$/;
@@ -24,9 +24,11 @@ export class Hearths {
   /** What his keys mean by a fire. Up: he goes down to it. Once he sits there anything he does makes him get up again. */
   keys(w: World, p: Pad): Pad {
     const up = p.z < -.5, any = up || p.attack || p.jump || p.guard || p.rage || p.swap || Math.abs(p.x) > .5, fresh = any && !this.held; this.held = any;
-    if (this.at >= 0) { if (fresh && w.hero.move === 'sits' && this.sat > SITS.least) { w.set(w.hero, 'departs'); w.cue('cloth', w.hero.x); } return { ...p, x: 0, z: 0, attack: false, jump: false, guard: false, rage: false, swap: false }; }
+    if (this.at >= 0) { if (fresh && w.hero.move === 'sits' && this.sat > SITS.least) { if (up) w.say({ k: 'rests', asks: true }); else this.rises(w); } return { ...p, x: 0, z: 0, attack: false, jump: false, guard: false, rage: false, swap: false }; }
     if (!up || !fresh || p.attack) return p; const i = this.near(w); if (i < 0) return p; this.begins(w, i, this.lit[i] < 0 ? 'wakes' : 'warms'); return { ...p, x: 0, z: 0, attack: false, jump: false, guard: false, rage: false, swap: false };
   }
+  /** He has sat long enough. */
+  rises(w: World) { if (w.hero.move !== 'sits') return; w.set(w.hero, 'departs'); w.cue('cloth', w.hero.x); }
   /** He goes to his place beside it, on the side he comes from. */
   begins(w: World, i: number, move: 'wakes' | 'warms' | 'sits' | 'departs') { const h = w.hero, x = this.all[i].x * CELL; this.at = i; this.t = this.sat = 0; this.stays = move === 'wakes' || move === 'warms'; this.side = h.x > x ? 1 : -1; this.from = h.x; h.face = this.side < 0 ? 1 : -1; h.vx = h.vy = 0; w.set(h, move); if (move !== 'wakes' && move !== 'warms') { this.t = SITS.comes; h.x = h.lx = x + this.side * SITS.off; } }
   tick(w: World) {

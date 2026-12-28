@@ -1,5 +1,6 @@
 // A stretch of his way that looks after itself: its rules stand in a file of their own, its pictures in another. The rules are listed in stretches.ts, the pictures in looks.ts.
 // The engine asks each of them for whatever is written here, at the right moment, and knows nothing else about any of them.
+import type { Hearths } from './hearths';
 import type { Lad } from './lad';
 import type { Land } from './land';
 import type { Step, Who } from './moves';
@@ -20,6 +21,8 @@ export interface Rival {
 
 /** What happens there. Everything but `fly` may be missing. */
 export interface Stretch {
+  /** The fires he can wake there. */
+  readonly hearths?: Hearths;
   /** The ground, where it has heights. */
   readonly land?: Land;
   /** Once a tick, after everybody has moved. Not while a great blow holds everybody still. */

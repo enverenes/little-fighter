@@ -69,6 +69,8 @@ const renamed = (p: unknown) => p === 'song' ? 'keeper' : p;
 export const GIFTS = ['bell', 'chain', 'ember', 'storm'] as const;
 /** Whoever has been beaten once he stands there. Each of them is worth one oath. */
 const BEATEN: readonly Point[] = ['home', 'flood', 'sunk', 'out', 'gate', 'mill', 'sluice', 'frost', 'ruin', 'sea'];
+/** One of the great ones has fallen already. */
+export const beaten = (s: Pick<Save, 'reach'>) => BEATEN.some(p => s.reach >= POINTS.indexOf(p));
 /** How many oaths he can still give. */
 export const owes = (s: Pick<Save, 'reach' | 'oaths'>, more = 0) => Math.max(0, BEATEN.filter(p => s.reach >= POINTS.indexOf(p)).length + more - s.oaths.length);
 /** Where the browser keeps it. A page that is only one place to be tried out keeps its own (main.ts). */
