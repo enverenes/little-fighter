@@ -34,12 +34,13 @@ export type Ground = 'stone' | 'soot' | 'sea';
 /** The six tones of his light, those the light of his doubles has, who are made of water, what is left of it where he comes out of a flash, and those of her light, when she has his sword. */
 export const FLAME = ['#fff0e6', '#f8b0a0', '#ec6252', '#c6262a', '#76101a', '#540b15'], WATER = ['#eafcf6', '#9fe3dc', '#4fb0b6', '#24798c', '#134a60', '#0b3040'] as const, COLD = ['#ffffff', '#c4f7ff', '#6be6f7', '#3fa6ea', '#4a62d8', '#26356f'] as const, SILK = ['#ffffff', '#f6ede2', '#e2d2cd', '#b7a4b0', '#776f8c', '#474263'] as const;
 /** Every drawing of light there is. */
-export const LIT: readonly string[] = [...new Set([...LIGHTS.flatMap(s => s.l), ...cels('Gb1-35 Gg1-7')])];
+export const LIT: readonly string[] = [...new Set([...LIGHTS.flatMap(s => s.l), ...cels('Gb1-35 Gg1-7 Kl34-97/3')])];
 /** Only the blade that stands in the ground burns, on and on: the first thirty-two go round, and then come those in which he pulls it out again. */
 const BURNS = light('Gb1-35'), OUT = ['C45', 'L2', 'L3'];
 /** And the red heat in it while he leans on it after his great blow: four, and three in which it goes out. */
 const GLOWS = light('Gg1-7'), COOLS = ['G56', 'G58', 'G60'];
-const PUFF = LIGHTS[LIGHTS.length - 1], AT = new Map(LIGHTS.filter(s => !s.rises).flatMap(s => s.l.map((pic, i) => [pic, [s, i]] as const))), DUST = new Map(LIGHTS.flatMap(s => s.rises ? [[s.rises, s] as const] : []));
+/** What comes up on both sides when he lands. */
+const LANDS = light('Kl34-97/3', '', { rises: '-' }), PUFF = LIGHTS[LIGHTS.length - 1], AT = new Map(LIGHTS.filter(s => !s.rises).flatMap(s => s.l.map((pic, i) => [pic, [s, i]] as const))), DUST = new Map(LIGHTS.flatMap(s => s.rises ? [[s.rises, s] as const] : []));
 
 /** Whether there is light around him in this drawing. */
 export const shines = (pic: string): boolean => AT.has(pic);
@@ -59,7 +60,7 @@ export class Strokes {
   /** Where the ground is wet. No dust rises there (flare.ts); from wet stone his boots push the water to the side: `splash`. */
   wet: ((x: number, y: number) => Wet | null) | null = null; splash: ((x: number, z: number, face: 1 | -1) => void) | null = null;
   /** Dust that flies up beside him, as from under a boot, to the one side or the other. */
-  puff(x: number, z: number, face: 1 | -1, late = 0, land?: Land | null) { const wet = this.wet?.(x, TOP + z); if (wet === 'film') this.splash?.(x, z, face); else if (!wet) this.rolls({ of: PUFF, i: 0, x, y: 0, z, face, t: -late }, land); }
+  puff(x: number, z: number, face: 1 | -1, late = 0, land?: Land | null, lands = false) { const wet = this.wet?.(x, TOP + z); if (wet === 'film') this.splash?.(x, z, face); else if (!wet) this.rolls({ of: lands ? LANDS : PUFF, i: 0, x, y: 0, z, face, t: -late }, land); }
   /** It rolls away behind him, as far as there is ground. */
   private rolls(g: Glow, land?: Land | null) { const x = land ? land.rolls(g.x, -g.z, -g.face as 1 | -1, FAR) : g.x; if (x !== null) this.loose.push({ ...g, x }); }
   fresh() { this.loose = []; this.own = null; this.seen = ''; }

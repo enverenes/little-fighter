@@ -21,7 +21,7 @@ type Drawn = Readonly<Record<string, unknown>>;
 interface Bridge { readonly l: readonly string[]; readonly each: number }
 const over = (list: string, each: number): Bridge => ({ l: cels(list), each }),
   /** The sword comes back at once, one drawing for every tick, and only his cloak takes its time. */
-  quick = (sword: string, cloak: string): Bridge => ({ l: [...cels(sword), ...cels(cloak).flatMap(pic => [pic, pic])], each: 1 }), lowers = over('U86-96', 2), hauls = over('Aa93-97', 2), pulled = over('Ch55 T36-40', 2),
+  quick = (sword: string, cloak: string): Bridge => ({ l: [...cels(sword), ...cels(cloak).flatMap(pic => [pic, pic])], each: 1 }), lowers = over('U86-96', 2), lands = over('J72-96/2', 2), hauls = over('Aa93-97', 2), pulled = over('Ch55 T36-40', 2),
   /** The hand that he had raised sinks, and from the ground he comes up again. */
   sinks = over('Vu16-17 Su50-54', 3), gives = over('Vu18 Vu17 Su50-54', 3), gets = over('Ha38-54/2 Vu16-17 Su50-54', 2), bends = over('Vu14-15', 2), lifts = over('Vu17-16', 3), dips = over('Vu15', 1),
   /** Out of a run he brakes and straightens up. If he has hardly begun he only straightens up. */
@@ -29,13 +29,13 @@ const over = (list: string, each: number): Bridge => ({ l: cels(list), each }),
   runs = (first: string): Bridge => over(first + ' Ku35 Ku38 Ku42 Ku46 Ku51 Ku57 Ku63 Ku69 Ku75 Ku81 Ku87 Ku93 Ku95', 0);
 /** From which move (or from whichever) into which. Two of them only the eye knows: 'low', the sword ready behind him, is how every blow ends; 'ease' is how he stands when nobody wants anything of him. */
 export const BRIDGES: Readonly<Record<string, Bridge>> = {
-  'low>ease': over('Wu3-19/2 Vu5-6 Su50-54', 2), 'run>ease': brakes, 'land>low': over('Jl5-12 F94 F96', 2), 'pull>low': over('F94 F96', 2), 'treads>scythe': over('Ya6-8', 2), 'roll>low': over('O66-72/2', 2), 'hurt>low': over('T31-40', 2), 'floor>low': over('F88-96/2', 3), 'wake>low': over('F90-96/2', 4),
+  'low>ease': over('Wu3-19/2 Vu5-6 Su50-54', 2), 'run>ease': brakes, 'land>low': over('J62-96/2', 2), 'pull>low': over('F94 F96', 2), 'treads>scythe': over('Ya6-8', 2), 'roll>low': over('O66-72/2', 2), 'hurt>low': over('T31-40', 2), 'floor>low': over('F88-96/2', 3), 'wake>low': over('F90-96/2', 4),
   'cut1>low': quick('E24-34', 'E35 E36-60/2'), 'cut2>low': quick('L14-26/6 L27-34', 'L35-38 L42-60/6'), 'cut3>low': over('C83-88', 2), 'cut6>low': over('Xd17-18', 2), 'cut4>low': over('G54-70/2', 2), 'slam>low': over('G54-70/2', 3), 'dash>low': over('Rc58-60/2 Rc63-65 Rc67-72', 2), 'crash>low': quick('L14-26/6 L27-34', 'L35-38 L42-60/6'),
   'guard>low': lowers, 'hold>low': lowers, 'block>low': lowers, 'block>hold': over('U57-67/2', 2),
   'quick1>low': over('Ho93-97/2', 2), 'quick2>low': over('Sa37-40 Ho93-97/2', 2), 'quick3>low': over('Sa47-45 Sa43 Sa41 Ho93-97/2', 2), 'quick4>low': over('Sa86-89 Sa91-97/2', 2), 'stab>low': over('Sb79-90 Sb92-96/2', 2),
   'throw1>low': over('T38-40', 2), 'throw2>low': over('W70-96/2', 2), 'throw3>low': over('Qu71-76 B56-70/2', 2), 'graze>low': over('Qu71-76 B56-70/2', 2), 'recall>ease': over('Vu20-21 Su50-54', 3), 'flit>low': over('D92-97', 3), 'flit2>low': over('Rc58-60/2 Rc63-65 Rc67-72', 2), 'flit3>low': over('B44-70/3', 2), 'flitdown>low': over('J80-96/2', 2),
   'haul1>low': hauls, 'haul2>low': hauls, 'haul3>low': hauls, 'yank>low': over('Aa89-97/2', 2), 'quake>low': over('Ab89-97/2', 2),
-  'reel>low': pulled, 'drag>low': pulled, 'alight>low': over('F94 F96', 2), 'touch>low': over('Jl11-12 F94 F96', 2), 'howl>low': over('Ho89-97/2', 2), 'kindle>low': lowers, 'knell>low': over('L14-26/6 L27-38 L42-60/6', 2), 'hand>low': over('G54-70/2', 3),
+  'reel>low': pulled, 'drag>low': pulled, 'alight>low': lands, 'touch>low': lands, 'howl>low': over('Ho89-97/2', 2), 'kindle>low': lowers, 'knell>low': over('L14-26/6 L27-38 L42-60/6', 2), 'hand>low': over('G54-70/2', 3),
   'weighs>ease': sinks, 'drives>ease': sinks, 'stay>ease': sinks, 'climb>ease': sinks, 'grasp>ease': gives, 'hark>ease': gives, 'pick>ease': gets, 'dig>ease': gets, 'catch>ease': gets,
   'ease>pick': bends, 'ease>drives': bends, 'ease>dig': bends, 'ease>climb': bends, 'ease>catch': bends, 'ease>grasp': lifts, 'ease>weighs': lifts, 'ease>stay': lifts, 'ease>hark': over('Vu17-18', 3),
   ...Object.fromEntries(['cut1', 'slam', 'guard', 'roll', 'crouch', 'toss', 'throw1', 'throw2', 'throw3', 'hail', 'quick1', 'kindle', 'howl', 'knell', 'hand', 'line', 'shade', 'haul1', 'yank', 'stab'].map(m => ['ease>' + m, dips])),
