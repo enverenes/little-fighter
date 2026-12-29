@@ -8,7 +8,7 @@ import { grain } from './ink';
 
 const W = 320, H = 180, SEA = 113, HOUSE = 186, BALL = { x: 100, y: 146, r: 32, feet: 168 } as const, FORK = 63, HALF = 16, R = 8.7, TOP = [34, 100, 165] as const;
 /** What hangs further down, on the forks: not to be had yet. */
-const LATER = [[['ghost', 'twice'], ['wing', 'ring']], [['flame', 'trail'], ['hook', 'whirl']], [['blood', 'rises'], ['catch', 'wall']]] as const, LOW = [79, 102] as const;
+const LATER = [[['ghost', 'twice'], ['wing', 'ring']], [['edge2', 'trail'], ['hook', 'whirl']], [['blood', 'rises'], ['catch', 'wall']]] as const, LOW = [79, 102] as const;
 const ink = (s: string) => (255 << 24 | parseInt(s.slice(5, 7), 16) << 16 | parseInt(s.slice(3, 5), 16) << 8 | parseInt(s.slice(1, 3), 16)) >>> 0, inks = (...l: string[]) => l.map(ink);
 const ROPE = inks('#150e14', '#33222a', '#5a3d36', '#8a6246', '#c0935e', '#e8c386'), GLOWS = inks('#ffc04e', '#ef8d2c', '#8a3414', '#3a1712'), SPARK = inks('#6e2413', '#b84a18', '#ef8d2c', '#ffc04e', '#fff0b4'), RIPPLE = inks('#0c1022', '#161a35'), RING = inks('#ffe9b0', '#fff7cf', '#ffc04e', '#ef8d2c'), WET = inks('#a9d4c6', '#4a8088', '#24505a');
 const noise = (x: number, y: number) => { const q = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return q - Math.floor(q); };
@@ -18,7 +18,8 @@ const of = (move: string, from = 0, to = 1) => { const s = MOVES.hero[move].step
 const shows = (at: number, ...l: (readonly (readonly [string, number])[])[]): Shows => { const pics = l.flat(); return { pics, long: pics.reduce((n, q) => n + q[1], 0), at }; }, until = (move: string, n = 40) => { let t = n; for (const s of MOVES.hero[move].steps) { if (s.hit) return t; t += s.ticks; } return t; };
 const SHOWS: Record<Oath, Shows> = {
   breath: shows(40, rest(40), of('roll'), rest(60)), counter: shows(0, rest(40), of('roll', 0, .6), of('dash'), rest(50)), great: shows(until('howl'), rest(40), of('howl'), rest(60)), heavy: shows(0, rest(40), of('slam'), rest(50)),
-  split: shows(until('slam'), rest(40), of('slam'), rest(70)), turned: shows(56, rest(40), of('guard'), of('block'), of('cut1'), rest(50)), steady: shows(46, rest(40), of('slam'), rest(50)),
+  split: shows(until('slam'), rest(40), of('slam'), rest(70)), turned: shows(56, rest(40), of('guard'), of('block'), of('cut1'), rest(50)), steady: shows(46, rest(40), of('slam'), rest(50)), life: shows(40, rest(40), of('hurt'), rest(70)), life2: shows(40, rest(40), of('hurt'), of('hurt'), rest(70)),
+  edge: shows(until('cut1'), rest(40), of('cut1'), rest(50)), edge2: shows(until('cut1'), rest(40), of('cut1'), of('cut2'), of('cut3'), rest(50)),
 };
 
 /** In the glass there is a little light on everything, most of it from above and from the left: his hair would be lost in the dark otherwise. */
@@ -57,17 +58,17 @@ export class Boughs {
 
   /** One picture of it. */
   private paint(q: Vows) {
-    const a = this.a, t = this.time / 60, sworn = q.sworn.length, p = q.part, level = 1 - .055 * (sworn + p); this.light += (level - this.light) * .1; a.set(this.bit('wall').p); this.house(this.light);
-    const gone = (n: number) => sworn >= n ? 1 : sworn === n - 1 ? p : 0; this.fades('wife', gone(4)); this.fades('girl', gone(7));
+    const a = this.a, t = this.time / 60, sworn = q.sworn.length, p = q.part, level = 1 - .04 * (sworn + p); this.light += (level - this.light) * .1; a.set(this.bit('wall').p); this.house(this.light);
+    const gone = (n: number) => sworn >= n ? 1 : sworn === n - 1 ? p : 0; this.fades('wife', gone(5)); this.fades('girl', gone(10));
     for (let j = 0; j < 46; j++) { const y = 112 + Math.floor(noise(j, 3) * 66), x = noise(j, 7) * HOUSE, l = 3 + Math.floor(noise(j, 11) * 13), s = Math.sin(t * 1.3 + j * 1.7); if (s > -.2) for (let i = Math.max(0, Math.floor(x + s * 3)); i < Math.min(HOUSE, Math.floor(x + s * 3) + Math.floor(l * (.6 + .4 * s))); i++) this.dot(i, y, RIPPLE[j % 3 ? 0 : 1]); }
     const kick = q.caught >= 0 && q.caught < 90 ? 2.6 * Math.exp(-q.caught / 32) * Math.sin(q.caught / 8) : 0, sway = (b: number, n: number) => n * Math.sin(t * 1.1 + b * 1.9), all: { sign: string; id: Oath; x: number; y: number }[] = [], shakes = q.held > 0 ? 1.4 * p * Math.sin(this.time * 1.7) : 0;
     const hang = (b: number, x: number, ids: readonly Oath[]) => { const s = sway(b, 1.2) + kick * (b === 1 ? 1 : .45); let px = x, py = 12; for (const [i, id] of ids.entries()) { const f = FLOATS.find(o => o.id === id)!, X = x + s * (i + 1) * .55 + (q.pick === f ? shakes : 0), sign = id === 'steady' ? 'fast' : id; this.cord(px, py, X, f.y - R); all.push({ sign, id, x: X, y: f.y }); px = X; py = f.y + R + 1; } return { x: x + s * 1.25, px, py }; };
     for (const [b, x] of TOP.entries()) {
       const e = hang(b, x, (['breath', 'heavy', 'turned'] as const)[b] === 'breath' ? ['breath', 'counter'] : b === 1 ? ['heavy', 'split'] : ['turned', 'steady']); this.cord(e.px, e.py, e.x, FORK); const s = e.x - x;
-      for (const [side, two] of LATER[b].entries()) { const X = Math.round(e.x) + (side ? HALF : -HALF), w = s * 1.2 + sway(b * 2 + side + 4, .7); this.cord(X, FORK + 3, X + w * .4, LOW[0] - R, 0); this.cord(X + w * .4, LOW[0] + R, X + w * .7, LOW[1] - R, 0); this.float(two[0], 'far', X + w * .4, LOW[0]); this.float(two[1], 'far', X + w * .7, LOW[1]); }
+      for (const [side, two] of LATER[b].entries()) { const X = Math.round(e.x) + (side ? HALF : -HALF), w = s * 1.2 + sway(b * 2 + side + 4, .7); this.cord(X, FORK + 3, X + w * .4, LOW[0] - R, 0); this.cord(X + w * .4, LOW[0] + R, X + w * .7, LOW[1] - R, 0); if (two[0] === 'edge2') all.push({ sign: 'edge2', id: 'edge2', x: X + w * .4 + (q.pick.id === 'edge2' ? shakes : 0), y: LOW[0] }); else this.float(two[0], 'far', X + w * .4, LOW[0]); this.float(two[1], 'far', X + w * .7, LOW[1]); }
       this.put(`fork${b}`, Math.round(e.x) - 22, FORK - 6);
     }
-    hang(7, 67, ['great']); this.put('top', this.bit('top').x, this.bit('top').y);
+    hang(7, 67, ['edge', 'great']); hang(8, 133, ['life', 'life2']); this.put('top', this.bit('top').x, this.bit('top').y);
     for (const f of all) { const F = FLOATS.find(o => o.id === f.id)!, state = q.state(F); if (state === 'lit') this.shine(f.x, f.y > 40 ? .75 : .55); this.float(f.sign, state, f.x, f.y); if (state === 'lit') this.put('knot', f.x - 3, f.y - 14 - (q.last === f.id && q.caught >= 0 ? Math.max(0, 5 - q.caught / 2.2) : 0)); }
     const at = all.find(f => f.id === q.pick.id)!; if (q.going < 0) for (let j = -11; j <= 11; j++) for (let i = -11; i <= 11; i++) { const r = Math.hypot(i, j); if (r > R && r <= R + 1.15) this.dot(Math.round(at.x) + i, Math.round(at.y) + j, RING[0]); }
     this.shows(q); this.words(q, at); return at;

@@ -25,8 +25,8 @@ export class Birds {
     const y = a.at! + a.y; let free = true; if (dx) { if (l.blocked(a.x + dx, y, 15, 30)) free = false; else a.x += dx; } if (dy) { if (l.blocked(a.x, y + dy, 15, 30)) free = false; else a.y += dy; } return free;
   }
   /** All it thinks and does. */
-  mind(w: World, l: Land, a: Actor) {
-    const n = this.of.get(a.id)!, h = w.hero, feet = h.at! + h.y, y = a.at! + a.y, sees = !this.holds.has(n.i) && h.hp > 0 && feet >= n.lo * CELL && feet < n.hi * CELL && h.x > n.left - 60; n.lost = sees ? 0 : n.lost + 1; if (a.move !== 'swoop') n.way = null;
+  mind(w: World, l: Land, a: Actor, /** He stands by one of his fires. */ calm = false) {
+    const n = this.of.get(a.id)!, h = w.hero, feet = h.at! + h.y, y = a.at! + a.y, sees = !calm && !this.holds.has(n.i) && h.hp > 0 && feet >= n.lo * CELL && feet < n.hi * CELL && h.x > n.left - 60; n.lost = sees ? 0 : n.lost + 1; if (a.move !== 'swoop') n.way = null;
     if (a.move === 'perch') { n.saw = sees ? n.saw + 1 : 0; if (n.saw > FLY.wakes) { a.face = h.x > a.x ? 1 : -1; a.side = -a.face; a.wait = 50; w.set(a, 'starts'); n.vx = a.face * 1.2; n.vy = 1.4; } return; }
     if (a.move === 'starts') { this.goes(l, a, n.vx, n.vy); return; }
     if (a.move === 'hang') { a.face = h.x > a.x ? 1 : -1; n.vx *= .86; n.vy *= .86; this.goes(l, a, n.vx, n.vy + .25); return; }
@@ -35,7 +35,7 @@ export class Birds {
       if (!this.goes(l, a, x - a.x, q.hy + (q.y - q.hy) * v * v - y)) { a.move = ''; w.set(a, 'walk'); n.vx = n.vy = 0; } return;
     }
     if (a.move !== 'walk') { n.vx = n.vy = 0; return; }
-    if (n.lost > FLY.looks) { const dx = n.x - a.x, dy = n.y - y; if (Math.abs(dx) < 4 && Math.abs(dy) < 4) { a.x = n.x; a.y += dy; a.face = n.face; n.saw = 0; w.set(a, 'perch'); return; } this.flies(l, a, n, dx, dy); a.face = Math.abs(dx) > 6 ? dx > 0 ? 1 : -1 : a.face; return; } // he has gone on: it goes back to its iron
+    if (n.lost > (calm ? 0 : FLY.looks)) { const dx = n.x - a.x, dy = n.y - y; if (Math.abs(dx) < 4 && Math.abs(dy) < 4) { a.x = n.x; a.y += dy; a.face = n.face; n.saw = 0; w.set(a, 'perch'); return; } this.flies(l, a, n, dx, dy); a.face = Math.abs(dx) > 6 ? dx > 0 ? 1 : -1 : a.face; return; } // he has gone on: it goes back to its iron
     let to = h.x + a.side * FLY.side; if (to < n.left || to > n.right) { a.side = -a.side; to = Math.max(n.left, Math.min(n.right, h.x + a.side * FLY.side)); } const up = Math.max(n.lo * CELL + 40, Math.min(n.hi * CELL - 34, feet + FLY.over + Math.sin(w.tick / 17 + a.id * 2) * 7));
     this.flies(l, a, n, to - a.x, up - y); a.face = h.x > a.x ? 1 : -1; const gap = Math.abs(h.x - a.x), over = y - feet; if (n.rest > 0) n.rest--;
     if (a.wait <= 0 && n.rest <= 0 && this.stood > FLY.stood && gap > FLY.near && gap < FLY.far && over > 46 && over < 128 && !h.hook && l.clear(a.x, y + 20, h.x, feet + 34)) { a.aim = 0; w.set(a, 'hang'); }

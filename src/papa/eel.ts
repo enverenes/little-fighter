@@ -105,7 +105,7 @@ export class Eel {
     if (this.state !== 'rushes' && this.state !== 'hangs') return false; const i = Math.round((this.x - px) * this.dir / EEL.step); if (i < 1 || i > PARTS || Math.abs(this.s.high(h) - this.high(i)) > this.thick(i) + 26) return false; this.struck = i; this.wound(w, h, this.state === 'hangs' ? 9 : 6); return true;
   }
   private wound(w: World, h: Actor, dmg: number) {
-    const a = this.a, least = (this.bands - 1) * EEL.band; this.hits = 9; a.hp = Math.max(least, a.hp - dmg); a.flash = 5; w.cue('eelhurt', a.x, .94 + w.rand() * .12); w.shake(dmg > 9 ? 5 : 2); w.kick(h.face, 1.8 + dmg / 7.5); w.say({ k: 'spark', x: h.x + h.face * 30, z: 37, y: (this.s.high(h) + this.y) / 2, dir: h.face, kind: 'blood', big: dmg > 9 });
+    const a = this.a, least = (this.bands - 1) * EEL.band; this.hits = 9; a.hp = Math.max(least, a.hp - dmg * w.keen); a.flash = 5; w.cue('eelhurt', a.x, .94 + w.rand() * .12); w.shake(dmg > 9 ? 5 : 2); w.kick(h.face, 1.8 + dmg / 7.5); w.say({ k: 'spark', x: h.x + h.face * 30, z: 37, y: (this.s.high(h) + this.y) / 2, dir: h.face, kind: 'blood', big: dmg > 9 });
     if (a.hp > least) return; this.bands--; if (this.bands === 1) w.phase = 2; w.flash(.3); w.shake(12); w.kick(h.face, 6); w.cue('eelcry', a.x, .8); if (this.state === 'hangs') this.rips(w); else if (this.state !== 'rushes') this.leaves(w);
   }
 }

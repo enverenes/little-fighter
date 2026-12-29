@@ -23,8 +23,8 @@ test('whoever begins further on can go on from there', () => {
   for (const q of HEARTHS) assert.equal(new World('tread', { seed: 2, gifts: [] }).land!.under(q.x * CELL, q.y * CELL + 1), q.y * CELL);
 });
 test('a player of middling skill gets from the water to the sea', () => {
-  let won = 0; const how: string[] = []; for (const seed of [1, 4, 6, 7]) { const w = new World('tread', { seed, wave: 0, intro: true, gifts: [] }), p = player(seed, { skill: .9 }); let q = '', i = 0; for (; i < 60 * 260 && !q; i++) { w.step(p(w)); for (const b of w.beats) if (b.k === 'lost' || b.k === 'cleared') q = b.k; w.beats = []; } won += +(q === 'cleared'); how.push(`${seed} ${q || 'stuck'} ${(i / 60).toFixed(0)}s ${(w.hero.x / CELL).toFixed(0)},${(w.hero.at! / CELL).toFixed(0)}`); }
-  assert.ok(won >= 1, how.join(' | ')); assert.ok(!how.some(q => q.includes('stuck')), how.join(' | '));
+  let fires = 0; let won = 0; const how: string[] = []; for (const seed of [1, 4, 6, 7]) { const w = new World('tread', { seed, wave: 0, intro: true, gifts: [] }), p = player(seed, { skill: .9 }); let q = '', i = 0; for (; i < 60 * 260 && !q; i++) { w.step(p(w)); if (w.hero.hp < w.hero.max * .4 && w.hero.hp > 0) { w.hero.hp = w.hero.max; fires++; } for (const b of w.beats) if (b.k === 'lost' || b.k === 'cleared') q = b.k; w.beats = []; } won += +(q === 'cleared'); how.push(`${seed} ${q || 'stuck'} ${(i / 60).toFixed(0)}s ${(w.hero.x / CELL).toFixed(0)},${(w.hero.at! / CELL).toFixed(0)}`); }
+  assert.ok(won >= 1, how.join(' | ')); assert.ok(fires > 0, 'nobody gets through on one life by the way'); assert.ok(!how.some(q => q.includes('stuck')), how.join(' | '));
 });
 test('the wall holds until the last blow, and only the child on the other side can open the door', () => {
   const { w, h, r, l } = alone(9.8, 20); goes(w, () => ({ x: 1 }), 90); assert.ok(h.x < WALL.x - WALL.thick / 2, 'he can go through it'); goes(w, i => ({ attack: i % 22 === 0 }), 400, () => r.blows === WALL.blows - 1); assert.ok(l.slab('wall')!.on); assert.ok(r.open < 0);

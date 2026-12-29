@@ -29,9 +29,9 @@ export const HEARTHS = [{ x: 97, y: GUNS }, { x: 73.4, y: DECK }] as const;
 const FOES: readonly Foe[] = [
   { who: 'fisher', x: 10, y: HOLD, face: 1, way: 1 }, { who: 'fisher', x: 26, y: 12, face: -1, way: 2 }, { who: 'fisher', x: 34.4, y: 12, face: -1, way: 0 }, { who: 'hound', x: 37, y: HOLD, face: -1, way: 2 },
   { who: 'hound', x: 57.6, y: HOLD, face: -1, way: 1 }, { who: 'whaler', x: 78, y: 13, face: -1, way: 1 }, { who: 'fisher', x: 78.6, y: HOLD, face: -1, way: 1 }, { who: 'bearer', x: 89, y: HOLD, face: -1, way: 1 },
-  { who: 'hound', x: 90, y: GUNS, face: 1, way: 2 }, { who: 'fisher', x: 84, y: GUNS, face: 1, way: 2 }, { who: 'bearer', x: 70, y: GUNS, face: 1, way: 1 }, { who: 'fisher', x: 66.6, y: GUNS, face: 1, way: 1 }, { who: 'whaler', x: 62, y: GUNS, face: 1, way: 1 },
+  { who: 'hound', x: 82, y: GUNS, face: 1, way: 2 }, { who: 'fisher', x: 79, y: GUNS, face: 1, way: 2 }, { who: 'bearer', x: 70, y: GUNS, face: 1, way: 1 }, { who: 'fisher', x: 66.6, y: GUNS, face: 1, way: 1 }, { who: 'whaler', x: 62, y: GUNS, face: 1, way: 1 },
   { who: 'fisher', x: 20, y: GUNS, face: 1, way: 3 }, { who: 'whaler', x: 31, y: 37, face: -1, way: 1 },
-  { who: 'bearer', x: 46, y: DECK, face: -1, way: 1 }, { who: 'fisher', x: 50, y: DECK, face: -1, way: 2 }, { who: 'hound', x: 63.4, y: DECK, face: -1, way: 1 }, { who: 'fisher', x: 66, y: DECK, face: -1, way: 1 },
+  { who: 'bearer', x: 46, y: DECK, face: -1, way: 1 }, { who: 'fisher', x: 50, y: DECK, face: -1, way: 2 }, { who: 'hound', x: 55, y: DECK, face: -1, way: 1 }, { who: 'fisher', x: 59.6, y: DECK, face: -1, way: 1 },
 ];
 /** Which part of the way somebody belongs to. */
 const partOf = (x: number, y: number) => y < 20 ? x < 46 ? 0 : 1 : y >= 31 && x > 34 ? x < 70 ? 5 : 6 : x > 56 ? 2 : x > 34 ? 3 : 4;

@@ -33,8 +33,8 @@ export const BEGINS = [[-6, ROAD], [35.4, ROAD], [60, ROAD], [127, ROAD], [142.4
 /** Where he can wake a fire. */
 export const HEARTHS = [{ x: 58.6, y: ROAD }, { x: 128, y: ROAD }, { x: 253, y: 22 }] as const;
 const FOES: readonly Foe[] = [
-  { who: 'jailer', x: 41, y: ROAD, face: -1, way: 1 }, { who: 'jailer', x: 52, y: 16, face: -1, way: 0 },
-  { who: 'jailer', x: 72, y: ROAD, face: -1, way: 2 }, { who: 'jailer', x: 79, y: 19, face: -1, way: 1 }, { who: 'warden', x: 87, y: ROAD, face: -1, way: 2 },
+  { who: 'jailer', x: 41, y: ROAD, face: -1, way: 1 }, { who: 'jailer', x: 45, y: ROAD, face: -1, way: 0 },
+  { who: 'jailer', x: 74, y: ROAD, face: -1, way: 2 }, { who: 'jailer', x: 79, y: 19, face: -1, way: 1 }, { who: 'warden', x: 87, y: ROAD, face: -1, way: 2 },
   { who: 'jailer', x: 149.4, y: 19, face: -1, way: 1 }, { who: 'jailer', x: 142.6, y: 23, face: 1, way: 1 }, { who: 'warden', x: 149.6, y: 27, face: -1, way: 1 }, { who: 'warden', x: 151, y: 34, face: -1, way: 2 },
 ];
 export const SEA = TIDE.high;

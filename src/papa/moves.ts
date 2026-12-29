@@ -264,7 +264,7 @@ const hero: Record<string, Move> = {
 const SLAM: Hit = { dmg: 20, from: 42, to: 118, depth: 21, push: 5, lift: 3.6, stop: 10, shake: 9, breaks: true };
 const SWEEP: Hit = { dmg: 14, from: -66, to: 116, depth: 30, up: 12, push: 5, lift: 2.8, stop: 7, shake: 5, breaks: true };
 /** Whoever only ever stands before him and strikes gets the bell itself against his chest: it doesn't go through a guard, and it doesn't reach behind him. */
-const FEND: Hit = { dmg: 8, from: -4, to: 100, depth: 26, up: 44, push: 8.6, lift: 3.4, stop: 8, shake: 7 };
+const FEND: Hit = { dmg: 4, from: -4, to: 100, depth: 26, up: 44, push: 8.6, lift: 3.4, stop: 8, shake: 7 };
 /** Down it comes, and then it has to be pulled out of the stones again. */
 const slamTail: Step[] = [
   { pic: 'bu4', ticks: 3, cue: ['bswing'] }, { pic: 'bu4b', ticks: 11, cue: ['bslam'], shake: 10, hit: SLAM },

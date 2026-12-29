@@ -34,7 +34,7 @@ export const BEGINS = [[-3, HALL], [46, HALL], [76.6, 20], [116.6, TOP], [146, R
 export const HEARTHS = [{ x: 48.6, y: HALL }, { x: 130.6, y: ROW }] as const;
 const FOES: readonly Foe[] = [
   { who: 'jailer', x: 31.4, y: 12, face: -1 }, { who: 'jailer', x: 70.4, y: HALL, face: -1 }, { who: 'jailer', x: 48.6, y: 13, face: 1 }, { who: 'jailer', x: 74.6, y: 20, face: -1 },
-  { who: 'jailer', x: 39, y: HALL, face: -1, way: 2 }, { who: 'wretch', x: 60.6, y: HALL, face: -1, way: 1 }, { who: 'warden', x: 58.6, y: 13, face: 1, way: 2 }, { who: 'jailer', x: 63, y: 20, face: -1, way: 2 }, { who: 'wretch', x: 60, y: 20, face: -1 },
+  { who: 'jailer', x: 34, y: HALL, face: -1, way: 1.4 }, { who: 'wretch', x: 63, y: HALL, face: -1, way: 1 }, { who: 'warden', x: 58.6, y: 13, face: 1, way: 2 }, { who: 'jailer', x: 63, y: 20, face: -1, way: 2 }, { who: 'wretch', x: 60, y: 20, face: -1 },
   { who: 'warden', x: 104, y: 30, face: -1, way: 1 }, { who: 'jailer', x: 86.6, y: 46, face: 1 }, { who: 'jailer', x: 107.4, y: 30, face: -1, way: 1 },
 ];
 /** Who has the keys to which chain: the numbers of those above. */

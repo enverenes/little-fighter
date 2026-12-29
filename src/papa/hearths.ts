@@ -6,7 +6,7 @@ import type { Actor, Pad, World } from './world';
 /** Where one of them is built, in fields: the middle of its wood, and the ground it stands on. */
 export interface Hearth { readonly x: number; readonly y: number }
 /** How far from the middle of the wood he kneels, from how far he goes there, and how far away everybody has to be who means him harm. How long the way to his place takes, and how long he sits at least. */
-export const SITS = { off: 47, near: 78, alone: 170, comes: 16, least: 24, asks: 52, /** For so long a push upwards is remembered while he still comes to a stand. */ hears: 24 } as const;
+export const SITS = { /** Nobody who only walks the coast comes nearer to one of them than that, on its own floor, or raises his hand against somebody who is: so far to either side, and up and down. */ calm: 236, high: 100, off: 47, near: 78, alone: 170, comes: 16, least: 24, asks: 52, /** For so long a push upwards is remembered while he still comes to a stand. */ hears: 24 } as const;
 /** Which beat of `wakes` is what: he kneels, his palm goes along the blade, the fist is out over the wood, it falls, it catches, he sits down. */
 export const BEATS = { kneels: 0, cuts: 1, holds: 2, falls: 3, burns: 4, sits: 5 } as const;
 const HIS = /^(wakes|warms|sits|departs)$/, CALM = /^(idle|stand|low|ease|walk|run|pant|land)$/;
@@ -16,6 +16,8 @@ export class Hearths {
   /** By which of them he is just now (-1: by none), on which side of it, and since when he has been sitting there. */ at = -1; side: 1 | -1 = -1; sat = 0;
   private held = true; /** For how long he has been pushing upwards. */ private asks = 0; private t = 0; private from = 0; /** He is on his way down to it, and will stay there. */ private stays = false;
   constructor(w: World, readonly all: readonly Hearth[], /** How high the sea stands there. */ private readonly sea: (x: number) => number) { this.lit = all.map((_, i) => w.fires.includes(w.place + i) ? 999 : -1); }
+  /** Which of them somebody stands by who is there: -1, by none. Cold or burning, it is a place of peace. */
+  calm(x: number, y: number) { return this.all.findIndex(q => Math.abs(q.x * CELL - x) < SITS.calm && y > q.y * CELL - 30 && y < q.y * CELL + SITS.high); }
   /** By which of them he could go down on his knee. */
   near(w: World): number {
     const h = w.hero; if (!this.all.length || h.y > 0 || h.hp <= 0 || w.scene || w.over || !CALM.test(h.move) || w.foes().some(f => Math.abs(f.x - h.x) < SITS.alone && Math.abs((f.at ?? 0) + f.y - h.at!) < 90)) return -1;

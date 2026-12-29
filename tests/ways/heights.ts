@@ -1,4 +1,5 @@
 // How the test player gets over any place with heights: src/papa/level.ts. Each place only says where he goes, one goal after the other.
+import { isSmall } from '../../src/papa/moves';
 import { prey } from '../../src/papa/hook';
 import { CELL } from '../../src/papa/land';
 import type { Level } from '../../src/papa/level';
@@ -28,7 +29,7 @@ export const climber = <R extends Level>(rnd: () => number, skill: number, WAY: 
     const bird = w.foes().find(q => q.who === 'shrike' && /^(hang|swoop)$/.test(q.move)); if (!bird) birds = 0; else if (birds++ === 0) sure = rnd() < skill;
     if (birds > 300) sure = false; // he can't get at it: he goes on below it
     if (h.hook) return out(p); if (bird && firm && sure && !on?.id.startsWith('seat')) { if (bird.move === 'hang') { p.x = Math.abs(bird.x - h.x) > 8 ? Math.sign(bird.x - h.x) * .4 : 0; if (birds > 12 && birds % 2 && prey(w, l, h) && bird.id % 2) { p.guard = true; p.jump = true; } } else if (h.face !== Math.sign(bird.x - h.x) && bird.aim < 14) p.x = Math.sign(bird.x - h.x) * .4; else p.attack = bird.aim === 15 || bird.aim > 15 && Math.abs(bird.x - h.x) < 70 && w.tick % 9 === 0; return out(p); }
-    if (firm) { const all = floor(w).foes(), foe = (far: number) => all.some(q => Math.abs(q.x - h.x) < far); if (foe(on ? 44 : 190)) return null; }
+    if (firm) { const calm = (w.stretch as unknown as { peace?(a: Actor): boolean }).peace?.(h), all = floor(w).foes().filter(q => !(calm && isSmall(q.who) && /^(walk|stand)$/.test(q.move))), foe = (far: number) => all.some(q => Math.abs(q.x - h.x) < far); if (foe(on ? 44 : 190)) return null; }
     if (again && firm && Math.abs(h.at! - again.y * CELL) < 1 && Math.abs(h.x - again.x * CELL) < 12) { k = WAY.findIndex(g => g.x === again!.to[0] && g.y === again!.to[1]); hop = again.x; again = null; } if (firm && again && Math.abs(h.at! - again.y * CELL) > 1) again = null; if (firm && hop && here(WAY[k])) hop = 0;
     if (firm && on) k = Math.max(k, WAY.findIndex(g => g.on === on.id)); // whoever has pulled himself up on it from below goes on from there
     while (!again && k < WAY.length - 1 && here(WAY[k]) && (WAY[k].on || Math.abs(h.x - WAY[k].x * CELL) < 12) && !(WAY[k].takes && !WAY[k].takes!(r)) && !(WAY[k].does && !WAY[k].does!.done(r))) { k++; off = (rnd() - .5) * (1.2 - skill) * 14; }

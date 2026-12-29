@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { isSmall } from '../src/papa/moves';
 import test from 'node:test';
 import { REST, World, type Pad } from '../src/papa/world';
 import { CELL } from '../src/papa/land';
@@ -47,4 +48,12 @@ test('whoever comes running with the key already down, or whose thumb slides upw
 });
 test('beside every fire of the long way he sits on ground, whichever side he comes from', () => {
   for (const place of ['roofs', 'marsh', 'hulk', 'belfry', 'mole', 'ward'] as const) { const w = new World(place, { seed: 1, wave: 0, gifts: [] }), l = w.land!, q = (w.stretch as unknown as { hearths: Hearths }).hearths; for (const [i, f] of q.all.entries()) for (const side of [-1, 1]) { const at = f.y * CELL; l.stands(w.hero, f.x * CELL + side * 12, at); q.begins(w, i, 'sits'); assert.equal(l.under(w.hero.x, at + 2, 2), at, `${place} ${i} ${side}`); assert.ok(!l.stone(w.hero.x, at + 20), `${place} ${i} ${side}: in the stone`); } }
+});
+test('a fire is a place of peace: nobody waits beside one, and nobody touches him there, also if they were after him', () => {
+  for (const place of ['roofs', 'marsh', 'hulk', 'belfry', 'mole', 'ward', 'cistern', 'tread', 'tideway', 'works', 'delve'] as const) for (let i = 0, n = 1; i < n; i++) for (const comes of [0, -1, 1]) {
+    const w = new World(place, { seed: 3 + i, gifts: ['chain'] as never[] }), l = w.land!, h = w.hero, fires = (w.stretch as unknown as { hearths: { all: { x: number; y: number }[]; calm(x: number, y: number): number } }).hearths, q = fires.all[i]; n = fires.all.length; w.step(REST); const [a, b] = l.reach(q.x * CELL, q.y * CELL, 14), x = Math.max(a + 4, Math.min(b - 4, q.x * CELL + comes * 330)), small = w.actors.filter(o => o !== h && isSmall(o.who));
+    for (const o of small) assert.ok(Math.abs(o.x - q.x * CELL) > 150 || Math.abs(o.at! + o.y - q.y * CELL) > 70, `${place} ${i}: ${o.who} waits at ${o.x / CELL}`); l.stands(h, x, q.y * CELL); w.set(h, 'idle'); let inside = -1, now = 0;
+    const was = w.hurt.bind(w); w.hurt = (o, hit, by, ...r) => { const had = o.hp, yes = was(o, hit, by, ...r); if (o === h && o.hp < had && inside >= 0 && now > inside + 60 && isSmall(by.who) && by !== h) assert.fail(`${place} ${i}: ${by.who} ${by.move}`); return yes; };
+    for (let t = 0; t < 60 * 12; t++) { now = t; const d = q.x * CELL - h.x, go = comes && t > 100 && Math.abs(d) > 40; h.hp = h.max; w.step({ ...REST, x: go ? Math.sign(d) : 0 }); w.beats = []; if (inside < 0 && t > 40 && fires.calm(h.x, h.at! + h.y) === i) inside = t; }
+  }
 });

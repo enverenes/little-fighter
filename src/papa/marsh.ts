@@ -34,7 +34,7 @@ const FOES: readonly Foe[] = [
   { who: 'fisher', x: 15.5, y: 7, face: -1, way: 2 }, { who: 'fisher', x: 53.6, y: 6, face: -1, way: 0 },
   { who: 'hound', x: 69, y: 5, face: -1, way: 2 }, { who: 'bearer', x: 71, y: 10, face: -1, way: 1 }, { who: 'whaler', x: 85.6, y: 10, face: -1, way: 1 },
   { who: 'fisher', x: 151, y: 5, face: -1, way: 2 }, { who: 'hound', x: 154, y: 5, face: -1, way: 2 }, { who: 'whaler', x: 152.6, y: 16.4, face: -1, way: 1 },
-  { who: 'fisher', x: 173, y: DIKE, face: -1, way: 1 }, { who: 'fisher', x: 177.4, y: DIKE, face: -1, way: 1 },
+  { who: 'fisher', x: 168.4, y: DIKE, face: -1, way: 1 }, { who: 'fisher', x: 169.4, y: DIKE, face: -1, way: 1 },
 ];
 /** Every sheaf of them, and who sits in it. The first one hides something, and the tall ones stand at the water. */
 export const BEDS: readonly Bed[] = [

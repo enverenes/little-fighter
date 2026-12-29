@@ -43,13 +43,13 @@ const ROOMS: Site['rooms'] = [{ x0: 288, x1: 320, y0: 8, y1: 172 }, { x0: 146, x
 export const BEGINS = [[7, CAVE], [141, STOP], [282, EDGE], [281, FLOOR], [184.6, FLOOR]] as const;
 export const HEARTHS = [{ x: 153, y: STOP }, { x: 278.6, y: FLOOR }, { x: 183, y: FLOOR }] as const;
 const FOES: readonly Foe[] = [{ who: 'jailer', x: 47, y: 183.3, face: -1 }, { who: 'fisher', x: 57, y: 183, face: -1 }, { who: 'jailer', x: 86, y: 179.4, face: -1 }, { who: 'fisher', x: 88, y: 179.7, face: -1 },
-  { who: 'husk', x: 148, y: STOP, face: -1, way: 2 }, { who: 'ladler', x: 143, y: 178, face: -1, way: 1.4 }, { who: 'jailer', x: 185, y: 169, face: -1 }, { who: 'fisher', x: 213, y: 162, face: -1 }, { who: 'fisher', x: 239, y: 157, face: -1 }];
+  { who: 'husk', x: 138, y: STOP, face: -1, way: 2 }, { who: 'ladler', x: 143, y: 178, face: -1, way: 1.4 }, { who: 'jailer', x: 185, y: 169, face: -1 }, { who: 'fisher', x: 213, y: 162, face: -1 }, { who: 'fisher', x: 239, y: 157, face: -1 }];
 /** What lies hidden: over the upper rails, over where one waits, in the shaft, and on the upper way through the vein. */
 export const STARS = [{ x: 86 * CELL, y: 185.5 * CELL + 92 }, { x: 149 * CELL, y: 182 * CELL + 28 }, { x: 289.4 * CELL, y: 108 * CELL + 28 }, { x: 216 * CELL, y: 18 * CELL + 28 }] as const;
 const SITE: Site = { left: 0, cols: COLS, high: HIGH, boxes: PLACE, rooms: ROOMS, begins: BEGINS, foes: FOES, sea: -999, gaps: [], pools: [], rings: [{ x: 292 * CELL, y: 156.6 * CELL }], rotten: [], stars: STARS, hearths: HEARTHS, thorns: [], strong: { fisher: 34, jailer: 44, ladler: 34, husk: 60 }, nests: [] };
 const LIFE = (who: string) => ({ jailer: 40, ladler: 34, fisher: 34, husk: 58 } as Record<string, number>)[who] ?? 40;
 /** Who sleeps down there, and what hangs there. */
-export const SLEEPERS: readonly Sleeper[] = [{ who: 'ladler', x: 268 * CELL, y: FLOOR * CELL, face: -1 }, { who: 'husk', x: 245 * CELL, y: 10 * CELL, face: 1 }, { who: 'ladler', x: 243 * CELL, y: 15 * CELL, face: 1 }, { who: 'husk', x: 223 * CELL, y: 8 * CELL, face: 1 }, { who: 'husk', x: 213.4 * CELL, y: 8 * CELL, face: 1 }, { who: 'ladler', x: 220 * CELL, y: 18 * CELL, face: 1 }, { who: 'husk', x: 193 * CELL, y: FLOOR * CELL, face: 1, roams: 70 }];
+export const SLEEPERS: readonly Sleeper[] = [{ who: 'ladler', x: 264.4 * CELL, y: FLOOR * CELL, face: -1 }, { who: 'husk', x: 245 * CELL, y: 10 * CELL, face: 1 }, { who: 'ladler', x: 243 * CELL, y: 15 * CELL, face: 1 }, { who: 'husk', x: 223 * CELL, y: 8 * CELL, face: 1 }, { who: 'husk', x: 213.4 * CELL, y: 8 * CELL, face: 1 }, { who: 'ladler', x: 220 * CELL, y: 18 * CELL, face: 1 }, { who: 'husk', x: 196.4 * CELL, y: FLOOR * CELL, face: 1, roams: 70 }];
 export const GONGS: readonly Gong[] = [{ x: 254 * CELL, y: 10 * CELL }, { x: 208.6 * CELL, y: 8 * CELL, roof: { x: 213 * CELL, top: 17 * CELL, at: 8 * CELL } }];
 /** His hall: from where to where, its ground, where he stands and works, from where on he has counted the steps. */
 export const HALL = { x0: 146 * CELL, x1: 178 * CELL, at: FLOOR * CELL, stands: 153 * CELL, mid: 162 * CELL, feels: 173.4 * CELL, life: 900 } as const;
@@ -107,7 +107,7 @@ export class Delve extends Level {
   }
 
   /* ---------- those who wait there ---------- */
-  mind(w: World, a: Actor) { if (this.first.has(a) || this.second.has(a) || this.lift.has(a)) return true; if (this.echoes.has(a)) return this.echoes.mind(w, a); return super.mind(w, a); }
+  mind(w: World, a: Actor) { if (this.first.has(a) || this.second.has(a) || this.lift.has(a)) return true; if (this.echoes.has(a)) return this.peace(w.hero) && /^(walk|stand)$/.test(a.move) && this.echoes.forgets(a) ? this.parts(w, a, { x: a.x, way: 0, saw: 0 }, -1) : this.echoes.mind(w, a); return super.mind(w, a); }
 
   /* ---------- he who counts ---------- */
   private smith(w: World, h: Actor, hit: ReturnType<World['now']>['hit'], cuts: (x: number, at: number) => boolean) {

@@ -1,6 +1,7 @@
 // Under the prison. The chain on which everything up there hangs goes down here into black water, and nobody has pumped it out since the sea came in. He has no time here, he only has breath.
 // Down some steps and through a drowned row of cells; into a shaft that is too deep for one breath, and with him goes a bell that has the air still in it; a fire on an island in a bubble; a chamber he lets run empty, so that what he has swum through he has to climb, before it is full again; and then the place where that lives which has eaten here for three years.
 // How he swims is in swim.ts, the bell in dome.ts, those in their chains in chained.ts, the eel in eel.ts. What it looks like is in murk.ts.
+import { deep } from './hard';
 import { EEL } from './breath';
 import { Chained, type Bound } from './chained';
 import { Dome } from './dome';
@@ -107,7 +108,7 @@ export class Cistern extends Level {
 
   /* ---------- that thing ---------- */
   private bites(w: World, dmg: number, vx: number, vy: number) {
-    const h = w.hero, s = this.swim; if (w.scene || w.over || s.soft > 0 || h.hp <= 0 || !s.on && h.y > 60) return false; s.soft = 48; h.hp -= dmg; s.air = Math.max(0, s.air - 7); s.held = false; h.vx = vx; h.vy = vy; h.freeze = 5; h.flash = 5;
+    const h = w.hero, s = this.swim; if (w.scene || w.over || s.soft > 0 || h.hp <= 0 || !s.on && h.y > 60) return false; s.soft = 48; h.hp -= deep(dmg > 9 ? dmg : Math.min(4, dmg), 'great', w.bright); s.air = Math.max(0, s.air - 7); s.held = false; h.vx = vx; h.vy = vy; h.freeze = 5; h.flash = 5;
     w.say({ k: 'spark', x: h.x, z: h.z, y: h.y + 28, dir: vx > 0 ? 1 : -1, kind: 'blood', big: dmg > 9 }); w.shake(dmg > 9 ? 9 : 4); w.kick(vx > 0 ? 1 : -1, 2.8 + dmg / 7); w.cue('seahurt', h.x); if (h.hp <= 0) h.hp = 0; w.set(h, h.hp > 0 ? 'hurt' : 'dying'); return true;
   }
   private lair(w: World, h: Actor) {

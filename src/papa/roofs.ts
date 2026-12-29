@@ -30,7 +30,7 @@ const ROOMS: Site['rooms'] = [{ x0: LEFT, x1: COLS, y0: -9, y1: 60 }];
 /** Where he begins: in the water, on the wall of the harbour, before the square, behind it, and on the hill. In fields. */
 export const BEGINS = [[-14.5, 2], [47.5, 10], [95.5, 10], [125, 10], [188.4, 24]] as const;
 const FOES: readonly Foe[] = [
-  { who: 'fisher', x: 4, y: 5, face: -1, way: 2 }, { who: 'fisher', x: 21, y: 5, face: -1, way: 2 }, { who: 'fisher', x: 59, y: 10, face: -1, way: 2, from: 52 }, { who: 'hound', x: 64, y: 10, face: -1, way: 2 }, { who: 'fisher', x: 77.5, y: 10, face: -1, way: 1 }, { who: 'bearer', x: 80, y: 10, face: -1, way: 1 }, { who: 'whaler', x: 78, y: 23, face: -1, way: 1 },
+  { who: 'fisher', x: 4, y: 5, face: -1, way: 2 }, { who: 'fisher', x: 21, y: 5, face: -1, way: 2 }, { who: 'fisher', x: 65, y: 10, face: -1, way: 2 }, { who: 'hound', x: 69, y: 10, face: -1, way: 2 }, { who: 'fisher', x: 77.5, y: 10, face: -1, way: 1 }, { who: 'bearer', x: 80, y: 10, face: -1, way: 1 }, { who: 'whaler', x: 78, y: 23, face: -1, way: 1 },
   { who: 'fisher', x: 98.5, y: 10, face: -1, way: 2 }, { who: 'jailer', x: 101, y: 10, face: -1, way: 1 },
   { who: 'jailer', x: 161, y: 10, face: -1, way: 2 }, { who: 'fisher', x: 163, y: 18, face: -1, way: 1.5 }, { who: 'whaler', x: 163.5, y: 29, face: -1, way: 1 },
   { who: 'fisher', x: 196, y: 24, face: -1, way: 2 }, { who: 'hound', x: 200, y: 24, face: -1, way: 3 }, { who: 'bearer', x: 204, y: 24, face: -1, way: 1 },

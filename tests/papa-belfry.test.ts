@@ -1,3 +1,4 @@
+import { STAR } from '../src/papa/hard';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -253,7 +254,7 @@ test('the old bell before the cracked wall: whoever strikes it is heard by all w
   const { w, h, l, r } = tower(143, 45), f = puts(w, 'fisher', 141.6, 45, 1); f.wait = 400; assert.ok(l.slab('crack')!.on); h.face = 1; goes(w, i => ({ attack: i === 0 }), 12, () => r.rung < 5); assert.ok(r.rung < 5, 'it rings'); goes(w, () => ({}), 20); assert.ok(!l.slab('crack')!.on, 'the wall has given way'); assert.ok(f.daze > 40, `${f.daze}`);
 });
 test('a light he has found stays his: it makes him tougher, and nobody finds it twice', () => {
-  const kept = new World('belfry', { seed: 3, wave: 3, gifts: GIFTS, stars: ['belfry0'] }), r = kept.stretch as unknown as Belfry, none = new World('belfry', { seed: 3, wave: 3, gifts: GIFTS }); assert.equal(kept.hero.max, none.hero.max + 10); assert.ok(r.found[0] >= 0); assert.ok((none.stretch as unknown as Belfry).found[0] < 0);
+  const kept = new World('belfry', { seed: 3, wave: 3, gifts: GIFTS, stars: ['belfry0'] }), r = kept.stretch as unknown as Belfry, none = new World('belfry', { seed: 3, wave: 3, gifts: GIFTS }); assert.equal(kept.hero.max, none.hero.max + STAR); assert.ok(r.found[0] >= 0); assert.ok((none.stretch as unknown as Belfry).found[0] < 0);
 });
 test('who falls up there begins again up there, not at the wheel', () => {
   const w = new World('belfry', { seed: 3, wave: 5, gifts: GIFTS }), l = w.land!; assert.equal(w.hero.at, TOP); for (let i = 0; i < 90 && !w.giant; i++) w.step(press({ x: 1 })); assert.ok(w.giant); assert.equal(w.scene, null, 'and nobody makes him look at the same thing twice'); assert.equal(w.wave, 5); assert.equal(l.under(w.hero.x, TOP + 4), TOP);

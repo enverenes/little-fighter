@@ -5,6 +5,7 @@ import { Birds, type Perch } from './birds';
 import { Hearths, SITS } from './hearths';
 import { CELL, Land, type Slab } from './land';
 import type { Hit, Small } from './moves';
+import { STAR } from './hard';
 import type { Lay } from './scape';
 import type { Stretch } from './stretch';
 import { Thorns, type Thorn } from './thorns';
@@ -26,15 +27,13 @@ export const COSTS = 10, DARK = { in: 14, out: 26 } as const;
 const STRONG: Partial<Record<Small, number>> = { fisher: 38, hound: 18, whaler: 34, bearer: 66, jailer: 50 };
 /** What is heard when somebody sets his foot down, or comes down with all of himself. */
 const TREADS = /^(step|runstep|\w?step|land|heavy|fall|body|roll|ground)$/;
-/** So much more life he has for each light he has found, and keeps. */
-export const STAR = 10;
 const plan = (s: Site) => { const g = Array.from({ length: s.high }, () => Array<string>(s.cols - s.left).fill(' ')); for (const [a, b, c, d, k] of s.boxes) for (let y = c; y < d; y++) for (let x = a; x < b; x++) g[y][x - s.left] = k ?? '#'; return g.map(r => r.join('')).reverse(); };
 
 export abstract class Level implements Stretch {
   readonly land: Land; t = 0; /** The furthest he has come: where he begins again. */ far = 0; /** He has fallen into a depth: ticks since then. */ fell = -1;
   /** What lay hidden is his: ticks since then. */ readonly found: number[]; /** For each rotten plank: ticks since somebody stepped on it, and since it fell. */ readonly rot: { t: number; gone: number }[];
   /** Old iron, on the ground and out of the walls. */ readonly thorns: Thorns; /** What sits up there on its irons. */ readonly birds: Birds; /** The fires he can wake. */ readonly hearths: Hearths;
-  protected readonly posts = new Map<number, { from: number; x: number; way: number; dir: 1 | -1; saw: number; rest: number }>(); protected readonly ear = new Ear(); /** What hangs there and swings. */ protected readonly loads: readonly Hung[]; /** When something was struck last. */ protected struckAt = -99;
+  protected readonly posts = new Map<number, { from: number; x: number; way: number; dir: 1 | -1; saw: number; rest: number; /** Where he stood a moment ago on his way from a fire, if he was going. */ was?: number }>(); protected readonly ear = new Ear(); /** What hangs there and swings. */ protected readonly loads: readonly Hung[]; /** When something was struck last. */ protected struckAt = -99;
   constructor(readonly w: World, readonly site: Site) {
     const l = this.land = new Land(plan(site), site.rooms, site.rings.map(r => ({ ...r })), site.left); this.found = site.stars.map((_, i) => w.stars.includes(w.place + i) ? 999 : -1); this.rot = site.rotten.map(() => ({ t: -1, gone: -1 })); this.thorns = new Thorns(site.thorns ?? []); this.birds = new Birds(site.nests ?? []); this.hearths = new Hearths(w, site.hearths ?? [], x => this.sea(x)); l.sharp = this.thorns.sharp; l.tide = q => this.sea(q);
     l.slabs.push(...site.rotten.map(([a, b, t], i) => this.slab('rot' + i, a * CELL, (b - a) * CELL, t * CELL, 8, true)));
@@ -74,13 +73,23 @@ export abstract class Level implements Stretch {
   /* ---------- those who wait there ---------- */
   /** As long as he isn't on the same floor and near, each of them walks up and down where he belongs. Says whether that was all he thinks. */
   mind(w: World, a: Actor) {
-    if (this.birds.has(a)) { this.birds.mind(w, this.land, a); return true; }
-    const p = this.posts.get(a.id), h = w.hero; if (!p || a.move !== 'walk' && a.move !== 'stand') return false;
+    const h = w.hero, peace = this.peace(h); if (this.birds.has(a)) { this.birds.mind(w, this.land, a, peace); return true; }
+    const p = this.posts.get(a.id); if (!p || a.move !== 'walk' && a.move !== 'stand') return false;
+    const there = this.hearths.calm(a.x, a.at!); if (peace || there >= 0) return this.parts(w, a, p, there);
     const near = h.hp > 0 && this.near(a, h) && h.x > p.from && Math.abs(h.x - a.x) < (a.who === 'whaler' ? 330 : 240) && Math.abs(h.at! + h.y - a.at!) < 58; p.saw = near ? 150 : Math.max(0, p.saw - 1); if (near && Math.abs(h.at! - a.at!) < 30) return false;
     if (p.saw) { a.face = h.x > a.x ? 1 : -1; return true; } // he hears him somewhere over or under himself, and waits
     if (a.move === 'stand') { w.set(a, 'walk'); } if (!p.way) { a.face = p.dir; return true; } if (p.rest-- > 0) return true;
     a.face = p.dir; const x = a.x; a.x += p.dir * .55; const [l, r] = this.land.reach(a.x, a.at!, 14); if ((a.x - p.x) * p.dir > p.way || (p.dir > 0 ? a.x >= r : a.x <= l)) { a.x = x; p.dir = p.dir > 0 ? -1 : 1; p.rest = 50 + Math.floor(w.rand() * 90); } return true;
   }
+
+  /** By a fire nobody means him harm: they lose sight of him and go, away from him and from it, and back to where they belong if that leads past neither. */
+  protected parts(w: World, a: Actor, p: { x: number; way: number; saw: number; was?: number }, there: number) {
+    const held = p.was !== undefined && Math.abs(a.x - p.was) < .3; p.saw = 0; a.wait = Math.max(a.wait, 30); const h = w.hero, home = p.x - a.x, past = (x: number) => (x - a.x) * home > 0 && Math.abs(x - a.x) < Math.abs(home), close = Math.abs(h.x - a.x) < 120 && Math.abs(h.at! - a.at!) < 60;
+    const dir = close ? Math.sign(a.x - h.x) || -h.face : there >= 0 ? Math.sign(a.x - this.hearths.all[there].x * CELL) || 1 : Math.abs(home) <= p.way + 8 || past(h.x) ? 0 : Math.sign(home); if (!dir || held) { if (!dir) p.was = undefined; if (a.move === 'walk') w.set(a, 'stand'); return true; } p.was = a.x;
+    const [l, r] = this.land.reach(a.x, a.at!, 14), x = a.x; a.x = Math.max(Math.min(l, a.x), Math.min(Math.max(r, a.x), a.x + dir * 1.5)); a.face = dir > 0 ? 1 : -1; if (a.x === x) { if (a.move === 'walk') w.set(a, 'stand'); } else if (a.move === 'stand') w.set(a, 'walk'); return true;
+  }
+  /** Whether he stands by one of his fires, where nobody sees or hears him. */
+  peace(h: Actor) { return this.hearths.calm(h.x, h.at! + h.y) >= 0; }
 
   /* ---------- one tick ---------- */
   /** What only this place has, in the middle of the tick. And whether he can come further just now. */
@@ -103,7 +112,7 @@ export abstract class Level implements Stretch {
   /** Whether his blade reaches that point just now. */
   protected cuts(h: Actor, hit: Hit, x: number, at: number) { const d = (x - h.x) * h.face; return d > hit.from - 14 && d < hit.to + 14 && Math.abs(h.at! + h.y - at) < 46; }
   /** What lay hidden gives him more life. */
-  protected finds(w: World) { const h = w.hero; for (const [i, s] of this.site.stars.entries()) if (this.found[i] >= 0) this.found[i]++; else if (Math.abs(h.x - s.x) < 18 && Math.abs(h.at! + h.y - s.y) < 26) { this.found[i] = 0; w.say({ k: 'star', of: w.place + i }); h.max += STAR; h.hp = h.max; w.cue('fizz', h.x); w.cue('chime', h.x, .8, .8); w.say({ k: 'mend', x: h.x, z: h.z }); } }
+  protected finds(w: World) { const h = w.hero; for (const [i, s] of this.site.stars.entries()) if (this.found[i] >= 0) this.found[i]++; else if (Math.abs(h.x - s.x) < 18 && Math.abs(h.at! + h.y - s.y) < 26) { this.found[i] = 0; w.say({ k: 'star', of: w.place + i }); h.max += STAR; w.bright++; h.hp = h.max; w.cue('fizz', h.x); w.cue('chime', h.x, .8, .8); w.say({ k: 'mend', x: h.x, z: h.z }); } }
   /** How high the depth under somebody begins, and whether there is no water in it. */
   protected depth(a: Actor) { return this.sea(a.x); } protected readonly rock: boolean = false;
   private plunges(w: World, x: number, sea: number, n: number) { if (this.rock) { w.cue('rfall', x, 1.2, .35); return; } w.cue('seaplunge', x); w.say({ k: 'own', what: 'splash', x, z: -sea, y: 0, n }); }

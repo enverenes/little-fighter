@@ -35,7 +35,7 @@ const ROOMS: Site['rooms'] = [{ x0: 0, x1: 32, y0: 6, y1: 40, low: 140 }, { x0: 
 /** Where he begins: on the quay, behind the gate, before the fire, under the hammers, and before the greatest of them. */
 export const BEGINS = [[-40, QUAY], [45.4, QUAY], [97, LEDGE], [141.4, LEDGE], [177.6, TOP]] as const;
 export const HEARTHS = [{ x: 47.4, y: QUAY }, { x: 98.6, y: LEDGE }, { x: 143, y: LEDGE }, { x: 169, y: TOP }] as const;
-const FOES: readonly Foe[] = [{ who: 'fisher', x: -21.6, y: QUAY, face: -1, way: 1.4 }, { who: 'whaler', x: -17.6, y: QUAY, face: -1, way: 1 }, { who: 'fisher', x: -8, y: QUAY, face: -1, way: 2 }, { who: 'ladler', x: 66, y: LEDGE, face: -1, way: 1 }, { who: 'ladler', x: 76, y: 16, face: -1, way: 1.6 }, { who: 'husk', x: 87.6, y: LEDGE, face: -1, way: 1.4 },
+const FOES: readonly Foe[] = [{ who: 'fisher', x: -21.6, y: QUAY, face: -1, way: 1.4 }, { who: 'whaler', x: -17.6, y: QUAY, face: -1, way: 1 }, { who: 'fisher', x: -8, y: QUAY, face: -1, way: 2 }, { who: 'ladler', x: 66, y: LEDGE, face: -1, way: 1 }, { who: 'ladler', x: 76, y: 16, face: -1, way: 1.6 }, { who: 'husk', x: 84, y: LEDGE, face: -1, way: 1.4 },
   { who: 'husk', x: 158, y: LEDGE, face: -1, way: 2 }, { who: 'ladler', x: 168.6, y: 18, face: -1, way: 1 }, { who: 'jailer', x: 144.4, y: 27, face: 1, way: 1 }, { who: 'ladler', x: 142.4, y: 27, face: 1 }];
 export const STARS = [{ x: 74 * CELL, y: 16 * CELL + 28 }, { x: 170 * CELL, y: LEDGE * CELL + 28 }] as const;
 /** How high the melt stands. */ export const LEVEL = 124;

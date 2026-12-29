@@ -6,8 +6,8 @@ import type { Pad } from './world';
 /** A float: where it hangs, what has to be sworn before it, or that one of the great ones must have fallen first. */
 export interface Float { readonly id: Oath; readonly x: number; readonly y: number; readonly after?: Oath; readonly first?: true }
 export const FLOATS: readonly Float[] = [
-  { id: 'breath', x: 34, y: 28 }, { id: 'counter', x: 34, y: 51, after: 'breath' }, { id: 'great', x: 67, y: 28, first: true },
-  { id: 'heavy', x: 100, y: 28 }, { id: 'split', x: 100, y: 51, after: 'heavy' }, { id: 'turned', x: 165, y: 28 }, { id: 'steady', x: 165, y: 51, after: 'turned' },
+  { id: 'breath', x: 34, y: 28 }, { id: 'counter', x: 34, y: 51, after: 'breath' }, { id: 'edge', x: 67, y: 28 }, { id: 'great', x: 67, y: 51, after: 'edge', first: true },
+  { id: 'heavy', x: 100, y: 28 }, { id: 'split', x: 100, y: 51, after: 'heavy' }, { id: 'edge2', x: 84, y: 79, after: 'split' }, { id: 'life', x: 133, y: 28 }, { id: 'life2', x: 133, y: 51, after: 'life' }, { id: 'turned', x: 165, y: 28 }, { id: 'steady', x: 165, y: 51, after: 'turned' },
 ];
 /** For how many ticks he has to hold the key, how fast it is lost again if he lets go, how long the board takes to come and to go, and how long he has to look at a float that has just caught. */
 export const VOWS = { holds: 78, loses: 3, comes: 34, goes: 22, looks: 46 } as const;

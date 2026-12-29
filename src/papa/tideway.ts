@@ -39,7 +39,7 @@ export const HEARTHS = [{ x: 105.6, y: 25 }, { x: 186.2, y: JETTY }] as const;
 export const STARS = [{ x: 64 * CELL, y: 21 * CELL + 28 }, { x: 110.4 * CELL, y: 2 * CELL }, { x: 160 * CELL, y: 18 * CELL + 28 }] as const;
 const FOES: readonly Foe[] = [
   { who: 'fisher', x: 49, y: 14, face: -1, way: 1 }, { who: 'whaler', x: 61, y: 21, face: -1, way: 2 }, { who: 'fisher', x: 110.6, y: 13, face: 1 }, { who: 'bearer', x: 120, y: 13, face: -1 }, { who: 'whaler', x: 161, y: 18, face: -1, way: 1 }, { who: 'fisher', x: 169, y: 13, face: -1 }, { who: 'bearer', x: 171.4, y: 13, face: -1 },
-  { who: 'lurer', x: 64, y: 10, face: -1, way: 5 }, { who: 'lurer', x: 81, y: 10, face: -1, way: 5 }, { who: 'lurer', x: 131, y: 10, face: -1, way: 4 }, { who: 'lurer', x: 169, y: 10, face: -1, way: 6 }, { who: 'lurer', x: 179, y: 10, face: -1, way: 4 },
+  { who: 'lurer', x: 64, y: 10, face: -1, way: 5 }, { who: 'lurer', x: 81, y: 10, face: -1, way: 5 }, { who: 'lurer', x: 131, y: 10, face: -1, way: 4 }, { who: 'lurer', x: 169, y: 10, face: -1, way: 6 }, { who: 'lurer', x: 172, y: 10, face: -1, way: 2 },
 ];
 /** The gate in the wall, and the rope up there that holds its weight. */
 export const GATE = { x: 101.4 * CELL, at: 6 * CELL, h: 8 * CELL } as const, WINCH = { x: 102.6 * CELL, y: 25 * CELL + 34 } as const;
@@ -119,7 +119,7 @@ export class Tideway extends Level {
     if (a.who !== 'lurer') return a === this.beast.a || super.mind(w, a); const h = w.hero, s = this.skiff, p = this.posts.get(a.id), out = a.x < s.mid ? -1 : 1;
     if (a.move === 'drag') { if (a.x > s.lo - LURKS.off && a.x < s.hi + LURKS.off) { a.x += out * 1.7; a.face = out as 1 | -1; } a.wait = LURKS.pause; return true; }
     if (a.move === 'lunge') { if (!w.beat(a) && w.into(a) < 15) a.face = h.x > a.x ? 1 : -1; return true; } if (a.move !== 'walk') return true;
-    const sees = h.hp > 0 && this.part !== 'over' && Math.abs(h.x - a.x) < LURKS.sees && h.at! + h.y < SEA + 110, side = a.x < s.mid ? s.lo - LURKS.off : s.hi + LURKS.off, inside = a.x > s.lo - LURKS.off && a.x < s.hi + LURKS.off;
+    const sees = h.hp > 0 && !this.peace(h) && this.part !== 'over' && Math.abs(h.x - a.x) < LURKS.sees && h.at! + h.y < SEA + 110, side = a.x < s.mid ? s.lo - LURKS.off : s.hi + LURKS.off, inside = a.x > s.lo - LURKS.off && a.x < s.hi + LURKS.off;
     const goal = inside ? side : !sees ? (p ? p.x + Math.sin(this.t / 90 + a.id) * p.way : a.x) : s.bears(h) ? side : h.x + (a.x < h.x ? -1 : 1) * 60, d = goal - a.x; a.x += Math.sign(d) * Math.min(Math.abs(d), inside ? 3.4 : sees ? 1.5 : .6); if (Math.abs(d) > 3) a.face = d > 0 ? 1 : -1; if (sees && Math.abs(h.x - a.x) < 130) a.face = h.x > a.x ? 1 : -1;
     if (sees && a.wait <= 0 && !inside && Math.abs(h.x - a.x) < LURKS.bites && !w.actors.some(o => o !== a && o.who === 'lurer' && o.move === 'lunge')) { a.wait = LURKS.pause + (a.id % 3) * 24; w.set(a, 'lunge'); } return true;
   }

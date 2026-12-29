@@ -72,6 +72,8 @@ export class Echoes {
     if (a.wait <= 0 && busy < 2) { if (husk && gap < 56 && level) { w.set(a, w.rand() < .5 ? 'swing' : 'smash'); this.done(m); return true; } if (!husk && gap < 52 && level) { w.set(a, 'jab'); this.done(m); return true; } if (!husk && gap > 88 && gap < 260 && Math.abs(m.at.y - a.at!) < 90 && w.slag.blobs.length < 2) { w.set(a, 'scoop'); return true; } }
     const keeps = husk ? 34 : a.wait > 0 || w.slag.blobs.length ? 150 : 40; w.set(a, go(m.at.x - a.face * keeps, (husk ? a.wait > 0 ? .5 : 1.02 : 1.1) * (this.alarm > 0 ? CRY.faster : 1)) ? 'walk' : 'stand'); if (m.t > HUNTS || a.move === 'stand' && m.t > 70) this.done(m); return true;
   }
+  /** Beside a fire it hears nothing of him: says whether it was awake. */
+  forgets(a: Actor) { const m = this.minds.get(a.id); if (!m || m.s === 'sleeps' || m.s === 'stirs' || m.s === 'roams') return false; this.done(m); return true; }
   /** It has struck at what it heard, and now it listens again. */
   private done(m: Mind) { m.at = null; m.s = 'listens'; m.t = 0; }
 

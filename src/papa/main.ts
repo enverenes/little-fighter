@@ -292,7 +292,7 @@ function byHand(p: Panel, on: boolean) {
 }
 /** By the fire: the world waits, and he gives his word. */
 function gives(w: World, v: Vows, pad: Pad) {
-  v.tick(pad); for (const [name, pan, level, pitch] of v.says) sound.cue(name, pan, level, pitch); if (v.gives) { w.sworn = new Set(save.oaths); store(save); hands.rumble(.8, 260); }
+  v.tick(pad); for (const [name, pan, level, pitch] of v.says) sound.cue(name, pan, level, pitch); if (v.gives) { w.swears(save.oaths); store(save); hands.rumble(.8, 260); }
   if (v.shut) { vows = null; w.stretch?.hearths?.rises(w); }
 }
 function tick(pad: Pad) {

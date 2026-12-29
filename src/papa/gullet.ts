@@ -2,6 +2,7 @@
 // It bites into the ends of the raft, and as long as its teeth are stuck in the wood he can reach it. It falls on the planks with its chin. It draws the whole raft to its throat, and then only his chain helps, thrown to the other side. And its own light hangs where the chain can take hold of it.
 // Two pieces of the raft it takes along. Then it puts out every lamp there is, and shows him three lights on the water. One of them is its own.
 // Its moves are in angler.ts, the raft in skiff.ts, what it looks like in awash.ts.
+import { deep } from './hard';
 import { facing } from './angler';
 import type { Skiff } from './skiff';
 import type { Rival } from './stretch';
@@ -118,7 +119,7 @@ export class Gullet implements Rival {
   }
   private runs(w: World) {
     const q = this.wave, h = w.hero, s = this.skiff; if (!q) return; q.x += q.dir * WAVE.v; if (Math.abs(q.x - q.from) > WAVE.reach) { this.wave = null; return; }
-    if (q.met || Math.abs(q.x - h.x) > 14 || h.hp <= 0 || w.scene) return; const feet = h.at! + h.y; if (feet > s.slab.top + WAVE.high || feet < this.place.sea - 10 || w.now(h).safe) return; q.met = true; const held = /^(guard|hold)$/.test(h.move); h.hp -= held ? Math.ceil(WAVE.dmg / 3) : WAVE.dmg; h.freeze = 4; h.flash = 4; h.vx = q.dir * (held ? 2 : 4.4); w.cue('seaplunge', h.x, 1.2, .7); w.shake(5); w.kick(q.dir, 3); if (h.hp <= 0) h.hp = 0; if (h.hp <= 0) w.set(h, 'dying'); else if (!held) { h.y = Math.max(h.y, .1); h.vy = 2.6; w.set(h, 'thrown'); }
+    if (q.met || Math.abs(q.x - h.x) > 14 || h.hp <= 0 || w.scene) return; const feet = h.at! + h.y; if (feet > s.slab.top + WAVE.high || feet < this.place.sea - 10 || w.now(h).safe) return; q.met = true; const held = /^(guard|hold)$/.test(h.move); h.hp -= held ? Math.ceil(WAVE.dmg / 3) : deep(WAVE.dmg, 'great', w.bright); h.freeze = 4; h.flash = 4; h.vx = q.dir * (held ? 2 : 4.4); w.cue('seaplunge', h.x, 1.2, .7); w.shake(5); w.kick(q.dir, 3); if (h.hp <= 0) h.hp = 0; if (h.hp <= 0) w.set(h, 'dying'); else if (!held) { h.y = Math.max(h.y, .1); h.vy = 2.6; w.set(h, 'thrown'); }
   }
 
   /* ---------- what it can take ---------- */
