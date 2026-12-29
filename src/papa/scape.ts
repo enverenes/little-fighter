@@ -25,7 +25,7 @@ export type Box = readonly [x: number, y: number, w: number, h: number];
 /** A painting as light: how bright it is behind every eight dots, and what hangs in its air where the light comes in. */
 interface Glare { w: number; h: number; l: Float32Array; air: HTMLCanvasElement | null }
 /** Still water in the picture: from where to where, in one or several parts, where the stones of a bank stand in it, its line, how high the picture of it is, how dark it gets further down and in which colour, and how the backdrop lies in it. */
-export interface Pool { x0: number; x1: number; parts: readonly (readonly [number, number])[]; ends: readonly number[]; y: number; high: number; dark: number; tone?: string; sky: readonly [number, number] }
+export interface Pool { x0: number; x1: number; parts: readonly (readonly [number, number])[]; ends: readonly number[]; y: number; high: number; dark: number; tone?: string; sky: readonly [number, number]; /** How much of the mirror is left, 1: all of it. */ thin?: number }
 /** A room, and the part of the picture in which it is seen. */
 export interface Part { n: number; x: number; y: number; w: number; h: number }
 const LEAST = .36;

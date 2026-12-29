@@ -3,6 +3,7 @@ import { Murk } from './murk';
 import { Spokes } from './spokes';
 // What the stretches of the way look like that look after themselves (stretch.ts).
 import { Arches } from './arches';
+import { Awash } from './awash';
 import { Causeway } from './posts';
 import { Eaves } from './eaves';
 import { Ebb } from './strand';
@@ -17,4 +18,4 @@ import { Keel } from './keel';
 import { Vein } from './hush';
 import type { View } from './view';
 
-export const looks = (v: View): Record<Name, Look> => ({ causeway: new Causeway(v), gate: new Gate(v), rails: new Rails(v), vein: new Vein(v), sluice: new Leak(v), frost: new Frost(v), ebb: new Ebb(v), belfry: new Spire(v), roofs: new Eaves(v), marsh: new Fen(v), hulk: new Keel(v), mole: new Arches(v), ward: new Irons(v), cistern: new Murk(v), tread: new Spokes(v)});
+export const looks = (v: View): Record<Name, Look> => ({ causeway: new Causeway(v), gate: new Gate(v), rails: new Rails(v), vein: new Vein(v), sluice: new Leak(v), frost: new Frost(v), ebb: new Ebb(v), belfry: new Spire(v), roofs: new Eaves(v), marsh: new Fen(v), hulk: new Keel(v), mole: new Arches(v), ward: new Irons(v), cistern: new Murk(v), tread: new Spokes(v), tideway: new Awash(v)});
