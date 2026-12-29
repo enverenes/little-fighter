@@ -29,6 +29,7 @@ export const play = (rnd: () => number, skill: number) => {
       if (Math.abs(x - at) > 1.2 || y < top - 3) return to(Math.abs(x - at) > 1.2 ? at : x, top - 1.8); p.x = f; p.z = v > top + 1.7 ? 0 : -1; return p;
     }
     const soul = r.bound.souls.find(q => q.state !== 'free' && Math.abs(q.x - h.x) < 60 && Math.abs(q.at + 20 - h.at! - h.y) < 60 && (s.air < 88 || q.wakes)); if (soul) { const f = h.x < soul.x ? 1 : -1; if (Math.abs(soul.x - h.x) > 16) { p.x = f; tap('attack', 20); return p; } }
+    if (x > 107 && x < LOCK.x1 && y > 5.4 && !r.runs) return to(122.4, Math.abs(x - 122.4) > 2.4 ? y : 3.4); // too late: down through the middle of it, and once more
     const list = x < 57 ? ROW : x < 90 && y > 1 && x > 57 ? r.cut < 0 ? DOWN : FOOT : ON; if (list !== was) { was = list; k = 0; let best = 1e9; list.forEach(([u, v], i) => { const d = Math.hypot(u - x, v - y) - i * .01; if (d < best && l.clear(h.x, y * CELL + 28, u * CELL, v * CELL + 28)) { best = d; k = i; } }); }
     while (k < list.length - 1 && Math.hypot(list[k][0] - x, list[k][1] - y) < 1.2) k++; to(...list[k]);
     if (list === DOWN && k === list.length - 1 && Math.abs(STONE.x - h.x) < 62 && Math.abs(y - list[k][1]) < 2) { p.x = 1; tap('attack', 20); } if (list === ON && k === list.length - 1 && Math.abs(VALVE.x - h.x) < 58) { p.x = 1; tap('attack', 26); }
@@ -37,7 +38,7 @@ export const play = (rnd: () => number, skill: number) => {
     // that thing: a gate between himself and it, and out of its lane where there is none
     function fight(): Pad {
       const base = LAIR.floor, hy = h.at! + h.y + 28 - base, top = STANDS.lair - base, rush = e.state === 'rushes', ahead = (h.x - e.x) * e.dir, go = (u: number, v: number) => to(u / CELL, (v + base - 28) / CELL); if (e.state !== state) { state = e.state; slow = Math.round((1 - skill) * 36 * rnd()); side = hy > e.y ? 1 : -1; }
-      if (r.part === 'over') { if (y * CELL > STANDS.lair - 60) { p.x = 1; if (x > 188) tap('jump', 20); return p; } return to(188.4, STANDS.lair / CELL - 2); }
+      if (r.part === 'over') { if (y * CELL > STANDS.lair - 60) { p.x = 1; p.z = -1; if (x > 188 && y * CELL > STANDS.lair - 46) tap('jump', 20); return p; } return to(188.4, STANDS.lair / CELL - 2); }
       if (r.part === 'way') return go(LAIR.drain - 60, 150); const bar = LAIR.bars.find((u, n) => e.shut[n] > .6);
       if (rush && ahead > -120) { const g = LAIR.bars.find((u, n) => e.shut[n] > .6 && (u - h.x) * e.dir < -70 && (u - e.x) * e.dir > 0); if (!g || e.y < LAIR.clear) { const up = Math.abs(hy - e.y) < 8 ? hy < top / 2 : hy > e.y, room = up ? top - e.y > 60 : e.y > 60; p.z = up === room ? -1 : 1; if (Math.abs(hy - e.y) < 42 && ahead < 210 && ahead > -40) { p.x = 0; if (rnd() < skill) tap('guard', 26); } return p; } }
       if (s.air < 34 && !/^(sucks|peers)$/.test(e.state) && !(rush && ahead > -60)) return go(h.x, top + 30);

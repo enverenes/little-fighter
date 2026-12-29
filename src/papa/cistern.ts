@@ -25,7 +25,7 @@ export const VALVE = { x: 133 * CELL, y: 2 * CELL + 34 } as const;
 export const CRANE = { x: 74 * CELL, y: 48 * CELL, top: 59 * CELL, tied: { x: 61.4 * CELL, y: 44 * CELL + 36 } } as const;
 /** The stone that holds the gate at the bottom of the shaft, and how long it falls. */
 export const STONE = { x: 89.6 * CELL, y: 19 * CELL + 62, falls: 30 } as const;
-export const GATES = { foot: { x: 84.5 * CELL, at: 2 * CELL, h: 4 * CELL }, high: { x: 139.5 * CELL, at: 50 * CELL, h: 6 * CELL }, out: { x: 197.5 * CELL, at: 50 * CELL, h: 6 * CELL } } as const;
+export const GATES = { foot: { x: 84.5 * CELL, at: 2 * CELL, h: 4 * CELL }, high: { x: 139.5 * CELL, at: 50 * CELL, h: 7 * CELL }, out: { x: 197.5 * CELL, at: 50 * CELL, h: 7 * CELL } } as const;
 /** Where it lives: from where to where, its ground, the two old gates over it, and the drain. */
 export const LAIR = { x0: 158 * CELL, x1: 190 * CELL, floor: 32 * CELL, bars: [167 * CELL, 181 * CELL], clear: 64, drain: 174 * CELL, mouth: 77 } as const;
 const PLACE: Site['boxes'] = [
@@ -68,7 +68,7 @@ export class Cistern extends Level {
   }
   get swims() { return this.swim.on; }
   get air() { return this.swim.on || this.swim.air < AIR.most ? this.swim.air : null; }
-  wades(w: World, a: Actor, p: Pad) { return this.fell < 0 && this.swim.leads(w, a, p); }
+  wades(w: World, a: Actor, p: Pad) { if (this.fell >= 0 || !this.swim.leads(w, a, p)) return false; this.holds(w, a); return true; }
   /** The water stands over that point. */
   wet(x: number, at: number) { return this.swim.top(x, at + 4) !== null; }
   sea(x: number) { return this.pools.find(p => x >= p.x0 * CELL && x < p.x1 * CELL)?.top ?? -999; }

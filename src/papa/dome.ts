@@ -4,7 +4,7 @@ import type { Land } from './land';
 import type { Actor, World } from './world';
 
 /** Half as wide as its mouth is, how tall, how fast it sinks, how fast a blow sets it going, and so far over an edge its middle has to be. */
-export const DOME = { half: 27, high: 48, sinks: 1.3, shoved: 3.3, over: 7, again: 16 } as const;
+export const DOME = { half: 36, high: 64, sinks: 1.3, shoved: 3.3, over: 7, again: 16 } as const;
 export type State = 'hangs' | 'falls' | 'sinks' | 'rests';
 
 export class Dome {

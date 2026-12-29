@@ -34,7 +34,7 @@ const TINT: Tint = {
 /** Where light comes down through the water: at which field, in which pool, how broad it is there and how deep it goes. */
 const RAYS: readonly (readonly [x: number, pool: number, wide: number, long: number])[] = [[12, 1, 44, 120], [27, 1, 70, 210], [41, 1, 56, 230], [59, 1, 60, 260], [71, 1, 90, 340], [79.4, 1, 46, 240], [99.4, 0, 60, 90], [114, 2, 50, 260], [123, 2, 84, 340], [133.6, 2, 52, 240], [163, 3, 60, 250], [174, 3, 110, 300], [186, 3, 56, 240]];
 /** It gets darker with every so many units of depth, by so much, but never darker than that. */
-const DEPTH = { every: 74, by: .085, most: .6, tall: 900 } as const;
+const DEPTH = { every: 74, by: .065, most: .44, tall: 900 } as const;
 /** What grows and lies there: which, where, on which floor or under which ceiling. In fields. */
 const THINGS: readonly (readonly [name: string, x: number, y: number, flip?: boolean])[] = [['rubble', 1.4, 44], ['rubble', 24.6, 30, true], ['rubble', 47.6, 30], ['rubble', 69, 2, true], ['rubble', 92.8, 8], ['rubble', 113, 2], ['rubble', 128.6, 2, true], ['rubble', 144, 50], ['rubble', 166, 32], ['rubble', 181.6, 32, true]];
 const NEAR: readonly (readonly [x: number, name: string, seen: number])[] = [[-140, 'near0', 34], [420, 'near1', -96], [900, 'near2', -64], [1500, 'near0', 30], [2300, 'near2', -70], [2900, 'near1', -84], [3500, 'near2', -58], [4000, 'near0', 32]];
@@ -152,7 +152,7 @@ export class Murk extends Scape<Cistern> {
   private lairs(w: World) { const r = this.rules(w), e = r.eel, line = FEET - LAIR.floor; if (e.x < -500) return; if (/^(peers|sucks|snaps|gasps)$/.test(e.state)) this.serpent.face(w, e, LAIR.drain - w.cam, line - LAIR.mouth); else if (/^(rushes|hangs|tears|held)$/.test(e.state)) this.serpent.body(w, e, line, e.far); }
 
   /* ---------- the light on somebody ---------- */
-  lamps(a: Actor): Lit[] | null { const l = super.lamps(a), s = this.lit.get(a.id); if (!l || !s || s.n < N) return l; return [...l.map(q => ({ ...q, color: q.color === TINT.fire ? q.color : q.side ? WET[7] : WET[6], ...(q.edge ? { edge: WET[8] } : {}) })), { color: WET[3], side: 0, a: .5, fills: .5 }]; }
+  lamps(a: Actor): Lit[] | null { const l = super.lamps(a), s = this.lit.get(a.id); if (!l || !s || s.n < N) return l; return [...l.map(q => ({ ...q, color: q.color === TINT.fire ? q.color : q.side ? WET[7] : WET[6], ...(q.edge ? { edge: WET[5] } : {}) })), { color: WET[4], side: 0, a: .6, fills: .6 }]; }
   /** How somebody lies in the water, 0: upright. */
   leans(w: World, a: Actor) { const s = this.rules(w).swim; return a === w.hero && s.on ? s.lean : 0; }
 

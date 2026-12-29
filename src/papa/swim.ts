@@ -1,6 +1,6 @@
 // Where the water goes over his chest he swims: to every side, slowly, and only as long as he has breath. Out of the water he leaps, or his hands find an edge, and he is on his feet again.
 // Where the water is and how high it stands says each place for itself (cistern.ts). What it looks like is in murk.ts.
-import { CELL } from './land';
+import { CELL, FLUNG } from './land';
 import type { Actor, Pad, World } from './world';
 
 /** Water that lies together: from where to where, in fields, and how high it stands there, in units. That may change. */
@@ -11,6 +11,8 @@ export const STROKE = { along: 2, up: 1.75, soft: .1, dart: 6, rest: 30, price: 
 export const AIR = { most: 100, takes: [.088, .105, .12], gives: [58, 50, 46], drowns: [.13, .19, .22], fills: 2.6 } as const;
 /** From his feet: so deep he has to stand before he swims, so far under the skin of the water his feet are when he floats, so near under it he still gets air, and the room he takes up: from, how tall, how wide to either side. */
 export const BODY = { deep: 34, floats: 40, mouth: 52, low: 12, tall: 32, half: 13 } as const;
+/** So far beside his way a corner may stand: he slides round it. */
+const SLIDES = [7, 14, 22, 30] as const;
 /** What he does in the water. Everything else ends there. */
 const SWIMS = /^(swims|treads|kicks|scythe|sinks)$/, STRUCK = /^(hurt|thrown|floor|dying|sinks)$/;
 
@@ -40,18 +42,19 @@ export class Swim {
     }
     const steers = struck || this.held ? 0 : a.move === 'kicks' && !now.free ? 0 : a.move === 'scythe' && !now.free ? .5 : 1, soft = struck || a.move === 'kicks' ? .05 : STROKE.soft;
     a.vx += (dx * STROKE.along * weak * steers - a.vx) * soft; a.vy += ((go ? dy * STROKE.up * weak * steers : near ? .5 : -.1) - a.vy) * soft; if (a.move === 'dying') a.vy += (-.35 - a.vy) * .05;
-    this.goes(w, a, top); if (!this.on) return true; if (!busy && !struck && (!/^(kicks|scythe)$/.test(a.move) || w.now(a).free && go)) { if (go && Math.abs(dx) > .2) a.face = dx > 0 ? 1 : -1; const still = !go || this.breathes && dy > -.2 && Math.abs(dx) < .2; w.set(a, still ? 'treads' : 'swims'); }
+    this.goes(w, a, top, go ? dx : 0, go ? dy : 0); if (!this.on) return true; if (!busy && !struck && (!/^(kicks|scythe)$/.test(a.move) || w.now(a).free && go)) { if (go && Math.abs(dx) > .2) a.face = dx > 0 ? 1 : -1; const still = !go || this.breathes && dy > -.2 && Math.abs(dx) < .2; w.set(a, still ? 'treads' : 'swims'); }
     const v = Math.hypot(a.vx, a.vy), want = v > .5 && /^(swims|kicks|scythe)$/.test(a.move) ? Math.atan2(a.vy, Math.max(.5, Math.abs(a.vx))) * Math.min(1, v / 1.4) : 0; this.lean += (Math.max(-1.2, Math.min(1.2, want)) - this.lean) * .14;
     this.breath(w, a, top); return true;
   }
   /** His way, as far as no stone stands there. Where the water gets shallow he is on his feet again, and at its skin his hands look for an edge. */
-  private goes(w: World, a: Actor, top: number) {
+  private goes(w: World, a: Actor, top: number, dx: number, dy: number) {
     const l = w.land!, free = (x: number, y: number) => !l.blocked(x, y + BODY.low, BODY.half, BODY.tall); let x = a.x, y = a.at! + a.y;
-    for (const [ux, uy] of [[a.vx, 0], [0, a.vy]]) { const n = Math.ceil(Math.max(Math.abs(ux), Math.abs(uy))); for (let i = 0; i < n; i++) if (free(x + ux / n, y + uy / n)) { x += ux / n; y += uy / n; } else { if (ux) a.vx = 0; else a.vy = 0; break; } }
+    for (const [ux, uy] of [[a.vx, 0], [0, a.vy]]) { const n = Math.ceil(Math.max(Math.abs(ux), Math.abs(uy))); for (let i = 0; i < n; i++) if (free(x + ux / n, y + uy / n)) { x += ux / n; y += uy / n; } else { const past = [1, -1].find(s => s * (ux ? dy : dx) > -.2 && (ux ? free(x, y + s) && SLIDES.some(d => free(x + ux / n, y + s * d)) : free(x + s, y) && SLIDES.some(d => free(x + s * d, y + uy / n)))); if (past && !STRUCK.test(a.move)) { if (ux) { y += past; a.vy = 0; } else { x += past * 1.6; a.vx = 0; } } else { if (ux) a.vx = 0; else a.vy = 0; break; } } }
     if (!free(x, y)) { const out = [2, 4, 7, 11, 16, 22].flatMap(n => [[n, 0], [-n, 0], [0, n], [0, -n]]).find(([u, v]) => free(x + u, y + v)); if (out) { x += out[0]; y += out[1]; } }
-    const high = top - BODY.floats; if (y > high) { y = Math.max(high, y - 2.4); a.vy = Math.min(a.vy, 0); }
+    const met = Math.abs(x - a.x) < .3; const high = top - BODY.floats; if (y > high) { y = Math.max(high, y - 2.4); a.vy = Math.min(a.vy, 0); }
     const at = l.under(x, y + 1); if (y < at) y = at; a.x = a.lx = x; a.at = at; a.y = Math.max(0, y - at); a.z = -at; if (a.hp <= 0) return;
     if (top - at < BODY.deep && a.y < 3) { this.leaves(w, a, 'land'); l.stands(a, x, at); return; }
+    if (y > high - 6 && met && !this.held && !STRUCK.test(a.move) && Math.abs(w.held.x) > .3) { const s = w.held.x > 0 ? 1 : -1, on = l.under(x + s * 22, y + 62); if (on > y + 8 && on < y + 56 && top - on < BODY.deep && !l.blocked(x + s * 22, on, 9, 50)) { a.face = s; this.lifts = 12; a.y = Math.max(a.y, .1); this.leaves(w, a, 'rise'); a.vy = Math.sqrt(.76 * (on - y + 16)); a.vx = s * 2; a.off = FLUNG; w.cue('plop', a.x, 1.2, .6); w.say({ k: 'own', what: 'splash', x: a.x, z: -top, y: 0, n: 1 }); return; } }
     if (y > high - 6 && !this.held && !STRUCK.test(a.move) && (w.held.x * a.face > .3 || w.held.z < -.4) && l.finds(a)) { this.lifts = 5; this.leaves(w, a, 'float'); a.vx = a.vy = 0; a.y = Math.max(a.y, .1); }
   }
   /** He is out of it. */
@@ -64,5 +67,5 @@ export class Swim {
   }
   /** More places where there is air besides the skin of the water: a bell, for one. */
   other: ((x: number, y: number) => boolean) | null = null;
-  private airs(a: Actor, top: number) { const y = a.at! + a.y; return y + BODY.mouth > top || !!this.other?.(a.x + a.face * 6, y + 44); }
+  private airs(a: Actor, top: number) { const y = a.at! + a.y; return y + BODY.mouth > top || !!this.other?.(a.x + a.face * 6, y + 46); }
 }
