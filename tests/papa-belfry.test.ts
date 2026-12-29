@@ -189,17 +189,17 @@ test('nobody goes into the spears by himself, and his own blows do not carry the
 test('they bite the man too: once, and throw him back out', () => {
   for (const [from, x, n] of [[92, 1, 1], [99.6, -1, 1], [142, 1, 2], [48, 1, 0]] as const) { const { w, h } = tower(from, 5, NEW), t = THORNS[n]; let i = 0; for (; i < 120 && h.hp === 100; i++) w.step(press({ x })); assert.equal(h.hp, 88, `spears ${n}`); for (let k = 0; k < 14 || h.y > 0 && k < 120; k++) w.step(press({ x })); assert.equal(h.hp, 88, 'only once'); assert.ok(t.way ? (h.x - t.x) * t.way > 26 : h.x < t.x || h.x > t.x + t.w, `${h.x / CELL}: he is out of them`); }
 });
-test('in the air he strikes without coming down for it, once in one leap, and falls on them with the second press; looking down he falls on them with the point first', () => {
+test('in the air one press turns him once and brings him down on them, looking down too; looking up he strikes once and stays up there', () => {
   const does = (z: number, every = 3) => { const { w, h } = tower(100, 5), l: string[] = []; let was = '', at = 0, first = 0; for (let i = 0; i < 80 && (i < 4 || h.y > 0); i++) { w.step(press({ jump: i < 16, z: i > 6 ? z : 0, attack: i > 8 && i % every === 0 })); if (h.move !== was || h.step < at && !w.def(h).loop) l.push(was = h.move); at = h.step; if (!first && w.now(h).hit) first = i; w.beats = []; } return { l, first, at: h.at }; };
-  const flat = does(0); assert.equal(flat.l.filter(m => /^air/.test(m)).length, 1, flat.l.join(' ')); assert.ok(flat.l.includes('dive')); assert.ok(flat.first < 20, `it lands after ${flat.first - 9} ticks`); const down = does(1); assert.ok(down.l.includes('dive') && !down.l.some(m => /^air/.test(m)), down.l.join(' '));
+for (const z of [0, 1]) { const q = does(z); assert.ok(q.l.includes('dive') && !q.l.some(m => /^air/.test(m)), q.l.join(' ')); assert.equal(q.at, 5 * CELL); } const up = does(-1); assert.equal(up.l.filter(m => /^air/.test(m)).length, 1, up.l.join(' ')); assert.ok(up.first < 20, `it lands after ${up.first - 9} ticks`);
 });
 test('a leap is never swallowed: asked for a little before he lands, in the landing or in the middle of a blow, it comes', () => {
-  const goes = (at: number, blow: boolean, n: number) => { const { w, h, l } = tower(141, 5, []); l.stands(h, 141 * CELL, 36 * CELL); h.y = 60; h.vy = 0; h.off = 99; w.set(h, 'drop'); let land = -1, up = false; for (let i = 0; i < 80 && !up; i++) { const fell = h.y > 0; w.step(press({ jump: i >= n + at && i < n + at + 6, attack: blow && i === n - 2 })); if (land < 0 && fell && h.y <= 0) land = i; else if (land >= 0 && h.y > 6 && h.vy > 0) up = true; } return { land, up }; }, n = goes(900, false, 0).land; assert.ok(n > 9, `${n}`);
+  const goes = (at: number, blow: boolean, n: number) => { const { w, h, l } = tower(141, 5, []); l.stands(h, 141 * CELL, 36 * CELL); h.y = 60; h.vy = 0; h.off = 99; w.set(h, 'drop'); let land = -1, up = false; for (let i = 0; i < 80 && !up; i++) { const fell = h.y > 0; w.step(press({ jump: i >= n + at && i < n + at + 6, attack: blow && i === n - 2, z: blow ? -1 : 0 })); if (land < 0 && fell && h.y <= 0) land = i; else if (land >= 0 && h.y > 6 && h.vy > 0) up = true; } return { land, up }; }, n = goes(900, false, 0).land; assert.ok(n > 9, `${n}`);
   for (const at of [-8, -4, -1, 0, 1, 3, 5, 8, 12]) for (const blow of [false, true]) assert.ok(goes(at, blow, n).up, `${at} ${blow}`);
 });
-test('a slash in the air meets whoever stands beside him there, and rings on stone', () => {
+test('the fall meets whoever stands beside him there, and rings on stone', () => {
   const meets = (at: number, leap: number) => { const { w, h } = tower(100, 5), f = puts(w, 'fisher', 102.4, 5, -1), was = f.hp; for (let i = 0; i < 50; i++) { h.hp = 100; w.step(press({ jump: i < leap, attack: i === at })); } return was - f.hp; };
-  assert.ok(meets(3, 3) > 0, 'just off the ground it meets him'); assert.equal(meets(14, 20), 0, 'high over his head it does not');
+  assert.ok(meets(3, 3) > 0, 'just off the ground it meets him'); assert.ok(meets(14, 20) > 0, 'and out of the height too');
   const q = tower(12.5, 5); let rang = 0; for (let i = 0; i < 40; i++) { q.w.beats = []; q.w.step(press({ jump: i < 5, attack: i === 7 })); rang += q.w.beats.filter(b => b.k === 'cue' && b.name === 'block').length; } assert.ok(rang < 2, `${rang}`);
 });
 test('steel on iron: whoever comes down on them with his blade is thrown up again, higher than he can leap', () => {

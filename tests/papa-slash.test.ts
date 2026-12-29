@@ -16,12 +16,12 @@ function tower(who?: 'fisher' | 'jailer', far = 40, x = 100, y = 5) {
 /** The blows he strikes while these keys are pressed, one after the other. */
 function blows(w: World, pad: (i: number) => Partial<Pad>, ticks: number, each: () => void = () => {}) { const had: string[] = []; let last = w.hero.move; for (let i = 0; i < ticks; i++) { w.step(press(pad(i))); each(); const m = w.hero.move; if (m !== last) { if (/^(air|cut|dive|plunge)/.test(m)) had.push(m); last = m; } } return had; }
 
-test('in the air he strikes once, and with the second press he throws himself up once more and comes down on them, and nothing else', () => {
-  const { w, h } = tower(); let low = 0, high = 0; const had = blows(w, i => ({ jump: i < 30, attack: i > 12 && i % 9 === 0 }), 90, () => { if (h.move === 'air1') low = Math.max(low, h.at! + h.y); if (h.move === 'dive') high = Math.max(high, h.at! + h.y); }); assert.deepEqual(had.slice(0, 3), ['air1', 'dive', 'plunge'], had.join(' ')); assert.ok(high > low + 8, `${low} and then ${high}`); assert.equal(had.filter(m => m === 'dive' || m.startsWith('air')).length, 2, had.join(' '));
-  assert.deepEqual([slashes(0, false), slashes(0, true), slashes(1, false), slashes(1, true)], ['air1', 'airup', null, null]);
+test('with the first press in the air he turns once with the blade and comes down on them, and further presses change nothing', () => {
+  const { w, h } = tower(); let first = 0, high = 0; const had = blows(w, i => ({ jump: i < 30, attack: i > 12 && i % 9 === 0 }), 60, () => { if (h.move === 'dive') { first ||= h.at! + h.y; high = Math.max(high, h.at! + h.y); } }); assert.deepEqual(had.slice(0, 2), ['dive', 'plunge'], had.join(' ')); assert.ok(high > first, `${first} and then ${high}`); assert.equal(had.filter(m => m === 'dive' || m.startsWith('air')).length, 1, had.join(' '));
+  assert.deepEqual([slashes(0, false), slashes(0, true), slashes(1, false), slashes(1, true)], [null, 'airup', null, null]);
 });
-test('two quick presses are enough for it, and it meets whoever stands there twice', () => {
-  const { w, f } = tower('jailer', 40); let hits = 0, hp = f!.hp; const had = blows(w, i => ({ jump: i < 12, attack: i === 8 || i === 15 }), 90, () => { if (f!.hp < hp) { hits++; hp = f!.hp; } }); assert.deepEqual(had.slice(0, 3), ['air1', 'dive', 'plunge'], had.join(' ')); assert.ok(hits >= 2, `${hits}`);
+test('one press is enough for it, and it meets whoever stands there', () => {
+  const { w, f } = tower('jailer', 40); const hp = f!.hp, had = blows(w, i => ({ jump: i < 12, attack: i === 8 }), 90); assert.deepEqual(had.slice(0, 2), ['dive', 'plunge'], had.join(' ')); assert.ok(f!.hp < hp);
 });
 test('whoever looks up strikes over his head, and whoever looks down falls on them', () => {
   assert.deepEqual(blows(tower().w, i => ({ jump: i < 30, z: i > 10 ? -1 : 0, attack: i === 18 }), 40), ['airup']); assert.equal(blows(tower().w, i => ({ jump: i < 30, z: i > 10 ? 1 : 0, attack: i === 18 }), 40)[0], 'dive');

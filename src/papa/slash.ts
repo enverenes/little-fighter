@@ -1,5 +1,5 @@
-// He strikes in the air without coming down for it: once around him from behind, as flat as a table, or over his head if he looks up. Once in one leap: whoever strikes again throws himself up once more, the blade goes around over his head, and he comes down on them with the point first.
-// Only where the ground has heights (land.ts); in the street every blow out of the air is that fall, and so it is for whoever looks down.
+// Whoever strikes in the air turns once with the blade, throwing himself up a little, and comes down on them with the point first. Only if he looks up does he strike over his head and stay up there: once in one leap.
+// That one only where the ground has heights (land.ts).
 import { beats } from './cels';
 import type { Hit, Move } from './moves';
 
@@ -12,7 +12,7 @@ export const aloft: Record<string, Move> = {
 };
 /** What he does there. */
 export const SLASHES = /^air/;
-/** While he does it he hangs there for a moment: at its beginning he rises at least so fast. And so fast he throws himself up once more for the second one. */
-export const HANGS = 1.6, ONCE_MORE = 5.2;
-/** Which one: `n`: how many there have been in this leap, `up`: he looks up. Nothing at all: now he comes down with it. */
-export const slashes = (n: number, up: boolean): string | null => n ? null : up ? 'airup' : 'air1';
+/** While he does it he hangs there for a moment: at its beginning he rises at least so fast. And so fast he throws himself up for the turn. */
+export const HANGS = 1.6, ONCE_MORE = 4.1;
+/** Which one: `n`: how many there have been in this leap, `up`: he looks up. Nothing at all: he turns once with it and comes down on them. */
+export const slashes = (n: number, up: boolean): string | null => n || !up ? null : 'airup';
