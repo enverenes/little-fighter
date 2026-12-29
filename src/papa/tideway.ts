@@ -74,7 +74,7 @@ export class Tideway extends Level {
   wades(w: World, a: Actor, p: Pad) { if (!this.swim.leads(w, a, p)) return false; this.holds(w, a); return true; }
   wet(_x: number, at: number) { return at < SEA - 4; }
   sea(_x: number) { return SEA; }
-  protected reaches(h: Actor, i: number) { const x = h.x / CELL; return i === 1 ? x > 102 && x < 109 && h.at === 25 * CELL : i === 2 && x > 183 && x < 192 && h.at === JETTY * CELL; }
+  protected reaches(h: Actor, i: number) { const x = h.x / CELL; return i === 1 ? x > 102 && x < 109 && h.at === 25 * CELL : i === 2 && x > 186 && h.hp > 0; }
   tune(w: World): readonly [string, number, number] { return this.part === 'fight' ? [w.phase === 2 ? 'boss2' : 'boss', 1, 0] : this.part === 'bait' ? ['', 1, 1] : ['theme', w.hero.x > 192 * CELL ? 0 : this.swim.on ? .3 : .5, 4]; }
   hum(w: World) { const under = this.swim.on && !this.swim.breathes, out = w.hero.x > 192 * CELL; return { sunk: under ? 1 : 0, sea: under ? 0 : out ? .5 : .3, wind: under ? 0 : out ? .25 : .12, drag: this.rope >= 0 && this.shut.gate > 0 ? .8 : 0 }; }
 
