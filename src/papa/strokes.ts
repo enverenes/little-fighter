@@ -19,8 +19,8 @@ interface Light {
 }
 const light = (list: string, alone = '', more: Partial<Light> = {}): Light => { const l = cels(list); return { l, alone: alone ? l.indexOf(alone) : 0, ...more }; };
 export const LIGHTS: readonly Light[] = [
-  light('C12-20 E1-28'), light('C32-45 L1-9'), light('Xp1-15 Xu1-9'), light('H19-47 G7-60', 'G9', { own: [44, 15] }), light('D31-34 D54-65 D71-90', 'D71'),
-  light('A4-25 P11-13 Pl1-12', 'P11'), light('P17-20 P38-49', 'P49'), light('A35-37 A41-82'), light('U42-51'), // down in front of him in one arc, which hangs there while he is already falling; then the wake at his point
+  light('C12-20 E1-28'), light('C32-45 L1-9'), light('Xp1-15 Xu1-9'), light('Yb1-9 Xv1-26', 'Yb8'), light('D31-34 D54-65 D71-90', 'D71'),
+  light('A4-25 P11-13 Pl1-12', 'P11'), light('P17-20 P38-49', 'P49'), light('Xk2-6 Yl1-24'), light('U42-51'), // down in front of him in one arc, which hangs there while he is already falling; then the wake at his point
   light('Sa16-26'), light('Sa27-36'), light('Sa47-50'), light('Sa66-96', 'Sa67'), light('Sb22-33'), light('Sb55-86', 'Sb56'), // the short blade
   light('Xa5-9 Xl1-16'), light('Xi1-16 Xt1-14', 'Xi13'), light('Xj1-16'), light('Xw7-14 Xm1-14'), light('Xc5-13 Xn1-20'), light('Xd2-10 Xo1-18'), // in the air (slash.ts), and up out of the ground
   light('Aa23-29 Af1-16'), light('Aa30-46 Ag1-18'), light('Aa47-60'), light('Aa61-90'), light('Ah1-2 Ai1-14'), light('Ab53-82'), // and the anchor
@@ -34,9 +34,9 @@ export type Ground = 'stone' | 'soot' | 'sea';
 /** The six tones of his light, those the light of his doubles has, who are made of water, what is left of it where he comes out of a flash, and those of her light, when she has his sword. */
 export const FLAME = ['#fff0e6', '#f8b0a0', '#ec6252', '#c6262a', '#76101a', '#540b15'], WATER = ['#eafcf6', '#9fe3dc', '#4fb0b6', '#24798c', '#134a60', '#0b3040'] as const, COLD = ['#ffffff', '#c4f7ff', '#6be6f7', '#3fa6ea', '#4a62d8', '#26356f'] as const, SILK = ['#ffffff', '#f6ede2', '#e2d2cd', '#b7a4b0', '#776f8c', '#474263'] as const;
 /** Every drawing of light there is. */
-export const LIT: readonly string[] = [...new Set([...LIGHTS.flatMap(s => s.l), ...cels('Gb1-7')])];
-/** Only the blade that stands in the ground burns, on and on: the first four go round, and then come those in which he pulls it out again. */
-const BURNS = light('Gb1-7'), OUT = ['G56', 'G58', 'G60'];
+export const LIT: readonly string[] = [...new Set([...LIGHTS.flatMap(s => s.l), ...cels('Gb1-35')])];
+/** Only the blade that stands in the ground burns, on and on: the first thirty-two go round, and then come those in which he pulls it out again. */
+const BURNS = light('Gb1-35'), OUT = ['C45', 'L2', 'L3'];
 const PUFF = LIGHTS[LIGHTS.length - 1], AT = new Map(LIGHTS.filter(s => !s.rises).flatMap(s => s.l.map((pic, i) => [pic, [s, i]] as const))), DUST = new Map(LIGHTS.flatMap(s => s.rises ? [[s.rises, s] as const] : []));
 
 /** Whether there is light around him in this drawing. */
@@ -69,7 +69,7 @@ export class Strokes {
   tick(w: World, h: Actor, shown: string, move: Move) {
     const s = w.now(h), own = this.own, here = { x: h.x, y: h.y, z: h.z, face: h.face, t: 0, flash: flies(h) }; if (s.gone) shown = '';
     if (!h.freeze) this.falls(h);
-    const old = AT.get(shown), lit = old && (move.steps.some(q => q.pic === shown) || own?.of === old[0] && old[1] >= own.i) ? old : undefined, only = s.light === 'blade' || own?.of === BURNS && !!lit?.[0].own, late = OUT.indexOf(shown), at = s.light === 'none' ? undefined : only ? [BURNS, late < 0 ? (w.tick >> 2) % 4 : late + 4] as const : lit;
+    const old = AT.get(shown), lit = old && (move.steps.some(q => q.pic === shown) || own?.of === old[0] && old[1] >= own.i) ? old : undefined, only = s.light === 'blade' || own?.of === BURNS && !!lit?.[0].own, late = OUT.indexOf(shown), at = s.light === 'none' ? undefined : only ? [BURNS, late < 0 ? Math.floor(w.tick / 3) % 32 : late + 32] as const : lit;
     if (own && (!at || at[0] !== own.of || !only && at[1] < own.i && !move.steps.some(q => q.pic === own.of.l[own.i]))) { this.own = null; if (own.of !== BURNS && own.i + 1 < own.of.l.length && own.i >= own.of.alone) this.loose.push({ ...own, i: own.i + 1 }); }
     if (at) this.own = { of: at[0], i: at[1], ...here };
     const dust = shown !== this.seen && DUST.get(shown), wet = dust && this.wet?.(h.x, TOP + h.z); if (dust && !wet) this.rolls({ of: dust, i: 0, ...here }, w.land); else if (wet === 'film') this.splash?.(h.x, h.z, -h.face as 1 | -1); this.seen = shown;

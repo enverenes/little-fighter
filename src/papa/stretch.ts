@@ -6,7 +6,7 @@ import type { Land } from './land';
 import type { Step, Who } from './moves';
 import type { Actor, Beat, Pad, Wave, World } from './world';
 
-export type Name = 'causeway' | 'gate' | 'rails' | 'vein' | 'sluice' | 'frost' | 'ebb' | 'belfry' | 'roofs' | 'marsh' | 'hulk' | 'mole' | 'ward';
+export type Name = 'causeway' | 'gate' | 'rails' | 'vein' | 'sluice' | 'frost' | 'ebb' | 'belfry' | 'roofs' | 'marsh' | 'hulk' | 'mole' | 'ward' | 'cistern';
 
 /** Somebody who has to be fought and who belongs to such a stretch alone. The engine shows his bar and gives him what it gives everybody of his size. */
 export interface Rival {
@@ -34,6 +34,8 @@ export interface Stretch {
   after?(w: World, a: Actor): void;
   /** How much of a figure the ground gives back at this place (shine.ts, mirror). Without it, what the whole street gives back. */
   sheen?(x: number, z: number): number;
+  /** There is deep water, and he is in it: what his keys do there. Says whether that was all of his way in this tick. And whether he is in it just now (swim.ts). */
+  wades?(w: World, a: Actor, p: Pad): boolean; readonly swims?: boolean;
   /** Where somebody can stand. Asked for everybody after each step he takes. */
   holds?(w: World, a: Actor): void;
   /** The boy, unless he has been told something (lad.ts, go and does). Says whether he has been looked after for this tick. */

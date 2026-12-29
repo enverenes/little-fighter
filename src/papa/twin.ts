@@ -26,14 +26,14 @@ export const twin: Record<string, Move> = {
       [9, 'C22-25'], [9, 'C26-28', { cue: ['icut'] }], [2, 'C29-30', { move: 10 }], [3, 'C31-32', { move: 12 }], [3, 'C33-34', { move: 4, hit: BACK }], [9, 'C35-38'], [14, 'C39-44', { cue: ['cloth'] }], [6, 'L2-10/2']),
   },
   smash: {
-    steps: beats([15, 'H5-25/2', { cue: ['cloth'] }], [17, 'H28-46/2', { cue: ['guard'] }], [4, 'G7-8', { move: 16, cue: ['icut'] }], [2, 'G9-10', { hit: DOWN }], [8, 'G11-14', { hit: DOWN, cue: ['ground'], shake: 6 }], [12, 'G16-26/2'], [12, 'G28-40/2', { cue: ['cloth'] }], [6, 'G44-52/2']),
+    steps: beats([15, 'H5-17/2', { cue: ['cloth'] }], [15, 'Yb1-2', { cue: ['guard'] }], [6, 'Yb3-7', { move: 16, cue: ['icut'] }], [2, 'Yb8', { hit: DOWN }], [8, 'Yb9', { hit: DOWN, cue: ['ground'], shake: 6 }], [12, 'Yb10-12'], [12, 'C44-45 L2 L3-13/2', { cue: ['cloth'], light: 'none' }], [6, 'L14-26/6 L27', { light: 'none' }]),
   },
   charge: {
     steps: beats([18, 'D22-28', { cue: ['guard'] }], [10, 'D29-34', { move: 75, cue: ['icut'] }], [9, 'D54-60', { move: 72, hit: PASS }], [4, 'D72-73', { move: 6 }], [4, 'D74-75', { move: 6, cue: ['istep'] }], [4, 'D76-78', { move: 6 }], [12, 'D79-85/2'], [9, 'D86-90']),
   },
   /** Where he strikes the ground the bell runs over the water. One jumps over it. */
   toll: {
-    steps: beats([24, 'H5-27', { cue: ['cloth'] }], [12, 'H28-46/2', { cue: ['guard'] }], [6, 'G7-9', { cue: ['icut'] }], [20, 'G10-28/2', { cue: ['knell'], shake: 8, act: 'tolls' }], [12, 'G30-40/2'], [12, 'G42-60/2', { cue: ['cloth'] }]),
+    steps: beats([24, 'H5-17', { cue: ['cloth'] }], [12, 'Yb1-2', { cue: ['guard'] }], [6, 'Yb3-7', { cue: ['icut'] }], [20, 'Yb8-10', { cue: ['knell'], shake: 8, act: 'tolls' }], [12, 'Yb11-12'], [12, 'C44-45 L2 L3-13/2', { cue: ['cloth'], light: 'none' }]),
   },
   /* the short blade, and the storm */
   flurry: {

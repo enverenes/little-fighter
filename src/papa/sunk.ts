@@ -6,7 +6,7 @@ import { Eel } from './eel';
 import { found } from './ends';
 import { LEVELS } from './hard';
 import { within } from './pace';
-import { herBoat, itHears } from './scenes';
+import { herBoat, itHears, theyHold } from './scenes';
 import type { Actor, Pad, World } from './world';
 
 /** Somebody in his chain. Freed he goes up; those who come back at the end hold on to something else. */
@@ -39,7 +39,7 @@ export class Sunk {
     const from = SUNK.from[part]; w.hero.y = part ? 128 : 150; w.hero.z = 37; this.was = w.hero.x;
     this.souls = SOULS.filter(s => s[0] > from - 40).map(([x, high, who, wakes], i) => ({ x, high, y: high, who, wakes: !!wakes, id: i, state: 'sleeps', t: i * 37, face: -1 }));
     if (part) this.freed = 1; if (part > 1) this.gate = 200; if (part > 3) this.boat = 200; this.seen = from > SHADOW; while (this.next < PASSES.length && PASSES[this.next][0] < from) this.next++; this.murk = this.gloom(from);
-    this.eel = new Eel(w, this); if (part > 3) { w.locked = w.up = true; this.eel.begin(); }
+    this.eel = new Eel(w, { bars: BARS.at as unknown as readonly [number, number], clear: BARS.clear, drain: SUNK.drain, mouth: DEPTH.drain, top: DEPTH.top, high: h => h.y, draws: (h, dx, dy) => { h.x += dx; h.y += dy; }, hurt: (q, dmg, vx, vy) => this.hurt(q, dmg, vx, vy), exhale: (q, x, y) => this.exhale(q, x, y), last: q => q.play(theyHold()) }); if (part > 3) { w.locked = w.up = true; this.eel.begin(); }
   }
   /** In some places light falls down to him, in the others there is none. */
   private gloom(x: number) { const lit = POCKETS.reduce((d, p) => Math.min(d, Math.abs(p - x)), 999); return Math.max(.1, Math.min(1, (lit - 250) / 210)); }

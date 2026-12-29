@@ -19,7 +19,7 @@ const WIDE = 104, HIGH = 118, SINKS = 7;
 /** Whoever is large reaches so far with what he holds, and a man so far. */
 export const ARMS = { large: [270, 250], small: [150, 124] } as const;
 /** Light that comes up out of the ground: the first letters of its drawings, and how high it does. The rest of such a drawing is only in the air. */
-const ROOTS: readonly (readonly [RegExp, number])[] = [[/^(A(3[5-7]|[4-8]\d)|Ab)\d*$/, 80], [/^(G\d|Rc|Rl|Aa[6-9]|Ag)/, 20], [/^(C3[2-9]|C4|L|D[789])/, 14]];
+const ROOTS: readonly (readonly [RegExp, number])[] = [[/^(A(3[5-7]|[4-8]\d)|Ab)\d*$/, 80], [/^(G\d|Yb[89]|Xv|Xk|Yl|Rc|Rl|Aa[6-9]|Ag)/, 20], [/^(C3[2-9]|C4|L|D[789])/, 14]];
 
 /** What becomes of a blow he begins there. */
 export function begins(l: Land, a: Actor, move: string): string {

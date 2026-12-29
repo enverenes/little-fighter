@@ -26,7 +26,7 @@ export const echo: Record<string, Move> = {
   },
   /** The blade goes up over his shoulder and begins to glow, and he lets it stand there for a moment. */
   smash: {
-    steps: beats([20, 'H5-25/2', { cue: ['cloth'] }], [17, 'H28-46/2', { cue: ['guard'] }], [4, 'G7-8', { move: 16, cue: ['icut'] }], [2, 'G9-10', { hit: DOWN }], [8, 'G11-14', { hit: DOWN, cue: ['ground'], shake: 6 }], [12, 'G16-26/2'], [12, 'G28-40/2', { cue: ['cloth'] }], [12, 'G44-60/2']),
+    steps: beats([20, 'H5-17/2', { cue: ['cloth'] }], [15, 'Yb1-2', { cue: ['guard'] }], [6, 'Yb3-7', { move: 16, cue: ['icut'] }], [2, 'Yb8', { hit: DOWN }], [8, 'Yb9', { hit: DOWN, cue: ['ground'], shake: 6 }], [12, 'Yb10-12'], [12, 'C44-45 L2 L3-13/2', { cue: ['cloth'], light: 'none' }], [12, 'L14-26/6 L27-35/2', { light: 'none' }]),
   },
   /** Through the father and out on the other side. */
   charge: {

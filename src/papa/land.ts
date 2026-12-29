@@ -176,6 +176,8 @@ export class Land {
     if (this.blocked(x, e.top - GRIP.hands, HALF - 1, GRIP.hands - 4) || under > e.top - GRIP.hands + .6 || !GRIP.over.some(n => !this.blocked(e.x + a.face * n, e.top, HALF - 1))) return;
     a.grip = { x, top: e.top, t: 0, up: -1, on: e.on, low: under > e.top - GRIP.low, from: [a.x - x - a.face * GRIP.near, feet - e.top + GRIP.hands] }; a.vx = a.vy = 0; w.set(a, 'clings'); w.cue('body', e.x, 1.3, .45); w.say({ k: 'own', what: 'grit', x: e.x, z: -e.top, y: 0, n: 6 });
   }
+  /** Whether his hand would find one where he is, with room for him to hang there and to get over it. */
+  finds(a: Actor) { const hands = a.at! + a.y + GRIP.hands, e = this.edge(a.x, a.face, hands); return !!e && !this.blocked(e.x - a.face * HALF, e.top - GRIP.hands, HALF - 1, GRIP.hands - 4) && GRIP.over.some(n => !this.blocked(e.x + a.face * n, e.top, HALF - 1)); }
   /** The edge a hand finds there, on that side: of stone with air over it, of a plank with none before it, or of a piece of ground that moves. */
   private edge(x: number, face: 1 | -1, hands: number): { x: number; top: number; on?: Slab } | null {
     const cx = Math.floor((x + face * (HALF + GRIP.far)) / CELL), at = face > 0 ? cx * CELL : (cx + 1) * CELL, finds = (top: number) => hands >= top - GRIP.more && hands <= top + GRIP.less;
