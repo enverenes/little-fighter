@@ -4,10 +4,10 @@ import type { Drum } from './drum';
 import type { Hearths } from './hearths';
 import type { Lad } from './lad';
 import type { Land } from './land';
-import type { Step, Who } from './moves';
+import type { Hit, Step, Who } from './moves';
 import type { Actor, Beat, Pad, Wave, World } from './world';
 
-export type Name = 'causeway' | 'gate' | 'rails' | 'vein' | 'sluice' | 'frost' | 'ebb' | 'belfry' | 'roofs' | 'marsh' | 'hulk' | 'mole' | 'ward' | 'cistern' | 'tread' | 'tideway';
+export type Name = 'causeway' | 'gate' | 'rails' | 'vein' | 'sluice' | 'frost' | 'ebb' | 'belfry' | 'roofs' | 'marsh' | 'hulk' | 'mole' | 'ward' | 'cistern' | 'tread' | 'tideway' | 'works';
 
 /** Somebody who has to be fought and who belongs to such a stretch alone. The engine shows his bar and gives him what it gives everybody of his size. */
 export interface Rival { /** It goes its own ways: neither ground nor walls hold it. */ readonly own?: boolean;
@@ -17,7 +17,7 @@ export interface Rival { /** It goes its own ways: neither ground nor walls hold
   /** One tick of thought, what he does when a move has run its course, and what a drawing of his sets off besides a blow. */
   think(w: World, a: Actor): void; after(w: World, a: Actor): void; act?(w: World, a: Actor, s: Step): void;
   /** A blow has reached him: how much of him is left, and how firm he still stands. And the great one, that throws everybody about. */
-  wear(w: World, a: Actor, dmg: number): void; stagger(w: World, a: Actor): void;
+  wear(w: World, a: Actor, dmg: number): void; stagger(w: World, a: Actor): void; /** Iron: it isn't hurt like the others, it says itself what a blow does to it. */ bangs?(w: World, a: Actor, hit: Hit, by: Actor, dir: number): boolean;
 }
 
 /** What happens there. Everything but `fly` may be missing. */

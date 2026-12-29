@@ -1,5 +1,6 @@
 // The rules of the story mode, without a single line about drawing or audio, so tests can play it.
 // One tick is 1/60 s. x runs along the street, z is how far down the street one stands, y is height.
+import { EMBER } from './flint';
 import type { Hooked } from './hook';
 import type { Grasp } from './land';
 import { within } from './pace';
@@ -188,8 +189,7 @@ const BODY: Record<Who, { half: number; tall: number }> = { hero: { half: 9, tal
 const LIFE: Record<Small, number> = { fisher: 38, hound: 18, whaler: 34, bearer: 66, jailer: 50, wretch: 20, ladler: 40, husk: 70, shrike: 22, warden: 44, echo: 46, lurer: 40, listener: 36, mower: 40 };
 /** What one stroke of his bell costs, and how far it carries. */
 export const PEAL = { price: 30, reach: 250, daze: 95 } as const;
-/** What it costs to set his sword on fire, for how long it burns, how much deeper it cuts, and how long it goes on burning in whoever it met. */
-export const EMBER = { price: 25, burns: 460, edge: 1.25, after: 110 } as const;
+export { EMBER } from './flint';
 /** Who comes out of the ground: how far from the middle of the picture, how far down the street, after how many ticks, and what it is. */
 export type Come = readonly [x: number, z: number, after: number, who?: Small, grim?: boolean];
 /** `at`: where the street closes behind him. */
@@ -379,7 +379,7 @@ export class World {
   /** The two who wait between the chapters: the one who carries his brother, and the one who is never warm. `up`: he has met them. */
   yoke: Actor | null = null; readonly bond = new Bond(); stoker: Actor | null = null; readonly furnace = new Furnace(); up = false;
   /** What he is doing just now, as Sevrin sees it: a new number for every new thing he begins. */
-  deed = { n: 0, kind: '' }; private skims = 0; private quicks = 0;
+  deed = { n: 0, kind: '' }; private skims = 0; /** Something has thrown him up again: he can strike in the air as if he had just leapt. */ rests() { this.skims = 0; } private quicks = 0;
   rage = 0; phase = 1; wave = -1; locked = false; slow = 0; over = false;
   /** 'cold' is grief, 'hope' after her voice, 'rage' once he hears her suffer. */
   mood: 'cold' | 'hope' | 'rage' = 'cold';
@@ -908,7 +908,7 @@ export class World {
     if (b.who === 'hero' && b.move === 'roll' && s.safe && by !== b) this.given.slips(this, by);
     if (s.safe && !(this.land && b.who === 'mender' && /^(hang|aim)$/.test(b.move)) || b.move === 'dying' || this.quiet && b.who !== 'hero') return false;
     if (b.who === 'morrow' && this.gaol.plea) { by.freeze = b.freeze = 6; b.flash = 4; this.shake(3); this.say({ k: 'spark', ...at, y: 44, dir, kind: 'blood', big: true }); this.gaol.strike(this, b); return true; }
-    if (b.who === 'ram') return this.mill!.ram.struck(this, b, hit, by, dir);
+    if (b.who === 'ram') return this.mill ? this.mill.ram.struck(this, b, hit, by, dir) : this.stretch?.rival?.bangs?.(this, b, hit, by, dir) ?? false;
     if (b.who === 'sevrin' && by.who === 'hero' && this.smith.meet(this, b)) return true;
     if (sunken(b) && !hit.breaks && !this.great) { this.wet(b.x, b.z, 4); this.cue('odrip', b.x); return false; } // under the mirror a light cut finds nothing
     const freeze = (n: number) => { by.freeze = Math.max(by.freeze, n); b.freeze = Math.max(b.freeze, n); };

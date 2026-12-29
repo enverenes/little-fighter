@@ -157,7 +157,7 @@ export abstract class Scape<R extends Rules> implements Look {
     each((cx, cy, x, y, k) => { if (k !== ':') return; g.fillStyle = this.tint.dark; g.fillRect(x, y, CELL, CELL); for (const s of [-1, 1]) if (at(cx + s, cy) === ' ') edge(s, cy, x, y); });
     if (any) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = this.tint.shade; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.globalCompositeOperation = 'source-over'; }
     g.fillStyle = this.tint.dark; each((cx, cy, x, y, k) => { if (k === '#') g.fillRect(x, y, CELL, CELL); });
-    if (this.lay.fills) each((cx, cy, x, y, k) => { if (k !== '#') return; const f = this.box('fill'), u = (cx * CELL % f[2] + f[2]) % f[2], v = cy & 1 ? 0 : CELL, m = Math.min(CELL, f[2] - u); this.put(g, 'fill', x, y, [u, v, m, CELL]); if (m < CELL) this.put(g, 'fill', x + m, y, [0, v, CELL - m, CELL]); });
+    if (this.lay.fills) each((cx, cy, x, y, k) => { if (k !== '#') return; const f = this.box('fill'), u = (cx * CELL % f[2] + f[2]) % f[2], n = f[3] / CELL, v = (((-cy - 1) % n + n) % n) * CELL, m = Math.min(CELL, f[2] - u); this.put(g, 'fill', x, y, [u, v, m, CELL]); if (m < CELL) this.put(g, 'fill', x + m, y, [0, v, CELL - m, CELL]); });
     const stone = (cx: number, cy: number) => cy < 0 ? at(cx, 0) === '#' : at(cx, cy) === '#', under = this.box('under'), top = this.box('top');
     // a wall that is only two fields thick is a piece of its own, if the place has one
     const thin = this.lay.thin && this.box('pillar'), wall = (cx: number, cy: number) => !!thin && stone(cx, cy) && !stone(cx - 1, cy) && stone(cx + 1, cy) && !stone(cx + 2, cy);

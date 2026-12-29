@@ -10,7 +10,7 @@ import { DEEDS, LAYS, written, type Ask, type Deed, type Held } from './hands';
 import { sign, type Sign } from './signs';
 import { FOLLOWS } from './two';
 import { ULTIS } from './ulti';
-import { ARMS, CELLS, DECK, FORGE, HOLD, MIRROR, SEDGE, SPAN, STALLS, type Arm, type Pad, type Place } from './world';
+import { ARMS, CELLS, DECK, HOLD, MIRROR, SEDGE, SPAN, STALLS, type Arm, type Pad, type Place } from './world';
 
 export type Page = 'title' | 'map' | 'pause' | 'settings' | 'keys' | 'wall' | 'ways' | 'legs';
 /** What the menu needs from the game around it. */
@@ -56,7 +56,7 @@ const FIRST = 300, NEXT = 110; // ms until a held direction moves on again
 /** With what a row of blows begins, whichever blade he holds. */
 const FIRSTS: Record<Arm, string> = { sword: 'cut1', shard: 'quick1', quill: 'throw1', anchor: 'haul1' };
 /** The parts in which he fights his way down a street: one dot for each fight. */
-const FIGHTS: Partial<Record<Point, number>> = { village: stretchOf('roofs')!.parts, reeds: stretchOf('marsh')!.parts, wreck: stretchOf('hulk')!.parts, cells: stretchOf('ward')!.parts, sunk: stretchOf('cistern')!.parts, den: 2, raft: stretchOf('tideway')!.parts, foundry: FORGE.length + 1, mill: 5, lift: DECK.length, night: 5, rise: RISE.from.length, shells: STALLS.length + 1, bridge: SPAN.length, ruin: 2, sea: MIRROR.length, ...each(p => p.parts), causeway: stretchOf('mole')!.parts };
+const FIGHTS: Partial<Record<Point, number>> = { village: stretchOf('roofs')!.parts, reeds: stretchOf('marsh')!.parts, wreck: stretchOf('hulk')!.parts, cells: stretchOf('ward')!.parts, sunk: stretchOf('cistern')!.parts, den: 2, raft: stretchOf('tideway')!.parts, lift: DECK.length, night: 5, rise: RISE.from.length, shells: STALLS.length + 1, bridge: SPAN.length, ruin: 2, sea: MIRROR.length, ...each(p => p.parts), causeway: stretchOf('mole')!.parts, gate: stretchOf('works')!.parts, foundry: stretchOf('works')!.parts, mill: stretchOf('works')!.parts };
 /** Where each chapter begins in POINTS. */
 export const CHAPTERS = [0, POINTS.indexOf('causeway'), POINTS.indexOf('gate'), POINTS.indexOf('crucible') + 1, POINTS.indexOf('bridge'), POINTS.indexOf('sea')], COUNT = ['one', 'two', 'three', 'four', 'five', 'six'];
 const LEVELS = ['calm', 'rough', 'wild'] as const;

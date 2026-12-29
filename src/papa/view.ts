@@ -585,7 +585,7 @@ export class View {
   shows(a: Actor, w: World) { const pic = this.flow.pic(a, w.def(a)); return this.pierced.shows(a, w) ?? (w.heel ? this.casks.braced(a, w) : null) ?? this.jolts.pic(a, this.flow.bends) ?? pic; }
   turned(a: Actor) { return this.flipped(a.who, a.face); }
   /** Whoever hides on purpose, or in the dark. */
-  unseen(w: World, a: Actor) { return hidden(a) || veiled(w, a) || !!w.raft?.climbs.has(a.id) || a.who === 'angler'; }
+  unseen(w: World, a: Actor) { return hidden(a) || veiled(w, a) || !!w.raft?.climbs.has(a.id) || a.who === 'angler' || a.who === 'ram' && !!w.stretch; }
   /** The line around somebody, over whatever hides him. */
   lined(a: Actor, pic: string, x: number, y: number, color: string) {
     const f = this.frames[a.who][pic], im = this.shine.ring(a.who, pic, color); if (!f || !im) return; const c = this.g; c.save(); c.translate(half(x), half(y)); if (this.turned(a)) c.scale(-1, 1); c.drawImage(im, -(f[4] + 1) / FINE, -(f[5] + 1) / FINE, im.width / FINE, im.height / FINE); c.restore();
@@ -607,7 +607,7 @@ export class View {
     c.save(); c.translate(x, y); c.scale(face, 1); c.drawImage(im, -f[4], .5 - f[5], f[2], f[3]); c.restore();
   }
   actor(a: Actor, w: World, cam: number, dusk = 0) {
-    const on = a === w.hero ? this.pierced.rides(w) : null; if (on) { this.pierced.rider(w, on, cam, dusk); return; } this.stood(a, w, cam, dusk); this.pierced.over(a, w, cam);
+    if (a.who === 'ram' && w.stretch) return; const on = a === w.hero ? this.pierced.rides(w) : null; if (on) { this.pierced.rider(w, on, cam, dusk); return; } this.stood(a, w, cam, dusk); this.pierced.over(a, w, cam);
   }
   private stood(a: Actor, w: World, cam: number, dusk: number) {
     if (w.raft && this.boards.takes(w, a, dusk)) return; if (w.carry) { this.doorway.figure(w, w.carry, a, cam); return; }

@@ -29,12 +29,12 @@ export class Furnace {
   private want: Want | null = null; private last: Want | null = null; private chill = 0; private lonely = 0; private gulp = 0;
 
   /** Three heaps along the wall. */
-  pile(xs: readonly number[]) { this.heaps = xs.map(x => ({ x, z: 7, n: LOADS, t: 0, hit: 0 })); }
+  pile(xs: readonly number[], z = 7) { this.heaps = xs.map(x => ({ x, z, n: LOADS, t: 0, hit: 0 })); }
   private nearest(a: Actor) { return this.heaps.filter(p => p.n > 0).sort((p, q) => Math.abs(p.x - a.x) - Math.abs(q.x - a.x))[0]; }
 
   /** One tick of thought. */
   think(w: World, a: Actor) {
-    const h = w.hero, dx = h.x - a.x, gap = Math.abs(dx), dz = h.z - a.z, second = w.phase === 2; a.x = Math.max(w.cam + 40, Math.min(w.cam + 600, a.x));
+    const h = w.hero, dx = h.x - a.x, gap = Math.abs(dx), dz = w.land ? 0 : h.z - a.z, second = w.phase === 2; a.x = Math.max(w.cam + 40, Math.min(w.cam + 600, a.x));
     const face = () => { if (Math.abs(h.x - a.x) > 6) a.face = h.x > a.x ? 1 : -1; };
     if (/^(sweep|fling|coil)$/.test(a.move)) { if (!w.beat(a) && w.into(a) < 18) { face(); a.z += within(dz, second ? 1 : .8); } return; }
     if (a.move === 'suck') { if (!w.beat(a)) face(); if (w.into(a) < 40) a.z += within(dz, .4); return; }
@@ -51,7 +51,7 @@ export class Furnace {
     }
     const q = this.want, reach = q === 'sweep' ? 74 : q === 'suck' ? 190 : q === 'coil' ? 220 : 290; if (gap < reach && gap > (q === 'fling' ? 60 : 0) && Math.abs(dz) < (q === 'sweep' ? 14 : q === 'suck' ? 26 : 60)) this.start(w, a, q); else if (q === 'fling' && gap <= 60) this.want = 'sweep'; else this.go(w, a, h.x - a.face * (reach - 14), h.z, second ? 1.4 : 1.1);
   }
-  private go(w: World, a: Actor, x: number, z: number, v: number) { const ax = Math.max(w.cam + 40, Math.min(w.cam + 600, x)) - a.x, az = Math.max(6, Math.min(68, z)) - a.z, far = Math.abs(ax) > 4 || Math.abs(az) > 2; if (Math.abs(ax) > 4) a.x += within(ax, v); if (Math.abs(az) > 2) a.z += within(az, v * .7); w.set(a, far ? 'walk' : 'idle'); return far; }
+  private go(w: World, a: Actor, x: number, z: number, v: number) { const ax = Math.max(w.cam + 40, Math.min(w.cam + 600, x)) - a.x, az = w.land ? 0 : Math.max(6, Math.min(68, z)) - a.z, far = Math.abs(ax) > 4 || Math.abs(az) > 2; if (Math.abs(ax) > 4) a.x += within(ax, v); if (Math.abs(az) > 2) a.z += within(az, v * .7); w.set(a, far ? 'walk' : 'idle'); return far; }
   /** To the coal, with his back to everything else. */
   private fetch(w: World, a: Actor, p: Heap, v: number) {
     const side = a.x > p.x ? 1 : -1, x = p.x + side * REACH, to = x < w.cam + 44 || x > w.cam + 596 ? p.x - side * REACH : x; if (this.go(w, a, to, p.z + 5, v)) { if (Math.abs(to - a.x) > 6) a.face = to > a.x ? 1 : -1; return; }
@@ -74,7 +74,7 @@ export class Furnace {
   /** What the blows of the others do to him beside his wounds: deeper into the open door. */
   soft(a: Actor, by: Actor) { return a.move === 'suck' && (by.x - a.x) * a.face > 0 ? 1.7 : 1; }
   /** The shovel has thrown: one coal for where he stands, and one for either side of it. */
-  fling(w: World, a: Actor) { const n = w.phase === 2 ? 2 : 1; for (let i = -n; i <= n; i++) { w.slag.toss(w, a); const b = w.slag.blobs[w.slag.blobs.length - 1]; b.to = [b.to[0] + i * 54, Math.max(4, Math.min(70, b.to[1] + (i % 2 ? 15 : 0) * (a.id % 2 ? 1 : -1)))]; b.long += Math.abs(i) * 7; b.high += i * 6; b.from = [a.x + a.face * 56, a.z, 84]; } }
+  fling(w: World, a: Actor) { const n = w.phase === 2 ? 2 : 1; for (let i = -n; i <= n; i++) { w.slag.toss(w, a); const b = w.slag.blobs[w.slag.blobs.length - 1]; const x = b.to[0] + i * 54; b.to = [x, w.land ? -w.land.under(x, w.hero.at! + 20, 6, false) : Math.max(4, Math.min(70, b.to[1] + (i % 2 ? 15 : 0) * (a.id % 2 ? 1 : -1)))]; b.long += Math.abs(i) * 7; b.high += i * 6; b.from = [a.x + a.face * 56, a.z, 84]; } }
   /** All of him has come down. */
   landed(w: World, a: Actor) { w.set(a, 'crash'); w.rings.push({ x: a.x, z: a.z, r: 30, spent: false }); if (w.phase === 2) for (const s of [-1, 1]) w.slag.burn(a.x + s * 58, a.z + 2, 17, 170); }
   /** One tick of the heaps, of the wind in front of his door and of what he leaves behind him. */
