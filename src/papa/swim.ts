@@ -42,7 +42,7 @@ export class Swim {
     }
     const steers = struck || this.held ? 0 : a.move === 'kicks' && !now.free ? 0 : a.move === 'scythe' && !now.free ? .5 : 1, soft = struck || a.move === 'kicks' ? .05 : STROKE.soft;
     a.vx += (dx * STROKE.along * weak * steers - a.vx) * soft; a.vy += ((go ? dy * STROKE.up * weak * steers : near ? .5 : -.1) - a.vy) * soft; if (a.move === 'dying') a.vy += (-.35 - a.vy) * .05;
-    this.goes(w, a, top, go ? dx : 0, go ? dy : 0); if (!this.on) return true; if (!busy && !struck && (!/^(kicks|scythe)$/.test(a.move) || w.now(a).free && go)) { if (go && Math.abs(dx) > .2) a.face = dx > 0 ? 1 : -1; const still = !go || this.breathes && dy > -.2 && Math.abs(dx) < .2; w.set(a, still ? 'treads' : 'swims'); }
+    this.goes(w, a, top, go ? dx : 0, go ? dy : 0); if (!this.on) return true; if (!busy && !struck && (a.move !== 'kicks' && a.move !== 'scythe' || a.move === 'kicks' && w.now(a).free && go /* the arm with the sword comes back while he is swimming on already */)) { if (go && Math.abs(dx) > .2) a.face = dx > 0 ? 1 : -1; const still = !go || this.breathes && dy > -.2 && Math.abs(dx) < .2; w.set(a, still ? 'treads' : 'swims'); }
     const v = Math.hypot(a.vx, a.vy), want = v > .5 && /^(swims|kicks|scythe)$/.test(a.move) ? Math.atan2(a.vy, Math.max(.5, Math.abs(a.vx))) * Math.min(1, v / 1.4) : 0; this.lean += (Math.max(-1.2, Math.min(1.2, want)) - this.lean) * .14;
     this.breath(w, a, top); return true;
   }

@@ -24,6 +24,7 @@ export const LIGHTS: readonly Light[] = [
   light('Sa16-26'), light('Sa27-36'), light('Sa47-50'), light('Sa66-96', 'Sa67'), light('Sb22-33'), light('Sb55-86', 'Sb56'), // the short blade
   light('Xa5-9 Xl1-16'), light('Xi1-16 Xt1-14', 'Xi13'), light('Xj1-16'), light('Xw7-14 Xm1-14'), light('Xc5-13 Xn1-20'), light('Xd2-10 Xo1-18'), // in the air (slash.ts), and up out of the ground
   light('Aa23-29 Af1-16'), light('Aa30-46 Ag1-18'), light('Aa47-60'), light('Aa61-90'), light('Ah1-2 Ai1-14'), light('Ab53-82'), // and the anchor
+  light('Zp11-13'), // along the blade, under water
   light('Rc11-22 Rl23-25 Rl27-54/3 Rl57-72/3', 'Rc22'), // the great arc at the end of his run
   light('B13-33/2', '', { rises: 'B13' }), light('B13-33/2', '', { rises: 'Bu13' }), light('K34-97/3', '', { rises: 'K33' }), light('K34-97/3', '', { rises: 'Ku35' }),
 ];
