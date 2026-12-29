@@ -7,7 +7,7 @@ export const dips: Record<string, Move> = {
   /** One long stroke, and he glides on. */
   swims: { loop: true, steps: round('Xy1-16', 4, { 10: { cue: ['seastroke'] } }) },
   /** He stays where he is. */
-  treads: { loop: true, steps: round('J32-42/2', 9, { 0: { cue: ['cloth'] } }) },
+  treads: { loop: true, steps: round('Xz1-16', 5, { 0: { cue: ['cloth'] } }) },
   /** One kick with everything he has. */
   kicks: { steps: beats([14, 'Xy10-16', { cue: ['seadart'] }], [6, 'Xy1-2', { free: true }]) },
   /** Down here a blow is slow, and it carries him forward. */

@@ -81,6 +81,6 @@ test('on a run they stand in for the keepers now and then, and leave the same be
   assert.equal(mendRun({ ...setOut(5, 0, 'sword'), way: { land: 'shore', gives: 'scar', grim: false, other: true } }), null);
 });
 test('a fair player gets past both of them', () => {
-  const seeds = Array.from({ length: 12 }, (_, i) => i + 1), y = seeds.map(s => fight('cells', s, { out: true, gifts: ['bell', 'chain'], wave: OUT.length })), t = seeds.map(s => fight('foundry', s, { gifts: ['bell', 'chain'], wave: FORGE.length }));
-  for (const r of [y, t]) assert.ok(r.filter(x => x.how === 'cleared').length >= 9 && r.every(x => x.how !== 'stuck') && r.some(x => x.lost > 50), JSON.stringify(r));
+  const seeds = Array.from({ length: 18 }, (_, i) => i + 1), y = seeds.map(s => fight('cells', s, { out: true, gifts: ['bell', 'chain'], wave: OUT.length })), t = seeds.map(s => fight('foundry', s, { gifts: ['bell', 'chain'], wave: FORGE.length }));
+  for (const r of [y, t]) assert.ok(r.filter(x => x.how === 'cleared').length >= 14 && r.every(x => x.how !== 'stuck') && r.some(x => x.lost > 50), JSON.stringify(r));
 });

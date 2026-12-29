@@ -180,7 +180,7 @@ const hero: Record<string, Move> = {
   vault: { steps: safe(beats([12, 'Yd3-6', { cue: ['flip', 'cloth'] }], [12, 'Yd7-9'], [99, 'Yd10'])) },
   alight: { steps: beats([10, 'Yd11-15', { cue: ['land'], safe: true }], [6, 'Jl2-4', { free: true }], [12, 'Jl5-12', { cue: ['cloth'], free: true }]) },
   roll: {
-    steps: beats([3, 'O8 O11 O13', { move: 9, cue: ['roll'], safe: true }], [4, 'O16-19/3', { move: 19, safe: true }], [4, 'O22-25/3', { move: 21, safe: true }], [4, 'O28-31/3', { move: 19, safe: true }], [4, 'O34-37/3', { move: 9, safe: true, cue: ['step'] }], [5, 'O40 O43', { move: 3 }], [6, 'O45 O46 O48', { free: true }]),
+    steps: beats([3, 'O8 O11 O13', { move: 9, cue: ['roll'], safe: true }], [4, 'O16-19/3', { move: 19, safe: true }], [4, 'O22-25/3', { move: 21, safe: true }], [4, 'Xq1-2', { move: 19, safe: true }], [4, 'Xq3-4', { move: 9, safe: true, cue: ['step'] }], [5, 'Xq5-7', { move: 3 }], [6, 'Xq8-11', { free: true }]),
   },
   guard: { steps: beats([3, 'U4 U6 U7', { cue: ['guard'] }]) },
   hold: { loop: true, hum: 'breath', steps: round('U17-35/2', 6) },
