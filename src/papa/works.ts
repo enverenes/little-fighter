@@ -179,5 +179,5 @@ const a0 = -60 * CELL;
 
 export const WORKS: Plan = {
   wide: COLS * CELL, starts: BEGINS.map(([x]) => x * CELL), waves: [], mood: 'hope', rage: 0, boy: true, line: 262, air: ['#6b5a4a', .1], back: ['#ffd9a0', .4, 'top'], echo: .3, beds: { forge: 1, wind: .1 }, far: [['gchain', .4], ['creak', .5], ['dclang', .3], ['uslam', .2]],
-  lamps: [], pieces: true, art: ['works-far', 'works-hall', 'works-oven', 'works-well', 'works-loft', 'works-thumb', 'works-fire', 'works-maul'], thumb: { still: 'works-thumb', pan: -200, put: [['hero', 'Su55', 200, 304, 1]] }, parts: 5, begins: (w, part, intro) => new Works(w, part, intro),
+  lamps: [], pieces: true, art: ['works-far', 'works-hall', 'works-oven', 'works-well', 'works-loft', 'works-blaze', 'works-thumb', 'works-fire', 'works-maul'], thumb: { still: 'works-thumb', pan: -200, put: [['hero', 'Su55', 200, 304, 1]] }, parts: 5, begins: (w, part, intro) => new Works(w, part, intro),
 };
