@@ -17,7 +17,7 @@ import { after, fly, loose, MINDS, type Bolt } from './foes';
 import { CORE, shell, Slag } from './foundry';
 import { Furnace } from './furnace';
 import { Gaoler } from './gaoler';
-import { crowds, LEVELS, type Hard } from './hard';
+import { crowds, deep, LEVELS, SPARED, type Hard } from './hard';
 import { MILL } from './hammer';
 import { Ears } from './ears';
 import { DEN, HIDE, HOME, LIFT, MART, RAFT, REED } from './kin';
@@ -370,7 +370,7 @@ export class World {
   child: Actor | null = null; readonly waif = new Waif(); /** The same place years later: now he stands there, and somebody comes for him. */ turned: Turned | null = null; /** What stands here does what he does. */ keeper: Keeper | null = null;
   arm: Arm = 'sword'; readonly two = new Two();
   /** What he can still take back of his last wounds. */
-  readonly owed = new Owed();
+  readonly owed = new Owed(); /** Who struck him last, and when. */ private bitten = { by: -1, at: -99 };
   /** On the shoulders of whoever staggers. */
   readonly mount = new Mount();
   /** On a run (run.ts): what he carries and where he is. Null in the story. `twin`: he himself, at the end of it. */
@@ -925,7 +925,8 @@ export class World {
         this.set(b, 'block'); b.hp = Math.max(1, b.hp - 1); this.rage = Math.min(100, this.rage + 4); freeze(6); this.kick(dir, 2);
         this.say({ k: 'spark', ...at, x: b.x + b.face * 18, dir, kind: 'iron', big: false }); return true;
       }
-      const had = b.hp; b.hp -= hit.dmg * (this.turned ? 1 / LEVELS[this.hard].wound : LEVELS[this.hard].wound) * (this.run ? LEVELS[this.hard].run * (by.grim ? 1.25 : isSmall(by.who) ? 1 : TAME[this.run.layer]) * this.scars!.hide : 1); if (this.waif.known) b.hp = Math.max(SPARE, b.hp); if (this.turned) b.hp = Math.max(this.turned.least, b.hp); if (this.scene) b.hp = Math.max(1, b.hp); /* nobody dies while something is being told */ this.owed.struck(this, had - Math.max(0, b.hp)); this.rage = Math.min(100, this.rage + hit.dmg * 1.1); this.cue('body', b.x);
+      if (this.bitten.by !== by.id && this.tick - this.bitten.at < SPARED && this.land && !this.scene) return false; this.bitten = { by: by.id, at: this.tick };
+      const had = b.hp; b.hp -= (!this.land ? hit.dmg : deep(hit.dmg, by === b ? 'things' : isSmall(by.who) ? 'small' : 'great')) * (this.turned ? 1 / LEVELS[this.hard].wound : LEVELS[this.hard].wound) * (this.run ? LEVELS[this.hard].run * (by.grim ? 1.25 : isSmall(by.who) ? 1 : TAME[this.run.layer]) * this.scars!.hide : 1); if (this.waif.known) b.hp = Math.max(SPARE, b.hp); if (this.turned) b.hp = Math.max(this.turned.least, b.hp); if (this.scene) b.hp = Math.max(1, b.hp); /* nobody dies while something is being told */ this.owed.struck(this, had - Math.max(0, b.hp)); this.rage = Math.min(100, this.rage + hit.dmg * 1.1); this.cue('body', b.x);
       this.say({ k: 'spark', ...at, dir, kind: 'blood', big: hit.dmg > 14 });
       if (this.run) { if (b.hp <= 0 && this.run.more.breath > 0) { this.run.more.breath--; b.hp = MORE.breath; this.flash(.9); this.shake(9); this.cue('eburst', b.x); this.voice('girl_papa', true); this.say({ k: 'mend', x: b.x, z: b.z }); } this.scars!.on(this, 'hurt', by.x, by.z); }
     } else {

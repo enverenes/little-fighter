@@ -11,6 +11,11 @@ interface Level {
   run: number;
 }
 export const LEVELS: readonly [Level, Level, Level] = [{ wound: .6, rest: 1.35, heal: 1.4, parry: 13, owed: .65, chase: .88, run: 1 }, { wound: 1, rest: 1, heal: 1, parry: 9, owed: .45, chase: 1, run: 1.4 }, { wound: 1.35, rest: .7, heal: .65, parry: 7, owed: .3, chase: 1.07, run: 1.15 }];
+/** What a blow takes from him out of a hundred, in the middle of the three. Three or four from anybody at all and he is dead, so that a raised blade, a roll and a look at who moves first are worth more than striking away. The great ones and what falls or stands in his way go deeper in proportion, and what only gnaws at him stays small. */
+export const DEEP = { small: 20, each: .8, least: 5, great: 1.7, things: 1.6 } as const;
+export const deep = (dmg: number, by: 'small' | 'great' | 'things'): number => by === 'small' && dmg >= DEEP.least ? DEEP.small + dmg * DEEP.each : dmg * (by === 'great' ? DEEP.great : DEEP.things);
+/** For so many ticks after one of them has struck him nobody else does: two at once would leave him nothing to do. */
+export const SPARED = 30;
 /** On the lowest level the last of a large crowd stays away, on the highest one more comes, from the other side. */
 export function crowds(waves: readonly Wave[], hard: Hard): readonly Wave[] {
   if (hard === 1) return waves;
