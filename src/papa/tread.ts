@@ -16,13 +16,13 @@ const LEFT = -8, COLS = 114, LOW = 20, PIT = 7, TOP = 32;
 const PLACE: Site['boxes'] = [
   [LEFT, COLS, 0, 60],
   // the row under his own: he comes out of the water, a cell with a wall that is thinner than the others, and a door
-  [LEFT, 34, LOW, 27, ' '], [LEFT, -4, LOW - 6, LOW, ' '],
+  [LEFT + 1, 34, LOW, 27, ' '], [LEFT + 1, -4, LOW - 6, LOW, ' '],
   // the hall of the scales
   [34, 66, PIT, 50, ' '], [34, 40, PIT, LOW], [34, 41, TOP - 1, TOP], [60, 66, PIT, TOP], [47, 50, 10, 11, '='], [50, 53, 13, 14, '='], [47, 50, 16, 17, '='],
   // the way to the wheel, and the pit it hangs in
   [66, 81, TOP, 39, ' '], [80, 112, 0, 56, ' '], [80, 81, 20, TOP],
 ];
-const ROOMS: Site['rooms'] = [{ x0: 80, x1: 112, y0: 20, y1: 36, low: 500 }, { x0: 34, x1: 66, y0: PIT - 1, y1: 50 }, { x0: LEFT, x1: 34, y0: 13, y1: 30 }, { x0: 66, x1: 98, y0: TOP - 1, y1: 44 }];
+const ROOMS: Site['rooms'] = [{ x0: 80, x1: 112, y0: 14, y1: 60, low: 500 }, { x0: 34, x1: 66, y0: PIT - 1, y1: 50 }, { x0: LEFT, x1: 34, y0: 13, y1: 30 }, { x0: 66, x1: 98, y0: TOP - 1, y1: 44 }];
 /** The middle of the wheel, and how high its lowest point is. */
 export const WHEEL = { x: 96 * CELL, y: 514 } as const;
 /** Where he begins: out of the water, before the scales, at the fire, and in the wheel when nothing holds it any more. In fields. */
@@ -67,7 +67,7 @@ export class Tread extends Level {
     if (this.open < 0) { if (this.t % SOBS === 40) w.say({ k: 'cue', name: 'sob', x: 17 * CELL, level: .5 }); } else this.open++;
     const on = this.land.on(h), said = this.scales.tick(on, (s, x, top) => this.moves(s, x, top)); if (said === 'stops') { w.cue('dclang', on ? h.x : PANS.drum, .7); w.cue('gchain', PANS.drum, .8); w.shake(on ? 5 : 2); } if (said === 'spills') { w.cue('rfall', PANS.left + 50, 1.2, .7); w.say({ k: 'own', what: 'spills', x: PANS.left + 54, z: -PIT * CELL - 20, y: 0, n: 3 }); }
     if (this.scales.speed > .7 && this.t % 23 === 0) w.cue('gchain', PANS.drum, .7 + this.scales.speed * .12, .5);
-    this.wheel(w); this.drum.tick(w); this.loose?.tick(w); this.falls(w);
+    this.land.stays = /way|treads/.test(this.part) ? null : WHEEL.x - 320; this.wheel(w); this.drum.tick(w); this.loose?.tick(w); this.falls(w);
   }
   private gates(w: World) {
     const h = w.hero, want = { cell: this.lifted ? 0 : 1, back: this.part === 'way' || this.part === 'treads' && h.x < SHUT.ledge ? 0 : 1 };
@@ -135,10 +135,10 @@ export class Tread extends Level {
   protected again(_at: number) { this.land.safe = { x: WHEEL.x, at: WHEEL.y }; }
   protected falls(w: World) { if (this.loose && this.loose.over >= 0) return; if (this.loose && this.fell < 0) { const h = w.hero; let x = WHEEL.x; for (let n = 0; n < 9 && [-40, 0, 40].some(q => this.drum.floor(x + q) === null); n++) x += 30; this.land.safe = { x, at: this.drum.rim(x) }; void h; } super.falls(w); }
   /** Nobody gets out of the wheel. */
-  holds(w: World, a: Actor) { if (this.part === 'way' || this.part === 'treads' && a === w.hero && a.x < SHUT.ledge + 10) return; if (a === w.hero || a === w.morrow) { const x = Math.max(WHEEL.x - DRUM.wide + 34, Math.min(WHEEL.x + DRUM.wide - 34, a.x)); if (x !== a.x) { a.x = a.lx = x; a.vx = 0; } } }
+  holds(w: World, a: Actor) { if (this.part === 'way' || this.part === 'treads' && a === w.hero && a.x < SHUT.ledge + 10) return; if (a === w.hero || a === w.morrow) { const most = a === w.hero ? DRUM.wide - 52 : DRUM.wide - 34, d = a.x - WHEEL.x; if (Math.abs(d) > most) { const x = Math.abs(a.lx! - WHEEL.x) > most && Math.abs(d) < Math.abs(a.lx! - WHEEL.x) ? a.x : Math.abs(a.lx! - WHEEL.x) > most + 2 ? a.lx! - Math.sign(d) * 2 : WHEEL.x + Math.sign(d) * most; a.x = a.lx = x; a.vx = 0; } } }
 }
 
 export const TREAD: Plan = {
   wide: 114 * CELL, starts: BEGINS.map(([x]) => x * CELL), waves: [], mood: 'cold', rage: 0, line: 262, air: ['#7d9a96', .1], back: ['#cfe6dc', .4, 'top'], echo: .36, beds: { gaol: 1, wind: .1 }, far: [['hchain', .5], ['creak', .5], ['wail', .3], ['dclang', .24]],
-  lamps: [], pieces: true, art: ['tread-far', 'tread-pit', 'tread-way', 'tread-port', 'ward-cells', 'ward-den', 'tread-thumb'], thumb: { still: 'tread-thumb', pan: -200, put: [['hero', 'Su55', 200, 304, 1]] }, parts: 4, begins: (w, part, intro) => new Tread(w, part, intro),
+  lamps: [], pieces: true, art: ['tread-far', 'tread-pit', 'tread-way', 'tread-port', 'ward-cells', 'ward-den', 'tread-thumb', 'tread-fight', 'tread-loose'], thumb: { still: 'tread-thumb', pan: -200, put: [['hero', 'Su55', 200, 304, 1]] }, parts: 4, begins: (w, part, intro) => new Tread(w, part, intro),
 };

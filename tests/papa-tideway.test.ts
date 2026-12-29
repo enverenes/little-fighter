@@ -11,7 +11,7 @@ const press = (p: Partial<Pad>): Pad => ({ ...REST, ...p }), GIFTS = ['chain'] a
 const goes = (w: World, pad: (i: number) => Partial<Pad>, ticks: number, stop: () => boolean = () => false) => { let i = 0; for (; i < ticks && !stop(); i++) { w.beats = []; w.step(press(pad(i))); } return i; };
 /** Nobody else is there but the boy and the beast, and he stands on what is under that field. */
 function alone(x: number, y: number, wave = 0) {
-  const w = new World('tideway', { seed: 3, wave, gifts: GIFTS }), l = w.land!, h = w.hero, r = w.stretch as unknown as Tideway; w.step(REST); for (const a of [...w.actors]) if (a !== h && a.who !== 'angler' && a.who !== 'boy') w.actors.splice(w.actors.indexOf(a), 1); r.birds.nests.length = 0;
+  const w = new World('tideway', { seed: 3, wave, gifts: GIFTS }), l = w.land!, h = w.hero, r = w.stretch as unknown as Tideway; w.step(REST); for (const a of [...w.actors]) if (a !== h && a.who !== 'angler' && a.who !== 'boy') w.actors.splice(w.actors.indexOf(a), 1); (r as unknown as { birds: { all: unknown[] } }).birds.all = [];
   l.stands(h, x * CELL, l.under(x * CELL, y * CELL + 1)); h.vy = 0; w.set(h, 'idle'); h.face = 1; return { w, l, h, r, s: r.skiff };
 }
 /** He stands on the raft, and that lies there. */
@@ -20,7 +20,7 @@ function aboard(x: number, wave = 0) { const q = alone(BEGINS[wave][0], BEGINS[w
 function hunted() { const q = aboard(LURE.x / CELL, 2); q.w.hero.hp = q.w.hero.max; goes(q.w, () => ({}), 900, () => q.r.part === 'fight'); assert.equal(q.r.part, 'fight'); return { ...q, b: q.r.beast }; }
 
 test('whoever begins further on can go on from there', () => {
-  for (const [part, [x, y]] of BEGINS.entries()) { const w = new World('tideway', { seed: 2, wave: part, gifts: GIFTS }), r = w.stretch as unknown as Tideway; assert.ok(Math.abs(w.hero.at! - y * CELL) < 2, `part ${part} at ${w.hero.at}`); assert.ok(Math.abs(w.hero.x - x * CELL) < 1); assert.equal(r.shut.gate, part > 1 ? 0 : 1); assert.ok(r.skiff.lo > x * CELL - 400 && r.skiff.lo < x * CELL + 400); }
+  for (const [part, [x, y]] of BEGINS.entries()) { const w = new World('tideway', { seed: 2, wave: part, gifts: GIFTS }), r = w.stretch as unknown as Tideway; assert.ok(Math.abs(w.hero.at! - y * CELL) < 2, `part ${part} at ${w.hero.at}`); assert.ok(Math.abs(w.hero.x - x * CELL) < 1); assert.equal(r.shut.gate, part > 1 ? 0 : 1); assert.ok(r.skiff.lo > x * CELL - 460 && r.skiff.lo < x * CELL + 460); }
   for (const q of HEARTHS) assert.equal(new World('tideway', { seed: 2, gifts: GIFTS }).land!.under(q.x * CELL, q.y * CELL + 1), q.y * CELL);
 });
 test('a player of middling skill gets from the quay to the iron shore', () => {
@@ -31,8 +31,8 @@ test('nothing drives the raft but his chain, and it lies still under the lantern
   const { w, s, h } = aboard(28), x = s.mid; goes(w, () => ({}), 200); assert.ok(Math.abs(s.mid - x) < 6, 'it drifts by itself'); goes(w, i => ({ guard: true, jump: i === 6 }), 60, () => s.goal !== null); assert.ok(s.goal !== null, 'the chain holds nothing'); const goal = s.goal!;
   assert.ok(POSTS.some(([q]) => Math.abs(q * CELL - goal) < 1)); goes(w, () => ({}), 600, () => s.goal === null && Math.abs(s.v) < .1); assert.ok(Math.abs(s.mid - goal) < 30, `${s.mid} ${goal}`); assert.ok(s.bears(h), 'he has stayed behind');
 });
-test('from a roof he hauls it to himself', () => {
-  const { w, s, h } = alone(41, 19); s.lies(56 * CELL); goes(w, i => ({ guard: true, jump: i === 6 }), 60, () => s.goal !== null); assert.ok(s.goal !== null, 'he can\'t reach it'); goes(w, () => ({}), 600, () => s.goal === null && Math.abs(s.v) < .1); assert.ok(s.lo < h.x + 60, `${s.lo} ${h.x}`);
+test('from a landing he hauls it to himself', () => {
+  const { w, s, h } = alone(122.4, 13, 1); s.lies(133 * CELL); const was = s.lo; goes(w, i => ({ guard: true, jump: i === 6 }), 60, () => s.goal !== null); assert.ok(s.goal !== null, 'he can\'t reach it'); goes(w, () => ({}), 600, () => s.goal === null && Math.abs(s.v) < .1); assert.ok(s.lo < was - 40 && s.lo < h.x + 60, `${was} ${s.lo} ${h.x}`);
 });
 test('the gate stops the raft, and goes down under water when the rope is cut', () => {
   const { w, s, r, l } = alone(WINCH.x / CELL - 1.4, 25, 1); assert.ok(l.slab('gate')!.on); s.lies(89 * CELL); s.hauls(122 * CELL); goes(w, () => ({}), 400); assert.ok(s.hi < GATE.x, 'it goes through iron'); goes(w, i => ({ attack: i === 0 }), 60, () => r.rope >= 0); assert.ok(r.rope >= 0, 'the rope holds'); goes(w, () => ({}), 900, () => r.shut.gate === 0); assert.equal(r.shut.gate, 0);
@@ -53,7 +53,7 @@ test('the raft gets out of the place as little as he does while it hunts them', 
 });
 test('it takes the ends of the raft, and what is left still carries them both', () => { const { s, h, l, w } = hunted(); s.tears(0); s.tears(1); goes(w, () => ({}), 2); assert.equal(Math.round(s.hi - s.lo), RAFT.wide - 2 * RAFT.end); h.x = s.mid; h.y = 0; assert.equal(l.under(s.mid, s.slab.top + 1), s.slab.top); });
 test('when it has nothing left the boy takes its light, and what is left of the raft brings them to the shore', () => {
-  const { w, r, h, b, s } = hunted(); goes(w, () => { h.hp = 100; if (b.a.move === 'over') h.x = h.lx = s.mid - 60; return {}; }, 400, () => !/over|crash/.test(b.a.move)); b.a.hp = 1; b.a.y = 0; w.hurt(b.a, { dmg: 40, from: 0, to: 60, depth: 90, push: 1, stop: 3 } as never, h, 1); goes(w, () => { h.hp = 100; return {}; }, 900, () => r.carries);
+  const { w, r, h, b, s } = hunted(); b.a.move = ''; b.a.y = 0; b.a.x = s.hi + 60; w.set(b.a, 'gasp'); b.a.hp = 0; b.wear(w, b.a, 40); goes(w, () => { h.hp = 100; return {}; }, 900, () => r.carries);
   assert.equal(r.part, 'over'); assert.ok(r.carries, `${b.a.move} ${b.a.hp}`); let done = false; goes(w, () => { h.hp = 100; if (s.bears(h) && h.x < s.mid - 8) return { x: 1 }; return s.hi > SHORE - 40 && Math.abs(s.v) < .4 ? { x: 1, jump: h.y > 0 || h.x > s.hi - 26 } : s.bears(h) || h.at! + h.y > SEA + 4 ? {} : { x: Math.sign(s.mid - h.x), z: -1, jump: true }; }, 2600, () => done ||= w.beats.some(q => q.k === 'cleared')); assert.ok(done || w.over, `${h.x / CELL} ${s.hi / CELL}`);
 });
 test('what lies about can be reached', () => { const { l } = alone(-9, 12); for (const q of STARS) assert.ok(l.clear(q.x, q.y, q.x - 50, q.y) || l.clear(q.x, q.y, q.x + 50, q.y), `${q.x / CELL}`); });

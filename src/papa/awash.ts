@@ -26,7 +26,7 @@ const TOWN = 'tideway-far', MIST = 'tideway-mist', LOFT = 'tideway-loft', UNDER 
 /** The last wall of the town. Behind it there is only fog. And the room of the winch. In fields. */
 const ARCH = 180, ROOM = { x0: 101, x1: 108, y0: 25, y1: 30 } as const;
 /** In which row of the painting the water of the town, and of the open sea, begins. How much the backdrops and the row of roofs before them move. */
-const LINES = { [TOWN]: 300, [MIST]: 250 } as Readonly<Record<string, number>>, BY = { far: .03, mist: .04, row: .42 } as const;
+const LINES = { [TOWN]: 322, [MIST]: 250 } as Readonly<Record<string, number>>, BY = { far: .03, mist: .04, row: .42 } as const;
 /** The fronts of the houses: which, from where, and where their roof begins, in fields. */
 const FRONTS: readonly (readonly [name: string, x: number, wide: number, top: number, flip?: boolean])[] = [['front0', 33, 9, 18], ['front1', 57, 9, 20], ['front2', 156, 7, 17]];
 /** What only stands there: on which side of the water line, and in what. */
@@ -38,6 +38,14 @@ const DECK = 8, ARM = 26, SHINES = 150;
 /** So fast the mirror goes when he dives. */
 const DIVES = .09;
 interface Wisp { x: number; y: number; long: number; high: number; v: number; seed: number }
+
+const HAZE = { wide: 92, high: 58 } as const;
+/** One of four ways the strands lie. `adds`: what the light puts on top, else what it takes out of the grey. */
+const hazeOf = (n: number, adds: boolean) => {
+  const g = document.createElement('canvas'); g.width = HAZE.wide * 2; g.height = HAZE.high * 2; const c = g.getContext('2d')!, d = c.createImageData(g.width, g.height);
+  for (let y = 0; y < g.height; y++) for (let x = 0; x < g.width; x++) { const e = Math.hypot((x - HAZE.wide) / HAZE.wide, (y - HAZE.high) / HAZE.high), t = 1 - e + (grain(x * .045 + n * .35, y * .19 + n * 3) - .5) * .8 * Math.min(1, e * 2.2), s = e >= 1 ? 0 : Math.ceil(Math.max(0, Math.min(1, t)) * 5 - .6) / 5; if (s <= 0) continue; d.data.set(adds ? [Math.round(56 * s * s), Math.round(26 * s * s), 0, 255] : [255, Math.round(255 - 36 * s), Math.round(255 - 88 * s), 255], (y * g.width + x) * 4); }
+  c.putImageData(d, 0, 0); return g;
+};
 
 export class Awash extends Scape<Tideway> {
   private readonly lantern = new Lantern(this.v); /** How much one sees of what is under the water, 0 to 1. */ private dive = 0; private drenched = false; private readonly wets = new Map<CanvasImageSource, HTMLCanvasElement>(); private bubbles: { x: number; at: number; r: number; t: number; seed: number }[] = [];
@@ -69,7 +77,8 @@ export class Awash extends Scape<Tideway> {
     add(0, 0, X(ARCH), 0, H); add(1, X(ARCH), W, 0, H); add(2, X(ROOM.x0), X(ROOM.x1), Y(ROOM.y1), Y(ROOM.y0)); return l;
   }
   protected lies(n: number, cam: number, high: number): [name: string, x: number, y: number][] {
-    const name = [TOWN, MIST, LOFT, UNDER][n], im = this.v.img[name], k = im.width / FINE, tall = im.height / FINE, line = Math.round(FEET + 206 - SEA) - (LINES[name] ?? 0);
+    if (!n && cam + W / 2 > ROOM.x0 * CELL && !this.v.img[TOWN + '+']) { const a = this.v.img[TOWN], g = document.createElement('canvas'); g.width = a.width; g.height = a.height; const q = g.getContext('2d')!; q.translate(a.width, 0); q.scale(-1, 1); q.drawImage(a, 0, 0); (this.v.img as Record<string, CanvasImageSource>)[TOWN + '+'] = g; } // behind the wall one looks up the street from its other end
+    const name = !n && cam + W / 2 > ROOM.x0 * CELL ? TOWN + '+' : [TOWN, MIST, LOFT, UNDER][n], im = this.v.img[name], k = im.width / FINE, tall = im.height / FINE, line = Math.round(FEET + 206 - SEA) - (LINES[[TOWN, MIST][n]] ?? 0);
     if (n === 2) return [[name, Math.round(104.5 * CELL - cam - k / 2), Math.round(FEET + high - ROOM.y0 * CELL) - tall + 60]]; if (n === 3) { const l: [string, number, number][] = [], y = Math.round(FEET + high - SEA) - 30; for (let x = -Math.round((((cam + 400) * .5) % k + k) % k); x < W; x += k) l.push([name, x, y]); return l; }
     return [[name, Math.max(W - k, Math.min(0, Math.round((W - k) / 2 - (cam - (n ? 4400 : 1700)) * (n ? BY.mist : BY.far)))), line + Math.round((high - 206) * (high > 206 ? .3 : .85))]];
   }
@@ -93,13 +102,19 @@ export class Awash extends Scape<Tideway> {
   private long(c: CanvasRenderingContext2D, n: string, x: number, top: number, low: number) { const b = this.box(n); for (let y = top; y < low; y += b[3]) this.put(c, n, x, y, [0, 0, b[2], Math.min(b[3], low - y)]); }
   private fronts(w: World, c: CanvasRenderingContext2D) { for (const [n, x, wide, top] of FRONTS) { const u = Math.round(x * CELL - w.cam), b = this.box(n); if (u > W || u + b[2] < 0) continue; const y = FEET - top * CELL; this.put(c, n, u + ((wide * CELL - b[2]) >> 1), y); if (this.drenched) for (let v = y + b[3]; v < FEET; v += 120) this.put(c, n, u + ((wide * CELL - b[2]) >> 1), v, [0, b[3] - 124, b[2], 120]); } }
   /** Whether a lantern still burns: out there in the fog they go out behind him. */
+/** What a lantern makes of the fog round it: no disc, but torn strands of it that have taken on the colour of the flame. */
+  private mists(c: CanvasRenderingContext2D, x: number, y: number, n: number, k: number) {
+    if (!this.hazes.length) this.hazes = [0, 1, 2, 3].map(i => [hazeOf(i, false), hazeOf(i, true)] as const); const [dims, lifts] = this.hazes[((this.time >> 4) + n) & 3], u = Math.round(x) - HAZE.wide, v = Math.round(y) - HAZE.high;
+    c.save(); c.globalAlpha = k; c.globalCompositeOperation = 'multiply'; c.drawImage(dims, u, v); c.globalCompositeOperation = 'lighter'; c.drawImage(lifts, u, v); c.restore();
+  }
+  private hazes: (readonly [HTMLCanvasElement, HTMLCanvasElement])[] = [];
   private burns(w: World, i: number) { const r = this.rules(w); return i < 11 || r.part === 'way' && r.skiff.mid < POSTS[i][0] * CELL + 90; }
   private poles(w: World, c: CanvasRenderingContext2D) {
     const b = this.box('pole'), a = this.box('arm'); for (const [i, [x, y]] of POSTS.entries()) { const u = Math.round(x * CELL - w.cam), v = FEET - Math.round(y * CELL); if (u < -80 || u > W + 80) continue; const px = u - ARM - (b[2] >> 1); this.long(c, 'pole', px, v - 40, FEET); this.put(c, 'arm', px + (b[2] >> 1), v - 34); if (!this.drenched) this.lamp(c, u, v, this.burns(w, i), i); void a; }
   }
   /** One lantern. The dot at x, y is the middle of its glass. */
   private lamp(c: CanvasRenderingContext2D, x: number, y: number, burns: boolean, n: number) {
-    const b = this.box('lamp'), k = .82 + Math.sin(this.time / 7 + n * 2) * .05 + Math.sin(this.time / 2.7 + n) * .03; if (burns) { this.v.warmth(x, y, 96, k * .5); this.v.warmth(x, y, 44, k * .8); } this.put(c, burns ? 'lamp' : 'lamp0', x - (b[2] >> 1), y - 20); if (burns) this.v.warmth(x, y, 15, k);
+    const b = this.box('lamp'), k = .82 + Math.sin(this.time / 7 + n * 2) * .05 + Math.sin(this.time / 2.7 + n) * .03; if (burns) this.mists(c, x, y, n, k); this.put(c, burns ? 'lamp' : 'lamp0', x - (b[2] >> 1), y - 20); if (burns) this.v.warmth(x, y, 15, k);
   }
   private stacks(w: World, c: CanvasRenderingContext2D) { const b = this.box('stack'); for (const q of this.rules(w).stacks) { const x = Math.round(q.x - w.cam), gone = q.gone < 0 ? 0 : Math.min(1, q.gone / 34); if (x < -60 || x > W + 60) continue; const y = FEET - ARENA.top + Math.round(gone * gone * 96); this.long(c, 'stack', x - (b[2] >> 1), y, y + b[3]); if (this.drenched) this.long(c, 'stack', x - (b[2] >> 1), y + 40, FEET); } }
   /** The house that has come to lie over the way, and what still holds it. */

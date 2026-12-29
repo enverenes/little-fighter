@@ -53,8 +53,9 @@ export class Loose {
   /** Over the edge. For a moment nothing is heavy, and then there is the sea. */
   private drops(w: World) {
     const d = this.drum, h = w.hero, n = ++this.over; d.rolls(-WAY.most * Math.max(0, 1 - n / DROPS.floats)); this.v = n < DROPS.floats ? 5.2 : Math.max(.3, this.v * .975); this.far += this.v;
-    if (n < DROPS.floats && h.hp > 0) { h.y = Math.max(h.y, 0) + Math.max(0, 1.5 - n * .012); h.vy = 0; h.off = 99; if (h.move !== 'float') w.set(h, 'float'); if (n === 8) w.cue('boygasp', h.x + 40, 1, .7); }
+    if (n < DROPS.floats && h.hp > 0) { h.y = Math.max(h.y, 0) + Math.max(0, 1.5 - n * .012); h.vy = 0; h.off = 99; if (h.move !== 'float') w.set(h, 'float'); if ([-14, 0, 14].some(q => d.floor(h.x + q) === null)) h.x = h.lx = h.x + Math.sign(d.x - h.x) * 2.2; if (n === 8) w.cue('boygasp', h.x + 40, 1, .7); }
     if (n === DROPS.floats) { w.cue('seaplunge', d.x, .6); w.cue('seasurge', d.x); w.cue('wood', d.x, .6); w.shake(18); w.say({ k: 'own', what: 'sea', x: d.x, z: -d.y, y: 0, n: 1 }); }
+    if (n > DROPS.floats && d.floor(h.x) === null && h.at! + h.y < d.rim(h.x) - 26) { h.y = d.rim(h.x) - 26 - h.at!; h.vy = 0; if (h.hp > 0 && h.move !== 'float') w.set(h, 'float'); } // the sea carries him
     if (n === DROPS.over && !w.over && h.hp > 0) { w.over = true; w.say({ k: 'cleared' }); }
   }
 }

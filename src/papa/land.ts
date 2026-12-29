@@ -239,9 +239,10 @@ export class Land {
   private room(x: number, at: number) { return this.rooms.find(r => x >= (r.more && at >= r.more[0] * CELL ? r.more[1] : r.x0) * CELL && x < r.x1 * CELL && at >= r.y0 * CELL && at < r.y1 * CELL); }
   /** How high his feet were a tick ago. */
   private was = 0;
+  /** The left edge of the picture stands still there, whatever he does. */ stays: number | null = null;
   /** Where the left edge of the picture wants to be: it stays in his room. */
   eye(w: World) {
-    const h = w.hero, y = h.at! + h.y, r = this.room(h.x, y) ?? this.rooms[0], l = (r.more && y >= r.more[0] * CELL ? r.more[1] : r.x0) * CELL, e = Math.max(l, r.x1 * CELL - 640), by = h.x - 320;
+    if (this.stays !== null) return this.stays; const h = w.hero, y = h.at! + h.y, r = this.room(h.x, y) ?? this.rooms[0], l = (r.more && y >= r.more[0] * CELL ? r.more[1] : r.x0) * CELL, e = Math.max(l, r.x1 * CELL - 640), by = h.x - 320;
     for (const [end, stop, s] of [[r.x1 * CELL, e, 1], [l, l, -1]] as const) { const d = (end - h.x) * s; if (d < DOOR && this.room(end + s, y) && this.through(h.x, end, h.at!)) return stop + (by - stop) * (1 - d / DOOR); }
     return Math.max(l, Math.min(e, by + this.ahead));
   }

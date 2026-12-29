@@ -28,7 +28,7 @@ const PLACE: Site['boxes'] = [
 ];
 /** The street is seen from always the same height, unless he dives. */
 const LINE = 108;
-const ROOMS: Site['rooms'] = [{ x0: 216, x1: 248, y0: 4, y1: 24, low: LINE }, { x0: LEFT, x1: 95, y0: 8, y1: 26, low: LINE }, { x0: LEFT, x1: 95, y0: -1, y1: 20 }, { x0: 95, x1: 117, y0: -1, y1: 36 }, { x0: 117, x1: 216, y0: 8, y1: 26, low: LINE }, { x0: 117, x1: COLS, y0: -1, y1: 20 }, { x0: 248, x1: COLS, y0: 4, y1: 24, low: LINE }];
+const ROOMS: Site['rooms'] = [{ x0: 216, x1: 248, y0: 4, y1: 24, low: LINE }, { x0: LEFT, x1: 95, y0: 8, y1: 40, low: LINE }, { x0: LEFT, x1: 95, y0: -1, y1: 20 }, { x0: 95, x1: 117, y0: -1, y1: 36 }, { x0: 117, x1: 216, y0: 8, y1: 40, low: LINE }, { x0: 117, x1: COLS, y0: -1, y1: 20 }, { x0: 248, x1: COLS, y0: 4, y1: 24, low: LINE }];
 /** The lanterns: where, and how high. In fields. */
 export const POSTS: readonly (readonly [x: number, y: number])[] = [[21, 17], [36, 15.6], [56.4, 19], [73, 17], [89, 17], [122.6, 17], [128.2, 18.4], [148, 19], [162, 15.6], [176, 17.6], [187.4, 15.6], [202, 17.4], [217, 17]];
 /** And the last one, which isn't one. */
@@ -127,7 +127,7 @@ export class Tideway extends Level {
   /* ---------- the gate, and the house ---------- */
   private blade(w: World, h: Actor) {
     const hit = w.now(h).hit; if (!hit || h.freeze > 0) return; const y = h.at! + h.y + 30, meets = (x: number, at: number, r = 44) => { const d = (x - h.x) * h.face; return d > hit.from - 14 && d < hit.to + 14 && Math.abs(y - at) < r; };
-    if (this.rope < 0 && meets(WINCH.x, WINCH.y)) { this.rope = 0; h.freeze = 5; w.cue('chainsnap', WINCH.x, .8); w.cue('rope', WINCH.x); w.shake(5); w.say({ k: 'own', what: 'rope', x: WINCH.x, z: -WINCH.y, y: 0, n: 1 }); }
+    if (this.rope < 0 && meets(WINCH.x, WINCH.y)) { this.rope = 0; h.freeze = 5; w.cue('chainsnap', WINCH.x, .8); w.cue('chaul', WINCH.x, .7); w.shake(5); w.say({ k: 'own', what: 'rope', x: WINCH.x, z: -WINCH.y, y: 0, n: 1 }); }
     if (this.broken < 0 && this.t - this.hitAt > 22 && meets(HOUSE.prop.x, HOUSE.prop.y, 60)) { this.hitAt = this.t; h.freeze = 5; this.blows++; w.cue('wood', HOUSE.prop.x, .6); w.cue('creak', HOUSE.prop.x, .6); w.shake(3 + this.blows * 2); w.say({ k: 'own', what: 'prop', x: HOUSE.prop.x, z: -y, y: 0, n: this.blows }); if (this.blows >= HOUSE.blows) { this.broken = 0; this.land.slab('prop')!.on = false; w.cue('splint', HOUSE.prop.x, .7); w.cue('ground', HOUSE.x + 60, .6); w.shake(12); for (const q of w.actors) if (q.who === 'shrike') q.wait = 0; } }
     if (this.part === 'fight') { const q = this.beast.light(h.x, h.face, hit.to + 24); if (q && h.at! + h.y < SEA + 60) { h.freeze = 5; this.picks(w, q); } }
   }
