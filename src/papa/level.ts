@@ -104,15 +104,18 @@ export abstract class Level implements Stretch {
   protected cuts(h: Actor, hit: Hit, x: number, at: number) { const d = (x - h.x) * h.face; return d > hit.from - 14 && d < hit.to + 14 && Math.abs(h.at! + h.y - at) < 46; }
   /** What lay hidden gives him more life. */
   protected finds(w: World) { const h = w.hero; for (const [i, s] of this.site.stars.entries()) if (this.found[i] >= 0) this.found[i]++; else if (Math.abs(h.x - s.x) < 18 && Math.abs(h.at! + h.y - s.y) < 26) { this.found[i] = 0; w.say({ k: 'star', of: w.place + i }); h.max += STAR; h.hp = h.max; w.cue('fizz', h.x); w.cue('chime', h.x, .8, .8); w.say({ k: 'mend', x: h.x, z: h.z }); } }
+  /** How high the depth under somebody begins, and whether there is no water in it. */
+  protected depth(a: Actor) { return this.sea(a.x); } protected readonly rock: boolean = false;
+  private plunges(w: World, x: number, sea: number, n: number) { if (this.rock) { w.cue('rfall', x, 1.2, .35); return; } w.cue('seaplunge', x); w.say({ k: 'own', what: 'splash', x, z: -sea, y: 0, n }); }
   /** How far under the skin of a depth he has to be before it has him, and what else happens when he stands on firm ground again. */
   protected deep(_sea: number) { return 16; } protected again(_at: number) {}
   /** Into the water, or past everything. It is dark for a moment, and he stands where he last stood well. */
   protected falls(w: World) {
     const h = w.hero, feet = h.at! + h.y, still = this.site.sea;
-    for (const a of w.actors) { const sea = this.sea(a.x); if (a !== h && !a.gone && a.at! + a.y < sea - 14) { a.gone = true; a.hp = 0; w.cue('seaplunge', a.x); w.say({ k: 'own', what: 'splash', x: a.x, z: -sea, y: 0, n: 2 }); if (sea === still) w.rage = Math.min(100, w.rage + 8); } }
-    const sea = this.sea(h.x); if (this.fell < 0) { if (feet < sea - this.deep(sea) && h.hp > 0) { this.fell = 0; w.cue('seaplunge', h.x); w.cue('gurgle', h.x, 1, .7); w.shake(4); w.say({ k: 'own', what: 'splash', x: h.x, z: -sea, y: 0, n: 3 }); } return; }
+    for (const a of w.actors) { const sea = this.depth(a); if (a !== h && !a.gone && a.at! + a.y < sea - 14) { a.gone = true; a.hp = 0; this.plunges(w, a.x, sea, 2); if (sea === still || this.rock) w.rage = Math.min(100, w.rage + 8); } }
+    const sea = this.depth(h); if (this.fell < 0) { if (feet < sea - this.deep(sea) && h.hp > 0) { this.fell = 0; this.plunges(w, h.x, sea, 3); if (!this.rock) w.cue('gurgle', h.x, 1, .7); w.shake(4); } return; }
     const s = this.land.safe; if (++this.fell < DARK.in) { h.y = Math.max(-Math.max(h.at!, still), h.y); h.vx = 0; return; }
-    if (this.fell === DARK.in) { h.grip = undefined; h.taken = undefined; h.off = 0; this.again(s.at); this.land.stands(h, s.x, s.at); h.vx = 0; h.hp -= COSTS; if (h.hp <= 0) { w.set(h, 'dying'); w.slow = 30; } else w.set(h, 'touch'); w.cue('seagasp', h.x, 1, .8); this.land.sees(w, true); w.cuts(); }
+    if (this.fell === DARK.in) { h.grip = undefined; h.taken = undefined; h.off = 0; this.again(s.at); this.land.stands(h, s.x, s.at); h.vx = 0; h.hp -= COSTS; if (h.hp <= 0) { w.set(h, 'dying'); w.slow = 30; } else w.set(h, 'touch'); w.cue(this.rock ? 'cloth' : 'seagasp', h.x, 1, .8); this.land.sees(w, true); w.cuts(); }
     if (this.fell > DARK.in + DARK.out) this.fell = -1;
   }
 }

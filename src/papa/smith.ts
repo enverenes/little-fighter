@@ -10,6 +10,8 @@ const TOSS: Hit = { dmg: 14, from: 0, to: 0, depth: 0, push: 9, lift: 4.4, stop:
 const READY = /^(idle|walk|one|two|three)$/, LOOSE = new Set(['sa11', 'sb3', 'sb3b', 'sb7', 'sb7b', 'sc7']);
 /** Where his fist is, ahead of his feet and above them, and the way over his shoulder. */
 const FIST = { x: 33, y: 26 } as const;
+/** For so many ticks somebody can stand higher than he does. */
+const OVER = 84;
 type Want = 'slam' | 'sweep' | 'pour' | 'shout';
 
 /** The hands under the floor. `depth` 0 to 1: how far down he is. He can pull against them, and it only takes longer. */
@@ -29,24 +31,25 @@ export class Smith {
   marks = 0; of = ''; age = 999; grasp: Grasp | null = null;
   private deed = 0; private show = false; private want: Want | null = null; private last: Want | null = null; private said = -999; private held = 0; 
   /** Where his fire will run. */
-  lane = 0;
+  lane = 0; private over = 0;
 
   /** One tick of thought. */
   think(w: World, a: Actor) {
-    const h = w.hero, dx = h.x - a.x, gap = Math.abs(dx), dz = h.z - a.z, second = w.phase === 2, face = () => { if (Math.abs(h.x - a.x) > 6) a.face = h.x > a.x ? 1 : -1; };
-    if (this.grasp || a.move === 'bow') return;
+    const h = w.hero, dx = h.x - a.x, gap = Math.abs(dx), dz = w.land ? 0 : h.z - a.z, second = w.phase === 2, face = () => { if (Math.abs(h.x - a.x) > 6) a.face = h.x > a.x ? 1 : -1; };
+    if (this.grasp || a.move === 'bow' || w.land && !w.up) return; this.over = w.land && h.at! > a.at! + 30 ? this.over + 1 : 0; // where there are heights he begins only when he is called
     if (a.move === 'catch') { this.hold(w, a); return; }
     if (a.move === 'slam' && w.beat(a) < 2) { if (!w.beat(a)) face(); a.z += within(dz, second ? 1 : .8); return; }
     if (a.move === 'sweep' && !w.beat(a)) { face(); a.z += within(dz, .7); return; }
     if (a.move === 'pour' && !w.beat(a)) { face(); this.lane = h.z; return; }
     if (a.move !== 'idle' && a.move !== 'walk') return;
     if (h.hp <= 0) { w.set(a, 'idle'); return; }
-    const go = (x: number, z: number, v: number) => { const ax = x - a.x, az = Math.max(6, Math.min(68, z)) - a.z; if (Math.abs(ax) > 4) a.x += within(ax, v); if (Math.abs(az) > 2) a.z += within(az, v * .7); w.set(a, Math.abs(ax) > 4 || Math.abs(az) > 2 ? 'walk' : 'idle'); };
+    const go = (x: number, z: number, v: number) => { const ax = x - a.x, az = w.land ? 0 : Math.max(6, Math.min(68, z)) - a.z; if (Math.abs(ax) > 4) a.x += within(ax, v); if (Math.abs(az) > 2) a.z += within(az, v * .7); w.set(a, Math.abs(ax) > 4 || Math.abs(az) > 2 ? 'walk' : 'idle'); };
     if (a.wait > 0) {
       a.wait--; if (a.wait < 24) face(); if (this.show && a.wait > 4 && a.move === 'idle') { this.show = false; face(); w.set(a, this.count === 2 ? 'two' : 'one'); return; }
       if (gap > 150 && a.wait < 40) go(h.x - a.face * 130, h.z, .8); else w.set(a, 'idle'); return;
     }
     face();
+    if (this.over > OVER) { this.over = 0; this.start(w, a, 'shout'); return; } // whoever stands over him too long has the iron fall on him
     if (!this.want) {
       const list: Want[] = gap > 160 ? second ? ['shout', 'slam', 'slam'] : ['pour', 'pour', 'slam'] : gap > 96 ? second ? ['shout', 'slam', 'sweep'] : ['pour', 'slam', 'sweep'] : ['slam', 'sweep', 'sweep', 'slam'], ok = list.filter(m => m !== this.last);
       this.want = ok[Math.floor(w.rand() * ok.length)] ?? 'slam';
@@ -85,8 +88,10 @@ export class Smith {
     a.face = h.x > a.x ? 1 : -1; this.want = null; w.chain.link = null; h.vx = h.vy = 0; h.freeze = 0; h.face = a.face > 0 ? -1 : 1; this.held = 0; w.set(a, 'catch'); w.set(h, 'seized'); w.say({ k: 'spark', x: a.x + a.face * 30, z: a.z, y: 70, dir: a.face, kind: 'iron', big: true }); w.shake(6); return true;
   }
   private hold(w: World, a: Actor) {
-    const h = w.hero; if (h.move !== 'seized') return; const k = Math.min(1, ++this.held / 9); h.x += (a.x + a.face * FIST.x - h.x) * k; h.y += (FIST.y - h.y) * k; h.z += (a.z + 1 - h.z) * k; h.vy = 0;
+    const h = w.hero; if (h.move !== 'seized') return; this.beside(w, h, a); const k = Math.min(1, ++this.held / 9); h.x += (a.x + a.face * FIST.x - h.x) * k; h.y += (FIST.y - h.y) * k; if (!w.land) h.z += (a.z + 1 - h.z) * k; h.vy = 0;
   }
+  /** On one floor with him, wherever he stood. */
+  private beside(w: World, h: Actor, a: Actor) { if (w.land && h.at !== a.at) { h.y += h.at! - a.at!; h.at = a.at; h.z = -a.at!; } }
   private throw(w: World, a: Actor) { const h = w.hero; if (h.move !== 'seized') return; h.x = a.x - a.face * 22; h.y = 66; h.move = ''; w.set(h, 'idle'); w.hurt(h, TOSS, { ...a, x: a.x }, -a.face); }
 
   /* ---------- half of him, and the end ---------- */
@@ -101,7 +106,7 @@ export class Smith {
 
   /** The floor opens under him. `pull`: he fights it. */
   drag(w: World, pull: boolean) {
-    const g = this.grasp, h = w.hero, a = w.sevrin; if (!g || !a || h.hp <= 0 || w.mount.on) return; g.t++;
+    const g = this.grasp, h = w.hero, a = w.sevrin; if (!g || !a || h.hp <= 0 || w.mount.on) return; g.t++; if (g.t <= DRAG.come) this.beside(w, h, a);
     if (g.t <= DRAG.reel) { // the last blow drives them apart: the floor needs room
       const dir = a.x >= h.x ? 1 : -1; a.face = dir > 0 ? -1 : 1; const need = Math.max(0, DRAG.room - Math.abs(a.x - h.x)) / (DRAG.reel + 1 - g.t), to = Math.max(w.cam + 60, Math.min(w.cam + 580, a.x + dir * need)); h.x -= dir * (need - Math.abs(to - a.x)); a.x = to;
     }

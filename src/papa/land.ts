@@ -65,7 +65,7 @@ export class Land {
     const l = Math.floor((x - half) / CELL), r = Math.floor((x + half - .001) / CELL); let best = -400;
     for (let cy = Math.min(this.rows - 1, Math.floor((feet + .5) / CELL) - 1); cy >= 0 && (cy + 1) * CELL > best; cy--) for (let cx = l; cx <= r; cx++) { const c = this.cell(cx, cy); if (c === '#' || c === '=' && !through) { best = Math.max(best, (cy + 1) * CELL); break; } }
     for (const s of this.slabs) if (s.on && !(through && s.plank) && x + half > s.x && x - half < s.x + s.w && s.top <= feet + .5) best = Math.max(best, s.top);
-    const round = this.bend?.(x); if (round != null && round <= feet + 14) best = Math.max(best, round); return best;
+    const round = this.bend?.(x, feet); if (round != null && round <= feet + 14) best = Math.max(best, round); return best;
   }
   /** Whether there is no stone on the straight way from there to there. */
   clear(x0: number, y0: number, x1: number, y1: number) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 7); for (let i = 1; i < n; i++) if (this.stone(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false; return true; }
@@ -78,25 +78,25 @@ export class Land {
   /** Whether something stands there into which nobody goes by himself. */
   sharp?: (x: number, at: number) => boolean;
   /** The ground is round there, as in a wheel: how high it is at that point, or nothing. Whoever stands on it stays on it uphill and down, and what lies on it lies along it (drum.ts). */
-  bend?: (x: number) => number | null;
+  bend?: (x: number, /** Where the feet are of whoever asks: more than one of them can lie over the other. */ feet?: number) => number | null;
   /** How much higher the feet of the one are than those of the other. On round ground only what is over the ground counts. */
-  apart(a: Actor, b: Actor) { return this.bend && this.bend(a.x) !== null && this.bend(b.x) !== null ? b.y - a.y : b.y - b.z - a.y + a.z; }
+  apart(a: Actor, b: Actor) { return this.bend && this.bend(a.x, a.at! + a.y) !== null && this.bend(b.x, b.at! + b.y) !== null ? b.y - a.y : b.y - b.z - a.y + a.z; }
   slab(id: string) { return this.slabs.find(s => s.id === id); }
   /** What he stands on, if it is one of those that move. */
   on(a: Actor) { return a.y > 0 ? undefined : this.slabs.find(s => s.on && s.top === a.at && a.x + HALF > s.x && a.x - HALF < s.x + s.w); }
   /** From where to where somebody can walk from there without falling or running into a wall. */
   reach(x: number, at: number, half = 10): [number, number] {
-    if (this.bend?.(x) != null) { let l = x, r = x; while (x - l < 900 && this.bend(l - 5) != null) l -= 5; while (r - x < 900 && this.bend(r + 5) != null) r += 5; return [Math.min(x, l + half), Math.max(x, r - half)]; } const firm = (q: number) => this.under(q, at + 1, 1) === at && !this.blocked(q, at, 1, 40) && !this.sharp?.(q, at); let s = x; for (let n = 1; n <= HALF && !firm(s); n++) s = [x - n, x + n].find(firm) ?? s; // he can stand with one foot over the edge
+    if (this.bend?.(x, at) != null) { let l = x, r = x, y: number | null = at; while (x - l < 900 && (y = this.bend(l - 5, y)) != null) l -= 5; y = at; while (r - x < 900 && (y = this.bend(r + 5, y)) != null) r += 5; return [Math.min(x, l + half), Math.max(x, r - half)]; } const firm = (q: number) => this.under(q, at + 1, 1) === at && !this.blocked(q, at, 1, 40) && !this.sharp?.(q, at); let s = x; for (let n = 1; n <= HALF && !firm(s); n++) s = [x - n, x + n].find(firm) ?? s; // he can stand with one foot over the edge
     let l = s, r = s; while (r - x < 900 && firm(r + 5)) r += 5; while (x - l < 900 && firm(l - 5)) l -= 5; return [Math.min(x, l + half), Math.max(x, r - half)];
   }
 
   /** Where the ground under somebody ends to either side, but no further away than that. */
   ends(x: number, at: number, far: number): [number, number] {
-    const firm = (q: number) => this.bend?.(q) != null || this.under(q, at + 1, 1) === at; let a = x, b = x; if (!firm(x)) { const n = [4, -4, 8, -8].find(d => firm(x + d)); if (n === undefined) return [x, x]; a = b = x + n; }
+    const firm = (q: number) => this.bend?.(q, at) != null || this.under(q, at + 1, 1) === at; let a = x, b = x; if (!firm(x)) { const n = [4, -4, 8, -8].find(d => firm(x + d)); if (n === undefined) return [x, x]; a = b = x + n; }
     while (b - x < far && firm(b + 3)) b += 3; while (x - a < far && firm(a - 3)) a -= 3; return [a, b];
   }
   /** Whether the ground lies open there: at that height, and with air over it. */
-  open(x: number, at: number) { return this.bend?.(x) != null || this.under(x, at + 1, 4) === at && !this.stone(x, at + 4); }
+  open(x: number, at: number) { return this.bend?.(x, at) != null || this.under(x, at + 1, 4) === at && !this.stone(x, at + 4); }
   /** Dust rolls along the ground and never out over its edge: where it has to begin to have `far` units before it on that side. Nothing: there is hardly any ground. */
   rolls(x: number, at: number, side: 1 | -1, far: number): number | null { const [l, r] = this.reach(x, at, 0), has = side > 0 ? r - x : x - l; return has >= far ? x : has > far * .45 ? x - side * (far - has) : null; }
 
@@ -108,13 +108,13 @@ export class Land {
     const wide = half(a), tall = a.who === 'hero' ? TALL : Math.min(70, w.tall(a) * .8), mine = a.who === 'hero'; a.at ??= this.under(a.x, -a.z + 1, wide); a.lx ??= a.x;
     if (a.nailed || a.taken) return; if (a.hook) { pulls(w, this, a); return; } if (a.grip) { this.holds(w, a); return; }
     // to the side, as far as there is no stone. Whoever has a mind of his own doesn't walk over an edge, but anybody can be thrown over one
-    if (a.y <= 0 && a.vy <= 0) a.at = this.bend?.(a.x) ?? a.at; let feet = a.at + a.y; const from = a.lx, on = this.on(a), hangs = a.who === 'shrike' && /^(rise|hang|walk|swoop|perch|starts|held)$/.test(a.move) || roped(a); a.x += a.vx + (on?.dx ?? 0); if (on) feet += on.dy;
+    if (a.y <= 0 && a.vy <= 0) { const r = this.bend?.(a.x, a.at); if (r != null && Math.abs(r - a.at) < STEP) a.at = r; } let feet = a.at + a.y; const from = a.lx, on = this.on(a), hangs = a.who === 'shrike' && /^(rise|hang|walk|swoop|perch|starts|held)$/.test(a.move) || roped(a); a.x += a.vx + (on?.dx ?? 0); if (on) feet += on.dy;
     if (a.y <= 0 && !hangs && (mine ? BLOWS.test(a.move) : !/^(hurt|thrown|flung|open|dying|floor)$/.test(a.move) && a.daze <= 0)) { const [l, r] = this.reach(from, a.at, wide); a.x = Math.max(Math.min(l, from), Math.min(Math.max(r, from), a.x)); }
     if (this.blocked(a.x, feet, wide, tall)) { const way = Math.sign(a.x - from); let x = from; if (!this.blocked(x, feet, wide, tall)) while (Math.abs(x - a.x) >= 1 && !this.blocked(x + way, feet, wide, tall)) x += way; else x = this.out(x, feet, wide, tall); a.x = x; a.vx = 0; }
     if (mine && a.y > 0 && a.vy < -HELPS.falls && !a.falls && w.held.z <= .5 && AIRY.test(a.move)) this.meetsEnd(a, from, feet);
     if (mine) { this.shies(a, feet); if (a.y <= 0 && !a.falls) this.foots(w, a, from); else if (!a.falls && this.blocked(a.x, feet, wide, HEAD) && !this.blocked(a.x, feet - DUCKS, wide, TALL)) { feet -= DUCKS; a.vy = Math.min(a.vy, 0); } } else if (a.y <= 0 && LIES.test(a.move)) this.tumbles(a, feet);
     // up and down
-    const walks = a.y <= 0 && a.vy <= 0 && !hangs ? this.bend?.(a.x) : null; if (walks != null) feet = Math.max(walks, this.under(a.x, feet, wide, !!a.falls)); a.at = this.under(a.x, feet, wide, !!a.falls); if (a.falls) a.falls--; a.y = Math.max(0, feet - a.at);
+    const walks = a.y <= 0 && a.vy <= 0 && !hangs ? this.bend?.(a.x, feet) : null; if (walks != null && Math.abs(walks - feet) < STEP) feet = Math.max(walks, this.under(a.x, feet, wide, !!a.falls)); a.at = this.under(a.x, feet, wide, !!a.falls); if (a.falls) a.falls--; a.y = Math.max(0, feet - a.at);
     if (a.y < .01) a.y = 0;
     if (hangs) a.vy = 0;
     else if (a.y > 0 || a.vy !== 0) {
@@ -263,6 +263,8 @@ export class Land {
 /** So far before the end of a room the picture begins to go through the doorway with him: in the doorway he stands in its middle. */
 const DOOR = 190;
 /** So far ahead of him the picture looks and so quickly it turns its look when he turns; so quickly it goes after him sideways and up and down, and how softly it starts and stops; and so far under him it looks when he falls. */
+/** Round ground carries whoever stands on it up and down by so much in a tick at most: anything more is another ground. */
+const STEP = 24;
 const PIC = { ahead: 34, turns: .05, goes: .09, rises: .1, soft: .3, falls: 70 } as const;
 /** What carries him forward and stops where the ground does. */
 const BLOWS = /^(cut\d|quick\d|haul\d|stab|slam|guard|parry|hurt|land|howl|rage|yank|pull)$/;

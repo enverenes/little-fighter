@@ -45,16 +45,17 @@ export class Heat {
   }
 
   /* ---------- under the figures ---------- */
+  /** Where there are heights the ground is seen from the side: what lies on it is a thin strip. */ private side = false;
   under(w: World) {
-    const v = this.v, cam = w.cam, c = v.g, t = v.time;
+    const v = this.v, cam = w.cam, c = v.g, t = v.time; this.side = !!w.land;
     if (w.slag.pools.length && !w.great) { // the light they throw on the plates around them
       for (const p of w.slag.pools) { const k = Math.min(1, p.t / 8, (p.life - p.t) / 60), r = p.r * 2.6; cast(c, 'fire', p.x - cam, TOP + p.z, r, r * .42, .34 * k * (.86 + Math.sin(t / 5 + p.x) * .14)); }
-      for (const p of [...w.slag.pools].sort((a, b) => a.z - b.z)) if (!p.run) this.pool(p.x - cam, TOP + p.z, p.r, p.t, p.life);
+      for (const p of [...w.slag.pools].sort((a, b) => a.z - b.z)) if (!p.run) this.pool(p.x - cam, TOP + p.z + (this.side ? 3 : 0), p.r, p.t, p.life);
       for (const l of streams(w.slag.pools)) this.stream(l, cam);
     }
     for (const b of w.slag.blobs) if (b.t > 0 && !b.home) { const k = b.t / b.long, x = b.to[0] - cam, y = TOP + b.to[1]; cast(c, 'fire', x, y, 18 + Math.floor(k * 4) * 5, 7 + Math.floor(k * 4) * 2, .5 + k * .5); v.falls(x, y, 6 + k * 8); }
     const s = w.sevrin; if (s?.move === 'pour' && w.beat(s) < 2) { // the crack in the plates through which it will run lights up from his feet onwards
-      const y = Math.round(TOP + w.smith.lane), from = s.x - cam + s.face * 66, on = w.beat(s) ? 330 : w.into(s) * 10.5, tone = TONES.iron, at = (n: number) => y + crack(Math.round(s.x + s.face * (66 + n)));
+      const y = Math.round(TOP + w.smith.lane), from = s.x - cam + s.face * 66, on = w.beat(s) ? 330 : w.into(s) * 10.5, tone = TONES.iron, at = (n: number) => this.side ? y + 2 : y + crack(Math.round(s.x + s.face * (66 + n)));
       for (let n = 0; n < on; n += 60) cast(c, 'fire', from + s.face * (n + 30), y, 46, 11, .16 + Math.min(.3, (on - n) / 500));
       for (let n = 0; n < on; n++) { if (grain(n * .31, 9.1) < .17) continue; const back = on - n, k = back < 10 ? 0 : back < 34 ? 1 : grain(n * .2, t * .16) > .5 ? 2 : 3, x = from + s.face * n; v.ink.dot(x, at(n), v.ink.color(tone[k])); if (grain(n * .23, 2.7) > .56) v.ink.dot(x, at(n) + 1, v.ink.color(tone[Math.min(4, k + 1)])); if (n % 23 === 7) for (let q = 1; q < 3 + n % 5; q++) v.ink.dot(x + s.face * (q >> 1), at(n) + (n % 2 ? q : -q), v.ink.color(tone[Math.min(4, k + 1 + (q > 3 ? 1 : 0))])); }
     }
@@ -74,7 +75,7 @@ export class Heat {
     const i = this.v.ink, tone = TONES.iron, t = this.v.time, dir = l[0].run!, a = l[0], b = l[l.length - 1], y = Math.round(TOP + a.z), left = Math.max(cam - 8, Math.min(a.x, b.x) - a.r), right = Math.min(cam + 648, Math.max(a.x, b.x) + a.r);
     const old = (x: number): readonly [age: number, cool: number] => { let near = l[0], far = Infinity; for (const p of l) { const d = Math.abs(p.x - x); if (d < far) { far = d; near = p; } } const age = near.t - (x - near.x) * dir / 7.4; return [age, Math.max(0, (age / near.life - .5) * 2)]; };
     for (let x = Math.floor(left); x <= right; x++) {
-      const [age, cool] = old(x); if (age <= 0) continue; const ends = Math.min(1, (x - left + 1) / 9, (right - x + 1) / 9), open = 1 - (1 - Math.min(1, age / 10)) ** 2, own = 2.4 + 5.4 * grain(x * .052, 8.7) ** 1.4 + 1.8 * grain(x * .21, 3.1), h = own * open * ends * (1 - cool * .3), mid = y + crack(x);
+      const [age, cool] = old(x); if (age <= 0) continue; const ends = Math.min(1, (x - left + 1) / 9, (right - x + 1) / 9), open = 1 - (1 - Math.min(1, age / 10)) ** 2, own = 2.4 + 5.4 * grain(x * .052, 8.7) ** 1.4 + 1.8 * grain(x * .21, 3.1), h = own * open * ends * (1 - cool * .3) * (this.side ? .6 : 1), mid = this.side ? y + 3 : y + crack(x);
       for (let dy = -Math.ceil(h * .7); dy <= h; dy++) { const d = Math.abs(dy) / (dy < 0 ? h * .7 : h); if (d > 1 && dy) continue; const n = grain((x - dir * t * .5) * .13, dy * .45 + 2.2), deep = d * d * 3.5 + (n - .5) * 2.1 + cool * 2.8 - (age < 9 ? 1.2 : 0); if (cool > .82 && n > 1.6 - cool) continue; i.dot(x - cam, mid + dy, i.color(deep > 3.6 ? '#1c0f10' : tone[Math.max(0, Math.min(4, Math.floor(deep + .4)))])); }
       const cell = Math.floor(x / 19), first = x === cell * 19 + Math.floor(grain(cell * 5.3, 1.7) * 17), much = grain(cell * 3.9, 6.1); if (!first || age < 7) continue;
       if (much > .52) { const down = grain(cell * 2.3, 9.4) > .42 ? 1 : -1, long = Math.min(age - 7, 4 + much * 11) | 0; for (let k = 1; k <= long; k++) { const fx = x + dir * Math.round(k * .9 + (grain(k * .7, cell) - .5) * 2), fy = mid + down * Math.round(own * .5 + k * .42), c = i.color(cool > .25 || k < long * .3 && cool > .1 ? '#1c0f10' : tone[k === long ? 1 : k > long * .55 ? 2 : 3]); i.dot(fx - cam, fy, c); if (k === long && much > .7) i.dot(fx + dir - cam, fy, c); } }
@@ -83,13 +84,13 @@ export class Heat {
   }
   /** Molten iron on the plates: it has run apart in fingers and thrown drops around itself, is white where it is thickest, and a black skin closes over it from the edge. */
   pool(x: number, y: number, r: number, age: number, life: number) {
-    const i = this.v.ink, tone = TONES.iron, open = 1 - (1 - Math.min(1, age / 9)) ** 2, cool = Math.max(0, (age / life - .5) * 2), R = r * open, ry = R * .34, seed = Math.round((x + this.v.pan) * .37) % 89; if (R <= 1 || x < -R * 1.4 - 4 || x > 644 + R * 1.4) return;
+    const i = this.v.ink, tone = TONES.iron, open = 1 - (1 - Math.min(1, age / 9)) ** 2, cool = Math.max(0, (age / life - .5) * 2), R = r * open, low = this.side ? .1 : .34, ry = Math.max(2, R * low), seed = Math.round((x + this.v.pan) * .37) % 89; if (R <= 1 || x < -R * 1.4 - 4 || x > 644 + R * 1.4) return;
     const far = (w: number) => .76 + .46 * grain(Math.cos(w) * 1.7 + seed, Math.sin(w) * 1.7 + seed * .6) + .26 * grain(Math.cos(w) * 5 + seed, Math.sin(w) * 5) ** 2; // how far it has run to this side
     for (let dy = -Math.ceil(ry * 1.4); dy <= ry * 1.4; dy++) for (let dx = -Math.ceil(R * 1.4); dx <= R * 1.4; dx++) {
       const u = dx / R, q = dy / ry, d = Math.hypot(u, q) / far(Math.atan2(q, u)); if (d > 1) continue; const n = grain((dx + x + this.v.pan) * .16 + age * .03, dy * .5 - age * .02), deep = d * d * 3.5 + (n - .5) * 1.5 + cool * 2.8; if (cool > .82 && n > 1.6 - cool) continue;
       i.dot(x + dx, y + dy, i.color(deep > 3.7 ? '#1c0f10' : tone[Math.max(0, Math.min(4, Math.floor(deep + .45)))]));
     }
-    for (let f = 0; f < 7; f++) { const w = f * .9 + seed, k = (1.12 + grain(f * 3.7, seed) * .5) * R, dx = Math.round(Math.cos(w) * k), dy = Math.round(Math.sin(w) * k * .34), l = 1 + Math.floor(grain(f * 1.9, seed + 4) * 3.4), c = i.color(cool > .3 ? '#1c0f10' : tone[cool > .1 || l < 2 ? 3 : 2]); for (let o = 0; o < l; o++) i.dot(x + dx + o, y + dy, c); if (l > 2) i.dot(x + dx + 1, y + dy - 1, c); }
+    for (let f = 0; f < 7; f++) { const w = f * .9 + seed, k = (1.12 + grain(f * 3.7, seed) * .5) * R, dx = Math.round(Math.cos(w) * k), dy = Math.round(Math.sin(w) * k * low), l = 1 + Math.floor(grain(f * 1.9, seed + 4) * 3.4), c = i.color(cool > .3 ? '#1c0f10' : tone[cool > .1 || l < 2 ? 3 : 2]); for (let o = 0; o < l; o++) i.dot(x + dx + o, y + dy, c); if (l > 2) i.dot(x + dx + 1, y + dy - 1, c); }
     if (cool < .7) for (let f = 0; f < 4; f++) { const at = (age * .9 + f * 13) % 34, h = Math.sin(at / 34 * Math.PI) * (6 + (f * 7 + Math.floor(x)) % 6) * (1 - cool), fx = x + (grain(f * 3.1, x * .2) - .5) * R * 1.5; for (let k = 0; k < h; k++) i.dot(fx + Math.sin((age + k * 5) / 6 + f) * k * .16, y - k, i.color(tone[k < h * .3 ? 1 : k < h * .7 ? 2 : 3])); }
   }
 
@@ -121,16 +122,16 @@ export class Heat {
     const d = w.smith.grasp?.depth ?? 0, beat = w.beat(a), flat = 5 + Math.max(0, d - .66) / .34 * 31; return beat < 2 ? d * 8 : beat < 4 ? 2.2 + Math.max(0, d - .28) / .38 * 9.8 : beat > 4 ? flat : Math.max(flat, 12 - w.into(a) * 1.5);
   }
   private dark(w: World, behind: boolean) {
-    const g = w.smith.grasp!, v = this.v, i = v.ink, age = g.t - DRAG.come; if (age < 0) return; const x = g.x - w.cam, y = TOP + g.z, shut = Math.max(0, g.after - 30) / 60, wide = Math.min(1, age / 26) * Math.max(0, 1 - shut); if (wide <= 0) return;
+    const g = w.smith.grasp!, v = this.v, i = v.ink, age = g.t - DRAG.come; if (age < 0) return; const side = w.land ? .3 : 1, x = g.x - w.cam, y = TOP + g.z + (w.land ? 5 : 0), shut = Math.max(0, g.after - 30) / 60, wide = Math.min(1, age / 26) * Math.max(0, 1 - shut); if (wide <= 0) return;
     if (behind) {
-      const R = 78 * wide, ry = 20 * wide; for (let dy = -Math.ceil(ry); dy <= ry; dy++) { const q = dy / ry, e = R * Math.sqrt(Math.max(0, 1 - q * q)) * (.93 + grain(dy * .6, age * .04) * .12), n = Math.round(e); for (let dx = -n; dx <= n; dx++) { const rim = Math.abs(dx) > n - 2 || Math.abs(q) > .93, wave = grain((dx + age * .25) * .06, dy * .6 + age * .03); i.dot(x + dx, y + dy, i.color(rim ? '#2c4a5c' : wave > .72 ? '#14303c' : '#03060a')); } } i.flush(v.g);
+      const R = 78 * wide, ry = 20 * wide * side; for (let dy = -Math.ceil(ry); dy <= ry; dy++) { const q = dy / ry, e = R * Math.sqrt(Math.max(0, 1 - q * q)) * (.93 + grain(dy * .6, age * .04) * .12), n = Math.round(e); for (let dx = -n; dx <= n; dx++) { const rim = Math.abs(dx) > n - 2 || Math.abs(q) > .93, wave = grain((dx + age * .25) * .06, dy * .6 + age * .03); i.dot(x + dx, y + dy, i.color(rim ? '#2c4a5c' : wave > .72 ? '#14303c' : '#03060a')); } } i.flush(v.g);
     }
     for (const [n, [dx, dz, late, face, big]] of HANDS.entries()) {
       if (dz < 0 !== behind) continue; const t = age - late; if (t < 0) continue; const calm = Math.floor((t + n * 9) / 13) % 4, lost = g.depth, deep = lost > .97 ? 5 : lost > .84 ? 4 : lost > .62 ? 3 : 2;
       const pic = g.after > 0 ? g.after < 22 + n * 3 ? 'ha10' : 'ha11' : t < 5 ? 'ha0' : t < 11 ? 'ha1' : deep === 5 ? 'ha10' : deep === 4 ? 'ha0' : deep === 3 ? calm % 2 ? 'ha1' : 'ha0' : big ? calm < 2 ? 'ha3' : calm === 2 ? 'ha2' : 'ha3' : calm % 3 ? 'ha1' : 'ha3';
-      const in1 = Math.min(1, t / 40) * 9 + lost * 14; v.limb(pic, x + dx - Math.sign(dx) * in1, y + dz + 2, -face);
+      const in1 = Math.min(1, t / 40) * 9 + lost * 14; v.limb(pic, x + dx - Math.sign(dx) * in1, y + dz * side + 2, -face);
     }
-    if (!behind && age > 30) { const d = g.depth, calm = Math.floor(age / 11) % 2, pic = g.after ? g.after < 20 ? 'ha10' : 'ha11' : d < .1 ? 'ha8' : d < .3 ? calm ? 'ha9' : 'ha8' : d < .62 ? calm ? 'ha5' : 'ha9' : d < .8 ? 'ha6' : d < .93 ? 'ha7' : 'ha10'; if (pic !== 'ha6' || d > .7) v.limb(pic, x, y + 11, 1); }
+    if (!behind && age > 30) { const d = g.depth, calm = Math.floor(age / 11) % 2, pic = g.after ? g.after < 20 ? 'ha10' : 'ha11' : d < .1 ? 'ha8' : d < .3 ? calm ? 'ha9' : 'ha8' : d < .62 ? calm ? 'ha5' : 'ha9' : d < .8 ? 'ha6' : d < .93 ? 'ha7' : 'ha10'; if (pic !== 'ha6' || d > .7) v.limb(pic, x, y + (w.land ? 5 : 11), 1); }
   }
 
   /* ---------- the sword on fire ---------- */

@@ -7,7 +7,7 @@ import type { Land } from './land';
 import type { Hit, Step, Who } from './moves';
 import type { Actor, Beat, Pad, Wave, World } from './world';
 
-export type Name = 'causeway' | 'gate' | 'rails' | 'vein' | 'sluice' | 'frost' | 'ebb' | 'belfry' | 'roofs' | 'marsh' | 'hulk' | 'mole' | 'ward' | 'cistern' | 'tread' | 'tideway' | 'works';
+export type Name = 'causeway' | 'gate' | 'rails' | 'vein' | 'sluice' | 'frost' | 'ebb' | 'belfry' | 'roofs' | 'marsh' | 'hulk' | 'mole' | 'ward' | 'cistern' | 'tread' | 'tideway' | 'works' | 'delve';
 
 /** Somebody who has to be fought and who belongs to such a stretch alone. The engine shows his bar and gives him what it gives everybody of his size. */
 export interface Rival { /** It goes its own ways: neither ground nor walls hold it. */ readonly own?: boolean;
@@ -117,6 +117,7 @@ export interface Look {
   light?(w: World): void;
   /** How somebody lies in the water: how far their head is over their feet's way, up is more than nothing, 0: as they are drawn. */
   leans?(w: World, a: Actor): number;
+  /** How much lower somebody stands in the picture than in the rules, where the ground hangs crooked. */ dips?(w: World, a: Actor): number;
   /** The keys over his head. */
   signs?(w: World): { keys: readonly string[]; now?: boolean; how?: 'press' | 'hold' | 'mash'; part?: number; sign?: string } | null;
 }

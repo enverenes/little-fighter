@@ -566,7 +566,7 @@ export class World {
   }
   foes() { return this.quiet || this.keeper?.free ? [] : this.actors.filter(a => a !== this.hero && a.move !== 'dying' && a.hp > 0 && a.move !== 'shut' && a.move !== 'homes'); }
   /** Whoever has a bar of its own at the bottom of the screen. */
-  get boss() { return this.quiet || this.turned?.free || this.keeper?.free ? null : this.giant ?? (this.gaol.plea || this.stretch?.drum && this.stretch.drum.sees !== 'fights' ? null : this.morrow) ?? (this.smith.grasp && this.smith.grasp.t > 100 ? null : this.sevrin) ?? (this.met ? this.mender : null) ?? (this.waif.known ? null : this.child) ?? (this.up ? this.yoke ?? this.stoker : null) ?? this.twin ?? (this.up ? this.mill?.ram.a ?? this.sunk?.eel.a ?? this.raft?.maw.a ?? this.market?.hoard.a : null) ?? (this.stretch?.rival?.up ? this.stretch.rival.a : null) ?? (this.mother.plea || this.gale ? null : this.veyra); }
+  get boss() { return this.quiet || this.turned?.free || this.keeper?.free ? null : this.giant ?? (this.gaol.plea || this.stretch?.drum && this.stretch.drum.sees !== 'fights' ? null : this.morrow) ?? (this.smith.grasp && this.smith.grasp.t > 100 || this.stretch && !this.up ? null : this.sevrin) ?? (this.met ? this.mender : null) ?? (this.waif.known ? null : this.child) ?? (this.up ? this.yoke ?? this.stoker : null) ?? this.twin ?? (this.up ? this.mill?.ram.a ?? this.sunk?.eel.a ?? this.raft?.maw.a ?? this.market?.hoard.a : null) ?? (this.stretch?.rival?.up ? this.stretch.rival.a : null) ?? (this.mother.plea || this.gale ? null : this.veyra); }
   private nest() { this.mender = this.spawn('mender', NEST.x, 34, 1, 540); this.set(this.mender, 'sews'); }
 
   private chained(x: number) { this.yoke = this.spawn('yoke', x, 24, -1, 540); this.set(this.yoke, 'tend'); }

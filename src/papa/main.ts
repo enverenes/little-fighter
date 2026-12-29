@@ -133,7 +133,7 @@ function wakes() {
 function begin(at: Point, wave = 0) {
   if (at === 'chain') { reached(save, at); pact = new Pact(); beds({}, .3); go('chain'); return; } if (at === 'home') { reached(save, at); enter('home', {}); return; }
   // the anchor lies in his boat: until he has it, he comes with the blade he had
-  const arm = save.arm, spare = save.spare, first = at === 'sea' && !save.arms.includes('anchor'); if (at === 'village' && !wave) save.homed = null; reached(save, at, wave);
+  const arm = save.arm, spare = save.spare, first = at === 'sea' && !save.arms.includes('anchor'); if (at === 'village' && !wave) save.homed = null; reached(save, at, wave || (stretchOf(placeAt(at)) ? partOf(at) : 0));
   if (at === 'causeway' && !wave && WHOLE) { enter('village', { empty: true }); return; } if (at === 'sluice' && !wave) { beds({}, .6); go('sinks'); return; } if (at === 'flood') { enter('belfry', { flood: true }); return; } if (stretchOf(placeAt(at))) { const from = wave || partOf(at); enter(placeAt(at) as Place, from ? { wave: from } : { intro: true }); return; }
   if (at === 'sunk' || at === 'rise') { enter(at, wave ? { wave } : { intro: true }); return; }
   if (at === 'reeds' || at === 'den' || at === 'raft' || at === 'shells' || at === 'lift') { enter(at, wave ? { wave } : { intro: true }); return; }
@@ -233,7 +233,7 @@ function listen(w: World) {
     else if (b.k === 'star') { if (!save.stars.includes(b.of)) save.stars.push(b.of); store(save); } else if (b.k === 'won') { if (b.gift) win(save, b.gift, b.ulti); if (w.flood && w.place === 'belfry') reached(save, 'flood'); if (b.arm) wields(save, b.arm); store(save); sound.cue('pact', 0, .8); hands.rumble(.8, 260); }
     else if (b.k === 'mine') paid = HUNG.has(`mine${b.n}` as Panel) ? b.n : 0; else if (b.k === 'seen') { if (HUNG.has(b.pic) || b.pic === 'parts') kept = b.pic; } else if (b.k === 'soon') { if (HUNG.has(b.pic)) view.ready(b.pic, 0); } else if (b.k === 'past') dreams = DREAMS ? b.of : ''; else if (b.k === 'woke') woke = true; else if (b.k === 'homed') { save.homed = b.is; store(save); } else if (b.k === 'found') { if (!save.finds.includes(b.name as Find)) save.finds.push(b.name as Find); store(save); }
     else if (b.k === 'end') {
-      if (w.ruin) { remember('lost', () => { beds({ sea: .5 }, 2); go('calm'); }); return; } if (w.place === 'crucible') { begin('sluice'); return; } if (w.night) { go('slip'); return; } if (w.sunk) { begin('den'); return; }
+      if (w.ruin) { remember('lost', () => { beds({ sea: .5 }, 2); go('calm'); }); return; } if (w.place === 'crucible' || w.place === 'delve') { if (trial) onward(); else begin('sluice'); return; } if (w.night) { go('slip'); return; } if (w.sunk) { begin('den'); return; }
       if (w.turned) { beds({ sea: .5, stillsea: .5 }, 3); go('done'); return; } if (w.keeper) { beds({}, 1.5); go('grows'); return; } if (w.place === 'deep') { if (w.waif.small) { beds({ hush: .9, stillsea: .5 }, 2); go('hold'); } else if (w.waif.known) go('back'); else go('her'); return; }
       if (w.place === 'pier') { begin(w.veyra!.hp <= 0 ? 'ruin' : 'plea'); return; }
       go('bell'); }
