@@ -51,12 +51,14 @@ export class Soot extends Scape<Works> {
     if (b.what === 'valve') { v.flares.add('clash', x - 6, y - 34, 2, 'iron', w.hero.face); v.spray(x, y - 34, 14, SEA, 0, y); }
     if (b.what === 'lead') { const u = y - 10; v.flares.add('melt', x - 8, u, 2, 'iron'); for (let k = 0; k < 26; k++) v.bit(x - 8 - r() * 5, u - 20 - r() * 56, -r() * .7, r() * .5, 34 + r() * 40, LEAD[k % 3], .1); for (let k = 0; k < 3; k++) v.puff(x - 12, u - 30 - k * 18, 30 + k * 6, 9, 'smoke', 0, -.3, -.5); }
     if (b.what === 'douse') { for (let k = 0; k < 7; k++) v.puff(x + (k - 3) * 9, y - 30 - r() * 44, 40 + r() * 26, 13 + r() * 6, 'amber', 0, (k - 3) * .22, -.6 - r() * .5); v.flares.add('crown', x, y, 3, 'tide'); v.spray(x, y - 60, 30, SEA, 0, y); }
-    if (b.what === 'stamps') { const half = b.n / 2; for (const s of [-1, 1]) { v.kick(x + s * half * .8, y, s * 1.6); for (let k = 0; k < 7; k++) v.bit(x + s * (half - 4 + r() * 6), y - 1, s * (.6 + r() * 2.4), -r() * 2, 24 + r() * 22, k % 4 ? TINT.grit[k % 3] : HOT[2], .16); } if (b.n > 190) for (const s of [-1, 1] as const) v.flares.add('shock', x + s * 44, y + 1, 3, 'soot', s); }
+    if (b.what === 'stamps') { const half = b.n / 2; for (const s of [-1, 1]) { v.kick(x + s * half * .8, y, s * 1.6); for (let k = 0; k < 7; k++) v.bit(x + s * (half - 4 + r() * 6), y - 1, s * (.6 + r() * 2.4), -r() * 2, 24 + r() * 22, k % 4 ? TINT.grit[k % 3] : HOT[2], .16); } if (b.n > 190) for (const s of [-1, 1] as const) { v.flares.add('wash', x + s * 48, y + 1, 4, 'smoke', s); v.flares.gush(x + s * 46, y, 3, 'smoke', s, -1.1); v.flares.add('land', x + s * 40, y + 1, 3, 'smoke', s, 3); } }
     if (b.what === 'gate') { v.spray(x, y - 3, 22, TINT.dirt, 0, y); for (const s of [-1, 1]) v.kick(x + s * 8, y, s * 1.5); }
     if (b.what === 'gallery') { for (let k = 0; k < 40; k++) v.bit(x + (r() - .5) * 136, y + r() * 14, (r() - .5) * 2.4, -r() * 2.4, 40 + r() * 34, TINT.grit[k % 3], .17); for (let k = 0; k < 5; k++) v.puff(x + (k - 2) * 26, y, 34 + r() * 16, 13, 'soot', 0, (k - 2) * .2, .2); }
     if (b.what === 'floor') { for (let k = 0; k < 90; k++) v.bit(x + (r() - .5) * 310, y + r() * 20, (r() - .5) * 2.4, -r() * 2.6, 50 + r() * 50, k % 9 ? TINT.grit[k % 3] : HOT[k % 5], .15); for (let k = 0; k < 14; k++) v.puff(x + (r() - .5) * 290, y + r() * 50, 44 + r() * 40, 15 + r() * 10, 'soot', 0, (r() - .5) * .8, .3 + r() * .7); }
   }
+  fresh() { super.fresh(); this.burnt = -1; }
   tick(w: World) {
+    const cold = !w.stoker || w.stoker.hp <= 0; this.burnt = this.burnt < 0 ? cold ? 1 : 0 : Math.max(0, Math.min(1, this.burnt + (cold ? .004 : -.02)));
     super.tick(w); const r = this.rules(w), v = this.v, t = this.time, R = Math.random, seen = (x: number, more = 60) => x > w.cam - more && x < w.cam + W + more, bit = (x: number, y: number, k: number) => v.bit(x, y, (R() - .5) * .5, -.4 - R() * .9, 50 + R() * 60, HOT[1 + k % 4], -.004);
     if (t % 4 === 0) { const x = w.cam + R() * W; if (x > 45 * CELL && x < 93 * CELL && !r.land.stone(Math.floor(x / CELL), Math.floor(LEVEL / CELL)) && !this.set(r, x)) bit(x, FEET - LEVEL + 3, t >> 2); } // what flies up off the river
     for (const [i, x] of LEAKS.entries()) { const q = r.leak(i), foot = FEET - 240; if (q < 0 || !seen(x)) continue; if (q >= 30 && q < LEAK.drips + 26 && q % 12 === 0) for (let k = 0; k < 5; k++) v.bit(x + (R() - .5) * 4, foot - 2, (R() - .5) * 2.4, -.6 - R() * 1.4, 16, HOT[k], .16); if (q === LEAK.drips + STREAM) { v.flares.add('crown', x, foot, 3, 'iron'); v.flares.add('melt', x, foot, 2, 'iron'); } if (q > LEAK.drips + STREAM && q < LEAK.drips + LEAK.falls && q % 3 === 0) { v.bit(x, foot - 3, (R() - .5) * 4, -1 - R() * 2.6, 24 + R() * 20, HOT[q % 5], .18); if (q % 9 === 0) v.flares.add('crown', x + (R() - .5) * 8, foot, 2, 'iron'); } }
@@ -89,11 +91,11 @@ export class Soot extends Scape<Works> {
   /** What burns behind the bars, filmed: three fires, each at another moment of its own, the coal and the bars before them. When nobody feeds it any more it sinks into the coal. */
   private furnace(c: CanvasRenderingContext2D, cam: number, high: number) {
     const [[, x, y]] = this.lies(2, cam, high), im = this.v.img['works-blaze'], [bw, bh] = MOUTH.cell, t = Math.floor(this.time / LICK), b = this.box('bars'); c.save(); c.beginPath(); c.rect(x + MOUTH.x, y + MOUTH.y, b[2], b[3]); c.clip();
-    for (const [u, v, from, flip] of MOUTH.fires) { const i = (t + from) % 32, w = Math.round(this.burnt * 84); c.save(); c.translate(x + u, y + v - bh + w); if (flip) c.scale(-1, 1); c.drawImage(im, i % 8 * bw, (i >> 3) * bh, bw, bh, -bw / 2, 0, bw, bh); c.restore(); } this.put(c, 'bars', x + MOUTH.x, y + MOUTH.y); c.restore();
+    for (const [u, v, from, flip] of MOUTH.fires) { const i = (t + from) % 32, w = Math.round(Math.max(0, this.burnt) * 84); c.save(); c.translate(x + u, y + v - bh + w); if (flip) c.scale(-1, 1); c.drawImage(im, i % 8 * bw, (i >> 3) * bh, bw, bh, -bw / 2, 0, bw, bh); c.restore(); } this.put(c, 'bars', x + MOUTH.x, y + MOUTH.y); c.restore();
   }
 
   /* ---------- what stands there ---------- */
-  far(w: World) { const r = this.rules(w); this.gone = r.part === 'over' && r.maul.t > 90; this.burnt = Math.max(0, Math.min(1, this.burnt + (w.stoker && w.stoker.hp > 0 ? -.02 : .004))); super.far(w); }
+  far(w: World) { const r = this.rules(w); this.gone = r.part === 'over' && r.maul.t > 90; super.far(w); }
   street(w: World) {
     const c = this.v.g; this.up = Math.round(this.rules(w).land.high); this.water(w, false); this.launder(w, c); this.pipes(w, c); this.chains(w, c); this.river(w, c); this.stamping(w, c);
     this.stones(w, (im, x, y) => c.drawImage(im, x, y, im.width, im.height)); this.gleams(w, c); for (const [n, x, y, flip] of THINGS) this.piece(c, n, Math.round(x * CELL - w.cam), FEET - y * CELL, flip); this.winch(w, c); this.doors(w, c); this.ladle(w, c); this.valves(w, c); this.floor(w, c); this.greatest(w, c);
