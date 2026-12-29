@@ -19,7 +19,7 @@ export const play = (rnd: () => number, skill: number) => {
   };
   return (w: World): Pad | null => {
     const r = w.stretch as unknown as Tread, h = w.hero, p: Pad = { ...REST }; if (w.scene || h.hp <= 0) return p;
-    if (r.part === 'way') return climbs(w); if (r.part === 'treads') { if (h.x < SHUT.ledge + 40) p.x = 1; return p; }
+    if (r.part === 'way') { if (h.x > 61 * CELL && h.at === 32 * CELL && !floor(w).foes().some(q => Math.abs(q.x - h.x) < 190)) { p.x = 1; return p; } return climbs(w); } if (r.part === 'treads') { if (h.x < SHUT.ledge + 40) p.x = 1; return p; }
     if (r.part === 'fight') { const g = null; void g; return null; }
     if (r.part === 'after') { const d = WHEEL.x - 20 - h.x; p.x = Math.abs(d) > 20 ? Math.sign(d) : 0; leaps(w, r, p, p.x); return p; }
     // it rolls: he keeps ahead of the middle, leaps what comes, strikes at whoever has fallen in

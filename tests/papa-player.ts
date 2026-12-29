@@ -72,7 +72,7 @@ export function dreamer() {
 }
 /** In the wheel the floor brings cross beams to him, and he leaps over them; now and then he sees one too late. */
 let held = false; const steps = (w: World, d: Drum, p: Pad, skill: number) => {
-  const h = w.hero; if (h.y > 0) { p.jump = held && h.vy > 0; held = p.jump; return; } held = false; if (h.taken || w.mount.on || !/^(idle|run|walk|cut\d|guard|land)$/.test(h.move)) return; const v = p.x * 2.5 - d.run, side = Math.sign(v); if (Math.abs(v) < .9) return;
+  const h = w.hero; if (h.y > 0) { p.jump = held && h.vy > 0; held = p.jump; return; } if (p.jump) { held = true; return; } held = false; if (h.taken || w.mount.on || !/^(idle|run|walk|cut\d|guard|land)$/.test(h.move)) return; const v = p.x * 2.5 - d.run, side = Math.sign(v); if (Math.abs(v) < .9) return;
   const comes = [...d.boards()].some(b => (b.x - h.x) * side > 6 && (b.x - h.x) * side < DRUM.thick / 2 + 12 + Math.abs(v) * 8); if (comes && Math.sin(w.tick * 1.7 + h.id) < skill * 1.2 && !p.guard) { p.jump = held = true; p.attack = false; }
 };
 /** What he presses on every tick. He only looks at what a player can see. */

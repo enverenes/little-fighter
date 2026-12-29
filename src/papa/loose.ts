@@ -10,7 +10,7 @@ export const WAY = { long: 4700, walls: [420, 1180, 1960, 2760, 3560], from: 1.5
 /** After which walls a piece of its floor is missing, and who falls in after which. */
 const TORN = [1, 2, 3] as const, COMES: Readonly<Record<number, readonly ('wretch' | 'jailer')[]>> = { 1: ['wretch'], 2: ['wretch', 'wretch'], 3: ['jailer'] };
 /** Stones: how many a wall sends down, how long dust trickles before each, how hard one meets him. */
-const STONES = { each: [2, 3, 4, 5, 5], warns: 38, apart: 24, r: 13 } as const, FALLS: Hit = { dmg: 11, from: 0, to: 0, depth: 0, push: 3.6, lift: 2.6, stop: 6, shake: 6, breaks: true }, ROLLS: Hit = { ...FALLS, dmg: 6, push: 3, lift: 2.2 };
+const STONES = { each: [2, 3, 5, 6, 6], warns: 38, apart: 24, r: 13 } as const, FALLS: Hit = { dmg: 12, from: 0, to: 0, depth: 0, push: 3.6, lift: 2.6, stop: 6, shake: 6, breaks: true }, ROLLS: Hit = { ...FALLS, dmg: 6, push: 3, lift: 2.2 };
 /** It goes over the edge of the quay: how long everybody floats in the air, and when it is over. */
 export const DROPS = { floats: 58, over: 170, /** How deep it goes down to the water. */ deep: 190 } as const;
 
@@ -53,7 +53,7 @@ export class Loose {
   /** Over the edge. For a moment nothing is heavy, and then there is the sea. */
   private drops(w: World) {
     const d = this.drum, h = w.hero, n = ++this.over; d.rolls(-WAY.most * Math.max(0, 1 - n / DROPS.floats)); this.v = n < DROPS.floats ? 5.2 : Math.max(.3, this.v * .975); this.far += this.v;
-    if (n < DROPS.floats) { h.y = Math.max(h.y, 0) + Math.max(0, 1.5 - n * .012); h.vy = 0; h.off = 99; if (h.move !== 'float') w.set(h, 'float'); if (n === 8) w.cue('gasp', h.x, 1, .5); }
+    if (n < DROPS.floats && h.hp > 0) { h.y = Math.max(h.y, 0) + Math.max(0, 1.5 - n * .012); h.vy = 0; h.off = 99; if (h.move !== 'float') w.set(h, 'float'); if (n === 8) w.cue('boygasp', h.x + 40, 1, .7); }
     if (n === DROPS.floats) { w.cue('seaplunge', d.x, .6); w.cue('seasurge', d.x); w.cue('wood', d.x, .6); w.shake(18); w.say({ k: 'own', what: 'sea', x: d.x, z: -d.y, y: 0, n: 1 }); }
     if (n === DROPS.over && !w.over && h.hp > 0) { w.over = true; w.say({ k: 'cleared' }); }
   }

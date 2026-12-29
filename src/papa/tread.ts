@@ -91,8 +91,10 @@ export class Tread extends Level {
   private serves() {
     const s = this.scales, calm = (w: World) => this.land.on(w.hero) === s.right && this.still > TRUSTS && s.tilt < -.9 && !s.balls, up = (w: World) => w.hero.at === TOP * CELL && w.hero.x > PANS.right && w.hero.y <= 0;
     const push = [{ to: HEAP - 12, v: 1.7 }, { does: 'pull', for: PUSHES, face: 1 as const }, { act: (w: World) => { s.balls++; w.cue('dclang', PANS.left + 40, .8 + s.balls * .08); w.cue('gchain', PANS.left + 40, .7); w.shake(3); w.say({ k: 'own', what: 'ball', x: HEAP + 14, z: -TOP * CELL, y: 0, n: s.balls }); } }, { does: 'idle', for: 44 }];
-    this.imp.then({ until: w => calm(w) || up(w), does: 'hide' }, { act: w => { if (up(w)) { this.imp.then({ does: 'wave', for: 40 }, { to: HOLES[3].x }, { into: 40, x: HOLES[5].x, at: TOP * CELL, face: 1 }, { to: 75.6 * CELL }); this.waits2(); } else { this.imp.then(...push, ...push, ...push, { until: q => up(q) || !s.balls, does: 'wave' }); this.serves(); } } });
+    this.imp.then({ to: HEAP - 44 }, { until: w => { this.tells(w); return calm(w) || up(w); } }, { act: w => { if (up(w)) { this.imp.then({ does: 'wave', for: 40 }, { to: HOLES[3].x }, { into: 40, x: HOLES[5].x, at: TOP * CELL, face: 1 }, { to: 75.6 * CELL }); this.waits2(); } else { this.imp.then(...push, ...push, ...push, { until: q => up(q) || !s.balls, does: 'wave' }); this.serves(); } } });
   }
+  /** Up there beside the iron he whistles for him now and then, and shows him what he means. */
+  private tells(w: World) { const n = this.t % 260, b = this.imp.a; if (w.hero.x < 34 * CELL) { if (b.move !== 'hide') w.set(b, 'hide'); return; } if (n === 20) { b.move = ''; w.set(b, 'whistle'); } else if (n === 52) { b.face = 1; w.set(b, 'point'); } else if (n === 150) w.set(b, 'listen'); else if (b.move === 'idle') w.set(b, 'listen'); }
   /** Before the wheel he stays behind the wall and looks. */
   private waits2() { this.imp.then({ until: () => this.part === 'after' && this.since > 60, does: 'hide' }, { act: w => this.joins(w) }); }
 

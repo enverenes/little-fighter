@@ -67,6 +67,4 @@ export class Drum {
     if (this.hooked) { if (!was) { w.cue('creak', m.x, .5); w.cue('plank', m.x, .6); } this.treads = 2; if (this.race <= 0) this.want = m.face * RUNS.hooked; return; }
     if (was && (m.move === 'slam' || m.move === 'snap') && Math.abs(m.x - this.x) > TOPPLES) { m.poise = 0; m.move = ''; w.set(m, 'hurt'); w.cue('gfall', m.x, 1.1); w.shake(9); w.say({ k: 'own', what: 'topples', x: m.x, z: m.z, y: 0, n: 1 }); }
   }
-  /** Where a beam stops him from above: he can stand on it. */
-  tops(a: Actor, was: number) { for (const b of this.boards()) if (Math.abs(a.x - b.x) < DRUM.thick / 2 + 5 && was >= b.y + DRUM.high - 1 && a.at! + a.y <= b.y + DRUM.high) return b; return null; }
 }
