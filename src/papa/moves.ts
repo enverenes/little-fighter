@@ -220,6 +220,9 @@ const hero: Record<string, Move> = {
   clings: { steps: beats([2, 'Lg1', { cue: ['cloth', 'pebble'] }], [6, 'Lg2-4'], [3, 'Lg5', { cue: ['step', 'pebble'] }], [3, 'Lg6'], [4, 'Lg7'], [20, 'Lg8']) },
   hang: { loop: true, hum: 'breath', steps: beats([64, 'Lg9-16']) },
   /** The edge is no higher than he is: both hands on it and up, without hanging there first. He comes in wherever his boots are just then (land.ts). */
+  // from a leap with his chest at the edge, and with his knees at it: he reaches for it, and is already on his way up
+  scales1: { steps: beats([8, 'Ln5-8', { cue: ['effort'] }], [6, 'Lm9-11', { cue: ['cloth'] }], [6, 'Lm12-15'], [4, 'Lq16-17', { cue: ['step'] }], [12, 'Lq18-24', { free: true, cue: ['cloth'] }]) },
+  scales2: { steps: beats([8, 'Ln1-4', { cue: ['effort'] }], [5, 'Lm13-15', { cue: ['cloth'] }], [4, 'Lq16-17', { cue: ['step'] }], [12, 'Lq18-24', { free: true, cue: ['cloth'] }]) },
   scales: { steps: beats([4, 'Lm4-5', { cue: ['effort'] }], [3, 'Lm6-7'], [8, 'Lm8-11', { cue: ['cloth'] }], [6, 'Lm12-15'], [4, 'Lq16-17', { cue: ['step'] }], [12, 'Lq18-24', { free: true, cue: ['cloth'] }]) },
   pull: { steps: beats([7, 'Lq1-3', { cue: ['effort'] }], [10, 'Lq4-10', { cue: ['cloth'] }], [6, 'Lq11-15'], [4, 'Lq16-17', { cue: ['step'] }], [14, 'Lq18-24', { free: true, cue: ['cloth'] }]) },
   /** His chain in an iron ring (hook.ts): he throws it, and flies along it, or goes straight up. */

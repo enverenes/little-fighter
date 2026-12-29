@@ -42,10 +42,10 @@ test('he takes hold of an edge that is too high for his feet, hangs there by one
 test('an edge that is no higher than his chest he goes up onto at once, without hanging there: from the ground, late, with any length of a leap', () => {
   for (const [x, long] of [[59.2, 40], [58, 40], [60.4, 40], [57.6, 24]] as const) {
     const { w, h, l } = tower(x, 5), moves: string[] = [], pics = new Set<string>(); let was = 0, jumps = 0; const { i } = goes(w, k => ({ x: -1, jump: k < long }), 110, () => { if (moves.at(-1) !== h.move) moves.push(h.move); if (h.grip) { pics.add(w.now(h).pic); const y = feet(w); if (was) jumps = Math.max(jumps, Math.abs(y - was)); was = y; } return h.at === 11 * CELL && h.y <= 0; });
-    assert.equal(h.at, 11 * CELL, `${x}: ${moves}`); assert.ok(moves.includes('scales') && !moves.includes('clings'), `${moves}`); assert.ok(pics.size >= 5, `${pics.size} drawings`); assert.ok(jumps < 12, `${jumps}: he doesn't leap from one to the next`); assert.ok(i < 80); assert.ok(!l.blocked(h.x, h.at!));
+    assert.equal(h.at, 11 * CELL, `${x}: ${moves}`); assert.ok(moves.some(m => /^scales/.test(m)) && !moves.includes('clings'), `${moves}`); assert.ok(pics.size >= 5, `${pics.size} drawings`); assert.ok(jumps < 12, `${jumps}: he doesn't leap from one to the next`); assert.ok(i < 80); assert.ok(!l.blocked(h.x, h.at!));
   }
   const no = tower(58, 5); no.h.face = -1; no.h.y = 6 * CELL - 40; no.w.set(no.h, 'drop'); goes(no.w, () => ({}), 40, () => no.h.y <= 0); assert.equal(no.h.at, 5 * CELL, 'not if he doesn\'t want to');
-  const hit = tower(59.2, 5); goes(hit.w, i => ({ x: -1, jump: i < 40 }), 90, () => hit.h.move === 'scales' && hit.w.now(hit.h).pic === 'Lm9'); hit.w.hurt(hit.h, { dmg: 10, from: 0, to: 0, depth: 0, push: 2, stop: 2 }, hit.h, 1); assert.ok(hit.h.hp < 100); goes(hit.w, () => ({}), 60, () => hit.h.y <= 0); assert.equal(hit.h.at, 5 * CELL, 'struck there he falls'); assert.equal(hit.h.grip, undefined);
+  const hit = tower(59.2, 5); goes(hit.w, i => ({ x: -1, jump: i < 40 }), 90, () => hit.w.now(hit.h).pic === 'Lm10'); hit.w.hurt(hit.h, { dmg: 10, from: 0, to: 0, depth: 0, push: 2, stop: 2 }, hit.h, 1); assert.ok(hit.h.hp < 100); goes(hit.w, () => ({}), 60, () => hit.h.y <= 0); assert.equal(hit.h.at, 5 * CELL, 'struck there he falls'); assert.equal(hit.h.grip, undefined);
 });
 test('he lets go of an edge when he is told to, and can leap away from it', () => {
   const off = clings(); goes(off.w, () => ({ z: 1 }), 60, () => off.h.y <= 0); assert.equal(off.h.at, 5 * CELL);
