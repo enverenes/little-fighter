@@ -139,6 +139,15 @@ export class Murk extends Scape<Cistern> {
   }
   /** The air under it ends in a skin of its own, which trembles. */
   private airs(x: number, y: number, lean: number) { const i = this.v.ink; for (let u = -DOME.half + 7; u <= DOME.half - 7; u++) { const k = grain(u * .3 + this.time * .03, this.time * .02); if (k > .36) i.dot(Math.round(x + u), Math.round(y - 5 + lean * u * .5 + Math.sin(u * .3 + this.time * .07)), i.color(WET[k > .62 ? 8 : 6])); } i.flush(this.v.g); }
+  /** A last breath on its way up: no ball but a cap, domed above and torn off flat below, whose skin never holds still. Taken or burst it goes apart into threads that rise. */
+  private gasp(x: number, y: number, q: number, t: number, spent: number) {
+    const i = this.v.ink, lit = i.color(WET[8]), pale = i.color(WET[7]), dim = i.color(WET[5]);
+    if (spent) { if (spent < 12) for (let k = 0; k < 7; k++) { const a = Math.PI * (1.08 + k * .14), far = q * .7 + spent * (1.1 + (k * 7 % 4) * .22), long = Math.max(0, 4 - (spent >> 2)); for (let u = 0; u < long; u++) if ((u + k) % 4 !== 3) i.dot(x + Math.cos(a + u * .06) * (far + u), y + Math.sin(a + u * .06) * (far + u) - spent * .5, u > 1 ? lit : pale); } return; }
+    const wide = q * (1 + Math.sin(t / 8) * .08), high = q * (.86 - Math.sin(t / 8) * .08), at = (a: number, r: number) => { const up = Math.sin(a) < 0, w = 1 + (grain(Math.cos(a) * 2.2 + 9, Math.sin(a) * 2.2 + t * .05) - .5) * .34; return [x + Math.cos(a) * wide * r * w, y + Math.sin(a) * (up ? high : q * .34) * r * w] as const; };
+    for (let n = Math.ceil(q * 7), k = 0; k < n; k++) { const a = k / n * Math.PI * 2, g = grain(a * 2.4 + t * .013, t * .021), up = Math.sin(a) < .12; if (g < (up ? .3 : .52)) continue; const [X, Y] = at(a, 1); i.dot(X, Y, up ? g > .5 ? lit : pale : dim); if (up && Math.cos(a) < -.1 && g > .42) { const [U, V] = at(a, .84); i.dot(U, V, pale); } if (up && Math.cos(a) > .5 && g > .56) { const [U, V] = at(a, .8); i.dot(U, V, dim); } }
+    for (let k = 0; k < 4; k++) { const [U, V] = at(Math.PI * 1.22 + k * .13, .58); i.dot(U, V, i.color('#e6eddc')); }
+    for (let k = 0; k < 5; k++) { const g = (t * .5 + k * 6.3) % 22; i.dot(x + Math.sin(k * 2.4 + t * .06) * (q * .5 - g * .1), y + q * .5 + g, g < 9 ? pale : dim); }
+  }
   /** Those in their chains. Where the water has gone from under them they lie on the ground. */
   private souls(w: World, c: CanvasRenderingContext2D) {
     const r = this.rules(w); for (const q of r.bound.souls) {
@@ -195,8 +204,8 @@ export class Murk extends Scape<Cistern> {
         const X = x + Math.round(w.cam); if (r.land.cell(Math.floor(X / CELL), cy) === '#') continue; const k = grain(X * .07 + t * .011, t * .017), n = grain(X * .31 - t * .02, 8 + t * .01), lift = Math.sin(X * .045 + t * .04) + Math.sin(X * .11 - t * .027) > 1.1 ? 1 : 0;
         if (k > .3) i.dot(x, q.y - lift, i.color(k > .64 ? '#e6eddc' : k > .48 ? WET[7] : WET[6])); else i.dot(x, q.y, i.color(WET[4])); if (n > .5) i.dot(x, q.y + 1 - lift, i.color(WET[n > .72 ? 6 : 4])); if (grain(X * .16 + t * .009, 31) > .6) i.dot(x, q.y + 4, i.color(WET[5])); if (grain(X * .13 - t * .007, 57) > .66) i.dot(x, q.y + 9, i.color(WET[4])); if (k > .7) i.dot(x, q.y - 3, i.color('#263331'));
       } }
-    for (const b of r.bound.breaths) { const x = b.x - w.cam + Math.sin(b.t / 17) * 2, y = FEET - b.y, q = Math.min(9, 3 + b.t * .3); if (b.spent) { if (b.spent < 7) for (let k = 0; k < 9; k++) { const a = k * .7 + b.spent * .2; i.dot(x + Math.cos(a) * (q + b.spent * 1.7), y + Math.sin(a) * (q + b.spent * 1.7), i.color(WET[8])); } continue; } const sq = 1 + Math.sin(b.t / 8) * .07; i.ring(x, y, q * sq, q / sq, i.color(WET[8])); i.ring(x, y, q * sq - 1, q / sq - 1, i.color(WET[6])); for (let k = 0; k < 3; k++) i.dot(x - q * .5 + k, y - q * .4 - k, i.color('#ffffff')); i.dot(x + q * .45, y + q * .5, i.color(WET[7])); }
-    for (const b of this.bubbles) { const x = b.x - w.cam, y = FEET - b.at; if (x < -6 || x > W + 6) continue; if (b.r < 1.1) i.dot(x, y, i.color(WET[7])); else { i.ring(x, y, b.r, b.r, i.color(WET[6])); i.dot(x - b.r * .5, y - b.r * .5, i.color(WET[8])); } }
+    for (const b of r.bound.breaths) this.gasp(b.x - w.cam + Math.sin(b.t / 17) * 2, FEET - b.y, Math.min(11, 4 + b.t * .35), b.t, b.spent);
+    for (const b of this.bubbles) { const x = b.x - w.cam, y = FEET - b.at; if (x < -6 || x > W + 6) continue; if (b.r < 1.1) i.dot(x, y, i.color(WET[7])); else for (let k = 0, n = Math.ceil(b.r * 4); k <= n; k++) { const a = Math.PI * (1.02 + k / n * .9 + Math.sin(b.t * .13 + b.seed) * .06); if ((k + (b.seed * 7 | 0) + (b.t >> 4)) % 5 === 4) continue; i.dot(x + Math.cos(a) * b.r, y + Math.sin(a) * b.r * .8, i.color(WET[k < n * .55 ? 8 : 6])); } }
     for (let k = 0; k < 60; k++) { const near = .8 + (k % 5) * .1, x = ((grain(k * 3.7, 1.3) * 1900 + Math.sin(this.mote * .3 + k) * 9 - w.cam * near) % W + W) % W, y = ((grain(1.9, k * 2.9) * 1300 + this.mote * near + Math.sin(this.mote * .2 + k * 2) * 6 + this.up * near) % H + H) % H - this.up; if (r.swim.top(x + w.cam, FEET - y) !== null && r.land.cell(Math.floor((x + w.cam) / CELL), Math.floor((FEET - y) / CELL)) !== '#') i.dot(x, y, i.color(WET[k % 4 ? 4 : 5])); }
     i.flush(c);
   }
