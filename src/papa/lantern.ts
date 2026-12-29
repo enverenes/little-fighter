@@ -39,8 +39,8 @@ export class Lantern {
     const v = this.v, pic = v.shows(a, w), s = v.skins.get(a.who, pic); if (!s) return; const i = v.ink, flip = v.flipped(a.who, a.face) ? -1 : 1, t = v.time;
     for (const [dx, dy] of this.pane(pic, s, g)) { const d = Math.hypot(dx * 1.25, (dy + 1) * .8) + Math.sin(t / 5 + dy * .7) * .8; i.dot(Math.round(x) + flip * (g[0] + dx) - (flip < 0 ? 1 : 0), Math.round(y) - g[1] + dy, i.color(d < 3 ? '#fff4d0' : d < 6 ? '#ffd07a' : d < 9.5 ? '#e8943a' : '#9a5420')); } i.flush(v.g);
   }
-  /** Its light, and the blood in it, for a beast that is drawn at this point of the picture. `dark`: how dark it is around. `weak`: his chain has had it. */
-  shines(w: World, a: Actor, x: number, y: number, dark: number, weak = 1, glass = false) {
-    const v = this.v, g = this.at(a, w); if (!g || a.hp <= 0) return; const full = this.brims(a, w), lit = (.8 + Math.sin(v.time / 8) * .06) * (1 - full * .6) * weak; if (dark > .3) v.warmth(x + a.face * g[0], y - g[1] + 12, 118, lit * .5); v.warmth(x + a.face * g[0], y - g[1], a.move === 'lure' ? 62 : 46, lit); v.warmth(x + a.face * g[0], y - g[1], 20, lit); if (glass && weak > .9) this.glows(a, w, g, x, y); if (full > 0) { cast(v.g, 'blood', x + a.face * g[0], y - g[1], 62, 62, full * .85); this.fills(a, w, g, full, x, y); }
+  /** Its light, and the blood in it, for a beast that is drawn at this point of the picture. `dark`: how dark it is around. `weak`: his chain has had it. `mist`: what its light does to the fog, where there is any. */
+  shines(w: World, a: Actor, x: number, y: number, dark: number, weak = 1, mist?: (x: number, y: number, k: number) => void) {
+    const v = this.v, g = this.at(a, w); if (!g || a.hp <= 0) return; const full = this.brims(a, w), lit = (.8 + Math.sin(v.time / 8) * .06) * (1 - full * .6) * weak; if (dark > .3) v.warmth(x + a.face * g[0], y - g[1] + 12, 118, lit * .5); if (mist) { mist(x + a.face * g[0], y - g[1], lit); v.warmth(x + a.face * g[0], y - g[1], 15, lit); } else { v.warmth(x + a.face * g[0], y - g[1], a.move === 'lure' ? 62 : 46, lit); v.warmth(x + a.face * g[0], y - g[1], 20, lit); } if (mist && weak > .9) this.glows(a, w, g, x, y); if (full > 0) { cast(v.g, 'blood', x + a.face * g[0], y - g[1], 62, 62, full * .85); this.fills(a, w, g, full, x, y); }
   }
 }

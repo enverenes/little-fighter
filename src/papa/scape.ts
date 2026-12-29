@@ -66,7 +66,7 @@ export abstract class Scape<R extends Rules> implements Look {
   /** Whatever can happen in any of these places. */
   react(b: Beat, w: World) {
     if (b.k !== 'own') return; const v = this.v, y = FEET + b.z;
-    if (b.what === 'tread') { v.flares.add('ripple', b.x, y + 2, b.n > 1 ? 3 : 2, 'tide'); if (b.n > 1) v.flares.add('crown', b.x, y + 1, 2, 'tide'); else v.spray(b.x, y - 1, 4, this.tint.drops, w.hero.face * .4, y); }
+    if (b.what === 'tread') { for (const s of [-1, 1] as const) v.flares.add('wash', b.x + s * 5, y + 2, b.n > 1 ? 2 : 1, 'tide', s); if (b.n > 1) v.flares.add('crown', b.x, y + 1, 2, 'tide'); else v.spray(b.x, y - 1, 4, this.tint.drops, w.hero.face * .4, y); }
     if (b.what === 'nailed') { const s = this.rules(w).thorns.all[b.n].way || w.hero.face; v.flares.add('hit', b.x, y - b.y, 4, 'blood', s); v.flares.add('shock', b.x, y - b.y, 3, 'cold', s); v.spray(b.x, y - b.y, 26, GORE, s * 2.2, y + 40); v.spray(b.x, y - b.y, 10, GORE, -s * .8, y + 40); }
     if (b.what === 'falls') { const f = w.hero.face; for (let k = 0; k < 2; k++) v.bit(w.hero.x + f * (34 + k), y - 25 + k * 2, 0, .2, 18, k ? '#e8323c' : '#a81420', .14); this.drips.push([w.hero.x + f * 34, y, 18]); }
     if (b.what === 'stirs') this.stir = 0; if (b.what === 'drowns') for (let k = 0; k < 4; k++) v.puff(b.x - 18 + k * 12, y - 20 - k % 2 * 14, 50 + k * 8, 16, 'smoke', 0, (k - 1.5) * .15, -.7);

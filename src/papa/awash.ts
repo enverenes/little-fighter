@@ -26,15 +26,17 @@ const TOWN = 'tideway-far', MIST = 'tideway-mist', LOFT = 'tideway-loft', UNDER 
 /** The last wall of the town. Behind it there is only fog. And the room of the winch. In fields. */
 const ARCH = 180, ROOM = { x0: 101, x1: 108, y0: 25, y1: 30 } as const;
 /** In which row of the painting the water of the town, and of the open sea, begins. How much the backdrops and the row of roofs before them move. */
-const LINES = { [TOWN]: 322, [MIST]: 250 } as Readonly<Record<string, number>>, BY = { far: .03, mist: .04, row: .42 } as const;
-/** The fronts of the houses: which, from where, and where their roof begins, in fields. */
-const FRONTS: readonly (readonly [name: string, x: number, wide: number, top: number, flip?: boolean])[] = [['front0', 33, 9, 18], ['front1', 57, 9, 20], ['front2', 156, 7, 17]];
+const LINES = { [TOWN]: 322, [MIST]: 302 } as Readonly<Record<string, number>>, BY = { far: .03, mist: .04, row: .42 } as const;
+/** The fronts of the houses: which, from where, where their roof begins, and where they stand on a beam over the water instead of in it. In fields. */
+const FRONTS: readonly (readonly [name: string, x: number, wide: number, top: number, low?: number])[] = [['front0', 33, 9, 18], ['front1', 57, 9, 20], ['front2', 156, 7, 17], ['front1', 100, 8, 24, 14], ['front2', 177, 6, 34, 16]];
 /** What only stands there: on which side of the water line, and in what. */
-const THINGS: readonly (readonly [name: string, x: number, y: number, flip?: boolean])[] = [['rubble', -13.4, 12], ['rubble', 274, 12, true], ['boat', 27.4, 9.4], ['boat', 116.2, 9.2, true], ['boat', 172.4, 9.5]];
+const THINGS: readonly (readonly [name: string, x: number, y: number, flip?: boolean])[] = [['rubble', -13.4, 12], ['rubble', 274, 12, true], ['boat', 27.4, 9.4], ['boat', 116.2, 9.2, true], ['boat', 172.4, 9.5], ['cask', -11, 12], ['crate', -8.6, 12], ['cock', 40.4, 18], ['cock', 58.2, 20, true], ['cock', 161.6, 17], ['heap', 268.6, 12], ['cask', 97.6, 25], ['crate', 107, 25, true]];
 /** Close to the eye, nearly black: chimneys and torn washing that go by under him. From where, which, and how much of it can be seen. */
-const NEAR: readonly (readonly [x: number, name: string, seen: number])[] = [[-200, 'near0', 30], [900, 'near1', 40], [1700, 'near2', 34], [2500, 'near0', 30], [3300, 'near1', 38], [4100, 'near2', 30]];
+const NEAR: readonly (readonly [x: number, name: string, seen: number])[] = [[-200, 'near0', 82], [700, 'near1', 100], [1500, 'near2', 74], [2300, 'near0', 70], [3000, 'near1', 92], [3800, 'near2', 66]];
 /** In the drawing of the raft his feet are in this row. How far from a pole its lantern hangs. How far the light of one reaches. */
-const DECK = 8, ARM = 26, SHINES = 150;
+/** In the drawing of the leaning house its eaves are in this row: there he walks when it lies. */
+const EAVE = 141;
+const DECK = 8, ARM = 42, SHINES = 150;
 /** So fast the mirror goes when he dives. */
 const DIVES = .09;
 interface Wisp { x: number; y: number; long: number; high: number; v: number; seed: number }
@@ -49,8 +51,8 @@ const hazeOf = (n: number, adds: boolean) => {
 
 export class Awash extends Scape<Tideway> {
   private readonly lantern = new Lantern(this.v); /** How much one sees of what is under the water, 0 to 1. */ private dive = 0; private drenched = false; private readonly wets = new Map<CanvasImageSource, HTMLCanvasElement>(); private bubbles: { x: number; at: number; r: number; t: number; seed: number }[] = [];
-  private readonly wisps: Wisp[] = Array.from({ length: 16 }, (_, k) => ({ x: grain(k * 3.7, 1) * 1500, y: SEA + 3 + (k % 4) * 9 + grain(k, 7) * 20, long: 130 + grain(k * 1.9, 4) * 220, high: 5 + grain(k, 9) * 13, v: .05 + (k % 5) * .035, seed: k * 13.7 })); private night = sheet(W, H); private spots: HTMLCanvasElement[] = [];
-  constructor(v: View) { super(v, { rooms: [], sea: -999, gaps: [], pools: [], rings: [], rotten: [], whole: () => true, fills: true, stars: STARS, hearths: HEARTHS, tops: (_, cy) => cy >= 16 && cy < 24 ? 'tiles' : undefined, own: (cx, cy) => FRONTS.some(([, x, wide, top]) => cx >= x && cx < x + wide && cy < top) }, TINT); }
+  private readonly wisps: Wisp[] = Array.from({ length: 12 }, (_, k) => ({ x: grain(k * 3.7, 1) * 1500, y: SEA + 3 + (k % 4) * 9 + grain(k, 7) * 20, long: 130 + grain(k * 1.9, 4) * 220, high: 5 + grain(k, 9) * 13, v: .05 + (k % 5) * .035, seed: k * 13.7 })); private night = sheet(W, H); private spots: HTMLCanvasElement[] = [];
+  constructor(v: View) { super(v, { rooms: [], sea: -999, gaps: [], pools: [], rings: [], rotten: [], whole: () => true, fills: true, stars: STARS, hearths: HEARTHS, tops: (_, cy) => cy >= 16 && cy < 24 ? 'tiles' : undefined, own: (cx, cy) => FRONTS.some(([, x, wide, top, low = 0]) => cx >= x && cx < x + wide && cy < top && cy >= low) }, TINT); }
   fresh() { super.fresh(); this.bubbles = []; this.dive = 0; }
 
   /* ---------- under water ---------- */
@@ -100,7 +102,12 @@ export class Awash extends Scape<Tideway> {
   private piece(c: CanvasRenderingContext2D, n: string, x: number, y: number, flip = false) { const b = this.box(n); if (x < -b[2] || x > W + b[2]) return; if (!flip) { this.put(c, n, x - (b[2] >> 1), y - b[3] + 4); return; } c.save(); c.translate(x, y - b[3] + 4); c.scale(-1, 1); this.put(c, n, -(b[2] >> 1), 0); c.restore(); }
   /** Something as long as it has to be, out of one piece. */
   private long(c: CanvasRenderingContext2D, n: string, x: number, top: number, low: number) { const b = this.box(n); for (let y = top; y < low; y += b[3]) this.put(c, n, x, y, [0, 0, b[2], Math.min(b[3], low - y)]); }
-  private fronts(w: World, c: CanvasRenderingContext2D) { for (const [n, x, wide, top] of FRONTS) { const u = Math.round(x * CELL - w.cam), b = this.box(n); if (u > W || u + b[2] < 0) continue; const y = FEET - top * CELL; this.put(c, n, u + ((wide * CELL - b[2]) >> 1), y); if (this.drenched) for (let v = y + b[3]; v < FEET; v += 120) this.put(c, n, u + ((wide * CELL - b[2]) >> 1), v, [0, b[3] - 124, b[2], 120]); } }
+  private fronts(w: World, c: CanvasRenderingContext2D) {
+    for (const [n, x, wide, top, low] of FRONTS) {
+      const u = Math.round(x * CELL - w.cam), b = this.box(n), at = u + ((wide * CELL - b[2]) >> 1), y = FEET - top * CELL; if (u > W || at + b[2] < 0) continue; if (low) { const foot = FEET - low * CELL; this.put(c, n, at, y, [0, b[3] - Math.min(b[3], foot - y), b[2], Math.min(b[3], foot - y)]); this.put(c, 'raft', at - 4, foot - 9, [16, 20, b[2] + 8, 18]); continue; }
+      this.put(c, n, at, y); if (this.drenched) for (let v = y + b[3]; v < FEET; v += 120) this.put(c, n, at, v, [0, b[3] - 124, b[2], 120]);
+    }
+  }
   /** Whether a lantern still burns: out there in the fog they go out behind him. */
 /** What a lantern makes of the fog round it: no disc, but torn strands of it that have taken on the colour of the flame. */
   private mists(c: CanvasRenderingContext2D, x: number, y: number, n: number, k: number) {
@@ -110,7 +117,7 @@ export class Awash extends Scape<Tideway> {
   private hazes: (readonly [HTMLCanvasElement, HTMLCanvasElement])[] = [];
   private burns(w: World, i: number) { const r = this.rules(w); return i < 11 || r.part === 'way' && r.skiff.mid < POSTS[i][0] * CELL + 90; }
   private poles(w: World, c: CanvasRenderingContext2D) {
-    const b = this.box('pole'), a = this.box('arm'); for (const [i, [x, y]] of POSTS.entries()) { const u = Math.round(x * CELL - w.cam), v = FEET - Math.round(y * CELL); if (u < -80 || u > W + 80) continue; const px = u - ARM - (b[2] >> 1); this.long(c, 'pole', px, v - 40, FEET); this.put(c, 'arm', px + (b[2] >> 1), v - 34); if (!this.drenched) this.lamp(c, u, v, this.burns(w, i), i); void a; }
+    const b = this.box('pole'), a = this.box('arm'); for (const [i, [x, y]] of POSTS.entries()) { const u = Math.round(x * CELL - w.cam), v = FEET - Math.round(y * CELL); if (u < -80 || u > W + 80) continue; const px = u - ARM - (b[2] >> 1); this.long(c, 'pole', px, v - 40, FEET); this.put(c, 'arm', px + b[2] - 2, v - 13 - a[3]); if (!this.drenched) this.lamp(c, u, v, this.burns(w, i), i); else this.piece(c, 'foot', px + (b[2] >> 1), FEET, !!(i & 1)); }
   }
   /** One lantern. The dot at x, y is the middle of its glass. */
   private lamp(c: CanvasRenderingContext2D, x: number, y: number, burns: boolean, n: number) {
@@ -119,8 +126,8 @@ export class Awash extends Scape<Tideway> {
   private stacks(w: World, c: CanvasRenderingContext2D) { const b = this.box('stack'); for (const q of this.rules(w).stacks) { const x = Math.round(q.x - w.cam), gone = q.gone < 0 ? 0 : Math.min(1, q.gone / 34); if (x < -60 || x > W + 60) continue; const y = FEET - ARENA.top + Math.round(gone * gone * 96); this.long(c, 'stack', x - (b[2] >> 1), y, y + b[3]); if (this.drenched) this.long(c, 'stack', x - (b[2] >> 1), y + 40, FEET); } }
   /** The house that has come to lie over the way, and what still holds it. */
   private house(w: World, c: CanvasRenderingContext2D) {
-    const r = this.rules(w), s = r.land.slab('house')!, x = Math.round(s.x + s.w / 2 - w.cam), b = this.box('ruin'), y = FEET - Math.round(s.top) - 40; if (x < -200 || x > W + 200) return; const t = r.broken < 0 ? 0 : Math.min(1, r.broken / HOUSE.lasts), shakes = r.broken > 0 && r.broken < HOUSE.lasts ? Math.round((grain(this.time * .7, 3) - .5) * 3) : 0, lean = (.07 + t * .05) * (1 - t * .3);
-    for (let v = 0; v < b[3] + 40; v += 2) { const off = Math.round((b[3] * .6 - v) * lean) + shakes, row = v < b[3] ? v : b[3] - 40 + (v - b[3]) % 40; this.put(c, 'ruin', x - (b[2] >> 1) - off, y + v, [0, row, b[2], 2]); }
+    const r = this.rules(w), s = r.land.slab('house')!, x = Math.round(s.x + s.w / 2 - w.cam), b = this.box('ruin'), y = FEET - Math.round(s.top) - EAVE; if (x < -200 || x > W + 200) return; const t = r.broken < 0 ? 0 : Math.min(1, r.broken / HOUSE.lasts), shakes = r.broken > 0 && r.broken < HOUSE.lasts ? Math.round((grain(this.time * .7, 3) - .5) * 3) : 0, lean = (.07 + t * .05) * (1 - t * .3);
+    for (let v = 0; v < b[3]; v += 2) { if (y + v > FEET + 8) break; const off = Math.round((380 - t * (380 - EAVE) - v) * lean) + shakes; this.put(c, 'ruin', x - (b[2] >> 1) - off, y + v, [0, v, b[2], 2]); }
     if (!this.drenched) return; const p = this.box('prop'), u = Math.round(HOUSE.prop.x - w.cam); if (r.broken < 0) { for (let v = 0; v < p[3]; v += 2) this.put(c, 'prop', u - (p[2] >> 1) + Math.round((p[3] - v) * .22) + (r.blows && v < 90 ? r.blows : 0), FEET - 20 - p[3] + v, [0, v, p[2], 2]); for (let k = 0; k < r.blows * 7; k++) this.v.ink.dot(u + 14 + (k % 7) - 3 + (k >> 3), FEET - HOUSE.prop.y + (k % 5) - 2, this.v.ink.color(k % 3 ? '#a0b1b2' : '#05070a')); this.v.ink.flush(c); } else this.piece(c, 'rubble', u, FEET - 20);
   }
   private gate(w: World, c: CanvasRenderingContext2D) {
@@ -138,7 +145,7 @@ export class Awash extends Scape<Tideway> {
   /** What the two of them stand on. It leans under them, row by row of dots. */
   private raft(w: World, c: CanvasRenderingContext2D) {
     const r = this.rules(w), s = r.skiff, b = this.box('raft'), x0 = Math.round(s.mid - RAFT.wide / 2 - w.cam), y = FEET - Math.round(s.slab.top) - DECK; if (x0 > W || x0 + b[2] < 0) return; const m = this.box('mast'), tip = (u: number) => Math.round((u - RAFT.wide / 2) * s.lean);
-    const at = RAFT.wide / 2 + 6; this.put(c, 'mast', x0 + at - (m[2] >> 1) - Math.round(s.lean * 60), y + DECK - m[3] + 3 + tip(at)); if (r.carries) this.lamp(c, x0 + at + 16, y - 66, true, 31);
+    const at = RAFT.wide / 2 + 6; this.put(c, 'mast', x0 + at - 4 - Math.round(s.lean * 60), y + DECK - m[3] + 3 + tip(at)); if (r.carries) this.lamp(c, x0 + at + 45, y + DECK - 60, true, 31);
     for (let u = 0; u < b[2]; u += 4) { const i = u < RAFT.end ? 0 : u >= RAFT.wide - RAFT.end ? 1 : -1, t = i < 0 ? 0 : s.torn[i as 0 | 1]; if (t > 90) continue; const drift = i ? 1 : -1; this.put(c, 'raft', x0 + u + (t ? drift * Math.round(t * .8) : 0), y + tip(u) + (t ? Math.round(t * t * .014 + (i ? u - 160 : 80 - u) * t * .006) : 0), [u, 0, 4, b[3]]); }
     for (const i of [0, 1] as const) if (s.lost[i]) { const u = i ? RAFT.wide - RAFT.end : RAFT.end, ink = this.v.ink; for (let k = 0; k < 9; k++) { const long = 2 + Math.floor(grain(k * 1.7, i + 3) * 9); for (let n = 0; n < long; n++) ink.dot(x0 + u + (i ? n : -n - 1), y + 10 + k * 3 + tip(u) + (n & 1), ink.color(n > long - 3 ? '#aca69c' : k & 1 ? '#4b4b4e' : '#23242a')); } ink.flush(c); }
   }
@@ -153,7 +160,7 @@ export class Awash extends Scape<Tideway> {
     const v = this.v, r = this.rules(w), a = r.beast.a, x = Math.round(a.x - w.cam); if (r.part === 'way' || r.part === 'bait' && r.seen < 1) { const u = Math.round(LURE.x - w.cam); if (u > -60 && u < W + 60) this.lamp(c, u, FEET - LURE.y, true, 77); if (r.part === 'way') return; }
     if (r.part === 'bait' && r.seen < .7 || w.now(a).gone || r.beast.lights.length) return; const pic = v.shows(a, w), [rx, ry] = rattles(a), X = x + rx + v.jolts.x(a), Y = FEET + a.z - a.y + ry;
     c.save(); c.beginPath(); c.rect(-20, -this.up - 60, W + 40, FEET - SEA + this.up + 63); c.clip(); if (r.seen < 1) c.globalAlpha = Math.round(r.seen * 5) / 5; v.standing(a, pic, X, Y, 'tideway', 1); v.welts.light(a, pic, X, Y); v.welts.over(a, w, X, Y); c.restore();
-    if (a.move !== 'belly') this.lantern.shines(w, a, X, Y, r.beast.dark, r.beast.wary > 0 ? .35 : 1, true);
+    if (a.move !== 'belly') this.lantern.shines(w, a, X, Y, r.beast.dark, r.beast.wary > 0 ? .35 : 1, (u, v, k) => this.mists(this.v.g, u, v, 5, k));
   }
   /** Three lights lie on the water, and one of them breathes slower than the others. */
   private three(w: World) { const b = this.rules(w).beast; for (const [i, q] of b.lights.entries()) { const x = Math.round(q.x - w.cam), y = FEET - SEA - 9 + Math.round(Math.sin(this.time / (q.its ? 21 : 9) + i * 2) * (q.its ? 3 : 2)), k = Math.min(1, q.t / 20) * (q.t > LIGHTS.lasts - 30 ? .7 + .3 * Math.sin(this.time) : 1); this.v.warmth(x, y, q.its ? 74 : 58, k * .8); this.v.warmth(x, y, 20, k); if (k > .4) this.v.sprite('lurer', 'ia0', x, FEET - SEA + 6, x < W / 2 ? 1 : -1); } }
@@ -162,7 +169,7 @@ export class Awash extends Scape<Tideway> {
   /** Everything that burns: where, and how far one sees by it. In the measure of the street. */
   private lamps_(w: World) {
     const r = this.rules(w), l: { x: number; y: number; r: number }[] = []; POSTS.forEach(([x, y], i) => { if (this.burns(w, i)) l.push({ x: x * CELL, y: y * CELL, r: SHINES }); }); const b = r.beast, a = b.a, t = r.part === 'fight' && a.hp > 0 ? this.lantern.at(a, w) : null;
-    if (r.part === 'way' || r.part === 'bait') l.push({ x: LURE.x, y: LURE.y, r: SHINES }); if (t && !b.lights.length && a.y > -90) l.push({ x: a.x + a.face * t[0], y: a.at! + a.y + t[1], r: 170 }); for (const q of b.lights) l.push({ x: q.x, y: SEA + 9, r: 96 }); if (r.carries) l.push({ x: r.skiff.mid + 22, y: r.skiff.slab.top + 66, r: SHINES }); for (const q of w.actors) if (q.who === 'lurer' && q.hp > 0) l.push({ x: q.x, y: q.at! + q.y + 12, r: 60 }); return l;
+    if (r.part === 'way' || r.part === 'bait') l.push({ x: LURE.x, y: LURE.y, r: SHINES }); if (t && !b.lights.length && a.y > -90) l.push({ x: a.x + a.face * t[0], y: a.at! + a.y + t[1], r: 170 }); for (const q of b.lights) l.push({ x: q.x, y: SEA + 9, r: 96 }); if (r.carries) l.push({ x: r.skiff.mid + 51, y: r.skiff.slab.top + 60, r: SHINES }); for (const q of w.actors) if (q.who === 'lurer' && q.hp > 0) l.push({ x: q.x, y: q.at! + q.y + 12, r: 60 }); return l;
   }
   protected fire(w: World, a: Actor): readonly [number, number] | null { let on = 0, most = 0; for (const q of this.lamps_(w)) { const k = 1 - Math.hypot(a.x - q.x, ((a.at ?? 0) + a.y + 30 - q.y) * .7) / q.r; if (k > most) { most = k; on = Math.min(1, k * 1.5) * (q.x > a.x ? 1 : -1); } } return most > 0 ? [on, most] : null; }
   lamps(a: Actor): Lit[] | null { const l = super.lamps(a), s = this.lit.get(a.id); if (!l || !s || s.n !== 3) return l; return [...l.map(q => ({ ...q, color: q.color === TINT.fire ? q.color : q.side ? WET[7] : WET[6], ...(q.edge ? { edge: WET[5] } : {}) })), { color: WET[4], side: 0, a: .5, fills: .5 }]; }
@@ -207,9 +214,12 @@ export class Awash extends Scape<Tideway> {
     const q = r.beast.wave; if (q) { const far = Math.abs(q.x - q.from), top = FEET - r.skiff.slab.top + 6; i.surge(q.from - w.cam, top, far, Math.max(0, 1 - far / 340), 'smoke', 3); }
     i.flush(c); this.fog(w, c); if (this.rules(w).swim.on) return;
   }
-  /** What lies on the water: torn strips of fog that drift, dash by dash. */
+  /** What lies on the water: torn strands of fog that drift. */
   private fog(w: World, c: CanvasRenderingContext2D) {
-    const i = this.v.ink; if (this.dive > .5) return; const pale = [i.color('#a2abb0'), i.color('#869199'), i.color('#6b7680')]; for (const q of this.wisps) { const at = (((q.x + this.time * q.v * 2 - w.cam * .8) % 1400) + 1400) % 1400 - 380; if (at > W || at + q.long < 0) continue; for (let v = 0; v < q.high; v += 2) { const edge = Math.abs(v / q.high - .5) * 2; for (let u = Math.floor(edge * q.long * .3); u < q.long * (1 - edge * .25);) { const k = grain(u * .035 + q.seed, v * .31 + this.time * .003), long = 3 + Math.floor(k * 15); if (k > .56 + edge * .12) for (let n = 0; n < long; n++) i.dot(Math.round(at + u + n), FEET - Math.round(q.y) - v, pale[k > .74 ? 0 : k > .65 ? 1 : 2]); u += long + 2; } } } i.flush(c);
+    const i = this.v.ink; if (this.dive > .5) return; const pale = [i.color('#a2abb0'), i.color('#869199'), i.color('#6b7680')]; for (const q of this.wisps) { const at = (((q.x + this.time * q.v * 2 - w.cam * .8) % 1400) + 1400) % 1400 - 380; if (at > W || at + q.long < 0) continue; 
+      const all = 2 + Math.round(q.high / 4), y = FEET - Math.round(q.y); // every strand swells and thins out as a dry brush does, and none of them is straight
+      for (let j = 0; j < all; j++) { const from = grain(q.seed, j * 2.3) * .35 * q.long, to = q.long * (.7 + grain(j * 3.1, q.seed) * .3); for (let u = from - from % 2; u < to; u += 2) { const X = Math.round(at + u); if (X < -2 || X > W) continue; const end = Math.max(0, 1 - Math.min(u - from, to - u) / 46), k = grain(u * .05 + q.seed, j * 1.9 + this.time * .004) - .5 - end * .3; if (k < 0) continue; const v = y - j * 4 + Math.round(Math.sin((u + q.seed * 9) * .026 + j * .7) * 1.7), tone = pale[k > .2 ? 0 : k > .1 ? 1 : 2]; i.dot(X, v, tone); i.dot(X + 1, v, tone); if (k > .12) { i.dot(X, v + 1, pale[1]); i.dot(X + 1, v + 1, pale[1]); } if (k > .27) i.dot(X, v - 1, pale[2]); } }
+    } i.flush(c);
   }
   signs(w: World): { keys: readonly string[]; now?: boolean } | null {
     const h = w.hero, r = this.rules(w); if (w.scene || h.hook || h.y > 0 || h.hp <= 0) return null; const wood = this.kindles(w); if (wood) return wood; if (r.part === 'way' && !r.knows && this.time > 90 && r.hung(w, h)) return { keys: ['shield', 'leap'], now: true };
