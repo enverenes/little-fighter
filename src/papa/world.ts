@@ -649,7 +649,7 @@ export class World {
     if (++a.t < s.ticks) return;
     a.t = 0;
     if (a.step + 1 < m.steps.length) { a.step++; this.enter(a); return; }
-    if (m.loop) { a.step = 0; this.enter(a); return; }
+    if (m.loop) { a.step = m.later ?? 0; this.enter(a); return; }
     this.finish(a);
   }
   /** How far it has come since the last tick, and less than nothing if it went backwards. Whoever was put somewhere else has not walked there. */

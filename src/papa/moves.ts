@@ -94,6 +94,8 @@ export interface Move {
   rest?: readonly number[];
   /** The drawing it begins with, if that isn't the first one. */
   first?: number;
+  /** Which step its later rounds begin with: what comes before it is only seen once. */
+  later?: number;
   /** Whoever crawls comes on in heaves: so many units with the first tick of each step. The hand that holds on stays where it is, and the eye sees them there and nowhere else. */
   heaves?: readonly number[];
 }
@@ -161,7 +163,7 @@ const hero: Record<string, Move> = {
   crouch: { steps: beats([4, 'J5-13/4 J15', { cue: ['effort', 'jump'] }]) },
   rise: { loop: true, steps: beats([4, 'J16-18', { cue: ['cloth'] }], [14, 'Xr1-7'], [99, 'Xr7']) },
   float: { loop: true, steps: beats([9, 'Xr8-11', { cue: ['cloth'] }], [99, 'Xr11']) },
-  drop: { loop: true, steps: beats([18, 'Xr12-20', { cue: ['cloth'] }], [99, 'Xr20']) },
+  drop: { loop: true, later: 9, steps: beats([18, 'Xr12-20', { cue: ['cloth'] }], [64, 'Xs1-16']) },
   land: { steps: beats([6, 'Jl2-4', { cue: ['land'], free: true }]) },
   /** The blade flies on and pulls him with it: over his head and back, his boots go forward under him, and then all the way round and down in front of him. Its point draws him after it. */
   dive: { steps: beats([5, 'Xi1-3', { cue: ['effort', 'cloth'] }], [6, 'Xi4 Xi6-8'], [4, 'Xi9-10'], [2, 'Xi11', { cue: ['slash'] }], [4, 'Xi12-14', { hit: { dmg: 6, from: -8, to: 60, depth: 20, up: 96, push: 1.2, lift: 2.4, stop: 4, shake: 2 } }], [3, 'Xi15-16', { cue: ['heavy'] }]) },
@@ -237,13 +239,13 @@ const hero: Record<string, Move> = {
   /* What his full bar lets loose, one move for each idea in ulti.ts. He never goes down in any of them. */
   /** He lifts the blade over his head and drives it into the street. The rest is not his doing: he leans on it with all he has, and only his coat moves. */
   hand: feat(beats([8, 'H5-12/2', { cue: ['cloth', 'suck'] }], [10, 'H14-17', { cue: ['effort'] }], [8, 'Yb1-2'], [8, 'Yb3-7'], [10, 'Yb8-9', { cue: ['heavy', 'ground'], shake: 9 }],
-    [128, 'Yb10-12 Yb11-10 Yb9 Yb10-12 Yb11-10 Yb9 Yb10-12 Yb11-10 Yb9 Yb10-12', { light: 'blade' }], [6, 'C44-45', { light: 'blade' }], [16, 'L2 L3-13/2', { cue: ['cloth'], light: 'blade' }])),
+    [8, 'Yb10-12', { light: 'blade' }], [64, 'Ye2-16 Ye1', { light: 'blade' }], [56, 'Ye2-15', { light: 'blade' }], [6, 'C44-45', { light: 'blade' }], [5, 'L2-3', { cue: ['cloth'], light: 'blade' }], [11, 'L5-13/2', { light: 'none' }])),
   /** The blade goes back and he waits. Then he is on the other side of them, with his back turned, and still nothing has happened. */
   line: feat(beats([4, 'D23', { cue: ['cloth', 'suck'] }], [4, 'D25'], [62, 'D25-28 D27-26 D25-28 D27-26', { cue: ['guard'] }], [4, 'D31', { gone: true, cue: ['dash'] }],
     [10, 'D73-77', { cue: ['skid'], move: 17 }], [6, 'D79-83/2', { cue: ['step'] }], [30, 'D84-87'], [46, 'D88-90', { cue: ['glass'] }], [14, 'D91-97/2', { cue: ['cloth'] }])),
   /** Three slow, wide blows into empty air. What stands behind him lands them. */
   shade: feat(beats([22, 'I1-9/2', { cue: ['cloth', 'suck', 'deep'] }], [6, 'C9-11', { cue: ['effort'] }], [6, 'C12-14', { cue: ['slash'] }], [5, 'C15-17'], [6, 'C19 C22 C25'], [6, 'C27-31/2', { cue: ['wide'] }], [4, 'C32-34', { cue: ['thrust'] }], [8, 'C35-42/2'],
-    [13, 'H7-14', { cue: ['effort'] }], [16, 'H15-17 Yb1-2'], [10, 'Yb3-7', { cue: ['heavy'] }], [10, 'Yb8-9'], [26, 'Yb10-12 C44', { light: 'blade' }], [18, 'C45 L2 L3-13/2', { cue: ['cloth'], light: 'blade' }], [24, 'L14-26/6 L27-38', { light: 'blade' }])),
+    [13, 'H7-14', { cue: ['effort'] }], [16, 'H15-17 Yb1-2'], [10, 'Yb3-7', { cue: ['heavy'] }], [10, 'Yb8-9'], [26, 'Yb10-12 C44', { light: 'blade' }], [8, 'C45 L2-3', { cue: ['cloth'], light: 'blade' }], [10, 'L5-13/2', { light: 'none' }], [24, 'L14-26/6 L27-38', { light: 'none' }])),
   /** Won from the bell: he lets it ring once through his own blade. */
   knell: { steps: beats([6, 'H5-9/2', { cue: ['cloth'] }], [13, 'H11-17', { cue: ['effort'] }], [6, 'C29-34', { cue: ['heavy'] }], [15, 'C35-41', { cue: ['knell'], shake: 8 }], [10, 'C42-45'], [17, 'L2-12/2', { free: true, cue: ['cloth'] }]) },
   /** He is still on his feet when the sword falls out of his hand. Then he sinks down, and then forward. */

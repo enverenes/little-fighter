@@ -150,7 +150,7 @@ export class Feats {
     this.moon(x + face * 30, y - 60 - 118 * up, k);
     c.save(); c.globalAlpha = k * .5; c.fillStyle = '#93a9c0'; for (let i = 0; i < 80; i++) { const v0 = 9 + i % 4, rx = ((i * 97.3 - face * f.t * 5.2) % 700 + 700) % 700 - 30, ry = (i * 53.7 + f.t * v0) % 400 - 20; for (let j = 0; j < 7; j++) c.fillRect(Math.round(rx - face * j * .5), Math.round(ry + j), 1, 1); } c.restore(); // rain on the wind
     this.giant.draw(c, v.ink, f.t, Math.round(x), y, face); v.ink.flush(c); v.ink.stroke(this.giant.trail, w.cam, 'cold');
-    const since = f.t - T.blows[1], c5 = TONES.cold; if (since >= 0 && since < 17) { const p = since / 17, far = face * (190 + 330 * soft(part(since, 0, 4))); v.ink.needle(x + far * .62, y - 155, 0, Math.abs(far) * 1.5, 26 * (1 - p) ** 1.5 + 1, v.ink.color(c5[since < 4 ? 0 : 1]), v.ink.color(c5[since < 8 ? 2 : 3]), p * .75); }
+    const since = f.t - T.blows[1], c5 = TONES.cold; if (since >= 0 && since < 17) { const p = since / 17, far = face * (190 + 330 * soft(part(since, 0, 4))); v.ink.needle(x + far * .62, y - 155, 0, Math.abs(far) * 1.5, 26 * (1 - p) ** 1.5 + 1, v.ink.color(c5[since < 4 ? 0 : 1]), v.ink.color(c5[since < 8 ? 2 : 3]), .38 + p * .5); }
     const split = f.t - T.blows[2]; if (split >= 0) { // the street breaks open under the last one, and the sea stands in the crack
       const long = 760 * soft(part(split, 0, 7)), wide = 15 * (1 - part(split, 26, T.over - T.blows[2])), mid = x + face * 200; if (wide > .6) { v.ink.needle(mid, y + 7, 0, long, wide, v.ink.color('#04070d'), v.ink.color(c5[split < 9 ? 0 : split < 22 ? 2 : 3]), .05); if (split < 30) for (let i = 0; i < 9; i++) { const a = grain(i * 7.7, 3) * Math.PI * 2, r = (40 + grain(i * 3.1, 9) * 90) * soft(part(split, 0, 9)); v.ink.needle(mid - face * 10 + Math.cos(a) * r * .8, y + 7 + Math.sin(a) * r * .2, Math.atan2(Math.sin(a) * .25, Math.cos(a)), r * 1.5, wide * .35, v.ink.color('#04070d'), v.ink.color(c5[split < 9 ? 1 : 3]), Math.max(0, split - 16) / 15); } }
     }
@@ -173,7 +173,7 @@ export class Feats {
   }
   /** Something as large as a house has gone through them, and for a moment one sees through: a slit that is widest at once, shuts, and falls to threads. */
   private slit(cam: number, up: number) {
-    const i = this.v.ink, c = TONES.cold.map(q => i.color(q)); for (const s of this.slits) { const p = s.age / SHUTS, k = 1 - p; i.needle(s.x - cam, s.y + up, s.a, s.long * (.72 + .28 * soft(Math.min(1, s.age / 4))), 1 + 15 * k ** 2.6, c[s.age < 7 ? 0 : s.age < 13 ? 1 : 2], c[s.age < 3 ? 1 : s.age < 9 ? 2 : 3], Math.max(0, p - .16) * .95); }
+    const i = this.v.ink, c = TONES.cold.map(q => i.color(q)); for (const s of this.slits) { const p = s.age / SHUTS, k = 1 - p; i.needle(s.x - cam, s.y + up, s.a, s.long * (.72 + .28 * soft(Math.min(1, s.age / 4))), 1 + 13 * k ** 2.2, c[s.age < 7 ? 0 : s.age < 13 ? 1 : 2], c[s.age < 3 ? 1 : s.age < 9 ? 2 : 3], .4 + p * .55); }
   }
   /** Everything in front of the figures. */
   front(w: World, f: Feat) {
