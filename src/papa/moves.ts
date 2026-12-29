@@ -130,10 +130,10 @@ const hero: Record<string, Move> = {
     steps: beats([4, 'C25-28', { move: 3 }], [3, 'C29-31', { move: 4, cue: ['wide'] }], [1, 'C32', { move: 9 }], [2, 'C33', { move: 9, hit: FALLING, cue: ['bites'] }], [3, 'C34', { move: 5, hit: FALLING }], [2, 'C35-36', { move: 3 }], [3, 'C37-39', { move: 2 }],
       [3, 'C40-42', { free: true }], [4, 'C43-45 L2', { free: true, cue: ['cloth'] }], [6, 'L3-13/2', { free: true }]),
   },
-  /** Out of the outstretched arm down past his hip and through behind him, and his whole body goes round with it: it meets whoever is in front of him, and then whoever is behind him. */
+  /** Once round, the blade as far out as his arms are long: it meets whoever is in front of him, and then whoever is behind him. */
   cut3: {
-    steps: beats([2, 'C45', { move: 1 }], [5, 'C47-49', { move: 4, cue: ['round'] }], [1, 'Xp1', { move: 1 }], [4, 'Xp2-4', { move: 6, hit: ROUND }], [3, 'Xp5-7', { move: 8, hit: ROUND }], [3, 'Xp8-9', { move: 3, cue: ['step'] }],
-      [4, 'Xp11 Xp13', { free: true }], [5, 'Xp15 C70-73', { free: true, cue: ['cloth'] }], [6, 'C75 C77-79 C81-82', { free: true }]),
+    steps: beats([3, 'C44-45', { move: 1 }], [5, 'C47-49', { move: 4, cue: ['round'] }], [2, 'C51-52', { move: 5, hit: ROUND }], [4, 'C53-56', { move: 8, hit: ROUND }], [4, 'C57-58 C66-67', { move: 5 }], [1, 'C68', { cue: ['step'] }],
+      [3, 'C69-71', { free: true }], [5, 'C72-76', { free: true, cue: ['cloth'] }], [6, 'C77-82', { free: true }]),
   },
   /** Out of the turn over his shoulder, and all of him goes into it. */
   cut4: {
