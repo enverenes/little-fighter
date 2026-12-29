@@ -35,7 +35,7 @@ export interface Stretch {
   /** How much of a figure the ground gives back at this place (shine.ts, mirror). Without it, what the whole street gives back. */
   sheen?(x: number, z: number): number;
   /** There is deep water, and he is in it: what his keys do there. Says whether that was all of his way in this tick. And whether he is in it just now (swim.ts). */
-  wades?(w: World, a: Actor, p: Pad): boolean; readonly swims?: boolean;
+  wades?(w: World, a: Actor, p: Pad): boolean; readonly swims?: boolean; /** How much breath he has left down there, 0 to 100. Nothing: it doesn't matter just now. */ readonly air?: number | null;
   /** Where somebody can stand. Asked for everybody after each step he takes. */
   holds?(w: World, a: Actor): void;
   /** The boy, unless he has been told something (lad.ts, go and does). Says whether he has been looked after for this tick. */
@@ -113,6 +113,8 @@ export interface Look {
   hung?(w: World): { x: number; color: string; reach: number; power: number; fire?: boolean }[];
   /** Over the whole picture, under his bars: how dark it is there. */
   light?(w: World): void;
+  /** How somebody lies in the water: how far their head is over their feet's way, up is more than nothing, 0: as they are drawn. */
+  leans?(w: World, a: Actor): number;
   /** The keys over his head. */
   signs?(w: World): { keys: readonly string[]; now?: boolean; how?: 'press' | 'hold' | 'mash'; part?: number; sign?: string } | null;
 }

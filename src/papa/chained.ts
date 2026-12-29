@@ -6,7 +6,7 @@ import type { Actor, World } from './world';
 
 /** Where somebody's chain is fixed and how long it is, in units; man or woman; and whether that one still reaches out. */
 export interface Bound { readonly x: number; readonly y: number; readonly long: number; readonly who: 0 | 1; readonly wakes?: boolean }
-export interface Soul extends Bound { /** How high it is just now. */ at: number; state: 'sleeps' | 'stares' | 'holds' | 'dazed' | 'free' | 'grips'; t: number; face: 1 | -1; readonly id: number }
+export interface Soul extends Bound { /** How high it is just now. */ at: number; state: 'sleeps' | 'stares' | 'holds' | 'dazed' | 'free' | 'grips'; t: number; face: 1 | -1; readonly id: number; /** So long there has been no water where they are. */ dry: number }
 /** The last breath of one of them, on its way up. */
 export interface Breath { x: number; y: number; t: number; readonly gives: number; spent: number }
 /** From how far somebody who can't rest sees him, from how far he gets hold of him, how long he needs for it, and how hard he holds. Calm, rough, wild. */
@@ -14,12 +14,12 @@ export const REACH = { eyes: 104, hands: 32, high: 52, slow: [44, 30, 22], holds
 
 export class Chained {
   readonly souls: Soul[]; breaths: Breath[] = []; /** How many he has cut loose, and how often one has held him. */ freed = 0; holds = 0; private pull = 0;
-  constructor(all: readonly Bound[]) { this.souls = all.map((b, id) => ({ ...b, id, at: b.y + b.long, state: 'sleeps', t: id * 37, face: -1 })); }
+  constructor(all: readonly Bound[]) { this.souls = all.map((b, id) => ({ ...b, id, at: b.y + b.long, state: 'sleeps', t: id * 37, face: -1, dry: 0 })); }
   get holder() { return this.souls.find(s => s.state === 'holds'); }
   /** One tick. `top`: how high the water stands there, or nothing where there is none. */
   tick(w: World, h: Actor, swim: Swim) {
     const y = h.at! + h.y + 28; for (const s of this.souls) {
-      s.t++; const top = swim.top(s.x, s.y + 4) ?? s.y; if (s.state === 'free') { s.at += Math.min(1.2, s.t * .02); continue; } if (s.state === 'grips') continue;
+      s.t++; const over = swim.top(s.x, s.y + 4), top = over ?? s.y; s.dry = over === null ? s.dry + 1 : 0; if (s.state === 'free') { s.at += Math.min(1.2, s.t * .02); continue; } if (s.state === 'grips') continue;
       s.at += within(Math.min(s.y + s.long, Math.max(s.y, top - 60)) - s.at, 3); if (!s.wakes || h.hp <= 0 || !swim.on) { if (s.state === 'stares') s.state = 'sleeps'; continue; } // without water nothing holds them up
       const dx = h.x - s.x, dy = y - s.at - REACH.hangs, near = Math.abs(dx) < REACH.eyes && Math.abs(dy) < 78 && w.land!.clear(h.x, y, s.x, s.at + REACH.hangs);
       if (s.state === 'sleeps') { if (near) { s.state = 'stares'; s.t = 0; w.cue('seaeyes', s.x); } }

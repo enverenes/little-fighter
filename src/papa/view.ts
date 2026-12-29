@@ -138,6 +138,8 @@ const TOLL = { life: 58, stages: 10 };
 interface Ghost { who: Who; pic: string; x: number; y: number; face: number; age: number }
 
 /** The next whole pixel. */
+/** Room for somebody who lies, to every side of their middle. */
+const LAIN = 88;
 const half = (v: number) => Math.round(v * FINE) / FINE;
 // the father stays in front of whoever stands level with him
 /** Where it is warm the dark behind a door is brown, everywhere else it is blue. */
@@ -646,7 +648,16 @@ export class View {
     this.only = n < 2 ? { air: INK, him: INK, them: INK, line: INK, rim: '#e9e6ff' } : null; for (const a of [...w.everybody].sort((a, b) => depth(a) - depth(b))) if (!veiled(w, a) && !hidden(a)) this.actor(a, w, cam); this.only = null; c.globalAlpha = 1; if (w.lens) this.closer(w.lens, cam); this.lids();
   }
   body(a: Actor, w: World, cam: number, dusk: number, low: number) { // the painting of a great blow has no walls that could hide any of him
-    const held = !!w.land && !w.great && !a.grip && air(this.g, w.land, cam, STREET.top, a.x, a.at! + a.y, a.at!, '', ...ARMS[a.who === 'hero' || isSmall(a.who) ? 'small' : 'large']); this.bodily(a, w, cam, dusk, low); if (held) this.g.restore();
+    const held = !!w.land && !w.great && !a.grip && air(this.g, w.land, cam, STREET.top, a.x, a.at! + a.y, a.at!, '', ...ARMS[a.who === 'hero' || isSmall(a.who) ? 'small' : 'large']); const lean = !w.great ? this.look(w)?.leans?.(w, a) ?? 0 : 0; if (Math.abs(lean) < .03) this.bodily(a, w, cam, dusk, low); else this.floats(a, w, cam, dusk, low, lean); if (held) this.g.restore();
+  }
+  /** Beside the picture somebody is painted as they are drawn, and what comes of it when they lie in the water. */
+  private readonly aside = [2, 1].map(k => { const m = document.createElement('canvas'); m.width = m.height = LAIN * 2 * k; const g = m.getContext('2d', { willReadFrequently: true })!; g.imageSmoothingEnabled = false; return g; });
+  /** Whoever swims: every dot of them is turned by itself around their middle, so that none of them gets another size. */
+  private floats(a: Actor, w: World, cam: number, dusk: number, low: number, lean: number) {
+    const c = this.g, [g, to] = this.aside, x = half(a.x - cam), y = half(STREET.top + a.z - a.y + low) - 28, n = LAIN * 2; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, n * FINE, n * FINE); g.setTransform(FINE, 0, 0, FINE, (LAIN - x) * FINE, (LAIN - y) * FINE);
+    this.g = g; this.bodily(a, w, cam, dusk, low); this.g = c; const from = new Uint32Array(g.getImageData(0, 0, n * FINE, n * FINE).data.buffer), d = to.createImageData(n, n), p = new Uint32Array(d.data.buffer), k = lean * a.face, cos = Math.cos(k), sin = Math.sin(k);
+    for (let v = 0; v < n; v++) for (let u = 0; u < n; u++) { const i = u - LAIN + .5, j = v - LAIN + .5, s = Math.floor(i * cos - j * sin + LAIN), t = Math.floor(i * sin + j * cos + LAIN); if (s >= 0 && t >= 0 && s < n && t < n) p[v * n + u] = from[(t * FINE + 1) * n * FINE + s * FINE + 1]; }
+    to.putImageData(d, 0, 0); c.drawImage(to.canvas, x - LAIN, y - LAIN, n, n);
   }
   private bodily(a: Actor, w: World, cam: number, dusk: number, low: number) {
     const s = w.now(a), pic = this.shows(a, w), c = this.g; if (s.gone) return; const [rx, ry] = rattles(a); let x = a.x - cam + this.jolts.x(a) + rx, y = STREET.top + a.z - a.y + low + ry;

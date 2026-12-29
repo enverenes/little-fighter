@@ -9,7 +9,7 @@ import { DOOR, hangs } from './keys';
 import { CELL } from './land';
 import { Level, type Foe, type Site } from './level';
 import type { Plan, Rival } from './stretch';
-import { Swim, type Pool } from './swim';
+import { AIR, Swim, type Pool } from './swim';
 import type { Actor, Pad, World } from './world';
 
 const LEFT = -12, COLS = 214;
@@ -17,6 +17,8 @@ const LEFT = -12, COLS = 214;
 export const STANDS = { open: 854, bubble: 134, lair: 930, full: 1040, empty: 130 } as const;
 /** The chamber: from where to where it goes, how fast it runs out and in again, and how long it stays empty. Under `shuts` the float is so low that the gate up there stands open. */
 export const LOCK = { x0: 110, x1: 138, runs: 2.3, fills: [.4, .47, .55], rests: 170, shuts: 930 } as const;
+/** So long they lie there in the dry before they get up. */
+const RISES = 52;
 /** The wheel at the bottom of it that lets it run out. */
 export const VALVE = { x: 133 * CELL, y: 2 * CELL + 34 } as const;
 /** The bell on its crane, and where the rope is made fast that holds it. */
@@ -45,10 +47,9 @@ export const BEGINS = [[-9, 44], [58.6, 44], [94.6, 8], [141.6, 50]] as const;
 export const HEARTHS = [{ x: 96.4, y: 8 }, { x: 147, y: 50 }] as const;
 const FOES: readonly Foe[] = [
   { who: 'wretch', x: 3, y: 44, face: -1 }, { who: 'jailer', x: 63.6, y: 44, face: -1, way: 1 }, { who: 'wretch', x: 57.6, y: 44, face: 1 },
-  { who: 'jailer', x: 114, y: 23, face: 1, way: 2 }, { who: 'jailer', x: 134.6, y: 33, face: -1, way: 1 }, { who: 'jailer', x: 114.6, y: 42, face: 1, way: 2 },
 ];
 /** Those in their chains. */
-export const BOUND: readonly Bound[] = ([[26.6, 30, 40, 0], [34.6, 24, 44, 1, true], [40, 30, 62, 1], [47.6, 30, 36, 0, true], [59.4, 20, 30, 1], [63.4, 20, 44, 0, true], [70, 2, 56, 0, true], [79.6, 2, 84, 1], [70, 29, 40, 1, true], [87, 19, 26, 1], [118, 2, 60, 0, true], [125.4, 2, 92, 1], [114, 8, 36, 0], [163, 32, 56, 1], [186, 32, 40, 0]] as const).map(([x, y, long, who, wakes]) => ({ x: x * CELL, y: y * CELL, long, who, wakes: !!wakes }));
+export const BOUND: readonly Bound[] = ([[26.6, 30, 40, 0], [34.6, 24, 44, 1, true], [40, 30, 62, 1], [47.6, 30, 36, 0, true], [59.4, 20, 30, 1], [63.4, 20, 44, 0, true], [70, 2, 56, 0, true], [79.6, 2, 84, 1], [70, 29, 40, 1, true], [87, 19, 26, 1], [118, 2, 60, 0, true], [125.4, 2, 92, 1], [114, 8, 36, 0], [113.4, 23, 38, 1], [134.6, 33, 46, 0], [114.4, 42, 34, 1], [163, 32, 56, 1], [186, 32, 40, 0]] as const).map(([x, y, long, who, wakes]) => ({ x: x * CELL, y: y * CELL, long, who, wakes: !!wakes }));
 export const STARS = [{ x: 33.4 * CELL, y: 25.4 * CELL }, { x: 57.4 * CELL, y: 24.4 * CELL }, { x: 136.4 * CELL, y: 34.4 * CELL }] as const;
 const SITE: Site = { left: LEFT, cols: COLS, high: 64, boxes: PLACE, rooms: ROOMS, begins: BEGINS, foes: FOES, sea: -999, gaps: [], pools: [], rings: [], rotten: [], stars: STARS, hearths: HEARTHS, thorns: [], strong: { jailer: 46 } };
 
@@ -66,6 +67,7 @@ export class Cistern extends Level {
     this.begins(part); l.sees(w, true);
   }
   get swims() { return this.swim.on; }
+  get air() { return this.swim.on || this.swim.air < AIR.most ? this.swim.air : null; }
   wades(w: World, a: Actor, p: Pad) { return this.fell < 0 && this.swim.leads(w, a, p); }
   /** The water stands over that point. */
   wet(x: number, at: number) { return this.swim.top(x, at + 4) !== null; }
@@ -76,8 +78,12 @@ export class Cistern extends Level {
 
   /* ---------- one tick ---------- */
   protected goes(w: World) {
-    const h = w.hero; this.dome.tick(w, this.land, STANDS.open); this.bound.tick(w, h, this.swim); this.blade(w, h); this.chamber(w); this.gates(w); this.birds.tick(w); this.finds(w); this.lair(w, h);
+    const h = w.hero; this.dome.tick(w, this.land, STANDS.open); this.bound.tick(w, h, this.swim); this.crawl(w); this.blade(w, h); this.chamber(w); this.gates(w); this.birds.tick(w); this.finds(w); this.lair(w, h);
     for (const a of w.actors) if (a !== h && a !== this.eel.a && !a.gone && a.hp > 0) { const top = this.swim.top(a.x, a.at! + a.y + 2); if (top !== null && a.at! + a.y < top - 26) { a.gone = true; a.hp = 0; w.cue('seaplunge', a.x); w.say({ k: 'own', what: 'splash', x: a.x, z: -top, y: 0, n: 2 }); w.rage = Math.min(100, w.rage + 8); } }
+  }
+  /** Whom he hasn't cut loose lies there when the water is gone, and doesn't stay lying. */
+  private crawl(w: World) {
+    const all = this.bound.souls; for (let i = all.length; i--;) { const s = all[i]; if (s.dry < RISES || s.state === 'free' || s.x < LOCK.x0 * CELL || s.x > LOCK.x1 * CELL) continue; all.splice(i, 1); const a = w.person('wretch', s.x, 0, w.hero.x > s.x ? 1 : -1, 20); this.land.stands(a, s.x, s.y); w.actors.push(a); w.set(a, 'rise'); w.cue('seachain', s.x, .8); }
   }
   /** What his blade meets besides flesh: ropes, chains, the bell, the wheel, and that thing. */
   private blade(w: World, h: Actor) {
@@ -118,5 +124,5 @@ export const lair = { strong: EEL.band * EEL.bands } as const;
 
 export const CISTERN: Plan = {
   wide: 211 * CELL + 60, starts: BEGINS.map(([x]) => x * CELL), waves: [], mood: 'cold', rage: 0, line: 262, air: ['#6fa09a', .1], back: ['#bfe8de', .36, 'top'], echo: .4, beds: { gaol: .5, sea: .3 }, far: [['hchain', .5], ['creak', .5], ['gurgle', .4]],
-  lamps: [], pieces: true, art: [], thumb: { still: 'cistern-thumb', pan: -200, put: [['hero', 'Su55', 200, 304, 1]] }, parts: 4, begins: (w, part, intro) => new Cistern(w, part, intro),
+  lamps: [], pieces: true, art: ['cistern-far', 'cistern-lock', 'cistern-lair', 'ward-cells', 'ward-den', 'cistern-thumb'], thumb: { still: 'cistern-thumb', pan: -200, put: [['hero', 'Su55', 200, 304, 1]] }, parts: 4, begins: (w, part, intro) => new Cistern(w, part, intro),
 };
