@@ -172,13 +172,13 @@ const hero: Record<string, Move> = {
     steps: beats([1, 'Xk2', { cue: ['ground'], shake: 5, hit: DOWN }], [6, 'Xk3-6', { hit: DOWN }], [6, 'Xk7-8'], [6, 'Xk9-10'], [4, 'Xk11-12', { free: true }], [4, 'C44-45 L2', { free: true, light: 'none' }], [6, 'L3-13/2', { free: true, light: 'none', cue: ['cloth'] }]),
   },
   /* onto whoever staggers: mount.ts says where he is and when each of these begins */
-  mount: { steps: safe(beats([4, 'J13 J15', { cue: ['jump'] }], [19, 'J16-20/2 Xi4 Xi6-15', { cue: ['effort', 'flip'] }], [9, 'P11-19', { cue: ['cloth'] }], [8, 'P38-41', { cue: ['wide'] }], [99, 'P42'])) },
-  pierce: { steps: safe(beats([3, 'A60', { cue: ['cloth'], light: 'none' }], [25, 'A61-72 A74 A76', { light: 'none' }], [99, 'A79', { light: 'none' }])) },
-  deeper: { steps: safe(beats([6, 'A80 A83', { cue: ['effort'], light: 'none' }], [27, 'A60-64 A66-72 A74 A76', { light: 'none', act: 'cuts' }], [99, 'A79', { light: 'none' }])) },
+  mount: { steps: safe(beats([4, 'J13 J15', { cue: ['jump'] }], [5, 'J16-20/2', { cue: ['effort'] }], [14, 'Xi4-10', { cue: ['flip'] }], [9, 'Xi11-16', { cue: ['wide'] }], [6, 'Xj1-4', { light: 'none' }], [99, 'Xj5', { light: 'none' }])) },
+  pierce: { loop: true, steps: safe(round('Yc1-16', 2, { 0: { cue: ['cloth'] } }).map(s => ({ ...s, light: 'none' as const }))) },
+  deeper: { steps: safe(beats([6, 'Yc5-7', { cue: ['effort'], light: 'none' }], [18, 'Yc8-16', { act: 'cuts', cue: ['cloth'], light: 'none' }], [20, 'Yc1-10', { light: 'none' }], [99, 'Yc11', { light: 'none' }])) },
   /** Out of it again, with everything that comes along. */
-  wrest: { steps: safe(beats([11, 'A80 A83 A80 A83', { cue: ['effort', 'wrench'], light: 'none' }], [6, 'C13-16', { act: 'tears' }], [99, 'C17'])) },
-  vault: { steps: safe(beats([7, 'O34-28/2', { cue: ['flip', 'cloth'] }], [7, 'O26-20/2'], [12, 'J42-52/2'], [99, 'J54'])) },
-  alight: { steps: beats([9, 'Jl2-6', { cue: ['land'], safe: true }], [9, 'Jl7-12', { cue: ['cloth'], free: true }]) },
+  wrest: { steps: safe(beats([11, 'Yc13-16', { cue: ['effort', 'wrench'], light: 'none' }], [5, 'Yd1-2', { act: 'tears' }], [99, 'Yd3'])) },
+  vault: { steps: safe(beats([12, 'Yd3-6', { cue: ['flip', 'cloth'] }], [12, 'Yd7-9'], [99, 'Yd10'])) },
+  alight: { steps: beats([10, 'Yd11-15', { cue: ['land'], safe: true }], [6, 'Jl2-4', { free: true }], [12, 'Jl5-12', { cue: ['cloth'], free: true }]) },
   roll: {
     steps: beats([3, 'O8 O11 O13', { move: 9, cue: ['roll'], safe: true }], [4, 'O16-19/3', { move: 19, safe: true }], [4, 'O22-25/3', { move: 21, safe: true }], [4, 'O28-31/3', { move: 19, safe: true }], [4, 'O34-37/3', { move: 9, safe: true, cue: ['step'] }], [5, 'O40 O43', { move: 3 }], [6, 'O45 O46 O48', { free: true }]),
   },

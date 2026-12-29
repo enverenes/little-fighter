@@ -16,8 +16,8 @@ const REACH = { x: 78, z: 40 } as const, OVER = 56, UP = { crouch: 4, rise: 19, 
 /** What the first thrust does, every further one, and the tearing out. So many more there can be, and so long he waits for each of them. */
 export const DRIVE = { first: 26, more: 8, out: 16, most: 3, waits: 26 } as const;
 const RIP: Hit = { dmg: DRIVE.out, from: 0, to: 0, depth: 0, push: 0, stop: 6, shake: 9 };
-/** How far from it he comes down again, and how much farther if there is more to come. After how many ticks it is on its feet again. */
-const BACK = { near: 62, far: 44 } as const, FALLS = .33; export const RISES = 34;
+/** When he goes off again his drawing stands so far beside the place and so far under it (pierced.ts): he flies from there. How far from it he comes down again, and how much farther if there is more to come. After how many ticks it is on its feet again. */
+const OFF = { back: 7, down: 21 } as const, BACK = { near: 62, far: 44 } as const, FALLS = .33; export const RISES = 34;
 
 export interface Ride {
   b: Actor; part: 'up' | 'in' | 'out' | 'off'; t: number;
@@ -91,7 +91,7 @@ export class Mount {
     if (!m.t) {
       const lo = w.raft ? w.raft.port + 22 : Math.max(26, w.cam + 30), hi = w.raft ? w.raft.shore - 22 : Math.min(w.wide - 26, w.cam + 610), far = w.half(b) + BACK.near + (w.scene || b.hp <= 0 ? BACK.far : 0), to = (s: number) => Math.max(lo, Math.min(hi, b.x + s * far));
       if (Math.abs(to(m.side) - b.x) < w.half(b) + 12 && Math.abs(to(-m.side) - b.x) > Math.abs(to(m.side) - b.x)) { m.side = m.side < 0 ? 1 : -1; h.face = m.side < 0 ? 1 : -1; }
-      m.t = 1; m.from = [h.x, h.y]; m.to = to(m.side); m.long = Math.round(25 + h.y * .07); m.vy = (FALLS / 2 * m.long * m.long - h.y) / m.long; w.set(h, 'vault');
+      m.t = 1; m.from = [h.x - h.face * OFF.back, Math.max(0, h.y - OFF.down)]; m.to = to(m.side); m.long = Math.round(25 + h.y * .07); m.vy = (FALLS / 2 * m.long * m.long - m.from[1]) / m.long; w.set(h, 'vault');
     }
     if (h.move !== 'vault') w.set(h, 'vault'); const k = Math.min(1, m.t / m.long), z = b.z + 1; h.x = m.from[0] + (m.to - m.from[0]) * k; h.z = z + (m.z - z) * k; h.y = Math.max(0, m.from[1] + m.vy * m.t - FALLS / 2 * m.t * m.t);
     if (k < 1) return; h.y = h.vy = 0; this.on = null; w.set(h, 'alight'); h.vx = m.side * 2;
