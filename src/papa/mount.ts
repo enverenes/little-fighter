@@ -13,8 +13,8 @@ export const PERCH: Readonly<Record<string, readonly [front: number, up: number]
 const UNDER = [0, 8] as const;
 /** From how near he can begin. How far over the place he rises, and for how many ticks he crouches, rises, hangs there and falls. */
 const REACH = { x: 78, z: 40 } as const, OVER = 56, UP = { crouch: 4, rise: 19, hang: 9, fall: 5 } as const;
-/** What the first thrust does, every further one, and the tearing out. So many more there can be, and so long he waits for each of them. */
-export const DRIVE = { first: 26, more: 8, out: 16, most: 3, waits: 26 } as const;
+/** What the first thrust does, every further one, and the tearing out. So many more there can be, so long he waits for each of them, and so long he raises the blade before it goes in again. */
+export const DRIVE = { first: 26, more: 8, out: 16, most: 3, waits: 26, winds: 17 } as const;
 const RIP: Hit = { dmg: DRIVE.out, from: 0, to: 0, depth: 0, push: 0, stop: 6, shake: 9 };
 /** When he goes off again his drawing stands so far beside the place and so far under it (pierced.ts): he flies from there. How far from it he comes down again, and how much farther if there is more to come. After how many ticks it is on its feet again. */
 const OFF = { back: 7, down: 21 } as const, BACK = { near: 62, far: 44 } as const, FALLS = .33; export const RISES = 34;
@@ -69,7 +69,7 @@ export class Mount {
     h.x = x; h.y = y; h.z = z;
     if (m.part === 'in') {
       if (h.move !== 'pierce' && h.move !== 'deeper') w.set(h, 'pierce'); if (h.move === 'deeper' && w.now(h).act === 'cuts' && !h.t) { this.cuts(w, h, m, DRIVE.more, m.deep); return; }
-      if (m.deep < DRIVE.most && t > 7 && w.take('attack')) { m.deep++; m.t = 0; h.move = ''; w.set(h, 'deeper'); } else if (t > (m.deep < DRIVE.most ? DRIVE.waits : 15)) { m.part = 'out'; m.t = 0; w.set(h, 'wrest'); }
+      const up = m.deep ? DRIVE.winds : 0; if (m.deep < DRIVE.most && t > up + 7 && w.take('attack')) { m.deep++; m.t = 0; h.move = ''; w.set(h, 'deeper'); } else if (t > up + (m.deep < DRIVE.most ? DRIVE.waits : 15)) { m.part = 'out'; m.t = 0; w.set(h, 'wrest'); }
       return;
     }
     if (h.move !== 'wrest') w.set(h, 'wrest'); if (w.now(h).act === 'tears' && !h.t) this.tears(w, h, m);

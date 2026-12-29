@@ -21,7 +21,7 @@ interface Hole {
 /** In these drawings his blade stands in something: the first of its four columns, seen from his feet. */
 const BLADE: Readonly<Record<string, number>> = { A78: -1, A79: -1, A80: -2, A81: -2, A83: -5, A85: -5 };
 /** Filmed there: he crouches with his boots so far above the foot of the drawing, and the blade is so far ahead. Each time he drives it deeper all of him goes along by so much. */
-const CROUCHED = /^Y[cd]/, FILMED = { boots: 14, blade: 5, sinks: [1, 3, 5, 7], draws: 8 } as const;
+const CROUCHED = /^Y[cdg]/, FILMED = { boots: 14, blade: 5, sinks: [1, 3, 5, 7] } as const;
 /** So far under the edge of its skin the hole is, so far under that his boots are, and so much deeper than they the blade goes, each time he drives it. */
 const LIP = 4, BOOTS = 3, DEEPER = [3, 5, 7, 9] as const;
 /** For the next thrust he draws it so far out again. Tearing it out, he has it so far. */
@@ -120,7 +120,7 @@ export class Pierced {
   rider(w: World, m: Ride, cam: number, dusk: number) {
     const o = this.hole!, v = this.v, c = v.g, h = w.hero, b = o.b, pic = v.shows(b, w), s = v.skins.get(b.who, pic), at = s && o.spot.near(pic); if (!s || !at) { v.body(h, w, cam, dusk, 0); return; }
     const [X, Y] = this.feet(b, w, cam), mine = v.shows(h, w), film = CROUCHED.test(mine), first = film ? FILMED.blade : BLADE[mine] ?? 0, n = o.deep, t = h.t, x = X + this.across(b, s, at[0]) - h.face * (o.out && !film ? 2 : first + 2), line = Y - s.ay + at[1] + LIP, foot = line + BOOTS, winds = h.move === 'deeper' && w.beat(h) === 0;
-    const hauls = FILMED.boots + (o.out ? 0 : winds ? FILMED.sinks[n] - Math.round(FILMED.draws * Math.min(1, (h.step * 2 + t + 1) / 5)) : FILMED.sinks[n] - (h.move === 'wrest' ? Math.min(4, h.step * 2) + (v.time >> 1 & 1) : 0));
+    const hauls = FILMED.boots + (o.out ? 0 : FILMED.sinks[n] - (h.move === 'wrest' ? Math.min(4, h.step * 2) + (v.time >> 1 & 1) : 0));
     const deep = o.out ? -1 : winds ? DEEPER[n] - Math.round(DRAWS * Math.min(1, (h.step * 3 + t + 1) / 5)) : h.move === 'wrest' ? DEEPER[n] - TEARS - (v.time >> 1 & 1) : DEEPER[n], was = { x: h.x, y: h.y, z: h.z };
     this.skinned(o, w, cam, true); v.ink.flush(c); h.x = x + cam; h.z = b.z;
     const put = (low: number) => { h.y = 262 + h.z - foot - low; v.body(h, w, cam, dusk, 0); };

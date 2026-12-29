@@ -174,7 +174,8 @@ const hero: Record<string, Move> = {
   /* onto whoever staggers: mount.ts says where he is and when each of these begins */
   mount: { steps: safe(beats([4, 'J13 J15', { cue: ['jump'] }], [5, 'J16-20/2', { cue: ['effort'] }], [14, 'Xi4-10', { cue: ['flip'] }], [9, 'Xi11-16', { cue: ['wide'] }], [6, 'Xj1-4', { light: 'none' }], [99, 'Xj5', { light: 'none' }])) },
   pierce: { loop: true, steps: safe(round('Yc1-16', 2, { 0: { cue: ['cloth'] } }).map(s => ({ ...s, light: 'none' as const }))) },
-  deeper: { steps: safe(beats([6, 'Yc5-7', { cue: ['effort'], light: 'none' }], [18, 'Yc8-16', { act: 'cuts', cue: ['cloth'], light: 'none' }], [20, 'Yc1-10', { light: 'none' }], [99, 'Yc11', { light: 'none' }])) },
+  /** The blade comes all the way out, over his head, and with both hands down again. */
+  deeper: { steps: safe(beats([13, 'Yg1-8', { cue: ['effort', 'cloth'], light: 'none' }], [4, 'Yg9-12', { light: 'none' }], [12, 'Yg13-15', { act: 'cuts', cue: ['cloth'], light: 'none' }], [18, 'Yc1-9', { light: 'none' }], [99, 'Yc10', { light: 'none' }])) },
   /** Out of it again, with everything that comes along. */
   wrest: { steps: safe(beats([11, 'Yc13-16', { cue: ['effort', 'wrench'], light: 'none' }], [5, 'Yd1-2', { act: 'tears' }], [99, 'Yd3'])) },
   vault: { steps: safe(beats([12, 'Yd3-6', { cue: ['flip', 'cloth'] }], [12, 'Yd7-9'], [99, 'Yd10'])) },

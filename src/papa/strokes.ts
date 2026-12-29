@@ -68,7 +68,7 @@ export class Strokes {
   /** One tick. `shown`: the drawing in which he is to be seen just now. While a blow holds him the light stands still as well. Drawn back again, the way it came, the blade gives none. */
   tick(w: World, h: Actor, shown: string, move: Move) {
     const s = w.now(h), own = this.own, here = { x: h.x, y: h.y, z: h.z, face: h.face, t: 0, flash: flies(h) }; if (s.gone) shown = '';
-    if (!h.freeze) this.falls(h);
+    if (!h.freeze || w.mount?.on) this.falls(h); // up on somebody nothing of the way there hangs in the air
     const old = AT.get(shown), lit = old && (move.steps.some(q => q.pic === shown) || own?.of === old[0] && old[1] >= own.i) ? old : undefined, only = s.light === 'blade' || own?.of === BURNS && !!lit?.[0].own, late = OUT.indexOf(shown), at = s.light === 'none' ? undefined : only ? [BURNS, late < 0 ? Math.floor(w.tick / 3) % 32 : late + 32] as const : lit;
     if (own && (!at || at[0] !== own.of || !only && at[1] < own.i && !move.steps.some(q => q.pic === own.of.l[own.i]))) { this.own = null; if (own.of !== BURNS && own.i + 1 < own.of.l.length && own.i >= own.of.alone) this.loose.push({ ...own, i: own.i + 1 }); }
     if (at) this.own = { of: at[0], i: at[1], ...here };
