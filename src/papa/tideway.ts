@@ -159,16 +159,16 @@ export class Tideway extends Level {
     if (this.part === 'way') { this.eyes = 0; if (h.x > 226 * CELL && Math.abs(s.mid - LURE.x) < 12 && Math.abs(s.v) < .6 && h.hp > 0) { this.to('bait'); w.locked = true; w.quiet = true; w.cue('creak', s.mid, .7, .5); for (const a of w.actors) if (a.who === 'lurer') a.gone = true; } }
     if (this.part === 'bait') {
       const t = this.since; s.goal = null; s.v *= .9; if (t === OPENS.eyes - 26) w.cue('gurgle', LURE.x, .6); this.eyes = Math.max(0, Math.min(1, (t - OPENS.eyes) / 26)); if (t === OPENS.eyes) w.cue('oshade', LURE.x, .7); if (t === OPENS.mouth) { w.cue('mawopen', LURE.x, .8); w.cue('emerge', LURE.x, .7); w.shake(8); s.sways(4, .04); } this.seen = Math.max(0, Math.min(1, (t - OPENS.mouth + 20) / 44));
-      if (t >= OPENS.falls) { this.seen = 1; w.quiet = false; w.up = true; this.to('fight'); b.begins(w); w.rage = Math.max(w.rage, 30); }
+      if (t >= OPENS.falls) { this.seen = 1; w.quiet = false; w.up = true; this.to('fight'); s.pen = [ARENA.x0 + 100, ARENA.x1 - 100]; b.begins(w); w.rage = Math.max(w.rage, 30); }
     }
     if (this.part === 'fight' || this.part === 'over') this.seen = 1; b.fly(w);
   }
   mounted() { return null; }
   /** It has nothing left. */
-  wins(w: World) { if (this.part !== 'fight') return; this.to('over'); w.up = false; w.locked = false; for (const a of w.actors) if (a.who === 'lurer') a.gone = true; w.hero.hp = Math.min(w.hero.max, w.hero.hp + 40); }
+  wins(w: World) { if (this.part !== 'fight') return; this.to('over'); this.skiff.pen = null; w.up = false; w.locked = false; for (const a of w.actors) if (a.who === 'lurer') a.gone = true; w.hero.hp = Math.min(w.hero.max, w.hero.hp + 40); }
   /** What is left of the raft goes on, and beside it, with its belly up, goes the beast. The boy has taken the lantern off it. */
   private drifts(w: World, h: Actor) {
-    const s = this.skiff, b = this.beast, rooms = this.land.rooms as unknown as { x0: number; x1: number }[]; if (rooms.length === ROOMS.length && b.a.move === 'belly') rooms.shift(); if (b.a.move !== 'belly') return; if (b.a.move === 'belly' && b.over > 330 && !this.carries) { this.carries = true; w.cue('gchain', this.imp.a.x, 1.3); w.cue('plamp', this.imp.a.x); }
+    const s = this.skiff, b = this.beast, rooms = this.land.rooms as unknown as { x0: number; x1: number; y0: number; y1: number; low?: number }[]; if (b.a.move === 'belly' && rooms[0].x1 < COLS) rooms[0] = { x0: 216, x1: COLS, y0: 7, y1: 26, low: LINE }; if (b.a.move !== 'belly') return; if (b.a.move === 'belly' && b.over > 330 && !this.carries) { this.carries = true; w.cue('gchain', this.imp.a.x, 1.3); w.cue('plamp', this.imp.a.x); }
     if (this.carries && s.goal === null && Math.abs(s.hi - SHORE) > 20 && s.bears(h)) s.hauls(SHORE - 12 - (s.hi - s.mid)); if (s.v > 1.5) s.v = 1.5; b.a.x = b.a.lx = b.a.x + this.carried * .92;
   }
   holds(w: World, a: Actor) {

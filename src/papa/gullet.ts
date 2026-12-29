@@ -16,7 +16,7 @@ const RESTS = [[62, 40], [50, 34], [44, 26]] as const, TOLD = 42;
 /** So much, struck into its throat while it breathes in, and it chokes. And so much, one after the other, makes it let go. */
 const CHOKES = 28, FIRM = 128;
 /** After his chain has had its light it keeps it out of reach for so long. How hard its breath draws the raft, and him. How long he may swim about before it comes for him, and how long he may stand on one chimney. */
-const WARY = 460, DRAWS = { raft: .075, man: .9 } as const, SWIMS = 80, PERCHES = 210;
+const WARY = 460, DRAWS = { raft: .075, man: .9, feet: 1.15, most: 1.9 } as const, SWIMS = 80, PERCHES = 210;
 /** The three lights: how long they lie there, how far from the wood, and how slowly its own one goes up and down. */
 export const LIGHTS = { lasts: 170, off: 58 } as const;
 /** The wave its tail strikes over the raft: how fast it runs, how high it is, what it costs. */
@@ -27,7 +27,7 @@ const LIFE = 640;
 export interface Perch { readonly x: number; readonly top: number; /** Ticks since it was bitten off, -1: it stands. */ gone: number }
 
 export class Gullet implements Rival {
-  readonly a: Actor; /** It has seen him, and he it. */ up = false; /** Two thirds left, one third left; and how many pieces of the raft it still has to take for that. */ third: 0 | 1 | 2 = 0; private owes = 0;
+  readonly a: Actor; readonly own = true; /** It has seen him, and he it. */ up = false; /** Two thirds left, one third left; and how many pieces of the raft it still has to take for that. */ third: 0 | 1 | 2 = 0; private owes = 0;
   want: Want = 'over'; end: End = 1; private last: Want | '' = ''; private twice = false; private gulp = 0; /** Ticks since his chain had its light. */ wary = 0; /** The wave that runs just now, and those it has already met. */ wave: { x: number; from: number; dir: End; met: boolean } | null = null;
   /** For how long he has been in the water, and on one of the chimneys. */ private swum = 0; private sat = 0; /** Where the three lights are, its own one first. Nothing: there are none. */ lights: { x: number; t: number; its: boolean }[] = []; /** How dark it is, 0 to 1. */ dark = 0; /** Ticks since it was dead. */ over = -1;
   constructor(w: World, readonly skiff: Skiff, readonly place: { x0: number; x1: number; sea: number; perches: Perch[] }, x: number) { const a = this.a = w.spawn('angler', x, 0, -1, LIFE); a.x = a.lx = x; a.wait = 60; this.stays(-300); }
@@ -60,7 +60,7 @@ export class Gullet implements Rival {
     const to = (x: number, v: number) => { const d = x - a.x; a.x += Math.sign(d) * Math.min(Math.abs(d), v); };
     if (a.move === 'loom') to(this.over_(w), 1.6); if (a.move === 'over' && !w.beat(a) && w.into(a) < 15) to(this.over_(w), 1.7); if (a.move === 'heave' && !a.step) to(h.x, 2.35);
     if (/^(rise|bite|suck|stuck|gasp)$/.test(a.move) && !w.now(a).hit) to(this.edge() + this.end * OUT, 5); // it stays at the wood, wherever that goes
-    if (a.move === 'suck' && a.step === 1 && h.hp > 0 && !w.great) { this.skiff.v += this.end * DRAWS.raft; if (!w.now(h).safe && !h.hook && h.y > 0 || !this.skiff.bears(h) && !h.grip && h.y > 0) h.x += this.end * DRAWS.man; }
+    if (a.move === 'suck' && a.step === 1 && h.hp > 0 && !w.great) { if (this.skiff.v * this.end < DRAWS.most) this.skiff.v += this.end * DRAWS.raft; if (!w.now(h).safe && !h.hook && !h.grip) h.x += this.end * (h.y > 0 ? DRAWS.man : DRAWS.feet); }
   }
   private rises(w: World, a: Actor) {
     this.last = this.want; this.gulp = 0; a.poise = 0; a.x = this.goal(w); a.face = this.end < 0 ? 1 : -1; const m = this.want;

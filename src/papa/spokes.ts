@@ -22,17 +22,17 @@ interface Room { readonly x0: number; readonly x1: number; readonly low: number;
 const CELLS = 'ward-cells', DEN = 'ward-den';
 const ROOMS: readonly Room[] = [{ x0: -8, x1: 34, low: 14, top: 27, name: CELLS, from: -11.2 }, { x0: 34, x1: 66, low: 7, top: 50, name: 'tread-far', from: 34 }, { x0: 66, x1: 80.6, low: 32, top: 39, name: DEN, from: 64 }, { x0: 80, x1: 112, low: 0, top: 56, name: 'tread-pit', from: 80 }];
 const FLOORS: Readonly<Record<number, number>> = { 0: 20 };
-const THINGS: readonly (readonly [name: string, x: number, y: number, flip?: boolean])[] = [['rubble', 1.6, 20], ['rubble', 30, 20, true], ['rubble', 62, 32], ['rubble', 77, 32, true], ['rubble', 42.6, 7]];
+const THINGS: readonly (readonly [name: string, x: number, y: number, flip?: boolean])[] = [['rubble', 1.6, 20], ['rubble', 30, 20, true], ['rubble', 62, 32], ['rubble', 77, 32, true], ['rubble', 42.6, 7], ['stump', 11.4, 20], ['heap', 33.4, 20], ['balls', 35.2, 32, true], ['stump', 66, 32, true], ['heap', 72.6, 32], ['balls', 50.4, 7]];
 /** What it rolls past, one after the other: which painting, how fast that goes by, and how high it lies. */
 const PASSES: readonly (readonly [name: string, by: number, up: number])[] = [['tread-pit', .3, 0], ['tread-way', .5, 0], ['ward-far', .3, 60], ['tread-way', .5, 0], ['tread-far', .3, 90], ['tread-port', .12, 0]];
 /** How wide the torn edge of a wall is that goes by, and how far to the right of the middle the wheel meets one. How high the floor of the beam lies in its picture. */
-const EDGE = 92, AHEAD = 330, TOP = 7;
+const EDGE = 98, AHEAD = 330, TOP = 7;
 
 /** The sea under the quay: how high it stands seen from the wheel, and from where to where, in fields. There is none until he comes to it. */
 const SEA = { at: -999, gaps: [] as [number, number][] };
 
 export class Spokes extends Scape<Tread> {
-  private readonly beams = new Map<number, Turned>(); private readonly balls = new Map<number, Turned>(); private crushed = 0;
+  private readonly beams = new Map<number, Turned>(); private readonly ends = new Map<-1 | 1, Turned>(); private readonly balls = new Map<number, Turned>(); private crushed = 0;
   constructor(v: View) { super(v, { rooms: [], get sea() { return SEA.at; }, get gaps() { return SEA.gaps; }, pools: [], rings: [], rotten: [], whole: () => true, fills: true, stars: STARS, hearths: HEARTHS }, TINT); }
   react(b: Beat, w: World) {
     super.react(b, w); if (b.k !== 'own') return; const v = this.v, y = FEET + b.z, r = Math.random;
@@ -66,7 +66,7 @@ export class Spokes extends Scape<Tread> {
   private passes(w: World, c: CanvasRenderingContext2D) {
     const l = this.rules(w).loose; if (!l) return; const x = (i: number) => i < 0 ? -9999 : i >= WAY.walls.length ? 9999 : Math.round(WHEEL.x - w.cam + AHEAD + WAY.walls[i] - l.far), y0 = -this.up;
     PASSES.forEach(([name, by, up], i) => { const from = Math.max(0, x(i - 1)), to = Math.min(W, x(i)); if (to <= from) return; const im = this.v.img[name], k = im.width / FINE, tall = im.height / FINE; c.save(); c.beginPath(); c.rect(from, y0, to - from, H); c.clip(); c.fillStyle = TINT.dark; c.fillRect(from, y0, to - from, H); const last = i === PASSES.length - 1, sinks = Math.round(l.fall * .3), off = last ? -(k - W) * Math.max(0, Math.min(1, (l.far - WAY.walls[i - 1] + AHEAD) / (WAY.long - WAY.walls[i - 1] + AHEAD + 160))) : -((l.far * by) % (k * 2)); for (let u = off, n = 0; u < W; u += k, n++) { if (u + k <= 0) continue; c.save(); c.translate(Math.round(u), y0 + Math.round((H - tall) / 2) - up - sinks); if (n & 1) { c.translate(k, 0); c.scale(-1, 1); } c.drawImage(im, 0, 0, k, tall); c.restore(); if (last) break; } c.restore(); });
-    WAY.walls.forEach((_, i) => { const u = x(i); if (u < -EDGE || u > W + EDGE) return; for (let v = 0; v < H; v += 2) { const a = Math.round(grain((v >> 3) + i * 9, 3) * 30 + grain(v >> 1, i) * 9), b = Math.round(grain((v >> 3) + i * 7, 8) * 34 + grain(v >> 1, i + 5) * 9); c.fillStyle = TINT.dark; c.fillRect(u - 34 - a, y0 + v, 68 + a + b, 2); c.fillStyle = v % 14 < 2 ? '#66827b' : '#263331'; c.fillRect(u + 34 + b - 2, y0 + v, 2, 2); } });
+    WAY.walls.forEach((_, i) => { const u = x(i); if (u < -EDGE || u > W + EDGE) return; c.save(); c.translate(u, y0 - 2); if (i & 1) c.scale(-1, 1); this.put(c, 'breach', -96, 0); c.restore(); });
   }
 
   /* ---------- the wheel ---------- */
@@ -79,6 +79,7 @@ export class Spokes extends Scape<Tread> {
   private rim(w: World, c: CanvasRenderingContext2D) {
     const d = this.rules(w).drum, b = this.box('rim'), x0 = WHEEL.x - w.cam, low = FEET - WHEEL.y; if (x0 < -DRUM.r - 40 || x0 > W + DRUM.r + 40) return; let from = -1, u0 = 0, y0 = 0; const flush = (to: number) => { if (from >= 0) c.drawImage(this.sheet, b[0] + u0, b[1], to - from, b[3], from, y0 - TOP, to - from, b[3]); from = -1; };
     for (let x = 0; x <= W; x++) { const e = x - x0; if (x === W || Math.abs(e) >= DRUM.r - 2) { flush(x); continue; } const a = Math.asin(e / DRUM.r), u = ((Math.round((a - d.turned) * DRUM.r) % b[2]) + b[2]) % b[2], y = low - Math.round(d.rim(x + w.cam) - WHEEL.y), torn = d.torn.some(q => Math.abs(d.around(q) - a) * DRUM.r < DRUM.hole / 2 - 3 + grain(x * .4, q) * 9); if (torn) { flush(x); continue; } if (from >= 0 && y === y0 && u === u0 + x - from) continue; flush(x); from = x; u0 = u; y0 = y; }
+    const e = this.box('torn'); for (const q of d.torn) for (const side of [-1, 1] as const) { const a = d.around(q) + side * (DRUM.hole / 2 - 7) / DRUM.r; if (Math.abs(a) > 1.2) continue; let t = this.ends.get(side); if (!t) this.ends.set(side, t = new Turned(() => this.sheet, e, [side < 0 ? 2 : 10, TOP])); const X = WHEEL.x + Math.sin(a) * DRUM.r, at = t.at(-a), x = Math.round(X - w.cam), y = low - Math.round(DRUM.r * (1 - Math.cos(a))); c.save(); c.translate(x, y); if (side < 0) c.scale(-1, 1); const im = side < 0 ? t.at(a) : at; c.drawImage(im.im, -im.x, -im.y); c.restore(); }
     const g = this.box('beam'); for (const q of d.boards()) { let t = this.beams.get(q.n); if (!t) this.beams.set(q.n, t = new Turned(() => this.sheet, g, [g[2] >> 1, g[3] - 5])); const at = t.at(-q.a); c.drawImage(at.im, Math.round(q.x - w.cam) - at.x, FEET - Math.round(q.y) - at.y); }
   }
   /** The street it rolls along, up to the edge of the quay, and what is crushed under it. */
@@ -109,17 +110,19 @@ export class Spokes extends Scape<Tread> {
     const r = this.rules(w), b = this.box('door'); for (const [k, g] of [['cell', CELL_DOOR], ['back', SHUT]] as const) { const u = Math.round(g.x - w.cam); if (u < -30 || u > W + 30) continue; const high = Math.max(7, Math.round(g.h * r.shut[k])), top = FEET - g.at - g.h; for (let v = 0; v < high;) { const m = Math.min(high - v, b[3]); this.put(c, 'door', u - (b[2] >> 1), top + high - v - m, [0, Math.max(0, b[3] - m - (v ? 14 : 0)), b[2], m]); v += m; } }
   }
   private lever(w: World, c: CanvasRenderingContext2D) { this.piece(c, 'lever', Math.round(25.9 * CELL - w.cam), FEET - 20 * CELL); }
-  /** Two pans on one chain. `front`: the pans themselves, which hang before the stone. */
+  /** Two pans on one chain: the half that lies behind him, and what is in it. */
   private pans(w: World, c: CanvasRenderingContext2D, front: boolean) {
-    const s = this.rules(w).scales, b = this.box('pan'), g = this.box('ball'), y1 = FEET - PANS.top; if (PANS.left - w.cam > W + 80 || PANS.right - w.cam < -160) return;
-    for (const [q, n] of [[s.left, s.balls], [s.right, 0]] as const) { const x = Math.round(q.x + q.w / 2 - w.cam), y = FEET - Math.round(q.top); if (!front) { this.chain(c, x, y - 70, y1); for (const e of [-1, 1]) for (let k = 0; k < 66; k += 1) if ((k + 1) % 5) { const u = this.v.ink; u.dot(x + e * (k * .66), y - 68 + k, u.color(k % 5 < 2 ? '#8a3a18' : '#55200f')); } this.v.ink.flush(c); continue; } this.put(c, 'pan', x - (b[2] >> 1), y - 4); for (let k = 0; k < n; k++) this.put(c, 'ball', x - 44 + k * 22, y - g[3] + 8 - (k & 1) * 3); }
-    if (front) for (let k = 0; k < 5 - s.balls; k++) this.put(c, 'ball', Math.round(HEAP - 60 - w.cam) + (k % 3) * 24 + (k > 2 ? 12 : 0), FEET - 32 * CELL - g[3] + 8 - (k > 2 ? 24 : 0));
+    const s = this.rules(w).scales, b = this.box('panb'), g = this.box('ball'), y1 = FEET - PANS.top; if (PANS.left - w.cam > W + 80 || PANS.right - w.cam < -160) return;
+    for (const [q, n] of [[s.left, s.balls], [s.right, 0]] as const) { const x = Math.round(q.x + q.w / 2 - w.cam), y = FEET - Math.round(q.top); if (!front) { this.chain(c, x, y - 55, y1); continue; } this.put(c, 'panb', x - (b[2] >> 1), y - 58); for (let k = 0; k < n; k++) this.put(c, 'ball', x - 40 + k * 20, y - g[3] + 5 - (k & 1) * 4); }
+    if (front) for (let k = 0; k < 5 - s.balls; k++) this.put(c, 'ball', Math.round(HEAP - 60 - w.cam) + (k % 3) * 24 + (k > 2 ? 12 : 0), FEET - 32 * CELL - g[3] + 3 - (k > 2 ? 21 : 0));
   }
+  /** And the half before him: he stands in it up to the ankles. */
+  private bowls(w: World, c: CanvasRenderingContext2D) { if (this.rules(w).loose || PANS.left - w.cam > W + 80 || PANS.right - w.cam < -160) return; const s = this.rules(w).scales, b = this.box('pan'); for (const q of [s.left, s.right]) this.put(c, 'pan', Math.round(q.x + q.w / 2 - w.cam) - (b[2] >> 1), FEET + this.up - Math.round(q.top) - 8); }
   /** What has fallen in. */
   private rocks(w: World, c: CanvasRenderingContext2D) { const l = this.rules(w).loose; if (!l) return; const b = this.box('rock'); for (const s of l.stones) { if (s.state === 'waits' || s.state === 'burst') continue; let t = this.balls.get(s.n); if (!t) this.balls.set(s.n, t = new Turned(() => this.sheet, b, [b[2] >> 1, b[3] >> 1])); const at = t.at(s.spin % (Math.PI * 2)); c.drawImage(at.im, Math.round(s.x - w.cam) - at.x, FEET - Math.round(s.y) - 13 - at.y); } }
 
   /* ---------- in front ---------- */
   over(w: World) { this.skin(w); if (SEA.at > -900) this.water(w, true); }
   signs(w: World): { keys: readonly string[]; now?: boolean } | null { const h = w.hero, r = this.rules(w); return !w.scene && r.open < 0 && h.y <= 0 && Math.abs(h.x - WALL.x) < 60 && r.blows === 0 && this.time > 60 ? { keys: ['blade'], now: true } : null; }
-  front(_w: World) {}
+  front(w: World) { this.bowls(w, this.v.g); }
 }

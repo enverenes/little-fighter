@@ -19,7 +19,7 @@ const SWIMS = /^(swims|treads|kicks|scythe|sinks)$/, STRUCK = /^(hurt|thrown|flo
 export class Swim {
   /** He is in the water; his mouth is over it. */
   on = false; breathes = true; air: number = AIR.most; /** How he lies in it: up is more than nothing. */ lean = 0;
-  /** So long nothing can hurt him, and so long until he can kick again. */ soft = 0; private rest = 0; private lifts = 0; /** How long he has been in it, and out of it. */ t = 0; dry = 99;
+  /** So long nothing can hurt him, and so long until he can kick again. */ soft = 0; private rest = 0; private lifts = 0; /** How long he has been in it, and out of it. */ t = 0; dry = 99; /** So long the water has carried him whom something flung into it: then it lets him go. */ private spun = 0;
   /** Somebody holds him: he doesn't get away by swimming. */ held = false;
   constructor(readonly pools: readonly Pool[]) {}
   /** How high the water stands over that point. Nothing: there is none. */
@@ -32,7 +32,7 @@ export class Swim {
       this.dry++; this.lean = 0; this.air = Math.min(AIR.most, this.air + AIR.fills); this.breathes = true; const top = this.top(a.x, feet + 6); if (top === null || feet + BODY.deep > top || a.hook || a.grip || a.vy > .5 || this.lifts > 0 && this.lifts-- > 0) return false;
       this.on = true; this.t = 0; const fast = Math.max(0, -a.vy); a.vy = -Math.min(3.4, fast * .5); a.vx *= .6; a.falls = 0; a.off = 0; w.cue(fast > 3 ? 'seaplunge' : 'plop', a.x, 1.1, fast > 3 ? .8 : .7); w.say({ k: 'own', what: 'splash', x: a.x, z: -top, y: 0, n: fast > 3 ? 3 : 1 }); if (a.hp > 0) w.set(a, 'treads');
     }
-    this.t++; const top = this.top(a.x, feet + 6) ?? this.top(a.x, feet - 12); if (top === null) { this.leaves(w, a, a.vy > 0 ? 'rise' : 'drop'); return false; }
+    this.t++; this.spun = a.move === 'thrown' ? this.spun + 1 : 0; if (this.spun > 26) { this.spun = 0; if (a.hp > 0) w.set(a, 'treads'); else { a.hp = 0; w.set(a, 'dying'); } } const top = this.top(a.x, feet + 6) ?? this.top(a.x, feet - 12); if (top === null) { this.leaves(w, a, a.vy > 0 ? 'rise' : 'drop'); return false; }
     const struck = STRUCK.test(a.move), now = w.now(a), busy = struck || !SWIMS.test(a.move) ? struck : (a.move === 'kicks' || a.move === 'scythe') && !now.free; if (!struck && !SWIMS.test(a.move)) w.set(a, 'treads');
     let dx = p.x, dy = -p.z; const far = Math.hypot(dx, dy); if (far > 1) { dx /= far; dy /= far; } const go = far > .16 && !struck && !this.held, weak = this.air <= 0 ? .75 : 1, near = feet > top - BODY.floats - 12;
     if (!struck && !this.held && !busy) {

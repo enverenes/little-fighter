@@ -707,7 +707,7 @@ export class World {
     else if (a.who === 'hero' && (AIR.has(a.move) || a.move === 'skim' || a.move === 'hail' || SLASHES.test(a.move))) this.set(a, 'land'); // `rise` is also how others come out of the ground
   }
   private travel(a: Actor) {
-    if (this.land) { this.land.travel(this, a, () => this.lands(a)); this.stretch!.holds?.(this, a); return; }
+    if (this.land) { const r = this.stretch!.rival; if (r?.own && r.a === a) return; this.land.travel(this, a, () => this.lands(a)); this.stretch!.holds?.(this, a); return; }
     a.x += a.vx;
     if (hangs(a) || aloft(a)) a.vy = 0;
     else if (a.y > 0 || a.vy !== 0) {

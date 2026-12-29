@@ -10,7 +10,7 @@ import type { Actor, Beat, Pad, Wave, World } from './world';
 export type Name = 'causeway' | 'gate' | 'rails' | 'vein' | 'sluice' | 'frost' | 'ebb' | 'belfry' | 'roofs' | 'marsh' | 'hulk' | 'mole' | 'ward' | 'cistern' | 'tread' | 'tideway';
 
 /** Somebody who has to be fought and who belongs to such a stretch alone. The engine shows his bar and gives him what it gives everybody of his size. */
-export interface Rival {
+export interface Rival { /** It goes its own ways: neither ground nor walls hold it. */ readonly own?: boolean;
   readonly a: Actor;
   /** He is there, and it counts. */
   readonly up: boolean;

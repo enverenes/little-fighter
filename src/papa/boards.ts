@@ -3,6 +3,7 @@
 import { facing } from './angler';
 import { PEAK } from './gleam';
 import { cast } from './glow';
+import { Lantern } from './lantern';
 import { hand } from './hand';
 import { FINE, grain, patch, TONES } from './ink';
 import { rattles } from './kick';
@@ -34,8 +35,6 @@ const DRAWS = { each: 3, near: 70, far: 330, lives: 34, throat: 36, high: 84 } a
 const JOINT = { dark: 110, much: .5, above: 72 } as const;
 /** Colours of splintered wood. */
 const WOOD = ['#9a7a52', '#5e4630', '#c9a877', '#39291c'];
-/** So many bright dots are a lantern that burns; with fewer it is just going out. They are no farther from its middle than this. */
-const BURNS = 90, PANE = 13, bright = (p: number) => p >>> 24 > 127 && (p & 255) > 180 && (p & 255) - (p >> 16 & 255) > 100;
 
 /** What still stands out of the sea on the way, the roofs and masts of those who lived there: where on that way, which it is, how near it passes, and whether it is seen from the other side. After `WAY` units it begins again. */
 const LOST_ROOFS = [[90, 'd_mast', .29, 1], [330, 'd_roof', .33, 1], [560, 'd_posts', .27, 1], [700, 'd_mast2', .36, 1], [1010, 'd_cock', .3, 1], [1240, 'd_mast', .34, -1], [1480, 'd_posts', .37, -1], [1640, 'd_roof', .27, -1]] as const, WAY = 1760;
@@ -46,7 +45,8 @@ export class Boards {
   /** How high the raft lies on the water just now. Everything on it goes along. */
   bob = 0;
   private wake: { x: number; side: number; t: number; long: number }[] = []; private drawn: { x: number; z: number; t: number; seed: number; thick: boolean }[] = [];
-  constructor(private v: View) {}
+  private readonly lantern: Lantern;
+  constructor(private v: View) { this.lantern = new Lantern(v); }
   fresh() { this.flow = 0; this.wake = []; this.drawn = []; }
   /** Where the painting of the sky starts: it moves with the way they have come more than with him. */
   pan(w: World) { return half(-(w.raft!.way * FAR.way + w.cam / (RAFT.wide - W) * FAR.cam)); }
@@ -184,28 +184,7 @@ export class Boards {
     const cut = (l: number, t: number, wide: number, high: number) => { c.save(); c.beginPath(); c.rect(l, t, wide, high); c.clip(); one(); c.restore(); };
     if (a.move === 'over' && w.beat(a) || /^(crash|recoil|felled)$/.test(a.move)) one(); else if (this.behind(a, w)) cut(-20, -60, W + 40, foot + 62);
     else { const side = r.maw.end, edge = (side < 0 ? r.port : r.shore) - this.cam, out = foot + 5; if (side < 0) { cut(-300, -60, edge + 300, out + 60); cut(edge, -60, 700, foot - WATER + 60); } else { cut(edge, -60, 700, out + 60); cut(-60, -60, edge + 60, foot - WATER + 60); } this.shadow(a, x, foot, edge, side); }
-    const g = this.lantern(a, w); if (g && a.hp > 0) { const full = this.brims(a, w), lit = (.8 + Math.sin(v.time / 8) * .06) * (1 - full * .6); if (r.dark > .3) v.warmth(x + a.face * g[0], y - g[1] + 12, 118, lit * .5); v.warmth(x + a.face * g[0], y - g[1], a.move === 'lure' ? 62 : 46, lit); v.warmth(x + a.face * g[0], y - g[1], 20, lit); if (full > 0) { cast(c, 'blood', x + a.face * g[0], y - g[1], 62, 62, full * .85); this.fills(a, w, g, full, x, y); } }
-  }
-  private readonly burns = new Map<string, readonly [number, number] | null>();
-  /** Where its lantern burns in the drawing that is to be seen: so far in front of it and so high. Nothing where it is under water, or has gone out. */
-  private lantern(a: Actor, w: World): readonly [number, number] | null {
-    const pic = this.v.shows(a, w), old = this.burns.get(pic); if (old !== undefined) return old; const s = this.v.skins.get(a.who, pic); if (!s) return null; let n = 0, x = 0, y = 0;
-    for (let i = 0; i < s.px.length; i++) if (bright(s.px[i])) { n++; x += i % s.w; y += Math.floor(i / s.w); }
-    const g = n < BURNS ? null : [Math.round(x / n) - s.ax, s.ay - Math.round(y / n)] as const; this.burns.set(pic, g); return g;
-  }
-  /** How full of blood its lantern is, from 0 to 1: it rises in there before the fish strikes, and it is up to the brim when there is just time enough to get away. */
-  private brims(a: Actor, w: World) { const n = w.turned || w.scene || w.great || w.hero.hp <= 0 ? null : threat(a, w); return n ? Math.min(1, (AHEAD - n.wait) / (AHEAD - PEAK)) : 0; }
-  private readonly panes = new Map<string, readonly (readonly [number, number])[]>();
-  /** The dots of its glass in the drawing that is to be seen, from the middle of the light: whatever is not the dark iron between two bright dots of a row. */
-  private pane(pic: string, s: Skin, g: readonly [number, number]) {
-    const old = this.panes.get(pic); if (old) return old; const all: [number, number][] = [], c = s.ax + g[0], r = s.ay - g[1], at = (x: number, y: number) => x < 0 || x >= s.w || y < 0 || y >= s.h ? 0 : s.px[y * s.w + x], lit = (x: number, y: number) => bright(at(x, y));
-    for (let y = -PANE; y <= PANE; y++) for (let x = -PANE; x <= PANE; x++) { const p = at(c + x, r + y); if (lit(c + x, r + y) || p >>> 24 > 127 && (p & 255) > 100 && [1, 2, 3, 4, 5].some(n => lit(c + x - n, r + y)) && [1, 2, 3, 4, 5].some(n => lit(c + x + n, r + y))) all.push([x, y]); }
-    this.panes.set(pic, all); return all;
-  }
-  /** Fills it so far: a lighter brim that washes to and fro, and the flame still glows through. */
-  private fills(a: Actor, w: World, g: readonly [number, number], full: number, x: number, y: number) {
-    const v = this.v, pic = v.shows(a, w), s = v.skins.get(a.who, pic); if (!s) return; const i = v.ink, all = this.pane(pic, s, g), flip = v.flipped(a.who, a.face) ? -1 : 1, low = Math.max(...all.map(d => d[1])) + 1, line = low - full * (low - Math.min(...all.map(d => d[1])) + 1), [, brim, red, deep, dark] = TONES.blood;
-    for (const [dx, dy] of all) { const d = dy - line - Math.sin(v.time / 5 + dx * .5) * .9, far = Math.hypot(dx, dy * .8); if (d >= 0) i.dot(Math.round(x) + flip * (g[0] + dx) - (flip < 0 ? 1 : 0), Math.round(y) - g[1] + dy, i.color(d < 1.2 || far < 2.6 ? brim : far < 6 ? red : far < 11 ? deep : dark)); } i.flush(v.g);
+    this.lantern.shines(w, a, x, y, r.dark);
   }
   /** What lies on the planks throws a shadow on them. */
   private shadow(a: Actor, x: number, foot: number, edge: number, side: number) {
@@ -234,12 +213,12 @@ export class Boards {
   /** What throws light on whoever is on the raft, besides the moon and the fire far away. Where: in the painting, because the other lights hang there. */
   hung(w: World): { x: number; color: string; reach: number; power: number; fire?: boolean }[] {
     const r = w.raft!, at = -w.cam - this.v.pan, all = r.lamp ? [{ x: RAFT.mast + MAST.lamp + at, color: '#ffbe6e', reach: 210, power: .85, fire: true }] : [], a = r.maw.a; if (r.carries) all.push({ x: w.hero.x + w.hero.face * 14 + at, color: '#ffbe6e', reach: 170, power: .9, fire: true }); if (r.shine) all.push({ x: RAFT.light + at, color: '#ffd58a', reach: 60 + r.shine * 260, power: r.shine * .9, fire: true });
-    const g = a && a.hp > 0 && !w.now(a).gone ? this.lantern(a, w) : null; if (a && g) all.push({ x: a.x + a.face * g[0] + at, color: '#ffd07a', reach: 230, power: .95, fire: true }); return all;
+    const g = a && a.hp > 0 && !w.now(a).gone ? this.lantern.at(a, w) : null; if (a && g) all.push({ x: a.x + a.face * g[0] + at, color: '#ffd07a', reach: 230, power: .95, fire: true }); return all;
   }
   /** Where it is bright while everything else is dark: x and y on the screen, how far, and how bright. */
   lamps(w: World): [x: number, y: number, r: number, m: number][] {
     const r = w.raft!, a = r.maw.a, h = w.hero, t = this.v.time, all: [number, number, number, number][] = [[h.x - w.cam, TOP + h.z - h.y - 22, 66, .84]]; if (w.lad) all.push([w.lad.a.x - w.cam, TOP + w.lad.a.z - 16, 24, .4]);
-    if (!a) return all; const s = w.now(a), g = s.gone ? null : this.lantern(a, w), x = a.x - w.cam, y = TOP + a.z - a.y; if (a.move === 'idle') all.push([x, BACK - 4, 34, .4], [x, LINE + 8, 30, .4]); if (a.move === 'heave') all.push([x, TOP + 36, 30 + (a.step ? 26 : 0), a.step ? .8 : .3]);
+    if (!a) return all; const s = w.now(a), g = s.gone ? null : this.lantern.at(a, w), x = a.x - w.cam, y = TOP + a.z - a.y; if (a.move === 'idle') all.push([x, BACK - 4, 34, .4], [x, LINE + 8, 30, .4]); if (a.move === 'heave') all.push([x, TOP + 36, 30 + (a.step ? 26 : 0), a.step ? .8 : .3]);
     if (!s.gone && g) { const k = Math.sin(t / 8) * 3; all.push([x + a.face * g[0], y - g[1], (a.move === 'lure' ? 78 : 108) + k, .96]); if (a.move !== 'lure') all.push([x, y - 74, 84, .62]); } else if (!s.gone) all.push([x, y - 60, 92, facing(a.move) ? .7 : .6]);
     return all;
   }

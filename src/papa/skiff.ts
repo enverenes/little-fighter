@@ -8,7 +8,7 @@ import type { Actor, World } from './world';
 export const RAFT = { wide: 240, end: 80, over: 12, thick: 14, reach: 330, most: 3.2, soft: .06, brakes: .012, drags: .985 } as const;
 
 export class Skiff {
-  readonly slab: Slab; v = 0; /** The middle of all of it, also of what is already gone. */ mid: number; /** Where it is being hauled to. */ goal: number | null = null;
+  readonly slab: Slab; v = 0; /** The middle of all of it, also of what is already gone. */ mid: number; /** Where it is being hauled to. */ goal: number | null = null; /** Between these two it lies, and gets no further. */ pen: readonly [number, number] | null = null;
   /** Its left and its right end are gone, and for how long. */ readonly lost: [boolean, boolean] = [false, false]; readonly torn: [number, number] = [0, 0];
   /** Ticks since it has run into something. How deep it lies, and how far it leans to the right. */ bump = 999; dip = 0; lean = 0; private t = 0; private sinks = 0; private was = false;
   constructor(x: number, readonly sea: number, slab: (id: string, x: number, w: number, top: number, h: number, plank: boolean) => Slab) { this.mid = x; this.slab = slab('raft', x - RAFT.wide / 2, RAFT.wide, sea + RAFT.over, RAFT.thick, true); }
@@ -27,7 +27,7 @@ export class Skiff {
   tick(w: World, l: Land, moves: (s: Slab, x: number, top: number) => void, others: readonly Actor[]): number {
     this.t++; this.bump++; for (const i of [0, 1] as const) if (this.torn[i]) this.torn[i]++; const s = this.slab, h = w.hero;
     if (this.goal !== null) { const d = this.goal - this.mid, want = Math.sign(d) * Math.min(RAFT.most, Math.sqrt(Math.abs(d) * RAFT.brakes * 2)); this.v += Math.max(-RAFT.soft, Math.min(RAFT.soft, want - this.v)); if (Math.abs(d) < 2 && Math.abs(this.v) < .4) this.goal = null; } else { this.v *= RAFT.drags; if (Math.abs(this.v) < .02) this.v = 0; }
-    let go = this.v; if (go) { const front = go > 0 ? this.hi : this.lo; if (l.blocked(front + go, s.top - 12, 1, 26)) { if (Math.abs(go) > .5) { this.bump = 0; w.cue('raftbump', front, 1, Math.min(1, Math.abs(go) / 2.4)); w.shake(2 + Math.abs(go)); w.say({ k: 'own', what: 'knocks', x: front, z: -s.top, y: 0, n: Math.sign(go) }); this.lean -= Math.sign(go) * .02; } this.v = -go * .22; this.goal = null; go = 0; } }
+    let go = this.v; if (go) { const front = go > 0 ? this.hi : this.lo; if (this.pen && (go > 0 ? front + go > this.pen[1] : front + go < this.pen[0]) || l.blocked(front + go, s.top - 12, 1, 26)) { if (Math.abs(go) > .5) { this.bump = 0; w.cue('raftbump', front, 1, Math.min(1, Math.abs(go) / 2.4)); w.shake(2 + Math.abs(go)); w.say({ k: 'own', what: 'knocks', x: front, z: -s.top, y: 0, n: Math.sign(go) }); this.lean -= Math.sign(go) * .02; } this.v = -go * .22; this.goal = null; go = 0; } }
     const on = this.bears(h); if (on && !this.was) { this.sinks += 4; this.lean += (h.x - this.mid) / RAFT.wide * .05; } this.was = on; this.dip += this.sinks * .2; this.sinks *= .78; this.dip += ((on ? 1.6 : 0) - this.dip) * .09; const weight = on ? (h.x - this.mid) / RAFT.wide * .05 : 0; this.lean += (weight - this.lean) * .06;
     this.mid += go; const x = this.lo, top = this.sea + RAFT.over - Math.round(this.dip) + Math.round(Math.sin(this.t / 41) * .9), dx = x - s.x, riders = others.filter(a => a !== h && this.bears(a)); s.w = this.hi - x; moves(s, x, top);
     for (const a of riders) { a.x += go; a.lx = a.x; a.px = (a.px ?? a.x) + go; a.at = top; a.z = -top; } void dx;

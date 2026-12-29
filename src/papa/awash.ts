@@ -8,10 +8,10 @@ import { LIGHTS } from './gullet';
 import { DEEP as MIRROR, FINE, grain } from './ink';
 import { rattles } from './kick';
 import { CELL } from './land';
+import { Lantern } from './lantern';
 import { FEET, H, Scape, sheet, W, type Part, type Pool, type Tint } from './scape';
 import { RAFT } from './skiff';
 import { ARENA, GATE, HEARTHS, HOUSE, LURE, POSTS, SEA, SHORE, STARS, WINCH, type Tideway } from './tideway';
-import { TIPS } from './tips';
 import type { View } from './view';
 import type { Actor, Beat, World } from './world';
 
@@ -40,7 +40,7 @@ const DIVES = .09;
 interface Wisp { x: number; y: number; long: number; high: number; v: number; seed: number }
 
 export class Awash extends Scape<Tideway> {
-  /** How much one sees of what is under the water, 0 to 1. */ private dive = 0; private drenched = false; private readonly wets = new Map<CanvasImageSource, HTMLCanvasElement>(); private bubbles: { x: number; at: number; r: number; t: number; seed: number }[] = [];
+  private readonly lantern = new Lantern(this.v); /** How much one sees of what is under the water, 0 to 1. */ private dive = 0; private drenched = false; private readonly wets = new Map<CanvasImageSource, HTMLCanvasElement>(); private bubbles: { x: number; at: number; r: number; t: number; seed: number }[] = [];
   private readonly wisps: Wisp[] = Array.from({ length: 16 }, (_, k) => ({ x: grain(k * 3.7, 1) * 1500, y: SEA + 3 + (k % 4) * 9 + grain(k, 7) * 20, long: 130 + grain(k * 1.9, 4) * 220, high: 5 + grain(k, 9) * 13, v: .05 + (k % 5) * .035, seed: k * 13.7 })); private night = sheet(W, H); private spots: HTMLCanvasElement[] = [];
   constructor(v: View) { super(v, { rooms: [], sea: -999, gaps: [], pools: [], rings: [], rotten: [], whole: () => true, fills: true, stars: STARS, hearths: HEARTHS, tops: (_, cy) => cy >= 16 && cy < 24 ? 'tiles' : undefined, own: (cx, cy) => FRONTS.some(([, x, wide, top]) => cx >= x && cx < x + wide && cy < top) }, TINT); }
   fresh() { super.fresh(); this.bubbles = []; this.dive = 0; }
@@ -136,9 +136,9 @@ export class Awash extends Scape<Tideway> {
   }
   private beast(w: World, c: CanvasRenderingContext2D) {
     const v = this.v, r = this.rules(w), a = r.beast.a, x = Math.round(a.x - w.cam); if (r.part === 'way' || r.part === 'bait' && r.seen < 1) { const u = Math.round(LURE.x - w.cam); if (u > -60 && u < W + 60) this.lamp(c, u, FEET - LURE.y, true, 77); if (r.part === 'way') return; }
-    if (r.part === 'bait' && r.seen < .7 || w.now(a).gone || r.beast.lights.length) return; const pic = v.shows(a, w), [rx, ry] = rattles(a), X = x + rx + v.jolts.x(a), Y = FEET + a.z - a.y + ry, dead = a.hp <= 0;
+    if (r.part === 'bait' && r.seen < .7 || w.now(a).gone || r.beast.lights.length) return; const pic = v.shows(a, w), [rx, ry] = rattles(a), X = x + rx + v.jolts.x(a), Y = FEET + a.z - a.y + ry;
     c.save(); c.beginPath(); c.rect(-20, -this.up - 60, W + 40, FEET - SEA + this.up + 63); c.clip(); if (r.seen < 1) c.globalAlpha = Math.round(r.seen * 5) / 5; v.standing(a, pic, X, Y, 'tideway', 1); v.welts.light(a, pic, X, Y); v.welts.over(a, w, X, Y); c.restore();
-    const t = TIPS.angler?.[pic]; if (t && !dead && !(a.move === 'belly')) { const lx = X + a.face * t[0], ly = Y - t[1], k = (.8 + Math.sin(this.time / 8) * .06) * (r.beast.wary > 0 ? .35 : 1); v.warmth(lx, ly, 100, k * .45); v.warmth(lx, ly, 44, k); v.warmth(lx, ly, 18, k); }
+    if (a.move !== 'belly') this.lantern.shines(w, a, X, Y, r.beast.dark, r.beast.wary > 0 ? .35 : 1, true);
   }
   /** Three lights lie on the water, and one of them breathes slower than the others. */
   private three(w: World) { const b = this.rules(w).beast; for (const [i, q] of b.lights.entries()) { const x = Math.round(q.x - w.cam), y = FEET - SEA - 9 + Math.round(Math.sin(this.time / (q.its ? 21 : 9) + i * 2) * (q.its ? 3 : 2)), k = Math.min(1, q.t / 20) * (q.t > LIGHTS.lasts - 30 ? .7 + .3 * Math.sin(this.time) : 1); this.v.warmth(x, y, q.its ? 74 : 58, k * .8); this.v.warmth(x, y, 20, k); if (k > .4) this.v.sprite('lurer', 'ia0', x, FEET - SEA + 6, x < W / 2 ? 1 : -1); } }
@@ -146,7 +146,7 @@ export class Awash extends Scape<Tideway> {
   /* ---------- the light ---------- */
   /** Everything that burns: where, and how far one sees by it. In the measure of the street. */
   private lamps_(w: World) {
-    const r = this.rules(w), l: { x: number; y: number; r: number }[] = []; POSTS.forEach(([x, y], i) => { if (this.burns(w, i)) l.push({ x: x * CELL, y: y * CELL, r: SHINES }); }); const b = r.beast, a = b.a, t = r.part === 'fight' && a.hp > 0 ? TIPS.angler?.[this.v.shows(a, w)] : undefined;
+    const r = this.rules(w), l: { x: number; y: number; r: number }[] = []; POSTS.forEach(([x, y], i) => { if (this.burns(w, i)) l.push({ x: x * CELL, y: y * CELL, r: SHINES }); }); const b = r.beast, a = b.a, t = r.part === 'fight' && a.hp > 0 ? this.lantern.at(a, w) : null;
     if (r.part === 'way' || r.part === 'bait') l.push({ x: LURE.x, y: LURE.y, r: SHINES }); if (t && !b.lights.length && a.y > -90) l.push({ x: a.x + a.face * t[0], y: a.at! + a.y + t[1], r: 170 }); for (const q of b.lights) l.push({ x: q.x, y: SEA + 9, r: 96 }); if (r.carries) l.push({ x: r.skiff.mid + 22, y: r.skiff.slab.top + 66, r: SHINES }); for (const q of w.actors) if (q.who === 'lurer' && q.hp > 0) l.push({ x: q.x, y: q.at! + q.y + 12, r: 60 }); return l;
   }
   protected fire(w: World, a: Actor): readonly [number, number] | null { let on = 0, most = 0; for (const q of this.lamps_(w)) { const k = 1 - Math.hypot(a.x - q.x, ((a.at ?? 0) + a.y + 30 - q.y) * .7) / q.r; if (k > most) { most = k; on = Math.min(1, k * 1.5) * (q.x > a.x ? 1 : -1); } } return most > 0 ? [on, most] : null; }
@@ -174,7 +174,7 @@ export class Awash extends Scape<Tideway> {
       if (b.name === 'mawtear') v.spray(r.beast.edge(), deck, 70, [...SPLIT, ...FOAM], a.face * -2, deck + 10); if (b.name === 'mawcry') v.howl(front ? a.x : a.x + a.face * 40, FEET + a.z - a.y - 84, 4, 'smoke', 16); if (b.name === 'mawhurt') v.bleeds(a, front ? 0 : 40, 70, 34, ['#0b0c10', '#23242a', '#4d1218', '#7d1420']); return;
     }
     if (b.k !== 'own') return; const y = FEET + b.z;
-    if (b.what === 'splash') { v.flares.add('crown', b.x, y + 3, Math.min(4, b.n + 1) as Size, 'smoke'); v.flares.add('ripple', b.x, y + 4, Math.min(4, b.n + 1) as Size, 'smoke'); v.spray(b.x, y, 6 + b.n * 8, FOAM, 0, y + 6); this.blow(b.x, SEA - 14, 6 + b.n * 7, 14 + b.n * 9, 2.6); }
+    if (b.what === 'splash') { v.flares.add('crown', b.x, y + 3, Math.min(4, b.n + 1) as Size, 'smoke'); for (const s of [-1, 1] as const) v.flares.add('wash', b.x + s * (6 + b.n * 4), y + 2, Math.min(3, b.n + 1) as Size, 'smoke', s); v.spray(b.x, y, 6 + b.n * 8, FOAM, 0, y + 6); this.blow(b.x, SEA - 14, 6 + b.n * 7, 14 + b.n * 9, 2.6); }
     if (b.what === 'knocks') { v.spray(b.x, y + 4, 14, [...SPLIT, ...FOAM], -b.n, y + 10); v.flares.add('land', b.x, y + 8, 2, 'smoke'); }
     if (b.what === 'prop') { this.blow(b.x, -b.z, 14, 26, 2.4); for (let k = 0; k < 14; k++) v.bit(b.x + (R() - .5) * 14, y - 30 + R() * 30, (R() - .5) * 1.8, (R() - .6) * 1.4, 50 + R() * 40, SPLIT[k % 4], .02); v.flares.add('hit', b.x + 6, y - 24, 2, 'smoke', w.hero.face); }
     if (b.what === 'rope') { v.spray(b.x, y, 14, SPLIT, 0, y + 40); v.flares.add('clash', b.x, y, 2, 'cold', w.hero.face); }
