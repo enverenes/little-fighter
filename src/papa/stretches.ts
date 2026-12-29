@@ -2,6 +2,7 @@
 import { BELFRY } from './belfry';
 import { CAUSEWAY } from './causeway';
 import { CISTERN } from './cistern';
+import { TREAD } from './tread';
 import { EBB } from './ebb';
 import { FROST } from './frost';
 import { GATE } from './gate';
@@ -15,7 +16,7 @@ import type { Name, Plan } from './stretch';
 import { VEIN } from './vein';
 import { WARD } from './ward';
 
-export const STRETCHES: Readonly<Record<Name, Plan>> = { causeway: CAUSEWAY, gate: GATE, rails: RAILS, vein: VEIN, sluice: SLUICE, frost: FROST, ebb: EBB, belfry: BELFRY, roofs: ROOFS, marsh: MARSH, hulk: HULK, mole: MOLE, ward: WARD, cistern: CISTERN };
+export const STRETCHES: Readonly<Record<Name, Plan>> = { causeway: CAUSEWAY, gate: GATE, rails: RAILS, vein: VEIN, sluice: SLUICE, frost: FROST, ebb: EBB, belfry: BELFRY, roofs: ROOFS, marsh: MARSH, hulk: HULK, mole: MOLE, ward: WARD, cistern: CISTERN, tread: TREAD };
 export const NAMES = Object.keys(STRETCHES) as Name[];
 /** One thing about each of them. */
 export const each = <T>(f: (p: Plan) => T) => Object.fromEntries(NAMES.map(n => [n, f(STRETCHES[n])])) as Record<Name, T>;

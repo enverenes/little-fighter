@@ -566,7 +566,7 @@ export class World {
   }
   foes() { return this.quiet || this.keeper?.free ? [] : this.actors.filter(a => a !== this.hero && a.move !== 'dying' && a.hp > 0 && a.move !== 'shut' && a.move !== 'homes'); }
   /** Whoever has a bar of its own at the bottom of the screen. */
-  get boss() { return this.quiet || this.turned?.free || this.keeper?.free ? null : this.giant ?? (this.gaol.plea ? null : this.morrow) ?? (this.smith.grasp && this.smith.grasp.t > 100 ? null : this.sevrin) ?? (this.met ? this.mender : null) ?? (this.waif.known ? null : this.child) ?? (this.up ? this.yoke ?? this.stoker : null) ?? this.twin ?? (this.up ? this.mill?.ram.a ?? this.sunk?.eel.a ?? this.raft?.maw.a ?? this.market?.hoard.a : null) ?? (this.stretch?.rival?.up ? this.stretch.rival.a : null) ?? (this.mother.plea || this.gale ? null : this.veyra); }
+  get boss() { return this.quiet || this.turned?.free || this.keeper?.free ? null : this.giant ?? (this.gaol.plea || this.stretch?.drum && this.stretch.drum.sees !== 'fights' ? null : this.morrow) ?? (this.smith.grasp && this.smith.grasp.t > 100 ? null : this.sevrin) ?? (this.met ? this.mender : null) ?? (this.waif.known ? null : this.child) ?? (this.up ? this.yoke ?? this.stoker : null) ?? this.twin ?? (this.up ? this.mill?.ram.a ?? this.sunk?.eel.a ?? this.raft?.maw.a ?? this.market?.hoard.a : null) ?? (this.stretch?.rival?.up ? this.stretch.rival.a : null) ?? (this.mother.plea || this.gale ? null : this.veyra); }
   private nest() { this.mender = this.spawn('mender', NEST.x, 34, 1, 540); this.set(this.mender, 'sews'); }
 
   private chained(x: number) { this.yoke = this.spawn('yoke', x, 24, -1, 540); this.set(this.yoke, 'tend'); }
@@ -673,7 +673,7 @@ export class World {
       if (a.who === 'hero' && !this.over && !this.turned) { this.over = true; this.say({ k: 'lost' }); }
       return;
     }
-    if (a.who === 'boy') { this.lad!.after(this); return; } if (a.who === 'girl') { this.waif.once?.after(this, a); return; }
+    if (a.who === 'boy') { if (this.lad) this.lad.after(this); else this.set(a, 'idle'); return; } if (a.who === 'girl') { this.waif.once?.after(this, a); return; }
     if (a.who === 'hero') {
       if (a.move === 'crouch') { this.set(a, 'rise'); a.vy = LEAP; a.y = .1; return; }
       if (a.move === 'dive') { this.set(a, 'plunge'); a.vy = Math.min(a.vy, -3.4); a.vx = a.face * 1.9; return; }
@@ -874,12 +874,12 @@ export class World {
 
   /* ---------- blows ---------- */
   private strike(a: Actor) {
-    const hit = this.now(a).hit; if (!hit) return; if (a.who === 'hero') { this.land?.strikes(this, a, hit); this.yard?.struck(this, a, hit); this.stand?.struck(this, a, hit); this.heel?.struck(this, a, hit); }
+    const hit = this.now(a).hit; if (!hit) return; if (a.who === 'hero') { this.yard?.struck(this, a, hit); this.land?.strikes(this, a, hit); this.stand?.struck(this, a, hit); this.heel?.struck(this, a, hit); }
     for (const b of this.actors) {
       if ((a.who === 'hero') === (b.who === 'hero') || a.struck.includes(b.id) || b.hp <= 0 || b.who === 'eel') continue;
       const ahead = (b.x - a.x) * a.face, half = BODY[b.who].half;
       if (ahead < hit.from - half || ahead > hit.to + half || !this.land && Math.abs(b.z - a.z) > hit.depth + (b.who === 'angler' ? 22 : b.who === 'giant' || b.who === 'morrow' || b.who === 'sevrin' || b.who === 'child' || b.who === 'stoker' || b.who === 'ram' || b.who === 'collector' ? 8 : b.who === 'mender' || b.who === 'veyra' || b.who === 'yoke' || b.who === 'crowned' ? 5 : 0)) continue;
-      const over = this.land ? b.y - b.z - a.y + a.z : 0; if (this.land ? over < -40 || over > (hit.up ?? 46) : hit.up ? b.y > hit.up : Math.abs(b.y - a.y) > 46) continue;
+      const over = this.land ? this.land.apart(a, b) : 0; if (this.land ? over < -40 || over > (hit.up ?? 46) : hit.up ? b.y > hit.up : Math.abs(b.y - a.y) > 46) continue;
       if (this.land && !this.land.meets(this, a, b)) continue; a.struck.push(b.id); if (this.hurt(b, hit, a, a.x < b.x ? 1 : a.x > b.x ? -1 : a.face) && SLASHES.test(a.move)) a.vy = Math.max(a.vy, HANGS); // what he meets up there holds him for a moment
     }
   }

@@ -109,6 +109,7 @@ export function strikesIt(w: World, comes: () => Script) {
 }
 /** Either he has the key already, or it lies where the other one's hand was. His hook lies where it fell. */
 export function morrowEnds(w: World, spared: boolean) {
+  if (w.stretch?.drum) { w.stretch.wins?.(w); return; }
   rest(w); const m = w.morrow!, y = w.yard!, h = w.hero, keep = (x: number) => Math.max(70, Math.min(w.wide - 90, x)), side = m.x > w.wide / 2 ? -1 : 1;
   if (!y.bag.has('key')) y.put({ name: 'key', pic: 'key', x: keep(m.x + m.face * HOLDS.x), z: Math.min(70, m.z + 3), y: 8, near: 30, waits: () => (y.get('key')?.age ?? 0) < LET, done: q => { y.bag.add('key'); q.cue('gkey', h.x); q.cue('mpick', h.x); if (spared) q.mood = 'hope'; } });
   y.put({ name: 'hook', pic: 'hook', x: keep(m.x - side * 92), z: 40, near: 30, done: q => { q.gifts.add('chain'); q.cue('hchain', h.x); q.cue('hcatch', h.x); q.rage = Math.max(q.rage, 60); q.say({ k: 'won', gift: 'chain', ulti: 'line' }); y.later(70, r => r.say({ k: 'mine', n: 2 })); y.later(128, theSmith); } });

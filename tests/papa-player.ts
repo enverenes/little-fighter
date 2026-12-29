@@ -12,6 +12,8 @@ import type { Name } from '../src/papa/stretch';
 import { play as belfry } from './ways/belfry';
 import { play as causeway } from './ways/causeway';
 import { play as cistern } from './ways/cistern';
+import { play as tread } from './ways/tread';
+import { DRUM, type Drum } from '../src/papa/drum';
 import { play as ebb } from './ways/ebb';
 import { play as frost } from './ways/frost';
 import { play as gate } from './ways/gate';
@@ -68,12 +70,17 @@ export function dreamer() {
     const dx = to.x - h.x, dz = to.z - h.z; if (Math.abs(dx) > 46) p.x = Math.sign(dx); else if (dx * h.face < 0) p.x = Math.sign(dx) * .5; if (Math.abs(dz) > 12) p.z = Math.sign(dz); if (!p.x && !p.z) p.attack = i % 20 === 0; return p;
   };
 }
+/** In the wheel the floor brings cross beams to him, and he leaps over them; now and then he sees one too late. */
+let held = false; const steps = (w: World, d: Drum, p: Pad, skill: number) => {
+  const h = w.hero; if (h.y > 0) { p.jump = held && h.vy > 0; held = p.jump; return; } held = false; if (h.taken || w.mount.on || !/^(idle|run|walk|cut\d|guard|land)$/.test(h.move)) return; const v = p.x * 2.5 - d.run, side = Math.sign(v); if (Math.abs(v) < .9) return;
+  const comes = [...d.boards()].some(b => (b.x - h.x) * side > 6 && (b.x - h.x) * side < DRUM.thick / 2 + 12 + Math.abs(v) * 8); if (comes && Math.sin(w.tick * 1.7 + h.id) < skill * 1.2 && !p.guard) { p.jump = held = true; p.attack = false; }
+};
 /** What he presses on every tick. He only looks at what a player can see. */
 export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean; skill?: number } = {}) {
   const skill = opts.skill ?? .7; let i = -1, s = seed * 77 + 5, cool = 0, dodge = 0, plan = '', since = 0, thought = -1, sees = true; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-  const flee = runner(rnd, skill), lurk = lurker(rnd, skill), count = counter(rnd), swim = swimmer(rnd, skill), climb = climber(rnd, skill), own: Record<Name, (w: World) => Pad | null> = { belfry: belfry(rnd, skill), causeway: causeway(rnd, skill), ebb: ebb(rnd, skill), frost: frost(rnd, skill), gate: gate(rnd, skill), rails: rails(rnd, skill), marsh: marsh(rnd, skill), hulk: hulk(rnd, skill), mole: mole(rnd, skill), ward: ward(rnd, skill), cistern: cistern(rnd, skill), roofs: roofs(rnd, skill), sluice: sluice(rnd, skill), vein: vein(rnd, skill) }, fish = fisher(rnd, skill), buys = buyer(rnd, skill), goes = gardener(rnd, skill), mirrors = keeper(rnd, skill), dreams = dreamer();
+  const flee = runner(rnd, skill), lurk = lurker(rnd, skill), count = counter(rnd), swim = swimmer(rnd, skill), climb = climber(rnd, skill), own: Record<Name, (w: World) => Pad | null> = { belfry: belfry(rnd, skill), causeway: causeway(rnd, skill), ebb: ebb(rnd, skill), frost: frost(rnd, skill), gate: gate(rnd, skill), rails: rails(rnd, skill), marsh: marsh(rnd, skill), hulk: hulk(rnd, skill), mole: mole(rnd, skill), ward: ward(rnd, skill), cistern: cistern(rnd, skill), tread: tread(rnd, skill), roofs: roofs(rnd, skill), sluice: sluice(rnd, skill), vein: vein(rnd, skill) }, fish = fisher(rnd, skill), buys = buyer(rnd, skill), goes = gardener(rnd, skill), mirrors = keeper(rnd, skill), dreams = dreamer();
   /** Where the street has no depth he gets out of the way by rolling, past whoever strikes at him if there is no ground behind. */
-  const level = (w: World): Pad => { const l = w.land!, h = w.hero, p = plays(w.giant ? w : floor(w), true); if (p.guard && p.z) { const f = w.foes().filter(q => Math.abs(q.at! - h.at!) < 4).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], [a, b] = l.reach(h.x, h.at!), away = f && f.x > h.x ? -1 : 1; p.x = (away < 0 ? h.x - a : b - h.x) > 120 ? away : -away; } p.z = 0; return p; };
+  const level = (w: World): Pad => { const l = w.land!, h = w.hero, drum = w.stretch?.drum, p = plays(w.giant || drum ? w : floor(w), true); if (p.guard && p.z) { const f = w.foes().filter(q => Math.abs(q.at! - h.at!) < 4).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], [a, b] = l.reach(h.x, h.at!), away = f && f.x > h.x ? -1 : 1; p.x = (away < 0 ? h.x - a : b - h.x) > 120 ? away : -away; } p.z = 0; if (drum) steps(w, drum, p, skill); return p; };
   const plays = (w: World, all = false): Pad => {
     if (w.eve) return evening(w, ++i); if (w.past) return dreams(w, ++i); if (w.ruin && !w.gale) return flee(w); if (w.night) return lurk(w); if (w.sunk) return swim(w); if (w.rise) return climb(w); if (w.keeper) return mirrors(w); if (w.stretch && !w.scene && !all) { const q = own[w.place as Name](w); if (q) { i++; return q; } if (w.land) return level(w); } if (w.mill && !w.scene) { const q = count(w); if (q) return q; } i++; const beast = fish(w) ?? buys(w) ?? goes(w); if (beast) return beast; const by = !w.scene && hands(w, i); if (by) return by; const h = w.hero, p: Pad = { ...REST }, child = w.mender?.move === 'huddle' && w.met, f = child ? w.mender! : w.foes().filter(q => q.y < 46 && !w.now(q).gone && !(w.mother.dark && !heard(w, q))).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], over = w.mender && w.mender.y > 60 ? w.mender : null, net = w.snare.nets.some(n => n.state === 'air' && Math.abs(n.x - h.x) < 70), hook = w.gaol.hook?.state === 'out' && Math.abs(w.gaol.hook.x - h.x) < 80,
       race = w.gaol.runners.some(r => r.wait <= 0 && (h.x - r.x) * r.dir > 0 && Math.abs(r.x - h.x) < 130 && Math.abs(r.z - h.z) < 14), aside = () => { p.guard = true; p.z = h.z > 36 ? -1 : 1; },

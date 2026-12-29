@@ -11,7 +11,7 @@ export const dips: Record<string, Move> = {
   /** One kick with everything he has. */
   kicks: { steps: beats([14, 'Xy10-16', { cue: ['seadart'] }], [6, 'Xy1-2', { free: true }]) },
   /** Down here a blow is slow, and it carries him forward. */
-  scythe: { steps: beats([6, 'Xa1-2', { cue: ['effort'] }], [4, 'Xa3-5'], [6, 'Xa6-9', { cue: ['seacut'], hit: REAPS }], [6, 'Xa10-12'], [9, 'Xa13-17', { free: true }]) },
+  scythe: { steps: beats([9, 'Ya2 Ya4-11', { cue: ['effort'] }], [6, 'Ya12 Xa7-9', { cue: ['seacut'], hit: REAPS }], [6, 'Xa10 Ya13-15'], [10, 'Ya16-22', { free: true }]) },
   /** Nothing is left in him. */
   sinks: { loop: true, steps: round('T16-25/3', 12, { 0: { cue: ['gurgle'] } }) },
 };

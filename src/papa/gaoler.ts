@@ -34,13 +34,14 @@ export class Gaoler {
   /** One tick of thought. */
   think(w: World, a: Actor) {
     if (this.plea) { this.offers(w, a); return; }
-    const h = w.hero, dx = h.x - a.x, gap = Math.abs(dx), dz = h.z - a.z, second = w.phase === 2, face = () => { if (Math.abs(h.x - a.x) > 6) a.face = h.x > a.x ? 1 : -1; };
+    const h = w.hero, dx = h.x - a.x, gap = Math.abs(dx), dz = w.land ? 0 : h.z - a.z, second = w.phase === 2, face = () => { if (Math.abs(h.x - a.x) > 6) a.face = h.x > a.x ? 1 : -1; };
     if (a.move === 'hook') { if (w.beat(a) < 3) { face(); a.z += within(dz, second ? 1.3 : 1); } return; }
     if ((a.move === 'slam' || a.move === 'whip' || a.move === 'snap') && !w.beat(a)) { face(); a.z += within(dz, second ? 1 : .75); return; }
     if (a.move === 'slam' && w.beat(a) === 1) { a.z += within(dz, .5); return; }
     if (a.move !== 'idle' && a.move !== 'walk') return;
     if (h.hp <= 0) { w.set(a, 'idle'); return; }
-    const go = (x: number, z: number, v: number) => { const ax = x - a.x, az = Math.max(6, Math.min(68, z)) - a.z; if (Math.abs(ax) > 4) a.x += within(ax, v); if (Math.abs(az) > 2) a.z += within(az, v * .7); w.set(a, Math.abs(ax) > 4 || Math.abs(az) > 2 ? 'walk' : 'idle'); };
+    const go = (x: number, z: number, v: number) => { const ax = x - a.x, az = w.land ? 0 : Math.max(6, Math.min(68, z)) - a.z, drum = w.stretch?.drum; if (drum) { a.face = h.x > a.x ? 1 : -1; drum.strides(w, a, a.face * v); w.set(a, 'walk'); return; } if (Math.abs(ax) > 4) a.x += within(ax, v); if (Math.abs(az) > 2) a.z += within(az, v * .7); w.set(a, Math.abs(ax) > 4 || Math.abs(az) > 2 ? 'walk' : 'idle'); };
+    if (w.stretch?.drum && w.stretch.drum.sees !== 'fights') { if (w.stretch.drum.sees === 'treads') w.set(a, 'walk'); return; } // he hasn't seen anybody yet, and treads
     if (a.wait > 0) { a.wait--; if (a.wait < 24) face(); if (gap > 150 && a.wait < 40) go(h.x - a.face * 130, h.z, .8); else w.set(a, 'idle'); return; }
     face();
     if (!this.want) {
@@ -70,11 +71,12 @@ export class Gaoler {
   cast(a: Actor) { this.hook = { x: a.x + a.face * HAND.x, z: a.z, y: HAND.y, dir: a.face, t: 0, way: 0, state: 'out' }; }
   /** The chains of the room begin to run: one, and later three, from either side. */
   release(w: World) {
+    if (w.stretch?.drum?.heaves(w)) return;
     const first: 1 | -1 = w.rand() < .5 ? 1 : -1; for (let i = 0; i < (w.phase === 2 ? 3 : 1); i++) { const dir = (i % 2 ? -first : first) as 1 | -1; this.runners.push({ z: w.hero.z, dir, wait: RATTLE + i * 38, x: dir > 0 ? w.cam - 30 : w.cam + 670, live: true }); }
   }
   /** One tick of his hook and of every hook that hangs in this room. */
   fly(w: World) {
-    const h = w.hero, a = w.morrow; if (!a) return; if (this.hook) this.swing(w, a, this.hook);
+    const h = w.hero, a = w.morrow; if (!a) return; if (this.hook) { this.swing(w, a, this.hook); if (this.hook && w.land?.bend) this.hook.z = -(w.land.bend(this.hook.x) ?? h.at!); }
     if (h.move === 'dragged' && this.hook?.state !== 'held') w.set(h, 'idle');
     const held = !!w.scene && this.runners.some(r => r.wait > 0 && r.wait <= AIM + 1); // none of them comes while he can't lift a hand
     this.runners = this.runners.filter(r => {
@@ -116,7 +118,7 @@ export class Gaoler {
   wear(w: World, a: Actor) {
     if (a.hp <= 0 && w.run) { a.hp = 0; a.y = 0; this.still(w); w.slow = 60; w.flash(.8); w.set(a, 'dying'); w.play(leavesIt()); return; } // whoever has met him twenty times doesn't listen any more
     if (a.hp <= 0) { a.hp = 1; a.y = 0; a.poise = 0; this.still(w); this.plea = { blows: 0, still: 0, since: 99 }; a.face = w.hero.x > a.x ? 1 : -1; w.rage = 0; w.slow = 60; w.flash(.8); w.mood = 'cold'; w.set(a, 'kneel'); return; }
-    if (w.phase === 1 && a.hp <= a.max / 2) { a.poise = 0; this.still(w); this.want = null; w.phase = 2; w.slow = 26; a.move = ''; w.set(a, 'hurt'); w.play(w.run ? roused() : everyChain()); return; }
+    if (w.phase === 1 && a.hp <= a.max / 2) { a.poise = 0; this.still(w); this.want = null; w.phase = 2; w.slow = 26; a.move = ''; w.set(a, 'hurt'); w.play(w.run || w.land ? roused() : everyChain()); return; }
     if (a.poise >= (w.phase === 2 ? 135 : 115) && a.move !== 'hurt') { a.poise = 0; this.hook = null; if (w.hero.move === 'dragged') w.set(w.hero, 'idle'); a.move = ''; w.set(a, 'hurt'); }
   }
   /** Whatever he was about to do when the great blow came is gone. */

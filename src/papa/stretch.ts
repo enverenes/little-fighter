@@ -1,12 +1,13 @@
 // A stretch of his way that looks after itself: its rules stand in a file of their own, its pictures in another. The rules are listed in stretches.ts, the pictures in looks.ts.
 // The engine asks each of them for whatever is written here, at the right moment, and knows nothing else about any of them.
+import type { Drum } from './drum';
 import type { Hearths } from './hearths';
 import type { Lad } from './lad';
 import type { Land } from './land';
 import type { Step, Who } from './moves';
 import type { Actor, Beat, Pad, Wave, World } from './world';
 
-export type Name = 'causeway' | 'gate' | 'rails' | 'vein' | 'sluice' | 'frost' | 'ebb' | 'belfry' | 'roofs' | 'marsh' | 'hulk' | 'mole' | 'ward' | 'cistern';
+export type Name = 'causeway' | 'gate' | 'rails' | 'vein' | 'sluice' | 'frost' | 'ebb' | 'belfry' | 'roofs' | 'marsh' | 'hulk' | 'mole' | 'ward' | 'cistern' | 'tread';
 
 /** Somebody who has to be fought and who belongs to such a stretch alone. The engine shows his bar and gives him what it gives everybody of his size. */
 export interface Rival {
@@ -51,6 +52,7 @@ export interface Stretch {
   enters?(w: World, a: Actor): void;
   /** Where the picture looks: its left edge. Null: at him, as everywhere else. */
   eye?(w: World): number | null;
+  /** The wheel in which Morrow walks (drum.ts). */ readonly drum?: Drum | null;
   /** Whoever stands in the way here (above). */
   readonly rival?: Rival | null;
   /** Somebody who is there to be seen and has no part in any fight. */
