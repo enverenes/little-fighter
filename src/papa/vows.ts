@@ -1,24 +1,33 @@
 // By the fire he gives his word. Over the water hangs what he once made out of driftwood and floats for her cradle: every float is something he could be able to do, and each word he gives makes one of them burn.
-// What he does with it: he looks from one to the other, sees himself do it in the great float below, and holds the key until his word is given. Nobody can take it back. This file knows what hangs where and what he may have; boughs.ts draws it.
-import type { Oath } from './sworn';
+// Two hang across from each other on every piece of wood, and the one he doesn't take goes out. What he does with it: he looks from one to the other, sees himself do it in the great float below, and holds the key until his word is given. Only with a new rope can he hang all of it anew.
+// This file knows what hangs where and what he may have; boughs.ts draws it.
+import { across, FORKS, type Limb, type Oath } from './sworn';
 import type { Pad } from './world';
 
-/** A float: where it hangs, what has to be sworn before it, or that one of the great ones must have fallen first. */
-export interface Float { readonly id: Oath; readonly x: number; readonly y: number; readonly after?: Oath; readonly first?: true }
-export const FLOATS: readonly Float[] = [
-  { id: 'breath', x: 34, y: 28 }, { id: 'counter', x: 34, y: 51, after: 'breath' }, { id: 'great', x: 67, y: 28, first: true },
-  { id: 'heavy', x: 100, y: 28 }, { id: 'split', x: 100, y: 51, after: 'heavy' }, { id: 'turned', x: 165, y: 28 }, { id: 'steady', x: 165, y: 51, after: 'turned' },
-];
+/** A float: where it hangs, on which piece of wood, and on which side of it. */
+export interface Float { readonly id: Oath; readonly x: number; readonly y: number; readonly fork: typeof FORKS[number]; readonly side: 0 | 1 }
+/** Where the pieces of wood hang, one beside and one below the other, and how far to each side of the middle its floats do. */
+export const WOOD = { x: [34, 100, 165], y: [23, 67], half: 16, low: 17 } as const;
+export const FLOATS: readonly Float[] = FORKS.flatMap(f => f.sides.map((id, side) => ({ id, x: WOOD.x[f.col] + (side ? WOOD.half : -WOOD.half), y: WOOD.y[f.row] + WOOD.low, fork: f, side: side as 0 | 1 })));
+export const LIMBS: readonly Limb[] = ['all', 'sword', 'anchor', 'shard'];
 /** For how many ticks he has to hold the key, how fast it is lost again if he lets go, how long the board takes to come and to go, and how long he has to look at a float that has just caught. */
-export const VOWS = { holds: 78, loses: 3, comes: 34, goes: 22, looks: 46 } as const;
+export const VOWS = { holds: 78, unties: 100, loses: 3, comes: 34, goes: 22, looks: 46 } as const;
 const cut = (p: Pad) => [p.x < -.5, p.x > .5, p.z < -.5, p.z > .5] as const;
 
 export class Vows {
   t = 0; /** The float he looks at, and since when. */ pick: Float; since = 0; /** How long he has been holding the key. */ held = 0; /** Ticks since the last one caught, and which it was. */ caught = -1; last: Oath | null = null;
   /** Ticks since he turned away. */ going = -1; /** What is to be heard: a name, where, how loud, how high. */ says: (readonly [name: string, pan: number, level: number, pitch: number])[] = []; /** What he has just sworn. */ gives: Oath | null = null;
-  private was = [true, true, true, true] as readonly boolean[]; private key = true; private away = true; private ready = false;
-  constructor(readonly sworn: Oath[], /** How many words he can still give. */ public owes: number, /** One of the great ones has fallen. */ private readonly beaten: boolean) { this.pick = FLOATS.find(f => f.id === 'heavy' && this.state(f) === 'open') ?? FLOATS.find(f => this.state(f) === 'open') ?? FLOATS.find(f => f.id === 'great')!; }
-  state(f: Float): 'lit' | 'open' | 'far' { return this.sworn.includes(f.id) ? 'lit' : f.first && !this.beaten || f.after && !this.sworn.includes(f.after) ? 'far' : 'open'; }
+  /** Which piece he looks at, since when, and how long he has been taking it all down. */ limb: Limb = 'all'; turned = 999; untied = 0; /** He has just taken all of it down. */ undoes = false;
+  private was = [true, true, true, true] as readonly boolean[]; private key = true; private away = true; private ready = false; private next = true; private rope = true;
+  constructor(readonly sworn: Oath[], /** How many words he can still give. */ public owes: number, /** What there is to be seen: a piece for each of his blades. */ readonly limbs: readonly Limb[] = LIMBS, /** What he has been given on his way. */ private readonly gifts: ReadonlySet<string> = new Set(['chain', 'ember']), /** So many new ropes he has. */ public ropes = 0) { this.pick = this.first(); }
+  /** What hangs there now. */
+  get floats() { return FLOATS.filter(f => f.fork.limb === this.limb); }
+  private first() { const l = this.floats; return l.find(f => this.state(f) === 'open') ?? l.find(f => this.state(f) === 'lit') ?? l[0]; }
+  /** Lit: he can do it. Open: he could give his word for it. Shut: he gave it for the one across. Far: not yet. */
+  state(f: Float): 'lit' | 'open' | 'shut' | 'far' {
+    if (this.sworn.includes(f.id)) return 'lit'; if (this.sworn.includes(across(f.id)!)) return 'shut'; const k = f.fork; if ('gift' in k && !this.gifts.has(k.gift)) return 'far';
+    return k.row && !FORKS.some(g => g.limb === k.limb && g.col === k.col && !g.row && g.sides.some(o => this.sworn.includes(o))) ? 'far' : 'open';
+  }
   /** He could give his word for this one. */
   get may() { return this.owes > 0 && this.state(this.pick) === 'open' && this.going < 0; }
   /** 0 to 1: how far his word is given. */
@@ -29,12 +38,14 @@ export class Vows {
   private say(name: string, x: number, level = 1, pitch = 1) { this.says.push([name, x / 160 - 1, level, pitch]); }
   /** To the nearest one on that side. */
   private looks(dx: number, dy: number) {
-    let best: Float | null = null, far = Infinity; for (const f of FLOATS) { const x = f.x - this.pick.x, y = f.y - this.pick.y, on = x * dx + y * dy, off = Math.abs(x * dy) + Math.abs(y * dx); if (f === this.pick || on < 12 || off > on * 1.2) continue; const d = on + off * 1.6; if (d < far) { far = d; best = f; } }
+    let best: Float | null = null, far = Infinity; for (const f of this.floats) { const x = f.x - this.pick.x, y = f.y - this.pick.y, on = x * dx + y * dy, off = Math.abs(x * dy) + Math.abs(y * dx); if (f === this.pick || on < 12 || off > on * 1.2) continue; const d = on + off * 1.6; if (d < far) { far = d; best = f; } }
     if (!best) return; this.pick = best; this.since = 0; this.held = 0; this.say('mmove', best.x, .9); this.say('frise', best.x, .35);
   }
   tick(p: Pad) {
-    this.says = []; this.gives = null; this.t++; this.since++; if (this.caught >= 0) this.caught++; if (this.going >= 0) { this.going++; return; }
-    const now = cut(p), way = now.map((on, i) => on && !this.was[i]), leaves = p.jump || p.guard || p.rage; this.was = now; if (!p.attack) { this.key = false; } if (!leaves) this.away = false; if (this.t < VOWS.comes) return;
+    this.says = []; this.gives = null; this.undoes = false; this.t++; this.turned++; this.since++; if (this.caught >= 0) this.caught++; if (this.going >= 0) { this.going++; return; }
+    const now = cut(p), way = now.map((on, i) => on && !this.was[i]), leaves = p.jump || p.guard; this.was = now; if (!p.attack) { this.key = false; } if (!leaves) this.away = false; if (!p.swap && this.t >= VOWS.comes) this.next = false; if (!p.rage) this.rope = false; if (this.t < VOWS.comes) return;
+    if (p.swap && !this.next && !this.held && this.limbs.length > 1) { this.next = true; this.limb = this.limbs[(this.limbs.indexOf(this.limb) + 1) % this.limbs.length]; this.pick = this.first(); this.since = 0; this.turned = 0; this.say('mmove', 100, .9, .8); this.say('qrope', 100, .5); return; }
+    if (p.rage && !this.rope && this.ropes > 0 && this.sworn.length) { if (this.untied++ % 16 === 0) this.say('qrope', 100, .35, .8 + this.untied / 160); if (this.untied >= VOWS.unties) { this.untied = 0; this.rope = true; this.owes += this.sworn.length; this.sworn.length = 0; this.ropes--; this.undoes = true; this.caught = -1; this.last = null; this.pick = this.first(); this.since = 0; this.say('glass', 100, .8); this.say('qrope', 100, 1); } return; } if (this.untied) this.untied = Math.max(0, this.untied - VOWS.loses);
     if (!this.held) for (const [i, [dx, dy]] of ([[-1, 0], [1, 0], [0, -1], [0, 1]] as const).entries()) if (way[i]) { this.looks(dx, dy); break; }
     if (leaves && !this.away && !this.held) { this.going = 0; this.say('mback', 160, .8); return; }
     if (p.attack && !this.key && this.may) {

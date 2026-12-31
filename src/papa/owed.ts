@@ -1,4 +1,5 @@
 // A wound is not lost at once. Whoever strikes back before it has closed over him takes a part of it back.
+import { BLOOD } from './given';
 import { LEVELS } from './hard';
 import type { Actor, World } from './world';
 
@@ -15,7 +16,7 @@ export class Owed {
   struck(w: World, took: number) { const h = w.hero; this.shine = this.gave = 0; if (h.hp <= 0 || w.waif.known) { this.left = 0; return; } this.left = Math.min(h.max - h.hp, this.left * .5 + took * LEVELS[w.hard].owed); this.wait = OWED.waits; }
   /** A blow of his has gone home. */
   lands(w: World, b: Actor, dmg: number) {
-    const h = w.hero, got = Math.min(this.left, dmg * OWED.gives, h.max - h.hp); if (got <= 0 || w.great || h.hp <= 0) return;
+    const h = w.hero, got = Math.min(this.left, dmg * OWED.gives * (w.given.has(w, 'blood') ? BLOOD : 1), h.max - h.hp); if (got <= 0 || w.great || h.hp <= 0) return;
     if (this.shine < 4) { this.times++; this.gave = 0; w.cue('beat', h.x, 1.25); } this.left -= got; h.hp += got; this.gave += got; this.shine = 16; w.say({ k: 'back', x: b.x, z: b.z, n: Math.max(2, Math.round(got * 1.2)) });
   }
   /** All of it at once. */

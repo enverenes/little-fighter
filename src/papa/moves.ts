@@ -2,6 +2,7 @@
 // when the blade can hit, and which sound plays on that exact picture.
 // Rule from the owner: no move without its own sound (tests/papa.test.ts checks it).
 
+import { taught } from './taught';
 import { diver, eel } from './breath';
 import { BREATHES, beats, cels, round, safe, swings } from './cels';
 import { child, father, man } from './child';
@@ -258,7 +259,7 @@ const hero: Record<string, Move> = {
   /** He is still on his feet when the sword falls out of his hand. Then he sinks down, and then forward. */
   dying: { steps: beats([12, 'Y9-15/2', { cue: ['hurt'] }], [12, 'Y17-25/2'], [22, 'Y27-39/2', { cue: ['sworddrop'] }], [14, 'Y43-51/2', { cue: ['cloth'] }], [12, 'Y53-65/4', { cue: ['body'] }], [9, 'Y69-75/2'], [8, 'Y77-83/2', { cue: ['body'] }], [52, 'Y97']) },
   wake: { steps: beats([13, 'F49 F52 F54 F58', { cue: ['getup'] }], [13, 'F60-66/2'], [13, 'F68-76/2', { cue: ['effort'] }], [13, 'F78-88/2', { cue: ['step'] }]) },
-  ...shard, ...kneels, ...ember, ...deep, ...quills, ...flit, ...windward, ...anchor, ...father, ...aloft, ...dips, takes: TAKES,
+  ...shard, ...kneels, ...ember, ...deep, ...quills, ...flit, ...windward, ...anchor, ...father, ...aloft, ...taught, ...dips, takes: TAKES,
 };
 
 const SLAM: Hit = { dmg: 20, from: 42, to: 118, depth: 21, push: 5, lift: 3.6, stop: 10, shake: 9, breaks: true };

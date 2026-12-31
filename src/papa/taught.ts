@@ -1,0 +1,27 @@
+// What his arms only do once he has sworn to it (sworn.ts), told with drawings they have already. When he does which of them is in given.ts.
+import { beats } from './cels';
+import type { Hit, Move } from './moves';
+
+const ALL: Hit = { dmg: 13, from: -66, to: 66, depth: 26, push: 1.6, stop: 5, shake: 3 }, OUT: Hit = { ...ALL, dmg: 19, push: 5.2, lift: 2.6, stop: 9, shake: 6, breaks: true };
+const LAST: Hit = { dmg: 30, from: -8, to: 74, depth: 22, push: 5.6, lift: 3.4, stop: 12, shake: 9, breaks: true };
+const AWAY: Hit = { dmg: 14, from: -20, to: 66, depth: 22, push: 3.4, stop: 6, shake: 3 }, LANCE: Hit = { dmg: 22, from: -4, to: 86, depth: 18, push: 5, stop: 9, shake: 5, breaks: true }, RING: Hit = { dmg: 9, from: -44, to: 58, depth: 20, up: 62, push: 1.2, stop: 4, shake: 2 };
+const WHEEL: Hit = { dmg: 13, from: -82, to: 74, depth: 28, push: 3, stop: 5, shake: 4, breaks: true }, QUAKE: Hit = { dmg: 34, from: -4, to: 78, depth: 24, push: 6, lift: 4, stop: 14, shake: 13, breaks: true }, GRAPPLE: Hit = { dmg: 14, from: 0, to: 132, depth: 20, push: 0, stop: 8, shake: 5, breaks: true };
+
+export const taught: Record<string, Move> = {
+  /** LUNGE: out of the run, the blade far ahead of him. */
+  cut0: { steps: beats([3, 'D24-28/2', { cue: ['effort'], move: 14 }], [2, 'D29', { cue: ['thrust'], move: 16 }], [2, 'D30', { move: 34 }], [3, 'D72', { move: 26, hit: LANCE }], [6, 'D73-77', { move: 18, hit: LANCE }], [9, 'D78-86', { move: 6, cue: ['skid'] }], [5, 'D87-91', { free: true }], [6, 'D92-97', { free: true, cue: ['cloth'] }]) },
+  /** PARTING: he goes back from them, and turns once with the blade while he goes. */
+  cut7: { steps: beats([2, 'C44-45', { move: -8 }], [4, 'C47-49', { move: -26, cue: ['round'] }], [2, 'C51-52', { move: -18, hit: AWAY }], [4, 'C53-56', { move: -26, hit: AWAY }], [4, 'C57-58 C66-67', { move: -8, cue: ['skid'] }], [1, 'C68'], [3, 'C69-71', { free: true }], [5, 'C72-76', { free: true, cue: ['cloth'] }], [6, 'C77-82', { free: true }]) },
+  /** ROUND: the fourth one goes all the way round, and once more, and the second time it throws them off. */
+  cut8: { steps: beats([3, 'C44-45', { move: 1, cue: ['effort'] }], [4, 'C47-49', { move: 5, cue: ['round'] }], [2, 'C51-52', { move: 6, hit: ALL }], [4, 'C53-56', { move: 6, hit: ALL }], [2, 'C57-58', { move: 3 }], [4, 'C47-49', { move: 5, cue: ['round', 'effort'] }], [2, 'C51-52', { move: 6, hit: OUT }], [4, 'C53-56', { move: 8, hit: OUT }], [5, 'C57-58 C66-67', { move: 5 }], [1, 'C68', { cue: ['step'] }], [6, 'C69-71'], [5, 'C72-76', { free: true, cue: ['cloth'] }], [6, 'C77-82', { free: true }]) },
+  /** FIFTH: his front boot comes down, he turns his back on them, and it comes over in one great arc. */
+  cut9: { steps: beats([5, 'Rc3-7/2', { move: 12, cue: ['runstep'] }], [2, 'Rc10-11', { move: 6, cue: ['land', 'heavy'] }], [4, 'Rc13 Rc15 Rc18', { move: 10, cue: ['effort'] }], [2, 'Rc19-20', { move: 12 }], [2, 'Rc21-22', { move: 8, hit: LAST, cue: ['ground'], shake: 8 }], [5, 'Rc23-26', { move: 10, hit: LAST }], [8, 'Rc27-31/2 Rc34-40/3', { move: 6, cue: ['skid'] }], [5, 'Rc43-46', { free: true, cue: ['cloth'] }], [10, 'Rc48-56/2', { free: true }]) },
+  /** TWICE: once more round with it before he comes down, and this time it cuts all around him. */
+  dive2: { steps: beats([2, 'A1-3/2', { cue: ['effort', 'cloth'] }], [3, 'A6-10/2'], [3, 'A12-14', { cue: ['yspark'] }], [3, 'A16-20/2'], [1, 'A22', { cue: ['round'] }], [2, 'A24-25', { hit: RING }], [3, 'P11-13', { hit: RING }], [3, 'P14-16'], [3, 'P17-19', { cue: ['heavy'] }]) },
+  /** TREMOR: up over his head and down with everything he is: whoever stands on the same stones loses his footing. */
+  haul4: { steps: beats([6, 'Aa46-48', { cue: ['effort'] }], [14, 'Aa49-56 Aa58', { cue: ['aswing'] }], [5, 'Aa60-62', { move: 8 }], [7, 'Aa63-65', { move: 8, cue: ['asmash', 'ground'], hit: QUAKE, shake: 12 }], [16, 'Aa66-78/2'], [18, 'Aa79-92', { free: true, cue: ['adrag'] }]) },
+  /** MILL: it goes on, and he goes on with it, for as long as he holds it. */
+  haul5: { steps: beats([6, 'Aa32-36', { move: 9, cue: ['aspin'], hit: WHEEL }], [6, 'Aa37-41', { move: 8, hit: WHEEL }], [6, 'Aa42-46'], [14, 'Aa80-92/2', { free: true, cue: ['adrag'] }]) },
+  /** HITCH: where it holds, there he goes. */
+  haul6: { steps: beats([5, 'Ab8-9', { move: 8, cue: ['aswing'] }], [7, 'Ay1-5', { move: 6, hit: GRAPPLE }], [9, 'Ay6-10', { cue: ['effort'] }], [15, 'Ay11-18 Aa84-88/2', { free: true, cue: ['adrag'] }]) },
+};

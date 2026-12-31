@@ -27,6 +27,6 @@ export class Two {
   /** All he has with him, in the order in which they come to his hand. */
   all(w: World): Arm[] { return [w.arm, ...(this.spare ? [this.spare] : []), ...this.more]; }
   strikes(w: World, a: Actor) {
-    this.changes(w, a, true); this.rest = TURN.again; this.times++; w.flash(.12); w.shake(3); const far = Math.min(...w.foes().map(f => Math.abs(f.x - a.x))); w.set(a, w.arm === 'sword' && far > REACH ? 'dash' : FOLLOWS[w.arm]); a.vx *= .5;
+    const from = w.arm; this.changes(w, a, true); this.rest = w.given.swift(w, from) ? 0 : TURN.again; this.times++; w.flash(.12); w.shake(3); const far = Math.min(...w.foes().map(f => Math.abs(f.x - a.x))); w.set(a, w.arm === 'sword' && far > REACH ? 'dash' : FOLLOWS[w.arm]); a.vx *= .5;
   }
 }

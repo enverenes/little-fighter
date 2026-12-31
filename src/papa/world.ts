@@ -67,7 +67,7 @@ import { Two, TURN } from './two';
 import { Keeper } from './keeper';
 import { AWAY, Turned } from './turned';
 import { strike, swerve, TIMES, type Feat, type Ulti } from './ulti';
-import { Given, TURNED } from './given';
+import { Given, KINDLED, TURNED } from './given';
 import { SPARE, Waif } from './waif';
 import { BEGINS, DEED } from './won';
 
@@ -122,7 +122,7 @@ export type Beat =
   /** What he has cut closes again. */
   | { k: 'heal'; x: number; z: number }
   /** A little of his own strength comes back to him. He has taken something the water gave him. */
-  | { k: 'star'; /** Where, and which. */ of: string } | { k: 'woken'; /** Which of the fires (hearths.ts). */ of: string } | { k: 'tears'; /** The ground breaks open under his heavy blow: here, and which piece of the way it is. */ x: number; z: number; n: number; dir: number } | { k: 'breath'; /** From whose blow he has just taken it. */ x: number; z: number } | { k: 'rests'; /** He has asked for it himself. */ asks?: boolean } | { k: 'mend'; x: number; z: number } | { k: 'took'; prize: Prize; x: number; z: number }
+  | { k: 'star'; /** Where, and which. */ of: string } | { k: 'woken'; /** Which of the fires (hearths.ts). */ of: string } | { k: 'breath'; /** From whose blow he has just taken it. */ x: number; z: number } | { k: 'rests'; /** He has asked for it himself. */ asks?: boolean } | { k: 'mend'; x: number; z: number } | { k: 'took'; prize: Prize; x: number; z: number }
   /** Whoever was speaking or singing falls silent. */
   | { k: 'quiet' }
   /** Something so great that the music strikes with it (score.ts). */
@@ -688,7 +688,7 @@ export class World {
     if (a.who === 'boy') { if (this.lad) this.lad.after(this); else this.set(a, 'idle'); return; } if (a.who === 'girl') { this.waif.once?.after(this, a); return; }
     if (a.who === 'hero') {
       if (a.move === 'crouch') { this.set(a, 'rise'); a.vy = LEAP; a.y = .1; return; }
-      if (a.move === 'dive') { this.set(a, 'plunge'); a.vy = Math.min(a.vy, -3.4); a.vx = a.face * 1.9; return; }
+      if (a.move === 'dive' || a.move === 'dive2') { this.set(a, 'plunge'); a.vy = Math.min(a.vy, -3.4); a.vx = a.face * 1.9; return; }
       if (a.move === 'guard') { this.set(a, 'hold'); return; }
       if (a.move === 'block' && this.held.guard) { this.set(a, 'hold'); return; }
       if (a.move === 'toss' && this.chain.link) { this.set(a, 'reach'); return; }
@@ -713,7 +713,7 @@ export class World {
   private lands(a: Actor) {
     if (a.move === 'thrown' || a.move === 'flung') { if (a.hp <= 0) { this.cue('body', a.x); this.set(a, 'dying'); } else this.set(a, 'floor'); }
     else if (a.move === 'plunge') this.set(a, 'crash'); else if (a.move === 'heave') this.set(a, 'quake');
-    else if (a.move === 'dive') this.set(a, 'crash');
+    else if (a.move === 'dive' || a.move === 'dive2') this.set(a, 'crash');
     // whoever a hound has met in the air isn't met a second time when it comes down
     else if (a.move === 'leap') { const was = a.struck; this.set(a, 'skid'); a.struck = was; } else if (a.move === 'tumble') this.set(a, 'floor'); else if (a.move === 'fall') this.snare.landed(this, a); else if (a.move === 'bound') { if (a.who === 'stoker') this.furnace.landed(this, a); else this.set(a, 'crash'); }
     else if (a.who === 'hero' && (AIR.has(a.move) || a.move === 'skim' || a.move === 'hail' || SLASHES.test(a.move))) this.set(a, 'land'); // `rise` is also how others come out of the ground
@@ -754,7 +754,7 @@ export class World {
       if (!this.land) { a.vx += (dx * 2.3 - a.vx) * .12; a.z += dz * .9; }
       if (dx && (AIR.has(a.move) || this.want.attack <= BUFFER)) a.face = dx > 0 ? 1 : -1;
       if (this.gifts.has('storm') && !this.flight.n && this.want.jump <= BUFFER) { if (this.rage >= FLIT.price) { this.take('jump'); this.flight.goes(this, a, dx); a.vy = 1.6; return; } if (!this.want.jump) this.fails(a); }
-      if (this.arm === 'shard' && this.want.attack <= BUFFER && this.skims < (this.land ? 2 : 3) && !(this.land && this.held.z > .4)) { this.take('attack'); this.skims++; this.set(a, 'skim'); a.vy = Math.max(a.vy, 2.5); return; }
+      if (this.arm === 'shard' && this.want.attack <= BUFFER && this.skims < this.given.cuts(this) && !(this.land && this.held.z > .4)) { this.take('attack'); this.skims++; this.set(a, 'skim'); a.vy = Math.max(a.vy, 2.5); return; }
       if (this.arm === 'quill' && this.want.attack <= BUFFER && this.skims < 2) { this.take('attack'); this.skims++; this.set(a, 'hail'); a.vy = Math.max(a.vy, 2.2); return; }
       if (this.arm === 'anchor' && this.want.attack <= BUFFER) { this.take('attack'); this.set(a, 'heave'); a.vy = Math.max(a.vy, 3); return; }
       if ((this.arm === 'sword' || this.arm === 'shard' && this.land) && this.take('attack')) { const m = this.land && this.arm === 'sword' && this.held.z < .4 ? slashes(this.skims, this.held.z < -.4) : null; this.skims++; this.set(a, m ?? 'dive'); a.vy = Math.max(a.vy, m ? HANGS : ONCE_MORE); return; }
@@ -763,6 +763,7 @@ export class World {
       if (want !== a.move) this.set(a, want);
       return;
     }
+    if (this.given.again(this, a)) { if (this.take('attack')) { this.set(a, 'dive2'); a.vy = Math.max(a.vy, ONCE_MORE); } return; }
     if (flies(a) && a.y > 4) { if (this.beat(a) > 3) { this.set(a, 'drop'); a.vx = a.face * 2; } return; }
     const calm = NEUTRAL.has(a.move); if (this.yard?.handle(this, a, p, calm || !!s.free)) return; if (a.y <= 0) this.skims = 0; if (calm) this.flight.n = 0;
     if (this.gifts.has('storm') && (a.move === 'roll' || flies(a) && this.beat(a) > 2 && this.flight.n < FLIT.most) && this.want.jump <= BUFFER) { if (this.rage >= (this.flight.n ? FLIT.again : FLIT.price)) { this.take('jump'); this.flight.goes(this, a, dx); return; } if (!this.want.jump) this.fails(a); }
@@ -781,12 +782,14 @@ export class World {
     if (this.lights.length && this.reach(a)) return;
     if (!this.winded && this.want.guard <= BUFFER && (Math.abs(p.x) > .3 || Math.abs(p.z) > .3)) { this.tumble(a, p, dz); return; }
     if (this.arm === 'quill' && /^throw/.test(a.move) && this.holdA > 15 && (this.quills.ready(this) || this.knows('heavy'))) { face(); this.set(a, this.quills.ready(this) ? 'recall' : 'slam'); return; }
-    if ((a.move === 'cut1' || a.move === 'quick1') && this.holdA > 15 && this.knows('heavy')) { const up = a.move === 'cut1'; face(); this.set(a, 'slam'); if (up) a.step = RAISED; return; }
+    const kept = this.sworn && this.held.attack ? this.given.holds(this, a, this.holdA) : null; if (kept) { face(); this.set(a, kept); return; }
+    if ((a.move === 'cut1' || a.move === 'quick1' && !this.sworn) && this.holdA > 15 && this.knows('heavy')) { const up = a.move === 'cut1'; face(); this.set(a, 'slam'); if (up) a.step = RAISED; return; }
     if (p.guard && this.gifts.has('bell') && this.rage >= PEAL.price && this.take('attack')) { face(); this.rage -= PEAL.price; this.rung = true; a.vx = 0; this.set(a, 'knell'); return; }
     if (p.guard && this.gifts.has('chain') && this.rage >= CHAIN.price && this.take('jump')) { face(); this.rage -= CHAIN.price; this.roped = true; a.vx = 0; this.set(a, 'toss'); return; }
     if (this.want.attack <= BUFFER) { const b = this.mount.ready(this); if (b) { this.take('attack'); this.mount.begin(this, b); return; } }
     if (flies(a) && this.want.attack <= BUFFER && Math.abs(p.x) <= .2 && !this.foes().some(f => (f.x - a.x) * a.face > 0 && Math.abs(f.x - a.x) < 120)) { const f = this.near(a, 130, true); if (f) a.face = f.x > a.x ? 1 : -1; } // and so does whoever comes out of the lightning
-    const rolls = a.move === 'roll' && this.knows('counter');
+    const rolls = a.move === 'roll' && this.knows('counter'), own = this.want.attack <= BUFFER && this.sworn ? this.given.asks(this, a, p) : null;
+    if (own && this.take('attack')) { if (own !== 'cut7') face(); this.set(a, own); a.vx *= .5; return; }
     if (this.land && this.held.z < -.4 && UPS[this.arm] && this.take('attack')) { face(); this.set(a, UPS[this.arm]!); a.vx *= .5; return; }
     if (this.arm === 'shard' && this.take('attack')) { face(); this.set(a, rolls ? 'stab' : a.move === 'quick1' ? 'quick2' : a.move === 'quick2' ? 'quick3' : a.move === 'quick3' ? 'quick4' : 'quick1'); a.vx *= .5; return; }
     if (this.arm === 'anchor' && this.take('attack')) { face(); this.set(a, rolls ? 'yank' : a.move === 'haul1' ? 'haul2' : a.move === 'haul2' ? 'haul3' : 'haul1'); a.vx *= .5; return; }
@@ -809,7 +812,7 @@ export class World {
     if (ready && !free && BLOWS.test(a.move) && this.want.swap < BUFFER) return false; // it may still go home
     this.take('swap'); t.changes(this, a); if (this.land && NEUTRAL.has(a.move) && a.move !== 'guard' && a.move !== 'hold' && a.y <= 0 && Math.abs(p.x) < .3 && !p.guard) this.set(a, WIELDS[this.arm]); return false;
   }
-  private tumble(a: Actor, p: Pad, dz: number) { this.take('guard'); if (Math.abs(p.x) > .2) a.face = p.x > 0 ? 1 : -1; this.set(a, 'roll'); this.winded = WINDED; a.aim = this.land ? a.z : Math.max(0, Math.min(STREET.depth, a.z + dz * 40)); a.vx = 0; }
+  private tumble(a: Actor, p: Pad, dz: number) { this.take('guard'); const once = this.given.rolls(this); if (Math.abs(p.x) > .2) a.face = p.x > 0 ? 1 : -1; this.set(a, 'roll'); this.winded = once ? 0 : WINDED; a.aim = this.land ? a.z : Math.max(0, Math.min(STREET.depth, a.z + dz * 40)); a.vx = 0; }
   /** Half of it is gone. From now on it does what he does (keeper.ts). `wakes`: it is over, and he stands there himself. */
   mirrors(learns: boolean, wakes = false) { this.phase = 2; this.mood = 'cold'; this.keeper = new Keeper(this, learns, wakes); }
   /** His full bar, from the player's hand or from the story. */
@@ -918,7 +921,7 @@ export class World {
   hurt(b: Actor, hit: Hit, by: Actor, dir: number): boolean {
     const s = this.now(b), at = { x: b.x - dir * BODY[b.who].half * .6, z: b.z, y: b.y + BODY[b.who].tall * .55 };
     if (b.who === 'hero' && b.move === 'roll' && s.safe && by !== b) this.given.slips(this, by);
-    if (s.safe && !(this.land && b.who === 'mender' && /^(hang|aim)$/.test(b.move)) || b.move === 'dying' || this.quiet && b.who !== 'hero') return false;
+    if (s.safe && !(by.who === 'hero' && this.given.finds(this, b, hit)) && !(this.land && b.who === 'mender' && /^(hang|aim)$/.test(b.move)) || b.move === 'dying' || this.quiet && b.who !== 'hero') return false;
     if (b.who === 'morrow' && this.gaol.plea) { by.freeze = b.freeze = 6; b.flash = 4; this.shake(3); this.say({ k: 'spark', ...at, y: 44, dir, kind: 'blood', big: true }); this.gaol.strike(this, b); return true; }
     if (b.who === 'ram') return this.mill ? this.mill.ram.struck(this, b, hit, by, dir) : this.stretch?.rival?.bangs?.(this, b, hit, by, dir) ?? false;
     if (b.who === 'sevrin' && by.who === 'hero' && this.smith.meet(this, b)) return true;
@@ -930,15 +933,15 @@ export class World {
         // struck at the very moment the blade came up: the blow comes back
         this.set(b, 'block'); this.cue('chainbreak', b.x); this.flash(.5); this.shake(4); this.kick(-dir, 5.5); freeze(13); this.rage = Math.min(100, this.rage + 22);
         this.say({ k: 'spark', ...at, x: b.x + b.face * 18, dir, kind: 'iron', big: true });
-        if (by !== b && this.given.has(this, 'turned')) this.hurt(by, { ...hit, dmg: Math.round(hit.dmg * TURNED), pull: undefined, lift: undefined, stop: 0 }, b, -dir); if (by !== b && by.hp > 0) this.reel(by, dir); this.scars?.on(this, 'parry', by.x, by.z);
+        if (by !== b && this.given.has(this, 'turned')) this.hurt(by, { ...hit, dmg: Math.round(hit.dmg * TURNED), pull: undefined, lift: undefined, stop: 0 }, b, -dir); if (by !== b && by.hp > 0) this.reel(by, dir); if (this.given.has(this, 'kindled')) { if (this.hot <= 0) { this.cue('eglow', b.x, 1.2); this.flash(.15); } this.hot = Math.max(this.hot, KINDLED); } this.scars?.on(this, 'parry', by.x, by.z);
         return true;
       }
-      if (facing && !hit.breaks && (b.move === 'guard' || b.move === 'hold' || b.move === 'block')) {
-        this.set(b, 'block'); b.hp = Math.max(1, b.hp - 1); this.rage = Math.min(100, this.rage + 4); freeze(6); this.kick(dir, 2);
+      if (facing && (!hit.breaks || this.given.bears(this)) && (b.move === 'guard' || b.move === 'hold' || b.move === 'block')) {
+        this.set(b, 'block'); b.hp = Math.max(1, b.hp - (this.given.bears(this) ? 0 : 1)); this.rage = Math.min(100, this.rage + 4); freeze(6); this.kick(dir, 2);
         this.say({ k: 'spark', ...at, x: b.x + b.face * 18, dir, kind: 'iron', big: false }); return true;
       }
       if (this.bitten.by !== by.id && this.tick - this.bitten.at < SPARED && this.land && !this.scene) return false; this.bitten = { by: by.id, at: this.tick };
-      const had = b.hp; b.hp -= (!this.land ? hit.dmg : deep(hit.dmg, by === b ? 'things' : isSmall(by.who) ? 'small' : 'great', this.bright)) * (this.turned ? 1 / LEVELS[this.hard].wound : LEVELS[this.hard].wound) * (this.run ? LEVELS[this.hard].run * (by.grim ? 1.25 : isSmall(by.who) ? 1 : TAME[this.run.layer]) * this.scars!.hide : 1); if (this.waif.known) b.hp = Math.max(SPARE, b.hp); if (this.turned) b.hp = Math.max(this.turned.least, b.hp); if (this.scene) b.hp = Math.max(1, b.hp); /* nobody dies while something is being told */ this.owed.struck(this, had - Math.max(0, b.hp)); this.rage = Math.min(100, this.rage + hit.dmg * 1.1); this.cue('body', b.x);
+      const had = b.hp; b.hp -= (!this.land ? hit.dmg : deep(hit.dmg, by === b ? 'things' : isSmall(by.who) ? 'small' : 'great', this.bright)) * (this.turned ? 1 / LEVELS[this.hard].wound : LEVELS[this.hard].wound) * (this.run ? LEVELS[this.hard].run * (by.grim ? 1.25 : isSmall(by.who) ? 1 : TAME[this.run.layer]) * this.scars!.hide : 1); if (this.waif.known) b.hp = Math.max(SPARE, b.hp); if (this.turned) b.hp = Math.max(this.turned.least, b.hp); if (this.scene) b.hp = Math.max(1, b.hp); /* nobody dies while something is being told */ if (b.hp <= 0 && !this.run) this.given.gets(this, b); this.owed.struck(this, had - Math.max(0, b.hp)); this.rage = Math.min(100, this.rage + hit.dmg * 1.1); this.cue('body', b.x);
       this.say({ k: 'spark', ...at, dir, kind: 'blood', big: hit.dmg > 14 });
       if (this.run) { if (b.hp <= 0 && this.run.more.breath > 0) { this.run.more.breath--; b.hp = MORE.breath; this.flash(.9); this.shake(9); this.cue('eburst', b.x); this.voice('girl_papa', true); this.say({ k: 'mend', x: b.x, z: b.z }); } this.scars!.on(this, 'hurt', by.x, by.z); }
     } else {
@@ -947,7 +950,7 @@ export class World {
       if (hidden(b)) { b.flash = 6; this.cue('flesh', b.x); this.say({ k: 'spark', ...at, y: 14, dir, kind: 'water', big: true }); freeze(7); if (!met) { b.poise = 1; return true; } if (b.move === 'doll') { this.snare.burst(this, b); return true; } b.hp -= hit.dmg * 1.6; this.home(b, by, hit.dmg); this.snare.found(this, b); this.toughen(b, 0); return true; }
       if (b.who === 'bearer' && !this.great && !(this.hot > 0 && by.who === 'hero' && b.move === 'open') && (by.x - b.x) * b.face > 0 && /^(walk|block|charge|rise)$/.test(b.move) && b.daze <= 0) return this.clang(b, hit, by, dir);
       if ((b.who === 'echo' || b.who === 'twin') && !this.great && (by.x - b.x) * b.face > 0 && /^(ward|block)$/.test(b.move) && b.daze <= 0) return this.clang(b, hit, by, dir);
-      const sears = by.who === 'hero' && this.hot > 0 && !this.great, dealt = hit.dmg * (by.who !== 'hero' ? 1 : this.great ? force(this.grown) : this.keen) * (sears ? EMBER.edge : 1) * (by.who === 'hero' && this.two.sharp && !this.great ? TURN.edge : 1) * (this.scars?.edge ?? 1) * (b.who === 'stoker' ? this.furnace.soft(b, by) : b.who === 'collector' && !this.great ? this.market!.hoard.soft(this, b, by) : 1); if (sears) { b.burn = EMBER.after; this.cue('ehit', b.x); }
+      const sears = by.who === 'hero' && this.hot > 0 && !this.great, dealt = hit.dmg * (by.who !== 'hero' ? 1 : this.great ? force(this.grown) : this.keen * this.given.worth(this, b)) * (sears ? EMBER.edge : 1) * (by.who === 'hero' && this.two.sharp && !this.great ? TURN.edge : 1) * (this.scars?.edge ?? 1) * (b.who === 'stoker' ? this.furnace.soft(b, by) : b.who === 'collector' && !this.great ? this.market!.hoard.soft(this, b, by) : 1); if (sears) { b.burn = EMBER.after; this.cue('ehit', b.x); }
       if (b.who === 'husk' && !this.great && b.hp > CORE && b.move !== 'rise') { shell(this, b, hit, by, dir, dealt); this.home(b, by, dealt * .6); this.rage = Math.min(100, this.rage + hit.dmg * .3); return true; }
       const open = !isSmall(b.who) && OPEN.test(b.move) || b.move === 'open' || b.daze > 0, dmg = dealt * (open ? 1.3 : 1);
       b.hp -= dmg; this.home(b, by, dmg); if (!this.great) this.rage = Math.min(100, this.rage + dmg / (by.who === 'hero' ? this.keen : 1) * .42 * burns(this.grown));
@@ -958,7 +961,7 @@ export class World {
     if (!isSmall(b.who) && b.who !== 'hero') { this.toughen(b, hit.dmg); if (b.who === 'yoke' && !this.scene) this.bond.touched(this, b, by); return true; }
     if (hit.soft && b.hp > 0 && b.who !== 'shrike') return true;
     if (b.grim && !hit.lift && !hit.breaks && b.hp > 0) { if (/^(walk|stand|hurt)$/.test(b.move)) b.vx = dir * 1.4; return true; }
-    if (b.who === 'hero' && b.hp > 0 && (!hit.lift && /^haul/.test(b.move) || this.given.steady(this, b))) return true; // nothing small stops the anchor, and nothing at all whoever is steady
+    if (b.who === 'hero' && b.hp > 0 && (this.given.steady(this, b) || !hit.lift && /^haul/.test(b.move))) return true; // nothing small stops the anchor, and nothing at all whoever is steady
     if (sunken(b) && b.hp > 0) { b.move = ''; b.vx = dir * 1.6; this.set(b, 'open'); return true; } // driven up out of the deep
     if (b.who === 'echo' && (b.move === 'smash' || b.move === 'charge') && this.beat(b) > 0 && !hit.lift && b.hp > 0) return true;
     // once the hook is on its way down, a light cut no longer stops it
@@ -981,12 +984,14 @@ export class World {
   half(a: Actor) { return BODY[a.who].half; }
   tall(a: Actor) { return BODY[a.who].tall; }
   /** A blow of his has gone home: something comes back to him, and his other blade may follow. */
-  private home(b: Actor, by: Actor, dmg: number) { if (by.who !== 'hero' || this.great) return; b.pressed = (this.tick - (b.touched ?? -999) < FENDS.lets ? b.pressed ?? 0 : 0) + 1; b.touched = this.tick; this.owed.lands(this, b, dmg); this.two.hit = 0; }
+  private home(b: Actor, by: Actor, dmg: number) { if (by.who !== 'hero' || this.great) return; b.pressed = (this.tick - (b.touched ?? -999) < FENDS.lets ? b.pressed ?? 0 : 0) + 1; b.touched = this.tick; this.owed.lands(this, b, dmg); this.two.hit = 0; this.given.home(this, b); }
   /** What his sword has left in somebody goes on burning for a while. It never makes them flinch. */
   private sear(a: Actor) {
     if (--a.burn % 22 || a.hp <= 0 || a.move === 'dying' || this.now(a).safe || this.scene) return; a.flash = 3; this.say({ k: 'spark', x: a.x, z: a.z, y: BODY[a.who].tall * .5, dir: 0, kind: 'fire', big: false });
     if (!isSmall(a.who)) { if (this.waif.known) return; a.hp = Math.max(1, a.hp - 3); return; } a.hp -= 3; if (a.who === 'husk') { if (a.hp <= CORE && a.move !== 'bare' && a.poise <= 0) { a.hp = CORE; a.burn = 0; this.set(a, 'burst'); this.say({ k: 'shell', x: a.x, z: a.z }); } else a.hp = Math.max(1, a.hp); } else if (a.hp <= 0 && a.y <= 0) { a.daze = 0; this.set(a, 'dying'); }
   }
+  /** Pulled off his feet: it costs him no life, only his footing. */
+  shakes(b: Actor, n: number) { if (b.hp > 0) this.toughen(b, n); }
   private toughen(b: Actor, dmg: number) {
     b.poise += dmg; if (b.who === 'mender') { this.unravel(b); return; } if (b.who === 'morrow') { this.gaol.wear(this, b); return; } if (b.who === 'sevrin') { this.smith.wear(this, b); return; } if (b.who === 'veyra') { this.mother.wear(this, b); return; } if (b.who === 'child') { if (this.turned) this.turned.wear(this, b); else if (this.keeper) this.keeper.wear(this, b); else this.waif.wear(this, b, dmg); return; } if (b.who === 'twin') { this.himself.wear(this, b); return; } if (b.who === 'yoke') { this.bond.wear(this, b); return; } if (b.who === 'stoker') { this.furnace.wear(this, b, dmg); return; } if (b.who === 'angler') { (this.raft?.maw ?? this.stretch?.rival)?.wear(this, b, dmg); return; } if (b.who === 'collector') { this.market!.hoard.wear(this, b); return; } if (b.who === 'crowned') { this.stretch!.rival!.wear(this, b, dmg); return; }
     if (b.hp <= 0) { b.hp = 0; b.plan = []; this.rings = []; this.slow = 70; this.flash(1); this.set(b, 'dying'); this.actors.forEach(o => { if (isSmall(o.who) && o.move !== 'dying') { o.hp = 0; o.y = 0; o.daze = 0; this.set(o, 'dying'); } }); this.play(this.run ? leavesIt() : this.land ? ringerFalls() : bellFalls()); return; }
