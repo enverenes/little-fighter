@@ -534,7 +534,9 @@
 "cwsand": 1,
 "cwstuck": 2,
 "cwsweep": 2,
-"cwtoll": 1
+"cwtoll": 1,
+"coin": 4,
+"purse": 3
 },
 "loops": {
 "sea": 18.5,

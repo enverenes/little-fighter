@@ -54,6 +54,7 @@ import { Gore } from './gore';
 import { Pierced } from './pierced';
 import { Skins } from './skins';
 import { Welts } from './welts';
+import { Mint } from './mint';
 import { Bolts } from './bolt';
 import { gleam } from './gleam';
 import { cast, drift, haze, open, rim, shed, wisp, streak } from './glow';
@@ -196,7 +197,7 @@ export class View {
     }
     i.flush(g);
   }
-  private bits: Bit[] = []; private marks: Mark[] = []; readonly hud: Hud = new Hud(this); /** He as lightning. */ readonly levin = new Bolts(this); readonly gore = new Gore(); readonly flares = new Flares(() => this.img.fx, pic => this.frames.fx[pic] as Spot | undefined, this.ink);
+  private bits: Bit[] = []; private marks: Mark[] = []; readonly hud: Hud = new Hud(this); /** The silver (coins.ts). */ readonly mint = new Mint(() => this.ink); /** He as lightning. */ readonly levin = new Bolts(this); readonly gore = new Gore(); readonly flares = new Flares(() => this.img.fx, pic => this.frames.fx[pic] as Spot | undefined, this.ink);
   /** What a boot or a hammer throws up from the ground here. */
   dirt: Tone = 'smoke'; private ghosts: Ghost[] = [];
   /** The heights of the ground, where it has any: light ends where stone begins. */
@@ -239,6 +240,7 @@ export class View {
 
   /* ---------- what a beat of the fight looks like ---------- */
   react(b: Beat, w: World) {
+    if (b.k === 'own' && b.what === 'hoard') { const y = STREET.top + b.z; this.flares.add('howl', b.x, y - 4, 1, 'amber'); this.flares.add('glint', b.x, y - 8, 2, 'amber'); return; }
     this.look(w)?.react?.(b, w); if (w.heel) this.casks.react(b);
     if (b.k === 'taken') this.props.taken(b.pic, b.x, STREET.top + b.z - b.y); if (b.k === 'won') { const h = w.hero, x = b.x ?? h.x, y = STREET.top + h.z - (b.up ?? 30); const warm = b.arm && b.arm !== 'sword'; this.flares.add('crush', x, y, 2, warm ? 'iron' : 'cold'); this.spray(x, y, 40, ['#fff3d6', '#9fe3f0', warm ? '#ffb04a' : '#6e96ba'], 0, STREET.top + h.z); this.hit(4); }
     if (b.k === 'knock') this.rooms.knock(b.x, STREET.top + b.z - b.y, !!w.eve); if (b.k === 'breach') this.rooms.breach(b.x); if (w.den && b.k === 'spark' && b.kind === 'stone') this.rooms.struck(b.x);
@@ -521,9 +523,9 @@ export class View {
     for (const r of w.rings) look.wave(r.x - cam, STREET.top + r.z, r.r, Math.max(.25, 1 - r.r / 420)); for (const r of w.peals) for (const o of [0, 26, 60]) if (r.r > o) look.wave(r.x - cam, STREET.top + r.z, r.r - o, Math.max(.2, (1 - r.r / PEAL.reach) * (o ? .7 : 1.4)));
     this.rends(c, cam, look.rock); this.marked(cam, true); this.outcry.ring(this.ink, cam, STREET.top, true); this.ink.flush(c); this.tolling(cam); for (const a of near) if (!w.now(a).gone && !a.grip && a.y < 90 && !look.wet(w, a.x, STREET.top + a.z)) this.shadow(a, cam); this.levin.under(w); this.glows(cam, true, w.hot > 0);
     for (const g of this.ghosts) { c.globalAlpha = .38 * (1 - g.age / 13); this.sprite(g.who, g.pic, g.x - cam, g.y, g.face, '#8ea5c2'); } c.globalAlpha = 1;
-    near.sort((a, b) => (a === w.hero ? 1 : 0) - (b === w.hero ? 1 : 0)); if (great) this.painted(w, great, look, near, up); else for (const a of near) { this.shine.own = look.lamps(a); this.actor(a, w, cam, look.dim(w, a)); } this.shine.own = null;
+    this.mint.draw(w, w.purse, this.time, true); this.ink.flush(c); near.sort((a, b) => (a === w.hero ? 1 : 0) - (b === w.hero ? 1 : 0)); if (great) this.painted(w, great, look, near, up); else for (const a of near) { this.shine.own = look.lamps(a); this.actor(a, w, cam, look.dim(w, a)); } this.shine.own = null;
     if (w.mender && w.mender.y > 0) this.rigged(w.mender, cam, this.shows(w.mender, w), -up); for (const n of w.snare.nets) this.net(n, cam); if (w.hero.move === 'caught' && !great) this.meshed(w.hero, w, cam);
-    for (const b of w.bolts) this.harpoon(b, cam); this.iron.over(w); this.heat2.over(w); this.levin.over(w); this.ink.flush(c); this.swings.paint(c, cam, STREET.top); this.glows(cam, false, w.hot > 0); this.outcry.ring(this.ink, cam, STREET.top, false); this.loose(cam); this.marked(cam, false); this.ink.flush(c);
+    this.mint.draw(w, w.purse, this.time, false); for (const b of w.bolts) this.harpoon(b, cam); this.iron.over(w); this.heat2.over(w); this.levin.over(w); this.ink.flush(c); this.swings.paint(c, cam, STREET.top); this.glows(cam, false, w.hot > 0); this.outcry.ring(this.ink, cam, STREET.top, false); this.loose(cam); this.marked(cam, false); this.ink.flush(c);
     const open = Feats.hold(great) < .5; if (!great) this.sheen(w, look, near); if (open) look.over(w); if (!great) this.forty.over(this.ink, cam); this.ink.flush(c); c.translate(0, -up); this.ink.up = 0; if (open) look.front(w); this.ink.flush(c); this.gloom(w, cam, up); c.restore(); this.hem(ox, oy); // the painting of a great blow has no walls
     look.light(w); this.light(w); this.hud.up = up; this.hud.sees = () => true; c.save(); c.translate(ox, oy + up); this.hud.warn(w); c.restore(); this.hud.takes(w.hero, w); this.unarmed = w.surf && !w.surf.taken ? 1 : this.unarmed * .94; this.hud.gauges(w, this.hpShown, this.bossShown, (1 - this.bars) * (1 - this.unarmed)); this.props.signs(w); const k = look.signs(w); if (k) this.ask(w, k.keys, !!k.now, undefined, k.how, k.part); else if (w.hero.move === 'caught' && !great) this.hud.over(w.hero, w, { keys: ['attack'], how: 'mash' }, w.snare.hung ? 78 : 66); else if (!w.yard?.at(w)) this.teach(w); this.hud.up = 0; this.lids();
   }

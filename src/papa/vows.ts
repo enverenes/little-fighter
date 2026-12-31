@@ -6,8 +6,8 @@ import type { Pad } from './world';
 /** A float: where it hangs, what has to be sworn before it, or that one of the great ones must have fallen first. */
 export interface Float { readonly id: Oath; readonly x: number; readonly y: number; readonly after?: Oath; readonly first?: true }
 export const FLOATS: readonly Float[] = [
-  { id: 'breath', x: 34, y: 28 }, { id: 'counter', x: 34, y: 51, after: 'breath' }, { id: 'edge', x: 67, y: 28 }, { id: 'great', x: 67, y: 51, after: 'edge', first: true },
-  { id: 'heavy', x: 100, y: 28 }, { id: 'split', x: 100, y: 51, after: 'heavy' }, { id: 'edge2', x: 84, y: 79, after: 'split' }, { id: 'life', x: 133, y: 28 }, { id: 'life2', x: 133, y: 51, after: 'life' }, { id: 'turned', x: 165, y: 28 }, { id: 'steady', x: 165, y: 51, after: 'turned' },
+  { id: 'breath', x: 34, y: 28 }, { id: 'counter', x: 34, y: 51, after: 'breath' }, { id: 'great', x: 67, y: 28, first: true },
+  { id: 'heavy', x: 100, y: 28 }, { id: 'split', x: 100, y: 51, after: 'heavy' }, { id: 'turned', x: 165, y: 28 }, { id: 'steady', x: 165, y: 51, after: 'turned' },
 ];
 /** For how many ticks he has to hold the key, how fast it is lost again if he lets go, how long the board takes to come and to go, and how long he has to look at a float that has just caught. */
 export const VOWS = { holds: 78, loses: 3, comes: 34, goes: 22, looks: 46 } as const;
@@ -17,7 +17,7 @@ export class Vows {
   t = 0; /** The float he looks at, and since when. */ pick: Float; since = 0; /** How long he has been holding the key. */ held = 0; /** Ticks since the last one caught, and which it was. */ caught = -1; last: Oath | null = null;
   /** Ticks since he turned away. */ going = -1; /** What is to be heard: a name, where, how loud, how high. */ says: (readonly [name: string, pan: number, level: number, pitch: number])[] = []; /** What he has just sworn. */ gives: Oath | null = null;
   private was = [true, true, true, true] as readonly boolean[]; private key = true; private away = true; private ready = false;
-  constructor(readonly sworn: Oath[], /** How many words he can still give. */ public owes: number, /** One of the great ones has fallen. */ private readonly beaten: boolean) { this.pick = FLOATS.find(f => f.id === 'heavy' && this.state(f) === 'open') ?? FLOATS.find(f => this.state(f) === 'open') ?? FLOATS[3]; }
+  constructor(readonly sworn: Oath[], /** How many words he can still give. */ public owes: number, /** One of the great ones has fallen. */ private readonly beaten: boolean) { this.pick = FLOATS.find(f => f.id === 'heavy' && this.state(f) === 'open') ?? FLOATS.find(f => this.state(f) === 'open') ?? FLOATS.find(f => f.id === 'great')!; }
   state(f: Float): 'lit' | 'open' | 'far' { return this.sworn.includes(f.id) ? 'lit' : f.first && !this.beaten || f.after && !this.sworn.includes(f.after) ? 'far' : 'open'; }
   /** He could give his word for this one. */
   get may() { return this.owes > 0 && this.state(this.pick) === 'open' && this.going < 0; }

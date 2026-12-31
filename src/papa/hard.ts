@@ -15,8 +15,6 @@ export const LEVELS: readonly [Level, Level, Level] = [{ wound: .6, rest: 1.35, 
 export const DEEP = { small: 20, each: .8, least: 5, great: 24, more: 1.05, most: 52, gnaws: 1.7, things: 1.6 } as const;
 /** So much more life he has for each light he has found; what the coast does to him grows with two thirds of that, so that the lights help him, but nobody becomes too strong for it by finding them all. */
 export const STAR = 3, GROWN = 150;
-/** What two of his words are worth (sworn.ts): so much more life, and so much deeper his blade goes. They make a great one easier, never easy. */
-export const WORDS = { life: 20, edge: .12 } as const;
 export const deep = (dmg: number, by: 'small' | 'great' | 'things', lights = 0): number => (1 + lights * STAR / GROWN) * (by === 'things' ? dmg * DEEP.things : dmg < DEEP.least ? dmg * (by === 'great' ? DEEP.gnaws : DEEP.things) : by === 'small' ? DEEP.small + dmg * DEEP.each : Math.min(DEEP.most, DEEP.great + dmg * DEEP.more));
 /** For so many ticks after one of them has struck him nobody else does: two at once would leave him nothing to do. */
 export const SPARED = 30;

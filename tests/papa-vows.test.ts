@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { deep, STAR, WORDS } from '../src/papa/hard';
+import { deep, STAR } from '../src/papa/hard';
+import { GROWS } from '../src/papa/grown';
 import { REST, World, type Pad } from '../src/papa/world';
 import { OATHS, type Oath } from '../src/papa/sworn';
 import { FLOATS, VOWS, Vows } from '../src/papa/vows';
@@ -20,7 +21,7 @@ test('he has to hold the key until his word is given, and whoever lets go too ea
 });
 test('a key that was down when the board came gives nothing', () => { const v = new Vows([], 2, false); assert.deepEqual(go(v, VOWS.comes + VOWS.holds + 20, press({ attack: true })), []); });
 test('the great blow is only there once one of the great ones has fallen, and nothing without the word before it', () => {
-  for (const yes of [false, true]) { const v = at(new Vows(['edge'], 3, yes), 'great'); assert.equal(v.state(v.pick), yes ? 'open' : 'far'); go(v, VOWS.comes + 1); assert.deepEqual(go(v, VOWS.holds + 2, press({ attack: true })), yes ? ['great'] : []); }
+  for (const yes of [false, true]) { const v = at(new Vows([], 3, yes), 'great'); assert.equal(v.state(v.pick), yes ? 'open' : 'far'); go(v, VOWS.comes + 1); assert.deepEqual(go(v, VOWS.holds + 2, press({ attack: true })), yes ? ['great'] : []); }
   const v = at(new Vows([], 3, true), 'steady'); go(v, VOWS.comes + 1); assert.deepEqual(go(v, VOWS.holds + 2, press({ attack: true })), []);
 });
 test('without a word left he can look, and leap, guard and flame all let him go', () => {
@@ -31,13 +32,8 @@ test('from every float every other one can be reached with the arrows', () => {
   for (const from of FLOATS) { const seen = new Set<string>([from.id]), todo = [from.id]; while (todo.length) { const id = todo.pop()!; for (const p of [{ x: 1 }, { x: -1 }, { z: 1 }, { z: -1 }]) { const v = at(new Vows([], 1, true), id); go(v, VOWS.comes + 1); go(v, 1, press(p)); if (!seen.has(v.pick.id)) { seen.add(v.pick.id); todo.push(v.pick.id); } } } assert.equal(seen.size, FLOATS.length, from.id); }
 });
 test('each of the great ones is worth one word, and what is sworn is kept', () => {
-  const s = mend({ ...FRESH }); assert.equal(owes(s), 0); assert.equal(beaten(s), false); assert.equal(owes(s, 2), 2); const far = mend({ ...FRESH, reach: POINTS.length - 1, oaths: ['heavy', 'great'] }); assert.ok(beaten(far)); assert.equal(owes(far), 8, 'eleven hang there, and he has ten words'); assert.ok(FLOATS.length > 10); assert.deepEqual([...far.oaths].sort(), ['great', 'heavy']);
+  const s = mend({ ...FRESH }); assert.equal(owes(s), 0); assert.equal(beaten(s), false); assert.equal(owes(s, 2), 2); const far = mend({ ...FRESH, reach: POINTS.length - 1, oaths: ['heavy', 'great'] }); assert.ok(beaten(far)); assert.equal(owes(far), 8); assert.deepEqual([...far.oaths].sort(), ['great', 'heavy']);
 });
-test('more life and a deeper blade count at once, and never make a great one easy', () => {
-  const w = new World('belfry', { seed: 3, wave: 5, gifts: [], sworn: [] }), h = w.hero, was = h.max; assert.equal(was, 100); h.hp = 40; w.swears(['life']); assert.equal(h.max, 100 + WORDS.life); assert.equal(h.hp, h.max); w.swears(['life', 'life2', 'edge']); assert.equal(h.max, 100 + 2 * WORDS.life); w.swears(['life', 'life2', 'edge', 'edge2']); assert.equal(h.max, 100 + 2 * WORDS.life);
-  assert.equal(new World('belfry', { seed: 3, gifts: [], sworn: ['life', 'life2'] }).hero.max, 100 + 2 * WORDS.life); assert.equal(new World('belfry', { seed: 3, gifts: [] }).hero.max, 100);
-  const cut = (sworn: Oath[]) => { const q = new World('belfry', { seed: 3, wave: 5, gifts: [], sworn }), g = q.person('bearer', q.hero.x + 30, 0, -1, 200); g.move = 'walk'; q.actors.push(g); q.land!.stands(g, g.x, q.hero.at!); g.face = 1; q.hurt(g, { dmg: 10, from: 0, to: 40, depth: 9, push: 0, stop: 0 }, q.hero, 1); return 200 - g.hp; }, plain = cut([]), both = cut(['edge', 'edge2']); assert.ok(plain > 0); assert.ok(Math.abs(both / plain - 1 - 2 * WORDS.edge) < .01, `${both} ${plain}`); assert.ok(both / plain < 1.3);
-});
-test('a good blow of a great one takes nearly half of him, and with both words for life never less than a quarter', () => {
-  for (const dmg of [12, 16, 20, 24]) { const d = deep(dmg, 'great'); assert.ok(d >= 34 && d <= 52, `${dmg}: ${d}`); assert.ok(d / (100 + 2 * WORDS.life) > .25); for (const lights of [10, 29]) assert.ok(deep(dmg, 'great', lights) / (100 + lights * STAR + 2 * WORDS.life) > .22, `${lights} lights`); } assert.ok(deep(3, 'great') < 8);
+test('a good blow of a great one takes nearly half of him, and never less than a sixth of whoever has given everything for his life', () => {
+  for (const dmg of [12, 16, 20, 24]) { const d = deep(dmg, 'great'); assert.ok(d >= 34 && d <= 52, `${dmg}: ${d}`); assert.ok(d / (100 + GROWS.life) > .165); for (const lights of [10, 29]) assert.ok(deep(dmg, 'great', lights) / (100 + lights * STAR + GROWS.life) > .15, `${lights} lights`); } assert.ok(deep(3, 'great') < 8);
 });

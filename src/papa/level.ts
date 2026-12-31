@@ -22,6 +22,10 @@ export interface Site extends Lay {
 }
 /** For how many ticks a rotten plank holds, and after how many it is there again. */
 export const HOLDS = 36, BACK = 190;
+/** What lies beside a hidden light. */
+const HIDDEN = 60;
+/** So far around him somebody would be seen coming back. */
+const SEES = { x: 400, y: 260 } as const;
 /** What it costs to fall into a depth, and how long it is dark. */
 export const COSTS = 10, DARK = { in: 14, out: 26 } as const;
 const STRONG: Partial<Record<Small, number>> = { fisher: 38, hound: 18, whaler: 34, bearer: 66, jailer: 50 };
@@ -43,10 +47,18 @@ export abstract class Level implements Stretch {
   /** He stands where that part of the way begins, and whoever still waits for him stands there too. Called when everything that moves is in its place. */
   protected begins(part: number) {
     const w = this.w, l = this.land, h = w.hero, s = this.site, [x, y] = s.begins[part] ?? s.begins[0]; l.stands(h, x * CELL, y * CELL); l.safe = { x: x * CELL, at: y * CELL }; this.far = part; w.quiet = false;
-    for (const f of s.foes) { if (this.passed(f, part)) continue; const a = w.person(f.who, f.x * CELL, 0, f.face, s.strong?.[f.who] ?? STRONG[f.who] ?? 40); w.actors.push(a); this.waits(a, f); }
+    for (const f of s.foes) if (!this.passed(f, part)) this.puts(f);
     for (const n of s.nests ?? []) { if (this.passed({ who: 'shrike', ...n }, part)) continue; const a = w.person('shrike', n.x * CELL, 0, n.face, 22); w.actors.push(a); this.birds.sits(w, l, a, n); }
     const fire = this.hearths.all.findIndex((q, i) => this.hearths.lit[i] >= 0 && q.y === y && Math.abs(q.x - x) < 4); if (fire >= 0) { h.x = this.hearths.all[fire].x * CELL - SITS.off; this.hearths.begins(w, fire, 'departs'); } // where he has a fire of his own he gets up beside it
     l.sees(w, true);
+  }
+  /** Which of them stands for whom. */ private readonly stood = new Map<Foe, Actor>(); /** Those who come back as soon as nobody sees it. */ private due: Foe[] = [];
+  private puts(f: Foe) { const w = this.w, a = w.person(f.who, f.x * CELL, 0, f.face, this.site.strong?.[f.who] ?? STRONG[f.who] ?? 40); w.actors.push(a); this.stood.set(f, a); this.waits(a, f); }
+  /** He sits down by a fire, and time goes by. The sea gives back whoever he has thrown into it, and who is left has rested as well. Nobody comes back where he can see it, and nobody while one of the great ones is up. */
+  private great(w: World) { return !!w.boss && w.boss.hp > 0; }
+  private returns(w: World) {
+    if (this.hearths.sat === 1 && w.hero.move === 'sits' && !this.great(w)) { this.due = this.site.foes.filter(f => { const a = this.stood.get(f); if (a && a.hp > 0 && !a.gone) { a.hp = a.max; return false; } return true; }); } if (!this.due.length || w.locked || this.great(w) || w.quiet) return;
+    this.due = this.due.filter(f => { const h = w.hero, x = f.x * CELL; if (Math.abs(x - h.x) < SEES.x && Math.abs(x - w.cam - 320) < SEES.x && Math.abs(f.y * CELL - h.at! - h.y) < SEES.y) return true; this.puts(f); return false; });
   }
   /** He walks up and down there until he sees the man. */
   protected waits(a: Actor, f: Foe) { this.land.stands(a, f.x * CELL, f.y * CELL); this.posts.set(a.id, { from: (f.from ?? -999) * CELL, x: f.x * CELL, way: (f.way ?? 0) * CELL, dir: f.face, saw: 0, rest: 40 + a.id * 7 % 60 }); this.w.set(a, 'walk'); }
@@ -97,7 +109,7 @@ export abstract class Level implements Stretch {
   fly(w: World) {
     this.t++; const l = this.land, h = w.hero; for (const s of l.slabs) { s.dx = 0; s.dy = 0; }
     if (h.move === 'dying' && !w.over && h.step === w.def(h).steps.length - 1 && h.t > 9) { w.over = true; w.say({ k: 'lost' }); } // whoever climbs wants to go on at once
-    this.treads(w); this.hearths.tick(w); this.goes(w); l.sees(w);
+    this.treads(w); this.hearths.tick(w); this.returns(w); this.goes(w); l.sees(w);
     const stage = h.y <= 0 && h.hp > 0 ? this.site.begins.reduce((n, _, i) => this.reaches(h, i) ? i : n, 0) : 0; if (stage > this.far) { this.far = stage; w.wave = stage; h.hp = Math.max(Math.min(h.max, h.hp + 34), stage === this.site.begins.length - 1 ? Math.ceil(h.max * .7) : 0); w.cue('crelief', h.x, 1, .5); w.say({ k: 'mend', x: h.x, z: h.z }); }
   }
   /** Something moves and takes along whoever stands on it. */
@@ -112,7 +124,7 @@ export abstract class Level implements Stretch {
   /** Whether his blade reaches that point just now. */
   protected cuts(h: Actor, hit: Hit, x: number, at: number) { const d = (x - h.x) * h.face; return d > hit.from - 14 && d < hit.to + 14 && Math.abs(h.at! + h.y - at) < 46; }
   /** What lay hidden gives him more life. */
-  protected finds(w: World) { const h = w.hero; for (const [i, s] of this.site.stars.entries()) if (this.found[i] >= 0) this.found[i]++; else if (Math.abs(h.x - s.x) < 18 && Math.abs(h.at! + h.y - s.y) < 26) { this.found[i] = 0; w.say({ k: 'star', of: w.place + i }); h.max += STAR; w.bright++; h.hp = h.max; w.cue('fizz', h.x); w.cue('chime', h.x, .8, .8); w.say({ k: 'mend', x: h.x, z: h.z }); } }
+  protected finds(w: World) { const h = w.hero; for (const [i, s] of this.site.stars.entries()) if (this.found[i] >= 0) this.found[i]++; else if (Math.abs(h.x - s.x) < 18 && Math.abs(h.at! + h.y - s.y) < 26) { this.found[i] = 0; w.purse.finds(w, s.x, s.y + 10, HIDDEN); w.say({ k: 'star', of: w.place + i }); h.max += STAR; w.bright++; h.hp = h.max; w.cue('fizz', h.x); w.cue('chime', h.x, .8, .8); w.say({ k: 'mend', x: h.x, z: h.z }); } }
   /** How high the depth under somebody begins, and whether there is no water in it. */
   protected depth(a: Actor) { return this.sea(a.x); } protected readonly rock: boolean = false;
   private plunges(w: World, x: number, sea: number, n: number) { if (this.rock) { w.cue('rfall', x, 1.2, .35); return; } w.cue('seaplunge', x); w.say({ k: 'own', what: 'splash', x, z: -sea, y: 0, n }); }

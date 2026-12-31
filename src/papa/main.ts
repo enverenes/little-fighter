@@ -14,6 +14,9 @@ import type { Night } from './night';
 import { Pact } from './pact';
 import type { From, Memory } from './past';
 import { Boughs } from './boughs';
+import { copy, fresh } from './grown';
+import { Growth } from './growth';
+import { Tablet } from './tablet';
 import { beaten, ended, FRESH, GIFTS, KEPT, load, over, owes, POINTS, reached, store, wields, win, type Point } from './save';
 import { RISE, type Rise } from './rise';
 import { LANDS, onward as past, setOut, type Run } from './run';
@@ -37,9 +40,9 @@ const root = document.querySelector<HTMLElement>('#papa')!, canvas = root.queryS
 /** The page says that it is only these places, to be tried out: one after the other, or whichever is picked. What it keeps, it keeps for itself. */
 const trial = root.dataset.trial?.split(' '); if (trial) KEPT.under = `kessai-${trial[trial.length - 1]}`; // each a place, or a part of one: `belfry:5`
 const view = new View(canvas), sound = new Sound(), hands = new Hands(root), save = load();
-const boughs = new Boughs(view);
+const boughs = new Boughs(view), tablet = new Tablet(view);
 /** The tree of his oaths, while he sits by a fire and looks at it. How many words he is lent in a trial, so that there is something to try. */
-let vows: Vows | null = null; const LENDS = 2;
+let vows: Vows | null = null, growth: Growth | null = null; const LENDS = 2;
 let mode: Mode = 'load', t = 0, world: World | null = null, dark = 1, bank = 0, last = 0, loaded = [0, 0], faint = false, pact = new Pact(), line = 0;
 
 /* ---------- what is heard underneath ---------- */
@@ -102,7 +105,7 @@ function go(next: Mode) {
 }
 function enter(place: Place, opts: ConstructorParameters<typeof World>[1]) {
   if (!opts?.past) held = then = null;
-  vows = null; world = new World(place, { hard: save.hard, seed: Date.now() % 100000, gifts: save.gifts, rung: save.rung, roped: save.roped, lit: save.lit, flown: save.flown, arm: save.arm, spare: save.spare, finds: save.finds, stars: save.stars, fires: save.fires, sworn: save.oaths, homed: save.homed, lean: !WHOLE, first: place === 'foundry' && !save.arms.includes('shard') || place === 'bridge' && !save.arms.includes('quill'), ...opts, ...(place === 'night' ? { gifts: [] } : {}) }); if (!world.run) world.ulti = save.chosen; view.fresh(); faint = false; pieces.enters(); go('play');
+  vows = null; growth = null; world = new World(place, { grown: copy(save.grown), purse: { have: save.purse, lost: save.lost, iron: save.iron }, hard: save.hard, seed: Date.now() % 100000, gifts: save.gifts, rung: save.rung, roped: save.roped, lit: save.lit, flown: save.flown, arm: save.arm, spare: save.spare, finds: save.finds, stars: save.stars, fires: save.fires, sworn: save.oaths, homed: save.homed, lean: !WHOLE, first: place === 'foundry' && !save.arms.includes('shard') || place === 'bridge' && !save.arms.includes('quill'), ...opts, ...(place === 'night' ? { gifts: [] } : {}) }); if (!world.run) world.ulti = save.chosen; view.fresh(); faint = false; pieces.enters(); go('play');
   air.wet = ({ hide: .06, cove: .06, home: .08, village: .1, reeds: .07, wreck: .2, church: .24, cells: .24, sunk: .3, rise: .34, den: .26, raft: .1, shells: .2, lift: .3, wheel: .26, foundry: .22, mill: .28, crucible: .26, night: .1, flooded: .3, bridge: .12, pier: .14, sea: .16, deep: .2 , ...each(p => p.echo) }[place]); air.beds = ({ hide: { marsh: .7, wind: .1, sea: .1 }, cove: { sea: .5, lap: .3 }, home: opts?.past === 'lost' ? { wind: .8, sea: .08 } : opts?.past ? { sea: .26 } : { sea: .34 }, village: { sea: .55, wind: .8 }, reeds: { marsh: 1, wind: .24, sea: .12 }, wreck: { hull: 1.2, sea: .16 }, church: { sea: .75, wind: .35, lap: .5 }, cells: { gaol: .9, lap: .25 }, sunk: { sunk: 1 }, rise: { abyss: 1 }, den: { gaol: .4, lap: .3 }, raft: { raft: 1, wind: .22 }, shells: { shellwind: 1, sea: .14 }, lift: { shaft: 1, forge: .12 }, wheel: { gaol: .6, hearth: .5, wind: .2 }, foundry: { forge: 1 }, mill: { mill: 1, forge: .4 }, crucible: { forge: 1 }, night: { blaze: 1, sea: .35, wind: .3 }, flooded: { flood: opts?.intro ? .7 : .9 }, bridge: opts?.fall ? { gale: 1, sea: .7, ruin: .5 } : { gale: 1, sea: .5 }, pier: opts?.half === 'dark' ? { gale: .3, sea: .3 } : { gale: opts?.half ? .8 : 1, sea: .6 }, sea: { stillsea: .8 }, deep: { stillsea: opts?.half ? .5 : .8, sea: .15 }, ...each(p => p.beds) }[place] as Record<string, number>); breathe();
 }
 /** What the place he is in sounds like, for when a picture has come in between. */
@@ -167,7 +170,7 @@ function tries(what: string) {
   const [p, part] = what.split(':') as [Place, string?], n = Number(part ?? 0); Object.assign(save, { at: pointOf(p, n), wave: n, gifts: n || POINTS.indexOf(pointOf(p) as Point) > POINTS.indexOf('flood') ? ['chain'] : [], ultis: ['hand'], arms: ['sword'], chosen: 'hand', arm: 'sword', spare: null, reach: Math.max(save.reach, POINTS.indexOf(pointOf(p) as Point)), stars: n ? save.stars : save.stars.filter(q => !q.startsWith(p)), fires: n ? save.fires : save.fires.filter(q => !q.startsWith(p)) }); store(save);
   enter(p, { intro: true, ...(n ? { wave: n } : {}) });
 }
-function title(after = .5, runs = 0) { if (trial && !trial[1]) { tries(trial[0]); return; } world = null; vows = null; if (trial) { view.fresh(); wait = .1; dark = 1; beds({ sea: .4, wind: .3 }, 2); go('ways'); return; } sound.score.anew(); view.dawn = over(save); wait = after; dark = runs ? 0 : 1; view.fresh(); view.goesOn(runs); sound.space(.1); beds(view.dawn ? { sea: .35 } : { sea: .4, wind: .3 }, 3); if (!runs) sound.score.want(piece(view.dawn ? 'whole' : 'title', 1, .3)); go('title'); if (runs) sings = QUIET; }
+function title(after = .5, runs = 0) { if (trial && !trial[1]) { tries(trial[0]); return; } world = null; vows = growth = null; if (trial) { view.fresh(); wait = .1; dark = 1; beds({ sea: .4, wind: .3 }, 2); go('ways'); return; } sound.score.anew(); view.dawn = over(save); wait = after; dark = runs ? 0 : 1; view.fresh(); view.goesOn(runs); sound.space(.1); beds(view.dawn ? { sea: .35 } : { sea: .4, wind: .3 }, 3); if (!runs) sound.score.want(piece(view.dawn ? 'whole' : 'title', 1, .3)); go('title'); if (runs) sings = QUIET; }
 
 /* ---------- the menu ---------- */
 let sample = 0;
@@ -207,7 +210,7 @@ hands.onPress = () => { if (told() && !waits) remind = Math.max(remind, 110); vo
 hands.onEnter = () => { if (menu.page) menu.pick(); };
 hands.onPause = () => { if (menu.page) { if (/^(title|wall|ways|legs)$/.test(menu.page)) menu.pick(); else menu.back(); } else pause(); };
 // While the later chapters are being built, and only in the browser: 9 in the menu opens everything that can be won, 0 begins from nothing again.
-if (!desk) hands.onKey = code => { if (menu.page !== 'title' || code !== 'Digit9' && code !== 'Digit0') return; if (code === 'Digit9') Object.assign(save, { reach: POINTS.length - 1, oaths: [...OATHS], ultis: [...ULTIS], gifts: [...GIFTS], arms: [...ARMS], finished: POINTS.length }); else Object.assign(save, FRESH, { finds: [], stars: [], oaths: [], learned: [], gifts: [], ultis: ['hand'], arms: ['sword'], wins: [0, 0, 0] }); sound.cue('mpick'); host.changed(); menu.open('title'); };
+if (!desk) hands.onKey = code => { if (menu.page !== 'title' || code !== 'Digit9' && code !== 'Digit0') return; if (code === 'Digit9') Object.assign(save, { reach: POINTS.length - 1, oaths: [...OATHS], ultis: [...ULTIS], gifts: [...GIFTS], arms: [...ARMS], finished: POINTS.length }); else Object.assign(save, FRESH, { finds: [], stars: [], oaths: [], learned: [], gifts: [], ultis: ['hand'], arms: ['sword'], wins: [0, 0, 0], grown: fresh() }); sound.cue('mpick'); host.changed(); menu.open('title'); };
 root.querySelector('.skip')!.addEventListener('click', skip); root.querySelector('.halt')!.addEventListener('click', pause);
 settle();
 // A mouse that lies still is out of the picture.
@@ -228,7 +231,8 @@ function listen(w: World) {
     else if (b.k === 'cleared') { if ((w.place === 'wreck' && !w.run) || w.place === 'hulk' && !trial) { evening(w); return; } go('pass'); }
     else if (b.k === 'end' && w.run) { beds({ hush: .8, stillsea: .5 }, 2); go('pass'); }
     else if (b.k === 'turn') { if (!world!.run) { save.arm = b.arm; save.spare = b.spare; } store(save); if (b.strikes) hands.rumble(.5, 90); }
-    else if (b.k === 'rests') { const n = owes(save, trial ? LENDS : 0); if (n > 0 || b.asks && save.oaths.length) { vows = new Vows(save.oaths, n, beaten(save)); sound.cue('eglow', .4, .6); } }
+    else if (b.k === 'rests') { if (!growth && !vows) { growth = new Growth(copy(save.grown), w.purse, w.arm, owes(save, trial ? LENDS : 0) > 0 || save.oaths.length > 0); sound.cue('eglow', .4, .6); } }
+    else if (b.k === 'purse') { save.purse = w.purse.have; save.iron = w.purse.iron; save.lost = w.purse.lost; store(save); }
     else if (b.k === 'woken') { if (!save.fires.includes(b.of)) save.fires.push(b.of); store(save); hands.rumble(.7, 200); }
     else if (b.k === 'star') { if (!save.stars.includes(b.of)) save.stars.push(b.of); store(save); } else if (b.k === 'won') { if (b.gift) win(save, b.gift, b.ulti); if (w.flood && w.place === 'belfry') reached(save, 'flood'); if (b.arm) wields(save, b.arm); store(save); sound.cue('pact', 0, .8); hands.rumble(.8, 260); }
     else if (b.k === 'mine') paid = HUNG.has(`mine${b.n}` as Panel) ? b.n : 0; else if (b.k === 'seen') { if (HUNG.has(b.pic) || b.pic === 'parts') kept = b.pic; } else if (b.k === 'soon') { if (HUNG.has(b.pic)) view.ready(b.pic, 0); } else if (b.k === 'past') dreams = DREAMS ? b.of : ''; else if (b.k === 'woke') woke = true; else if (b.k === 'homed') { save.homed = b.is; store(save); } else if (b.k === 'found') { if (!save.finds.includes(b.name as Find)) save.finds.push(b.name as Find); store(save); }
@@ -295,13 +299,19 @@ function gives(w: World, v: Vows, pad: Pad) {
   v.tick(pad); for (const [name, pan, level, pitch] of v.says) sound.cue(name, pan, level, pitch); if (v.gives) { w.swears(save.oaths); store(save); hands.rumble(.8, 260); }
   if (v.shut) { vows = null; w.stretch?.hearths?.rises(w); }
 }
+/** Before that he gives silver to the fire (growth.ts). */
+function grows(w: World, g: Growth, pad: Pad) {
+  g.tick(pad); for (const [name, pan, level, pitch] of g.says) sound.cue(name, pan, level, pitch);
+  if (g.gives === 'grows') { w.grows(g.grown); save.grown = copy(g.grown); save.purse = w.purse.have; save.iron = w.purse.iron; store(save); hands.rumble(.6, 200); }
+  if (g.gives === 'word') { growth = null; vows = new Vows(save.oaths, owes(save, trial ? LENDS : 0), beaten(save)); return; } if (g.shut) { growth = null; w.stretch?.hearths?.rises(w); }
+}
 function tick(pad: Pad) {
   const p = panel(); if (p && !view.ready(p, t)) return; // the film of this moment is still being unpacked: the story waits for it
   t += 1 / 60;
   if (p) {
     const s = TALES[p]; if (s.stops) byHand(p, pad.attack || pad.jump || pad.guard); while (line < s.notes.length && s.notes[line].at <= t) play(s.notes[line++]);
     if (p === 'slip') cling(pad.attack || pad.jump || pad.guard); if (p === 'parts') holdsOn(pad.attack || pad.jump || pad.guard); if (mode === p && t >= s.len) AFTER[p]();
-  } else if (mode === 'play' && world && vows) { gives(world, vows, pad); }
+  } else if (mode === 'play' && world && growth) { grows(world, growth, pad); } else if (mode === 'play' && world && vows) { gives(world, vows, pad); }
   else if (mode === 'play' && world) { dark = Math.max(0, dark - .012); world.step(pad); if (lessons.learned !== save.learned) lessons = new Lessons(save.learned); if (!world.turned && lessons.watch(world)) store(save); view.lesson = world.turned ? null : lessons.shown; listen(world); }
   else if (mode === 'title') { dark = Math.max(0, dark - .012); if (sings && t > sings) { sings = 0; sound.score.want(piece('whole', 1, .3)); } if (t > wait && !menu.page) menu.open('title'); }
   else if (mode === 'hub') {
@@ -326,7 +336,7 @@ function draw() {
   else if (p === 'slip') { view.panel(p, t, Math.min(1, t / .5) * Math.max(0, Math.min(1, (3.6 - gone) / 1.2))); if (!gone) view.press(); }
   else if (p === 'parts') { view.panel(p, t, 1); if (!clasped && t > .6) view.hud.want(view.g, { keys: ['guard'], how: 'hold' }, 640, 640); else if (clasped && t > LETGO.shows) view.hud.want(view.g, { keys: ['guard'], how: 'mash' }, 640, 640); }
   else if (p) view.panel(p, t, TALES[p].cuts ? 1 : Math.min(1, t / (TALES[p].shots[0].fade ?? 1.2), TALES[p].opens ? 1 : (TALES[p].len - t) / .9));
-  else if (world) { const w = world; if (!vows || vows.open < 1) w.painted(() => view.draw(w)); if (vows) boughs.draw(vows, view.spot(w)); view.dark(menu.page ? .62 : dark); }
+  else if (world) { const w = world; view.hud.counted = !!growth; if (!vows || vows.open < 1) w.painted(() => view.draw(w)); if (vows) boughs.draw(vows, view.spot(w)); if (growth) tablet.draw(growth, w, view.spot(w)); view.dark(menu.page ? .62 : dark); }
   if (p && waits && !menu.page) { const s = TALES[p].stops!, next = s[stop + 1], mash = !!next && next.at - s[stop].at < .8 || stop > 0 && s[stop].at - s[stop - 1].at < .8; view.hud.want(view.g, numb ? { keys: ['attack'], how: 'press', now: true, part: 1e-4 } : { keys: ['attack'], how: mash ? 'mash' : 'press' }, 640, 640); } // the key goes down, and nothing answers
   view.recall.over(); if (p && menu.page) view.dark(.62); if (skippable() && remind > 0 && !menu.page && hands.held !== 'glass') view.hud.want(view.g, { keys: ['skip'], how: 'hold', part: holding }, 1236, 702);
   view.grid(); if (hands.held === 'glass') { const a = view.hud.asked.join(' '); if (root.dataset.ask !== a) root.dataset.ask = a; }

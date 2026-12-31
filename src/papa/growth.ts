@@ -1,0 +1,37 @@
+// By the fire he looks at what he is, and gives silver for being more: he throws it into the flames, and what they give back is his. Four things of his own, the blade in his hand, and under them his word (vows.ts).
+// This file knows what stands where, what it costs and whether he has it; tablet.ts draws it.
+import { GROWS, copy, may, mending, price, STATS, type Grown, type Stat } from './grown';
+import type { Purse } from './coins';
+import type { Arm, Pad } from './world';
+
+export type Row = Stat | 'blade' | 'word';
+/** For how many ticks he has to hold the key, and for how many for each one after that without letting go. How long the picture takes to come and to go, and how long a row still glows. */
+export const GROWTH = { holds: 26, again: 17, comes: 20, goes: 12, glows: 40 } as const;
+
+export class Growth {
+  t = 0; pick = 0; since = 0; held = 0; /** Which one grew last, and how long ago. */ grew: Row | null = null; age = 99; going = -1; /** How many he has bought without letting go. */ private chain = 0;
+  /** What has just happened: he is more, or he wants to give his word. */ gives: 'grows' | 'word' | null = null; /** What is to be heard. */ says: (readonly [name: string, pan: number, level: number, pitch: number])[] = []; /** Ticks since he asked for something he can't have. */ no = 99;
+  private was = [true, true] as readonly boolean[]; private key = true; private away = true;
+  readonly rows: readonly Row[];
+  constructor(public grown: Grown, readonly purse: Purse, readonly arm: Arm, /** Whether his word has any place here. */ word: boolean) { this.rows = word ? [...STATS, 'blade', 'word'] : [...STATS, 'blade']; }
+  get row() { return this.rows[this.pick]; }
+  /** What it costs: silver and iron. Nothing: it can't grow any more. */
+  costs(r: Row): readonly [silver: number, iron: number] | null { return r === 'word' ? null : r === 'blade' ? this.grown.blades[this.arm] < GROWS.blade ? mending(this.grown, this.arm) : null : may(this.grown, r) ? [price(this.grown), 0] : null; }
+  has(r: Row) { const c = this.costs(r); return r === 'word' || !!c && this.purse.have >= c[0] && this.purse.iron >= c[1]; }
+  get open() { return this.going >= 0 ? Math.max(0, 1 - this.going / GROWTH.goes) : Math.min(1, this.t / GROWTH.comes); }
+  get shut() { return this.going >= GROWTH.goes; }
+  get part() { return Math.min(1, this.held / (this.chain ? GROWTH.again : GROWTH.holds)); }
+  /** What he would be with one more of it. */
+  next(r: Row): Grown { const g = copy(this.grown); if (r === 'blade') g.blades[this.arm]++; else if (r !== 'word') g.stats[r]++; return g; }
+  tick(p: Pad) {
+    this.says = []; this.gives = null; this.t++; this.since++; this.age++; this.no++; if (this.going >= 0) { this.going++; return; }
+    const now = [p.z < -.5, p.z > .5], way = now.map((on, i) => on && !this.was[i]), leaves = p.jump || p.guard || p.rage; this.was = now; if (!p.attack) { this.key = false; this.chain = 0; } if (!leaves) this.away = false; if (this.t < GROWTH.comes) return;
+    if (way[0] || way[1]) { this.pick = (this.pick + (way[0] ? -1 : 1) + this.rows.length) % this.rows.length; this.since = 0; this.held = 0; this.key = p.attack; this.says.push(['mmove', 0, .9, 1]); }
+    if (leaves && !this.away) { this.going = 0; this.says.push(['mback', 0, .8, 1]); return; }
+    if (!p.attack || this.key) { this.held = Math.max(0, this.held - 3); return; } const r = this.row;
+    if (r === 'word') { this.gives = 'word'; this.key = true; this.says.push(['mpick', 0, .8, 1]); return; }
+    if (!this.has(r)) { this.key = true; this.held = 0; this.no = 0; this.says.push(['mback', 0, .6, .8]); return; }
+    if (this.held++ % 7 === 0) this.says.push(['coin', .2, .4, .9 + this.part * .5]); if (this.part < 1) return;
+    const [silver, iron] = this.costs(r)!; this.purse.pays(silver, iron); this.grown = this.next(r); this.held = 0; this.chain++; this.grew = r; this.age = 0; this.gives = 'grows'; this.says.push(['purse', .2, .6, 1.2], ['eburst', .2, .35, 1.3], [r === 'blade' ? 'clack' : 'beat', 0, .8, r === 'blade' ? .8 : 1]);
+  }
+}

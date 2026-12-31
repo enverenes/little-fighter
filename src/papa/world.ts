@@ -17,7 +17,9 @@ import { after, fly, loose, MINDS, type Bolt } from './foes';
 import { CORE, shell, Slag } from './foundry';
 import { Furnace } from './furnace';
 import { Gaoler } from './gaoler';
-import { crowds, deep, LEVELS, SPARED, STAR, WORDS, type Hard } from './hard';
+import { Purse, type Lost } from './coins';
+import { bears, burns, edge, force, fresh, type Grown } from './grown';
+import { crowds, deep, LEVELS, SPARED, STAR, type Hard } from './hard';
 import { MILL } from './hammer';
 import { Ears } from './ears';
 import { DEN, HIDE, HOME, LIFT, MART, RAFT, REED } from './kin';
@@ -137,6 +139,8 @@ export type Beat =
   | { k: 'taken'; pic: string; x: number; z: number; y: number } | { k: 'found'; name: string } | { k: 'won'; gift?: 'bell' | 'chain' | 'ember' | 'storm'; arm?: Arm; ulti?: Ulti; x?: number; up?: number }
   /** A stretch of the way (stretch.ts) tells its own pictures something nobody else understands. */
   | { k: 'own'; what: string; x: number; z: number; y: number; n: number }
+  /** What he has, or what lies where he fell, is no longer the same (coins.ts). */
+  | { k: 'purse' }
   | { k: 'lost' } | { k: 'cleared' } | { k: 'end' };
 
 export interface Actor {
@@ -396,21 +400,23 @@ export class World {
   quiet = false;
   private heavyFeet = 0; // ticks he can only walk, right after standing up
   /** For so many ticks he doesn't roll again: he has to come to his feet first. */ private winded = 0;
-  /** What he has sworn to and can do since then (sworn.ts). Nobody has asked: he can do everything. */ sworn: ReadonlySet<Oath> | null = null; /** How often he has sworn to be more than he was. */ private words(o: 'life' | 'edge') { return this.sworn ? +this.sworn.has(o) + +this.sworn.has(`${o}2`) : 0; }
-  /** How much deeper his blade goes since he has sworn to it. */ get keen() { return 1 + WORDS.edge * this.words('edge'); }
-  /** He has given one more word, by the fire: it counts at once. */ swears(all: readonly Oath[]) { const was = this.words('life'); this.sworn = new Set(all); const more = (this.words('life') - was) * WORDS.life; if (more > 0) { this.hero.max += more; this.hero.hp = this.hero.max; } } knows(o: Oath) { return !this.sworn || this.sworn.has(o); }
+  /** What he has sworn to and can do since then (sworn.ts). Nobody has asked: he can do everything. */ sworn: ReadonlySet<Oath> | null = null; /** What he has become (grown.ts), and what he carries (coins.ts). */ grown: Grown = fresh(); readonly purse: Purse;
+  /** How much deeper the blade in his hand goes than on the first day. */ get keen() { return edge(this.grown, this.arm); }
+  /** He has grown, by the fire: it counts at once. */ grows(g: Grown) { const more = bears(g) - bears(this.grown); this.grown = g; if (more > 0) { this.hero.max += more; this.hero.hp = this.hero.max; } }
+  /** He has given one more word, by the fire: it counts at once. */ swears(all: readonly Oath[]) { this.sworn = new Set(all); } knows(o: Oath) { return !this.sworn || this.sworn.has(o); }
   /** What his word has given him. */ readonly given = new Given();
   private queue: { foe: number; in: number }[] = [];
   private ids = 1; private seed: number; private hush = false;
   held: Pad = REST; private want = { attack: 99, jump: 99, guard: 99, rage: 99, swap: 99 };
   private holdA = 0; private guardAge = 99;
 
-  constructor(public place: Place, opts: { intro?: boolean; wave?: number; seed?: number; rage?: number; flood?: boolean; gifts?: readonly string[]; rung?: boolean; roped?: boolean; lit?: boolean; out?: boolean | null; arm?: Arm; spare?: Arm | null; flown?: boolean; half?: 'plea' | 'dark' | 'song' | 'last' | 'turned' | 'keeper' | 'bows' | 'wakes'; fall?: boolean; hard?: Hard; run?: Run; stars?: readonly string[]; fires?: readonly string[]; finds?: readonly string[]; first?: boolean; empty?: boolean; past?: Memory; from?: From; homed?: boolean | null; lean?: boolean; sworn?: readonly Oath[] } = {}) {
+  constructor(public place: Place, opts: { intro?: boolean; wave?: number; seed?: number; rage?: number; flood?: boolean; gifts?: readonly string[]; rung?: boolean; roped?: boolean; lit?: boolean; out?: boolean | null; arm?: Arm; spare?: Arm | null; flown?: boolean; half?: 'plea' | 'dark' | 'song' | 'last' | 'turned' | 'keeper' | 'bows' | 'wakes'; fall?: boolean; hard?: Hard; run?: Run; stars?: readonly string[]; fires?: readonly string[]; finds?: readonly string[]; first?: boolean; empty?: boolean; past?: Memory; from?: From; homed?: boolean | null; lean?: boolean; sworn?: readonly Oath[]; grown?: Grown; purse?: { readonly have: number; readonly lost: Lost | null; readonly iron: number } } = {}) {
+    if (opts.grown && !opts.run) this.grown = opts.grown; this.purse = opts.run ? new Purse() : new Purse(opts.purse?.have, opts.purse?.lost, opts.purse?.iron);
     this.lean = !!opts.lean; if (opts.sworn && !opts.run) this.sworn = new Set(opts.sworn); this.hard = opts.hard ?? 1; this.wide = WIDTH[place]; if (opts.run) { this.run = opts.run; this.scars = new Scars(opts.run); opts = { ...opts, gifts: opts.run.gifts, arm: opts.run.arm, spare: opts.run.spare, rage: opts.run.rage, rung: true, roped: true, lit: true, flown: true, intro: false, ...(opts.run.lair && place === 'wreck' ? { wave: HOLD.length } : {}) }; this.ulti = opts.run!.ulti; }
     if (opts.half === 'turned') { this.turned = new Turned(); this.wide = AWAY.wide; opts = { ...opts, gifts: [], arm: 'sword', spare: null, rage: 0, finds: [] }; } this.stars = opts.half === 'turned' ? [] : opts.stars ?? []; this.fires = opts.fires ?? []; this.seed = opts.seed ?? 7; this.flood = !!opts.flood; this.out = opts.out ?? null; this.rung = !!opts.rung; this.roped = !!opts.roped; this.lit = !!opts.lit; this.arm = opts.arm ?? 'sword'; this.two.spare = opts.spare && opts.spare !== this.arm ? opts.spare : null; this.flown = !!opts.flown; this.empty = !!opts.empty; this.ruin = opts.fall ? new Ruin(opts.wave ?? 0) : null; if (this.ruin) this.wide = RUIN.wide;
     const plan = stretchOf(place); this.waves = this.ruin || opts.empty ? [] : plan ? plan.waves : place === 'village' ? WAVES : place === 'wreck' ? HOLD : place === 'cells' ? this.out === null ? CELLS : this.out ? OUT : OUT.map(v => ({ ...v, foes: [...v.foes, ...FOUL] })) : place === 'foundry' ? FORGE : place === 'bridge' ? SPAN : place === 'sea' ? MIRROR : place === 'den' ? HEARD : place === 'raft' ? BOARD : place === 'shells' ? STALLS : place === 'reeds' ? SEDGE : place === 'lift' ? DECK : opts.flood ? FLOOD : []; if (this.run && !this.run.lair) { this.waves = street(this.run); this.wide = Math.min(this.wide, this.waves[this.waves.length - 1].at + 560); } this.waves = crowds(this.waves, this.hard);
     const start = place === 'home' ? HOME.from : place === 'reeds' ? REED.again[opts.wave ?? 0] || REED.from : place === 'den' ? opts.wave ? DEN.again : DEN.hole : place === 'raft' ? RAFT.begins : place === 'lift' ? opts.wave ? 320 : LIFT.begins : place === 'rise' ? 320 : plan ? plan.starts[opts.wave ?? 0] ?? plan.starts[0] : place === 'shells' ? opts.wave ? opts.wave > 1 ? MART.again : MART.ears[2] - 80 : MART.from : opts.empty ? this.wide - 40 : place === 'sunk' ? opts.intro ? 72 : SUNK.from[opts.wave ?? 0] : place === 'mill' ? opts.wave ? MILL.from[opts.wave] : opts.intro ? 30 : MILL.from[0] : place === 'night' ? opts.intro ? 40 : NIGHT.from[opts.wave ?? 0] : this.ruin ? this.ruin.arch ? RUIN.arch + 60 : opts.wave ? RUIN.half : opts.intro ? 60 : RUIN.from : this.run && !this.run.lair ? 60 : place === 'deep' ? opts.run ? 480 : this.turned ? opts.intro ? AWAY.comes : AWAY.stands : opts.intro ? 380 : 560 : opts.half ? opts.half === 'plea' ? PLEA.from : 420 : place === 'flooded' ? 330 : place === 'wheel' || place === 'crucible' || place === 'pier' ? opts.intro ? 60 : 200 : place === 'church' ? opts.flood ? 420 : 190 : opts.wave ? this.waves[opts.wave] ? this.waves[opts.wave].at - 90 : place === 'wreck' ? NEST.again : LONE[place as 'cells' | 'foundry'].again : opts.intro ? 20 : 170; opts.gifts?.forEach(g => this.gifts.add(g));
-    this.hero = this.spawn(plan?.who ?? (place === 'night' || place === 'home' ? 'pair' : place === 'hide' || place === 'cove' ? 'dad' : place === 'sunk' || place === 'rise' ? 'diver' : 'hero'), start, 40, opts.empty ? -1 : 1, this.run?.most ?? 100 + 5 * (opts.finds?.length ?? 0) + STAR * (this.bright = this.stars.length) + WORDS.life * this.words('life')); if (this.run) this.hero.hp = Math.min(this.run.hp, this.hero.max);
+    this.hero = this.spawn(plan?.who ?? (place === 'night' || place === 'home' ? 'pair' : place === 'hide' || place === 'cove' ? 'dad' : place === 'sunk' || place === 'rise' ? 'diver' : 'hero'), start, 40, opts.empty ? -1 : 1, this.run?.most ?? 100 + 5 * (opts.finds?.length ?? 0) + STAR * (this.bright = this.stars.length) + bears(this.grown)); if (this.run) this.hero.hp = Math.min(this.run.hp, this.hero.max);
     if (opts.wave) this.wave = opts.wave - (place === 'den' || place === 'raft' ? 0 : 1); if (place === 'foundry' && !this.run) this.furnace.pile(COAL);
     this.rage = opts.rage ?? (plan ? plan.rage ?? 60 : this.out === null && !/^(foundry|mill|crucible|flooded|sunk|bridge|pier|sea|deep|raft|shells|lift)$/.test(place) ? 0 : 60);
     let begins: Script | null = null;
@@ -601,7 +607,7 @@ export class World {
     }
     if (!still) { this.given.tick(this); this.owed.tick(this); this.two.tick(); this.mount.tick(); this.lad?.tick(this); this.den?.fly(this); this.raft?.fly(this); this.lift?.fly(this); this.market?.fly(this); this.stand?.fly(this); this.stretch?.fly(this); this.heel?.fly(this); this.homing?.fly(this); this.ears.tick(this); }
     if (!still) { for (const a of this.actors) if (a.freeze === 0 && a.daze === 0) this.strike(a); this.ripple(); fly(this); this.snare.fly(this); this.gaol.fly(this); this.chain.fly(this); this.slag.fly(this); this.storm.fly(this); this.quills.fly(this); this.flight.fly(this); this.mother.fly(this); this.waif.fly(this); this.keeper?.fly(this); this.turned?.fly(this); this.bond.fly(this); this.furnace.fly(this); this.ruin?.fly(this); this.mill?.fly(this); this.smith.drag(this, this.want.attack === 0 || this.want.jump === 0 || this.want.guard === 0); this.crowd(); this.stage(); this.scars?.watch(this); }
-    this.actors = this.actors.filter(a => !a.gone);
+    if (!still && this.land && !this.run) this.purse.tick(this); this.actors = this.actors.filter(a => !a.gone);
     if (this.great) this.settles(); else if (!this.lens) { if (this.land) this.land.pans(this); else this.pan(this.locked ? .05 : .09); }
   }
 
@@ -937,10 +943,10 @@ export class World {
       if (hidden(b)) { b.flash = 6; this.cue('flesh', b.x); this.say({ k: 'spark', ...at, y: 14, dir, kind: 'water', big: true }); freeze(7); if (!met) { b.poise = 1; return true; } if (b.move === 'doll') { this.snare.burst(this, b); return true; } b.hp -= hit.dmg * 1.6; this.home(b, by, hit.dmg); this.snare.found(this, b); this.toughen(b, 0); return true; }
       if (b.who === 'bearer' && !this.great && !(this.hot > 0 && by.who === 'hero' && b.move === 'open') && (by.x - b.x) * b.face > 0 && /^(walk|block|charge|rise)$/.test(b.move) && b.daze <= 0) return this.clang(b, hit, by, dir);
       if ((b.who === 'echo' || b.who === 'twin') && !this.great && (by.x - b.x) * b.face > 0 && /^(ward|block)$/.test(b.move) && b.daze <= 0) return this.clang(b, hit, by, dir);
-      const burns = by.who === 'hero' && this.hot > 0 && !this.great, force = hit.dmg * (by.who === 'hero' && !this.great ? this.keen : 1) * (burns ? EMBER.edge : 1) * (by.who === 'hero' && this.two.sharp && !this.great ? TURN.edge : 1) * (this.scars?.edge ?? 1) * (b.who === 'stoker' ? this.furnace.soft(b, by) : b.who === 'collector' && !this.great ? this.market!.hoard.soft(this, b, by) : 1); if (burns) { b.burn = EMBER.after; this.cue('ehit', b.x); }
-      if (b.who === 'husk' && !this.great && b.hp > CORE && b.move !== 'rise') { shell(this, b, hit, by, dir, force); this.home(b, by, force * .6); this.rage = Math.min(100, this.rage + hit.dmg * .3); return true; }
-      const open = !isSmall(b.who) && OPEN.test(b.move) || b.move === 'open' || b.daze > 0, dmg = force * (open ? 1.3 : 1);
-      b.hp -= dmg; this.home(b, by, dmg); if (!this.great) this.rage = Math.min(100, this.rage + dmg * .42);
+      const sears = by.who === 'hero' && this.hot > 0 && !this.great, dealt = hit.dmg * (by.who !== 'hero' ? 1 : this.great ? force(this.grown) : this.keen) * (sears ? EMBER.edge : 1) * (by.who === 'hero' && this.two.sharp && !this.great ? TURN.edge : 1) * (this.scars?.edge ?? 1) * (b.who === 'stoker' ? this.furnace.soft(b, by) : b.who === 'collector' && !this.great ? this.market!.hoard.soft(this, b, by) : 1); if (sears) { b.burn = EMBER.after; this.cue('ehit', b.x); }
+      if (b.who === 'husk' && !this.great && b.hp > CORE && b.move !== 'rise') { shell(this, b, hit, by, dir, dealt); this.home(b, by, dealt * .6); this.rage = Math.min(100, this.rage + hit.dmg * .3); return true; }
+      const open = !isSmall(b.who) && OPEN.test(b.move) || b.move === 'open' || b.daze > 0, dmg = dealt * (open ? 1.3 : 1);
+      b.hp -= dmg; this.home(b, by, dmg); if (!this.great) this.rage = Math.min(100, this.rage + dmg / (by.who === 'hero' ? this.keen : 1) * .42 * burns(this.grown));
       if (b.who === 'giant') this.cue('bellhit', b.x); else this.cue('flesh', b.x, 1.07 - Math.min(.34, hit.dmg * .011), .92 + Math.min(.4, hit.dmg * .012)); // the harder, the deeper and the louder
       if (this.mount.on?.b !== b) this.say({ k: 'spark', ...at, y: b.who === 'giant' || b.who === 'morrow' || b.who === 'sevrin' ? 34 + this.rand() * 40 : at.y, dir, kind: b.who === 'giant' ? 'stone' : 'water', big: hit.dmg > 14 });
     }

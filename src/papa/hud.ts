@@ -20,7 +20,7 @@ const LETTERS: Record<string, readonly number[]> = {
   P: [30, 17, 17, 30, 16, 16, 16], Q: [14, 17, 17, 17, 21, 18, 13], R: [30, 17, 17, 30, 20, 18, 17], S: [15, 16, 16, 14, 1, 1, 30], T: [31, 4, 4, 4, 4, 4, 4], U: [17, 17, 17, 17, 17, 17, 14], V: [17, 17, 17, 17, 17, 10, 4], W: [17, 17, 17, 21, 21, 27, 17],
   X: [17, 17, 10, 4, 10, 17, 17], Y: [17, 17, 10, 4, 4, 4, 4], Z: [31, 1, 2, 4, 8, 16, 31], 0: [14, 17, 19, 21, 25, 17, 14], 1: [4, 12, 4, 4, 4, 4, 14], 2: [14, 17, 1, 2, 4, 8, 31], 3: [31, 2, 4, 2, 1, 17, 14], 4: [2, 6, 10, 18, 31, 2, 2],
   5: [31, 16, 30, 1, 1, 17, 14], 6: [6, 8, 16, 30, 17, 17, 14], 7: [31, 1, 2, 4, 8, 8, 8], 8: [14, 17, 17, 14, 17, 17, 14], 9: [14, 17, 17, 15, 1, 2, 12], ',': [0, 0, 0, 0, 12, 4, 8], '.': [0, 0, 0, 0, 0, 12, 12], '-': [0, 0, 0, 31, 0, 0, 0], ';': [0, 12, 12, 0, 12, 4, 8],
-  '+': [0, 4, 4, 31, 4, 4, 0], '!': [4, 14, 14, 14, 4, 0, 4], up: [4, 14, 31, 4, 4, 4, 0], down: [0, 4, 4, 4, 31, 14, 4], left: [0, 4, 12, 31, 12, 4, 0], right: [0, 4, 6, 31, 6, 4, 0], enter: [1, 1, 5, 13, 31, 12, 4], space: [0, 0, 0, 0, 17, 17, 31],
+  '%': [25, 26, 2, 4, 8, 11, 19], ' ': [0, 0, 0, 0, 0, 0, 0], '+': [0, 4, 4, 31, 4, 4, 0], '!': [4, 14, 14, 14, 4, 0, 4], up: [4, 14, 31, 4, 4, 4, 0], down: [0, 4, 4, 4, 31, 14, 4], left: [0, 4, 12, 31, 12, 4, 0], right: [0, 4, 6, 31, 6, 4, 0], enter: [1, 1, 5, 13, 31, 12, 4], space: [0, 0, 0, 0, 17, 17, 31],
 };
 /** The four ways are drawn larger than a letter: on a key as small as this a thin arrow would be read as a plus. */
 const ARROWS: Record<string, readonly number[]> = { right: [8, 12, 126, 127, 126, 12, 8], left: [8, 24, 63, 127, 63, 24, 8], up: [8, 28, 62, 127, 28, 28, 28], down: [28, 28, 28, 127, 62, 28, 8] };
@@ -50,7 +50,7 @@ export class Hud {
   /** For how long somebody small still shows how much is left of him. */
   private sore = new Map<number, number>(); private bob = 0;
   constructor(private v: View) {}
-  fresh() { this.sore.clear(); }
+  fresh() { this.sore.clear(); this.count = -1; this.slides = 0; }
   tick(w: World) { this.bob++; for (const a of w.actors) if (a.flash > 0 && a.who !== 'hero' && isSmall(a.who)) this.sore.set(a.id, 100); for (const [id, n] of this.sore) if (n <= 1) this.sore.delete(id); else this.sore.set(id, n - 1); }
 
   /* ---------- pieces ---------- */
@@ -68,6 +68,8 @@ export class Hud {
   private fill(c: CanvasRenderingContext2D, x: number, y: number, wide: number, high: number, part: number, f: Fill) { const w = Math.round(wide * Math.max(0, Math.min(1, part))); if (w <= 0) return; const t = high > 9 ? 3 : 2, d = high > 9 ? 4 : 2; c.fillStyle = f[1]; c.fillRect(x, y, w, high); c.fillStyle = f[0]; c.fillRect(x, y, w, t); c.fillStyle = f[2]; c.fillRect(x, y + high - d, w, d); }
   /** One letter, or an arrow. */
   letter(c: CanvasRenderingContext2D, s: string, x: number, y: number, times: number, color: string) { const g = LETTERS[s] ?? LETTERS['-']; c.fillStyle = color; for (let j = 0; j < 7; j++) for (let i = 0; i < 5; i++) if (g[j] >> 4 - i & 1) c.fillRect(Math.round(x) + i * times, Math.round(y) + j * times, times, times); }
+  /** A short word in the menu by the fire. Says where it ends. */
+  text(c: CanvasRenderingContext2D, s: string, x: number, y: number, times: number, color: string) { for (const q of s) { if (q === '>') { this.letter(c, 'right', x, y, times, color); } else if (q !== ' ') this.letter(c, q, x, y, times, color); x += (q === ' ' ? 4 : q === '.' ? 5 : 6) * times; } return x; }
   /** What is written on a key, with its middle at x: one letter, one sign, or the two of a button at the shoulder of a controller. */
   private word(c: CanvasRenderingContext2D, s: string, x: number, y: number, times: number, color: string) { if (LONGER(s)) { this.letter(c, s[0], x - 5.5 * times, y, times, color); this.letter(c, s[1], x + .5 * times, y, times, color); } else if (ARROWS[s]) { c.fillStyle = color; const l = Math.round(x - 3.5 * times), t = Math.round(y); ARROWS[s].forEach((g, j) => { for (let i = 0; i < 7; i++) if (g >> 6 - i & 1) c.fillRect(l + i * times, t + j * times, times, times); }); } else this.letter(c, s, x - 2.5 * times, y, times, color); }
   /** A key with its middle at x and its foot at y. */
@@ -133,8 +135,16 @@ export class Hud {
     if (w.hot > 0) { c.fillStyle = '#ffeaa4'; c.fillRect(X + 32, Z + 21, Math.round(158 * w.hot / EMBER.burns), 3); } this.frameHoles(c, 'thin', X, Z, 217, 50, 50, [32, 16, 158, 8]); }
     this.put(c, 'slot', 14, Y + 10); this.icon(c, air !== null ? 'i_air' : ARMED[w.arm], 42, Y + 38, 1);
     if (air === null && !w.rise && !w.turned) { if (w.two.spare) this.spare(c, w, w.two.spare, 20, Z + 38); this.powers(c, w, X + 12, Z + 38, full); } if (w.run) { c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = see; this.v.lights.carried(w, w.run, w.scars!); c.globalAlpha = 1; c.setTransform(1, 0, 0, 1, 0, 0); }
-    this.lord(c, w, boss, Math.round((1 - all) * 100)); c.setTransform(FINE, 0, 0, FINE, 0, 0);
+    if (w.land && !w.run && !this.counted) this.silver(c, w); this.lord(c, w, boss, Math.round((1 - all) * 100)); c.setTransform(FINE, 0, 0, FINE, 0, 0);
   }
+  /** What he has, in the corner where nothing else is: only while something comes or goes. The number runs after what has reached him, and the piece beside it turns with every one that does. */
+  /** It is seen somewhere else just now. */ counted = false; private count = -1; private slides = 0; private spins = 0;
+  private silver(c: CanvasRenderingContext2D, w: World) {
+    const p = w.purse, to = p.shown; if (this.count < 0) this.count = to; const d = to - this.count; if (d) { this.count += Math.sign(d) * Math.max(1, Math.round(Math.abs(d) * .16)); if (Math.abs(to - this.count) < 1) this.count = to; } this.slides = Math.max(0, Math.min(1, this.slides + (p.shows > 0 || d ? .12 : -.06))); if (!this.slides) return; if (p.rang < 12) this.spins++; else if (this.spins % 12) this.spins++;
+    this.sum(c, PW - 78, 27 - Math.round((1 - this.slides) ** 2 * 70), this.count, 3, Math.floor(this.spins / 1.5), p.rang < 5);
+  }
+  /** A number with the silver before it, its right end at x. */
+  sum(c: CanvasRenderingContext2D, x: number, y: number, n: number, times: number, pic = 0, lit = false, iron = false, color = '#efe4c6') { const s = String(n), wide = s.length * 6 * times - times, l = x - wide; for (const [i, q] of [...s].entries()) { this.letter(c, q, l + i * 6 * times + 2, y + 2, times, '#0b0a0c'); this.letter(c, q, l + i * 6 * times, y, times, lit ? '#fffdf0' : color); } this.v.mint.sign(c, l - 6 * times, y + Math.floor(7 * times / 2), times + (lit ? 1 : 0), pic, iron); return l - 10 * times; }
   /** The frame, but not over what fills it. */
   private frameHoles(c: CanvasRenderingContext2D, name: string, x: number, y: number, wide: number, left: number, right: number, [hx, hy, hw, hh]: Box) { const b = this.box(name); c.save(); c.beginPath(); c.rect(x, y, wide, hy); c.rect(x, y + hy + hh, wide, b[3] - hy - hh); c.rect(x, y + hy, hx, hh); c.rect(x + hx + hw, y + hy, wide - hx - hw, hh); c.clip(); this.frame(c, name, x, y, wide, left, right); c.restore(); }
   /** The small keys under a box, close together, with their middle at x and their upper edge at y: the same worn keys as over his head. */
