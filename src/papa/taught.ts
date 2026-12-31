@@ -2,9 +2,9 @@
 import { beats } from './cels';
 import type { Hit, Move } from './moves';
 
-const ALL: Hit = { dmg: 13, from: -66, to: 66, depth: 26, push: 1.6, stop: 5, shake: 3 }, OUT: Hit = { ...ALL, dmg: 19, push: 5.2, lift: 2.6, stop: 9, shake: 6, breaks: true };
-const LAST: Hit = { dmg: 30, from: -8, to: 74, depth: 22, push: 5.6, lift: 3.4, stop: 12, shake: 9, breaks: true };
-const AWAY: Hit = { dmg: 14, from: -20, to: 66, depth: 22, push: 3.4, stop: 6, shake: 3 }, LANCE: Hit = { dmg: 22, from: -4, to: 86, depth: 18, push: 5, stop: 9, shake: 5, breaks: true }, RING: Hit = { dmg: 9, from: -44, to: 58, depth: 20, up: 62, push: 1.2, stop: 4, shake: 2 };
+const ALL: Hit = { dmg: 13, from: -66, to: 66, depth: 26, push: 1.6, stop: 5, shake: 3 }, OUT: Hit = { ...ALL, dmg: 24, push: 5.2, lift: 2.6, stop: 9, shake: 6, breaks: true };
+const LAST: Hit = { dmg: 36, from: -8, to: 74, depth: 22, push: 5.6, lift: 3.4, stop: 12, shake: 9, breaks: true };
+const AWAY: Hit = { dmg: 14, from: -20, to: 66, depth: 22, push: 3.4, stop: 6, shake: 3 }, LANCE: Hit = { dmg: 28, from: -4, to: 86, depth: 18, push: 5, stop: 9, shake: 5, breaks: true }, RING: Hit = { dmg: 9, from: -44, to: 58, depth: 20, up: 62, push: 1.2, stop: 4, shake: 2 };
 const WHEEL: Hit = { dmg: 13, from: -82, to: 74, depth: 28, push: 3, stop: 5, shake: 4, breaks: true }, QUAKE: Hit = { dmg: 34, from: -4, to: 78, depth: 24, push: 6, lift: 4, stop: 14, shake: 13, breaks: true }, GRAPPLE: Hit = { dmg: 14, from: 0, to: 132, depth: 20, push: 0, stop: 8, shake: 5, breaks: true };
 
 export const taught: Record<string, Move> = {

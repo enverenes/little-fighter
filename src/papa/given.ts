@@ -18,9 +18,9 @@ export const KINDLED = 210;
 /** TREMOR: how far the stones carry it, and what it does there. MILL: how often it goes round at most. */
 export const TREMOR = { far: 150, hit: { dmg: 9, from: 0, to: 0, depth: 0, push: 1.2, lift: 3.4, stop: 3, breaks: true } as Hit } as const, MILL = 4;
 /** GATHER: every blow of the anchor is worth so much more than the one before, so many times, for so long. ANSWER: what a blow is worth after he was struck in the middle of one, for how long, and how long until he can take another one like that. CRUSH: what it is worth on whoever lies there. */
-export const GATHER = { each: .04, most: 5, lasts: 150 } as const, ANSWER = { worth: 1.25, lasts: 80, rests: 900 } as const, CRUSH = 1.6;
+export const GATHER = { each: .04, most: 5, lasts: 150 } as const, ANSWER = { worth: 1.12, lasts: 80, rests: 1200 } as const, CRUSH = 1.6;
 /** BLEED: after so many cuts he bleeds, so often, each time so much. BURST: what the last cut of the four gets out of him then. NUMB: how long somebody struck from behind doesn't know where he is, and how long until that works again. */
-export const BLEED = { cuts: 4, times: 6, every: 20, dmg: 3, great: 4 } as const, BURST = 16, NUMB = { daze: 75, rests: 260, great: 16 } as const;
+export const BLEED = { cuts: 4, times: 6, every: 20, dmg: 3, great: 2 } as const, BURST = 16, NUMB = { daze: 75, rests: 260, great: 16 } as const;
 /** FOUR: so many cuts in one leap. HOP: how far he goes from one to the next, and how high. */
 export const FOUR = 4, HOP = { far: 175, up: 3.3, fast: 5 } as const;
 /** THROUGH: what whoever he rolls through gets from it. */

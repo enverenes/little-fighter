@@ -10,7 +10,7 @@ export interface Grown { stats: Record<Stat, number>; /** How often each of his 
 export const GROWS = { top: 20, all: 40, blade: 5, mends: .08, great: .6, burns: .4, life: 100 } as const;
 const WEIGHS: Record<Letter, number> = { S: 1, A: .8, B: .6, C: .4, D: .2, '-': 0 };
 /** What each of them asks for: strength, agility, will. */
-export const ASKS: Record<Arm, readonly [Letter, Letter, Letter]> = { sword: ['C', 'C', 'D'], shard: ['-', 'A', 'D'], quill: ['-', 'B', 'B'], anchor: ['S', '-', 'D'] };
+export const ASKS: Record<Arm, readonly [Letter, Letter, Letter]> = { sword: ['B', 'B', 'D'], shard: ['-', 'A', 'D'], quill: ['-', 'B', 'B'], anchor: ['S', '-', 'D'] };
 export const fresh = (): Grown => ({ stats: { life: 1, strength: 1, agility: 1, will: 1 }, blades: { sword: 0, shard: 0, quill: 0, anchor: 0 } });
 export const copy = (g: Grown): Grown => ({ stats: { ...g.stats }, blades: { ...g.blades } });
 
