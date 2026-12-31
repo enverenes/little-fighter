@@ -7,8 +7,8 @@ import type { Actor, Pad, World } from './world';
 export const BREATH = { lasts: 78, every: 3, rests: 200 } as const;
 /** TURNED: so much of a blow goes back to whoever dealt it if he meets it at the right moment. */
 export const TURNED = 1.25;
-/** GHOST: so long after him his shadow strikes, so long before that it already stands there with its blade drawn back, from the other side if it can stand there, so much of his blow it is worth, and so long until there is another one. */
-export const GHOST = { after: 22, stands: 8, worth: .45, rests: 170 } as const;
+/** GHOST: so long after him his shadow strikes, and in so many of these ticks it gathers behind whoever he has struck, from the other side if it can stand there, so much of his blow it is worth, and so long until there is another one. */
+export const GHOST = { after: 15, forms: 11, worth: .45, rests: 170 } as const;
 /** WING: how often in one leap a blow that goes home holds him up so that another one can follow, and how fast he rises then. SPRING: how fast he comes off whoever he has come down on, and how often. */
 export const WING = { times: 4, up: 2.3 } as const, SPRING = { up: 6.8, times: 3 } as const;
 /** BLOOD: so much more of what he has lost comes back with every blow. RISES: with so much of his life he gets up again, once until he has sat by a fire. */
@@ -96,7 +96,7 @@ export class Given {
       if (this.has(w, 'numb') && q.numb <= 0 && (h.x - b.x) * b.face < 0) { q.numb = NUMB.rests; if (isSmall(b.who)) this.dazes.push([b, NUMB.daze]); else b.poise += NUMB.great; w.cue('daze', b.x); }
     }
     if (w.arm === 'anchor') { this.heavy = Math.min(GATHER.most, this.heavy + 1); this.keeps = GATHER.lasts; this.anger = 0; if (m === 'haul6') this.goes = b; }
-    if (!this.shade && this.gone <= 0 && this.has(w, 'ghost') && MOVES.hero[m]?.steps[h.step]?.hit && !/^(plunge|crash|dive2)$/.test(m)) { const away = Math.max(44, Math.abs(b.x - h.x)), over = h.y <= 0 && this.ground(w, h, h.face, Math.abs(b.x - h.x) + away); this.shade = { x: over ? b.x + h.face * away : h.x - h.face * 26, at: h.at ?? 0, y: h.y, z: h.z, face: over ? -h.face as 1 | -1 : h.face, move: m, step: this.begin(m, h.step), t: 0, wait: GHOST.after, struck: [] }; this.gone = GHOST.rests; w.cue('dash', h.x, .62, .8); w.cue('cloth', h.x, .6, .9); }
+    if (!this.shade && this.gone <= 0 && this.has(w, 'ghost') && MOVES.hero[m]?.steps[h.step]?.hit && !/^(plunge|crash|dive2)$/.test(m)) { const away = Math.max(44, Math.abs(b.x - h.x)), over = h.y > 0 || this.ground(w, h, h.face, Math.abs(b.x - h.x) + away); this.shade = { x: over ? b.x + h.face * away : h.x - h.face * 26, at: h.at ?? 0, y: h.y, z: h.z, face: over ? -h.face as 1 | -1 : h.face, move: m, step: this.begin(m, h.step), t: 0, wait: GHOST.after, struck: [] }; this.gone = GHOST.rests; w.cue('dash', h.x, .62, .8); w.cue('cloth', h.x, .6, .9); }
   }
   /** Where his shadow begins: a few drawings before the blade is there. */
   private begin(m: string, step: number) { const l = MOVES.hero[m].steps; let i = step; while (i > 0 && l[i - 1].hit) i--; return Math.max(0, i - 4); }

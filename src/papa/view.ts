@@ -63,7 +63,7 @@ import { Swings } from './swings';
 import { Struck, type Cut } from './struck';
 import { HANGS, tatter } from './tatters';
 import { GHOST, type Shade } from './given';
-import { GOES, SHADE, SHADES, steps, Wraiths } from './wraiths';
+import { SHADE, SHADES, Wraiths } from './wraiths';
 import { INK, Stark } from './stark';
 import { Outcry } from './outcry';
 import { wounded } from './wound';
@@ -623,14 +623,13 @@ export class View {
     const here = w.actors.filter(a => a.who === 'echo' || a.who === 'twin'); for (const [id, s] of this.others) if (!here.some(a => a.id === id) && !s.outlives()) this.others.delete(id);
     for (const a of here) { let s = this.others.get(a.id); if (!s) this.others.set(a.id, s = new Strokes()); s.tick(w, a, this.flow.pic(a, w.def(a)), w.def(a)); }
   }
-  /** His shadow (given.ts): it tears itself out of him, goes round whoever he has struck, and strikes with a light of its own. */
-  private stands(w: World, s: Shade): [string, number, number, 1 | -1] { const go = s.wait - GHOST.stands, k = steps(go, GHOST.after - GHOST.stands), from = w.hero.x; return go > 0 ? [this.with(GOES, w.arm), from + (s.x - from) * k, k, s.x < from ? -1 : 1] : [this.with(MOVES.hero[s.move].steps[s.step].pic, w.arm), s.x, 1, s.face]; }
+  /** His shadow (given.ts): it gathers out of the air behind whoever he has struck, strikes with a light of its own, and is gone again. */
+  private pose(w: World, s: Shade) { const l = MOVES.hero[s.move].steps; return this.with(l[Math.min(s.step, l.length - 1)].pic, w.arm); }
   private strays(w: World) {
-    const s = w.given.shade, up = (q: Shade) => STREET.top + q.z - q.y; if (!s) { if (this.twin) { this.wraiths.leave('hero', this.with(MOVES.hero[this.twin.move].steps[Math.min(this.twin.step, MOVES.hero[this.twin.move].steps.length - 1)].pic, w.arm), this.twin.x, up(this.twin), this.twin.face, SHADE, 20); this.twin = null; } this.dim.outlives(); return; }
-    this.twin = { ...s }; const [pic, x, , face] = this.stands(w, s); if (s.wait > 0) { if (s.wait % 4 === 0 && s.wait < GHOST.after - 1 && s.wait > GHOST.stands) this.wraiths.leave('hero', pic, x, up(s), face, SHADE, 14); return; }
-    this.dim.tick(w, { ...w.hero, move: s.move, step: s.step, t: s.t, x: s.x, y: s.y, z: s.z, face: s.face, freeze: 0 }, MOVES.hero[s.move].steps[s.step].pic, MOVES.hero[s.move]);
+    const s = w.given.shade; if (!s) { if (this.twin) { const q = this.twin; this.wraiths.leave('hero', this.pose(w, q), q.x, STREET.top + q.z - q.y, q.face, SHADE, 14); this.twin = null; } this.dim.outlives(); return; }
+    this.twin = { ...s }; if (s.wait > 0) return; this.dim.tick(w, { ...w.hero, move: s.move, step: s.step, t: s.t, x: s.x, y: s.y, z: s.z, face: s.face, freeze: 0 }, MOVES.hero[s.move].steps[s.step].pic, MOVES.hero[s.move]);
   }
-  private shadowed(w: World, cam: number) { const s = w.given.shade; if (!s) return; const [pic, x, k, face] = this.stands(w, s); if (k > .05) this.wraiths.one('hero', pic, x - cam, STREET.top + s.z - s.y, face, SHADE); }
+  private shadowed(w: World, cam: number) { const s = w.given.shade; if (s) this.wraiths.shadow(this.pose(w, s), s.x - cam, STREET.top + s.z - s.y, s.face, Math.min(1, (GHOST.after - Math.max(0, s.wait)) / GHOST.forms)); }
   /** While it is set everybody is nothing but a shape in one colour. */
   private only: Cut | null = null;
   /** The moment of a very hard blow (struck.ts). */
