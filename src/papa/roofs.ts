@@ -53,7 +53,9 @@ export const STACK = { x: 102 * CELL, w: 40, foot: 10 * CELL, tall: 18.6 * CELL,
 export const DOOR = { from: 124.4 * CELL, x: 140 * CELL, at: 138.75 * CELL, sees: 93 * CELL, pace: .74, light: 268 } as const;
 /** His own house, her shawl, and where he lays the stones over it. */
 export const HIS = { house: 211 * CELL, shawl: 210 * CELL, grave: 219 * CELL, top: 24 * CELL } as const;
-const SITE: Site = { left: LEFT, cols: COLS, high: 64, boxes: PLACE, rooms: ROOMS, begins: BEGINS, foes: FOES, sea: SEA, gaps: GAPS, pools: [], rings: [], rotten: ROTTEN, stars: STARS, hearths: HEARTHS, loads: LOADS,
+/** An iron ring under the arm of the crane on the tall house, and that arm: up there leans what he had in his boat. Long before he can get there he goes past under it. */
+export const RINGS = [{ x: 165.4 * CELL, y: 36.5 * CELL, from: 37.6 * CELL, dir: 1 }] as const, ARM = { x: 161.6 * CELL, w: 10.6 * CELL, top: 36.5 * CELL } as const;
+const SITE: Site = { left: LEFT, cols: COLS, high: 64, boxes: PLACE, rooms: ROOMS, begins: BEGINS, foes: FOES, sea: SEA, gaps: GAPS, pools: [], rings: RINGS, trove: [{ what: 'anchor', x: 168.4, y: 36.5 }], rotten: ROTTEN, stars: STARS, hearths: HEARTHS, loads: LOADS,
   nests: [{ x: 177, y: 34, face: -1, lo: 24, hi: 41, x0: 169.4, x1: 184.6 }], thorns: [{ x: 206 * CELL, y: 24 * CELL, w: 66, h: 26, way: 0 }] };
 
 export class Roofs extends Level {
@@ -65,11 +67,11 @@ export class Roofs extends Level {
   /** The hill is quiet. */ private rest = false; /** It has spoken to him. */ private spoke = false;
 
   constructor(w: World, part: number, intro: boolean) {
-    super(w, SITE); const l = this.land; l.slabs.push(this.slab('cargo', CARGO.x - CARGO.w / 2, CARGO.w, CARGO.ground + CARGO.lies, CARGO.lies, true), this.slab('stack', STACK.x, STACK.w, STACK.foot + STACK.tall, STACK.tall, false), this.slab('bridge', STACK.x + STACK.w, STACK.tall, STACK.foot, 36, true));
-    l.slab('cargo')!.on = l.slab('bridge')!.on = false; if (part > 2) this.lies(); if (part > 1) this.dropped(); this.begins(part); this.furnish(w); if (part > 2) this.home.part = 'over'; if (intro && !part) w.surf = new Surf(w, { sword: -10 * CELL, z: -2 * CELL, others: [['cairn1', -21.4 * CELL, -2 * CELL], ['cairn2', -18 * CELL, -2 * CELL], ['cairn3', -6 * CELL, -2 * CELL]] });
+    super(w, SITE); const l = this.land; l.slabs.push(this.slab('cargo', CARGO.x - CARGO.w / 2, CARGO.w, CARGO.ground + CARGO.lies, CARGO.lies, true), this.slab('stack', STACK.x, STACK.w, STACK.foot + STACK.tall, STACK.tall, false), this.slab('bridge', STACK.x + STACK.w, STACK.tall, STACK.foot, 36, true), { ...this.slab('arm', ARM.x, ARM.w, ARM.top, 8, true), bare: true });
+    l.slab('cargo')!.on = l.slab('bridge')!.on = false; if (part > 2 || w.back) this.lies(); if (part > 1 || w.back) this.dropped(); this.begins(part); this.furnish(w); if (part > 2 || w.back) this.home.part = 'over'; if (intro && !part) w.surf = new Surf(w, { sword: -10 * CELL, z: -2 * CELL, others: [['cairn1', -21.4 * CELL, -2 * CELL], ['cairn2', -18 * CELL, -2 * CELL], ['cairn3', -6 * CELL, -2 * CELL]] });
   }
   private furnish(w: World) {
-    const y = w.yard!, top = -HIS.top, fought = (q: World) => !this.rest || !!q.scene; y.put({ name: 'shoe', pic: 'shoe', x: 7 * CELL, z: -5 * CELL, still: true, stays: true });
+    const y = w.yard!, top = -HIS.top, fought = (q: World) => !this.rest || !!q.scene; y.put({ name: 'shoe', pic: 'shoe', x: 7 * CELL, z: -5 * CELL, still: true, stays: true }); if (w.back) { this.rest = y.edge = this.spoke = true; y.put({ name: 'grave', pic: 'mound2', x: HIS.grave, z: top, still: true, stays: true }); return; }
     y.put({ name: 'shawl', pic: 'shawl', x: HIS.shawl, z: top, near: 30, waits: fought, done: q => { y.bag.add('shawl'); q.mood = 'cold'; q.cue('cloth', q.hero.x); y.later(24, r => r.say({ k: 'seen', pic: 'raid' })); y.later(60, r => r.voice('wife_in', true)); } }); // it still sounds like her
     y.put({ name: 'grave', pic: 'stones', then: 'mound2', x: HIS.grave, z: top, how: 'hold', pose: 'dig', need: 210, near: 44, stays: true, waits: q => fought(q) || !y.bag.has('shawl'),
       each: (q, me, n) => { me.pic = me.part > .66 ? 'mound1' : me.part > .3 ? 'mound' : 'stones'; if (n % 3 === 2) q.cue('gdrag', me.x, 1.2); if (n % 6 === 3) q.cue('effort', q.hero.x); }, done: q => { y.bag.add('grave'); y.edge = true; q.cue('cloth', q.hero.x); q.play(overHer(HIS.grave)); } });

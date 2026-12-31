@@ -2,6 +2,7 @@
 // The picture goes up and down there: `up` is how far. Everything but the backdrops and what is closest to the eye is painted where it is, in the measure of the street, and view.ts moves it.
 // Each place says in a `Lay` what lies where and in a `Tint` what colours it has, and adds what only it has (spire.ts, eaves.ts).
 import { BLOOD, flames, licks } from './blaze';
+import type { Trove } from './trove';
 import type { Lit } from './dress';
 import type { Hearth, Hearths } from './hearths';
 import { within } from './hook';
@@ -32,11 +33,11 @@ const LEAST = .36;
 export const sheet = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true })!; g.imageSmoothingEnabled = false; return g; };
 
 /** What the picture has to know of the rules of such a place. */
-export interface Rules { readonly land: Land; readonly fell: number; readonly hearths: Hearths; readonly thorns: Thorns; readonly rot: readonly { t: number; gone: number }[]; readonly found: readonly number[]; sea(x: number): number }
+export interface Rules { readonly land: Land; readonly fell: number; readonly hearths: Hearths; readonly thorns: Thorns; readonly rot: readonly { t: number; gone: number }[]; readonly found: readonly number[]; readonly trove: Trove | null; sea(x: number): number }
 /** What lies where. The rooms, the gaps with water, the still water and the rotten planks in fields, how high the sea stands and the rings and what lies hidden in units. `lying`: for each still water where the horizon of what lies in it is, how much smaller that lies there, and how dark the water is. */
 export interface Lay {
   readonly rooms: readonly Room[]; readonly sea: number; readonly gaps: readonly (readonly [x0: number, x1: number])[]; readonly pools: readonly { x0: number; x1: number; y: number }[]; readonly lying?: readonly (readonly [far: number, by: number, dark: number])[];
-  readonly rings: readonly { x: number; y: number }[]; readonly rotten: readonly (readonly [x0: number, x1: number, top: number])[]; readonly stars: readonly { x: number; y: number }[]; readonly hearths?: readonly Hearth[];
+  readonly rings: readonly { x: number; y: number; /** How high the iron is that its chain hangs from. */ from?: number }[]; readonly rotten: readonly (readonly [x0: number, x1: number, top: number])[]; readonly stars: readonly { x: number; y: number }[]; readonly hearths?: readonly Hearth[];
   /** Where a step in the ground is one piece of stone, and nothing that stands on it. */ whole?(cx: number): boolean;
   /** Walls two fields thick have a piece of their own, `pillar`. */ readonly thin?: boolean;
   /** Inside, its stone isn't black: it goes on course by course, `fill`, two fields high. */ readonly fills?: boolean;
@@ -66,6 +67,7 @@ export abstract class Scape<R extends Rules> implements Look {
   /** Whatever can happen in any of these places. */
   react(b: Beat, w: World) {
     if (b.k !== 'own') return; const v = this.v, y = FEET + b.z;
+    if (b.what === 'ring') { Object.assign(this.rung[b.n], { t: 0, dir: w.hero.face }); v.flares.add('hit', b.x, y, 2, 'cold', w.hero.face); v.spray(b.x, y, 7, ['#ffffff', '#cfeaff', '#87add5'], 0, y + 240); }
     if (b.what === 'tread') { for (const s of [-1, 1] as const) v.flares.add('wash', b.x + s * 5, y + 2, b.n > 1 ? 2 : 1, 'tide', s); if (b.n > 1) v.flares.add('crown', b.x, y + 1, 2, 'tide'); else v.spray(b.x, y - 1, 4, this.tint.drops, w.hero.face * .4, y); }
     if (b.what === 'nailed') { const s = this.rules(w).thorns.all[b.n].way || w.hero.face; v.flares.add('hit', b.x, y - b.y, 4, 'blood', s); v.flares.add('crush', b.x, y - b.y, 2, 'blood', s); v.spray(b.x, y - b.y, 26, GORE, s * 2.2, y + 40); v.spray(b.x, y - b.y, 10, GORE, -s * .8, y + 40); }
     if (b.what === 'falls') { const f = w.hero.face; for (let k = 0; k < 2; k++) v.bit(w.hero.x + f * (34 + k), y - 25 + k * 2, 0, .2, 18, k ? '#e8323c' : '#a81420', .14); this.drips.push([w.hero.x + f * 34, y, 18]); }
@@ -185,7 +187,7 @@ export abstract class Scape<R extends Rules> implements Look {
   protected readonly rung = this.lay.rings.map(() => ({ t: 999, dir: 1, up: 0 })); protected roofs: number[] = [];
   /** They hang on chains out of the dark. The one he would reach from where he is glints. */
   protected rings(w: World, c: CanvasRenderingContext2D) {
-    const l = this.rules(w).land, near = w.gifts.has('chain') && !w.hero.hook && !w.scene ? within(l, w.hero) : -1; if (!this.roofs.length) this.roofs = this.lay.rings.map(r => { let y = Math.floor(r.y / CELL) + 1; while (y < l.rows && l.cell(Math.floor(r.x / CELL), y) !== '#') y++; return y * CELL; });
+    const l = this.rules(w).land, near = w.gifts.has('chain') && !w.hero.hook && !w.scene ? within(l, w.hero) : -1; if (!this.roofs.length) this.roofs = this.lay.rings.map(r => { if (r.from) return r.from; let y = Math.floor(r.y / CELL) + 1; while (y < l.rows && l.cell(Math.floor(r.x / CELL), y) !== '#') y++; return y * CELL; });
     for (const [i, r] of this.lay.rings.entries()) { const q = this.rung[i], x = r.x - w.cam, y = FEET - r.y - (q.up = l.rings[i].y < 0 ? Math.min(400, q.up + 3) : 0), lean = q.t < 200 ? Math.sin(q.t * .19) * 9 * Math.exp(-q.t / 55) * q.dir : 0, b = this.box('ring'); if (x < -30 || x > W + 30 || q.up >= 400) continue; /* one that is no use to him any more is drawn up out of the picture */ this.chain(c, x + lean, y - 9, FEET - this.roofs[i], lean); this.put(c, 'ring', x + lean - b[2] / 2, y - 12); if (i === near) this.v.flares.put(c, 'glint', this.time % 44 / 2.6, x + lean + 3, y - 4, 2, 'cold'); }
   }
   /** The rotten planks: they tremble before they give way, and fall in two. */
@@ -216,7 +218,12 @@ export abstract class Scape<R extends Rules> implements Look {
   /** Where the drops come down, and in how many ticks. */ private drips: [number, number, number][] = [];
   private sparks(w: World) { this.stir++; this.drips = this.drips.filter(d => { if (--d[2]) return true; for (let k = 0; k < 3; k++) this.v.bit(d[0] + (k - 1) * 2, d[1] - 2, (k - 1) * .5 + (Math.random() - .5) * .3, -.7 - Math.random() * .5, 14, k % 2 ? '#e8323c' : '#7a0f1a', .12); return false; }); const q = this.rules(w).hearths, v = this.v; if (q.sat === 1) this.sat++; for (const [i, f] of q.all.entries()) if (q.lit[i] >= 0 && Math.abs(f.x * CELL - w.cam - W / 2) < W / 2 + 40 && this.time % 6 === i % 6) v.bit(f.x * CELL + (Math.random() - .5) * 26, FEET - f.y * CELL - 18 - Math.random() * 26, (Math.random() - .5) * .5, -.5 - Math.random() * .8, 44 + Math.random() * 46, q.lit[i] < 60 && Math.random() < .5 ? '#ff5a48' : SPARKS[Math.floor(Math.random() * SPARKS.length)], -.004); }
   /** What lies hidden: a float of glass with a small flame in it. */
-  protected stars(w: World, c: CanvasRenderingContext2D) { const found = this.rules(w).found; for (const [i, s] of this.lay.stars.entries()) if (found[i] < 0) { const [x, y, a, b, ax, ay] = this.v.frames.oath[`glass${Math.floor(this.time / 9 + i * 3) % 7 ? 0 : 1}`] as number[], sway = Math.round(Math.sin(this.time / 38 + i) * 2); c.drawImage(this.v.img.oath, x, y, a, b, Math.round(s.x - w.cam) - ax + sway, FEET - s.y - 24 - ay + Math.round(Math.sin(this.time / 22 + i) * 2), a, b); } }
+  /** A word he has not given yet: three floats of glass on one cord, and in each of them a flame of its own. */
+  private words(w: World, c: CanvasRenderingContext2D) {
+    const t = this.rules(w).trove; if (t) for (const [i, q] of t.all.entries()) if (q.what === 'word' && t.got[i] < 0) { const X = Math.round(q.x * CELL - w.cam), Y = FEET - Math.round(q.y * CELL); c.fillStyle = '#5d4c34'; for (const [x0, y0, x1, y1] of [[-1, 40, 0, 58], [-13, 21, -1, 50], [12, 24, 0, 52]]) for (let r = 0; r <= y1 - y0; r++) { const u = r / (y1 - y0); c.fillRect(X + Math.round(x0 + (x1 - x0) * u * u + Math.sin(this.time / 40) * (1 - u)), Y - y0 - r, 1, 1); }
+      for (const [n, [dx, dy]] of ([[-13, 16], [12, 19], [-1, 34]] as const).entries()) { const [x, y, a, b, ax, ay] = this.v.frames.oath[`glass${Math.floor(this.time / 8 + n * 5) % 6 ? 0 : 1}`] as number[], o = Math.round(Math.sin(this.time / 34 + n * 2.1) * 2); c.drawImage(this.v.img.oath, x, y, a, b, X + dx - ax, Y - dy - ay + o, a, b); } }
+  }
+  protected stars(w: World, c: CanvasRenderingContext2D) { this.words(w, c);  const found = this.rules(w).found; for (const [i, s] of this.lay.stars.entries()) if (found[i] < 0) { const [x, y, a, b, ax, ay] = this.v.frames.oath[`glass${Math.floor(this.time / 9 + i * 3) % 7 ? 0 : 1}`] as number[], sway = Math.round(Math.sin(this.time / 38 + i) * 2); c.drawImage(this.v.img.oath, x, y, a, b, Math.round(s.x - w.cam) - ax + sway, FEET - s.y - 24 - ay + Math.round(Math.sin(this.time / 22 + i) * 2), a, b); } }
   /** A candle burns, dot by dot, never twice the same, with a little light around it. */
   protected flame(c: CanvasRenderingContext2D, x: number, y: number, n: number) {
     const i = this.v.ink, t = this.time, k = grain(t * .11 + n * 7, n * 3), high = 5 + Math.round(k * 4), lean = Math.round((grain(n * 5, t * .07) - .5) * 3); for (const [r, a] of [[13, .1], [8, .13]] as const) { c.globalAlpha = a; c.fillStyle = '#ff9a3c'; const q = r + (k > .55 ? 1 : 0); for (let v = -q; v <= q; v++) { const u = Math.round(Math.sqrt(q * q - v * v)); c.fillRect(Math.round(x) - u, Math.round(y) - 3 + v, u * 2 + 1, 1); } } c.globalAlpha = 1;

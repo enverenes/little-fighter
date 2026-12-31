@@ -9,6 +9,7 @@ import { STAR } from './hard';
 import type { Lay } from './scape';
 import type { Stretch } from './stretch';
 import { Thorns, type Thorn } from './thorns';
+import { Trove, type Cache } from './trove';
 import type { Actor, Pad, World } from './world';
 
 /** Who waits where, in fields, looks which way, and how far to either side he goes while he sees nobody. */
@@ -18,7 +19,7 @@ export interface Load { readonly x: number; readonly w: number; readonly top: nu
 /** What lies where. Everything in fields, from x to x, from y to y. What comes later in `boxes` lies over what came before: `=` is a plank, `:` a passage or a hollow with something dark behind it, nothing is stone. */
 export interface Site extends Lay {
   readonly left: number; readonly cols: number; readonly high: number; readonly boxes: readonly (readonly [x0: number, x1: number, y0: number, y1: number, what?: '=' | ' ' | ':'])[];
-  /** Where he begins, at first and again. */ readonly begins: readonly (readonly [x: number, y: number])[]; readonly foes: readonly Foe[]; readonly nests?: readonly Perch[]; readonly thorns?: readonly Thorn[]; readonly loads?: readonly Load[]; /** How much each of them can take there. */ readonly strong?: Partial<Record<Small, number>>;
+  /** Where he begins, at first and again. */ readonly begins: readonly (readonly [x: number, y: number])[]; readonly foes: readonly Foe[]; readonly nests?: readonly Perch[]; readonly thorns?: readonly Thorn[]; /** What somebody has left there. */ readonly trove?: readonly Cache[]; readonly loads?: readonly Load[]; /** How much each of them can take there. */ readonly strong?: Partial<Record<Small, number>>;
 }
 /** For how many ticks a rotten plank holds, and after how many it is there again. */
 export const HOLDS = 36, BACK = 190;
@@ -36,7 +37,7 @@ const plan = (s: Site) => { const g = Array.from({ length: s.high }, () => Array
 export abstract class Level implements Stretch {
   readonly land: Land; t = 0; /** The furthest he has come: where he begins again. */ far = 0; /** He has fallen into a depth: ticks since then. */ fell = -1;
   /** What lay hidden is his: ticks since then. */ readonly found: number[]; /** For each rotten plank: ticks since somebody stepped on it, and since it fell. */ readonly rot: { t: number; gone: number }[];
-  /** Old iron, on the ground and out of the walls. */ readonly thorns: Thorns; /** What sits up there on its irons. */ readonly birds: Birds; /** The fires he can wake. */ readonly hearths: Hearths;
+  /** Old iron, on the ground and out of the walls. */ readonly thorns: Thorns; /** What sits up there on its irons. */ readonly birds: Birds; /** The fires he can wake. */ readonly hearths: Hearths; /** What lies there for him. */ trove: Trove | null = null;
   protected readonly posts = new Map<number, { from: number; x: number; way: number; dir: 1 | -1; saw: number; rest: number; /** Where he stood a moment ago on his way from a fire, if he was going. */ was?: number }>(); protected readonly ear = new Ear(); /** What hangs there and swings. */ protected readonly loads: readonly Hung[]; /** When something was struck last. */ protected struckAt = -99;
   constructor(readonly w: World, readonly site: Site) {
     const l = this.land = new Land(plan(site), site.rooms, site.rings.map(r => ({ ...r })), site.left); this.found = site.stars.map((_, i) => w.stars.includes(w.place + i) ? 999 : -1); this.rot = site.rotten.map(() => ({ t: -1, gone: -1 })); this.thorns = new Thorns(site.thorns ?? []); this.birds = new Birds(site.nests ?? []); this.hearths = new Hearths(w, site.hearths ?? [], x => this.sea(x)); l.sharp = this.thorns.sharp; l.tide = q => this.sea(q);
@@ -47,7 +48,7 @@ export abstract class Level implements Stretch {
   /** He stands where that part of the way begins, and whoever still waits for him stands there too. Called when everything that moves is in its place. */
   protected begins(part: number) {
     const w = this.w, l = this.land, h = w.hero, s = this.site, [x, y] = s.begins[part] ?? s.begins[0]; l.stands(h, x * CELL, y * CELL); l.safe = { x: x * CELL, at: y * CELL }; this.far = part; w.quiet = false;
-    for (const f of s.foes) if (!this.passed(f, part)) this.puts(f);
+    for (const f of s.foes) if (w.back ? !(Math.abs(f.x - x) < 14 && Math.abs(f.y - y) < 6) : !this.passed(f, part)) this.puts(f); if (s.trove) this.trove = new Trove(w, s.trove);
     for (const n of s.nests ?? []) { if (this.passed({ who: 'shrike', ...n }, part)) continue; const a = w.person('shrike', n.x * CELL, 0, n.face, 22); w.actors.push(a); this.birds.sits(w, l, a, n); }
     const fire = this.hearths.all.findIndex((q, i) => this.hearths.lit[i] >= 0 && q.y === y && Math.abs(q.x - x) < 4); if (fire >= 0) { h.x = this.hearths.all[fire].x * CELL - SITS.off; this.hearths.begins(w, fire, 'departs'); } // where he has a fire of his own he gets up beside it
     l.sees(w, true);
@@ -123,8 +124,10 @@ export abstract class Level implements Stretch {
   }
   /** Whether his blade reaches that point just now. */
   protected cuts(h: Actor, hit: Hit, x: number, at: number) { const d = (x - h.x) * h.face; return d > hit.from - 14 && d < hit.to + 14 && Math.abs(h.at! + h.y - at) < 46; }
+  /** He has been here before, and walks out where the way goes on. */
+  protected goesOut(w: World, x: number, at: number) { const h = w.hero; if (w.back && !w.over && h.hp > 0 && h.x > x && h.at! >= at - 4) { w.over = true; w.say({ k: 'cleared' }); } }
   /** What lay hidden gives him more life. */
-  protected finds(w: World) { const h = w.hero; for (const [i, s] of this.site.stars.entries()) if (this.found[i] >= 0) this.found[i]++; else if (Math.abs(h.x - s.x) < 18 && Math.abs(h.at! + h.y - s.y) < 26) { this.found[i] = 0; w.purse.finds(w, s.x, s.y + 10, HIDDEN); w.say({ k: 'star', of: w.place + i }); h.max += STAR; w.bright++; h.hp = h.max; w.cue('fizz', h.x); w.cue('chime', h.x, .8, .8); w.say({ k: 'mend', x: h.x, z: h.z }); } }
+  protected finds(w: World) { this.trove?.tick(w); const h = w.hero; for (const [i, s] of this.site.stars.entries()) if (this.found[i] >= 0) this.found[i]++; else if (Math.abs(h.x - s.x) < 18 && Math.abs(h.at! + h.y - s.y) < 26) { this.found[i] = 0; w.purse.finds(w, s.x, s.y + 10, HIDDEN); w.say({ k: 'star', of: w.place + i }); h.max += STAR; w.bright++; h.hp = h.max; w.cue('fizz', h.x); w.cue('chime', h.x, .8, .8); w.say({ k: 'mend', x: h.x, z: h.z }); } }
   /** How high the depth under somebody begins, and whether there is no water in it. */
   protected depth(a: Actor) { return this.sea(a.x); } protected readonly rock: boolean = false;
   private plunges(w: World, x: number, sea: number, n: number) { if (this.rock) { w.cue('rfall', x, 1.2, .35); return; } w.cue('seaplunge', x); w.say({ k: 'own', what: 'splash', x, z: -sea, y: 0, n }); }

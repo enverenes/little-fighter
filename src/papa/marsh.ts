@@ -62,7 +62,9 @@ export const TREE: Tree = { x: 148 * CELL, y: 5 * CELL, boughs: [[149, 155, 16.4
 export const DARK = { from: 183 * CELL, to: 208.6 * CELL, fades: 70 } as const, POST = { x: 238 * CELL, hull: 247 * CELL } as const;
 /** From where on something comes through the field, how fast, and how near it comes before it jumps. For how long it only rustles first. */
 const FIELD = { sees: 210.4 * CELL, runs: 230 * CELL, fast: 2.9, springs: 104, starts: 50, second: 60 } as const;
-const SITE: Site = { left: LEFT, cols: COLS, high: 64, boxes: PLACE, rooms: ROOMS, begins: BEGINS, foes: FOES, sea: SEA, gaps: GAPS, pools: [], rings: [], rotten: ROTTEN, stars: STARS, hearths: HEARTHS, loads: LOADS,
+/** A ring in the ropes of the stranded ship, over its bow, and the deck there. */
+export const RINGS = [{ x: 246.4 * CELL, y: 26 * CELL, from: 29.8 * CELL, dir: 1 }] as const, BOW = { x: 242.4 * CELL, w: 8.8 * CELL, top: 21.8 * CELL } as const;
+const SITE: Site = { left: LEFT, cols: COLS, high: 64, boxes: PLACE, rooms: ROOMS, begins: BEGINS, foes: FOES, sea: SEA, gaps: GAPS, pools: [], rings: RINGS, trove: [{ what: 'word', x: 249, y: 21.8 }], rotten: ROTTEN, stars: STARS, hearths: HEARTHS, loads: LOADS,
   nests: [{ x: 155.6, y: 27, face: -1, lo: 16, hi: 44, x0: 147, x1: 164 }],
   thorns: [{ x: 190 * CELL, y: 9 * CELL, w: 60, h: 26, way: 0 }, { x: 199 * CELL, y: 9 * CELL, w: 60, h: 26, way: 0 }] };
 
@@ -71,8 +73,8 @@ export class Marsh extends Level {
   /** The way there, the field, the post with the things of the others, and what he takes from there. */ part: 'way' | 'field' | 'post' | 'free' = 'way'; private runs: Actor | null = null; private starts = 0; private came = 0;
   constructor(w: World, part: number, intro: boolean) {
     super(w, SITE); const l = this.land, at = part ? BEGINS[part][0] * CELL : -1e9, slab = (...q: Parameters<Marsh['slab']>) => { const s = this.slab(...q); l.slabs.push(s); return s; };
-    this.canes = new Canes(l, BEDS, SEA, slab, at); this.punt = new Punt(BOAT, slab, ABOARD); this.bole = new Bole(TREE, slab, part > 3); if (part > 3) this.drops(); if (part > 2) this.punt.back(w, true);
-    this.begins(part); this.canes.fill(w, (b, c) => { const a = w.person(b.who!, c.x, 0, -1, b.who === 'hound' ? 18 : 38); w.actors.push(a); return a; });
+    this.canes = new Canes(l, BEDS, SEA, slab, at); this.punt = new Punt(BOAT, slab, ABOARD); this.bole = new Bole(TREE, slab, part > 3 || w.back); if (part > 3 || w.back) this.drops(); if (part > 2) this.punt.back(w, true);
+    l.slabs.push({ ...this.slab('bow', BOW.x, BOW.w, BOW.top, 8, true), bare: true }); if (w.back) { this.part = 'free'; w.yard!.edge = true; } this.begins(part); this.canes.fill(w, (b, c) => { const a = w.person(b.who!, c.x, 0, -1, b.who === 'hound' ? 18 : 38); w.actors.push(a); return a; });
     this.guide = new Guide(w, { from: 184 * CELL, ends: 208 * CELL, post: POST.x, at: DIKE * CELL }, part > 4 ? 'ends' : 'in'); this.furnish(w); if (intro && !part) w.play(intoReeds());
   }
   get guest() { return this.guide.hidden ? null : this.guide.a; }

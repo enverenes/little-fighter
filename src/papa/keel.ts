@@ -1,6 +1,6 @@
 // What the ship of the raiders looks like from inside and from its masts (hulk.ts): the night over the reeds, the hold with its bilge, the wall with the guns, the rigging, and everything she has slung through it. Only what is hers is warm in colour: whatever is knotted out of hemp here gives way, throws, holds or falls.
 import { FINE, grain } from './ink';
-import { ANCHOR, BORE, CASKS, GAPS, HALL, HEARTHS, HOIST, LASH, SEA, SPARS, STARS, TRAPS, UNDER, WEBS, type Hulk } from './hulk';
+import { ANCHOR, BORE, CASKS, GAPS, HALL, HEARTHS, HOIST, LASH, RINGS, SEA, SPARS, STARS, TRAPS, UNDER, WEBS, type Hulk } from './hulk';
 import { GUN } from './gun';
 import { CELL } from './land';
 import { MOVES } from './moves';
@@ -41,7 +41,7 @@ const NEAR: readonly (readonly [x: number, name: string, low: number])[] = [[-42
 const LIMP = 26, COMES = 10;
 
 export class Keel extends Scape<Hulk> {
-  constructor(v: View) { super(v, { rooms: [], sea: SEA, gaps: GAPS, pools: [], rings: [], rotten: [], stars: STARS, hearths: HEARTHS, own: (x, y) => x < -1 && y < 5 || x === -2 && y > 9 || x > 20 && x < 30 && y > 3 && y < 12 || x > 39 && x < 46 && y > 4 && y < 9, planks: (x, y) => YARDS[x + ',' + y] }, TINT); }
+  constructor(v: View) { super(v, { rooms: [], sea: SEA, gaps: GAPS, pools: [], rings: RINGS, rotten: [], stars: STARS, hearths: HEARTHS, own: (x, y) => x < -1 && y < 5 || x === -2 && y > 9 || x > 20 && x < 30 && y > 3 && y < 12 || x > 39 && x < 46 && y > 4 && y < 9, planks: (x, y) => YARDS[x + ',' + y] }, TINT); }
   fresh() { super.fresh(); this.glare(1); this.glare(2); this.pressed = 0; }
   react(b: Beat, w: World) {
     super.react(b, w); if (b.k !== 'own') return; const v = this.v, y = FEET + b.z;
@@ -131,7 +131,7 @@ export class Keel extends Scape<Hulk> {
       if (q.part === 'lies') { this.v.lies(x, y + 1, 25, 5, 2.4 + i); this.v.ink.flush(c); this.rope(c, x + 18, y - 2, x + 34, y - 24, 6, 1, true); this.rope(c, x + 34, y - 24, x + 30, beam, 0, 1, true); }
       else if (q.part === 'holds' && q.who) { const him = q.who === 'hero', turn = him ? w.snare.tugs : Math.floor(q.t / 34) % 3 + 2, d = MOVES[q.who].hurt, pic = him ? w.now(w.hero).pic : d.steps[Math.min(1, d.steps.length - 1)].pic, face = him ? w.hero.face : q.face, fx = him ? X(w.hero.x) : x, fy = Math.round(y - q.lift), k = this.v.crest(pic, face, turn, q.who); this.rope(c, fx + k.x, fy + k.y, X(t.x), beam, 0, 2, true); if (!him) this.v.netted(q.who, pic, q.face, x, fy, turn, 'hulk'); this.knot(c, fx + k.x, fy + k.y); }
       else { this.rope(c, X(t.x) + Math.round(Math.sin(this.time / 37) * 3), beam + 44, X(t.x), beam, 0, 2, true); this.v.lies(x, y + 1, 17, 4, 1.1); this.v.ink.flush(c); } }
-    this.hearths(w, c); this.stars(w, c);
+    this.rings(w, c); this.hearths(w, c); this.stars(w, c);
   }
 
   /* ---------- in front ---------- */

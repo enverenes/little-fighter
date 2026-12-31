@@ -65,9 +65,9 @@ export const BRIM = { level: 78 * CELL - 20, first: 96, rest: 40, after: 150, ra
 /** Where he lies, and his bell beside him. */
 const LAIN = 143 * CELL;
 /** What lies hidden behind the wall and in the hollow: more life. */
-export const STARS = [{ x: 148.2 * CELL, y: 45 * CELL }, { x: 117.4 * CELL, y: 55 * CELL }] as const;
+export const STARS = [{ x: 148.2 * CELL, y: 45 * CELL }] as const;
 
-const SITE: Site = { left: LEFT, cols: COLS, high: ROWS, boxes: PLACE, rooms: ROOMS, begins: BEGINS, foes: FOES, nests: NESTS, thorns: THORNS, sea: SEA, gaps: [[13, 17], [31, 43]], pools: POOLS, rings: RINGS, rotten: ROTTEN, stars: STARS, hearths: HEARTHS };
+const SITE: Site = { left: LEFT, cols: COLS, high: ROWS, boxes: PLACE, rooms: ROOMS, begins: BEGINS, foes: FOES, nests: NESTS, thorns: THORNS, sea: SEA, gaps: [[13, 17], [31, 43]], pools: POOLS, rings: RINGS, trove: [{ what: 'word', x: 117.4, y: 55 }], rotten: ROTTEN, stars: STARS, hearths: HEARTHS };
 const TURN = Math.PI * 2;
 
 export class Belfry extends Level {
@@ -151,7 +151,7 @@ export class Belfry extends Level {
   protected deep(sea: number) { return sea === SEA ? 16 : SURGE.wet; } protected again(at: number) { this.surge.again(at); }
   /* ---------- on top ---------- */
   private tower(w: World) {
-    const h = w.hero, g = w.giant;
+    const h = w.hero, g = w.giant; if (w.back) { this.part = 2; this.goesOut(w, 144 * CELL, TOP); return; }
     if (this.part === 0 && h.at === TOP && h.y <= 0 && h.x > 128.2 * CELL && h.x < 149 * CELL) {
       this.part = 1; this.land.slab('hatch')!.plank = false; w.cue('wood', 123 * CELL, .7); w.cue('plank', 123 * CELL, .6); w.shake(5); const a = w.giant = w.spawn('giant', 143 * CELL, 0, -1, 600); this.land.stands(a, 143 * CELL, TOP); w.wave = this.far = 5; w.rage = Math.max(w.rage, 40); (this.land.rings[3] as { y: number }).y = -9999; if (this.knew) { a.wait = 70; w.mood = 'cold'; w.cue('gchain', a.x, .8); } else { a.wait = 80; w.play(ringerSees()); }
     }

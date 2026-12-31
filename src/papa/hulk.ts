@@ -53,7 +53,9 @@ const rope = { h: 12, far: 5, most: 22, slow: 84, leapt: .3, struck: .7, cues: [
 /** Two loose yards over the deck. From up there he gets to her when she hangs in her ropes. */
 export const SPARS: readonly Load[] = [84, 100].map(x => ({ ...rope, x: x * CELL, w: 104, top: (DECK + 4) * CELL }));
 export const STARS = [{ x: 35 * CELL, y: 17 * CELL }, { x: 75.4 * CELL, y: 13 * CELL }, { x: 14.4 * CELL, y: 46 * CELL }] as const;
-const SITE: Site = { left: LEFT, cols: COLS, high: 64, boxes: PLACE, rooms: ROOMS, begins: BEGINS, foes: FOES, sea: SEA, gaps: GAPS, pools: [], rings: [], rotten: [], stars: STARS, hearths: HEARTHS, loads: SPARS, nests: [{ x: 24, y: 41, face: -1, lo: 30, hi: 50, x0: 8, x1: 34 }], thorns: [] };
+/** A ring over the deck, beside the high yard nobody gets to without it. */
+export const RINGS = [{ x: 53.2 * CELL, y: 40.6 * CELL, dir: 1 }] as const;
+const SITE: Site = { left: LEFT, cols: COLS, high: 64, boxes: PLACE, rooms: ROOMS, begins: BEGINS, foes: FOES, sea: SEA, gaps: GAPS, pools: [], rings: RINGS, trove: [{ what: 'shard', x: 52, y: HOLD }, { what: 'cord', x: 59, y: 40 }], rotten: [], stars: STARS, hearths: HEARTHS, loads: SPARS, nests: [{ x: 24, y: 41, face: -1, lo: 30, hi: 50, x0: 8, x1: 34 }], thorns: [] };
 
 export class Hulk extends Level {
   readonly slings: readonly Sling[]; readonly nooses: readonly Noose[]; readonly needle = new Needle(UNDER); readonly gun: Gun; readonly casks = CASKS.at.map(x => ({ x: x * CELL, d: 0, on: false }));
@@ -64,7 +66,7 @@ export class Hulk extends Level {
     super(w, SITE); const l = this.land, slab = (...q: Parameters<Hulk['slab']>) => { const s = this.slab(...q); l.slabs.push(s); return s; };
     this.slings = WEBS.map((q, i) => new Sling(q, slab('web' + i, q.x, q.w, q.top, 6, true))); this.nooses = TRAPS.map(q => new Noose(q)); for (const [i, q] of this.casks.entries()) slab('cask' + i, q.x, CASKS.w, CASKS.top, 20, true);
     slab('grate', HOIST.x, HOIST.w, part > 1 ? HOIST.high : HOIST.low, 14, false); if (part > 1) { this.hoist = 'up'; this.loose = 999; this.fallen = 999; } this.gun = new Gun(BORE, slab('gun', 0, 60, 0, 20, true), slab('bulk', BORE.wall, 20, 30 * CELL, 9 * CELL, false), part > 2);
-    this.begins(part); w.hero.face = part > 1 && part < 5 ? -1 : 1; if (part < 4) this.sits(w); if (part > 4) this.sews(w);
+    this.begins(part); w.hero.face = part > 1 && part < 5 ? -1 : 1; if (w.back) return; if (part < 4) this.sits(w); if (part > 4) this.sews(w);
   }
   protected passed(f: { who: string; x: number; y: number }, part: number) { return partOf(f.x, f.y) < part; }
   protected reaches(h: Actor, i: number) {
@@ -108,7 +110,7 @@ export class Hulk extends Level {
   /* ---------- her net ---------- */
   private sews(w: World) { if (w.mender) return; const a = w.mender = w.spawn('mender', HALL.sits, 0, 1, 540); this.land.stands(a, HALL.sits, HALL.at); w.set(a, 'sews'); w.snare.hall = HALL; }
   private net(w: World) {
-    const h = w.hero; if (!w.mender && h.at! + h.y > 30 * CELL) this.sews(w); if (this.part !== 'way' || !w.mender || h.at !== HALL.at || h.y > 0 || h.x < HALL.hears) return;
+    const h = w.hero; if (w.back) { this.goesOut(w, 107 * CELL, HALL.at); return; } if (!w.mender && h.at! + h.y > 30 * CELL) this.sews(w); if (this.part !== 'way' || !w.mender || h.at !== HALL.at || h.y > 0 || h.x < HALL.hears) return;
     this.part = 'net'; w.snare.dark = 0; w.wave = this.far = 6; w.rage = Math.max(w.rage, 30); for (const a of w.actors) if (a !== h && a !== w.mender && a.x > HALL.from - 260) a.gone = true; w.play(netStops());
   }
   /** Nobody gets out of her net while she is there. */

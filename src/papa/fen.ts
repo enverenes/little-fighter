@@ -3,7 +3,7 @@ import { CANE, MAT, type Cane } from './canes';
 import { FINE, grain, patch } from './ink';
 import { CELL } from './land';
 import { FEET, H, Scape, sheet, W, type Part, type Pool, type Tint } from './scape';
-import { BOAT, DARK, GAPS, HEARTHS, LOADS, POST, ROTTEN, SEA, STARS, TREE, type Marsh } from './marsh';
+import { BOAT, DARK, GAPS, HEARTHS, LOADS, POST, RINGS as HUNG, ROTTEN, SEA, STARS, TREE, type Marsh } from './marsh';
 import { Turned } from './turn';
 import type { Lit } from './dress';
 import type { View } from './view';
@@ -54,7 +54,7 @@ const LAMP: Record<string, readonly [number, number]> = { xa0: [32, 20], xa1: [3
 const RINGS = [[62, 0], [84, .28], [104, .52], [122, .76]] as const, MURK = { a: .9, color: '#040706' } as const;
 
 export class Fen extends Scape<Marsh> {
-  constructor(v: View) { super(v, { rooms: [], sea: SEA, gaps: GAPS, pools: [], rings: [], rotten: ROTTEN, stars: STARS, hearths: HEARTHS, thin: true, own: (x, y) => y >= 14 && y < 21 && x >= 66 && x < 75, planks: (x, y) => BOARDS[x + ',' + y] }, TINT); }
+  constructor(v: View) { super(v, { rooms: [], sea: SEA, gaps: GAPS, pools: [], rings: HUNG, rotten: ROTTEN, stars: STARS, hearths: HEARTHS, thin: true, own: (x, y) => y >= 14 && y < 21 && x >= 66 && x < 75, planks: (x, y) => BOARDS[x + ',' + y] }, TINT); }
   fresh() { super.fresh(); this.snapped = -1; this.pressed = 0; }
   react(b: Beat, w: World) {
     super.react(b, w); if (b.k !== 'own') return; const v = this.v, y = FEET + b.z;
@@ -145,7 +145,7 @@ export class Fen extends Scape<Marsh> {
     for (const [i, q] of LOADS.entries()) { const s = l.slab('load' + i)!, on = i === 0 || s.on; if (!on) continue; const x = X(s.x + s.w / 2), y = Y(s.top), b = this.box('eel'); if (x < -90 || x > W + 90) continue; this.rope(c, x, y - 26, X(q.x), Y(HANGS[i])); for (const d of [-1, 1]) this.rope(c, x, y - 26, x + d * (s.w / 2 - 6), y, 0, 1); this.put(c, 'eel', x - (b[2] >> 1), y - 7); }
     this.reeds(w, c); for (const m of r.canes.mats) if (m.slab.on) { const b = this.box('mat' + (m.of.x > 700 ? 1 : 0)), x = X(m.slab.x + m.slab.w / 2) - (b[2] >> 1); if (x < W && x > -b[2]) this.put(c, 'mat' + (m.of.x > 700 ? 1 : 0), x, Y(m.slab.top) - 5); }
     { const s = l.slab('punt')!, b = this.box('boat'), x = X(s.x + s.w / 2) - (b[2] >> 1); if (x < W && x > -b[2]) this.put(c, 'boat', x, Y(s.top) - BOATS); }
-    this.rots(w, c); this.hearths(w, c); this.stars(w, c); for (const [i, t] of r.thorns.all.entries()) this.spears(c, t, i, w.cam, false);
+    this.rots(w, c); this.rings(w, c); this.hearths(w, c); this.stars(w, c); for (const [i, t] of r.thorns.all.entries()) this.spears(c, t, i, w.cam, false);
   }
 
   /* ---------- the reeds ---------- */

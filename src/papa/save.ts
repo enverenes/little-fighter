@@ -1,4 +1,5 @@
 // Everything that is still there the next time: how far he came, what he has won, and how the game is set.
+import { KEPT_ID } from './roads';
 import { desk } from './desk';
 import type { Lost } from './coins';
 import { FINDS, type Find } from './ends';
@@ -36,6 +37,8 @@ export interface Save {
   stars: string[];
   /** The fires he has woken (hearths.ts). */
   fires: string[];
+  /** What he has fetched where it lay (trove.ts): place, and what. */
+  trove: string[];
   /** What he has sworn (sworn.ts): only that he can do besides what everybody with a sword can do. */
   oaths: Oath[]; /** New ropes: with each of them he can hang all of it anew (vows.ts). */ ropes: number;
   /** What he has become (grown.ts). The silver and the iron he carries, and what lies where he fell (coins.ts). */
@@ -76,10 +79,10 @@ const BEATEN: readonly Point[] = ['home', 'flood', 'sunk', 'out', 'gate', 'mill'
 /** One of the great ones has fallen already. */
 export const beaten = (s: Pick<Save, 'reach'>) => BEATEN.some(p => s.reach >= POINTS.indexOf(p));
 /** How many oaths he can still give. */
-export const owes = (s: Pick<Save, 'reach' | 'oaths'>, more = 0) => Math.max(0, BEATEN.filter(p => s.reach >= POINTS.indexOf(p)).length + more - s.oaths.length);
+export const owes = (s: Pick<Save, 'reach' | 'oaths'> & { trove?: readonly string[] }, more = 0) => Math.max(0, BEATEN.filter(p => s.reach >= POINTS.indexOf(p)).length + (s.trove ?? []).filter(q => q.endsWith(':word')).length + more - s.oaths.length);
 /** Where the browser keeps it. A page that is only one place to be tried out keeps its own (main.ts). */
 export const KEPT = { under: 'kessai-story' };
-export const FRESH: Readonly<Save> = { at: 'chain', wave: 0, reach: 0, gifts: [], ultis: ['hand'], chosen: 'hand', arms: ['sword'], arm: 'sword', spare: null, rung: false, roped: false, lit: false, flown: false, spared: null, homed: null, finds: [], stars: [], fires: [], oaths: [], ropes: 0, grown: fresh(), purse: 0, iron: 0, lost: null, learned: [], music: .8, voice: .8, fx: .8, shake: true, keys: LAYS[0], finished: 0, hard: 1, run: null, tries: 0, wins: [0, 0, 0], marks: 0, start: 'sword', v: NOW };
+export const FRESH: Readonly<Save> = { at: 'chain', wave: 0, reach: 0, gifts: [], ultis: ['hand'], chosen: 'hand', arms: ['sword'], arm: 'sword', spare: null, rung: false, roped: false, lit: false, flown: false, spared: null, homed: null, finds: [], stars: [], fires: [], trove: [], oaths: [], ropes: 0, grown: fresh(), purse: 0, iron: 0, lost: null, learned: [], music: .8, voice: .8, fx: .8, shake: true, keys: LAYS[0], finished: 0, hard: 1, run: null, tries: 0, wins: [0, 0, 0], marks: 0, start: 'sword', v: NOW };
 
 /** A place, a point in it and a number, or nothing. */
 function mendLost(raw: unknown): Lost | null { const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>; return typeof o.place === 'string' && [o.x, o.at, o.n].every(v => typeof v === 'number' && Number.isFinite(v)) && o.n as number > 0 ? { place: o.place as Lost['place'], x: o.x as number, at: o.at as number, n: Math.floor(o.n as number) } : null; }
@@ -94,13 +97,13 @@ export function mend(raw: unknown): Save {
     at: named(o.at) ?? FRESH.at, wave: count(o.wave, 9), reach: old ? here(count(moved(o.reach), THEN.length - 1)) : named(o.far) ? POINTS.indexOf(named(o.far)!) : count(o.reach, POINTS.length - 1),
     gifts: Array.isArray(o.gifts) ? GIFTS.filter(g => (o.gifts as unknown[]).includes(g)) : [], ultis: ULTIS.filter(u => u === 'hand' || Array.isArray(o.ultis) && o.ultis.includes(u)), chosen: 'hand',
     arms: ARMS.filter(a => a === 'sword' || Array.isArray(o.arms) && o.arms.includes(a)), arm: 'sword', spare: null, finished: !done ? 0 : old && done < THEN.length ? here(done) : POINTS.length,
-    rung: o.rung === true, roped: o.roped === true, lit: o.lit === true, flown: o.flown === true, spared: typeof o.spared === 'boolean' ? o.spared : null, homed: typeof o.homed === 'boolean' ? o.homed : null, finds: Array.isArray(o.finds) ? FINDS.filter(f => (o.finds as unknown[]).includes(f)) : [], stars: Array.isArray(o.stars) ? [...new Set(o.stars.filter((q): q is string => typeof q === 'string' && /^[a-z]{2,12}\d$/.test(q)))] : [], fires: Array.isArray(o.fires) ? [...new Set(o.fires.filter((q): q is string => typeof q === 'string' && /^[a-z]{2,12}\d$/.test(q)))] : [], oaths: Array.isArray(o.oaths) ? fits(o.oaths) : [], ropes: count(o.ropes, 99), grown: mendGrown(o.grown), purse: count(o.purse, 9999999), iron: count(o.iron, 999), lost: mendLost(o.lost), learned: Array.isArray(o.learned) ? LESSONS.filter(l => (o.learned as unknown[]).includes(l)) : [], music: part(o.music, FRESH.music), voice: part(o.voice, FRESH.voice), fx: part(o.fx, FRESH.fx), shake: o.shake !== false, keys: mendKeys(o.keys),
+    rung: o.rung === true, roped: o.roped === true, lit: o.lit === true, flown: o.flown === true, spared: typeof o.spared === 'boolean' ? o.spared : null, homed: typeof o.homed === 'boolean' ? o.homed : null, finds: Array.isArray(o.finds) ? FINDS.filter(f => (o.finds as unknown[]).includes(f)) : [], stars: Array.isArray(o.stars) ? [...new Set(o.stars.filter((q): q is string => typeof q === 'string' && /^[a-z]{2,12}\d$/.test(q)))] : [], fires: Array.isArray(o.fires) ? [...new Set(o.fires.filter((q): q is string => typeof q === 'string' && /^[a-z]{2,12}\d$/.test(q)))] : [], trove: Array.isArray(o.trove) ? [...new Set(o.trove.filter((q): q is string => typeof q === 'string' && KEPT_ID.test(q)))] : [], oaths: Array.isArray(o.oaths) ? fits(o.oaths) : [], ropes: count(o.ropes, 99), grown: mendGrown(o.grown), purse: count(o.purse, 9999999), iron: count(o.iron, 999), lost: mendLost(o.lost), learned: Array.isArray(o.learned) ? LESSONS.filter(l => (o.learned as unknown[]).includes(l)) : [], music: part(o.music, FRESH.music), voice: part(o.voice, FRESH.voice), fx: part(o.fx, FRESH.fx), shake: o.shake !== false, keys: mendKeys(o.keys),
     hard: o.hard === 0 || o.hard === 2 ? o.hard : 1, run: mendRun(o.run), tries: count(o.tries, 99999), wins: [0, 1, 2].map(i => Array.isArray(o.wins) ? count(o.wins[i], 99999) : 0) as Save['wins'], marks: count(o.marks, 999999), start: 'sword', v: NOW,
   };
   if (s.ultis.includes(o.chosen as Ulti)) s.chosen = o.chosen as Ulti;
   if (s.arms.includes(o.arm as Arm)) s.arm = o.arm as Arm; s.spare = s.arms.includes(o.spare as Arm) && o.spare !== s.arm ? o.spare as Arm : s.arms.filter(a => a !== s.arm).pop() ?? null; if (ARMS.includes(o.start as Arm) && known(s.marks).includes(o.start as string)) s.start = o.start as Arm;
   if (o.v === 2 && o.at === 'home' && s.reach === POINTS.indexOf('out')) s.finished = POINTS.indexOf('foundry'); // the story ended there then, and nobody wrote it down
-  s.reach = Math.max(s.reach, POINTS.indexOf(s.at), Math.min(s.finished, POINTS.length - 1)); if (raw && old) Object.assign(s, { at: FRESH.at, wave: 0, gifts: [], ultis: ['hand'], chosen: 'hand', arms: ['sword'], arm: 'sword', spare: null, rung: false, roped: false, lit: false, flown: false, spared: null, homed: null, finds: [], stars: [], fires: [], oaths: [], ropes: 0, grown: fresh(), purse: 0, iron: 0, lost: null, learned: [] }); return s; // the story is told anew since the eighth: who has played the old one begins at its beginning, and every fight he had reached stays open to him
+  s.reach = Math.max(s.reach, POINTS.indexOf(s.at), Math.min(s.finished, POINTS.length - 1)); if (raw && old) Object.assign(s, { at: FRESH.at, wave: 0, gifts: [], ultis: ['hand'], chosen: 'hand', arms: ['sword'], arm: 'sword', spare: null, rung: false, roped: false, lit: false, flown: false, spared: null, homed: null, finds: [], stars: [], fires: [], trove: [], oaths: [], ropes: 0, grown: fresh(), purse: 0, iron: 0, lost: null, learned: [] }); return s; // the story is told anew since the eighth: who has played the old one begins at its beginning, and every fight he had reached stays open to him
 }
 /** Some places (a private window, a framed page) don't allow storing: then it lasts as long as the page does. */
 export function load(): Save { try { return mend(JSON.parse((desk ? desk.read() : localStorage.getItem(KEPT.under)) ?? 'null')); } catch { return mend(null); } }

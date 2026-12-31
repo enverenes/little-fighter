@@ -3,7 +3,7 @@ import { flames, licks, lit } from './blaze';
 import { CELL } from './land';
 import { FINE, grain } from './ink';
 import { FEET, H, Scape, sheet, W, type Part, type Tint } from './scape';
-import { CARGO, DOOR, GAPS, HEARTHS, HIS, LOADS, ROTTEN, SEA, STACK, STARS, type Roofs } from './roofs';
+import { CARGO, DOOR, GAPS, HEARTHS, HIS, LOADS, RINGS, ROTTEN, SEA, STACK, STARS, type Roofs } from './roofs';
 import { Turned } from './turn';
 import type { View } from './view';
 import type { Actor, Beat, World } from './world';
@@ -49,7 +49,7 @@ const FAR = 214 + 150, DEEP = 120;
 const SIZES = [[13, 24], [21, 36], [34, 50]] as const, /** The wind comes from the sea and blows them to the side. */ GUSTS = ['gust1', 'gust2', 'gust3'] as const;
 
 export class Eaves extends Scape<Roofs> {
-  constructor(v: View) { super(v, { rooms: [], sea: SEA, gaps: GAPS, pools: [], rings: [], rotten: ROTTEN, stars: STARS, hearths: HEARTHS, thin: true, whole: x => x < 46, planks: (x, y) => CRATES.some(([a, b]) => x === a && y === b + 1) ? ['', 0] : y === 4 && x < 46 || y === 8 ? ['deck', DECK] : BEAMS[x + ',' + y] }, TINT); }
+  constructor(v: View) { super(v, { rooms: [], sea: SEA, gaps: GAPS, pools: [], rings: RINGS, rotten: ROTTEN, stars: STARS, hearths: HEARTHS, thin: true, whole: x => x < 46, planks: (x, y) => CRATES.some(([a, b]) => x === a && y === b + 1) ? ['', 0] : y === 4 && x < 46 || y === 8 ? ['deck', DECK] : BEAMS[x + ',' + y] }, TINT); }
   react(b: Beat, w: World) {
     super.react(b, w); if (b.k !== 'own') return; const v = this.v, y = FEET + b.z;
     if (b.what === 'splash') { v.flares.add('crown', b.x, y + 6, b.n > 2 ? 4 : 3, 'tide'); v.flares.add('ripple', b.x, y + 8, 3, 'tide'); }
@@ -102,7 +102,7 @@ export class Eaves extends Scape<Roofs> {
   private moving(w: World, c: CanvasRenderingContext2D) {
     const r = this.rules(w), l = r.land, X = (x: number) => Math.round(x - w.cam), Y = (y: number) => FEET - Math.round(y);
     for (const [i, q] of LOADS.entries()) { const s = l.slab('load' + i)!, x = X(s.x + s.w / 2), y = Y(s.top), top = Y(CRANES[i].y + CRANE.up + CRANES[i].tall), lean = s.x + s.w / 2 - q.x; this.rope(c, x, y - 34, top, lean); for (const d of [-1, 1]) { const g = this.v.ink; for (let k = 0; k <= 34; k++) { const u = Math.round(x + d * (k / 34) * (s.w / 2 - 5)); g.dot(u, y - 34 + k, g.color(k % 4 < 2 ? '#8a5a40' : '#3a2224')); } g.flush(c); } const wood = this.box('beam'); this.put(c, 'beam', x - s.w / 2 + 2, y - 2, [70 + i * 9, 0, s.w - 4, Math.min(14, wood[3])]); this.put(c, 'beamend', x - s.w / 2 - 3, y - 2, [0, 0, 6, 15]); this.put(c, 'beamend1', x + s.w / 2 - 3, y - 2, [0, 0, 6, 18]); }
-    this.rots(w, c); this.hearths(w, c); this.stars(w, c); for (const [i, t] of r.thorns.all.entries()) this.spears(c, t, i, w.cam, false);
+    this.rots(w, c); this.rings(w, c); this.hearths(w, c); this.stars(w, c); for (const [i, t] of r.thorns.all.entries()) this.spears(c, t, i, w.cam, false);
     const g = r.cargo; if (g.down < 0) { const y = Y(g.y); if (g.cut < 0) this.rope(c, X(CARGO.x), y - 74, Y(CARGO.knot) + 14); const b = this.box('net'); this.put(c, 'net', X(CARGO.x) - (b[2] >> 1), y - b[3]); } else { const b = this.box('heap'); this.put(c, 'heap', X(CARGO.x) - (b[2] >> 1), Y(CARGO.ground) + 5 - b[3]); }
     this.chimney(w, c);
   }
