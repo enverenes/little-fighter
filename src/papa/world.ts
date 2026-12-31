@@ -68,6 +68,7 @@ import { Keeper } from './keeper';
 import { AWAY, Turned } from './turned';
 import { strike, swerve, TIMES, type Feat, type Ulti } from './ulti';
 import { Given, KINDLED, TURNED } from './given';
+import { LastBlow } from './lastblow';
 import { SPARE, Waif } from './waif';
 import { BEGINS, DEED } from './won';
 
@@ -191,6 +192,12 @@ const PAUSES = 5, GAIT = /^(walk|run|stroll|hurry|creeps)$/, STANDS = /^(idle|st
 const VIEW = 640, AHEAD = 26, GLIDE = { more: .42, less: .8, most: 9, rest: 9, lost: 40 } as const, RUN = 2.55, WALK = 1.02, GRAVITY = .33, LEAP = 6.2, BUFFER = 10;
 const BODY: Record<Who, { half: number; tall: number }> = { hero: { half: 9, tall: 48 }, pair: { half: 12, tall: 48 }, dad: { half: 11, tall: 50 }, girl: { half: 8, tall: 32 }, wife: { half: 10, tall: 48 }, boy: { half: 8, tall: 34 }, twin: { half: 11, tall: 48 }, giant: { half: 34, tall: 100 }, mender: { half: 15, tall: 84 }, fisher: { half: 11, tall: 46 }, hound: { half: 14, tall: 28 }, whaler: { half: 11, tall: 58 }, bearer: { half: 16, tall: 58 }, jailer: { half: 12, tall: 54 }, wretch: { half: 15, tall: 24 }, morrow: { half: 31, tall: 100 }, sevrin: { half: 26, tall: 104 }, ladler: { half: 12, tall: 48 }, husk: { half: 17, tall: 66 }, veyra: { half: 15, tall: 78 }, shrike: { half: 14, tall: 28 }, warden: { half: 12, tall: 52 }, child: { half: 20, tall: 66 }, echo: { half: 9, tall: 48 }, lurer: { half: 18, tall: 34 }, yoke: { half: 20, tall: 92 }, stoker: { half: 30, tall: 88 }, crowned: { half: 15, tall: 96 }, ram: { half: 42, tall: 150 }, diver: { half: 11, tall: 30 }, eel: { half: 40, tall: 44 }, angler: { half: 62, tall: 90 }, listener: { half: 11, tall: 56 }, collector: { half: 42, tall: 112 }, mower: { half: 14, tall: 40 }, searcher: { half: 11, tall: 56 }, man: { half: 9, tall: 48 } };
 const LIFE: Record<Small, number> = { fisher: 38, hound: 18, whaler: 34, bearer: 66, jailer: 50, wretch: 20, ladler: 40, husk: 70, shrike: 22, warden: 44, echo: 46, lurer: 40, listener: 36, mower: 40 };
+/** So long everything stands still when a great one has had the last blow. */
+const LAST = 26;
+/** How whoever he kills goes down, as his weapon is: from how heavy a blow it carries him off his feet, how high and how far. Out of a dive it only drives him into the ground. */
+const FALLS: Record<Arm, { from: number; up: number; far: number }> = { sword: { from: 12, up: 2.7, far: 4.6 }, shard: { from: 99, up: 0, far: 2 }, quill: { from: 99, up: 0, far: 1.4 }, anchor: { from: 0, up: 3.5, far: 7.4 } };
+/** And how long both of them stand still for a blow of it. */
+const HALTS: Record<Arm, number> = { sword: 1, shard: .75, quill: 1, anchor: 1.25 };
 /** What one stroke of his bell costs, and how far it carries. */
 export const PEAL = { price: 30, reach: 250, daze: 95 } as const;
 export { EMBER } from './flint';
@@ -408,7 +415,7 @@ export class World {
   /** How much deeper the blade in his hand goes than on the first day. */ get keen() { return edge(this.grown, this.arm) * (this.land ? HEFTS[this.arm] : 1); }
   /** He has grown, by the fire: it counts at once. */ grows(g: Grown) { const more = bears(g) - bears(this.grown); this.grown = g; if (more > 0) { this.hero.max += more; this.hero.hp = this.hero.max; } }
   /** He has given one more word, by the fire: it counts at once. */ swears(all: readonly Oath[]) { this.sworn = new Set(all); } knows(o: Oath) { return !this.sworn || this.sworn.has(o); }
-  /** What his word has given him. */ readonly given = new Given();
+  /** What his word has given him. */ readonly given = new Given(); /** Whoever kneels, and what comes of it. */ readonly last = new LastBlow();
   private queue: { foe: number; in: number }[] = [];
   private ids = 1; private seed: number; private hush = false;
   held: Pad = REST; private want = { attack: 99, jump: 99, guard: 99, rage: 99, swap: 99 };
@@ -609,7 +616,7 @@ export class World {
       if (a.who === 'hero') { if (this.turned?.leads(this, a)) { this.advance(a); this.travel(a); continue; } if (this.ruin?.down) { this.ruin.carry(this, a); continue; } if (this.mount.on) { this.mount.carry(this, a); this.advance(a); continue; } if (this.yard?.through) { this.yard.going(this, a); this.advance(a); continue; } if (this.stretch?.wades?.(this, a, this.scene ? REST : pad)) { this.advance(a); continue; } this.steer(a, this.scene ? this.led() : this.market ? this.market.hoard.legs(this, pad) : this.stretch?.keys ? this.stretch.keys(this, pad) : pad); } else if (!this.scene && !this.quiet) { if (a.who === 'giant') this.think(a); else if (a.who === 'mender') { if (this.met && a === this.mender) this.snare.think(this, a); } else if (a.who === 'morrow') this.gaol.think(this, a); else if (a.who === 'sevrin') this.smith.think(this, a); else if (a.who === 'child') (this.turned ?? this.keeper ?? this.waif).think(this, a); else if (a.who === 'angler') (this.raft?.maw ?? this.stretch?.rival)?.think(this, a); else if (a.who === 'collector') { if (this.up && a.hp > 0) this.market!.hoard.think(this, a); } else if (a.who === 'twin') this.himself.think(this, a); else if (a.who === 'crowned') { const o = this.stretch!.rival!; if (o.up && a.hp > 0) o.think(this, a); } else if (a.who === 'yoke') { if (this.up && a === this.yoke && a.hp > 0) this.bond.think(this, a); } else if (a.who === 'stoker') { if (this.up && a.hp > 0) this.furnace.think(this, a); } else if (a.who === 'veyra') { if (a.hp > 0) this.mother.think(this, a); } else if (a.meek) (this.stretch ? this.stretch.mind?.(this, a) : this.homing!.mind(this, a)); else if (isSmall(a.who)) { if (a.wait > 0) a.wait--; if (this.hero.hp <= 0 && a.move === 'walk') this.turn(a); else if (!this.stretch?.mind?.(this, a)) MINDS[a.who](this, a); } } // once he has fallen they stop and look at him
       this.advance(a); this.travel(a); if (a.burn > 0) this.sear(a);
     }
-    if (!still) { this.given.tick(this); this.owed.tick(this); this.two.tick(); this.mount.tick(); this.lad?.tick(this); this.den?.fly(this); this.raft?.fly(this); this.lift?.fly(this); this.market?.fly(this); this.stand?.fly(this); this.stretch?.fly(this); this.heel?.fly(this); this.homing?.fly(this); this.ears.tick(this); }
+    if (!still) { this.given.tick(this); this.last.tick(this); this.owed.tick(this); this.two.tick(); this.mount.tick(); this.lad?.tick(this); this.den?.fly(this); this.raft?.fly(this); this.lift?.fly(this); this.market?.fly(this); this.stand?.fly(this); this.stretch?.fly(this); this.heel?.fly(this); this.homing?.fly(this); this.ears.tick(this); }
     if (!still) { for (const a of this.actors) if (a.freeze === 0 && a.daze === 0) this.strike(a); this.ripple(); fly(this); this.snare.fly(this); this.gaol.fly(this); this.chain.fly(this); this.slag.fly(this); this.storm.fly(this); this.quills.fly(this); this.flight.fly(this); this.mother.fly(this); this.waif.fly(this); this.keeper?.fly(this); this.turned?.fly(this); this.bond.fly(this); this.furnace.fly(this); this.ruin?.fly(this); this.mill?.fly(this); this.smith.drag(this, this.want.attack === 0 || this.want.jump === 0 || this.want.guard === 0); this.crowd(); this.stage(); this.scars?.watch(this); }
     if (!still && this.land && !this.run) this.purse.tick(this); this.actors = this.actors.filter(a => !a.gone);
     if (this.great) this.settles(); else if (!this.lens) { if (this.land) this.land.pans(this); else this.pan(this.locked ? .05 : .09); }
@@ -786,7 +793,7 @@ export class World {
     if ((a.move === 'cut1' || a.move === 'quick1' && !this.sworn) && this.holdA > 15 && this.knows('heavy')) { const up = a.move === 'cut1'; face(); this.set(a, 'slam'); if (up) a.step = RAISED; return; }
     if (p.guard && this.gifts.has('bell') && this.rage >= PEAL.price && this.take('attack')) { face(); this.rage -= PEAL.price; this.rung = true; a.vx = 0; this.set(a, 'knell'); return; }
     if (p.guard && this.gifts.has('chain') && this.rage >= CHAIN.price && this.take('jump')) { face(); this.rage -= CHAIN.price; this.roped = true; a.vx = 0; this.set(a, 'toss'); return; }
-    if (this.want.attack <= BUFFER) { const b = this.mount.ready(this); if (b) { this.take('attack'); this.mount.begin(this, b); return; } }
+    if (this.want.attack <= BUFFER) { const b = this.mount.ready(this); if (b) { this.take('attack'); this.mount.begin(this, b); return; } const m = this.last.asks(this, a); if (m && this.take('attack')) { a.vx = 0; this.set(a, m); return; } }
     if (flies(a) && this.want.attack <= BUFFER && Math.abs(p.x) <= .2 && !this.foes().some(f => (f.x - a.x) * a.face > 0 && Math.abs(f.x - a.x) < 120)) { const f = this.near(a, 130, true); if (f) a.face = f.x > a.x ? 1 : -1; } // and so does whoever comes out of the lightning
     const rolls = a.move === 'roll' && this.knows('counter'), own = this.want.attack <= BUFFER && this.sworn ? this.given.asks(this, a, p) : null;
     if (own && this.take('attack')) { if (own !== 'cut7') face(); this.set(a, own); a.vx *= .5; return; }
@@ -907,7 +914,7 @@ export class World {
   /** Thrown back by a guard at the right moment. */
   private reel(a: Actor, dir: number) {
     if (a.who === 'angler') { (this.raft?.maw ?? this.stretch?.rival)?.stagger(this, a); return; } if (this.turned) { this.turned.winces(this, a); return; } a.plan = []; if (!isSmall(a.who)) a.poise = 0;
-    if (a.who === 'hound' || a.who === 'shrike' || a.who === 'listener' || a.who === 'mower') { a.hp -= 8; a.vx = -dir * 3; a.vy = 3.6; a.y = Math.max(a.y, .1); this.set(a, 'thrown'); } else this.set(a, a.who === 'bearer' || a.who === 'husk' && a.hp > CORE ? 'open' : a.who === 'yoke' && this.phase === 2 ? 'gasp' : 'hurt');
+    if (a.who === 'hound' || a.who === 'shrike' || a.who === 'listener' || a.who === 'mower') { a.hp -= 8; a.vx = -dir * 3; a.vy = 3.6; a.y = Math.max(a.y, .1); this.set(a, 'thrown'); } else if (!this.last.breaks(this, a, dir)) this.set(a, a.who === 'bearer' || a.who === 'husk' && a.hp > CORE ? 'open' : a.who === 'yoke' && this.phase === 2 ? 'gasp' : 'hurt');
   }
   /** Behind the door nothing reaches him from the front. A heavy blow strikes the door aside. */
   private clang(b: Actor, hit: Hit, by: Actor, dir: number): boolean {
@@ -931,7 +938,7 @@ export class World {
       const facing = (by.x - b.x) * b.face >= 0; if (this.waif.once?.meets(this, b, by, hit)) return true;
       if (facing && (b.move === 'guard' || b.move === 'hold') && this.guardAge <= LEVELS[this.hard].parry) {
         // struck at the very moment the blade came up: the blow comes back
-        this.set(b, 'block'); this.cue('chainbreak', b.x); this.flash(.5); this.shake(4); this.kick(-dir, 5.5); freeze(13); this.rage = Math.min(100, this.rage + 22);
+        this.set(b, 'block'); this.cue('chainbreak', b.x); this.flash(.5); this.shake(4); this.kick(-dir, 5.5); freeze(this.land ? 15 : 13); if (this.land) this.slow = Math.max(this.slow, 16); this.rage = Math.min(100, this.rage + 22);
         this.say({ k: 'spark', ...at, x: b.x + b.face * 18, dir, kind: 'iron', big: true });
         if (by !== b && this.given.has(this, 'turned')) this.hurt(by, { ...hit, dmg: Math.round(hit.dmg * TURNED), pull: undefined, lift: undefined, stop: 0 }, b, -dir); if (by !== b && by.hp > 0) this.reel(by, dir); if (this.given.has(this, 'kindled')) { if (this.hot <= 0) { this.cue('eglow', b.x, 1.2); this.flash(.15); } this.hot = Math.max(this.hot, KINDLED); } this.scars?.on(this, 'parry', by.x, by.z);
         return true;
@@ -957,8 +964,8 @@ export class World {
       if (b.who === 'giant') this.cue('bellhit', b.x); else this.cue('flesh', b.x, 1.07 - Math.min(.34, hit.dmg * .011), .92 + Math.min(.4, hit.dmg * .012)); // the harder, the deeper and the louder
       if (this.mount.on?.b !== b) this.say({ k: 'spark', ...at, y: b.who === 'giant' || b.who === 'morrow' || b.who === 'sevrin' ? 34 + this.rand() * 40 : at.y, dir, kind: b.who === 'giant' ? 'stone' : 'water', big: hit.dmg > 14 });
     }
-    b.flash = hit.dmg < 8 ? 4 : 6; freeze(hit.stop); if (hit.shake && hit.shake > 3) this.shake(hit.shake * .7); this.kick(hit.pull ? -dir : dir, b.who === 'hero' ? 2.8 + hit.dmg / 7 : 1.8 + hit.dmg / 7.5, hit.lift ? -1 : hit.breaks && by.y > 4 ? 1 : 0);
-    if (!isSmall(b.who) && b.who !== 'hero') { this.toughen(b, hit.dmg); if (b.who === 'yoke' && !this.scene) this.bond.touched(this, b, by); return true; }
+    b.flash = hit.dmg < 8 ? 4 : 6; freeze(by === this.hero && this.land ? Math.round(hit.stop * HALTS[this.arm]) : hit.stop); if (hit.shake && hit.shake > 3) this.shake(hit.shake * .7); this.kick(hit.pull ? -dir : dir, b.who === 'hero' ? 2.8 + hit.dmg / 7 : 1.8 + hit.dmg / 7.5, hit.lift ? -1 : hit.breaks && by.y > 4 ? 1 : 0);
+    if (!isSmall(b.who) && b.who !== 'hero') { this.toughen(b, hit.dmg); if (this.land && by === this.hero && (b.hp <= 0 || b.move === 'dying')) { by.freeze = b.freeze = LAST; this.shake(14); } if (b.who === 'yoke' && !this.scene) this.bond.touched(this, b, by); return true; }
     if (hit.soft && b.hp > 0 && b.who !== 'shrike') return true;
     if (b.grim && !hit.lift && !hit.breaks && b.hp > 0) { if (/^(walk|stand|hurt)$/.test(b.move)) b.vx = dir * 1.4; return true; }
     if (b.who === 'hero' && b.hp > 0 && (this.given.steady(this, b) || !hit.lift && /^haul/.test(b.move))) return true; // nothing small stops the anchor, and nothing at all whoever is steady
@@ -969,6 +976,7 @@ export class World {
     // a door that hangs open stays open, an axe that is up comes down, and who still hears the bell doesn't even flinch
     if ((b.move === 'open' || b.move === 'chop' || b.daze > 0) && !hit.lift && b.hp > 0) { if (b.move !== 'chop') b.vx = dir * 1.2; return true; }
     b.daze = 0; b.face = dir > 0 ? -1 : 1; b.vx = dir * (hit.pull ? -hit.pull : hit.push);
+    if (by === this.hero && this.land && isSmall(b.who) && !/^ends/.test(by.move)) { if (b.hp <= 0 && b.y <= 0 && !hit.lift && !hit.pull) { const f = FALLS[this.arm]; if (/^(plunge|crash|dive)/.test(by.move)) b.vx = 0; else if (hit.dmg >= f.from) hit = { ...hit, lift: f.up, push: f.far }; else b.vx = dir * f.far * .4; } else if (b.hp > 0 && !hit.lift && b.y <= 0 && this.last.wears(this, b, hit.dmg, dir)) return true; }
     if (hit.lift) { b.vy = hit.lift; b.y = Math.max(b.y, .1); this.set(b, 'thrown'); b.t = 0; b.vx = dir * hit.push * .55; }
     else if (b.y > 0) { b.vy = 1.5; this.set(b, 'thrown'); }
     else if (b.hp <= 0) this.set(b, 'dying');
@@ -990,6 +998,8 @@ export class World {
     if (--a.burn % 22 || a.hp <= 0 || a.move === 'dying' || this.now(a).safe || this.scene) return; a.flash = 3; this.say({ k: 'spark', x: a.x, z: a.z, y: BODY[a.who].tall * .5, dir: 0, kind: 'fire', big: false });
     if (!isSmall(a.who)) { if (this.waif.known) return; a.hp = Math.max(1, a.hp - 3); return; } a.hp -= 3; if (a.who === 'husk') { if (a.hp <= CORE && a.move !== 'bare' && a.poise <= 0) { a.hp = CORE; a.burn = 0; this.set(a, 'burst'); this.say({ k: 'shell', x: a.x, z: a.z }); } else a.hp = Math.max(1, a.hp); } else if (a.hp <= 0 && a.y <= 0) { a.daze = 0; this.set(a, 'dying'); }
   }
+  /** The last blow of all (lastblow.ts): nothing makes it any harder or softer. */
+  ends(b: Actor, hit: Hit, dir: number) { this.hurt(b, hit, this.hero, dir); }
   /** Pulled off his feet: it costs him no life, only his footing. */
   shakes(b: Actor, n: number) { if (b.hp > 0) this.toughen(b, n); }
   private toughen(b: Actor, dmg: number) {

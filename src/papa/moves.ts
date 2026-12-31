@@ -81,7 +81,7 @@ export interface Step {
   /** Borrowed from a blow, but it is none: no light around him, or only the fire on his blade. */
   light?: 'none' | 'blade';
   /** What else happens when this drawing comes, apart from its sound (world.ts, `acts`; the last two: mount.ts). */
-  act?: 'throws' | 'burns' | 'appears' | 'looses' | 'cuts' | 'tears' | 'tolls';
+  act?: 'throws' | 'burns' | 'appears' | 'looses' | 'cuts' | 'tears' | 'tolls' | 'kneels';
 }
 
 export interface Move {
@@ -314,7 +314,11 @@ const giant: Record<string, Move> = {
   },
 };
 
+/** Whoever has lost his footing: the drawing in which he is on his knees. How he gets there and up again everybody has drawn already. */
+export const KNEELS: Partial<Record<Who, readonly [down: string, knees: string, up: string]>> = { fisher: ['fish21', 'fish210', 'fish211'], warden: ['zb3', 'zb4', 'zb2'], bearer: ['bb6', 'bb1', 'bb2'], whaler: ['wb6', 'wb1', 'wb2'], ladler: ['lb3', 'lb7', 'lb2'], jailer: ['jb3', 'jb7', 'jb2'] };
 export const MOVES: Record<Who, Record<string, Move>> = { hero, pair, dad, girl, wife, boy, giant, mender, morrow, sevrin, veyra, child, twin, yoke, stoker, ram, diver, eel, angler, collector, searcher, man, crowned, fisher: { ...fisher, lurk: lurk('fs0') }, hound: { ...hound, lurk: lurk('hha6') }, mower: { ...mower, lurk: lurk('xb4') }, whaler, bearer, jailer, wretch, ladler, husk, shrike, warden, echo, lurer, listener };
+
+for (const [who, [down, knees, up]] of Object.entries(KNEELS)) MOVES[who as Who].kneels = { steps: [{ pic: down, ticks: 9 }, { pic: knees, ticks: 118, act: 'kneels', cue: ['body'] }, { pic: up, ticks: 12 }] };
 
 /** Sounds of a moment rather than of a move (a landed blow, a parry that breaks). */
 export const MOMENT_CUES = ['farcry', 'skewer', 'deeper', 'seachain', 'seabreath', 'seaair', 'seachoke', 'seagrab', 'seagate', 'seachoir', 'seaeyes', 'seaplunge', 'eelbite', 'cslam', 'clift', 'chaul', 'cpant', 'crelief', 'cband', 'cgate', 'cpour', 'flesh', 'bellhit', 'body', 'chainbreak', 'rip', 'wstone', 'daze', 'mtug', 'mcatch', 'mrip', 'wood', 'gcatch', 'grattle', 'grace', 'hcatch', 'sob', 'gwheel', 'burnt', 'lsplash', 'uclank', 'ecut', 'ehit', 'eend', 'eglow', 'vcount', 'vcatch', 'vcrack', 'gdrag', 'swim', 'anvil', 'quench', 'obell', 'ochain', 'oiron', 'ostorm', 'ocry', 'osob', 'zap', 'fizz', 'fcrack', 'fthunder', 'fboom'];

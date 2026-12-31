@@ -47,7 +47,7 @@ export class Thorns {
     const n = this.all.indexOf(t); if (!t.way && (h.move === 'plunge' || h.move === 'crash' && !h.step && h.t < 3)) { // steel on iron, however fast he has come down
       h.y = Math.max(h.y, t.y + 14 - h.at!); h.vy = THORN.leaps; h.vx = w.held.x * LEAP.run; h.off = FLUNG; h.freeze = Math.max(h.freeze, 6); w.flight.n = 0; this.rest = 10; w.set(h, 'rise'); w.kick(h.face, 3.4, 1); w.shake(4); w.cue('dclang', h.x, 1.2); w.cue('flip', h.x); w.say({ k: 'spark', x: h.x, z: -t.y, y: 18, dir: h.face, kind: 'iron', big: true }); w.say({ k: 'own', what: 'springs', x: h.x, z: -t.y, y: 18, n }); return;
     }
-    const side = t.way || (h.x < t.x + t.w / 2 ? -1 : 1); if (/^(guard|hold|block)$/.test(h.move)) h.move = ''; if (!w.hurt(h, { dmg: THORN.dmg, from: 0, to: 0, depth: 0, push: 0, stop: 7, shake: 6, breaks: true }, h, side)) return;
+    const side = t.way || (h.x < t.x + t.w / 2 ? -1 : 1); if (/^(guard|hold|block)$/.test(h.move)) w.set(h, 'idle'); if (!w.hurt(h, { dmg: THORN.dmg, from: 0, to: 0, depth: 0, push: 0, stop: 7, shake: 6, breaks: true }, h, side)) return;
     this.rest = THORN.rests; w.cue('xstick', h.x, .9); w.say({ k: 'own', what: 'bites', x: h.x, z: -t.y, y: 14, n }); if (h.hp <= 0) return;
     h.y = Math.max(h.y, .1); h.vy = t.way ? THORN.off : THORN.up; h.vx = side * THORN.away; h.off = FLUNG; h.numb = THORN.numb; h.move = ''; w.set(h, 'rise');
   }

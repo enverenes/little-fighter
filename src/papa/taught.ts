@@ -8,6 +8,12 @@ const AWAY: Hit = { dmg: 14, from: -20, to: 66, depth: 22, push: 3.4, stop: 6, s
 const WHEEL: Hit = { dmg: 13, from: -82, to: 74, depth: 28, push: 3, stop: 5, shake: 4, breaks: true }, QUAKE: Hit = { dmg: 34, from: -4, to: 78, depth: 24, push: 6, lift: 4, stop: 14, shake: 13, breaks: true }, GRAPPLE: Hit = { dmg: 14, from: 0, to: 132, depth: 20, push: 0, stop: 8, shake: 5, breaks: true };
 
 export const taught: Record<string, Move> = {
+  /** Ending whoever kneels before him (lastblow.ts): the long blade goes in, stays there for a breath, and comes out at the top. */
+  ends1: { steps: beats([3, 'D24-28/2', { cue: ['effort'], safe: true }], [2, 'D29-30', { cue: ['thrust'], safe: true }], [2, 'D72', { safe: true, act: 'cuts' }], [15, 'D73-86', { safe: true }], [4, 'C13', { safe: true, act: 'tears', cue: ['heavy'] }], [5, 'C14-15', { safe: true }], [8, 'C16-17', { safe: true }], [10, 'Xd13-16', { free: true, cue: ['cloth'] }]) },
+  /** With the short blade it is sooner over. */
+  ends2: { steps: beats([3, 'Sa40 Sa43', { cue: ['effort'], safe: true }], [2, 'Sa45', { safe: true, act: 'cuts', cue: ['qcut'] }], [9, 'Sa46-50', { safe: true }], [2, 'Sb54', { safe: true, act: 'tears', cue: ['qcut'] }], [6, 'Sb56-58', { safe: true }], [12, 'Sb60 Sb63 Sb66 Sb69', { free: true, cue: ['cloth'] }]) },
+  /** And the anchor comes down on him. */
+  ends3: { steps: beats([9, 'Aa49-56 Aa58', { safe: true, cue: ['aswing', 'effort'] }], [4, 'Aa60-62', { safe: true }], [3, 'Aa63', { safe: true, act: 'tears', cue: ['ground'] }], [4, 'Aa64-65', { safe: true }], [16, 'Aa66-78/2', { safe: true }], [14, 'Aa79-92', { free: true, cue: ['adrag'] }]) },
   /** LUNGE: out of the run, the blade far ahead of him. */
   cut0: { steps: beats([3, 'D24-28/2', { cue: ['effort'], move: 14 }], [2, 'D29', { cue: ['thrust'], move: 16 }], [2, 'D30', { move: 34 }], [3, 'D72', { move: 26, hit: LANCE }], [6, 'D73-77', { move: 18, hit: LANCE }], [9, 'D78-86', { move: 6, cue: ['skid'] }], [5, 'D87-91', { free: true }], [6, 'D92-97', { free: true, cue: ['cloth'] }]) },
   /** PARTING: he goes back from them, and turns once with the blade while he goes. */
