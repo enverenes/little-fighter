@@ -14,6 +14,8 @@ export interface Lost { readonly place: Place; readonly x: number; readonly at: 
 export const COINS = { lies: 24, next: 4, flies: 46, /** From when on it circles him, how wide and how often, and how long its light is seen behind it. */ rounds: .5, wide: 25, turns: 1.45, tail: 15, few: 5, some: 9, many: 34, near: 26, pull: .32, shows: 170 } as const;
 /** One piece. While it flies `u` goes from 0 to 1: it leaps up, falls towards him wherever he is by then, circles him closer and closer, and is gone in him. */
 export interface Coin { x: number; y: number; vx: number; vy: number; /** Ticks since it came out; below 0 it is still inside. */ t: number; s: 'falls' | 'lies' | 'flies'; u: number; /** When it leaves. */ goes: number; worth: number; iron: boolean; /** Where in its turning it is, and how fast it turns. */ spin: number; turns: number; hops: number; from: readonly [number, number]; /** Where on its circle it begins, which way round, and how high it leaps. */ way: readonly [angle: number, dir: number, high: number]; /** It is behind him just now. */ back: boolean; /** Where it has just been, the newest last. */ trail: (readonly [x: number, y: number, back: boolean])[] }
+/** The tune they make, piece by piece: how much higher than the first. */
+const TUNE = [.749, .841, 1, 1.122, 1.26, 1.498, 1.682, 2, 2.245, 2.52] as const;
 
 export class Purse {
   coins: Coin[] = []; /** How long the number is still seen, and how long ago the last piece arrived. */ shows = 0; rang = 99; /** How long ago the last one of many arrived. */ whole = 99; /** How many have arrived one after the other. */ run = 0;
@@ -65,6 +67,6 @@ export class Purse {
     if (c.s === 'lies') return; const y = c.y; c.vy -= COINS.pull; c.y += c.vy; if (c.vx && l.stone(c.x + c.vx, y + 2)) c.vx *= -.5; c.x += c.vx; const g = l.under(c.x, y + 1, 1);
     if (c.vy < 0 && c.y <= g && y >= g - 1) { c.y = g; c.hops++; if (!this.hush) { this.hush = 3; w.cue('coin', c.x, .8 + this.any() * .35 + (c.iron ? -.35 : 0), .5 / c.hops); } if (c.hops > 2 || c.vy > -1.4) { c.s = 'lies'; c.vx = c.vy = 0; } else { c.vy *= -.44; c.vx *= .62; c.turns *= .8; } }
   }
-  /** One more. Each rings a little higher than the one before, and the last one rings long. */
-  private comes(w: World, c: Coin) { this.run++; this.rang = 0; this.shows = COINS.shows; const h = w.hero, end = !this.coins.some(o => o !== c && o.u < 1); w.cue('coin', h.x, Math.min(2, 1.05 + this.run * .055), .42); if (end) { this.whole = 0; w.cue('purse', h.x, 1.35, .55); } }
+  /** One more. Together they make a little tune that climbs, and the last one closes it. */
+  private comes(w: World, c: Coin) { const h = w.hero, end = !this.coins.some(o => o !== c && o.u < 1); if (this.rang > 2 || !this.run) { w.cue('gather', h.x, TUNE[Math.min(this.run, TUNE.length - 1)], this.run ? .4 : .46); this.run++; this.rang = 0; } this.shows = COINS.shows; if (end) { this.whole = 0; w.cue('gathered', h.x, 1, .6); } }
 }

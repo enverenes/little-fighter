@@ -1,13 +1,16 @@
 // What he once made for her cradle, out of driftwood and floats, as he sees it in the fire: it hangs over black water, on the right the house, and with every word he gives there is less of the house. Everything stands on a board of 320 by 180 dots of its own.
-import { cels } from './cels';
-import { MOVES } from './moves';
 import { across, type Limb, type Oath } from './sworn';
 import { LIMBS, VOWS, WOOD, type Float, type Vows } from './vows';
+import { STREET } from './world';
 import type { View } from './view';
 import { grain } from './ink';
 import { ARMED } from './two';
+import { Rehearsal } from './rehearse';
+import { FINE } from './ink';
 
-const W = 320, H = 180, SEA = 113, HOUSE = 186, BALL = { x: 100, y: 146, r: 32, feet: 168 } as const, R = 8.7;
+const W = 320, H = 180, SEA = 113, HOUSE = 186, R = 8.7;
+/** The water over which he sees himself do what he looks at: where it lies on the screen and how large it is, in dots of the screen, how much of the ground is seen under his boots, and how much air there is at least over his head. */
+const SEEN = { x: 262, y: 440, w: 488, h: 272, low: 50, over: 34 } as const, FEET = 62;
 /** The sign on each of them, where it isn't called what the word is, and what it is called on the board. */
 const SIGN: Partial<Record<Oath, string>> = { steady: 'fast', tremor: 'split', kindled: 'flame', lunge: 'edge', fetch: 'catch', bulwark: 'wall' };
 const NAMES: Record<Oath, string> = {
@@ -20,33 +23,21 @@ const PIECES: Record<Limb, string> = { all: 'i_spiral', sword: ARMED.sword, anch
 const ink = (s: string) => (255 << 24 | parseInt(s.slice(5, 7), 16) << 16 | parseInt(s.slice(3, 5), 16) << 8 | parseInt(s.slice(1, 3), 16)) >>> 0, inks = (...l: string[]) => l.map(ink);
 const ROPE = inks('#150e14', '#33222a', '#5a3d36', '#8a6246', '#c0935e', '#e8c386'), GLOWS = inks('#ffc04e', '#ef8d2c', '#8a3414', '#3a1712'), SPARK = inks('#6e2413', '#b84a18', '#ef8d2c', '#ffc04e', '#fff0b4'), RIPPLE = inks('#0c1022', '#161a35'), RING = inks('#ffe9b0', '#fff7cf', '#ffc04e', '#ef8d2c'), WET = inks('#a9d4c6', '#4a8088', '#24505a');
 const noise = (x: number, y: number) => { const q = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return q - Math.floor(q); };
-/** In the great float he does what he looks at, over and over: which drawings, each so many ticks, and at which tick of it something happens around him. */
-/** One drawing of it: for how long, whether it strikes, how far he goes in it and how high he is. */
-type Cel = readonly [pic: string, ticks: number, hits?: boolean, goes?: number, up?: number];
-interface Shows { readonly pics: readonly Cel[]; readonly long: number; readonly at: number }
-const of = (move: string, from = 0, to = 1) => { const s = MOVES.hero[move].steps, l = s.slice(Math.floor(s.length * from), Math.ceil(s.length * to)); return l.map((q): Cel => [q.pic, q.ticks, !!q.hit, q.move ?? 0]); }, /** He waits with the sword low behind him: upright he would be higher than the glass. */ rest = (n: number) => cels('I1-95/2').slice(0, Math.round(n / 3)).map((p): Cel => [p, 3]);
-const shows = (at: number, ...l: (readonly Cel[])[]): Shows => { const pics = l.flat(); return { pics, long: pics.reduce((n, q) => n + q[1], 0), at }; }, until = (move: string, n = 40) => { let t = n; for (const s of MOVES.hero[move].steps) { if (s.hit) return t; t += s.ticks; } return t; };
-/** Where the first blow of it lands, and out of a move only the part before he stands again. */
-const hits = (...m: string[]): Shows => shows(until(m[0]), rest(40), ...m.map((q, i) => i < m.length - 1 ? MOVES.hero[q].steps.filter(k => !k.free).map((k): Cel => [k.pic, k.ticks, !!k.hit, k.move ?? 0]) : of(q)), rest(50));
-const UP = 21, air = (...m: string[]) => shows(0, rest(40), of('crouch'), cels('J16-19 J20-24/2').map((p, i, l): Cel => [p, 2, false, 0, Math.round(UP * (1 - (1 - (i + 1) / l.length) ** 2))]), ...m.map((q, k) => of(q).map(([p, t, hit], i, l): Cel => [p, t, hit, 0, k < m.length - 1 ? UP : Math.round(UP * Math.min(1, 2.6 * (1 - (i + 1) / l.length)))])), of('land'), rest(50));
-const SHOWS: Record<Oath, Shows> = {
-  breath: shows(40, rest(40), of('roll'), rest(60)), counter: shows(0, rest(40), of('roll', 0, .6), of('dash'), rest(50)), great: shows(until('howl'), rest(40), of('howl'), rest(60)), ghost: hits('cut1', 'cut2'), wing: air('air1', 'air1', 'air1'),
-  turned: shows(56, rest(40), of('guard'), of('block'), of('cut1'), rest(50)), steady: shows(46, rest(40), of('slam'), rest(50)), blood: hits('cut1', 'cut2'), rises: shows(0, rest(40), of('floor'), of('wake'), rest(60)), hook: shows(40 + of('toss').reduce((n, q) => n + q[1], 0), rest(40), of('toss'), of('reel'), rest(50)), whirl: shows(40 + of('toss').reduce((n, q) => n + q[1], 0), rest(40), of('toss'), of('reel'), of('cut3'), rest(50)), trail: hits('cut2'), ring: shows(0, rest(40), of('knell'), rest(50)),
-  heavy: shows(0, rest(40), of('slam'), rest(50)), round: hits('cut3', 'cut8'), kindled: shows(56, rest(40), of('guard'), of('block'), of('cut1'), rest(50)), fifth: hits('cut4', 'cut9'), twice: air('dive', 'dive2'), spring: air('dive', 'crash', 'dive'), lunge: shows(0, rest(20), of('run'), of('cut0'), rest(50)), parting: hits('cut1', 'cut7'),
-  tremor: hits('haul4'), mill: hits('haul5', 'haul5', 'haul5'), crush: hits('haul3'), gather: hits('haul1', 'haul2', 'haul3'), fetch: hits('yank'), hitch: hits('haul6'), bulwark: shows(56, rest(40), of('guard'), of('block'), rest(60)), answer: hits('haul1', 'haul2'),
-  bleed: hits('quick1', 'quick2', 'quick3', 'quick4'), numb: hits('quick2'), burst: hits('quick4'), swift: hits('quick1', 'cut3'), four: air('skim', 'skim', 'skim', 'skim'), hop: air('skim', 'float', 'skim'), flicker: shows(0, rest(40), of('roll'), of('roll'), rest(50)), through: shows(0, rest(40), of('roll'), rest(60)),
-};
-
-/** What is played in the great float: how many dots it is across, where they stand, where he begins and who stands across from him. Some of it is nobody's business but his own; and some of it begins with a blow of the other one. */
-const STAGE = { size: 128, floor: 107, his: 42, other: 94 } as const, ALONE = new Set<Oath>(['rises', 'great', 'trail', 'ring']), MEETS = new Set<Oath>(['breath', 'turned', 'steady', 'kindled', 'bulwark', 'answer']);
-
-/** In the glass there is a little light on everything, most of it from above and from the left: his hair would be lost in the dark otherwise. */
-const lifts = (p: number, edge: boolean) => { let r = p & 255, g = p >> 8 & 255, b = p >> 16 & 255; const l = r * .3 + g * .59 + b * .11, k = Math.max(0, 1 - l / 60) * (edge ? 1 : .42); r += 34 * k; g += 48 * k; b += 58 * k; return (255 << 24 | Math.min(255, Math.round(b)) << 16 | Math.min(255, Math.round(g)) << 8 | Math.min(255, Math.round(r))) >>> 0; };
+/** How the picture on the water ends: in torn rows, further in on the one and less on the next. */
+const torn = (x: number, y: number) => { const { w, h } = SEEN, k = grain(x * .011, y * .16) * .7 + grain(x * .05 + 9, y * .31) * .3, side = Math.min(x, w - x) / 46, up = Math.min(y / 26, (h - y) / 34); return Math.min(side, up) - k; };
 
 export class Boughs {
-  private readonly board: HTMLCanvasElement; private readonly c: CanvasRenderingContext2D; private readonly d: ImageData; private readonly a: Uint32Array; private readonly small: CanvasRenderingContext2D; private readonly stage: CanvasRenderingContext2D;
+  private readonly board: HTMLCanvasElement; private readonly c: CanvasRenderingContext2D; private readonly d: ImageData; private readonly a: Uint32Array; private readonly small: CanvasRenderingContext2D; private readonly stage: CanvasRenderingContext2D; private readonly edge: HTMLCanvasElement; private shown: Rehearsal | null = null; private top = 0;
   private bits = new Map<string, { w: number; h: number; x: number; y: number; p: Uint32Array }>(); private films: (Uint32Array | null)[] = []; private order: Record<'wife' | 'girl', Float32Array> | null = null; private time = 0; private light = 1;
-  constructor(private readonly v: View) { const make = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }; this.board = make(W, H); this.c = this.board.getContext('2d')!; this.d = this.c.createImageData(W, H); this.a = new Uint32Array(this.d.data.buffer); this.small = make(160, 110).getContext('2d', { willReadFrequently: true })!; this.stage = make(STAGE.size, STAGE.size).getContext('2d', { willReadFrequently: true })!; this.stage.imageSmoothingEnabled = false; }
+  constructor(private readonly v: View) { const make = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }; this.board = make(W, H); this.c = this.board.getContext('2d')!; this.d = this.c.createImageData(W, H); this.a = new Uint32Array(this.d.data.buffer); this.small = make(160, 110).getContext('2d', { willReadFrequently: true })!; this.stage = make(SEEN.w, SEEN.h).getContext('2d')!; this.stage.imageSmoothingEnabled = false; this.edge = make(SEEN.w, SEEN.h);
+    const g = this.edge.getContext('2d')!; for (let y = 0; y < SEEN.h; y += 4) for (let x = 0; x < SEEN.w; x += 4) { const k = torn(x, y); if (k > 0) { g.fillStyle = k < .1 ? 'rgba(0,0,0,.55)' : '#000'; g.fillRect(x, y, 4, 4); } } }
+  /** One tick of what he sees there, as long as the board is wholly there. False: nothing is to be seen, and the world outside is what it was. */
+  sees(q: Vows): boolean {
+    const v = this.v, s = this.shown; if (q.open < 1) { if (s) { this.shown = null; v.fresh(); } return false; } if (!s) { v.fresh(); this.shown = new Rehearsal(q.pick.id, SEEN.w / FINE); this.top = 0; return true; }
+    if (s.of !== q.pick.id) { s.shows(q.pick.id); v.fresh(); this.top = 0; } else if (s.tick()) { v.fresh(); this.top = 0; } else for (const b of s.w.beats) s.w.painted(() => v.react(b, s.w)); this.top += (Math.min(0, SEEN.h - SEEN.low - SEEN.over - (s.w.hero.y + FEET) * FINE) - this.top) * (s.t < 2 ? 1 : .24); s.w.painted(() => v.tick(s.w, null, 0)); return true;
+  }
+  /** He has turned away from it. */
+  leaves() { if (this.shown) { this.shown = null; this.v.fresh(); } return false; }
   /** A piece of the sheet, as dots. */
   private bit(name: string) {
     let b = this.bits.get(name); if (b) return b; const [x, y, w, h, ax, ay] = this.v.frames.oath[name] as number[], c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(this.v.img.oath, x, y, w, h, 0, 0, w, h);
@@ -91,11 +82,11 @@ export class Boughs {
     }
     for (const a of all) { const st = q.state(a.f), sign = SIGN[a.f.id] ?? a.f.id; if (st === 'lit') this.shine(a.x, a.y > 60 ? .75 : .55); this.float(sign, st === 'shut' ? 'far' : st, a.x, a.y); if (st === 'shut') this.dims(a.x, a.y); if (st === 'lit') this.put('knot', a.x - 3, a.y - 14 - (q.last === a.f.id && q.caught >= 0 ? Math.max(0, 5 - q.caught / 2.2) : 0)); }
     const at = all.find(a => a.f === q.pick)!; if (q.going < 0) for (let j = -11; j <= 11; j++) for (let i = -11; i <= 11; i++) { const r = Math.hypot(i, j); if (r > R && r <= R + 1.15) this.dot(Math.round(at.x) + i, Math.round(at.y) + j, q.state(q.pick) === 'shut' ? ROPE[2] : RING[0]); }
-    this.shows(q); this.words(q, at); return at;
+    this.words(q, at); return at;
   }
   /** The words he can still give: small flames over the water. The one he is about to give goes up to its float, and around it light closes that comes out of the house. */
   private words(q: Vows, at: { x: number; y: number }) {
-    const t = this.time / 60, home = (n: number) => [146 + n % 4 * 12, 128 - n % 2 * 6 + (n > 3 ? 14 : 0)] as const, flame = (x: number, y: number) => this.put(`flame${Math.floor(t * 9 + x) % 3}`, x - 3, y - 4 + 1.4 * Math.sin(t * 2.3 + x));
+    const t = this.time / 60, home = (n: number) => [10 + n % 4 * 12, 149 - n % 2 * 3 + (n > 3 ? 9 : 0)] as const, flame = (x: number, y: number) => this.put(`flame${Math.floor(t * 9 + x) % 3}`, x - 3, y - 4 + 1.4 * Math.sin(t * 2.3 + x));
     for (let n = 0; n < (q.limb === 'all' ? Math.min(8, q.owes) : 0); n++) { const [x, y] = home(n); if (n === q.owes - 1 && q.held > 0) { const u0 = Math.min(1, q.part / .34), u = u0 * u0 * (3 - 2 * u0), v = 1 - u; flame(v * v * x + 2 * u * v * (at.x + 26) + u * u * at.x, v * v * y + 2 * u * v * (at.y + 34) + u * u * (at.y + 1)); } else { this.shine(x, .35, y + 10); flame(x, y); } }
     if (q.held > 0) {
       for (let k = 0; k < 150; k++) if (k / 150 <= q.part) { const g = -Math.PI / 2 + 2 * Math.PI * k / 150; for (const r of [10.7, 11.5]) this.dot(Math.round(at.x) + r * Math.cos(g), Math.round(at.y) + r * Math.sin(g), RING[q.part - k / 150 < .07 ? 1 : r < 11 ? 2 : 3]); }
@@ -103,40 +94,23 @@ export class Boughs {
     }
     if (q.caught >= 0 && q.caught < 34) { const u = q.caught / 60, r = u < .034 ? 11.6 : 10.6; if (u < .1) for (let j = -12; j <= 12; j++) for (let i = -12; i <= 12; i++) { const d = Math.hypot(i, j); if (d <= r && !(u >= .066 && d < 8.8)) this.dot(at.x + i, at.y + j, RING[u < .034 ? 1 : 0]); } for (let k = 0; k < 16; k++) { const g = k * 2.4, s = (34 + 20 * noise(k, 5)) * u; if (u < .32 + .2 * noise(k, 6)) this.dot(at.x + (10 + s) * Math.cos(g), at.y + (10 + s) * Math.sin(g) + 60 * u * u, SPARK[u < .12 ? 4 : u < .28 ? 3 : 1]); } }
   }
-  /** The great float: what he would be able to do is seen in it. */
-  private shows(q: Vows) {
-    const { x: cx, y: cy, r, feet } = BALL, s = SHOWS[q.pick.id], t = q.since % s.long; this.put('ball', this.bit('ball').x, this.bit('ball').y);
-    const u = t - s.at, inside = (px: number, py: number, k: number) => { if (Math.hypot(px - cx, py - cy) < r - 2 && py <= feet) this.dot(px, py, k); };
-    if (q.pick.id === 'breath') for (let k = 0; k < 13; k++) { const fast = (t < s.at ? t * 1.6 : s.at * 1.6 + Math.min(u, 70) * .16 + Math.max(0, u - 70) * 1.6), py = cy - r + (noise(k, 2) * 60 + fast) % 58, px = cx - 26 + k * 4.2; inside(px, py, WET[1]); inside(px, py + 1, WET[0]); if (t < s.at || u > 70) inside(px, py - 1, WET[2]); }
-    if ((q.pick.id === 'turned' || q.pick.id === 'kindled' || q.pick.id === 'steady') && u >= 0 && u < 22) { const side = q.pick.id === 'steady' ? -1 : 1; for (let m = 0; m < 9; m++) { const g = (m / 8 - .5) * 2.4 + (side < 0 ? Math.PI : 0), v = u * (1.1 + noise(m, 5)); inside(cx + side * 9 + Math.cos(g) * v, cy + 1 + Math.sin(g) * v + u * u * .03, u < 5 ? SPARK[4] : u < 12 ? SPARK[3] : SPARK[1]); } }
-    if (q.pick.id === 'great' && u >= 0 && u < 56) for (let m = 0; m < 30; m++) { const v = u - noise(m, 7) * 26; if (v > 0 && v < 30) inside(cx - 26 + noise(m, 8) * 52, feet - v * (1 + noise(m, 9)), SPARK[v < 10 ? 4 : v < 20 ? 3 : 1]); }
-    this.put('rim', this.bit('rim').x, this.bit('rim').y);
-  }
-  /** Himself in it, as big as he is outside and with the light of his blows, and somebody to show it on. Whoever is shown has the same dots as everywhere else in the game. */
-  private plays(q: Vows, seen: number) {
-    const id = q.pick.id, s = SHOWS[id], t = q.since % s.long, c = this.stage, v = this.v, N = STAGE.size, floor = STAGE.floor; let i = 0, n = 0, x: number = STAGE.his, last = -99; const heft = (pic: string) => q.limb === 'anchor' && v.frames.hero[pic + '~'] ? pic + '~' : pic;
-    const until = (to: number) => { i = n = 0; x = STAGE.his; last = -99; for (;;) { const [, long, hits, goes] = s.pics[i], in_ = Math.min(long, to - n); x = Math.max(16, Math.min(N - 30, x + (goes ?? 0) * in_ / long)); if (hits) last = n; if (i >= s.pics.length - 1 || n + long > to) return; n += long; i++; } };
-    c.clearRect(0, 0, N, N); const foe = (pic: string, at: number) => v.sprite('fisher', pic, at, floor, -1, '', c), cel = (move: string, at: number) => { const l = MOVES.fisher[move].steps; let k = 0; while (k < l.length - 1 && at >= l[k].ticks) at -= l[k++].ticks; return l[k].pic; };
-    if (!ALONE.has(id)) {
-      until(t); const since = t - last, strikes = MEETS.has(id) ? s.at - MOVES.fisher.hook.steps.slice(0, MOVES.fisher.hook.steps.findIndex(k => k.hit)).reduce((m, k) => m + k.ticks, 0) : 999, pulled = id === 'hook' || id === 'whirl' ? Math.max(0, Math.min(1, (t - s.at) / 24)) : 0;
-      foe(id === 'crush' ? cel('floor', 0) : t >= strikes && t < s.at + 30 ? cel('hook', t - strikes) : since < 20 || pulled > 0 && pulled < 1 ? cel('hurt', since < 20 ? since : 6) : 'fs0', STAGE.other + 14 * (1 - pulled) * (id === 'hook' || id === 'whirl' ? 1 : 0));
-    }
-    if (id === 'ghost') { until(Math.max(0, t - 15)); const [pic] = s.pics[i]; if (t - 15 > s.at - 14 && t - 15 < s.long - 50) for (const [see, tone] of [[.78], [.5, '#5e1626']] as [number, string?][]) { c.globalAlpha = see; v.sprite('hero', pic, N - 8, floor, -1, tone, c); } c.globalAlpha = 1; }
-    until(t); const [pic, , , , up] = s.pics[i]; v.figure(c, 'hero', heft(pic), Math.round(x), floor - (up ?? 0)); if ((id === 'hook' || id === 'whirl') && t > s.at + 2 && t < s.at + 26) { const a = Math.round(x) + 30, b = STAGE.other + 6 - Math.round(14 * (t - s.at) / 24); for (let k = a; k < b; k += 4) { c.fillStyle = k / 4 % 2 < 1 ? '#aeb6bd' : '#6f7a86'; c.fillRect(k, floor - 38 + Math.round(3 * Math.sin((k - a) / Math.max(1, b - a) * Math.PI)), 3, 2); } }
-    const im = c.getImageData(0, 0, N, N), d = new Uint32Array(im.data.buffer), was = d.slice(), R2 = (BALL.r - 2) * 2;
-    for (let y = 0; y < N; y++) for (let k = 0; k < N; k++) { const o = y * N + k; if (Math.hypot(k + .5 - N / 2, y + .5 - N / 2) >= R2) { d[o] = 0; continue; } if (y <= floor + 1) { if (was[o] >>> 24 > 128) d[o] = lifts(was[o], (was[o - N] ?? 0) >>> 24 < 129 || (was[o - 1] ?? 0) >>> 24 < 129); continue; } const p = was[(2 * floor + 2 - y) * N + k]; d[o] = p >>> 24 > 128 && noise(k >> 1, (y >> 1) + Math.floor(this.time / 10)) > .45 ? (255 << 24 | (p >> 16 & 255) >> 2 << 16 | (p >> 8 & 255) >> 2 << 8 | (p & 255) >> 2) >>> 0 : 0; }
-    c.putImageData(im, 0, 0); const g = v.g; g.globalAlpha = seen; g.drawImage(c.canvas, BALL.x * 4 - N, BALL.y * 4 - N, N * 2, N * 2); g.globalAlpha = 1;
+  /** Himself, on the water: a piece of the game as it is, torn at its edges. The eye goes up with him when he leaps. */
+  private plays() {
+    const s = this.shown; if (!s) return; const v = this.v, g = v.g, c = this.stage, w = s.w, h = w.hero; v.bare = true; w.painted(() => v.draw(w)); v.bare = false;
+    const ground = (STREET.top + h.z + w.land!.high) * FINE, head = ground - (h.y + FEET) * FINE, base = ground + SEEN.low - SEEN.h, x = Math.max(0, Math.min(W * 4 - SEEN.w, Math.round((s.x0 - w.pane) * FINE / 2) * 2)), y = Math.max(0, Math.min(H * 4 - SEEN.h, Math.round((base + this.top) / 2) * 2));
+    c.globalCompositeOperation = 'copy'; c.globalAlpha = 1; c.drawImage(g.canvas, x, y, SEEN.w, SEEN.h, 0, 0, SEEN.w, SEEN.h); if (s.bleeds) { const bx = Math.round((h.x - s.x0) * FINE / 2) * 2 - 26, by = Math.max(12, Math.round((head - y) / 2) * 2 - 8); c.globalCompositeOperation = 'source-over'; c.fillStyle = '#0c0a10'; c.fillRect(bx - 2, by - 2, 56, 8); c.fillStyle = '#c8262c'; c.fillRect(bx, by, Math.round(26 * Math.max(0, h.hp) / h.max) * 2, 4); }
+    c.globalCompositeOperation = 'destination-in'; c.drawImage(this.edge, 0, 0);
   }
   /** Over the whole screen, as far as it is there already: it comes out of the fire. */
   draw(q: Vows, fire: readonly [x: number, y: number]) {
-    this.time++; const at = this.paint(q), o = q.open; if (o < 1) { const far = o * 380, a = this.a; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = Math.hypot(x - fire[0] / 2, y - fire[1] / 2) + (grain(Math.floor(x / 2) * 1.7, Math.floor(y / 2) * 2.3) - .5) * 26; if (d > far) a[y * W + x] = d < far + 5 && o > 0 ? SPARK[d < far + 2 ? 3 : 1] : 0; } }
-    this.c.putImageData(this.d, 0, 0); const g = this.v.g; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(this.board, 0, 0, W * 4, H * 4); if (o > .8) this.plays(q, Math.min(1, (o - .8) * 5));
+    this.time++; this.plays(); const at = this.paint(q), o = q.open; if (o < 1) { const far = o * 380, a = this.a; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = Math.hypot(x - fire[0] / 2, y - fire[1] / 2) + (grain(Math.floor(x / 2) * 1.7, Math.floor(y / 2) * 2.3) - .5) * 26; if (d > far) a[y * W + x] = d < far + 5 && o > 0 ? SPARK[d < far + 2 ? 3 : 1] : 0; } }
+    this.c.putImageData(this.d, 0, 0); const g = this.v.g; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(this.board, 0, 0, W * 4, H * 4); if (this.shown) { g.globalAlpha = Math.floor(this.shown.light * 5) / 5; g.drawImage(this.stage.canvas, SEEN.x, SEEN.y); g.globalAlpha = 1; }
     if (o < 1 || q.going >= 0) return; const hud = this.v.hud, tone = (st: string) => st === 'lit' ? '#ffce7a' : st === 'open' ? '#efe4c6' : '#7d776c';
     for (const [i, l] of q.limbs.entries()) { hud.put(g, l === q.limb ? 'box1' : 'box', 24 + i * 47, 470); hud.icon(g, PIECES[l], 24 + i * 47 + 22, 491); }
     hud.text(g, NAMES[q.pick.id], 26, 540, 2, tone(q.state(q.pick))); if (q.limb !== 'all') { hud.sum(g, 84, 574, q.purse.iron, 3, 0, false, true); if (q.state(q.pick) === 'open') hud.sum(g, Math.round(at.x) * 4 + (q.pick.side ? 74 : 104), Math.round(at.y + 25) * 4 - 26, q.iron, 3, 0, false, true, q.rich ? '#ffce7a' : '#d8574a'); } const again = q.ropes > 0 && q.sworn.length > 0; if (again) { hud.icon(g, 'i_chain', 46, 640); hud.text(g, String(q.ropes), 66, 633, 2, '#efe4c6'); }
     // the keys last: they leave the picture as they found it
     if (again) hud.want(g, { keys: ['rage'], how: 'hold', now: false, part: q.untied / VOWS.unties }, 116, 658); if (q.limbs.length > 1) hud.want(g, { keys: ['swap'], now: false }, 24 + q.limbs.length * 47 + 24, 508);
     if (q.may && q.t > VOWS.comes + 20) hud.want(g, { keys: ['attack'], how: 'hold', now: true, part: q.part }, Math.round(at.x) * 4, Math.round(at.y + 25) * 4);
-    else if (!q.rich && (q.caught < 0 ? q.t > 90 : q.caught > VOWS.looks)) hud.want(g, { keys: ['jump'], now: true }, 154 * 4, 160 * 4);
+    else if (!q.rich && (q.caught < 0 ? q.t > 90 : q.caught > VOWS.looks)) hud.want(g, { keys: ['jump'], now: true }, 52 * 4, 166 * 4);
   }
 }

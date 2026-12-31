@@ -102,7 +102,7 @@ export class Sound {
     this.last.set(name, { take, at: t });
     const b = this.ready.get(takes ? `${name}_${take}` : name); if (!b) return;
     const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner();
-    s.buffer = b; s.playbackRate.value = pitch * (takes ? .96 + Math.random() * .08 : 1); g.gain.value = level * (.92 + Math.random() * .16); p.pan.value = Math.max(-.8, Math.min(.8, pan));
+    s.buffer = b; s.playbackRate.value = pitch * (takes && !name.startsWith('gather') ? .96 + Math.random() * .08 : 1); g.gain.value = level * (.92 + Math.random() * .16); p.pan.value = Math.max(-.8, Math.min(.8, pan));
     this.track(s).connect(g).connect(p).connect(this.fx); s.start(); if (name === 'farcry') this.makesRoom(.22, b.duration * .7);
   }
   /** The music and the wind step back for somebody who has to be heard. */

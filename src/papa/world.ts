@@ -55,7 +55,7 @@ import { furnish, GRAVE, meanwhile, rest, strikesIt } from './ends';
 import { Yard } from './yard';
 import { theyCame, bellFalls, bridgeFalls, bridgeIntro, cellsIntro, childIntro, churchIntro, finishIt, floodComes, foundryIntro, galeComes, goesDown, heHums, hearsTheSea, hisChain, intoReeds, leavesIt, lightsOut, letsFind, millIntro, morrowIntro, fortySailed, theFortieth, onlyDown, openDoors, openWater, pastHerWatch, roused, seaGoesBack, seaIntro, sevrinIntro, stepsIn, tooCold, veyraIntro, villageIntro, whatIsLeft, hisHouse, whoLiesThere, wreckIntro } from './scenes';
 import type { PartName } from './score';
-import { HANGS, ONCE_MORE, SLASHES, slashes } from './slash';
+import { HANGS, ONCE_MORE, SLASHES, slashes, DOWN, HEFTED, TWICE } from './slash';
 import { Smith } from './smith';
 import type { Oath } from './sworn';
 import { allSailed } from './loft';
@@ -124,7 +124,7 @@ export type Beat =
   /** What he has cut closes again. */
   | { k: 'heal'; x: number; z: number }
   /** A little of his own strength comes back to him. He has taken something the water gave him. */
-  | { k: 'star'; /** Where, and which. */ of: string } | { k: 'gets'; /** Where, and what (trove.ts). */ of: string; what: Kept } | { k: 'woken'; /** Which of the fires (hearths.ts). */ of: string } | { k: 'breath'; /** From whose blow he has just taken it. */ x: number; z: number } | { k: 'rests'; /** He has asked for it himself. */ asks?: boolean } | { k: 'mend'; x: number; z: number } | { k: 'took'; prize: Prize; x: number; z: number }
+  | { k: 'star'; /** Where, and which. */ of: string } | { k: 'gets'; /** Where, and what (trove.ts). */ of: string; what: Kept } | { k: 'woken'; /** Which of the fires (hearths.ts). */ of: string } | { k: 'breath'; /** From whose blow he has just taken it. */ x: number; z: number } | { k: 'spring'; /** Under his boots. */ x: number; z: number; y: number } | { k: 'rests'; /** He has asked for it himself. */ asks?: boolean } | { k: 'mend'; x: number; z: number } | { k: 'took'; prize: Prize; x: number; z: number }
   /** Whoever was speaking or singing falls silent. */
   | { k: 'quiet' }
   /** Something so great that the music strikes with it (score.ts). */
@@ -700,6 +700,7 @@ export class World {
       if (a.move === 'guard') { this.set(a, 'hold'); return; }
       if (a.move === 'block' && this.held.guard) { this.set(a, 'hold'); return; }
       if (a.move === 'toss' && this.chain.link) { this.set(a, 'reach'); return; }
+      if (a.move === 'airspring') { this.set(a, 'float'); return; }
       if (a.y > 0 && (a.move === 'skim' || a.move === 'hail' || a.move === 'heave' || SLASHES.test(a.move))) { this.set(a, 'drop'); return; }
       if (a.move === 'struck' || a.move === 'yield') { this.set(a, 'bare'); return; }
       this.set(a, 'idle'); return;
@@ -758,10 +759,12 @@ export class World {
     }
     const s = this.now(a), len = Math.hypot(p.x, p.z), dx = len > 1 ? p.x / len : p.x, dz = len > 1 ? p.z / len : p.z;
     if (this.two.spare && this.want.swap <= BUFFER && !this.quiet && this.turns(a, p, !!s.free)) return;
+    if (a.move === 'heave' && a.vy < 0 && !s.hit && this.now(a).act !== 'swings' && a.y < DOWN) { const i = this.def(a).steps.findIndex(q => q.act === 'swings'); if (a.step < i) { a.step = i; a.t = 0; this.enter(a); return; } }
     if (AIR.has(a.move) || SLASHES.test(a.move) && !!s.free && a.y > 0) {
       if (!this.land) { a.vx += (dx * 2.3 - a.vx) * .12; a.z += dz * .9; }
       if (dx && (AIR.has(a.move) || this.want.attack <= BUFFER)) a.face = dx > 0 ? 1 : -1;
       if (this.gifts.has('storm') && !this.flight.n && this.want.jump <= BUFFER) { if (this.rage >= FLIT.price) { this.take('jump'); this.flight.goes(this, a, dx); a.vy = 1.6; return; } if (!this.want.jump) this.fails(a); }
+      if (this.land && this.want.attack <= BUFFER && !this.skims && (this.arm === 'anchor' ? this.held.z < .4 : this.arm === 'shard' && this.held.z < -.4)) { this.take('attack'); this.skims++; const up = this.held.z < -.4; this.set(a, this.arm === 'shard' ? TWICE : up ? HEFTED.up : HEFTED.on); a.vy = Math.max(a.vy, HANGS + .4); return; }
       if (this.arm === 'shard' && this.want.attack <= BUFFER && this.skims < this.given.cuts(this) && !(this.land && this.held.z > .4)) { this.take('attack'); this.skims++; this.set(a, 'skim'); a.vy = Math.max(a.vy, 2.5); return; }
       if (this.arm === 'quill' && this.want.attack <= BUFFER && this.skims < 2) { this.take('attack'); this.skims++; this.set(a, 'hail'); a.vy = Math.max(a.vy, 2.2); return; }
       if (this.arm === 'anchor' && this.want.attack <= BUFFER) { this.take('attack'); this.set(a, 'heave'); a.vy = Math.max(a.vy, 3); return; }
@@ -791,7 +794,7 @@ export class World {
     if (!this.winded && this.want.guard <= BUFFER && (Math.abs(p.x) > .3 || Math.abs(p.z) > .3)) { this.tumble(a, p, dz); return; }
     if (this.arm === 'quill' && /^throw/.test(a.move) && this.holdA > 15 && (this.quills.ready(this) || this.knows('heavy'))) { face(); this.set(a, this.quills.ready(this) ? 'recall' : 'slam'); return; }
     const kept = this.sworn && this.held.attack ? this.given.holds(this, a, this.holdA) : null; if (kept) { face(); this.set(a, kept); return; }
-    if ((a.move === 'cut1' || a.move === 'quick1' && !this.sworn) && this.holdA > 15 && this.knows('heavy')) { const up = a.move === 'cut1'; face(); this.set(a, 'slam'); if (up) a.step = RAISED; return; }
+    if (/^(cut1|quick1|haul1)$/.test(a.move) && this.holdA > 15 && this.knows('heavy') && (a.move !== 'haul1' || this.sworn)) { const m = a.move; face(); this.set(a, m === 'haul1' ? 'haul3' : 'slam'); if (m === 'cut1' || m === 'quick1' && this.sworn) a.step = RAISED; return; }
     if (p.guard && this.gifts.has('bell') && this.rage >= PEAL.price && this.take('attack')) { face(); this.rage -= PEAL.price; this.rung = true; a.vx = 0; this.set(a, 'knell'); return; }
     if (p.guard && this.gifts.has('chain') && this.rage >= CHAIN.price && this.take('jump')) { face(); this.rage -= CHAIN.price; this.roped = true; a.vx = 0; this.set(a, 'toss'); return; }
     if (this.want.attack <= BUFFER) { const b = this.mount.ready(this); if (b) { this.take('attack'); this.mount.begin(this, b); return; } const m = this.last.asks(this, a); if (m && this.take('attack')) { a.vx = 0; this.set(a, m); return; } }

@@ -76,6 +76,6 @@ export const anchor: Record<string, Move> = {
   /** Out of a roll he throws it as far as the rope goes, puts his heels against the stones, and whoever it has found comes back with it. */
   yank: { steps: beats([5, 'Ab8-9', { move: 8, cue: ['aswing'] }], [7, 'Ay1-5', { move: 6, hit: { dmg: 15, from: 0, to: 128, depth: 20, push: 0, pull: 7, stop: 8, shake: 5, breaks: true } }], [8, 'Ay6-10', { cue: ['effort'] }], [15, 'Ay11-18 Aa84-88/2', { free: true, cue: ['adrag'] }]) },
   /** In the air it pulls him down with it. */
-  heave: { steps: beats([8, 'Ab39-47/2 Ab49 Ah1', { cue: ['effort', 'flip'] }], [9, 'Ah2', { cue: ['aswing'], hit: OVER }], [51, 'Ah3', { hit: OVER }]) },
+  heave: { steps: beats([8, 'Ab39-47/2 Ab49', { cue: ['effort', 'flip'] }], [48, 'Ab47 Ab45 Ab43 Ab45 Ab47 Ab49 Ab47 Ab45 Ab43 Ab45 Ab47 Ab49'], [2, 'Ah1', { act: 'swings' }], [4, 'Ah2', { cue: ['aswing'], hit: OVER }], [51, 'Ah3', { hit: OVER }]) },
   quake: { steps: beats([6, 'Ab53-55', { cue: ['asmash'], hit: { ...FALL, dmg: 28, from: -30, to: 78, depth: 28 } }], [14, 'Ab57-70/2'], [14, 'Ab72-88/2', { free: true, cue: ['adrag'] }]) },
 };

@@ -23,6 +23,7 @@ export const LIGHTS: readonly Light[] = [
   light('A4-25 P11-13 Pl1-12', 'P11'), light('P17-20 P38-49', 'P49'), light('Xk2-6 Yl1-24'), light('A35-37 A41-82'), light('Yd1-5 Yt1-14'), light('U42-51'), // down in front of him in one arc, which hangs there while he is already falling; then the wake at his point
   light('Sa16-26'), light('Sa27-36'), light('Sa47-50'), light('Sa66-96', 'Sa67'), light('Sb22-33'), light('Sb55-86', 'Sb56'), // the short blade
   light('Xa5-9 Xl1-16'), light('Xi1-16 Xt1-14', 'Xi13'), light('Xj1-16'), light('Xw7-14 Xm1-14'), light('Xc5-13 Xn1-20'), light('Xd2-10 Xo1-18'), // in the air (slash.ts), and up out of the ground
+  light('Za3-12 Zg1-14', 'Za7'), light('Zb2-14 Zh1-14', 'Zb6'), light('Zc2-14 Zi1-12', 'Zc6'), // in the air, with the anchor and the two short ones
   light('Aa23-29 Af1-16'), light('Aa30-46 Ag1-18'), light('Aa47-60'), light('Aa61-90'), light('Ah1-2 Ai1-14'), light('Ab53-82'), // and the anchor
   light('Zp11-13'), // along the blade, under water
   light('Rc11-22 Rl23-25 Rl27-54/3 Rl57-72/3', 'Rc22'), // the great arc at the end of his run
@@ -32,8 +33,8 @@ export const LIGHTS: readonly Light[] = [
 /** The four colours in which dust and stone are drawn, light to dark. They are seen in those of the ground he stands on. */
 export const EARTH = ['#ddd0c2', '#ab9d93', '#867970', '#6b5c52'];
 export type Ground = 'stone' | 'soot' | 'sea';
-/** The six tones of his light, those the light of his doubles has, who are made of water, what is left of it where he comes out of a flash, and those of her light, when she has his sword. */
-export const FLAME = ['#fff0e6', '#f8b0a0', '#ec6252', '#c6262a', '#76101a', '#540b15'], WATER = ['#eafcf6', '#9fe3dc', '#4fb0b6', '#24798c', '#134a60', '#0b3040'] as const, COLD = ['#ffffff', '#c4f7ff', '#6be6f7', '#3fa6ea', '#4a62d8', '#26356f'] as const, SILK = ['#ffffff', '#f6ede2', '#e2d2cd', '#b7a4b0', '#776f8c', '#474263'] as const;
+/** The six tones of his light while his blade burns, those it has without the fire, those the light of his doubles has, who are made of water, what is left of it where he comes out of a flash, and those of her light, when she has his sword. */
+export const FLAME = ['#fff0e6', '#f8b0a0', '#ec6252', '#c6262a', '#76101a', '#540b15'], ASH = ['#ffffff', '#e6e3e0', '#bdb8b6', '#8b8689', '#57535c', '#38353f'] as const, WATER = ['#eafcf6', '#9fe3dc', '#4fb0b6', '#24798c', '#134a60', '#0b3040'] as const, COLD = ['#ffffff', '#c4f7ff', '#6be6f7', '#3fa6ea', '#4a62d8', '#26356f'] as const, SILK = ['#ffffff', '#f6ede2', '#e2d2cd', '#b7a4b0', '#776f8c', '#474263'] as const;
 /** Every drawing of light there is. */
 export const LIT: readonly string[] = [...new Set([...LIGHTS.flatMap(s => s.l), ...cels('Gb1-35 Gg1-7 Kl34-97/3')])];
 /** Only the blade that stands in the ground burns, on and on: the first thirty-two go round, and then come those in which he pulls it out again. */
@@ -52,6 +53,8 @@ export interface Glow { of: Light; i: number; x: number; y: number; z: number; f
 const LEFT = 26, TOP = 262;
 /** And so far behind him rolls the dust. */
 const FAR = 88;
+/** With two short blades nothing shines but the way they came down: no long steel stands in his hand before it, or lies there after it. */
+const SHORT = /^G(9|1\d|2[0-4])$/;
 export class Strokes {
   /** What has been let go. */
   loose: Glow[] = [];
@@ -71,9 +74,11 @@ export class Strokes {
   outlives(): boolean { if (this.own) this.loose.push(this.own); this.own = null; this.falls(); return this.loose.length > 0; }
   /** One tick. `shown`: the drawing in which he is to be seen just now. While a blow holds him the light stands still as well. Drawn back again, the way it came, the blade gives none. */
   tick(w: World, h: Actor, shown: string, move: Move) {
-    const s = w.now(h), own = this.own, here = { x: h.x, y: h.y, z: h.z, face: h.face, t: 0, flash: flies(h) }; if (s.gone) shown = '';
+    const s = w.now(h), short = w.arm === 'shard' && h.move === 'slam', own = this.own, here = { x: h.x, y: h.y, z: h.z, face: h.face, t: 0, flash: flies(h) }; if (s.gone) shown = '';
+    if (h.move === 'quake') for (const g of this.loose) if (g.of.l[0] === 'Ah1') g.i += 2; // what the anchor has drawn over his head is gone as soon as it is down
+    if (short && !SHORT.test(shown)) this.loose = this.loose.filter(g => { const at = +(/^G(\d+)$/.exec(g.of.l[g.i])?.[1] ?? 0); if (at) g.i++; return at < 38; });
     if (!h.freeze || w.mount?.on) this.falls(h); // up on somebody nothing of the way there hangs in the air
-    const old = AT.get(shown), lit = old && (move.steps.some(q => q.pic === shown) || own?.of === old[0] && old[1] >= own.i) ? old : undefined, hot = /^G\d/.test(shown), only = s.light === 'blade' || (own?.of === BURNS || own?.of === GLOWS) && !!lit?.[0].own, late = (hot ? COOLS : OUT).indexOf(shown), at = s.light === 'none' ? undefined : !only ? lit : hot ? [GLOWS, late < 0 ? (w.tick >> 2) % 4 : late + 4] as const : [BURNS, late < 0 ? Math.floor(w.tick / 3) % 32 : late + 32] as const;
+    const old = AT.get(shown), lit = old && (move.steps.some(q => q.pic === shown) || own?.of === old[0] && old[1] >= own.i) ? old : undefined, hot = /^G\d/.test(shown), only = s.light === 'blade' || (own?.of === BURNS || own?.of === GLOWS) && !!lit?.[0].own, late = (hot ? COOLS : OUT).indexOf(shown), at = s.light === 'none' || short && !SHORT.test(shown) ? undefined : !only ? lit : hot ? [GLOWS, late < 0 ? (w.tick >> 2) % 4 : late + 4] as const : [BURNS, late < 0 ? Math.floor(w.tick / 3) % 32 : late + 32] as const;
     if (own && (!at || at[0] !== own.of || !only && at[1] < own.i && !move.steps.some(q => q.pic === own.of.l[own.i]))) { this.own = null; if (own.of !== BURNS && own.of !== GLOWS && own.i + 1 < own.of.l.length && own.i >= own.of.alone) this.loose.push({ ...own, i: own.i + 1 }); }
     if (at) this.own = { of: at[0], i: at[1], ...here };
     const dust = shown !== this.seen && DUST.get(shown), wet = dust && this.wet?.(h.x, TOP + h.z); if (dust && !wet) this.rolls({ of: dust, i: 0, ...here }, w.land); else if (wet === 'film') this.splash?.(h.x, h.z, -h.face as 1 | -1); this.seen = shown;

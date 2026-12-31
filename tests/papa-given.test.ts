@@ -48,7 +48,7 @@ test('sword: he turns twice in the air, but only once the first turn is done', (
   for (const yes of [false, true]) { const n = arms('sword', yes ? ['twice'] : [], 'fisher', 300); lifts(n, 80); const seen = plays(n.w, 60, [[2, 4, A], [22, 24, A]]); assert.equal(seen.includes('dive2'), yes); } const q = arms('sword', ['twice'], 'fisher', 300); lifts(q, 80); assert.ok(!plays(q.w, 12, [[2, 4, A], [7, 9, A]]).includes('dive2'));
 });
 test('sword: he comes off whoever he has come down on, and burns after a blow he has thrown back', () => {
-  for (const yes of [false, true]) { const n = arms('sword', yes ? ['spring'] : [], 'mender', 6); lifts(n, 110); let met = false, up = 0; plays(n.w, 4, [[1, 3, A]]); for (let i = 0; i < 90; i++) { n.w.step(REST); if (n.f.hp < 900 && n.h.move === 'rise') met = true; up = Math.max(up, n.h.vy); } assert.equal(met, yes); }
+  for (const yes of [false, true]) { const n = arms('sword', yes ? ['spring'] : [], 'mender', 6); lifts(n, 110); let met = false, up = 0; plays(n.w, 4, [[1, 3, A]]); for (let i = 0; i < 90; i++) { n.w.step(REST); if (n.f.hp < 900 && n.h.move === 'airspring') met = true; up = Math.max(up, n.h.vy); } assert.equal(met, yes); }
   for (const yes of [false, true]) { const { w, h, f } = arms('sword', yes ? ['kindled'] : [], 'mender'); w.step(press({ guard: true })); w.step(press({ guard: true })); w.hurt(h, BLOW, f, -1); assert.equal(w.hot > 0, yes); if (yes) assert.ok(w.hot <= KINDLED); }
 });
 test('ghost: his shadow strikes from the other side, for less, and has to rest', () => {

@@ -240,7 +240,7 @@ export class Land {
       if (Math.abs(p.x) > .2) h.face = p.x > 0 ? 1 : -1; h.vy = LEAP.up + (this.on(h)?.up ?? 0) * LEAP.takes; h.y = Math.max(h.y, .1); h.vx = Math.abs(p.x) > .2 ? Math.sign(p.x) * LEAP.run * Math.min(1, Math.abs(p.x) * 1.4) : 0; h.off = 99; w.set(h, 'rise'); return p;
     }
     if (h.y <= 0 && !p.guard && Math.abs(p.x) > .2 && /^(idle|walk|run|land)$/.test(h.move) && this.faces(h, p.x > 0 ? 1 : -1)) { h.face = p.x > 0 ? 1 : -1; p.x = 0; }
-    if (h.y <= 0) this.helped = -999; if (/^(rise|float|drop|air\w+)$/.test(h.move)) { if (!p.jump && h.vy > LEAP.cut && (h.off ?? 0) < FLUNG) h.vy = LEAP.cut; h.vx += (p.x * LEAP.run - h.vx) * LEAP.turns; this.helps(w, h); }
+    if (h.y <= 0) this.helped = -999; if (/^(rise|float|drop|air\w+)$/.test(h.move)) { if (!p.jump && h.vy > LEAP.cut && (h.off ?? 0) < FLUNG && h.move !== 'airspring') h.vy = LEAP.cut; h.vx += (p.x * LEAP.run - h.vx) * LEAP.turns; this.helps(w, h); }
     return p;
   }
   /** Half through a plank and down again: that never happens to him. */ private helped = -999;

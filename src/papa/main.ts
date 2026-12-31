@@ -341,7 +341,7 @@ function tick(pad: Pad) {
   else if (mode === 'done') { // both of them have gone home, and it is over: now comes the morning
     dark = Math.min(1, dark + .012); if (line === 0) { line = 1; beds({ sea: .4 }, 3); save.at = FRESH.at; save.wave = 0; save.finished = POINTS.length; store(save); } if (t > 2.2) go('morning');
   }
-  const on = mode === 'play' || mode === 'fall' ? world : null, all = () => view.tick(on, panel(), t); if (on) on.painted(all); else all();
+  if (vows ? boughs.sees(vows) : boughs.leaves()) return; const on = mode === 'play' || mode === 'fall' ? world : null, all = () => view.tick(on, panel(), t); if (on) on.painted(all); else all();
 }
 function draw() {
   const p = panel(); view.hud.asked = []; if (p) root.classList.remove('scene');

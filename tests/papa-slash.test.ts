@@ -31,6 +31,7 @@ test('from the ground he throws up whoever is small, and meets him again up ther
   assert.equal(seen[0], 'cut6'); assert.ok(hp - f!.hp >= 10, `${hp - f!.hp}`); assert.ok(high > 40, `so high: ${high}`); assert.ok(seen.includes('airup') || seen.includes('air1'), `${seen}`);
 });
 test('without looking up it is the string of cuts as ever', () => { assert.equal(blows(tower().w, i => ({ attack: i % 8 === 0 }), 90).filter(m => m.startsWith('cut')).slice(0, 4).join(' '), 'cut1 cut2 cut3 cut4'); });
-test('every one of them is somebody who strikes, counts for the watchers, and is over in time', () => {
-  for (const [m, d] of [...Object.entries(aloft), ['cut6', MOVES.hero.cut6] as const]) { assert.ok(d.steps.some(s => s.hit), m); assert.ok(d.steps.some(s => s.free), `${m} lets him go`); assert.ok(DEED[m], m); assert.ok(d.steps.reduce((n, s) => n + s.ticks, 0) <= 46, m); if (m !== 'cut6') assert.ok(SLASHES.test(m)); }
+test('every one of them is somebody who strikes, counts for the watchers, and is over in time; only the leap off somebody strikes nobody', () => {
+  assert.ok(aloft.airspring.steps.every(s => !s.hit) && aloft.airspring.steps.some(s => s.safe));
+  for (const [m, d] of [...Object.entries(aloft).filter(([m]) => m !== 'airspring'), ['cut6', MOVES.hero.cut6] as const]) { assert.ok(d.steps.some(s => s.hit), m); assert.ok(d.steps.some(s => s.free), `${m} lets him go`); assert.ok(DEED[m], m); assert.ok(d.steps.reduce((n, s) => n + s.ticks, 0) <= 46, m); if (m !== 'cut6') assert.ok(SLASHES.test(m)); }
 });

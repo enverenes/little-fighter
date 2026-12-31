@@ -7,10 +7,10 @@ import type { Actor, Pad, World } from './world';
 export const BREATH = { lasts: 78, every: 3, rests: 200 } as const;
 /** TURNED: so much of a blow goes back to whoever dealt it if he meets it at the right moment. */
 export const TURNED = 1.25;
-/** GHOST: so long after him his shadow strikes, from the other side if it can stand there, so much of his blow it is worth, and so long until there is another one. */
-export const GHOST = { after: 15, worth: .45, rests: 170 } as const;
+/** GHOST: so long after him his shadow strikes, so long before that it already stands there with its blade drawn back, from the other side if it can stand there, so much of his blow it is worth, and so long until there is another one. */
+export const GHOST = { after: 22, stands: 8, worth: .45, rests: 170 } as const;
 /** WING: how often in one leap a blow that goes home holds him up so that another one can follow, and how fast he rises then. SPRING: how fast he comes off whoever he has come down on, and how often. */
-export const WING = { times: 4, up: 2.3 } as const, SPRING = { up: 4.9, times: 3 } as const;
+export const WING = { times: 4, up: 2.3 } as const, SPRING = { up: 6.8, times: 3 } as const;
 /** BLOOD: so much more of what he has lost comes back with every blow. RISES: with so much of his life he gets up again, once until he has sat by a fire. */
 export const BLOOD = 1.7, RISES = .35;
 /** KINDLED: for so many ticks his blade burns after a blow he has thrown back. */
@@ -86,7 +86,7 @@ export class Given {
   home(w: World, b: Actor) {
     if (this.own) return; const h = w.hero, m = h.move;
     if (h.y > 0 && w.land) {
-      if (m === 'plunge' && this.has(w, 'spring') && this.sprung < SPRING.times) { this.sprung++; w.rests(); w.set(h, 'rise'); h.vy = SPRING.up; h.vx = h.face * .6; w.cue('jump', h.x, 1.1); }
+      if (m === 'plunge' && this.has(w, 'spring') && this.sprung < SPRING.times) { this.sprung++; w.rests(); w.set(h, 'airspring'); h.vy = SPRING.up; h.vx = h.face * .9; w.cue('jump', h.x, 1.1); w.cue('land', h.x, 1, 1.2); w.shake(5); w.say({ k: 'spring', x: h.x, z: h.z, y: h.y }); }
       else if (this.has(w, 'wing') && this.held < WING.times && m !== 'plunge') { this.held++; w.rests(); h.vy = Math.max(h.vy, WING.up); }
       if (m === 'skim' && this.has(w, 'hop')) { const f = w.foes().filter(f => f !== b && f.hp > 0 && f.move !== 'dying' && Math.abs(f.x - h.x) < HOP.far && Math.abs(w.land!.apart(h, f)) < 70).sort((p, q) => Math.abs(p.x - h.x) - Math.abs(q.x - h.x))[0]; if (f) { h.face = f.x > h.x ? 1 : -1; h.vx = h.face * HOP.fast; h.vy = HOP.up; w.rests(); } }
     }
@@ -96,7 +96,7 @@ export class Given {
       if (this.has(w, 'numb') && q.numb <= 0 && (h.x - b.x) * b.face < 0) { q.numb = NUMB.rests; if (isSmall(b.who)) this.dazes.push([b, NUMB.daze]); else b.poise += NUMB.great; w.cue('daze', b.x); }
     }
     if (w.arm === 'anchor') { this.heavy = Math.min(GATHER.most, this.heavy + 1); this.keeps = GATHER.lasts; this.anger = 0; if (m === 'haul6') this.goes = b; }
-    if (!this.shade && this.gone <= 0 && this.has(w, 'ghost') && MOVES.hero[m]?.steps[h.step]?.hit && !/^(plunge|crash|dive2)$/.test(m)) { const away = Math.max(44, Math.abs(b.x - h.x)), over = h.y <= 0 && this.ground(w, h, h.face, Math.abs(b.x - h.x) + away); this.shade = { x: over ? b.x + h.face * away : h.x - h.face * 26, at: h.at ?? 0, y: h.y, z: h.z, face: over ? -h.face as 1 | -1 : h.face, move: m, step: this.begin(m, h.step), t: 0, wait: GHOST.after, struck: [] }; this.gone = GHOST.rests; }
+    if (!this.shade && this.gone <= 0 && this.has(w, 'ghost') && MOVES.hero[m]?.steps[h.step]?.hit && !/^(plunge|crash|dive2)$/.test(m)) { const away = Math.max(44, Math.abs(b.x - h.x)), over = h.y <= 0 && this.ground(w, h, h.face, Math.abs(b.x - h.x) + away); this.shade = { x: over ? b.x + h.face * away : h.x - h.face * 26, at: h.at ?? 0, y: h.y, z: h.z, face: over ? -h.face as 1 | -1 : h.face, move: m, step: this.begin(m, h.step), t: 0, wait: GHOST.after, struck: [] }; this.gone = GHOST.rests; w.cue('dash', h.x, .62, .8); w.cue('cloth', h.x, .6, .9); }
   }
   /** Where his shadow begins: a few drawings before the blade is there. */
   private begin(m: string, step: number) { const l = MOVES.hero[m].steps; let i = step; while (i > 0 && l[i - 1].hit) i--; return Math.max(0, i - 4); }
@@ -112,7 +112,7 @@ export class Given {
     for (const f of w.foes()) { const q = this.wounds.get(f.id); if (!q) continue; if (q.numb > 0) q.numb--; if (q.left > 0 && f.hp > 0 && f.move !== 'dying' && !w.now(f).safe && --q.t <= 0) { q.t = BLEED.every; q.left--; w.say({ k: 'spark', x: f.x, z: f.z, y: f.y + 30, dir: -f.face as 1 | -1, kind: 'blood', big: false }); if (isSmall(f.who)) this.deals(w, f, BLEED.dmg); else { f.hp = Math.max(1, f.hp - BLEED.great); f.flash = 3; } } }
     if (h.move === 'roll' && w.arm === 'shard' && this.has(w, 'through')) for (const f of w.foes()) { if (this.through.includes(f.id) || f.hp <= 0 || Math.abs(f.x - h.x) > 20 + w.half(f) || w.land && Math.abs(w.land.apart(h, f)) > 34) continue; this.through.push(f.id); this.strikes(w, f, THROUGH, h.face); const q = this.wound(f); if (++q.cuts >= BLEED.cuts && this.has(w, 'bleed')) { q.cuts = 0; q.left = BLEED.times; q.t = BLEED.every; } w.cue('qcut', f.x); }
     if (this.goes) { const f = this.goes, gap = Math.abs(f.x - h.x) - w.half(f) - 34; if (h.move !== 'haul6' || gap <= 0 || f.hp <= 0) this.goes = null; else if (!h.freeze) h.x += h.face * Math.min(12, gap); }
-    const s = this.shade; if (!s || s.wait-- > 0) return; const l = MOVES.hero[s.move].steps, now = l[s.step]; if (now.hit) for (const f of w.foes()) {
+    const s = this.shade; if (!s || s.wait-- > 0) return; const l = MOVES.hero[s.move].steps, now = l[s.step]; if (!s.t) for (const c of now.cue ?? []) if (!/^(effort|step)/.test(c)) w.cue(c, s.x, .74, .7); if (now.hit) for (const f of w.foes()) {
       if (s.struck.includes(f.id) || f.hp <= 0) continue; const ahead = (f.x - s.x) * s.face, half = w.half(f); if (ahead < now.hit.from - half || ahead > now.hit.to + half || w.land && Math.abs((f.at ?? 0) + f.y - s.at - s.y) > 50) continue; s.struck.push(f.id); this.strikes(w, f, { ...now.hit, dmg: now.hit.dmg * GHOST.worth, push: .5, lift: undefined, pull: undefined, breaks: undefined, stop: 2, shake: 0 }, s.face);
     }
     if (!w.great) s.x += s.face * (now.move ?? 0) / now.ticks; if (++s.t >= now.ticks) { s.t = 0; if (++s.step >= l.length || l[s.step].free || !l[s.step].hit && l[s.step - 1].hit && s.struck.length) this.shade = null; }

@@ -13,7 +13,7 @@ const SHORT = 58, LONG = 72;
 /** For how many ticks altogether somebody is reminded who doesn't do it. After that he is left in peace. */
 const PATIENCE = 900;
 /** Everything he does with a blade, whichever it is. The heavy one only counts when he has held the key for it, not at the end of a row of blows. */
-const CUT = /^(cut\d|slam|quick\d|throw\d|haul\d|dash|stab|graze|yank|skim|hail|heave|dive)$/, HELD = /^(cut1|quick1|throw\d)$/;
+const CUT = /^(cut\d|slam|quick\d|throw\d|haul\d|dash|stab|graze|yank|skim|hail|heave|dive)$/, HELD = /^(cut1|quick1|haul1|throw\d)$/;
 /** So many cuts, and so many times the door has rung, until it is clear. */
 const CUTS = 3, CLANGS = 2;
 /** Whoever lies, hangs or is held can press what he likes: then no key is shown. */
@@ -36,7 +36,7 @@ export class Lessons {
     this.shown = null; if (w.run || w.past || w.night || w.sunk || w.rise || w.stretch && !FIRST.has(w.place) || w.ruin || w.mill || w.waif.once || w.waif.beyond || w.keeper?.free || w.scene || w.over || (w.den || w.raft || w.lift || w.market) && w.quiet || h.hp <= 0) { this.x = h.x; this.z = h.z; return false; }
     // what he does, whether he was asked for it or not
     if (Math.abs(h.x - this.x) > 90) learn('walk'); this.deep += Math.abs(h.z - this.z); this.z = h.z; if (this.deep > 30 && !w.land) learn('depth');
-    if (h.move !== this.was) { if (CUT.test(h.move) && ++this.cuts >= CUTS) learn('cut'); if (h.move === 'roll') learn('roll'); if (h.move === 'block') learn('guard'); if (h.move === 'slam' && HELD.test(this.was)) learn('heavy'); this.was = h.move; }
+    if (h.move !== this.was) { if (CUT.test(h.move) && ++this.cuts >= CUTS) learn('cut'); if (h.move === 'roll') learn('roll'); if (h.move === 'block') learn('guard'); if ((h.move === 'slam' || h.move === 'haul3' && this.was === 'haul1') && HELD.test(this.was)) learn('heavy'); this.was = h.move; }
     if (w.owed.times > 1) learn('back'); if (w.two.times) learn('turn'); if (w.mount.times > 1) learn('mount');
     if (w.great) learn('rage'); if (w.market?.hoard.held) learn('firm'); if (w.heel?.firm) learn('lean'); if (h.y > 40 && w.land && h.vy > 0) learn('leap');
     if (w.land) { // a short press is half a leap: only whoever has fallen short is told to hold it
