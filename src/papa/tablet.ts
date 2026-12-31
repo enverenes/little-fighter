@@ -2,6 +2,7 @@
 import { ASKS, bears, edge, force, GROWS, type Grown, type Stat } from './grown';
 import { GROWTH, type Growth, type Row } from './growth';
 import { grain, FINE } from './ink';
+import { IRON, ofLimb } from './sworn';
 import { ARMED } from './two';
 import type { View } from './view';
 import type { Arm, World } from './world';
@@ -13,7 +14,7 @@ const added = (n: number) => `+${Math.round((n - 1) * 100)}%`;
 function does(r: Row, g: Grown, arm: Arm): string { return r === 'life' ? String(GROWS.life + bears(g)) : r === 'will' ? added(force(g)) : added(edge(g, arm)); }
 
 export class Tablet {
-  private soot: HTMLCanvasElement | null = null; private time = 0;
+  private soot: HTMLCanvasElement | null = null; /** How much is forged into the blade that lies there. */ private forged = 0; private time = 0;
   constructor(private readonly v: View) {}
   /** Soot, wiped on in long strokes: whole in the middle, and at both ends it runs out dry. */
   private wiped(rows: number) {
@@ -25,10 +26,10 @@ export class Tablet {
     this.time++; const g = this.v.g, hud = this.v.hud, o = q.open, rows = q.rows, right = fire[0] < 330, X = right ? PW - WIDE - 70 : 70, Y = TOP; if (o <= 0) return;
     this.throws(q, w, fire); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; const s = this.wiped(rows.length), far = Math.round(s.width * o); // it is wiped on from the side of the fire
     const from = right ? 0 : s.width - far; g.save(); g.beginPath(); g.rect(X - 45 + from * FINE, Y - 56, far * FINE, s.height * FINE); g.clip(); g.drawImage(s, X - 45, Y - 56, s.width * FINE, s.height * FINE);
-    for (const [i, r] of rows.entries()) this.row(g, q, r, X, Y + i * HIGH, i === q.pick);
+    this.forged = q.arm === 'quill' ? 0 : ofLimb([...w.sworn ?? []], q.arm).length; for (const [i, r] of rows.entries()) this.row(g, q, r, X, Y + i * HIGH, i === q.pick);
     hud.sum(g, X + WIDE - 8, Y - 38, q.purse.have, 3, Math.floor(this.time / 6), q.no < 8 && this.time % 4 < 2, false, q.no < 24 ? INK.red : INK.word); if (q.purse.iron || rows[q.pick] === 'blade') hud.sum(g, X + 78, Y - 34, q.purse.iron, 2, 0, false, true);
     g.restore(); if (o < 1 || q.going >= 0) { g.setTransform(FINE, 0, 0, FINE, 0, 0); return; }
-    if (q.has(q.row)) hud.want(g, { keys: ['attack'], how: q.row === 'word' ? 'press' : 'hold', now: true, part: q.part }, right ? X - 34 : X + WIDE + 40, Y + q.pick * HIGH + 50);
+    if (q.has(q.row)) hud.want(g, { keys: ['attack'], how: q.row === 'word' || q.row === 'blade' ? 'press' : 'hold', now: true, part: q.part }, right ? X - 34 : X + WIDE + 40, Y + q.pick * HIGH + 50);
     g.setTransform(FINE, 0, 0, FINE, 0, 0);
   }
   private row(g: CanvasRenderingContext2D, q: Growth, r: Row, x: number, y: number, on: boolean) {
@@ -38,12 +39,12 @@ export class Tablet {
     if (r === 'road') hud.text(g, q.land, x + 336, y + 11, 2, on ? INK.amber : INK.dark);
     if (r === 'word' || r === 'road') return;
     // so many notches, and the taller ones are where it begins to cost more than it gives
-    const n = stat ? now.stats[stat] : now.blades[arm], top = stat ? GROWS.top : GROWS.blade, step = stat ? 8 : 32; for (let i = 0; i < top; i++) { const high = stat && (i === 9 || i === 14 || i === 19) ? 10 : 6, last = grew && i === n - 1; g.fillStyle = last ? this.time % 6 < 3 ? '#fffdf0' : INK.amber : i < n ? on ? INK.amber : '#a8743a' : on && i === n && rich ? this.time % 40 < 20 ? '#8a6230' : INK.dark : INK.dark; g.fillRect(l + i * step, y + 34 - high, step - 4, high + (last ? 2 : 0)); }
+    const n = stat ? now.stats[stat] : this.forged, top = stat ? GROWS.top : IRON.length, step = stat ? 8 : 32; for (let i = 0; i < top; i++) { const high = stat && (i === 9 || i === 14 || i === 19) ? 10 : 6, last = grew && i === n - 1; g.fillStyle = last ? this.time % 6 < 3 ? '#fffdf0' : INK.amber : i < n ? on ? INK.amber : '#a8743a' : on && i === n && rich ? this.time % 40 < 20 ? '#8a6230' : INK.dark : INK.dark; g.fillRect(l + i * step, y + 34 - high, step - 4, high + (last ? 2 : 0)); }
     // the letter: how much the blade in his hand asks for it
     if (stat && stat !== 'life') { const k = ASKS[arm][stat === 'strength' ? 0 : stat === 'agility' ? 1 : 2]; hud.letter(g, k, x + 238, y + 8, 3, k === '-' ? INK.dark : k === 'S' || k === 'A' ? '#ffd98a' : on ? INK.word : INK.dim); }
     if (stat) { const t = String(n); hud.text(g, t, x + 302 - t.length * 9, y + 8, 3, grew ? '#fffdf0' : tone); }
-    if (!on && r !== 'life' && r !== 'blade') return; const is = does(r, now, arm), will = on && cost ? does(r, q.next(r), arm) : is; let at = x + 336; at = hud.text(g, is, at, y + (on && cost ? 2 : 11), 2, will === is ? tone : INK.dim); if (will !== is) { at = hud.text(g, ' > ', at, y + 2, 2, INK.dim); hud.text(g, will, at, y + 2, 2, INK.amber); }
-    if (on && cost) { const end = hud.sum(g, x + WIDE - 8, y + 24, cost[0], 2, 0, false, false, q.purse.have >= cost[0] ? INK.word : INK.red); if (cost[1]) hud.sum(g, end - 14, y + 24, cost[1], 2, 0, false, true, q.purse.iron >= cost[1] ? INK.word : INK.red); }
+    if (stat && (on || r === 'life')) { const is = does(r, now, arm), will = on && cost ? does(r, q.next(r), arm) : is; let at = x + 336; at = hud.text(g, is, at, y + (on && cost ? 2 : 11), 2, will === is ? tone : INK.dim); if (will !== is) { at = hud.text(g, ' > ', at, y + 2, 2, INK.dim); hud.text(g, will, at, y + 2, 2, INK.amber); } }
+    if (on && cost) { hud.sum(g, x + WIDE - 8, y + 24, cost, 2, 0, false, false, q.purse.have >= cost ? INK.word : INK.red); }
     if (on) { const c = Math.round(WIDE * Math.min(1, q.since / 9)); g.fillStyle = '#7a5a30'; for (let i = 0; i < c; i += 2) if (grain(i * .09, y) > .32) g.fillRect(x + i, y + 48, 2, 2); }
   }
   /** What he has paid flies out of his hand into the fire, and the fire takes it. */

@@ -96,7 +96,7 @@ export class Boughs {
   /** The words he can still give: small flames over the water. The one he is about to give goes up to its float, and around it light closes that comes out of the house. */
   private words(q: Vows, at: { x: number; y: number }) {
     const t = this.time / 60, home = (n: number) => [146 + n % 4 * 12, 128 - n % 2 * 6 + (n > 3 ? 14 : 0)] as const, flame = (x: number, y: number) => this.put(`flame${Math.floor(t * 9 + x) % 3}`, x - 3, y - 4 + 1.4 * Math.sin(t * 2.3 + x));
-    for (let n = 0; n < Math.min(8, q.owes); n++) { const [x, y] = home(n); if (n === q.owes - 1 && q.held > 0) { const u0 = Math.min(1, q.part / .34), u = u0 * u0 * (3 - 2 * u0), v = 1 - u; flame(v * v * x + 2 * u * v * (at.x + 26) + u * u * at.x, v * v * y + 2 * u * v * (at.y + 34) + u * u * (at.y + 1)); } else { this.shine(x, .35, y + 10); flame(x, y); } }
+    for (let n = 0; n < (q.limb === 'all' ? Math.min(8, q.owes) : 0); n++) { const [x, y] = home(n); if (n === q.owes - 1 && q.held > 0) { const u0 = Math.min(1, q.part / .34), u = u0 * u0 * (3 - 2 * u0), v = 1 - u; flame(v * v * x + 2 * u * v * (at.x + 26) + u * u * at.x, v * v * y + 2 * u * v * (at.y + 34) + u * u * (at.y + 1)); } else { this.shine(x, .35, y + 10); flame(x, y); } }
     if (q.held > 0) {
       for (let k = 0; k < 150; k++) if (k / 150 <= q.part) { const g = -Math.PI / 2 + 2 * Math.PI * k / 150; for (const r of [10.7, 11.5]) this.dot(Math.round(at.x) + r * Math.cos(g), Math.round(at.y) + r * Math.sin(g), RING[q.part - k / 150 < .07 ? 1 : r < 11 ? 2 : 3]); }
       for (let i = 0; i < 90; i++) { const from = i / 90 * .72, u = (q.part - from) / (.2 + .1 * noise(i, 3)); if (u < 0 || u > 1.1) continue; const x0 = 215 + noise(i, 1) * 88, y0 = 40 + noise(i, 2) * 64; for (let k = 3; k >= 0; k--) { let v = u - k * .05; if (v < 0 || v > 1) continue; v = v * v * (3 - 2 * v) * .55 + v * v * .45; const o = 1 - v, bx = x0 - 45, by = y0 - 28 + noise(i, 4) * 58, cx = at.x + 28 + noise(i, 5) * 32, cy = at.y - 26 + noise(i, 6) * 48; this.dot(o ** 3 * x0 + 3 * o * o * v * bx + 3 * o * v * v * cx + v ** 3 * at.x, o ** 3 * y0 + 3 * o * o * v * by + 3 * o * v * v * cy + v ** 3 * at.y, SPARK[k === 3 ? 0 : k === 2 ? 1 : k === 1 ? 2 : i % 3 ? 3 : 4]); } }
@@ -133,10 +133,10 @@ export class Boughs {
     this.c.putImageData(this.d, 0, 0); const g = this.v.g; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(this.board, 0, 0, W * 4, H * 4); if (o > .8) this.plays(q, Math.min(1, (o - .8) * 5));
     if (o < 1 || q.going >= 0) return; const hud = this.v.hud, tone = (st: string) => st === 'lit' ? '#ffce7a' : st === 'open' ? '#efe4c6' : '#7d776c';
     for (const [i, l] of q.limbs.entries()) { hud.put(g, l === q.limb ? 'box1' : 'box', 24 + i * 47, 470); hud.icon(g, PIECES[l], 24 + i * 47 + 22, 491); }
-    hud.text(g, NAMES[q.pick.id], 26, 540, 2, tone(q.state(q.pick))); const again = q.ropes > 0 && q.sworn.length > 0; if (again) { hud.icon(g, 'i_chain', 46, 640); hud.text(g, String(q.ropes), 66, 633, 2, '#efe4c6'); }
+    hud.text(g, NAMES[q.pick.id], 26, 540, 2, tone(q.state(q.pick))); if (q.limb !== 'all') { hud.sum(g, 84, 574, q.purse.iron, 3, 0, false, true); if (q.state(q.pick) === 'open') hud.sum(g, Math.round(at.x) * 4 + (q.pick.side ? 74 : 104), Math.round(at.y + 25) * 4 - 26, q.iron, 3, 0, false, true, q.rich ? '#ffce7a' : '#d8574a'); } const again = q.ropes > 0 && q.sworn.length > 0; if (again) { hud.icon(g, 'i_chain', 46, 640); hud.text(g, String(q.ropes), 66, 633, 2, '#efe4c6'); }
     // the keys last: they leave the picture as they found it
     if (again) hud.want(g, { keys: ['rage'], how: 'hold', now: false, part: q.untied / VOWS.unties }, 116, 658); if (q.limbs.length > 1) hud.want(g, { keys: ['swap'], now: false }, 24 + q.limbs.length * 47 + 24, 508);
     if (q.may && q.t > VOWS.comes + 20) hud.want(g, { keys: ['attack'], how: 'hold', now: true, part: q.part }, Math.round(at.x) * 4, Math.round(at.y + 25) * 4);
-    else if (!q.owes && (q.caught < 0 ? q.t > 90 : q.caught > VOWS.looks)) hud.want(g, { keys: ['jump'], now: true }, 154 * 4, 160 * 4);
+    else if (!q.rich && (q.caught < 0 ? q.t > 90 : q.caught > VOWS.looks)) hud.want(g, { keys: ['jump'], now: true }, 154 * 4, 160 * 4);
   }
 }

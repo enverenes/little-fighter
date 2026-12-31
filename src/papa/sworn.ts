@@ -14,12 +14,16 @@ export const FORKS = [
 ] as const;
 /** What hangs in one piece: what is his whatever he holds, or what belongs to one of his blades. */
 export type Limb = 'all' | Exclude<Arm, 'quill'>;
+/** What hangs under one of his blades is no word of his but forged into it: so much iron for the first of it, the second, the third and the fourth. */
+export const IRON = [1, 2, 2, 3] as const;
 /** The great blow is nobody's choice: it is there once one of the great ones has fallen. */
 export type Oath = typeof FORKS[number]['sides'][number] | 'great';
 export const OATHS: readonly Oath[] = FORKS.flatMap(f => [...f.sides]);
 export const forkOf = (o: Oath) => FORKS.find(f => (f.sides as readonly Oath[]).includes(o));
 /** What he has given up for it. */
 export const across = (o: Oath): Oath | undefined => forkOf(o)?.sides.find(q => q !== o);
+/** What of it belongs to this one. */
+export const ofLimb = (all: readonly Oath[], limb: Limb) => all.filter(o => forkOf(o)?.limb === limb);
 /** Only what goes together: of two that hang across from each other the one he swore first, and nothing below a fork where he has not sworn yet. */
 export function fits(all: readonly unknown[]): Oath[] {
   const l: Oath[] = []; for (const row of [0, 1]) for (const o of all) { const f = forkOf(o as Oath); if (!f || f.row !== row || l.includes(o as Oath) || l.includes(across(o as Oath)!)) continue; if (row && !FORKS.some(g => g.limb === f.limb && g.col === f.col && !g.row && g.sides.some(s => l.includes(s)))) continue; l.push(o as Oath); }

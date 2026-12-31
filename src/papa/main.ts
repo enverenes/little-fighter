@@ -42,8 +42,8 @@ const root = document.querySelector<HTMLElement>('#papa')!, canvas = root.queryS
 const trial = root.dataset.trial?.split(' '); if (trial) KEPT.under = `kessai-${trial[trial.length - 1]}`; // each a place, or a part of one: `belfry:5`
 const view = new View(canvas), sound = new Sound(), hands = new Hands(root), save = load();
 const boughs = new Boughs(view), tablet = new Tablet(view);
-/** The tree of his oaths, while he sits by a fire and looks at it. How many words he is lent in a trial, so that there is something to try. */
-let vows: Vows | null = null, growth: Growth | null = null; const LENDS = 10, ROPES = 5;
+/** The tree of his oaths, while he sits by a fire and looks at it. How many words and how much iron he is lent in a trial, so that there is something to try. */
+let vows: Vows | null = null, growth: Growth | null = null; const LENDS = 4, ROPES = 5, IRONS = 8;
 /** What he can do: what he has sworn, and the great blow since one of the great ones has fallen. */
 const known = (): Oath[] => beaten(save) ? [...save.oaths, 'great'] : [...save.oaths];
 let mode: Mode = 'load', t = 0, world: World | null = null, dark = 1, bank = 0, last = 0, loaded = [0, 0], faint = false, pact = new Pact(), line = 0;
@@ -178,7 +178,7 @@ function onward() { const w = world!; if (w.back) returned(w.place); else if (tr
 let wait = 0, sings = 0; const QUIET = 7;
 /** One of the places to be tried out, from its beginning, or only that part of it. He has what he would have there in the story: his sword, what he has sworn, and from the tower on the chain. In the first place everything begins anew. Later on he is lent the blades that lie further back; whoever comes `on` foot from the place before only has what he has found. */
 function tries(what: string, on = false) {
-  const [p, part] = what.split(':') as [Place, string?], n = Number(part ?? 0), at = POINTS.indexOf(pointOf(p) as Point), tower = POINTS.indexOf('church'); if (!on && !n && what === trial![0]) Object.assign(save, { gifts: [], arms: ['sword'], arm: 'sword', spare: null, trove: [], stars: [], fires: [], reach: 0 }); const has = [...new Set([...save.trove.filter(q => on || n || !q.startsWith(p + ':')).map(q => q.split(':')[1]), ...(on ? save.arms : at > tower || n ? ['shard', 'anchor'] : at === tower ? ['shard'] : [])])], arms = (['sword', 'anchor', 'shard'] as const).filter(q => q === 'sword' || has.includes(q)), arm = on && arms.includes(save.arm as 'sword') ? save.arm : 'sword'; Object.assign(save, { at: pointOf(p, n), wave: n, gifts: n || at > POINTS.indexOf('flood') || p !== 'belfry' && save.gifts.includes('chain') ? ['chain'] : [], ultis: ['hand'], arms: [...arms], chosen: 'hand', arm, spare: arms.find(q => q !== arm) ?? null, trove: n ? save.trove : save.trove.filter(q => !q.startsWith(p + ':')), ropes: Math.max(save.ropes, ROPES), reach: Math.max(save.reach, at), stars: n ? save.stars : save.stars.filter(q => !q.startsWith(p)), fires: n ? save.fires : save.fires.filter(q => !q.startsWith(p)) }); store(save);
+  const [p, part] = what.split(':') as [Place, string?], n = Number(part ?? 0), at = POINTS.indexOf(pointOf(p) as Point), tower = POINTS.indexOf('church'); if (!on && !n && what === trial![0]) Object.assign(save, { gifts: [], arms: ['sword'], arm: 'sword', spare: null, trove: [], stars: [], fires: [], reach: 0 }); const has = [...new Set([...save.trove.filter(q => on || n || !q.startsWith(p + ':')).map(q => q.split(':')[1]), ...(on ? save.arms : at > tower || n ? ['shard', 'anchor'] : at === tower ? ['shard'] : [])])], arms = (['sword', 'anchor', 'shard'] as const).filter(q => q === 'sword' || has.includes(q)), arm = on && arms.includes(save.arm as 'sword') ? save.arm : 'sword'; Object.assign(save, { at: pointOf(p, n), wave: n, gifts: n || at > POINTS.indexOf('flood') || p !== 'belfry' && save.gifts.includes('chain') ? ['chain'] : [], ultis: ['hand'], arms: [...arms], chosen: 'hand', arm, spare: arms.find(q => q !== arm) ?? null, trove: n ? save.trove : save.trove.filter(q => !q.startsWith(p + ':')), ropes: Math.max(save.ropes, ROPES), iron: on ? save.iron : Math.max(save.iron, IRONS), reach: Math.max(save.reach, at), stars: n ? save.stars : save.stars.filter(q => !q.startsWith(p)), fires: n ? save.fires : save.fires.filter(q => !q.startsWith(p)) }); store(save);
   enter(p, { intro: true, ...(n ? { wave: n } : {}) });
 }
 function title(after = .5, runs = 0) { if (trial && !trial[1]) { tries(trial[0]); return; } world = null; vows = growth = null; if (trial) { view.fresh(); wait = .1; dark = 1; beds({ sea: .4, wind: .3 }, 2); go('ways'); return; } sound.score.anew(); view.dawn = over(save); wait = after; dark = runs ? 0 : 1; view.fresh(); view.goesOn(runs); sound.space(.1); beds(view.dawn ? { sea: .35 } : { sea: .4, wind: .3 }, 3); if (!runs) sound.score.want(piece(view.dawn ? 'whole' : 'title', 1, .3)); go('title'); if (runs) sings = QUIET; }
@@ -308,7 +308,7 @@ function byHand(p: Panel, on: boolean) {
 }
 /** By the fire: the world waits, and he gives his word. */
 function gives(w: World, v: Vows, pad: Pad) {
-  v.tick(pad); for (const [name, pan, level, pitch] of v.says) sound.cue(name, pan, level, pitch); if (v.gives) { w.swears(known()); store(save); hands.rumble(.8, 260); } if (v.undoes) { save.ropes = v.ropes; w.swears(known()); store(save); hands.rumble(.5, 400); }
+  v.tick(pad); for (const [name, pan, level, pitch] of v.says) sound.cue(name, pan, level, pitch); if (v.gives) { save.iron = w.purse.iron; w.swears(known()); store(save); hands.rumble(.8, 260); } if (v.undoes) { save.ropes = v.ropes; save.iron = w.purse.iron; w.swears(known()); store(save); hands.rumble(.5, 400); }
   if (v.shut) { vows = null; w.stretch?.hearths?.rises(w); }
 }
 /** By which fire he sits. */
@@ -318,7 +318,7 @@ function grows(w: World, g: Growth, pad: Pad) {
   g.tick(pad); for (const [name, pan, level, pitch] of g.says) sound.cue(name, pan, level, pitch);
   if (g.gives === 'grows') { w.grows(g.grown); save.grown = copy(g.grown); save.purse = w.purse.have; save.iron = w.purse.iron; store(save); hands.rumble(.6, 200); }
   if (g.gives === 'road') { travels(g.road!); return; }
-  if (g.gives === 'word') { growth = null; vows = new Vows(save.oaths, owes(save, trial ? LENDS : 0), ['all', ...LIMBS.filter(l => (w.two.all(w) as readonly string[]).includes(l))], w.gifts, save.ropes); return; } if (g.shut) { growth = null; w.stretch?.hearths?.rises(w); }
+  if (g.gives === 'word') { growth = null; vows = new Vows(save.oaths, owes(save, trial ? LENDS : 0), ['all', ...LIMBS.filter(l => (w.two.all(w) as readonly string[]).includes(l))], w.gifts, save.ropes, w.purse, g.limb); return; } if (g.shut) { growth = null; w.stretch?.hearths?.rises(w); }
 }
 function tick(pad: Pad) {
   const p = panel(); if (p && !view.ready(p, t)) return; // the film of this moment is still being unpacked: the story waits for it

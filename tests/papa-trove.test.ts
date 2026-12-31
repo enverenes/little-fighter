@@ -24,6 +24,9 @@ for (const [place, ring, what, x0, x1, y0, y1] of HIGH) {
     const v = there(place, [], place === 'hulk' ? 6 : place === 'marsh' ? 5 : 3); for (const [x, at] of spots(v, x0, x1, y0, y1)) for (const way of [1, -1]) for (const dash of [0, 10, 18, 26]) assert.ok(!tries(v, x, at, way, n => ({ x: n < 6 && dash % 4 ? 0 : way, jump: n < 14 || n > 20 && n < 24, guard: !!dash && n >= dash && n < dash + 3, attack: dash === 18 && n > 30 && n < 34, z: n > 30 ? -1 : 0 }), over), `up without the chain from ${x / CELL}`);
   });
 }
+test('on the deck of the ship in the marsh he can go to and fro, and the place only ends for him down on the road', () => {
+  const w = there('marsh', ['chain'], 5), h = w.hero; w.land!.stands(h, 245 * CELL, 21.8 * CELL); w.beats = []; for (let i = 0; i < 90; i++) w.step(press({ x: h.x < 249.5 * CELL ? 1 : -1 })); assert.ok(!w.over && trove(w).got[0] >= 0, `${h.x / CELL}`);
+});
 test('the short blade lies in the hold, and what he has fetched once is not there again', () => {
   const w = there('hulk', [], 1), t = trove(w), i = t.all.findIndex(q => q.what === 'shard'); w.land!.stands(w.hero, (t.all[i].x - .4) * CELL, t.all[i].y * CELL); const said: string[] = []; for (let n = 0; n < 160; n++) { w.beats = []; w.step(press({ attack: n % 20 === 5 })); for (const b of w.beats) if (b.k === 'gets') said.push(b.of); }
   assert.deepEqual(said, ['hulk:shard']); assert.ok(w.two.all(w).includes('shard')); const v = new World('hulk', { seed: 4, wave: 1, trove: said }); assert.ok(!v.yard!.get('shard')); assert.equal(trove(v).got[i], 999);

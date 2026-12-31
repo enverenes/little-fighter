@@ -43,7 +43,7 @@ export const WALL = 24;
 export const stands = (far: number, cam: number, wide: number) => far - cam * 440 / (wide - 640) + cam;
 
 export class Yard {
-  things: Thing[] = [];
+  things: Thing[] = []; /** Whoever stands as high as this hasn't gone out yet. */ over = Infinity;
   /** What he has on him from here: a key, a plate. */
   readonly bag = new Set<string>();
   /** He is on his way through this one. */
@@ -74,7 +74,7 @@ export class Yard {
     }
     this.things = this.things.filter(t => !t.gone || t.stays || t.gone < 30);
     if (!w.scene) { const now = this.soon.filter(s => --s.in <= 0); this.soon = this.soon.filter(s => s.in > 0); for (const s of now) s.act(w); }
-    if (!this.through && !w.scene && !w.locked && !w.over && (this.edge && w.hero.x > w.wide - 60 || !!this.west && w.hero.x < this.west)) { w.over = true; w.say({ k: 'cleared' }); }
+    if (!this.through && !w.scene && !w.locked && !w.over && (this.edge && w.hero.x > w.wide - 60 && (w.hero.at ?? 0) < this.over || !!this.west && w.hero.x < this.west)) { w.over = true; w.say({ k: 'cleared' }); }
   }
 
   /** What his keys mean here. Says whether they meant anything. */

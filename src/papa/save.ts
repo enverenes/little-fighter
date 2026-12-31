@@ -8,7 +8,7 @@ import { DEEDS, LAYS, written, type Keys } from './hands';
 import type { Hard } from './hard';
 import { LESSONS, type Lesson } from './lesson';
 import { known, marks, mendRun, type Run } from './run';
-import { fits, type Oath } from './sworn';
+import { fits, type Oath, ofLimb } from './sworn';
 import { ULTIS, type Ulti } from './ulti';
 import { ARMS, type Arm } from './world';
 
@@ -79,7 +79,7 @@ const BEATEN: readonly Point[] = ['home', 'flood', 'sunk', 'out', 'gate', 'mill'
 /** One of the great ones has fallen already. */
 export const beaten = (s: Pick<Save, 'reach'>) => BEATEN.some(p => s.reach >= POINTS.indexOf(p));
 /** How many oaths he can still give. */
-export const owes = (s: Pick<Save, 'reach' | 'oaths'> & { trove?: readonly string[] }, more = 0) => Math.max(0, BEATEN.filter(p => s.reach >= POINTS.indexOf(p)).length + (s.trove ?? []).filter(q => q.endsWith(':word')).length + more - s.oaths.length);
+export const owes = (s: Pick<Save, 'reach' | 'oaths'> & { trove?: readonly string[] }, more = 0) => Math.max(0, BEATEN.filter(p => s.reach >= POINTS.indexOf(p)).length + (s.trove ?? []).filter(q => q.endsWith(':word')).length + more - ofLimb(s.oaths, 'all').length);
 /** Where the browser keeps it. A page that is only one place to be tried out keeps its own (main.ts). */
 export const KEPT = { under: 'kessai-story' };
 export const FRESH: Readonly<Save> = { at: 'chain', wave: 0, reach: 0, gifts: [], ultis: ['hand'], chosen: 'hand', arms: ['sword'], arm: 'sword', spare: null, rung: false, roped: false, lit: false, flown: false, spared: null, homed: null, finds: [], stars: [], fires: [], trove: [], oaths: [], ropes: 0, grown: fresh(), purse: 0, iron: 0, lost: null, learned: [], music: .8, voice: .8, fx: .8, shake: true, keys: LAYS[0], finished: 0, hard: 1, run: null, tries: 0, wins: [0, 0, 0], marks: 0, start: 'sword', v: NOW };

@@ -74,7 +74,7 @@ export class Marsh extends Level {
   constructor(w: World, part: number, intro: boolean) {
     super(w, SITE); const l = this.land, at = part ? BEGINS[part][0] * CELL : -1e9, slab = (...q: Parameters<Marsh['slab']>) => { const s = this.slab(...q); l.slabs.push(s); return s; };
     this.canes = new Canes(l, BEDS, SEA, slab, at); this.punt = new Punt(BOAT, slab, ABOARD); this.bole = new Bole(TREE, slab, part > 3 || w.back); if (part > 3 || w.back) this.drops(); if (part > 2) this.punt.back(w, true);
-    l.slabs.push({ ...this.slab('bow', BOW.x, BOW.w, BOW.top, 8, true), bare: true }); if (w.back) { this.part = 'free'; w.yard!.edge = true; } this.begins(part); this.canes.fill(w, (b, c) => { const a = w.person(b.who!, c.x, 0, -1, b.who === 'hound' ? 18 : 38); w.actors.push(a); return a; });
+    w.yard!.over = BOW.top - 2 * CELL; l.slabs.push({ ...this.slab('bow', BOW.x, BOW.w, BOW.top, 8, true), bare: true }); if (w.back) { this.part = 'free'; w.yard!.edge = true; } this.begins(part); this.canes.fill(w, (b, c) => { const a = w.person(b.who!, c.x, 0, -1, b.who === 'hound' ? 18 : 38); w.actors.push(a); return a; });
     this.guide = new Guide(w, { from: 184 * CELL, ends: 208 * CELL, post: POST.x, at: DIKE * CELL }, part > 4 ? 'ends' : 'in'); this.furnish(w); if (intro && !part) w.play(intoReeds());
   }
   get guest() { return this.guide.hidden ? null : this.guide.a; }
