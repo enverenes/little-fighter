@@ -13,10 +13,12 @@ export const shard: Record<string, Move> = {
   quick1: quick('Sa6', 'Sa10 Sa15-16', 'Sa17', 'Sa18-19', 'Sa20-25', CUT, 6), quick2: quick('Sa25', 'Sa26-27', 'Sa28', 'Sa29-30', 'Sa31-36', CUT, 6), quick3: quick('Sa40', 'Sa43 Sa45-46', 'Sa47', 'Sa48-49', 'Sa50-56/2', NEEDLE, 9),
   /** Once around himself, on one leg, and down with it: a ring as high as he is. */
   quick4: { steps: beats([2, 'Sa57 Sa59', { cue: ['effort'] }], [3, 'Sa61 Sa65-66', { cue: ['qcut'], move: 5 }], [3, 'Sa67', { move: 7, hit: CRESCENT }], [7, 'Sa68-70', { hit: CRESCENT }], [12, 'Sa72-83/2', { free: true, cue: ['cloth'] }]) },
+  /** He takes it up, and he takes the long one up. */
+  wieldshard: { steps: beats([10, 'Sa76-83', { free: true, light: 'none', cue: ['cloth'] }]) }, wieldsword: { steps: beats([11, 'L20 L26-35', { free: true, light: 'none', cue: ['cloth'] }]) },
   /** In the air, without coming down for it. */
   skim: { steps: beats([3, 'Sb14 Sb18 Sb21', { cue: ['qcut'] }], [5, 'Sb22-26', { hit: { ...CUT, dmg: 8, from: -46, to: 48, depth: 19, up: 70, stop: 4, shake: 2 } }], [6, 'Sb27-33/2']) },
   /** Out of a roll, up from the ground: whatever is small goes up with it. */
-  stab: { steps: beats([3, 'Sb51-53', { cue: ['qstab'], move: 5 }], [3, 'Sb54', { move: 16 }], [5, 'Sb56-58', { move: 8, cue: ['effort'], hit: { dmg: 16, from: -12, to: 52, depth: 19, push: 2.4, lift: 5, stop: 7, shake: 4 } }], [13, 'Sb60-78/3', { free: true, cue: ['cloth'] }]) },
+  stab: { steps: beats([3, 'Sb51-53', { cue: ['qstab'], move: 5 }], [3, 'Sb54', { move: 16 }], [5, 'Sb56-58', { move: 8, cue: ['effort'], hit: { dmg: 16, from: -12, to: 52, depth: 19, push: 2.4, lift: 5, up: 66, stop: 7, shake: 4 } }], [13, 'Sb60-78/3', { free: true, cue: ['cloth'] }]) },
 };
 
 export const ember: Record<string, Move> = {
@@ -57,7 +59,7 @@ export const deep: Record<string, Move> = {
 export const DEED: Record<string, string> = {
   cut1: 'string', cut2: 'string', cut3: 'string', cut4: 'string', cut5: 'string', cut6: 'string', slam: 'string', quick1: 'string', quick2: 'string', quick3: 'string', quick4: 'string',
   dash: 'roll', stab: 'roll', dive: 'air', plunge: 'air', crash: 'air', skim: 'air', air1: 'air', airup: 'air', toss: 'chain', reach: 'chain', reel: 'chain', ride: 'chain', touch: 'chain', knell: 'bell',
-  throw1: 'string', throw2: 'string', throw3: 'string', recall: 'string', graze: 'roll', flit: 'roll', flit2: 'roll', flit3: 'roll', flitdown: 'air', flitover: 'air', hail: 'air', haul1: 'string', haul2: 'string', haul3: 'string', yank: 'roll', heave: 'air',
+  throw1: 'string', throw2: 'string', throw3: 'string', recall: 'string', graze: 'roll', flit: 'roll', flit2: 'roll', flit3: 'roll', flitdown: 'air', flitover: 'air', hail: 'air', haul1: 'string', haul2: 'string', haul3: 'string', haulup: 'string', yank: 'roll', heave: 'air',
 };
 /** The moves that begin a new one. */
-export const BEGINS = new Set(['cut1', 'cut6', 'quick1', 'dash', 'stab', 'dive', 'skim', 'air1', 'airup', 'toss', 'knell', 'throw1', 'graze', 'flit', 'flitdown', 'hail', 'haul1', 'yank', 'heave']);
+export const BEGINS = new Set(['cut1', 'cut6', 'quick1', 'dash', 'stab', 'dive', 'skim', 'air1', 'airup', 'toss', 'knell', 'throw1', 'graze', 'flit', 'flitdown', 'hail', 'haul1', 'haulup', 'yank', 'heave']);

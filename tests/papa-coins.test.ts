@@ -33,7 +33,7 @@ test('a blade goes as deep as the hand that holds it is what it asks for', () =>
   const cut = (n: typeof g) => { const w = roof({ grown: n }), f = beside(w, 'fisher', 200); w.hurt(f, { dmg: 10, from: 0, to: 40, depth: 9, push: 0, stop: 0 }, w.hero, 1); return 200 - f.hp; }; assert.ok(Math.abs(cut(strong) / cut(g) - edge(strong, 'sword')) < .001);
 });
 test('by the fire he holds the key and pays, and whoever has too little gets nothing', () => {
-  const w = roof({ purse: { have: 230, lost: null, iron: 1 } }), g = new Growth(fresh(), w.purse, 'sword', false), run = (n: number, p: Pad = REST) => { let k = 0; for (let i = 0; i < n; i++) { g.tick(p); if (g.gives === 'grows') { k++; w.grows(g.grown); } } return k; };
+  const w = roof({ purse: { have: 230, lost: null, iron: 1 } }), g = new Growth(fresh(), w.purse, ['sword', 'anchor'], false), run = (n: number, p: Pad = REST) => { let k = 0; for (let i = 0; i < n; i++) { g.tick(p); if (g.gives === 'grows') { k++; w.grows(g.grown); } } return k; };
   run(GROWTH.comes + 2); w.hero.hp = 50; assert.equal(run(GROWTH.holds - 3, press({ attack: true })), 0); run(20); assert.equal(run(GROWTH.holds + 1, press({ attack: true })), 1); assert.equal(g.grown.stats.life, 2); assert.equal(w.hero.max, 107); assert.equal(w.hero.hp, 107); assert.equal(w.purse.have, 130); assert.equal(run(60, press({ attack: true })), 1); assert.equal(w.purse.have, 5); run(3); assert.equal(run(60, press({ attack: true })), 0);
   assert.equal(run(2, press({ z: -1 })), 0); assert.equal(g.row, 'blade'); run(3); run(1, press({ jump: true })); run(GROWTH.goes + 1); assert.ok(g.shut);
 });

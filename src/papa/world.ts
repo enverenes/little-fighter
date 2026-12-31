@@ -307,6 +307,8 @@ const SWINGS = new Set(['slash', 'wide', 'thrust', 'round', 'heavy', 'dash', 'qc
 /** Out of the first blow the heavy one begins here: he has the sword over his head already. */
 /** So long after a roll the next one can begin, in ticks: whoever only rolls is no faster than whoever runs. */
 const WINDED = 24;
+/** What each blade does when he strikes up at somebody over him, and how he takes one of them up off his back. */
+const UPS: Partial<Record<Arm, string>> = { sword: 'cut6', shard: 'stab', anchor: 'haulup' }, WIELDS: Record<Arm, string> = { sword: 'wieldsword', shard: 'wieldshard', quill: 'wieldshard', anchor: 'wieldanchor' };
 const RAISED = MOVES.hero.slam.steps.findIndex(s => s.pic === 'H15');
 /** Here he slams his boot down in his run: it is only as long as the way to the first one in front of him. */
 const SLAMS = MOVES.hero.dash.steps.findIndex(s => s.pic === 'Rc11');
@@ -319,6 +321,8 @@ export interface Scene {
   brief?: readonly (readonly [from: number, to: number])[];
 }
 
+/** What each blade is worth over the stones: the short one strikes oftener and the anchor farther than the long one, so they go a little less deep. */
+const HEFTS: Record<Arm, number> = { sword: 1, shard: .93, quill: 1, anchor: .85 };
 export class World {
   /** Where the picture stands. It goes after `cam`, but softly; the rules go by `cam` (the walls of a fight, who waits outside), and only the painter knows of this one. */ pane = 0;
   /** How far it looks ahead of him, how fast it goes, where `cam` was left, and whether the question is where the picture wants to be. */ private ahead = 0; private pace = 0; private left = 0; private soft = false;
@@ -401,7 +405,7 @@ export class World {
   private heavyFeet = 0; // ticks he can only walk, right after standing up
   /** For so many ticks he doesn't roll again: he has to come to his feet first. */ private winded = 0;
   /** What he has sworn to and can do since then (sworn.ts). Nobody has asked: he can do everything. */ sworn: ReadonlySet<Oath> | null = null; /** What he has become (grown.ts), and what he carries (coins.ts). */ grown: Grown = fresh(); readonly purse: Purse;
-  /** How much deeper the blade in his hand goes than on the first day. */ get keen() { return edge(this.grown, this.arm); }
+  /** How much deeper the blade in his hand goes than on the first day. */ get keen() { return edge(this.grown, this.arm) * (this.land ? HEFTS[this.arm] : 1); }
   /** He has grown, by the fire: it counts at once. */ grows(g: Grown) { const more = bears(g) - bears(this.grown); this.grown = g; if (more > 0) { this.hero.max += more; this.hero.hp = this.hero.max; } }
   /** He has given one more word, by the fire: it counts at once. */ swears(all: readonly Oath[]) { this.sworn = new Set(all); } knows(o: Oath) { return !this.sworn || this.sworn.has(o); }
   /** What his word has given him. */ readonly given = new Given();
@@ -410,10 +414,10 @@ export class World {
   held: Pad = REST; private want = { attack: 99, jump: 99, guard: 99, rage: 99, swap: 99 };
   private holdA = 0; private guardAge = 99;
 
-  constructor(public place: Place, opts: { intro?: boolean; wave?: number; seed?: number; rage?: number; flood?: boolean; gifts?: readonly string[]; rung?: boolean; roped?: boolean; lit?: boolean; out?: boolean | null; arm?: Arm; spare?: Arm | null; flown?: boolean; half?: 'plea' | 'dark' | 'song' | 'last' | 'turned' | 'keeper' | 'bows' | 'wakes'; fall?: boolean; hard?: Hard; run?: Run; stars?: readonly string[]; fires?: readonly string[]; finds?: readonly string[]; first?: boolean; empty?: boolean; past?: Memory; from?: From; homed?: boolean | null; lean?: boolean; sworn?: readonly Oath[]; grown?: Grown; purse?: { readonly have: number; readonly lost: Lost | null; readonly iron: number } } = {}) {
+  constructor(public place: Place, opts: { intro?: boolean; wave?: number; seed?: number; rage?: number; flood?: boolean; gifts?: readonly string[]; rung?: boolean; roped?: boolean; lit?: boolean; out?: boolean | null; arm?: Arm; spare?: Arm | null; more?: readonly Arm[]; flown?: boolean; half?: 'plea' | 'dark' | 'song' | 'last' | 'turned' | 'keeper' | 'bows' | 'wakes'; fall?: boolean; hard?: Hard; run?: Run; stars?: readonly string[]; fires?: readonly string[]; finds?: readonly string[]; first?: boolean; empty?: boolean; past?: Memory; from?: From; homed?: boolean | null; lean?: boolean; sworn?: readonly Oath[]; grown?: Grown; purse?: { readonly have: number; readonly lost: Lost | null; readonly iron: number } } = {}) {
     if (opts.grown && !opts.run) this.grown = opts.grown; this.purse = opts.run ? new Purse() : new Purse(opts.purse?.have, opts.purse?.lost, opts.purse?.iron);
     this.lean = !!opts.lean; if (opts.sworn && !opts.run) this.sworn = new Set(opts.sworn); this.hard = opts.hard ?? 1; this.wide = WIDTH[place]; if (opts.run) { this.run = opts.run; this.scars = new Scars(opts.run); opts = { ...opts, gifts: opts.run.gifts, arm: opts.run.arm, spare: opts.run.spare, rage: opts.run.rage, rung: true, roped: true, lit: true, flown: true, intro: false, ...(opts.run.lair && place === 'wreck' ? { wave: HOLD.length } : {}) }; this.ulti = opts.run!.ulti; }
-    if (opts.half === 'turned') { this.turned = new Turned(); this.wide = AWAY.wide; opts = { ...opts, gifts: [], arm: 'sword', spare: null, rage: 0, finds: [] }; } this.stars = opts.half === 'turned' ? [] : opts.stars ?? []; this.fires = opts.fires ?? []; this.seed = opts.seed ?? 7; this.flood = !!opts.flood; this.out = opts.out ?? null; this.rung = !!opts.rung; this.roped = !!opts.roped; this.lit = !!opts.lit; this.arm = opts.arm ?? 'sword'; this.two.spare = opts.spare && opts.spare !== this.arm ? opts.spare : null; this.flown = !!opts.flown; this.empty = !!opts.empty; this.ruin = opts.fall ? new Ruin(opts.wave ?? 0) : null; if (this.ruin) this.wide = RUIN.wide;
+    if (opts.half === 'turned') { this.turned = new Turned(); this.wide = AWAY.wide; opts = { ...opts, gifts: [], arm: 'sword', spare: null, rage: 0, finds: [] }; } this.stars = opts.half === 'turned' ? [] : opts.stars ?? []; this.fires = opts.fires ?? []; this.seed = opts.seed ?? 7; this.flood = !!opts.flood; this.out = opts.out ?? null; this.rung = !!opts.rung; this.roped = !!opts.roped; this.lit = !!opts.lit; this.arm = opts.arm ?? 'sword'; this.two.spare = opts.spare && opts.spare !== this.arm ? opts.spare : null; if (this.two.spare && !opts.run) this.two.more = (opts.more ?? []).filter(a => a !== this.arm && a !== opts.spare); this.flown = !!opts.flown; this.empty = !!opts.empty; this.ruin = opts.fall ? new Ruin(opts.wave ?? 0) : null; if (this.ruin) this.wide = RUIN.wide;
     const plan = stretchOf(place); this.waves = this.ruin || opts.empty ? [] : plan ? plan.waves : place === 'village' ? WAVES : place === 'wreck' ? HOLD : place === 'cells' ? this.out === null ? CELLS : this.out ? OUT : OUT.map(v => ({ ...v, foes: [...v.foes, ...FOUL] })) : place === 'foundry' ? FORGE : place === 'bridge' ? SPAN : place === 'sea' ? MIRROR : place === 'den' ? HEARD : place === 'raft' ? BOARD : place === 'shells' ? STALLS : place === 'reeds' ? SEDGE : place === 'lift' ? DECK : opts.flood ? FLOOD : []; if (this.run && !this.run.lair) { this.waves = street(this.run); this.wide = Math.min(this.wide, this.waves[this.waves.length - 1].at + 560); } this.waves = crowds(this.waves, this.hard);
     const start = place === 'home' ? HOME.from : place === 'reeds' ? REED.again[opts.wave ?? 0] || REED.from : place === 'den' ? opts.wave ? DEN.again : DEN.hole : place === 'raft' ? RAFT.begins : place === 'lift' ? opts.wave ? 320 : LIFT.begins : place === 'rise' ? 320 : plan ? plan.starts[opts.wave ?? 0] ?? plan.starts[0] : place === 'shells' ? opts.wave ? opts.wave > 1 ? MART.again : MART.ears[2] - 80 : MART.from : opts.empty ? this.wide - 40 : place === 'sunk' ? opts.intro ? 72 : SUNK.from[opts.wave ?? 0] : place === 'mill' ? opts.wave ? MILL.from[opts.wave] : opts.intro ? 30 : MILL.from[0] : place === 'night' ? opts.intro ? 40 : NIGHT.from[opts.wave ?? 0] : this.ruin ? this.ruin.arch ? RUIN.arch + 60 : opts.wave ? RUIN.half : opts.intro ? 60 : RUIN.from : this.run && !this.run.lair ? 60 : place === 'deep' ? opts.run ? 480 : this.turned ? opts.intro ? AWAY.comes : AWAY.stands : opts.intro ? 380 : 560 : opts.half ? opts.half === 'plea' ? PLEA.from : 420 : place === 'flooded' ? 330 : place === 'wheel' || place === 'crucible' || place === 'pier' ? opts.intro ? 60 : 200 : place === 'church' ? opts.flood ? 420 : 190 : opts.wave ? this.waves[opts.wave] ? this.waves[opts.wave].at - 90 : place === 'wreck' ? NEST.again : LONE[place as 'cells' | 'foundry'].again : opts.intro ? 20 : 170; opts.gifts?.forEach(g => this.gifts.add(g));
     this.hero = this.spawn(plan?.who ?? (place === 'night' || place === 'home' ? 'pair' : place === 'hide' || place === 'cove' ? 'dad' : place === 'sunk' || place === 'rise' ? 'diver' : 'hero'), start, 40, opts.empty ? -1 : 1, this.run?.most ?? 100 + 5 * (opts.finds?.length ?? 0) + STAR * (this.bright = this.stars.length) + bears(this.grown)); if (this.run) this.hero.hp = Math.min(this.run.hp, this.hero.max);
@@ -750,10 +754,10 @@ export class World {
       if (!this.land) { a.vx += (dx * 2.3 - a.vx) * .12; a.z += dz * .9; }
       if (dx && (AIR.has(a.move) || this.want.attack <= BUFFER)) a.face = dx > 0 ? 1 : -1;
       if (this.gifts.has('storm') && !this.flight.n && this.want.jump <= BUFFER) { if (this.rage >= FLIT.price) { this.take('jump'); this.flight.goes(this, a, dx); a.vy = 1.6; return; } if (!this.want.jump) this.fails(a); }
-      if (this.arm === 'shard' && this.want.attack <= BUFFER && this.skims < 3) { this.take('attack'); this.skims++; this.set(a, 'skim'); a.vy = Math.max(a.vy, 2.5); return; }
+      if (this.arm === 'shard' && this.want.attack <= BUFFER && this.skims < (this.land ? 2 : 3) && !(this.land && this.held.z > .4)) { this.take('attack'); this.skims++; this.set(a, 'skim'); a.vy = Math.max(a.vy, 2.5); return; }
       if (this.arm === 'quill' && this.want.attack <= BUFFER && this.skims < 2) { this.take('attack'); this.skims++; this.set(a, 'hail'); a.vy = Math.max(a.vy, 2.2); return; }
       if (this.arm === 'anchor' && this.want.attack <= BUFFER) { this.take('attack'); this.set(a, 'heave'); a.vy = Math.max(a.vy, 3); return; }
-      if (this.take('attack') && this.arm === 'sword') { const m = this.land && this.held.z < .4 ? slashes(this.skims, this.held.z < -.4) : null; this.skims++; this.set(a, m ?? 'dive'); a.vy = Math.max(a.vy, m ? HANGS : ONCE_MORE); return; }
+      if ((this.arm === 'sword' || this.arm === 'shard' && this.land) && this.take('attack')) { const m = this.land && this.arm === 'sword' && this.held.z < .4 ? slashes(this.skims, this.held.z < -.4) : null; this.skims++; this.set(a, m ?? 'dive'); a.vy = Math.max(a.vy, m ? HANGS : ONCE_MORE); return; }
       if (!AIR.has(a.move)) return;
       const want = a.vy > 1.7 ? 'rise' : a.vy > -1.4 ? 'float' : 'drop';
       if (want !== a.move) this.set(a, want);
@@ -783,12 +787,12 @@ export class World {
     if (this.want.attack <= BUFFER) { const b = this.mount.ready(this); if (b) { this.take('attack'); this.mount.begin(this, b); return; } }
     if (flies(a) && this.want.attack <= BUFFER && Math.abs(p.x) <= .2 && !this.foes().some(f => (f.x - a.x) * a.face > 0 && Math.abs(f.x - a.x) < 120)) { const f = this.near(a, 130, true); if (f) a.face = f.x > a.x ? 1 : -1; } // and so does whoever comes out of the lightning
     const rolls = a.move === 'roll' && this.knows('counter');
+    if (this.land && this.held.z < -.4 && UPS[this.arm] && this.take('attack')) { face(); this.set(a, UPS[this.arm]!); a.vx *= .5; return; }
     if (this.arm === 'shard' && this.take('attack')) { face(); this.set(a, rolls ? 'stab' : a.move === 'quick1' ? 'quick2' : a.move === 'quick2' ? 'quick3' : a.move === 'quick3' ? 'quick4' : 'quick1'); a.vx *= .5; return; }
     if (this.arm === 'anchor' && this.take('attack')) { face(); this.set(a, rolls ? 'yank' : a.move === 'haul1' ? 'haul2' : a.move === 'haul2' ? 'haul3' : 'haul1'); a.vx *= .5; return; }
     if (this.arm === 'quill' && this.take('attack')) { face(); this.set(a, rolls ? 'graze' : a.move === 'throw1' ? 'throw2' : a.move === 'throw2' ? 'throw3' : a.move === 'throw3' && this.quills.ready(this) ? 'recall' : 'throw1'); a.vx *= .5; return; }
     // whoever has rolled through somebody and strikes without saying where to turns round to him
     if (a.move === 'roll' && this.want.attack <= BUFFER && Math.abs(p.x) <= .2 && !this.foes().some(f => (f.x - a.x) * a.face > 0 && Math.abs(f.x - a.x) < 150)) { const f = this.near(a, 110, true); if (f) a.face = f.x > a.x ? 1 : -1; }
-    if (this.land && this.arm === 'sword' && this.held.z < -.4 && this.take('attack')) { face(); this.set(a, 'cut6'); a.vx *= .5; return; }
     if (this.take('attack')) { face(); this.set(a, a.move === 'cut1' ? 'cut2' : a.move === 'cut2' ? 'cut3' : a.move === 'cut3' ? 'cut4' : rolls ? 'dash' : 'cut1'); a.vx *= .5; return; }
     if (this.take('jump')) { face(); this.set(a, 'crouch'); return; }
     if (p.guard && !(this.winded && Math.abs(p.x) > .3 && this.guardAge < 9)) { if (a.move !== 'guard' && a.move !== 'hold' && a.move !== 'block') { this.take('guard'); this.set(a, 'guard'); } a.vx = 0; return; }
@@ -803,7 +807,7 @@ export class World {
   private turns(a: Actor, p: Pad, free: boolean): boolean {
     const t = this.two, ready = !t.rest && a.y <= 0 && !/^(hurt|thrown|floor|getup|caught|dying)$/.test(a.move); if (ready && t.hit < TURN.after) { this.take('swap'); if (Math.abs(p.x) > .2) a.face = p.x > 0 ? 1 : -1; t.strikes(this, a); return true; }
     if (ready && !free && BLOWS.test(a.move) && this.want.swap < BUFFER) return false; // it may still go home
-    this.take('swap'); t.changes(this, a); return false;
+    this.take('swap'); t.changes(this, a); if (this.land && NEUTRAL.has(a.move) && a.move !== 'guard' && a.move !== 'hold' && a.y <= 0 && Math.abs(p.x) < .3 && !p.guard) this.set(a, WIELDS[this.arm]); return false;
   }
   private tumble(a: Actor, p: Pad, dz: number) { this.take('guard'); if (Math.abs(p.x) > .2) a.face = p.x > 0 ? 1 : -1; this.set(a, 'roll'); this.winded = WINDED; a.aim = this.land ? a.z : Math.max(0, Math.min(STREET.depth, a.z + dz * 40)); a.vx = 0; }
   /** Half of it is gone. From now on it does what he does (keeper.ts). `wakes`: it is over, and he stands there himself. */

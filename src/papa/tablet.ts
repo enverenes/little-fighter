@@ -33,7 +33,8 @@ export class Tablet {
   }
   private row(g: CanvasRenderingContext2D, q: Growth, r: Row, x: number, y: number, on: boolean) {
     const hud = this.v.hud, now = q.grown, stat = r !== 'blade' && r !== 'word' ? r : null, grew = q.grew === r && q.age < GROWTH.glows, cost = q.costs(r), rich = q.has(r), arm = q.arm, name = r === 'blade' ? BLADES[arm] : NAMES[r];
-    hud.put(g, on || grew ? 'box1' : 'box', x, y); hud.icon(g, stat ? SIGNS[stat] : r === 'blade' ? ARMED[arm] : 'i_spiral', x + 22, y + 21); const l = x + 60, tone = on ? INK.word : INK.dim; hud.text(g, name, l, y + 3, 2, tone); if (r === 'word') return;
+    hud.put(g, on || grew ? 'box1' : 'box', x, y); hud.icon(g, stat ? SIGNS[stat] : r === 'blade' ? ARMED[arm] : 'i_spiral', x + 22, y + 21); const l = x + 60, tone = on ? INK.word : INK.dim; const past = hud.text(g, name, l, y + 3, 2, q.turned < 8 && r === 'blade' ? '#fffdf0' : tone); if (r === 'word') return;
+    if (r === 'blade' && q.arms.length > 1) for (const [k, side] of [[l - 12 - 2, -1], [past + 8, 1]] as const) for (let i = 0; i < 4; i++) { g.fillStyle = on ? INK.amber : INK.dark; g.fillRect(side > 0 ? k + i * 2 : k + 6 - i * 2, y + 4 + i * 2, 2, 14 - i * 4); } // to the side lies the next one
     // so many notches, and the taller ones are where it begins to cost more than it gives
     const n = stat ? now.stats[stat] : now.blades[arm], top = stat ? GROWS.top : GROWS.blade, step = stat ? 8 : 32; for (let i = 0; i < top; i++) { const high = stat && (i === 9 || i === 14 || i === 19) ? 10 : 6, last = grew && i === n - 1; g.fillStyle = last ? this.time % 6 < 3 ? '#fffdf0' : INK.amber : i < n ? on ? INK.amber : '#a8743a' : on && i === n && rich ? this.time % 40 < 20 ? '#8a6230' : INK.dark : INK.dark; g.fillRect(l + i * step, y + 34 - high, step - 4, high + (last ? 2 : 0)); }
     // the letter: how much the blade in his hand asks for it

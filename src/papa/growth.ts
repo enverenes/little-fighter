@@ -9,11 +9,12 @@ export type Row = Stat | 'blade' | 'word';
 export const GROWTH = { holds: 26, again: 17, comes: 20, goes: 12, glows: 40 } as const;
 
 export class Growth {
+  /** Which of his blades lies on the board. To the side he takes up the next one. */ arm: Arm;
   t = 0; pick = 0; since = 0; held = 0; /** Which one grew last, and how long ago. */ grew: Row | null = null; age = 99; going = -1; /** How many he has bought without letting go. */ private chain = 0;
-  /** What has just happened: he is more, or he wants to give his word. */ gives: 'grows' | 'word' | null = null; /** What is to be heard. */ says: (readonly [name: string, pan: number, level: number, pitch: number])[] = []; /** Ticks since he asked for something he can't have. */ no = 99;
-  private was = [true, true] as readonly boolean[]; private key = true; private away = true;
+  /** What has just happened: he is more, or he wants to give his word. */ gives: 'grows' | 'word' | null = null; /** What is to be heard. */ says: (readonly [name: string, pan: number, level: number, pitch: number])[] = []; /** Ticks since he asked for something he can't have, and since another blade lay there. */ no = 99; turned = 99;
+  private was = [true, true, true, true] as readonly boolean[]; private key = true; private away = true;
   readonly rows: readonly Row[];
-  constructor(public grown: Grown, readonly purse: Purse, readonly arm: Arm, /** Whether his word has any place here. */ word: boolean) { this.rows = word ? [...STATS, 'blade', 'word'] : [...STATS, 'blade']; }
+  constructor(public grown: Grown, readonly purse: Purse, readonly arms: readonly Arm[], /** Whether his word has any place here. */ word: boolean) { this.arm = arms[0]; this.rows = word ? [...STATS, 'blade', 'word'] : [...STATS, 'blade']; }
   get row() { return this.rows[this.pick]; }
   /** What it costs: silver and iron. Nothing: it can't grow any more. */
   costs(r: Row): readonly [silver: number, iron: number] | null { return r === 'word' ? null : r === 'blade' ? this.grown.blades[this.arm] < GROWS.blade ? mending(this.grown, this.arm) : null : may(this.grown, r) ? [price(this.grown), 0] : null; }
@@ -24,9 +25,10 @@ export class Growth {
   /** What he would be with one more of it. */
   next(r: Row): Grown { const g = copy(this.grown); if (r === 'blade') g.blades[this.arm]++; else if (r !== 'word') g.stats[r]++; return g; }
   tick(p: Pad) {
-    this.says = []; this.gives = null; this.t++; this.since++; this.age++; this.no++; if (this.going >= 0) { this.going++; return; }
-    const now = [p.z < -.5, p.z > .5], way = now.map((on, i) => on && !this.was[i]), leaves = p.jump || p.guard || p.rage; this.was = now; if (!p.attack) { this.key = false; this.chain = 0; } if (!leaves) this.away = false; if (this.t < GROWTH.comes) return;
+    this.says = []; this.gives = null; this.t++; this.since++; this.age++; this.no++; this.turned++; if (this.going >= 0) { this.going++; return; }
+    const now = [p.z < -.5, p.z > .5, p.x < -.5, p.x > .5], way = now.map((on, i) => on && !this.was[i]), leaves = p.jump || p.guard || p.rage; this.was = now; if (!p.attack) { this.key = false; this.chain = 0; } if (!leaves) this.away = false; if (this.t < GROWTH.comes) return;
     if (way[0] || way[1]) { this.pick = (this.pick + (way[0] ? -1 : 1) + this.rows.length) % this.rows.length; this.since = 0; this.held = 0; this.key = p.attack; this.says.push(['mmove', 0, .9, 1]); }
+    if ((way[2] || way[3]) && this.arms.length > 1) { const i = this.arms.indexOf(this.arm); this.arm = this.arms[(i + (way[2] ? -1 : 1) + this.arms.length) % this.arms.length]; this.turned = 0; this.held = 0; this.key = p.attack; this.says.push(['mmove', 0, .9, 1.2]); }
     if (leaves && !this.away) { this.going = 0; this.says.push(['mback', 0, .8, 1]); return; }
     if (!p.attack || this.key) { this.held = Math.max(0, this.held - 3); return; } const r = this.row;
     if (r === 'word') { this.gives = 'word'; this.key = true; this.says.push(['mpick', 0, .8, 1]); return; }

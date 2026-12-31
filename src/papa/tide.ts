@@ -69,6 +69,10 @@ export const anchor: Record<string, Move> = {
   haul2: { steps: beats([7, 'Aa28-31', { cue: ['effort'] }], [7, 'Aa32-36', { move: 10, cue: ['aspin'], hit: TURN }], [6, 'Aa37-41', { move: 8, hit: TURN }], [8, 'Aa42-46'], [14, 'Aa80-92/2', { free: true, cue: ['adrag'] }]) },
   /** Up over his head, and down into the stones. */
   haul3: { steps: beats([6, 'Aa46-48', { cue: ['effort'] }], [9, 'Aa49-56 Aa58', { cue: ['aswing'] }], [5, 'Aa60-62', { move: 8 }], [7, 'Aa63-65', { move: 8, cue: ['asmash'], hit: FALL }], [13, 'Aa66-78/2'], [18, 'Aa79-92', { free: true, cue: ['adrag'] }]) },
+  /** The same up at somebody over him: it catches whoever hangs there on its way, and then it comes down. */
+  haulup: { steps: beats([6, 'Aa46-48', { cue: ['effort'] }], [9, 'Aa49-56 Aa58', { cue: ['aswing'], hit: { ...SWING, dmg: 14, from: -46, to: 50, up: 104, lift: 0 } }], [5, 'Aa60-62', { move: 8 }], [7, 'Aa63-65', { move: 8, cue: ['asmash'], hit: { ...FALL, dmg: 24 } }], [13, 'Aa66-78/2'], [18, 'Aa79-92', { free: true, cue: ['adrag'] }]) },
+  /** Up from the stones it comes, and behind him. */
+  wieldanchor: { steps: beats([14, 'Aa80-92/2', { free: true, light: 'none', cue: ['adrag'] }]) },
   /** Out of a roll he throws it as far as the rope goes, puts his heels against the stones, and whoever it has found comes back with it. */
   yank: { steps: beats([5, 'Ab8-9', { move: 8, cue: ['aswing'] }], [7, 'Ay1-5', { move: 6, hit: { dmg: 15, from: 0, to: 128, depth: 20, push: 0, pull: 7, stop: 8, shake: 5, breaks: true } }], [8, 'Ay6-10', { cue: ['effort'] }], [15, 'Ay11-18 Aa84-88/2', { free: true, cue: ['adrag'] }]) },
   /** In the air it pulls him down with it. */

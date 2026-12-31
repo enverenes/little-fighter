@@ -16,6 +16,6 @@ const FILMS: Readonly<Record<string, readonly At[]>> = {
 
 /** In units, ahead of his feet and above them. Where nobody has measured it, it is where he has it when he only stands there. */
 export function hand(pic: string): readonly [ahead: number, up: number] {
-  const m = /^([A-Z][a-z]?)(\d+)$/.exec(pic), l = m && FILMS[m[1]]; if (!l) return hand('I1'); const n = +m[2], i = l.findIndex(a => a[0] >= n), b = l[i < 0 ? l.length - 1 : i], a = l[Math.max(0, i - 1)], k = i < 1 || b[0] === a[0] ? 1 : (n - a[0]) / (b[0] - a[0]);
+  const m = /^([A-Z][a-z]?)(\d+)~?$/.exec(pic), l = m && FILMS[m[1]]; if (!l) return hand('I1'); const n = +m[2], i = l.findIndex(a => a[0] >= n), b = l[i < 0 ? l.length - 1 : i], a = l[Math.max(0, i - 1)], k = i < 1 || b[0] === a[0] ? 1 : (n - a[0]) / (b[0] - a[0]);
   return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 }
