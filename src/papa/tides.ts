@@ -48,9 +48,12 @@ export class Tides {
 
   /** Whom it is meant for: everybody gets one before anybody gets two. */
   private whom(w: World, q: Spear): Actor | undefined {
-    const l = w.foes().filter(f => f.hp > 0 && f.move !== 'dying' && !w.now(f).gone && Math.abs(f.x - w.hero.x) < SPEAR.far && Math.abs(f.z - f.y - q.s) < SPEAR.high + 60), had = l.find(f => f.id === q.foe); if (had) return had; const n = (f: Actor) => this.spears.filter(o => o !== q && o.foe === f.id).length; return l.sort((a, b) => n(a) - n(b) || Math.abs(a.x - w.hero.x) - Math.abs(b.x - w.hero.x))[0];
+    const sees = (f: Actor) => { const [x, s] = this.lent.middle(w, f); return !w.land || w.land.clear(q.x, -q.s, x, -s); }, l = w.foes().filter(f => f.hp > 0 && f.move !== 'dying' && !w.now(f).gone && Math.abs(f.x - w.hero.x) < SPEAR.far && Math.abs(f.z - f.y - q.s) < SPEAR.high + 60 && (q.st === 'flies' || sees(f))), had = l.find(f => f.id === q.foe); if (had) return had; const n = (f: Actor) => this.spears.filter(o => o !== q && o.foe === f.id).length; return l.sort((a, b) => n(a) - n(b) || Math.abs(a.x - w.hero.x) - Math.abs(b.x - w.hero.x))[0];
   }
-  private hangs(w: World, q: Spear): [number, number] { const h = w.hero; return [h.x + q.dir * SPEAR.at[q.n][0], h.z - h.y + SPEAR.at[q.n][1]]; }
+  /** Where it hangs over him. Under a low ceiling it is nearer to him. */
+  private hangs(w: World, q: Spear): [number, number] {
+    const h = w.hero, [dx, up] = SPEAR.at[q.n], s = h.z - h.y; for (let k = 1; ; k -= .15) { const x = h.x + q.dir * dx * k, y = s - 40 + (up + 40) * k; if (k < .2 || !w.land || w.land.clear(h.x, 40 - s, x, 8 - y) && !w.land.stone(x, 8 - y)) return [x, y]; }
+  }
   private aims(w: World, q: Spear): [number, number, Actor | undefined] { const f = this.whom(w, q); q.foe = f?.id ?? 0; if (!f) return [q.x + q.dir * 160, q.s + 70, f]; const [x, s] = this.lent.middle(w, f); return [x, s + [-8, 4, -2][q.n], f]; }
   private lands(w: World, q: Spear, f: Actor) { this.ends.push({ k: 'hit', x: q.x, s: q.s, a: Math.atan2(q.vs, q.vx) * 180 / Math.PI }); w.cue('lentstick', q.x, .94 + q.n * .07); this.lent.strikes(w, f, SPEAR.hit, Math.sign(q.vx) || q.dir); }
   private spear(w: World, q: Spear) {
@@ -61,7 +64,7 @@ export class Tides {
     q.u++; const f = w.foes().find(o => o.id === q.foe);
     if (q.st === 'flies') {
       if (f && f.hp > 0) { const [x, s] = this.aims(w, q), d = Math.hypot(x - q.x, s - q.s); if (d <= SPEAR.fast + 6) { const k = Math.max(0, d - 16) / (d || 1); q.x += (x - q.x) * k; q.s += (s - q.s) * k; q.st = 'sticks'; q.u = 0; q.dx = q.x - f.x; q.ds = q.s - (f.z - f.y); this.lands(w, q, f); return; } const a = Math.atan2(s - q.s, x - q.x); q.vx = Math.cos(a) * SPEAR.fast; q.vs = Math.sin(a) * SPEAR.fast; q.a = a * 180 / Math.PI; }
-      q.x += q.vx; q.s += q.vs; if (w.land && (w.land.stone(q.x, -q.s) || w.land.under(q.x, -q.s + 12, 2) > -q.s - 4) || !w.land && q.s > w.hero.z) { q.st = 'sticks'; q.u = 0; q.foe = 0; w.cue('clink', q.x, 1.1, .7); } else if (q.u > 40) q.t = 999; return;
+      q.x += q.vx; q.s += q.vs; if (w.land && (w.land.stone(q.x, -q.s) || !f && w.land.under(q.x, -q.s + 12, 2) > -q.s - 4) || !w.land && q.s > w.hero.z) { q.st = 'sticks'; q.u = 0; q.foe = 0; w.cue('clink', q.x, 1.1, .7); } else if (q.u > 40) q.t = 999; return;
     }
     if (f) { q.x = f.x + q.dx; q.s = f.z - f.y + q.ds; } if (q.u > SPEAR.sticks) { this.ends.push({ k: 'breaks', x: q.x, s: q.s, a: q.a }); w.cue('lentsplit', q.x); q.t = 999; }
   }
