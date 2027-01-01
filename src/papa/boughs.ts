@@ -10,7 +10,7 @@ import { FINE } from './ink';
 
 const W = 320, H = 180, SEA = 113, HOUSE = 186, R = 8.7;
 /** The water over which he sees himself do what he looks at: where it lies on the screen and how large it is, in dots of the screen, how much of the ground is seen under his boots, and how much air there is at least over his head. */
-const SEEN = { x: 262, y: 440, w: 488, h: 272, low: 50, over: 34 } as const, FEET = 62;
+const SEEN = { x: 262, y: 440, w: 488, h: 272, low: 50, over: 34, /** And so much more as long as he is in the air: a blade goes over his head up there. */ air: 74 } as const, FEET = 62;
 /** The sign on each of them, where it isn't called what the word is, and what it is called on the board. */
 const SIGN: Partial<Record<Oath, string>> = { steady: 'fast', tremor: 'split', kindled: 'flame', lunge: 'edge', fetch: 'catch', bulwark: 'wall' };
 const NAMES: Record<Oath, string> = {
@@ -34,7 +34,7 @@ export class Boughs {
   /** One tick of what he sees there, as long as the board is wholly there. False: nothing is to be seen, and the world outside is what it was. */
   sees(q: Vows): boolean {
     const v = this.v, s = this.shown; if (q.open < 1) { if (s) { this.shown = null; v.fresh(); } return false; } if (!s) { v.fresh(); this.shown = new Rehearsal(q.pick.id, SEEN.w / FINE); this.top = 0; return true; }
-    if (s.of !== q.pick.id) { s.shows(q.pick.id); v.fresh(); this.top = 0; } else if (s.tick()) { v.fresh(); this.top = 0; } else for (const b of s.w.beats) s.w.painted(() => v.react(b, s.w)); this.top += (Math.min(0, SEEN.h - SEEN.low - SEEN.over - (s.w.hero.y + FEET) * FINE) - this.top) * (s.t < 2 ? 1 : .24); s.w.painted(() => v.tick(s.w, null, 0)); return true;
+    if (s.of !== q.pick.id) { s.shows(q.pick.id); v.fresh(); this.top = 0; } else if (s.tick()) { v.fresh(); this.top = 0; } else for (const b of s.w.beats) s.w.painted(() => v.react(b, s.w)); this.top += (Math.min(0, SEEN.h - SEEN.low - SEEN.over - (s.w.hero.y + FEET) * FINE - Math.min(1, s.w.hero.y / 40) * SEEN.air) - this.top) * (s.t < 2 ? 1 : .24); s.w.painted(() => v.tick(s.w, null, 0)); return true;
   }
   /** He has turned away from it. */
   leaves() { if (this.shown) { this.shown = null; this.v.fresh(); } return false; }

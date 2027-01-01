@@ -64,15 +64,15 @@ export class Roofs extends Level {
   /** The chimney: how often it has been struck, ticks since the last time, ticks since it falls, and whether it lies there. */
   readonly stack = { n: 0, hit: 99, t: -1, down: false };
   /** The one who goes home. */ readonly home: { a: Actor | null; part: 'sea' | 'goes' | 'home' | 'over'; t: number } = { a: null, part: 'sea', t: 0 };
-  /** The hill is quiet. */ private rest = false; /** It has spoken to him. */ private spoke = false;
+  /** The hill is quiet. */ private rest = false;
 
   constructor(w: World, part: number, intro: boolean) {
     super(w, SITE); const l = this.land; l.slabs.push(this.slab('cargo', CARGO.x - CARGO.w / 2, CARGO.w, CARGO.ground + CARGO.lies, CARGO.lies, true), this.slab('stack', STACK.x, STACK.w, STACK.foot + STACK.tall, STACK.tall, false), this.slab('bridge', STACK.x + STACK.w, STACK.tall, STACK.foot, 36, true), { ...this.slab('arm', ARM.x, ARM.w, ARM.top, 8, true), bare: true });
     l.slab('cargo')!.on = l.slab('bridge')!.on = false; if (part > 2 || w.back) this.lies(); if (part > 1 || w.back) this.dropped(); this.begins(part); this.furnish(w); if (part > 2 || w.back) this.home.part = 'over'; if (intro && !part) w.surf = new Surf(w, { sword: -10 * CELL, z: -2 * CELL, others: [['cairn1', -21.4 * CELL, -2 * CELL], ['cairn2', -18 * CELL, -2 * CELL], ['cairn3', -6 * CELL, -2 * CELL]] });
   }
   private furnish(w: World) {
-    const y = w.yard!, top = -HIS.top, fought = (q: World) => !this.rest || !!q.scene; y.put({ name: 'shoe', pic: 'shoe', x: 7 * CELL, z: -5 * CELL, still: true, stays: true }); if (w.back) { this.rest = y.edge = this.spoke = true; y.put({ name: 'grave', pic: 'mound2', x: HIS.grave, z: top, still: true, stays: true }); return; }
-    y.put({ name: 'shawl', pic: 'shawl', x: HIS.shawl, z: top, near: 30, waits: fought, done: q => { y.bag.add('shawl'); q.mood = 'cold'; q.cue('cloth', q.hero.x); y.later(24, r => r.say({ k: 'seen', pic: 'raid' })); y.later(60, r => r.voice('wife_in', true)); } }); // it still sounds like her
+    const y = w.yard!, top = -HIS.top, fought = (q: World) => !this.rest || !!q.scene; y.put({ name: 'shoe', pic: 'shoe', x: 7 * CELL, z: -5 * CELL, still: true, stays: true }); if (w.back) { this.rest = y.edge = true; y.put({ name: 'grave', pic: 'mound2', x: HIS.grave, z: top, still: true, stays: true }); return; }
+    y.put({ name: 'shawl', pic: 'shawl', x: HIS.shawl, z: top, near: 30, waits: fought, done: q => { y.bag.add('shawl'); q.mood = 'cold'; q.cue('cloth', q.hero.x); y.later(24, r => r.say({ k: 'seen', pic: 'raid' })); } });
     y.put({ name: 'grave', pic: 'stones', then: 'mound2', x: HIS.grave, z: top, how: 'hold', pose: 'dig', need: 210, near: 44, stays: true, waits: q => fought(q) || !y.bag.has('shawl'),
       each: (q, me, n) => { me.pic = me.part > .66 ? 'mound1' : me.part > .3 ? 'mound' : 'stones'; if (n % 3 === 2) q.cue('gdrag', me.x, 1.2); if (n % 6 === 3) q.cue('effort', q.hero.x); }, done: q => { y.bag.add('grave'); y.edge = true; q.cue('cloth', q.hero.x); q.play(overHer(HIS.grave)); } });
   }
@@ -82,7 +82,6 @@ export class Roofs extends Level {
   mind(w: World, a: Actor) { if (a !== this.home.a) return super.mind(w, a); this.walksHome(w, a); return true; }
   protected goes(w: World) {
     const l = this.land; this.swings(w); this.birds.tick(w); this.rots(w); this.hangs(w); this.stands(w); if (this.fell < 0) this.thorns.tick(w, l); this.falls(w); this.finds(w); this.homing(w); this.hill(w);
-    if (!this.spoke && this.stack.down && this.far < 4 && w.hero.x > 111 * CELL && w.hero.x < 120 * CELL && w.hero.y <= 0) { this.spoke = true; w.voice('demon_more', true); }
   }
 
   /* ---------- the net full of barrels ---------- */

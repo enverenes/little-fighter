@@ -23,7 +23,7 @@ export const LIGHTS: readonly Light[] = [
   light('A4-25 P11-13 Pl1-12', 'P11'), light('P17-20 P38-49', 'P49'), light('Xk2-6 Yl1-24'), light('A35-37 A41-82'), light('Yd1-5 Yt1-14'), light('U42-51'), // down in front of him in one arc, which hangs there while he is already falling; then the wake at his point
   light('Sa16-26'), light('Sa27-36'), light('Sa47-50'), light('Sa66-96', 'Sa67'), light('Sb22-33'), light('Sb55-86', 'Sb56'), // the short blade
   light('Xa5-9 Xl1-16'), light('Xi1-16 Xt1-14', 'Xi13'), light('Xj1-16'), light('Xw7-14 Xm1-14'), light('Xc5-13 Xn1-20'), light('Xd2-10 Xo1-18'), // in the air (slash.ts), and up out of the ground
-  light('Va2-16 Wa1-14', 'Va7'), light('Vb3-19 Wb1-12', 'Vb12'), light('Ve3-14 We1-8', 'Ve12'), light('Vf3-14 Wf1-10', 'Vf12'), // in the air, with the anchor and the two short ones
+  light('Va2-16 Wa1-14', 'Va7'), light('Vb3-19 Wb1-12', 'Vb12'), light('Vg1-17 Wg1-12', 'Vg10'), light('Ve3-14 We1-8', 'Ve12'), light('Vf3-14 Wf1-10', 'Vf12'), // in the air, with the anchor and the two short ones
   light('Aa23-29 Af1-16'), light('Aa30-46 Ag1-18'), light('Aa47-60'), light('Aa61-90'), light('Ah1-2 Ai1-14'), light('Ab53-82'), // and the anchor
   light('Zp11-13'), // along the blade, under water
   light('Rc11-22 Rl23-25 Rl27-54/3 Rl57-72/3', 'Rc22'), // the great arc at the end of his run
