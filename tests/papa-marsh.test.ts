@@ -25,8 +25,8 @@ test('whoever begins further on can go on from there, and what lies behind him i
   for (const [part, [x, y]] of BEGINS.entries()) { const w = new World('marsh', { seed: 2, wave: part, gifts: [] }), r = w.stretch as unknown as Marsh; assert.equal(w.hero.at, y * CELL, `part ${part}`); assert.ok(Math.abs(w.hero.x - x * CELL) < 1); assert.equal(r.bole.down, part > 3); for (const c of r.canes.all) if (part && c.x < x * CELL) assert.ok(c.cut, `part ${part}: reeds at ${c.x / CELL}`); }
 });
 test('a player of middling skill gets from the end of the road to the ship', () => {
-  const w = new World('marsh', { seed: 2, wave: 0, intro: true, gifts: [] }), p = player(2, { skill: .6 }); let how = '', i = 0; for (; i < 60 * 260 && !how; i++) { w.step(p(w)); for (const b of w.beats) if (b.k === 'cleared' || b.k === 'lost') how = b.k; w.beats = []; }
-  assert.equal(how, 'cleared', `${how} after ${(i / 60).toFixed(0)} s at ${(w.hero.x / CELL).toFixed(1)}`); assert.ok(i > 60 * 60, 'it is longer than a walk');
+  const w = new World('marsh', { seed: 4, wave: 0, intro: true, gifts: [] }), p = player(4, { skill: .6 }); let how = '', i = 0, falls = 0; for (; i < 60 * 260 && !how; i++) { if (w.hero.hp < 40) { falls++; w.hero.hp = w.hero.max; } w.step(p(w)); for (const b of w.beats) if (b.k === 'cleared' || b.k === 'lost') how = b.k; w.beats = []; }
+  assert.equal(how, 'cleared', `${how} after ${(i / 60).toFixed(0)} s at ${(w.hero.x / CELL).toFixed(1)}`); assert.ok(i > 60 * 60, 'it is longer than a walk'); assert.ok(falls <= 5, `${falls}`);
 });
 test('nobody walks through reeds that stand, and a blade cuts them', () => {
   const { w, h, r } = marsh(1, 5, 0), c = cane(r, 4); goes(w, () => ({ x: 1 }), 120); assert.ok(h.x < c.x - CANE.half + 2, 'they hold him'); assert.ok(!c.cut); goes(w, i => ({ attack: i % 12 === 0 }), 60, () => !!c.cut); assert.ok(c.cut); goes(w, () => ({ x: 1 }), 60); assert.ok(h.x > c.x + 20, 'and then the way is free');

@@ -188,6 +188,8 @@ const hero: Record<string, Move> = {
   },
   guard: { steps: beats([3, 'U4 U6 U7', { cue: ['guard'] }]) },
   hold: { loop: true, hum: 'breath', steps: round('U17-35/2', 6) },
+  /** Nothing came, or not in time: the blade sinks, and for as long as it does he has nothing before him. */
+  lowers: { steps: beats([14, 'U86-91', { cue: ['cloth'] }], [9, 'U92-96', { free: true }]) },
   block: { steps: beats([9, 'U42-50', { cue: ['block'], move: -8 }], [6, 'U53-57/2', { free: true, cue: ['cloth'] }]) },
   hurt: { steps: beats([6, 'T10-14/2', { cue: ['hurt'], move: -8 }], [7, 'T16-20/2', { move: -5 }], [8, 'T22 T25 T28', { free: true, cue: ['step'] }]) },
   /** A net has closed around him. He stays on his feet and tears at it. */
@@ -202,7 +204,7 @@ const hero: Record<string, Move> = {
   reel: { loop: true, steps: beats([5, 'Ch48 Ch50-51', { cue: ['hpull'] }], [18, 'Ch53-70']) },
   ride: { loop: true, steps: safe(beats([1, 'Ch82', { cue: ['hpull', 'flip'] }], [8, 'Ch83-84'], [39, 'Ch85-97'], [60, 'Ch97'])) },
   /** Down to something that lies there, out to something that hangs, and pulling with his whole weight. */
-  pick: { steps: beats([11, 'Ha4-20/2', { cue: ['cloth'] }], [10, 'Ha28-46/3', { free: true }]) },
+  pick: { steps: beats([15, 'Ha4-20/2', { cue: ['cloth'] }], [13, 'Ha21-27'], [8, 'Ha28-34/2', { free: true, cue: ['cloth'] }]) },
   grasp: { steps: beats([6, 'Ha76-80/2', { cue: ['cloth'] }], [12, 'Ha82-93'], [10, 'Ha94-97', { free: true }]) },
   /** A small thing in his hand, held up to a light. And down into a hole with it: one blow, and then another. */
   weighs: { steps: beats([6, 'Ha56-60/2', { cue: ['cloth'] }], [7, 'Ha64-74/3'], [124, 'Ha76-97'], [9, 'Ha79-75', { cue: ['cloth'] }]) },

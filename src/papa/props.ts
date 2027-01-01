@@ -4,7 +4,7 @@ import { on, patch } from './ink';
 import { shadeOn } from './shine';
 import { HORIZON, type View } from './view';
 import { STREET, type World } from './world';
-import { stands, THRESHOLD, type Thing } from './yard';
+import { GRIPS, stands, THRESHOLD, type Thing } from './yard';
 
 const TOP = STREET.top, W = 640, half = (v: number) => Math.round(v * 2) / 2;
 /** Where the opening of a wall lies, seen from the middle of its drawing, in units. */
@@ -49,10 +49,11 @@ export class Props {
   upto(w: World, depth: number) { while (this.at < this.order.length && this.order[this.at].z <= depth) this.one(w, this.order[this.at++]); }
   private one(w: World, t: Thing) {
     if (!t.pic) return; const c = this.v.g, time = this.v.time, x = t.x - w.cam, y = TOP + t.z - t.y, own = LIES[t.pic], far = 90 + (own ? this.v.frames.props[t.pic][2] / 4 : 0); if (x < -far || x > W + far) return;
+    if (t.gone > GRIPS && !t.stays) return; const calls = t.how === 'press' && !t.still && (!t.stays || !!t.held) && !t.gone && !t.waits?.(w);
     if (own) { this.piece(t.pic, x + own[0], y + own[1]); return; }
     if (t.y < 20) { c.fillStyle = shadeOn(w.place, .45, '4,6,12'); const f = this.v.frames.props[t.pic], n = Math.round(f[2] / 4) * .8; for (let i = -1; i <= 1; i++) patch(c, x - n * (1 - Math.abs(i) * .36), Math.round(TOP + t.z) + i, 2 * n * (1 - Math.abs(i) * .36), 1); }
     if (t.pic === 'mound2') cast(this.v.g, 'warm', x - 6, y + 1, 40, 9, .42); const bob = t.y > 0 && t.y < 30 && !t.stays ? Math.sin(time / 22 + t.x) * 1.5 : 0; this.piece(t.pic, x, y - bob + (t.y ? 0 : 1), t.turned); if (t.pic === 'shackles' && t.how === 'strike') this.v.warmth(x, y - 6, 20, .8); if (t.pic === 'anvil') this.v.warmth(x + 20, y - 18, 22, .35 + Math.sin(time / 7) * .06);
-    if (!t.still && (!t.stays || t.how !== 'strike')) this.glint(x, y - this.v.frames.props[t.pic][3] / 4, time + t.x * 7);
+    if (calls) this.v.wisps.rises(w, x, y - Math.max(4, this.v.frames.props[t.pic][3] / 2 - 9), t.x); else if (!t.still && (!t.stays || t.how !== 'strike')) this.glint(x, y - this.v.frames.props[t.pic][3] / 4, time + t.x * 7);
     if (t.pic === 'key') { const middle = y - this.v.frames.props.key[3] / 4; this.v.warmth(x, middle, 26 + Math.floor(time / 8 % 4), .5); this.halo(x, middle, time); }
   }
   /** Short rays around something that shouldn't be overlooked, turning in steps. */
@@ -69,7 +70,7 @@ export class Props {
     const h = w.hero; for (const o of this.took) { const k = o.t / 22, e = k * k * (3 - 2 * k), x = o.x + (h.x - o.x) * e, y = o.y + (TOP + h.z - 26 - o.y) * e - Math.sin(k * Math.PI) * 26; this.piece(o.pic, x - w.cam, y); }
   }
   signs(w: World) {
-    const y = w.yard, t = y?.at(w), hud = this.v.hud; if (!y || !t || w.locked && !t.needs) return; const miss = t.needs?.(w), f = this.v.frames.props[t.pic], high = t.name === 'bars' || t.how === 'go' ? 66 : Math.max(t.y + (f ? Math.min(84, f[3] / 2) : 60) + 6, 62), x = this.spot(t, w) * 2, at = ((t.far ? HORIZON[w.place] : TOP) + (t.back ? 0 : t.z) - high + Math.round(w.land?.high ?? 0)) * 2;
+    const y = w.yard, t = y?.at(w), hud = this.v.hud; if (!y || !t || w.locked && !t.needs) return; const miss = t.needs?.(w), f = this.v.frames.props[t.pic], high = t.name === 'bars' || t.how === 'go' ? 66 : Math.max(t.y + (f ? Math.min(84, f[3] / 2) : 60) + 6, 62) + (t.how === 'press' && (!t.stays || t.held) && f ? 34 : 0), x = this.spot(t, w) * 2, at = ((t.far ? HORIZON[w.place] : TOP) + (t.back ? 0 : t.z) - high + Math.round(w.land?.high ?? 0)) * 2;
     if (miss) { hud.lack(this.v.g, miss, x, at + 20); return; }
     hud.want(this.v.g, { keys: [t.how === 'go' ? 'up' : t.how === 'guard' ? 'guard' : 'attack'], how: t.how === 'hold' || t.how === 'guard' ? 'hold' : t.how === 'mash' ? 'mash' : 'press', part: t.part || undefined, thing: t.with }, x, at + 26);
   }

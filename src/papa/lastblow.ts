@@ -1,9 +1,13 @@
 // Whoever loses his footing goes down on his knees, and whoever kneels before him can be ended with one blow. The big ones he climbs instead (mount.ts). How his arm does it is in taught.ts: with the long sword in, and up out of him; with the short blade the same, only sooner; and the anchor simply comes down.
-import { isSmall, KNEELS, MOVES, type Hit } from './moves';
+import { isSmall, KNEELS, MOVES, type Hit, type Who } from './moves';
+import { turnTo } from './pace';
 import type { Actor, Arm, World } from './world';
 
 /** Of so much of all he has he loses his footing if it comes quickly enough, one blow within so many ticks of the last; and so long after that nobody gets him down like this again. */
-export const WORN = { of: .6, least: 24, lets: 80, again: 420 } as const;
+export const WORN = { of: .6, least: 24, lets: 80, again: 420, light: .5 } as const;
+/** Nobody stands there and lets himself be cut to pieces. Whoever has taken so many light blows without a pause strikes back through the next one, and nothing light stops him any more, nor anybody whose own blow is so few ticks away. A heavy blow does, and a blade raised in time. */
+export const DEFIES = { after: 2, close: 16 } as const;
+const BACK: Partial<Record<Who, string>> = { fisher: 'hook', whaler: 'stab', bearer: 'chop', jailer: 'lash', warden: 'swing', ladler: 'scoop' };
 /** From how near he ends somebody, how far behind him he still notices him, how much higher or lower, and how far in front of him they kneel while the blade is in them. */
 export const NEAR = { ahead: 74, behind: 34, high: 16, holds: { sword: 50, shard: 40, anchor: 44, quill: 50 } as Record<Arm, number> } as const;
 /** What it does to whoever has been given more than the others (they live on if it isn't enough), and what comes back to him for it. */
@@ -20,8 +24,15 @@ export class LastBlow {
   breaks(w: World, b: Actor, dir: number): boolean {
     if (!w.land || !this.can(b)) return false; const q = this.of(b); if (w.tick < q.again) return false; q.n = 0; q.again = w.tick + WORN.again; b.daze = 0; b.vx = dir * 1.1; b.face = dir > 0 ? -1 : 1; b.move = ''; w.set(b, 'kneels'); w.cue('bknees', b.x, .55, 1.5); w.cue('daze', b.x, .5); return true;
   }
+  /** A light blow has met somebody small: does he go on with his own, or begin one? */
+  defies(w: World, b: Actor): boolean {
+    if (b.y > 0 || b.daze > 0 || !isSmall(b.who) || kneels(b)) return false; const s = MOVES[b.who][b.move]?.steps, own = BACK[b.who];
+    if (s && own) { let n = -b.t; for (let i = b.step; i < s.length && n <= DEFIES.close; i++) { if (s[i].hit) return true; n += s[i].ticks; } if (b.stung && b.move === own && !b.step) return true; }
+    if (!own || !MOVES[b.who][own] || (b.pressed ?? 0) < DEFIES.after || !/^(walk|stand|hurt|block)$/.test(b.move)) return false;
+    b.pressed = 0; b.stung = true; b.vx = 0; turnTo(b, w.hero); b.move = ''; w.set(b, own); return true;
+  }
   /** A blow of his has gone home. */
-  wears(w: World, b: Actor, dmg: number, dir: number): boolean { if (!w.land || !this.can(b)) return false; const q = this.of(b); if (w.tick - q.last > WORN.lets) q.n = 0; q.last = w.tick; q.n += dmg; return q.n >= Math.max(WORN.least, b.max * WORN.of) && this.breaks(w, b, dir); }
+  wears(w: World, b: Actor, dmg: number, dir: number, heavy = false): boolean { if (!w.land || !this.can(b)) return false; const q = this.of(b); if (w.tick - q.last > WORN.lets) q.n = 0; q.last = w.tick; q.n += dmg * (heavy ? 1 : WORN.light); return q.n >= Math.max(WORN.least, b.max * WORN.of) && this.breaks(w, b, dir); }
   /** He strikes, and somebody kneels before him. */
   asks(w: World, h: Actor): string | null {
     if (!w.land || h.y > 0) return null; const m = WITH[w.arm]; if (!m) return null; let best: Actor | null = null, far = 999; for (const f of w.foes()) { if (!kneels(f) || Math.abs(w.land.apart(h, f)) > NEAR.high) continue; const d = (f.x - h.x) * h.face - w.half(f); if (d > NEAR.ahead || d < -NEAR.behind - w.half(f) * 2 || Math.abs(d) >= far) continue; far = Math.abs(d); best = f; }

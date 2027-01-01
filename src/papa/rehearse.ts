@@ -47,7 +47,7 @@ export class Rehearsal {
   /** One tick. True: it has just begun anew, and nothing of the last time may be left. */
   tick(): boolean {
     const w = this.w, p = this.piece, h = w.hero; if (this.t >= p.n + PAUSE) { this.begins(); return true; } let q: Pad = REST; for (const [a, b, k] of p.s) if (this.t >= a && this.t < b) q = { ...q, ...k };
-    for (const [i, f] of this.others.entries()) { if (i === 0 && p.hits?.includes(this.t)) { f.face = f.x < h.x ? 1 : -1; w.set(f, STRIKES[f.who] ?? 'hook'); } else if (f.y <= 0 && WAITS.test(f.move)) { f.wait = 999; if (f.move !== 'stand' && MOVES[f.who].stand) w.set(f, 'stand'); } } const at = this.others.map(f => f.x); if (p.does && p.does[0] === this.t) w.set(h, p.does[1]);
+    for (const [i, f] of this.others.entries()) { f.pressed = 0; if (i === 0 && p.hits?.includes(this.t)) { f.face = f.x < h.x ? 1 : -1; w.set(f, STRIKES[f.who] ?? 'hook'); } else if (f.y <= 0 && WAITS.test(f.move)) { f.wait = 999; if (f.move !== 'stand' && MOVES[f.who].stand) w.set(f, 'stand'); } } const at = this.others.map(f => f.x); if (p.does && p.does[0] === this.t) w.set(h, p.does[1]);
     w.beats = []; w.step(q); w.land!.high = this.high; for (const [i, f] of this.others.entries()) if (f.y <= 0 && WAITS.test(f.move)) f.x = at[i]; this.t++; return false;
   }
   /** What it is about is how much life he has. */

@@ -2,6 +2,8 @@
 // The tests ask whether he gets through; tools/papa-odds.ts asks how often.
 import { FINDS } from '../src/papa/ends';
 import { PLEA } from '../src/papa/nest';
+import { coming } from '../src/papa/warn';
+import { isSmall } from '../src/papa/moves';
 import { sunken } from '../src/papa/mirror';
 import { DROP, RAM, type Hammer } from '../src/papa/hammer';
 import { BELT } from '../src/papa/mill';
@@ -81,7 +83,7 @@ let held = false; const steps = (w: World, d: Drum, p: Pad, skill: number) => {
 };
 /** What he presses on every tick. He only looks at what a player can see. */
 export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean; skill?: number } = {}) {
-  const skill = opts.skill ?? .7; let i = -1, s = seed * 77 + 5, cool = 0, dodge = 0, plan = '', since = 0, thought = -1, sees = true; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const skill = opts.skill ?? .7; let meets: Actor | null = null, early = 0, i = -1, s = seed * 77 + 5, cool = 0, dodge = 0, plan = '', since = 0, thought = -1, sees = true; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
   const flee = runner(rnd, skill), lurk = lurker(rnd, skill), count = counter(rnd), swim = swimmer(rnd, skill), climb = climber(rnd, skill), own: Record<Name, (w: World) => Pad | null> = { pit: pit(rnd, skill), belfry: belfry(rnd, skill), causeway: causeway(rnd, skill), ebb: ebb(rnd, skill), frost: frost(rnd, skill), gate: gate(rnd, skill), rails: rails(rnd, skill), marsh: marsh(rnd, skill), hulk: hulk(rnd, skill), mole: mole(rnd, skill), ward: ward(rnd, skill), cistern: cistern(rnd, skill), tread: tread(rnd, skill), tideway: tideway(rnd, skill), works: works(rnd, skill), delve: delve(rnd, skill), roofs: roofs(rnd, skill), sluice: sluice(rnd, skill), vein: vein(rnd, skill) }, fish = fisher(rnd, skill), buys = buyer(rnd, skill), goes = gardener(rnd, skill), mirrors = keeper(rnd, skill), dreams = dreamer();
   /** Where the street has no depth he gets out of the way by rolling, past whoever strikes at him if there is no ground behind. */
   const level = (w: World): Pad => { const l = w.land!, h = w.hero, drum = w.stretch?.drum, p = plays(w.giant || drum ? w : floor(w), true); if (p.guard && p.z) { const f = w.foes().filter(q => Math.abs(q.at! - h.at!) < 4).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], [a, b] = l.reach(h.x, h.at!), away = f && f.x > h.x ? -1 : 1; p.x = (away < 0 ? h.x - a : b - h.x) > 120 ? away : -away; } p.z = 0; if (drum) steps(w, drum, p, skill); return p; };
@@ -111,13 +113,13 @@ export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean
       else if (rod && !plan) { if (rnd() < .1 && (rod.x - h.x) * h.face > 0) p.attack = true; else { p.x = Math.sign(h.x - rod.x) || 1; if (h.x < w.cam + 40 || h.x > w.cam + 600) p.z = h.z > 36 ? -1 : 1; } }
       else if (plan) { since++; if (plan === 'flit') { p.jump = since === 6; if (since > 20) plan = ''; } else if (plan === 'roll') p.attack = since === 9; else p.attack = since === 15; if (since > 24) plan = ''; }
       else if (sky) { const dx = sky.x - h.x, dz = sky.z - h.z; dodge--; if (w.arm === 'quill') { p.x = h.face !== Math.sign(dx) ? Math.sign(dx) : 0; p.z = Math.abs(dz) > 9 ? Math.sign(dz) : 0; if (--cool <= 0) { p.attack = true; cool = 9 + rnd() * 8; } } else if (Math.abs(dx) < 56 && Math.abs(dz) < 13 && --cool <= 0) { plan = 'air'; since = 0; p.jump = true; p.x = Math.sign(dx); cool = 26 + rnd() * 20; } else { p.x = Math.abs(dx) > 44 ? Math.sign(dx) * .5 : 0; p.z = Math.abs(dz) > 9 ? Math.sign(dz) : 0; } }
-      else if (!f) { dodge--; p.x = w.mill?.ram.a ? 0 : claw ? h.x < w.cam + 170 ? 1 : h.x > w.cam + 470 ? -1 : h.face : w.met || w.veyra ? 0 : 1; } else {
+      else if (meets) { const n = meets.hp > 0 ? coming(meets) : null; if (!n) meets = null; else if (n.wait <= early) { p.guard = true; meets = null; } } else if (!f) { dodge--; p.x = w.mill?.ram.a ? 0 : claw ? h.x < w.cam + 170 ? 1 : h.x > w.cam + 470 ? -1 : h.face : w.met || w.veyra ? 0 : 1; } else {
         const dx = f.x - h.x, dz = f.z - h.z, reach = f.who === 'giant' || f.who === 'morrow' || f.who === 'sevrin' || f.who === 'stoker' || f.who === 'ram' ? 68 : 52, near = w.arm === 'shard' ? reach - 12 : w.arm === 'anchor' ? 66 : w.arm === 'quill' ? 190 : reach, bolt = w.bolts.some(b => b.state === 'out' && Math.abs(b.z - h.z) < 12 && (h.x - b.x) * b.dir > 0 && Math.abs(h.x - b.x) < 90); dodge--;
         const waits = (q: Actor) => { const p = PATIENT[w.now(q).pic] ?? 2; return p < 0 ? w.now(q).ticks + p : p; }, late = (q: Actor) => q.t > (q.who === 'hound' ? 12 : waits(q) + (q.move === 'press' ? 7 : 0)), d = w.foes().find(q => WARNING.has(w.now(q).pic) && Math.abs(q.x - h.x) < 130 && late(q)) ?? (bolt ? f : undefined);
         // two marks over the smith's head: a third of the same is a mistake, and he usually sees it
         const n = w.sevrin && w.smith.marks === 2 && w.deed.kind === w.smith.of ? w.deed.n : -1; if (n >= 0 && n !== thought) { thought = n; sees = !opts.stubborn && rnd() < .8; }
         const other = n >= 0 && sees;
-        if (d && dodge <= 0) { dodge = d === claw ? 15 : 30; if (rnd() < skill) { if (OVER.has(w.now(d).pic)) p.jump = true; else aside(); } }
+        if (d && dodge <= 0) { dodge = d === claw ? 15 : 30; if (rnd() < skill) { if (OVER.has(w.now(d).pic)) p.jump = true; else if (all && isSmall(d.who) && (d.x - h.x) * h.face > 0 && (coming(d)?.wait ?? 99) < 60 && rnd() < .5) { meets = d; early = 2 + rnd() * 9; } else aside(); } }
         else if (w.gifts.has('bell') && w.place === 'church' && w.rage >= 30 && w.rage < 90 && Math.abs(dx) < 120 && !h.y && i % 200 < 14) { p.guard = true; p.attack = i % 200 === 8; }
         else if (w.rage >= 100 && i % 20 === 0) p.rage = true;
         else if (f === claw && (/^(slap|press)$/.test(claw.move) && claw.step < 4 || claw.move === 'knock' && claw.step < 2)) p.x = Math.abs(dx) > 90 ? Math.sign(dx) : 0; // nobody strikes at a hand that is about to come down

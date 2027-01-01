@@ -3,6 +3,7 @@ import test from 'node:test';
 import { REST, World, type Arm, type Pad } from '../src/papa/world';
 import { CELL } from '../src/papa/land';
 import type { Belfry } from '../src/papa/belfry';
+import { LEVELS } from '../src/papa/hard';
 import { DEALS, kneels, WORN } from '../src/papa/lastblow';
 import { KNEELS, MOVES, type Who } from '../src/papa/moves';
 
@@ -24,9 +25,16 @@ test('whoever has his own blow come back to him goes down on his knees, and gets
     f.wait = 9999; meets(w, f); assert.notEqual(f.move, 'kneels', 'not at once again');
   }
 });
-test('many quick blows bring him down too, a few or slow ones do not', () => {
-  const run = (gap: number) => { const { w, h, f } = nave('jailer', 40, 50); w.set(h, 'cut1'); for (let i = 0; i < 4 && f.move !== 'kneels'; i++) { w.hurt(f, { ...BLOW, dmg: 9 }, h, 1); if (f.move !== 'kneels') go(w, gap); f.wait = 9999; } return f.move === 'kneels'; };
-  assert.ok(run(12)); assert.equal(run(WORN.lets + 20), false);
+test('heavy blows in a row bring him down too, slow or light ones do not', () => {
+  const run = (gap: number, breaks = true) => { const { w, h, f } = nave('jailer', 40, 50); w.set(h, 'cut1'); for (let i = 0; i < 4 && f.move !== 'kneels'; i++) { w.hurt(f, { ...BLOW, dmg: 9, breaks }, h, 1); if (f.move !== 'kneels') go(w, gap); f.wait = 9999; } return f.move === 'kneels'; };
+  assert.ok(run(12)); assert.equal(run(WORN.lets + 20), false); assert.equal(run(12, false), false);
+});
+test('whoever is only struck at strikes back through it, and a heavy blow stops him', () => {
+  const { w, h, f } = nave('fisher', 40, 90); w.set(h, 'cut1'); for (let i = 0; i < 3; i++) { w.hurt(f, { ...BLOW, dmg: 6, breaks: false }, h, 1); f.freeze = h.freeze = 0; } assert.equal(f.move, 'hook'); w.hurt(f, { ...BLOW, dmg: 6, breaks: false }, h, 1); assert.equal(f.move, 'hook', 'nothing light'); w.hurt(f, { ...BLOW, dmg: 6, breaks: true }, h, 1); assert.notEqual(f.move, 'hook');
+});
+test('a raised blade throws back only in the first moment, and then he stands there open', () => {
+  for (const [late, held] of [[2, true], [LEVELS[1].parry + 4, false], [40, false]] as const) { const { w, h, f } = nave('fisher'); f.wait = 999; h.hp = 100; for (let i = 0; i < late; i++) w.step(press({ guard: true })); w.hurt(h, BLOW, f, -h.face); assert.equal(h.hp === 100, held, `${late}`); }
+  const { w, h, f } = nave('fisher', 160); f.wait = 999; const seen = new Set<string>(); for (let i = 0; i < 120; i++) { w.step(press({ guard: true })); seen.add(h.move); } assert.ok(seen.has('lowers')); assert.equal(h.move, 'idle', 'to hold the key is nothing');
 });
 test('he ends whoever kneels, on either side, with each weapon in its own way', () => {
   for (const side of [1, -1] as const) for (const [arm, move] of [['sword', 'ends1'], ['shard', 'ends2'], ['anchor', 'ends3']] as const) for (const who of Object.keys(KNEELS) as Who[]) {

@@ -21,7 +21,7 @@ export interface Thing {
   /** How many ticks or times it takes, and how near he has to be. */
   need: number; near: number;
   /** It stays when he is done with it, and may look different then. `still`: it only stands there, and he can do nothing with it. */
-  stays: boolean; then: string; still: boolean;
+  stays: boolean; then: string; still: boolean; /** The part of it that he takes with him; the rest stays there. */ held?: string;
   /** How he holds himself while a key is down, and what he does it with. */
   pose: string; with?: string;
   /** What he turns to meanwhile, if it isn't the thing itself. */
@@ -35,6 +35,8 @@ export interface Thing {
   part: number; age: number; gone: number; hit: number;
 }
 const PLAIN: Thing = { name: '', pic: '', x: 0, z: 0, y: 0, back: false, far: 0, how: 'press', need: 1, near: 26, stays: false, then: '', still: false, pose: 'drag', part: 0, age: 0, gone: 0, hit: 99 };
+/** When his hand closes on what he takes up, in ticks after he has bent down for it. Until then it lies there. */
+export const GRIPS = 15;
 /** How long he walks into the dark of a door before the next place begins. */
 export const THRESHOLD = 44;
 /** How far from the wall he can still reach it. */
@@ -97,7 +99,7 @@ export class Yard {
     if (a.struck.includes(-1) || w.scene) return; const t = this.things.find(q => q.how === 'strike' && !q.gone && !q.waits?.(w) && (q.x - a.x) * a.face > hit.from - q.near && (q.x - a.x) * a.face < hit.to + q.near && Math.abs(q.z - a.z) < 30); if (!t) return;
     a.struck.push(-1); a.freeze = Math.max(a.freeze, 7); w.kick(a.face, 2.2); t.hit = 0; t.part = Math.min(1, t.part + 1 / t.need); t.each?.(w, t, Math.round(t.part * t.need)); if (t.part > .999) this.finish(w, t);
   }
-  private finish(w: World, t: Thing) { t.gone = 1; t.part = 1; if (t.then) t.pic = t.then; if (!t.stays && t.pic) w.say({ k: 'taken', pic: t.pic, x: t.x, z: t.z, y: t.y }); t.done?.(w, t); }
+  private finish(w: World, t: Thing) { t.gone = 1; t.part = 1; const pic = t.held ?? t.pic; if (t.then && !t.held) t.pic = t.then; if ((!t.stays || t.held) && pic) { const held = t.how === 'press' && /^(pick|grasp)$/.test(w.hero.move), says = (q: World) => { if (held) q.cue('takesup', t.x); if (t.held) t.pic = t.then; q.say({ k: 'taken', pic, x: t.x, z: t.z, y: t.y, held }); }; if (held) this.later(GRIPS, says); else says(w); } t.done?.(w, t); }
   /** He walks into the opening, and the dark closes over him. */
   going(w: World, a: Actor) {
     const g = this.through!; g.t++; a.z = 0; a.x += (g.at.x - a.x) * .12; if (Math.abs(g.at.x - a.x) > 4) a.face = g.at.x > a.x ? 1 : -1; if (g.t === THRESHOLD) { w.over = true; w.say({ k: 'cleared' }); }

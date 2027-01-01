@@ -127,7 +127,7 @@ export abstract class Level implements Stretch {
   /** He has been here before, and walks out where the way goes on. */
   protected goesOut(w: World, x: number, at: number) { const h = w.hero; if (w.back && !w.over && h.hp > 0 && h.x > x && h.at! >= at - 4) { w.over = true; w.say({ k: 'cleared' }); } }
   /** What lay hidden gives him more life. */
-  protected finds(w: World) { this.trove?.tick(w); const h = w.hero; for (const [i, s] of this.site.stars.entries()) if (this.found[i] >= 0) this.found[i]++; else if (Math.abs(h.x - s.x) < 18 && Math.abs(h.at! + h.y - s.y) < 26) { this.found[i] = 0; w.purse.finds(w, s.x, s.y + 10, HIDDEN); w.say({ k: 'star', of: w.place + i }); h.max += STAR; w.bright++; h.hp = h.max; w.cue('fizz', h.x); w.cue('chime', h.x, .8, .8); w.say({ k: 'mend', x: h.x, z: h.z }); } }
+  protected finds(w: World) { this.trove?.tick(w); const h = w.hero; for (const [i, s] of this.site.stars.entries()) if (this.found[i] >= 0) this.found[i]++; else if (Math.abs(h.x - s.x) < 18 && Math.abs(h.at! + h.y - s.y) < 26) { this.found[i] = 0; w.cue('takesup', s.x); w.purse.finds(w, s.x, s.y + 10, HIDDEN); w.say({ k: 'star', of: w.place + i }); h.max += STAR; w.bright++; h.hp = h.max; w.cue('fizz', h.x); w.cue('chime', h.x, .8, .8); w.say({ k: 'mend', x: h.x, z: h.z }); } }
   /** How high the depth under somebody begins, and whether there is no water in it. */
   protected depth(a: Actor) { return this.sea(a.x); } protected readonly rock: boolean = false;
   private plunges(w: World, x: number, sea: number, n: number) { if (this.rock) { w.cue('rfall', x, 1.2, .35); return; } w.cue('seaplunge', x); w.say({ k: 'own', what: 'splash', x, z: -sea, y: 0, n }); }

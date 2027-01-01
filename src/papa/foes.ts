@@ -15,7 +15,7 @@ export const MINDS: Record<Small, (w: World, a: Actor) => void> = {
   fisher(w, a) {
     const h = w.hero; if (a.move !== 'walk') return;
     const gap = Math.abs(h.x - a.x), dz = h.z - a.z; turnTo(a, h);
-    if (a.wait <= 0 && gap < 66 && gap > 10 && Math.abs(dz) < 10 && busy(w) < (w.wave > 0 ? 2 : 1)) { w.set(a, 'hook'); return; }
+    if (a.wait <= 0 && gap < 66 && gap > 10 && Math.abs(dz) < 10 && busy(w) < (w.land || w.wave > 0 ? 2 : 1)) { w.set(a, 'hook'); return; }
     const hang = a.wait > 0 ? 84 + a.id % 3 * 16 : 50; toward(a, h.x - a.face * hang, a.wait > 0 ? lane(a, h) : h.z, a.wait > 0 ? .7 : 1.3);
   },
   /** Runs around him in a wide circle, then sinks to the ground, and that is the only warning. */

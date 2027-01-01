@@ -37,8 +37,9 @@ const lifts = (n: ReturnType<typeof nave>, y: number) => { n.h.y = y; n.h.vy = 2
 const A = { attack: true };
 
 test('sword: what follows in the row is his word and nothing else', () => {
+  const still = (o: Oath[]) => { const { w, f } = arms('sword', o); f.daze = 9999; return w; }; // whoever is dazed doesn't strike back
   const four: [number, number, Partial<Pad>][] = Array.from({ length: 30 }, (_, i) => [i * 9, i * 9 + 3, A]);
-  assert.ok(plays(arms('sword', []).w, 130, four).includes('cut4')); const r = plays(arms('sword', ['round']).w, 130, four); assert.ok(r.includes('cut8') && !r.includes('cut4')); assert.ok(!r.includes('cut9')); assert.ok(plays(arms('sword', ['round', 'fifth']).w, 260, four).includes('cut9')); assert.ok(plays(arms('sword', ['heavy', 'fifth']).w, 260, four).includes('cut9'));
+  assert.ok(plays(still([]), 130, four).includes('cut4')); const r = plays(still(['round']), 130, four); assert.ok(r.includes('cut8') && !r.includes('cut4')); assert.ok(!r.includes('cut9')); assert.ok(plays(still(['round', 'fifth']), 260, four).includes('cut9')); assert.ok(plays(still(['heavy', 'fifth']), 260, four).includes('cut9'));
 });
 test('sword: out of the run and back out of a blow', () => {
   for (const yes of [false, true]) { const run: [number, number, Partial<Pad>][] = [[0, 60, { x: 1 }], [22, 24, { x: 1, ...A }]]; assert.equal(plays(arms('sword', yes ? ['twice', 'lunge'] : [], 'fisher', 200).w, 40, run).includes('cut0'), yes);
