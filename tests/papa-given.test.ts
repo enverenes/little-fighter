@@ -85,7 +85,7 @@ test('short blade: cut upon cut, then the last one, and from behind', () => {
   for (const back of [false, true]) { const { w, h, f } = arms('shard', ['numb']); f.face = back ? 1 : -1; w.set(h, 'quick1'); w.hurt(f, BLOW, h, 1); go(w, 12); assert.equal(f.daze > 0, back); assert.ok(f.daze <= NUMB.daze); }
 });
 test('short blade: more cuts in one leap, and from one to the next', () => {
-  const cuts = (o: Oath[]) => { const n = arms('shard', o, 'fisher', 400); lifts(n, 90); let c = 0, was = 99; for (let t = 0; t < 160 && n.h.y > 0; t++) { n.w.step(t % 6 < 2 ? press(A) : REST); if (n.h.move === 'skim' && n.h.step < was) c++; was = n.h.move === 'skim' ? n.h.step : 99; } return c; }; assert.equal(cuts([]), 2); assert.equal(cuts(['four']), FOUR);
+  const cuts = (o: Oath[]) => { const n = arms('shard', o, 'fisher', 400); lifts(n, 60); let c = 0, was = ''; for (let t = 0; t < 160 && n.h.y > 0; t++) { n.w.step(t % 6 < 2 ? press(A) : REST); const cut = /^air[45]$/.test(n.h.move) ? n.h.move : ''; if (cut && cut !== was) c++; was = cut; } return c; }; assert.equal(cuts([]), 2); assert.equal(cuts(['four']), FOUR);
   for (const yes of [false, true]) { const n = arms('shard', yes ? ['hop'] : [], 'mender', 36), o = n.w.person('fisher', n.h.x + 36 + 120, 0, -1, 400); n.w.actors.push(o); n.l.stands(o, n.h.x + 156, 5 * CELL); o.stun = 9999; assert.ok(120 < HOP.far); lifts(n, 26); let fast = 0; for (let t = 0; t < 30; t++) { n.w.step(t < 3 ? press(A) : REST); fast = Math.max(fast, n.h.vx); } assert.equal(fast >= HOP.fast * .8, yes, `${fast}`); }
 });
 test('short blade: one roll after the other, and right through him', () => {

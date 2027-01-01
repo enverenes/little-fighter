@@ -88,7 +88,7 @@ export class Given {
     if (h.y > 0 && w.land) {
       if (m === 'plunge' && this.has(w, 'spring') && this.sprung < SPRING.times) { this.sprung++; w.rests(); w.set(h, 'airspring'); h.vy = SPRING.up; h.vx = h.face * .9; w.cue('jump', h.x, 1.1); w.cue('land', h.x, 1, 1.2); w.shake(5); w.say({ k: 'spring', x: h.x, z: h.z, y: h.y }); }
       else if (this.has(w, 'wing') && this.held < WING.times && m !== 'plunge') { this.held++; w.rests(); h.vy = Math.max(h.vy, WING.up); }
-      if (m === 'skim' && this.has(w, 'hop')) { const f = w.foes().filter(f => f !== b && f.hp > 0 && f.move !== 'dying' && Math.abs(f.x - h.x) < HOP.far && Math.abs(w.land!.apart(h, f)) < 70).sort((p, q) => Math.abs(p.x - h.x) - Math.abs(q.x - h.x))[0]; if (f) { h.face = f.x > h.x ? 1 : -1; h.vx = h.face * HOP.fast; h.vy = HOP.up; w.rests(); } }
+      if (/^(skim|air[45])$/.test(m) && this.has(w, 'hop')) { const f = w.foes().filter(f => f !== b && f.hp > 0 && f.move !== 'dying' && Math.abs(f.x - h.x) < HOP.far && Math.abs(w.land!.apart(h, f)) < 70).sort((p, q) => Math.abs(p.x - h.x) - Math.abs(q.x - h.x))[0]; if (f) { h.face = f.x > h.x ? 1 : -1; h.vx = h.face * HOP.fast; h.vy = HOP.up; w.rests(); } }
     }
     if (w.arm === 'shard') {
       const q = this.wound(b); if (this.has(w, 'burst') && m === 'quick4' && (q.left > 0 || !this.has(w, 'bleed') && q.cuts >= 3)) { q.left = q.cuts = 0; this.deals(w, b, BURST); w.cue('flesh', b.x, .8, 1.3); w.say({ k: 'spark', x: b.x, z: b.z, y: b.y + 34, dir: h.face, kind: 'blood', big: true }); }
