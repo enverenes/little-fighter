@@ -91,7 +91,7 @@ export type Beat =
   | { k: 'flash'; v: number; rage?: boolean }
   | { k: 'peal'; x: number; z: number }
   /** What the sea has lent him leaves his hand, bursts, falls apart or bites (spectres.ts). And which of it he calls for from now on. */
-  | { k: 'lent'; what: 'palm' | 'burst' | 'crash' | 'bite'; x: number; s: number; /** Which way it swam. */ vx?: number; vs?: number } | { k: 'loan'; of: Loan }
+  | { k: 'lent'; what: 'palm' | 'burst' | 'crash' | 'bite' | 'hoop'; x: number; s: number; /** Which way it swam. */ vx?: number; vs?: number } | { k: 'loan'; of: Loan }
   /** A net comes apart: around him, or up in the air. */
   | { k: 'torn'; x: number; z: number; y?: number }
   /** Molten iron comes down, or iron that the sea has put out already. A husk loses its shell. */
@@ -312,7 +312,7 @@ const FIRMER = 60;
 const FENDS = { after: 3, lets: 90, rests: 130 } as const;
 const PAST = { near: 90, takes: 84, more: 40, v: 1.6, warns: 26, feet: 40 } as const, TRAMPLES: Hit = { dmg: 7, from: 0, to: 40, depth: 20, push: 4.2, lift: 3.2, stop: 5, shake: 4 };
 const NEUTRAL = new Set(['idle', 'walk', 'run', 'land', 'guard', 'hold']);
-const AIR = new Set(['rise', 'float', 'drop']);
+const AIR = new Set(['rise', 'float', 'drop', 'eddy']);
 /** What he can break off with a roll, any time. What he paid for with rage he sees through. */
 const BLOWS = /^(cut\d|slam|dash|quick\d|stab|throw\d|haul\d|graze|recall|crash)$/;
 /** Sounds of the sword on its way: while it burns there is fire in them. */
@@ -778,7 +778,7 @@ export class World {
       if (this.arm === 'quill' && this.want.attack <= BUFFER && this.skims < 2) { this.take('attack'); this.skims++; this.set(a, 'hail'); a.vy = Math.max(a.vy, 2.2); return; }
       if (this.arm === 'anchor' && this.want.attack <= BUFFER) { this.take('attack'); this.set(a, 'heave'); a.vy = Math.max(a.vy, 3); return; }
       if ((this.arm === 'sword' || this.arm === 'shard' && this.land) && this.take('attack')) { const m = this.land && this.arm === 'sword' && this.held.z < .4 ? slashes(this.skims, this.held.z < -.4) : null; this.skims++; this.set(a, m ?? 'dive'); a.vy = Math.max(a.vy, m ? HANGS : ONCE_MORE); return; }
-      if (!AIR.has(a.move)) return;
+      if (!AIR.has(a.move) || a.move === 'eddy' && !s.free) return;
       const want = a.vy > 1.7 ? 'rise' : a.vy > -1.4 ? 'float' : 'drop';
       if (want !== a.move) this.set(a, want);
       return;

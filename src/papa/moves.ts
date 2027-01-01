@@ -164,6 +164,8 @@ const hero: Record<string, Move> = {
   },
   crouch: { steps: beats([4, 'J5-13/4 J15', { cue: ['effort', 'jump'] }]) },
   rise: { loop: true, steps: beats([9, 'J16-19', { cue: ['cloth'] }], [12, 'J20-24/2 J26-30/2'], [99, 'J32']) },
+  /** Once more, out of the air: he kicks off, over himself as a ball in his cloak, and opens again. */
+  eddy: { loop: true, steps: beats([2, 'J17', { cue: ['eddy', 'effort'] }], [2, 'O16'], [4, 'O19 O25'], [9, 'O28 O31 O32 O34'], [3, 'J28'], [99, 'J32', { free: true }]) },
   float: { loop: true, steps: beats([10, 'J32-40/2', { cue: ['cloth'] }], [99, 'J42']) },
   drop: { loop: true, steps: beats([14, 'J42-48/2 J50-52', { cue: ['cloth'] }], [4, 'J53'], [99, 'J54']) },
   land: { steps: beats([6, 'J57-61/2', { cue: ['land'], free: true }]) },

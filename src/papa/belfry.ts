@@ -143,9 +143,10 @@ export class Belfry extends Level {
     this.rung = 0; const h = w.hero, k = KNELL; h.freeze = Math.max(h.freeze, 5); w.kick(h.face, 3); w.shake(5); w.cue('bellhit', k.x, 1.25); w.cue('knell', k.x, 1.15, .9); w.say({ k: 'spark', x: k.x - h.face * 18, z: -k.y, y: 30, dir: h.face, kind: 'stone', big: true }); w.say({ k: 'own', what: 'knell', x: k.x, z: -k.y, y: 0, n: 0 });
     for (const a of w.foes()) if (Math.abs(a.x - k.x) < k.heard && Math.abs(a.at! + a.y - k.y) < 130 && a.who !== 'shrike' && !w.now(a).safe) { a.daze = Math.max(a.daze, k.deaf); w.cue('daze', a.x); }
   }
-  private pulls(w: World, was = false) { this.lever = was ? 999 : 0; const g = this.land.slab('gate')!; if (was) { g.on = false; return; } w.cue('clack', LEVER.x); w.cue('dclang', LEVER.x, 1.1, .8); w.cue('gwheel', LEVER.x, 1, .7); w.shake(3); }
+  /** Whoever has leapt up here without the lamp brings it down with that: what it hangs on is his in any case, and before it is the gate stays a hand's breadth open. */
+  private pulls(w: World, was = false) { this.lever = was ? 999 : 0; const g = this.land.slab('gate')!; if (was) { g.on = false; return; } if (this.lain < 0 && this.gives < 0) this.gives = DROPS.holds; w.cue('clack', LEVER.x); w.cue('dclang', LEVER.x, 1.1, .8); w.cue('gwheel', LEVER.x, 1, .7); w.shake(3); }
   private pulled(w: World) {
-    if (this.lever >= 0 && this.lever < 999) { const g = this.land.slab('gate')!; this.lever++; if (this.lever > 24 && g.on) { g.top += 1; if (this.lever % 20 === 0) w.cue('gheave', g.x, 1, .6); if (g.top >= 13 * CELL) { g.on = false; w.cue('gfall', g.x, 1.3, .5); } } }
+    if (this.lever >= 0 && this.lever < 999) { const g = this.land.slab('gate')!; if (g.top < 10 * CELL || w.gifts.has('chain')) this.lever++; else return; if (this.lever > 24 && g.on) { g.top += 1; if (this.lever % 20 === 0) w.cue('gheave', g.x, 1, .6); if (g.top >= 13 * CELL) { g.on = false; w.cue('gfall', g.x, 1.3, .5); } } }
     if (this.crack < 0 && this.rung === KNELL.opens) { this.crack = 0; this.land.slab('crack')!.on = false; w.cue('wstone', CRACK.x); w.cue('rbreak', CRACK.x, 1.2, .7); w.shake(6); w.say({ k: 'own', what: 'crack', x: CRACK.x, z: -CRACK.y, y: 0, n: 1 }); } if (this.crack >= 0) this.crack++; this.finds(w);
   }
   protected deep(sea: number) { return sea === SEA ? 16 : SURGE.wet; } protected again(at: number) { this.surge.again(at); }

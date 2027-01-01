@@ -72,7 +72,7 @@ export class Heir {
   private inside(w: World, h: Actor, dir: number): number { return h.x + dir * KEEPS.room < 24 || h.x + dir * KEEPS.room > w.wide - 24 ? -dir : dir; }
   private rolls(w: World, h: Actor, dir: number, z: number) { this.p.x = this.inside(w, h, dir); this.p.z = z; this.press('guard'); }
   /** In the air, with the sword over her head or without. */
-  private above(h: Actor, side: number) { if (this.does !== 'comes' || this.way !== 'falls') return; this.p.x = -side; if (h.vy < 2.2 && /^(rise|float|drop)$/.test(h.move)) { this.press('attack'); if (this.p.attack) { this.does = 'leaves'; this.rolled = false; this.t = 60; } } }
+  private above(h: Actor, side: number) { if (this.does !== 'comes' || this.way !== 'falls') return; this.p.x = -side; if (h.vy < 2.2 && /^(rise|float|drop|eddy)$/.test(h.move)) { this.press('attack'); if (this.p.attack) { this.does = 'leaves'; this.rolled = false; this.t = 60; } } }
 
   /* ---------- what she wants ---------- */
   /** The hand has struck, and it hasn't come back yet. */

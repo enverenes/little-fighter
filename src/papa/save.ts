@@ -74,7 +74,7 @@ const OPENED = 9, first = (p: Point): Point => p === 'home' ? 'chain' : p;
 /** The last one had another name while the story still ended in the deep. Whoever stood there stands before what does as he does now. */
 const renamed = (p: unknown) => p === 'song' ? 'keeper' : p;
 /** What he takes from the ones he has beaten, in that order. */
-export const GIFTS = ['bell', 'chain', 'ember', 'storm'] as const;
+export const GIFTS = ['bell', 'chain', 'ember', 'storm', 'eddy'] as const;
 /** Whoever has been beaten once he stands there. Each of them is worth one oath. */
 const BEATEN: readonly Point[] = ['home', 'flood', 'sunk', 'out', 'gate', 'mill', 'sluice', 'frost', 'ruin', 'sea'];
 /** One of the great ones has fallen already. */

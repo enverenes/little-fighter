@@ -11,12 +11,14 @@ import type { Actor, Pad, World } from './world';
 export const CELL = 20;
 /** How he goes up and comes down: how fast he leaves the ground, what pulls at him on the way up and on the way down, how fast he falls at most, and how much is left of a leap whose key is let go early. `takes`: so much of the speed of what goes up under him he takes along. */
 export const LEAP = { up: 7.9, rise: .36, fall: .5, most: 9.4, cut: 2.6, run: 2.55, turns: .17, takes: .5 } as const;
+/** The second leap out of the air: how fast it takes him up, and how many ticks before the ground it is too late for it. And out of what he can do it. */
+export const EDDY = { up: 7.2, near: 4 } as const; const WHEELS = /^(rise|float|drop|air\w+|skim|hail|heave)$/;
 /** For how many ticks he can still leap after the ground has ended. How wide and how tall he is when he looks for a way. */
 export const LATE = 7, HALF = 9, TALL = 50;
 /** So tall he is with his head up. In the air no ceiling lets more of him through than that; if only his head is in the way he ducks under the stone, so far in a tick. */
 const HEAD = 62, DUCKS = 3;
 /** So much room he takes up before him besides, so that nothing of him is in a wall: on the run, in the air, in his roll and while he strikes in the air. And so far he gives way in a tick. */
-const ROOM: readonly (readonly [RegExp, number])[] = [[/^(run|walk|rise|float|drop)$/, 15], [/^roll$/, 23], [/^(air|cut6|dive|plunge)/, 21]], GIVES = 2;
+const ROOM: readonly (readonly [RegExp, number])[] = [[/^(run|walk|rise|float|drop|eddy)$/, 15], [/^roll$/, 23], [/^(air|cut6|dive|plunge)/, 21]], GIVES = 2;
 /** Whoever is struck or lies there is drawn behind his feet: so far a wall has to be behind him then, so far the ground goes on there, and so far he is thrown back from the wall in a tick. */
 const BEHIND: readonly (readonly [RegExp, wall: number, ground: number])[] = [[/^hurt$/, 52, 30], [/^thrown$/, 46, 0], [/^floor$/, 62, 40]], BOUNCES = 5, /** And so far a wall is behind him in the air: his cloak and he himself hang back there. */ TRAILS = 28;
 /** How far those who lie there reach to either side. */
@@ -24,7 +26,7 @@ const LIES = /^(hurt|floor|dying|rise)$/, LONG: Partial<Record<Actor['who'], num
 /** Whoever leaps at a plank from below or from beside it and would come through it with his head at least gets his feet onto it too: so much is missing at most, so far ahead of him it counts, so fast he may be falling already, and so much faster he gets in a tick, so that nobody sees it. */
 export const HELPS = { misses: 42, ahead: 34, falls: 2.4, more: .7 } as const;
 /** So he only flies. */
-const AIRY = /^(rise|float|drop)$/;
+const AIRY = /^(rise|float|drop|eddy)$/;
 /** So high `off` is set when something else than his legs has thrown him up: no key ends that sooner. */
 export const FLUNG = 900;
 /** An edge he can take hold of: how high above his feet his hand is, how far below and above that it still finds it, how far beside him. `comes`: in so many ticks he is where he hangs; `swings`: so long his body swings before he can do anything else, `rests`: and so long until he only hangs there. `pulls`: so long he needs to go over it, and `over`: so far behind the edge he stands then. `near`: so far his arm draws him to the wall. `wants`: for so many ticks after he has gone towards it he still wants to have it. `low`: with less than that under it he doesn't hang there, he goes over it at once. */
@@ -177,7 +179,7 @@ export class Land {
   /** His hand is where stone or a plank ends: he takes hold of it. He has to have come towards it, or to look up; and nobody holds on who wants to go down or away. */
   private grabs(w: World, a: Actor) {
     const goes = w.held.x * a.face; this.comes = goes > .2 || w.held.z < -.4 ? 0 : goes < -.2 ? 99 : this.comes + 1;
-    if (a.lets) { a.lets--; return; } if (this.heaves(w, a)) return; if (this.comes > GRIP.wants || a.y <= 0 || a.vy > 1.2 || !/^(rise|float|drop)$/.test(a.move) || w.held.z > .5) return;
+    if (a.lets) { a.lets--; return; } if (this.heaves(w, a)) return; if (this.comes > GRIP.wants || a.y <= 0 || a.vy > 1.2 || !AIRY.test(a.move) || w.held.z > .5) return;
     const feet = a.at! + a.y, hands = feet + GRIP.hands, e = this.edge(a.x, a.face, hands); if (!e) return; const x = e.x - a.face * HALF, under = this.under(x, e.top - GRIP.hands + 1, HALF - 1);
     if (this.blocked(x, e.top - GRIP.hands, HALF - 1, GRIP.hands - 4) || under > e.top - GRIP.hands + .6 || !GRIP.over.some(n => !this.blocked(e.x + a.face * n, e.top, HALF - 1))) return;
     a.grip = { x, top: e.top, t: 0, up: -1, on: e.on, low: under > e.top - GRIP.low, from: [a.x - x - a.face * GRIP.near, feet - e.top + GRIP.hands] }; a.vx = a.vy = 0; w.set(a, 'clings'); w.cue('body', e.x, 1.3, .45); w.say({ k: 'own', what: 'grit', x: e.x, z: -e.top, y: 0, n: 6 });
@@ -234,14 +236,20 @@ export class Land {
   /** He leaps at once, also just after the ground has ended; lets himself fall through planks; and a leap ends sooner if its key is let go. */
   keys(w: World, p: Pad): Pad {
     const h = w.hero, free = /^(idle|walk|run|land|guard|hold)$/.test(h.move) || !!w.now(h).free && h.y <= 0, late = h.move === 'drop' && (h.off ?? 99) > 0 && (h.off ?? 99) <= LATE && h.vy <= 0;
-    p = { ...p, z: 0 }; if (h.taken) return { ...p, x: 0, attack: false, guard: false, jump: false, rage: false, swap: false }; if (h.numb) { h.numb--; return { ...p, x: 0, attack: false, guard: false, jump: false }; } if (h.hook || h.freeze <= 0 && casts(w, this, h, p)) return { ...p, attack: false, guard: false, jump: false }; if (h.grip || h.freeze > 0) return { ...p, attack: false, guard: false };
+    if (h.y <= 0 || h.grip || h.hook || h.taken) this.twice = false; p = { ...p, z: 0 }; if (h.taken) return { ...p, x: 0, attack: false, guard: false, jump: false, rage: false, swap: false }; if (h.numb) { h.numb--; return { ...p, x: 0, attack: false, guard: false, jump: false }; } if (h.hook || h.freeze <= 0 && casts(w, this, h, p)) return { ...p, attack: false, guard: false, jump: false }; if (h.grip || h.freeze > 0) return { ...p, attack: false, guard: false };
     if ((free && h.y <= 0 || late) && !(p.guard && !late) && w.take('jump')) {
       if (w.held.z > .5 && h.y <= 0 && this.under(h.x, h.at! + .4, HALF, true) < h.at! - 1) { h.falls = 12; h.y = .2; h.vy = -1.2; w.set(h, 'drop'); w.cue('cloth', h.x); return p; }
       if (Math.abs(p.x) > .2) h.face = p.x > 0 ? 1 : -1; h.vy = LEAP.up + (this.on(h)?.up ?? 0) * LEAP.takes; h.y = Math.max(h.y, .1); h.vx = Math.abs(p.x) > .2 ? Math.sign(p.x) * LEAP.run * Math.min(1, Math.abs(p.x) * 1.4) : 0; h.off = 99; w.set(h, 'rise'); return p;
     }
     if (h.y <= 0 && !p.guard && Math.abs(p.x) > .2 && /^(idle|walk|run|land)$/.test(h.move) && this.faces(h, p.x > 0 ? 1 : -1)) { h.face = p.x > 0 ? 1 : -1; p.x = 0; }
-    if (h.y <= 0) this.helped = -999; if (/^(rise|float|drop|air\w+)$/.test(h.move)) { if (!p.jump && h.vy > LEAP.cut && (h.off ?? 0) < FLUNG && h.move !== 'airspring') h.vy = LEAP.cut; h.vx += (p.x * LEAP.run - h.vx) * LEAP.turns; this.helps(w, h); }
+    if (h.y <= 0) this.helped = -999; if (this.again(w, h, p)) return p; if (/^(rise|float|drop|eddy|air\w+)$/.test(h.move)) { if (!p.jump && h.vy > LEAP.cut && (h.off ?? 0) < FLUNG && h.move !== 'airspring') h.vy = LEAP.cut; h.vx += (p.x * LEAP.run - h.vx) * LEAP.turns; this.helps(w, h); }
     return p;
+  }
+  /** He has leapt a second time, off the water that comes up under his boots, and may not again before he has stood, held on or hung somewhere. */ twice = false;
+  /** Once more out of the air. Whoever is almost down is not asked for it: that press is the leap he takes when he lands. And with the blade held up it means the chain. */
+  private again(w: World, h: Actor, p: Pad) {
+    if (this.twice || h.y <= 0 || h.falls || p.guard || !w.gifts.has('eddy') || !WHEELS.test(h.move) || !AIRY.test(h.move) && !w.now(h).free || h.y + h.vy * EDDY.near < 0 && h.vy < 0 || !w.take('jump')) return false;
+    this.twice = true; if (Math.abs(p.x) > .2) { h.face = p.x > 0 ? 1 : -1; h.vx = Math.sign(p.x) * LEAP.run * Math.min(1, Math.abs(p.x) * 1.4); } h.vy = EDDY.up; h.off = 99; w.set(h, 'eddy'); w.say({ k: 'lent', what: 'hoop', x: h.x, s: -h.at! - h.y }); return true;
   }
   /** Half through a plank and down again: that never happens to him. */ private helped = -999;
   private helps(w: World, h: Actor) {
