@@ -31,9 +31,9 @@ const ROOMS: Site['rooms'] = [{ x0: -3, x1: 29, y0: 41, y1: 62 }, { x0: 4, x1: 5
 /** Where he begins: in his chain, beside the hole as long as he hasn't come through, and where he has air again. In fields. */
 export const BEGINS = [[13, 44], [6.4, 44], [102.4, 46]] as const;
 /** Where he hangs, how far to either side his hands are and how high over his feet, and where the two rings sit in the walls. In units. */
-export const HANGS = { x: 13 * CELL, at: 44 * CELL + 4, hands: 32, high: 71, rings: [-3 * CELL + 8, 29 * CELL - 8], ring: 54 * CELL } as const;
+export const HANGS = { x: 13 * CELL, at: 44 * CELL + 12, hands: 30, high: 46, rings: [-3 * CELL + 8, 29 * CELL - 8], ring: 54 * CELL } as const;
 /** How much of it one tick of pulling is worth, how much he loses in one without; from where on dust comes out of the wall, and for how long after it has broken he still stands in the air before he falls. */
-export const PULL = { up: 1 / 104, down: 1 / 70, hears: [.16, .4, .62, .82], falls: 15 } as const;
+export const PULL = { up: 1 / 104, down: 1 / 70, hears: [.16, .4, .62, .82], falls: 24 } as const;
 export const BOUND: readonly Bound[] = ([[19.4, 21, 54, 0], [27, 21, 46, 1, true], [35.4, 21, 58, 0], [45, 21, 44, 1, true], [53, 15, 40, 0], [58.6, 6, 84, 1], [72, 6, 120, 0, true], [80, 12, 66, 1], [91, 6, 150, 0], [97.4, 6, 190, 1, true]] as const).map(([x, y, long, who, wakes]) => ({ x: x * CELL, y: y * CELL, long, who, wakes: !!wakes }));
 /** Its light goes before him, from one of these to the next as soon as he is near. In fields. */
 export const LEADS: readonly (readonly [x: number, y: number])[] = [[13, 40.5], [13, 25], [20, 23.4], [28, 26.4], [35, 23.6], [45, 24], [51.4, 22.5], [49, 15.6], [54, 11]];

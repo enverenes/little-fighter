@@ -128,7 +128,7 @@ export class Moonless extends Scape<Pit> {
       const long = 190, a = Math.min(1, t / 26) ** 1.8, swing = t < 400 ? Math.sin(t * .07) * Math.exp(-t / 110) * .5 : 0, turn = (1 - a) * 1.2 + swing; this.links(c, X, Y + 8, X - s * Math.sin(turn) * long, Y + 8 + Math.cos(turn) * long, 4 * (1 - a), 0); }); this.v.ink.flush(c);
   }
   /** Where his wrist is in the drawing that is to be seen. */
-  private hand(w: World, s: 1 | -1): readonly [number, number] { const h = w.hero, n = h.move === 'tears' ? h.step : 0, [dx, dy] = PULLED[Math.min(PULLED.length - 1, n)]; return [Math.round(h.x - w.cam) + s * dx, FEET - Math.round(h.at! + h.y) - dy]; }
+  private hand(w: World, s: 1 | -1): readonly [number, number] { const h = w.hero, q = PULLED[Math.min(PULLED.length - 1, h.move === 'tears' ? h.step : 0)], dx = q[s < 0 ? 0 : 2], dy = q[s < 0 ? 1 : 3]; return [Math.round(h.x - w.cam) + dx, FEET - Math.round(h.at! + h.y) - dy]; }
   private links(c: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, sag: number, tense: number) {
     const i = this.v.ink, far = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(far / 7), at = (k: number) => [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k + Math.sin(k * Math.PI) * (sag + (tense ? Math.sin(this.time * 1.9 + k * 9) * tense * .9 : Math.sin(this.time / 50) * 1.2))] as const, ux = (x1 - x0) / far, uy = (y1 - y0) / far, dark = i.color('#07061a'), mid = i.color('#37326f'), lit = i.color('#8f92c8'), pale = i.color('#dfe6f4');
     for (let k = 0; k < n; k++) { const [x, y] = at((k + .5) / n), flat = k & 1; for (let u = -4; u <= 4; u++) for (let v = -2; v <= 2; v++) { const e = (u / 4.4) ** 2 + (v / (flat ? 1.2 : 2.6)) ** 2; if (e > 1 || !flat && Math.abs(u) < 2 && Math.abs(v) < 1) continue; i.dot(Math.round(x + ux * u - uy * v), Math.round(y + uy * u + ux * v), v > 0 ? dark : v < 0 ? grain(k, 3) > .7 && u < 0 ? pale : lit : mid); } } i.flush(c);
@@ -182,4 +182,4 @@ export class Moonless extends Scape<Pit> {
   front(w: World) { const c = this.v.g; if (w.cam < 300) return; for (const [x, name, seen] of NEAR) { const b = this.box(name), at = Math.round(x - w.cam * 1.32 + 400); if (at > -b[2] && at < W) this.put(c, name, at, seen < 0 ? -b[3] - seen : H - seen); } }
 }
 /** In each drawing in which he pulls: how far to the side his wrists are, and how high over his feet. */
-const PULLED: readonly (readonly [number, number])[] = [[HANGS.hands, HANGS.high]];
+const PULLED: readonly (readonly [lx: number, ly: number, rx: number, ry: number])[] = [[-20, 55, 20, 55], [-22, 55, 20, 55], [-23, 55, 21, 55], [-24, 55, 20, 55], [-25, 55, 19, 55], [-25, 55, 19, 55], [-26, 55, 18, 55], [-27, 55, 17, 55], [-28, 55, 16, 55], [-28, 55, 16, 55], [-29, 55, 15, 55], [-30, 55, 14, 55], [-30, 55, 14, 55], [-31, 55, 13, 55], [-33, 55, 12, 55], [-33, 54, 13, 55], [-35, 54, 12, 54], [-36, 53, 11, 54], [-36, 49, 11, 50], [-36, 38, 11, 39]];
