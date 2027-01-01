@@ -4,7 +4,7 @@ import type { View } from './view';
 
 /** Where each piece lies: x, y, width, height. */
 const AT = {
-  big: [0, 0, 41, 54], shine: [42, 0, 35, 35], dull: [78, 0, 25, 33], warm: [104, 0, 25, 33], lit: [130, 0, 25, 33], cool: [156, 0, 25, 33], glint: [182, 0, 23, 23], i_harpoons: [206, 0, 15, 16], i_undertow: [222, 0, 15, 16], i_beast: [238, 0, 15, 16],
+  big: [0, 0, 41, 54], shine: [42, 0, 35, 35], dull: [78, 0, 25, 33], warm: [104, 0, 25, 33], lit: [130, 0, 25, 33], cool: [156, 0, 25, 33], glint: [182, 0, 23, 23], i_harpoons: [206, 0, 15, 16], i_storm: [222, 0, 15, 16], i_beast: [238, 0, 15, 16],
   bind: [0, 55, 5, 15], tip: [6, 55, 6, 13], life: [0, 71, 250, 12], bindS: [251, 71, 5, 10], rage: [0, 84, 120, 8], tipS: [121, 84, 6, 8],
 } as const;
 export type Bit = keyof typeof AT;

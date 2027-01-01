@@ -1,4 +1,4 @@
-// What comes when he calls (lent.ts), as it is seen: the beast, of which only the lantern is still warm, and the water under his boots when he leaps out of the air. The harpoons and the ball are in shoals.ts. All of it has the colours of deep water, so that one always knows what is his and what is lent.
+// What comes when he calls (lent.ts), as it is seen: the beast, of which only the lantern is still warm, and the water under his boots when he leaps out of the air. The harpoons and the storm are in shoals.ts. All of it has the colours of deep water, so that one always knows what is his and what is lent.
 import { cast } from './glow';
 import { BEAST, type Beast } from './lent';
 import { Shoals } from './shoals';

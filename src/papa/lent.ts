@@ -1,13 +1,13 @@
-// What the sea lends him. None of it is his: every time he pays for it out of what burns in him, and then it comes out of the water to where he stands. Three harpoons, a ball of the deep (both in tides.ts), and what carries the lantern down there. What it looks like is in shoals.ts and spectres.ts.
+// What the sea lends him. None of it is his: every time he pays for it out of what burns in him, and then it comes out of the water to where he stands. Three harpoons, a storm (both in tides.ts), and what carries the lantern down there. What it looks like is in shoals.ts and spectres.ts.
 import { isSmall, type Hit } from './moves';
 import { Tides } from './tides';
 import type { Actor, World } from './world';
 
-export const LOANS = ['harpoons', 'undertow', 'beast'] as const;
+export const LOANS = ['harpoons', 'storm', 'beast'] as const;
 export type Loan = typeof LOANS[number];
 /** What each of them costs of his bar, which move of his calls it, its sign, and what the board by the fire calls it. */
 export const LENT: Readonly<Record<Loan, { price: number; move: string; sign: string; name: string }>> = {
-  harpoons: { price: 28, move: 'lent1', sign: 'i_harpoons', name: 'HARPOONS' }, undertow: { price: 40, move: 'lent2', sign: 'i_undertow', name: 'UNDERTOW' }, beast: { price: 68, move: 'lent3', sign: 'i_beast', name: 'THE ANGLER' },
+  harpoons: { price: 28, move: 'lent1', sign: 'i_harpoons', name: 'HARPOONS' }, storm: { price: 40, move: 'lent2', sign: 'i_storm', name: 'STORM' }, beast: { price: 68, move: 'lent3', sign: 'i_beast', name: 'THE ANGLER' },
 };
 /** BEAST: after so many ticks its jaws close. So far ahead of him they reach, so far up and down, and for how long it is still to be seen. */
 export const BEAST = { bites: 33, from: -4, to: 176, up: 120, down: 34, lasts: 76, hit: { dmg: 64, from: 0, to: 0, depth: 0, push: 4.6, lift: 4.6, stop: 13, shake: 13, breaks: true } as Hit } as const;
@@ -34,12 +34,12 @@ export class Lent {
   /** He calls. Nothing: there isn't enough in him. */
   calling(w: World): string | null {
     const l = LENT[this.loan!]; if (w.rage < l.price) { this.lack = 0; w.cue('fizz', w.hero.x, .7, .7); return null; }
-    w.rage -= l.price; this.calls++; w.cue(this.loan === 'harpoons' ? 'lentcall' : this.loan === 'undertow' ? 'lentcast' : 'lentbeast', w.hero.x); return l.move;
+    w.rage -= l.price; this.calls++; w.cue(this.loan === 'harpoons' ? 'lentlight' : this.loan === 'storm' ? 'lentcast' : 'lentbeast', w.hero.x); return l.move;
   }
   /** The next one. */
   next(w: World, by = 1) { if (this.all.length < 2) return; this.loan = this.all[(this.all.indexOf(this.loan!) + by + this.all.length) % this.all.length]; this.turned = 0; w.cue('lentnext', w.hero.x, .94 + this.all.indexOf(this.loan) * .12); w.say({ k: 'loan', of: this.loan }); }
   /** His hand is open, or his blade has come down, or he has bent down far enough: now it comes. */
-  comes(a: Actor) { if (a.move === LENT.harpoons.move) this.tides.calls(a); else if (a.move === LENT.undertow.move) this.tides.throws(a); else if (a.move === LENT.beast.move) this.beast = { x: a.x, s: a.z, dir: a.face, t: 0 }; }
+  comes(a: Actor) { if (a.move === LENT.harpoons.move) this.tides.calls(a); else if (a.move === LENT.storm.move) this.tides.storms(a); else if (a.move === LENT.beast.move) this.beast = { x: a.x, s: a.z, dir: a.face, t: 0 }; }
   /** `clean`: nothing went into him, so no blood comes out. */
   strikes(w: World, b: Actor, hit: Hit, dir: number, clean = false) { const h = w.hero, still = h.freeze, n = w.beats.length; this.own = true; this.soaked.set(b.id, w.tick); const did = w.hurt(b, isSmall(b.who) ? hit : { ...hit, dmg: hit.dmg * KEEPERS }, h, dir); this.own = false; if (clean) for (const q of w.beats.slice(n)) if (q.k === 'spark' && q.kind === 'blood') q.kind = 'water'; if (!hit.lift || hit.stop < 9) h.freeze = still; return did; }
   /** Where the middle of somebody is. */

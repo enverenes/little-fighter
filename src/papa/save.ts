@@ -84,7 +84,7 @@ export const owes = (s: Pick<Save, 'reach' | 'oaths'> & { trove?: readonly strin
 /** Where the browser keeps it. A page that is only one place to be tried out keeps its own (main.ts). */
 export const KEPT = { under: 'kessai-story' };
 /** What the first two that the sea lends him were called once. */
-const WERE: Readonly<Record<string, Loan>> = { lights: 'harpoons', breaker: 'undertow' };
+const WERE: Readonly<Record<string, Loan>> = { lights: 'harpoons', breaker: 'storm', undertow: 'storm' };
 export const FRESH: Readonly<Save> = { lent: [], loan: null, at: 'chain', wave: 0, reach: 0, gifts: [], ultis: ['hand'], chosen: 'hand', arms: ['sword'], arm: 'sword', spare: null, rung: false, roped: false, lit: false, flown: false, spared: null, homed: null, finds: [], stars: [], fires: [], trove: [], oaths: [], ropes: 0, grown: fresh(), purse: 0, iron: 0, lost: null, learned: [], music: .8, voice: .8, fx: .8, shake: true, keys: LAYS[0], finished: 0, hard: 1, run: null, tries: 0, wins: [0, 0, 0], marks: 0, start: 'sword', v: NOW };
 
 /** A place, a point in it and a number, or nothing. */
@@ -116,7 +116,7 @@ export function store(s: Save) { const all = JSON.stringify({ ...s, far: POINTS[
 export const over = (s: Save) => s.finished > POINTS.indexOf('turned');
 
 /** He stands at this point now. */
-export function reached(s: Save, at: Point, wave = 0) { const n = POINTS.indexOf(at), by = (p: Point) => n >= POINTS.indexOf(p); s.at = at; s.wave = wave; s.reach = Math.max(s.reach, n); if (by('village')) lends(s, 'harpoons'); if (by('wreck')) lends(s, 'undertow'); if (by('home')) win(s, 'eddy'); if (by('church')) lends(s, 'beast'); if (by('flood')) { win(s, 'bell'); win(s, 'chain'); } if (by('out')) win(s, 'chain', 'line'); if (by('risen')) win(s, 'ember'); if (by('shells')) win(s, 'ember', 'shade'); if (by('mill') && !s.arms.includes('shard')) wields(s, 'shard'); if (by('pier') && !s.arms.includes('quill')) wields(s, 'quill'); if (by('gale')) win(s, 'storm'); if (by('sea') && !s.arms.includes('anchor')) wields(s, 'anchor'); store(s); }
+export function reached(s: Save, at: Point, wave = 0) { const n = POINTS.indexOf(at), by = (p: Point) => n >= POINTS.indexOf(p); s.at = at; s.wave = wave; s.reach = Math.max(s.reach, n); if (by('village')) lends(s, 'harpoons'); if (by('wreck')) lends(s, 'storm'); if (by('home')) win(s, 'eddy'); if (by('church')) lends(s, 'beast'); if (by('flood')) { win(s, 'bell'); win(s, 'chain'); } if (by('out')) win(s, 'chain', 'line'); if (by('risen')) win(s, 'ember'); if (by('shells')) win(s, 'ember', 'shade'); if (by('mill') && !s.arms.includes('shard')) wields(s, 'shard'); if (by('pier') && !s.arms.includes('quill')) wields(s, 'quill'); if (by('gale')) win(s, 'storm'); if (by('sea') && !s.arms.includes('anchor')) wields(s, 'anchor'); store(s); }
 /** This one is in his hand now, and what he had is on his back. */
 export function wields(s: Save, arm: Arm) { if (!s.arms.includes(arm)) s.arms.push(arm); if (s.arm !== arm) { s.spare = s.arm; s.arm = arm; } }
 /** The sea lends him one thing more. The first one he calls for until he wants another. */
