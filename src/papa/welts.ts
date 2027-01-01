@@ -13,6 +13,8 @@ const WHOLE = 2, NEAR = [15, 8, 4, 2] as const;
 const BLEACHED = ['#fbfff4', '#b4c3c6', '#3c4a58'] as const, DARK = .16, DIM = .46, ENDS = 2;
 /** After the light the body doesn't have its own colours back at once. It cools, as iron does: pale first, then deep, and each time in flat tones, in its light, its half light and its lines; for so many ticks each, and on somebody large for half as long. */
 const COOLS: Readonly<Record<'steel' | 'fire' | 'deep', readonly (readonly [ticks: number, ...tones: string[]])[]>> = { steel: [[3, '#f4c4b8', '#c0766c', '#43232a'], [5, '#d23a34', '#8c1d24', '#2b0b13']], fire: [[3, '#ffe39a', '#f0a23a', '#5a2414'], [5, '#e8641e', '#96330f', '#2e0f0a']], /* what the sea does to them, without his blade */ deep: [[2, '#c8f6ee', '#5cb2b8', '#1a4c5e'], [3, '#2f95a8', '#15586e', '#08222e']] };
+/** What the deep does to somebody it has taken in: his half light and his lines are its own. */
+const SOAKED = ['#1d5566', '#04111f'] as const;
 /** Somebody as large as a house doesn't glow all over: only so many dots around the cut, fewer with each tick. */
 const AROUND = [38, 31, 23, 14] as const;
 const LASTS = COOLS.steel.reduce((n, c) => n + c[0], 0);
@@ -115,17 +117,22 @@ export class Welts {
   }
   /** What they are painted in so many ticks after the light, or nothing once they have cooled down. */
   private cools(q: Welt, t: number): readonly string[] | null { let n = q.big ? t * 2 : t; for (const [ticks, ...tones] of COOLS[q.cold ? 'deep' : q.of === 'fire' ? 'fire' : 'steel']) { if (n < ticks) return tones; n -= ticks; } return null; }
+  /** Whoever is under water has its colours wherever no light falls on him. */
+  soaks(a: Actor, pic: string, x: number, y: number) {
+    const v = this.v, s = v.skins.get(a.who, pic); if (!s) return; const out = this.clean(s), wide = this.pen.canvas.width, l = this.bleached(a, pic, s), tone = [0, 0, ...SOAKED.map(b => v.ink.color(b))]; for (let r = 0, i = 0; r < s.h; r++) for (let k = r * wide, n = 0; n < s.w; n++) out[k++] = tone[l[i++]]; this.lays(a, s, x, y);
+  }
+  private clean(s: Skin) { const g = this.pen, c = g.canvas; if (!this.sheet || c.width < s.w || c.height < s.h) { c.width = Math.max(c.width, s.w); c.height = Math.max(c.height, s.h); this.sheet = g.createImageData(c.width, c.height); } return new Uint32Array(this.sheet.data.buffer); }
+  private lays(a: Actor, s: Skin, x: number, y: number) { const v = this.v, p = v.g; this.pen.putImageData(this.sheet!, 0, 0, 0, 0, s.w, s.h); p.save(); p.imageSmoothingEnabled = false; p.translate(x, y); if (v.flipped(a.who, a.face)) p.scale(-1, 1); p.drawImage(this.pen.canvas, 0, 0, s.w, s.h, -s.ax, -s.ay, s.w, s.h); p.restore(); }
   /** The light on somebody whose feet are painted at x, y. */
   light(a: Actor, pic: string, x: number, y: number) {
     const q = this.all.get(a.id), t = q ? q.t - WHOLE : 99, v = this.v; if (!q || t >= LASTS || a.move === 'dying' && a.freeze <= 0 && t >= 0) return; const s = v.skins.get(a.who, pic); if (!s) return;
-    const g = this.pen, c = g.canvas; if (!this.sheet || c.width < s.w || c.height < s.h) { c.width = Math.max(c.width, s.w); c.height = Math.max(c.height, s.h); this.sheet = g.createImageData(c.width, c.height); }
-    const out = new Uint32Array(this.sheet.data.buffer), wide = c.width, l = this.bleached(a, pic, s), tone = [0, ...BLEACHED.map(b => v.ink.color(b)), 0], from = q.spot.at, cool = t < 0 ? null : this.cools(q, t), under = cool ? [0, ...cool.map(b => v.ink.color(b))] : [0, 0, 0, 0]; if (t >= NEAR.length && !cool) return;
+    const out = this.clean(s), wide = this.pen.canvas.width, l = this.bleached(a, pic, s), tone = [0, ...BLEACHED.map(b => v.ink.color(b)), 0], from = q.spot.at, cool = t < 0 ? null : this.cools(q, t), under = cool ? [0, ...cool.map(b => v.ink.color(b))] : [0, 0, 0, 0]; if (t >= NEAR.length && !cool) return;
     if (t < 0) for (let r = 0, i = 0; r < s.h; r++) for (let k = r * wide, n = 0; n < s.w; n++) out[k++] = tone[l[i++]];
     else {
       const at = q.spot.near(pic), was = v.skins.get(a.who, q.spot.pic); if (!was) return; const f = q.reach ?? this.reaches(q, was), dc = AIR - at[0] + from[0], dr = AIR - at[1] + from[1], R = (NEAR[t] ?? -99) * (q.big ? 1 : .5) * 3;
       for (let r = 0, i = 0; r < s.h; r++) for (let k = r * wide, n = 0; n < s.w; n++, i++) { const u = n + dc, o = r + dr, d = l[i] && u >= 0 && o >= 0 && u < f.w && o < f.h ? f.d[o * f.w + u] : 9999; const warm = !q.big || d < (AROUND[t] ?? 0) * 3 * (.55 + grain(n * .11 + q.seed, r * .11) * .9); if (d > R * 1.5 + 9) { out[k++] = warm ? under[l[i]] : 0; continue; } const e = R * (.5 + grain(n * .13 + q.seed, r * .13 + t * 5)) - d; out[k++] = e > ENDS * 3 ? tone[l[i]] : e > 0 && l[i] < 3 ? tone[l[i] + 1] : warm ? under[l[i]] : 0; }
     }
-    g.putImageData(this.sheet, 0, 0, 0, 0, s.w, s.h); const p = v.g; p.save(); p.imageSmoothingEnabled = false; p.translate(x, y); if (v.flipped(a.who, a.face)) p.scale(-1, 1); p.drawImage(c, 0, 0, s.w, s.h, -s.ax, -s.ay, s.w, s.h); p.restore();
+    this.lays(a, s, x, y);
   }
   /** The cut itself, on the body it is in: a tear, not a line. It runs along the way of the blade, but leaves it by a dot here and there, hangs together by a thread now and then, gapes most in the middle and runs out thin at both ends. */
   over(a: Actor, w: World, x: number, y: number) {

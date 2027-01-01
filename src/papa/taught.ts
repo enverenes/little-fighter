@@ -33,8 +33,8 @@ export const taught: Record<string, Move> = {
   /* What he calls for (lent.ts). Nobody strikes out of these: the blow is the sea's. */
   /** His bare hand opens, and it leaves him. */
   lent1: { steps: beats([4, 'Ch6-10/2', { cue: ['cloth'] }], [6, 'Ch12-19/2'], [3, 'Ch20-22', { act: 'lends' }], [6, 'Ch23-25'], [9, 'Ch26-38/3', { free: true, cue: ['cloth'] }]) },
-  /** Over his head and into the stones, and what lies under them stands up. */
-  lent2: { steps: beats([4, 'H5-9/2', { cue: ['cloth'] }], [10, 'H11-17', { cue: ['effort'] }], [6, 'C29-34', { cue: ['heavy'] }], [13, 'C35-41', { shake: 6, act: 'lends' }], [7, 'C42-45'], [16, 'L2-12/2', { free: true, cue: ['cloth'] }]) },
+  /** He draws it together at the point of his blade, over his head, and throws it. */
+  lent2: { steps: beats([4, 'H5-9/2', { cue: ['cloth'] }], [14, 'H11-17', { cue: ['effort'] }], [6, 'C29-34', { cue: ['heavy'] }], [13, 'C35-41', { shake: 3, act: 'lends' }], [7, 'C42-45'], [16, 'L2-12/2', { free: true, cue: ['cloth'] }]) },
   /** He bends down and waits, and there is a light behind him. When it bites he is the one who roars. */
   lent3: { steps: [...beats([10, 'Ho6-15/2', { cue: ['cloth'] }]), ...beats([12, 'Ho16-24/2', { act: 'lends', safe: true }], [21, 'Ho24-20/2 Ho22-24/2', { safe: true }], [3, 'Ho27-28', { safe: true, cue: ['burst'] }], [15, 'Ho29-41/2', { safe: true }], [10, 'Ho43-53/2', { free: true }], [8, 'Ho79-88/2', { free: true, cue: ['cloth'] }]).map(s => ({ ...s, beat: s.beat! + 1 }))] },
 };
