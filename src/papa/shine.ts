@@ -6,6 +6,7 @@ import { FINE, grain, patch } from './ink';
 import { bleed, type Wound } from './wound';
 import type { Frame } from './view';
 import type { Place } from './world';
+import { isSmall, type Who } from './moves';
 
 /** Where a light hangs in the painting of the place (in units from its left edge), what colour it is, how far it reaches, and whether it is a fire. */
 interface Lamp { x: number; color: string; reach: number; power: number; fire?: boolean }
@@ -111,6 +112,10 @@ export function tonesIn(colors: readonly string[], s: Sky, of: 'sea' | 'tide' | 
 const WET: Record<Sky, number> = { late: .22, dusk: .16, lost: .1, reeds: .2, home: .13, hide: .16, cove: .08, village: .2, wreck: .15, church: .34, cells: .25, sunk: 0, rise: 0, den: .25, raft: .1, shells: .24, lift: .16, wheel: .28, foundry: .16, mill: .18, crucible: .2, night: .3, flooded: .42, bridge: .36, pier: .38, sea: .52, deep: .5, ...each(p => p.wet ?? .1) };
 /** So much of the light of a place he takes on, because he has to be seen everywhere, and so much whatever lies there. */
 const HIS = .62, THINGS = .8;
+/** So much brighter than the shade of the place is what somebody turns to us. Whoever moves has to stand out from what only stands there: about twice as bright as what is behind them, and with more of their own colour left than the place has (measured side by side: it was half of that). */
+const FRONT = { his: [1.2, 1.5], small: [1, 2], large: [1, 1.45], things: [1, 1] } as const, DAY = 132, NIGHT = 107;
+/** Only where it is dark: before snow or a bright sky he is seen because he is darker than it. */
+const front = (s: Sky, of: keyof typeof FRONT) => { const k = Math.max(0, Math.min(1, (DAY - grey(tone(HUES[s]?.[0] ?? AIR[s][0]))) / (DAY - NIGHT))), [by, most] = FRONT[of]; return by + (most - by) * k; };
 const STRIP = 3;
 /** So many pixels of dressed figures are kept, the ones not seen for longest go first. */
 const KEEP = 30e6;
@@ -155,7 +160,7 @@ export class Shine {
   dressed(as: string, pic: string, place: Sky, lit: readonly Lit[]): HTMLCanvasElement | null {
     const grim = as.endsWith('!'), mine = as.endsWith('*'), [who, hurt] = (grim || mine ? as.slice(0, -1) : as).split('~'), key = as + pic + place + lit.map(l => l.color + l.side + l.a + (l.fills ?? '')).join(), old = this.seen(key); if (old) return old; const f = this.frame(who, pic); if (!f) return null;
     const [, , fw, fh, ax, ay] = f, water = who === 'echo' || who === 'twin', his = who === 'hero' || who === 'blaze' || who === 'heir' || who === 'man', thing = who === 'props', big = thing && large(fw, fh), ox = his || water || thing ? 0 : ax & 1, oy = his || water || thing ? 0 : ay & 1, own = document.createElement('canvas'); own.width = fw; own.height = fh; const g = own.getContext('2d', { willReadFrequently: true })!; this.put(g, who, f, 0, 0);
-    const d = g.getImageData(0, 0, fw, fh); if (who === 'man') soaks(d.data, +(hurt ?? 0) / SOAKED); else if (hurt) bleed(d.data, fw, fh, ox, oy, +hurt as Wound); if (who === 'heir' && f.length < 7) wears(d.data, fw, fh); if (!water && !grim && !(place === 'lost' && who === 'pair')) (thing ? dress : stand)(d.data, fw, fh, ox, oy, thing ? fh : ay, big ? settledIn(place) : moodOf(place), lit, { all: thing && !big ? THINGS : 1, rim: thing ? fh > 100 : !his && who !== 'shrike', keen: who === 'shrike', steel: his || who === 'crowned', edge: who === 'crowned', lamps: who === 'child' || thing && FIRES.has(pic), front: his || mine || who === 'diver' ? 1.2 : who === 'shrike' ? 1.3 : 1, wash: his ? .1 : mine ? 0 : .22 }); g.putImageData(d, 0, 0);
+    const d = g.getImageData(0, 0, fw, fh); if (who === 'man') soaks(d.data, +(hurt ?? 0) / SOAKED); else if (hurt) bleed(d.data, fw, fh, ox, oy, +hurt as Wound); if (who === 'heir' && f.length < 7) wears(d.data, fw, fh); if (!water && !grim && !(place === 'lost' && who === 'pair')) (thing ? dress : stand)(d.data, fw, fh, ox, oy, thing ? fh : ay, big ? settledIn(place) : moodOf(place), lit, { all: thing && !big ? THINGS : 1, rim: thing ? fh > 100 : !his && who !== 'shrike', keen: who === 'shrike', steel: his || who === 'crowned', edge: who === 'crowned', lamps: who === 'child' || thing && FIRES.has(pic), front: front(place, his || mine || who === 'diver' ? 'his' : thing ? 'things' : isSmall(who as Who) ? 'small' : 'large'), wash: his ? .06 : mine ? 0 : thing ? .22 : .08 }); g.putImageData(d, 0, 0);
     const out = sheet(fw + 2, fh + 2); if (grim) { for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]]) this.put(out, who, f, x, y); out.globalCompositeOperation = 'source-in'; out.fillStyle = '#e23a2c'; out.fillRect(0, 0, fw + 2, fh + 2); out.globalCompositeOperation = 'source-over'; } out.drawImage(own, 1, 1);
     if (grim || water) { out.globalCompositeOperation = 'source-atop'; out.globalAlpha = water ? .84 : .34; out.fillStyle = water ? '#06141f' : '#3a0408'; out.fillRect(0, 0, fw + 2, fh + 2); } // he is made of what he stands on
     return this.keep(key, out.canvas);

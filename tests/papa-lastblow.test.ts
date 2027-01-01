@@ -32,6 +32,12 @@ test('heavy blows in a row bring him down too, slow or light ones do not', () =>
 test('whoever is only struck at strikes back through it, and a heavy blow stops him', () => {
   const { w, h, f } = nave('fisher', 40, 90); w.set(h, 'cut1'); for (let i = 0; i < 3; i++) { w.hurt(f, { ...BLOW, dmg: 6, breaks: false }, h, 1); f.freeze = h.freeze = 0; } assert.equal(f.move, 'hook'); w.hurt(f, { ...BLOW, dmg: 6, breaks: false }, h, 1); assert.equal(f.move, 'hook', 'nothing light'); w.hurt(f, { ...BLOW, dmg: 6, breaks: true }, h, 1); assert.notEqual(f.move, 'hook');
 });
+test('a blow is heard under its hiss: what ends somebody and what is heavy goes into the ground, and many small ones stay small', () => {
+  const heard = (w: World, name: string) => w.beats.flatMap(b => b.k === 'cue' && b.name === name ? [b.level ?? 1] : []);
+  { const { w, h, f } = nave(); w.set(h, 'cut1'); w.hurt(f, { ...BLOW, dmg: 6 }, h, 1); assert.deepEqual([heard(w, 'thews'), heard(w, 'fells')], [[1], []]); w.hurt(f, { ...BLOW, dmg: 6 }, h, 1); assert.deepEqual(heard(w, 'thews'), [1, .5]); w.hurt(f, { ...BLOW, dmg: 26 }, h, 1); assert.equal(heard(w, 'fells').length, 1); }
+  { const { w, h, f } = nave('fisher', 52, 4); w.set(h, 'cut1'); w.hurt(f, { ...BLOW, dmg: 6 }, h, 1); assert.equal(heard(w, 'fells').length, 1, 'the last one'); }
+  { const { w, f } = nave(); w.step(press({ guard: true })); w.step(press({ guard: true })); w.beats = []; w.hurt(w.hero, BLOW, f, -w.hero.face); assert.equal(heard(w, 'clasp').length, 1); }
+});
 test('a raised blade throws back only in the first moment, and then he stands there open', () => {
   for (const [late, held] of [[2, true], [LEVELS[1].parry + 4, false], [40, false]] as const) { const { w, h, f } = nave('fisher'); f.wait = 999; h.hp = 100; for (let i = 0; i < late; i++) w.step(press({ guard: true })); w.hurt(h, BLOW, f, -h.face); assert.equal(h.hp === 100, held, `${late}`); }
   const { w, h, f } = nave('fisher', 160); f.wait = 999; const seen = new Set<string>(); for (let i = 0; i < 120; i++) { w.step(press({ guard: true })); seen.add(h.move); } assert.ok(seen.has('lowers')); assert.equal(h.move, 'idle', 'to hold the key is nothing');

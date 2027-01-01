@@ -78,6 +78,8 @@ export const REST: Pad = { x: 0, z: 0, attack: false, jump: false, guard: false,
 
 export type Place = 'home' | 'village' | 'wreck' | 'church' | 'cells' | 'sunk' | 'den' | 'wheel' | 'foundry' | 'mill' | 'crucible' | 'night' | 'rise' | 'flooded' | 'bridge' | 'pier' | 'sea' | 'deep' | 'raft' | 'shells' | 'lift' | 'reeds' | 'hide' | 'cove' | StretchName;
 /** What he fights with: the long sword, the short blade in his left hand, iron feathers that he throws, or the anchor of his boat. */
+/** From so much harm on a blow is heard in the ground. */
+const HEAVY = 18;
 export const ARMS = ['sword', 'shard', 'quill', 'anchor'] as const;
 export type Arm = typeof ARMS[number];
 export type Beat =
@@ -477,6 +479,9 @@ export class World {
   /** While something is left out nobody hears it. But what still sounds stops, and where the story goes on from in the middle of it, it goes on. */
   say(b: Beat) { if (!this.hush || b.k === 'quiet' || b.k === 'seen' && b.pic === 'parts') this.beats.push(b); }
   cue(name: string, x: number, pitch?: number, level?: number) { this.say({ k: 'cue', name, x, pitch, level }); }
+  /** What is under the hiss of a cut: that somebody of flesh and bone was hit. What ends them, and whatever is heavy, goes on into the ground; many small ones together don't become a rumble. */
+  private weighs(b: Actor, hit: Hit) { const soon = this.rolls > 0; this.rolls = 9; this.cue(b.hp <= 0 || hit.dmg >= HEAVY ? 'fells' : 'thews', b.x, 1.06 - Math.min(.2, hit.dmg * .008), soon ? .5 : 1); }
+  private rolls = 0;
   voice(name: string, ghost = false) { this.say({ k: 'voice', name, ghost }); }
   shake(v: number) { this.say({ k: 'shake', v }); }
   /** A blow has gone home: the picture is pushed `v` dots the way it goes (kick.ts), and whoever holds a controller feels it. */
@@ -596,6 +601,7 @@ export class World {
 
   /* ---------- one tick ---------- */
   step(pad: Pad) {
+    if (this.rolls > 0) this.rolls--;
     this.tick++; if (this.turned) pad = this.turned.takes(this, pad);
     if (this.slow > 0) this.slow--;
     if (this.lean) this.hurries(); const s = this.scene;
@@ -951,7 +957,7 @@ export class World {
       const facing = (by.x - b.x) * b.face >= 0; if (this.waif.once?.meets(this, b, by, hit)) return true;
       if (facing && this.parries(by.x, !!hit.breaks)) {
         // struck at the very moment the blade came up: the blow comes back
-        this.set(b, 'block'); this.sank = -999; this.cue('chainbreak', b.x); this.flash(.5); this.shake(4); this.kick(-dir, 5.5); freeze(this.land ? 15 : 13); if (this.land) this.slow = Math.max(this.slow, 16); this.rage = Math.min(100, this.rage + 22);
+        this.set(b, 'block'); this.sank = -999; this.cue('chainbreak', b.x); this.cue('clasp', b.x); this.flash(.5); this.shake(4); this.kick(-dir, 5.5); freeze(this.land ? 15 : 13); if (this.land) this.slow = Math.max(this.slow, 16); this.rage = Math.min(100, this.rage + 22);
         this.say({ k: 'spark', ...at, x: b.x + b.face * 18, dir, kind: 'iron', big: true });
         if (by !== b && this.given.has(this, 'turned')) this.hurt(by, { ...hit, dmg: Math.round(hit.dmg * TURNED), pull: undefined, lift: undefined, stop: 0 }, b, -dir); if (by !== b && by.hp > 0) this.reel(by, dir); if (this.given.has(this, 'kindled')) { if (this.hot <= 0) { this.cue('eglow', b.x, 1.2); this.flash(.15); } this.hot = Math.max(this.hot, KINDLED); } this.scars?.on(this, 'parry', by.x, by.z);
         return true;
@@ -974,7 +980,7 @@ export class World {
       if (b.who === 'husk' && !this.great && b.hp > CORE && b.move !== 'rise') { shell(this, b, hit, by, dir, dealt); this.home(b, by, dealt * .6); this.rage = Math.min(100, this.rage + hit.dmg * .3); return true; }
       const open = !isSmall(b.who) && OPEN.test(b.move) || b.move === 'open' || b.daze > 0, dmg = dealt * (open ? 1.3 : 1);
       b.hp -= dmg; this.home(b, by, dmg); if (!this.great) this.rage = Math.min(100, this.rage + dmg / (by.who === 'hero' ? this.keen : 1) * .42 * burns(this.grown));
-      if (b.who === 'giant') this.cue('bellhit', b.x); else this.cue('flesh', b.x, 1.07 - Math.min(.34, hit.dmg * .011), .92 + Math.min(.4, hit.dmg * .012)); // the harder, the deeper and the louder
+      if (b.who === 'giant') this.cue('bellhit', b.x); else { this.cue('flesh', b.x, 1.07 - Math.min(.34, hit.dmg * .011), .68 + Math.min(.3, hit.dmg * .009)); this.weighs(b, hit); } // the harder, the deeper and the louder
       if (this.mount.on?.b !== b) this.say({ k: 'spark', ...at, y: b.who === 'giant' || b.who === 'morrow' || b.who === 'sevrin' ? 34 + this.rand() * 40 : at.y, dir, kind: b.who === 'giant' ? 'stone' : 'water', big: hit.dmg > 14 });
     }
     b.flash = hit.dmg < 8 ? 4 : 6; freeze(by === this.hero && this.land ? Math.round(hit.stop * HALTS[this.arm]) : hit.stop); if (hit.shake && hit.shake > 3) this.shake(hit.shake * .7); this.kick(hit.pull ? -dir : dir, b.who === 'hero' ? 2.8 + hit.dmg / 7 : 1.8 + hit.dmg / 7.5, hit.lift ? -1 : hit.breaks && by.y > 4 ? 1 : 0);

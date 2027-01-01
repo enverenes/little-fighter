@@ -3,7 +3,7 @@
 // Each place says in a `Lay` what lies where and in a `Tint` what colours it has, and adds what only it has (spire.ts, eaves.ts).
 import { BLOOD, flames, licks } from './blaze';
 import type { Trove } from './trove';
-import type { Lit } from './dress';
+import { tone, type Lit } from './dress';
 import type { Hearth, Hearths } from './hearths';
 import { within } from './hook';
 import { DEEP, FINE, grain } from './ink';
@@ -100,7 +100,9 @@ export abstract class Scape<R extends Rules> implements Look {
 
   /* ---------- behind everything ---------- */
   /** The backdrops of the rooms that are in the picture. They move with him, but less than the stone does. */
-  far(w: World) { const c = this.v.g, high = this.rules(w).land.high; for (const r of this.open(w)) this.within(c, r, () => this.back(c, r.n, w.cam, high)); }
+  far(w: World) { const c = this.v.g, high = this.rules(w).land.high; for (const r of this.open(w)) this.within(c, r, () => { this.back(c, r.n, w.cam, high); const veil = this.veil(r.n); if (veil) { c.globalAlpha = veil[1]; c.fillStyle = veil[0]; c.fillRect(r.x, r.y, r.w, r.h); c.globalAlpha = 1; } }); }
+  /** Where a wall is right behind everybody, and painted as sharply as they are, it has to step back: the air of the room lies on it, and not on them. */
+  protected veil(_n: number): readonly [color: string, much: number] | null { return null; }
   protected within(c: CanvasRenderingContext2D, r: Part, paint: () => void) { c.save(); c.beginPath(); c.rect(r.x, r.y, r.w, r.h); c.clip(); paint(); c.restore(); }
   protected back(c: CanvasRenderingContext2D, n: number, cam: number, high: number) { for (const [name, x, y] of this.lies(n, cam, high)) { const im = this.v.img[name]; c.drawImage(im, x, y, im.width / FINE, im.height / FINE); } }
 
@@ -174,7 +176,14 @@ export abstract class Scape<R extends Rules> implements Look {
       for (let q = 0; q < CELL; q++) { const n = cx * CELL + q, deep = Math.floor(grain(n * .19, cy * 3.7) * 5); g.fillStyle = this.tint.dark; g.fillRect(x + q, y - LIP + FRONT, 1, deep); } // and it doesn't end like cut with a knife: its shadow is torn, small stones have come off it
       for (let n = 0; n < 2; n++) { const v = grain(cx * 3.1 + n * 5.7, cy * 1.9); if (v < .4) continue; const q = Math.floor(grain(cx * 7.3 + n * 2.9, cy) * 15), long = 3 + Math.floor(v * 4), at = y - LIP + FRONT + Math.floor(v * 7) - 2; g.fillStyle = this.tint.dark; g.fillRect(x + q - 1, at + 1, long + 2, 2); g.fillStyle = this.tint.chip[0]; g.fillRect(x + q, at, long, 2); g.fillStyle = this.tint.chip[1]; g.fillRect(x + q + (n ? 0 : 1), at - 1, long - 2 + n, 1); } });
     each((cx, cy, x, y, k) => { if (k !== '=') return; let from = cx; while (at(from - 1, cy) === '=') from--; const [name, u0] = this.lay.planks?.(from, cy) ?? ['wood', from * 37 + cy * 61]; if (!name) return; const wood = this.box(name), u = ((cx - from) * CELL + u0) % wood[2], m = Math.min(CELL, wood[2] - u); this.put(g, name, x, y - 2, [u, 0, m, wood[3]]); if (m < CELL) this.put(g, name, x + m, y - 2, [0, 0, CELL - m, wood[3]]); if (from === cx) this.put(g, name + 'end', x + 1 - this.box(name + 'end')[2], y - 2); if (at(cx + 1, cy) !== '=') this.put(g, name + 'end1', x + CELL - 1, y - 2); });
+    if (any) this.trodden(g, each);
     im = any ? g.canvas : null; this.walls.set(key, im); return im;
+  }
+  /** Where he can stand has to be seen before anything else. Stone has its bright edge from its painter; wood and tiles get theirs here: the upper row of them lies in the light, the next one half in it, and here and there a dot is worn away. */
+  private trodden(g: CanvasRenderingContext2D, each: (f: (cx: number, cy: number, x: number, y: number, k: string) => void) => void) {
+    const w = g.canvas.width, h = g.canvas.height, d = g.getImageData(0, 0, w, h), p = d.data, rim = tone(this.tint.rim), of = (i: number) => p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11, most = (rim[0] * .3 + rim[1] * .59 + rim[2] * .11) * .8; let some = false;
+    each((cx, cy, x, y, k) => { if (k !== '=') return; for (let q = 0; q < CELL; q++) { const u = x + q; if (u < 0 || u >= w) continue; let v = Math.max(0, y - 4); while (v < y + 6 && v < h && p[(v * w + u) * 4 + 3] < 128) v++; if (v >= y + 6 || v >= h - 2) continue; some = true; const n = (cx * CELL + q) * .23, worn = grain(n, cy * 1.7) > .82; for (const [r, by] of worn ? [[1, .5]] : [[0, .78], [1, .4]]) { const i = ((v + r) * w + u) * 4; if (p[i + 3] < 128 || of(i) > most) continue; for (let j = 0; j < 3; j++) p[i + j] += (rim[j] - p[i + j]) * by; } } });
+    if (some) g.putImageData(d, 0, 0);
   }
   /** How far the picture has been moved up just now. */
   protected up = 0;

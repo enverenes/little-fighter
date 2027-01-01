@@ -60,6 +60,7 @@ export class Keel extends Scape<Hulk> {
   protected inside(x: number, y: number) { return x > HOLDS.x0 && y < HOLDS.top ? 1 : x > ARMED.x0 && y < ARMED.top ? 2 : 0; }
   protected moon(n: number, cam: number) { return n ? undefined : { x: GLOW.x - (cam + 160) * GLOW.by, a: GLOW.a }; }
   protected falls(n: number) { return n === 1 ? ['hulk-hold', -.45, .9] as const : n === 2 ? ['hulk-guns', -.4, .9] as const : undefined; }
+  protected veil(n: number) { return n ? ['#0b1119', .32] as const : null; }
   protected open(w: World): Part[] {
     const up = this.rules(w).land.high, X = (x: number) => Math.max(0, Math.min(W, Math.round(x - w.cam))), Y = (y: number) => Math.max(0, Math.min(H, Math.round(FEET + up - y))), l: Part[] = [{ n: 0, x: 0, y: 0, w: W, h: H }];
     for (const [n, x0, x1, top, low] of [[1, HOLDS.x0, HOLDS.x1, HOLDS.top, 0], [2, ARMED.x0, ARMED.x1, ARMED.top, ARMED.low - CELL]] as const) { const x = X(x0), y = Y(top), r = { n, x, y, w: X(x1) - x, h: (n === 1 ? H : Y(low)) - y }; if (r.w > 0 && r.h > 0) l.push(r); } return l;
