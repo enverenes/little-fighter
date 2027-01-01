@@ -177,15 +177,6 @@ export class Hud {
   takes(a: Actor, w: World) {
     const loan = w.lent.turned < w.two.since, n = loan ? w.lent.turned : w.two.since; if (n > 26 || n > 20 && n % 4 < 2 || this.v.lesson) return; const c = this.v.g, x = Math.round((a.x - w.cam) * FINE), y = Math.round((STREET.top + this.up + a.z - a.y - 70) * FINE) - Math.min(14, n * 3); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; this.buoys.small(c, x, y - 66, 9, 0, { sign: loan ? LENT[w.lent.loan!].sign : ARMED[w.arm], part: 1, ready: true, pale: true }); c.setTransform(FINE, 0, 0, FINE, 0, 0);
   }
-  /** What he can let loose, one box each, with room between them, and the keys for it under it. What is not ready yet is dark, and a line under it shows how far it is. */
-  private powers(c: CanvasRenderingContext2D, w: World, x: number, y: number, full: boolean) {
-    const list: [sign: string, ready: boolean, keys: readonly Ask[], part: number][] = w.knows('great') ? [['i_rage', full, ['rage'], w.rage / 100]] : []; for (const [gift, price, sign, keys] of [['bell', PEAL.price, 'i_bell', ['guard', 'attack']], ['chain', CHAIN.price, 'i_chain', ['guard', 'jump']], ['ember', EMBER.price, 'i_flame', ['guard', 'rage']], ['storm', FLIT.price, 'i_bolt', ['guard', 'right', 'jump']]] as const) if (w.gifts.has(gift)) list.push([sign, w.rage >= price && !(gift === 'ember' && w.hot > 0), keys, w.rage / price]);
-    for (const [sign, ready, keys, part] of list) {
-      const wide = this.held === 'glass' ? 44 : Math.max(44, this.wide(keys)), l = x + Math.round((wide - 44) / 2); this.put(c, ready ? 'box1' : 'box', l, y); if (!ready) c.globalAlpha = .42; this.icon(c, sign, l + 22, y + 20); c.globalAlpha = 1;
-      if (!ready && part < 1) { c.fillStyle = '#0e0f13'; c.fillRect(l + 6, y + 34, 32, 4); c.fillStyle = '#d9702a'; c.fillRect(l + 7, y + 35, Math.round(30 * Math.max(0, part)), 2); }
-      if (this.held !== 'glass') this.under(c, keys, x + wide / 2, y + 45, ready); x += wide + 15;
-    }
-  }
   /** Whoever keeps the place: thorns, and an eye that lights up when it gets serious. */
   private lord(c: CanvasRenderingContext2D, w: World, was: number, down: number) {
     const b = w.boss; if (!b || b.hp <= 0) return; const wide = LONG.has(b.who) ? 430 : 535, x = Math.round((PW - wide) / 2), y = PH - 80 + down, inner = wide - 112, tones = LORDS[b.who] ?? LORDS.giant, serious = w.phase === 2, f = tones[serious ? 1 : 0];

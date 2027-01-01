@@ -38,6 +38,10 @@ test('the lights look for different ones, also above him and behind him', () => 
 test('the wave goes along the ground and falls apart where the ground ends', () => {
   const { w, h } = roof('breaker', [['fisher', 400, 300]]), from = h.x; w.step(F); let most = 0, broke = false; for (let i = 0; i < 130; i++) { w.step(R); const b = w.lent.breaker; if (b) { most = Math.max(most, b.x - from); broke ||= b.broke > 0; assert.ok(b.broke > 0 || w.land!.under(b.x, -b.s + 12, 6) > -b.s - 40, 'over nothing'); } } assert.ok(broke); assert.ok(most > 90 && most < BREAKER.ahead + BREAKER.fast * (BREAKER.rolls + 2), `${most}`); assert.equal(w.lent.breaker, null);
 });
+test('where its lip comes down the wave strikes whoever it has not met yet, and nobody twice', () => {
+  const end = BREAKER.ahead + BREAKER.fast * BREAKER.rolls, { w, all: [f, near] } = roof('breaker', [['fisher', Math.round(end + 88), 900], ['fisher', 110, 900]]); w.step(F); let at = -1; for (let i = 0; i < 130; i++) { f.daze = near.daze = 90; w.step(R); const b = w.lent.breaker; if (at < 0 && f.hp < 900) at = b?.broke ? b.t - b.broke : 0; }
+  assert.ok(at >= BREAKER.lands && at <= BREAKER.lands + 8, `${at}`); assert.ok(900 - near.hp < BREAKER.hit.dmg * 1.5, `${near.hp}`);
+});
 test('the beast takes everybody before him at once, just when its jaws close', () => {
   const { w, all } = roof('beast', [['fisher', 60, 400], ['hound', 120, 400]]); w.step(F); let at = 0; for (let i = 0; i < 90 && !at; i++) { const b = w.lent.beast; w.step(R); if (all.some(f => f.hp < 400)) at = b ? b.t : -1; } assert.equal(at, BEAST.bites); assert.ok(all.every(f => f.hp < 400));
 });

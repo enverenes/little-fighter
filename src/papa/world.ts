@@ -91,7 +91,7 @@ export type Beat =
   | { k: 'flash'; v: number; rage?: boolean }
   | { k: 'peal'; x: number; z: number }
   /** What the sea has lent him leaves his hand, bursts, falls apart or bites (spectres.ts). And which of it he calls for from now on. */
-  | { k: 'lent'; what: 'palm' | 'burst' | 'crash' | 'bite'; x: number; s: number } | { k: 'loan'; of: Loan }
+  | { k: 'lent'; what: 'palm' | 'burst' | 'crash' | 'bite'; x: number; s: number; /** Which way it swam. */ vx?: number; vs?: number } | { k: 'loan'; of: Loan }
   /** A net comes apart: around him, or up in the air. */
   | { k: 'torn'; x: number; z: number; y?: number }
   /** Molten iron comes down, or iron that the sea has put out already. A husk loses its shell. */

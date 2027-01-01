@@ -268,7 +268,7 @@ export class View {
     }
     if (b.k === 'flit') { this.dusk.streak(b.x, STREET.top + b.z - b.y, b.to); this.levin.goes(b, b.n === undefined && !!w.twin); }
     if (b.k === 'rends') this.levin.rends(); if (b.k === 'opens') this.levin.opens(b); if (b.k === 'fizz') { this.flares.add('spark', b.x, STREET.top + b.z - b.y, 1, 'storm', w.hero.face); this.spray(b.x, STREET.top + b.z - b.y, 5, ['#dfcdff', '#a47ff2'], 0, STREET.top + b.z); }
-    if (b.k === 'lent') this.spectres.says(w, b.what, b.x, b.s);
+    if (b.k === 'lent') this.spectres.says(w, b.what, b.x, b.s, b.vx, b.vs);
     if (b.k === 'peal') { this.ringing.push({ x: b.x, y: STREET.top + b.z, age: 0, face: w.hero.face }); this.spray(b.x, STREET.top + b.z - 4, 50, ['#b6fff6', '#85cac8', '#4c7680'], 0, STREET.top + b.z); this.flares.add('crown', b.x, STREET.top + b.z, 3, 'sea'); this.hush = .55; this.storm = Math.max(this.storm, .3); }
     if (b.k === 'torn') { const y = STREET.top + b.z; for (const [n, col] of [[34, ['#8fa5ad', '#71889a', '#465866']], [16, ['#dfe8e6', '#59858c', '#a4d6d8']]] as const) this.spray(b.x, y - (b.y ?? 26), n, [...col], 0, y); this.flares.add('crush', b.x, y - (b.y ?? 26), 2, 'cold'); }
     if (b.k === 'leaves') this.forty.leaves(b.x, STREET.top + b.z, b.n); if (b.k === 'hums') this.hum.answers(w.hero.x, STREET.top + w.hero.z, w.hero.face, b.n);
@@ -787,7 +787,7 @@ export class View {
       const x = a.x - cam, y = STREET.top + a.z - a.y + up;
       if (a.who === 'hero') hole(x, y - 24, 62, .8); else if (hidden(a)) hole(x + a.face * 5, y - 16, a.move === 'huddle' ? 44 + Math.sin(this.time / 17) * 7 : 42 + (grain(this.time * .21, a.id * 9) - .5) * 14); else if (a.who === 'mender') hole(x, y - (a.y > 0 ? 40 : 46), a.move === 'dying' ? 40 : 78);
     }
-    for (const n of w.snare.nets) hole(n.x - cam, STREET.top + n.z - n.y + up, 30, .7);
+    for (const n of w.snare.nets) hole(n.x - cam, STREET.top + n.z - n.y + up, 30, .7); for (const [x, s, r, m] of this.spectres.shines(w)) hole(x - cam, STREET.top + s + up, r, m);
     const c = this.g; c.globalAlpha = Math.min(1, k * .93); c.drawImage(g.canvas, 0, 0); c.globalAlpha = 1;
     for (const a of w.actors) if (hidden(a)) shed(c, 'cold', a.x - cam + a.face * 3, STREET.top + a.z - 20 + up, 30, 30, .55 * k); this.dusk.heard(w, k);
   }
