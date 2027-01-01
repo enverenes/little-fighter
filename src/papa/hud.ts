@@ -133,7 +133,7 @@ export class Hud {
     const air = w.sunk?.air ?? w.stretch?.air ?? null, burns = air !== null || w.knows('great') || w.gifts.size > 0; // what burns in him is only shown once it is good for something
     const Z = Y + 35, deep = air !== null ? air / AIR.most : w.rage / 100, full = air === null && !w.rise && w.rage >= 100; if (burns) { c.fillStyle = '#0e0f13'; c.fillRect(X + 30, Z + 15, 160, 10); this.fill(c, X + 32, Z + 16, 158, 8, deep, air !== null ? deep < .26 && this.bob % 20 < 10 ? ['#ffffff', '#e8fdff', '#8fd0d2'] : BREATH : full ? this.bob % 16 < 8 ? FULL : ['#ffffff', '#ffd27a', '#f08a2c'] : EMBERS);
     if (w.hot > 0) { c.fillStyle = '#ffeaa4'; c.fillRect(X + 32, Z + 21, Math.round(158 * w.hot / EMBER.burns), 3); } this.frameHoles(c, 'thin', X, Z, 217, 50, 50, [32, 16, 158, 8]); }
-    this.put(c, 'slot', 14, Y + 10); this.icon(c, air !== null ? 'i_air' : ARMED[w.arm], 42, Y + 38, 1);
+    this.put(c, 'slot', 14, Y + 10); if (air !== null || !w.stretch?.unarmed) this.icon(c, air !== null ? 'i_air' : ARMED[w.arm], 42, Y + 38, 1);
     if (air === null && !w.rise && !w.turned) { if (w.two.spare) this.spare(c, w, w.two.spare, 20, Z + 38); this.powers(c, w, X + 12, Z + 38, full); } if (w.run) { c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = see; this.v.lights.carried(w, w.run, w.scars!); c.globalAlpha = 1; c.setTransform(1, 0, 0, 1, 0, 0); }
     if (w.land && !w.run && !this.counted) this.silver(c, w); this.lord(c, w, boss, Math.round((1 - all) * 100)); c.setTransform(FINE, 0, 0, FINE, 0, 0);
   }

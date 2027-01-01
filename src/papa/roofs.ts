@@ -50,7 +50,7 @@ export const CARGO = { x: 79.4 * CELL, w: 58, low: 16.6 * CELL, knot: 23 * CELL,
 /** The chimney at the edge of the square: where it stands, how wide and how tall it is, how often it has to be struck, how long it takes to fall, and how thick it is as it lies there. */
 export const STACK = { x: 102 * CELL, w: 40, foot: 10 * CELL, tall: 18.6 * CELL, takes: 3, falls: 74 } as const;
 /** The one who only wants to go home: where he comes out of the sea, where his door is, and where he kneels down before it. From where on he can be seen, how fast he goes, and how long after that the light leaves him. */
-export const DOOR = { from: 124.4 * CELL, x: 140 * CELL, at: 138.75 * CELL, sees: 93 * CELL, pace: .74, light: 268 } as const;
+export const DOOR = { from: 124.4 * CELL, x: 140 * CELL, at: 138.75 * CELL, sees: 110 * CELL, pace: .74, light: 268 } as const;
 /** His own house, her shawl, and where he lays the stones over it. */
 export const HIS = { house: 211 * CELL, shawl: 210 * CELL, grave: 219 * CELL, top: 24 * CELL } as const;
 /** An iron ring under the arm of the crane on the tall house, and that arm: up there leans what he had in his boat. Long before he can get there he goes past under it. */

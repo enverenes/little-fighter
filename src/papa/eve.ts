@@ -17,7 +17,7 @@ const STEP = { walk: 1.15, run: 2.3, eager: 105, dad: 1.5, bring: 1.52, girl: 2.
 const CUTS = 3, BLOCKS = 2, TRIES = 5, LAYS = 56;
 const APART = 46, AIM = 34;
 /** Up on the step before the door: in how many ticks, how far from her he stands with his arm over her head, and what happens when once the new mark is there. */
-const UP = 34, REACH = 21, SEES = { much: 58, hop: 112, goes: 204 } as const;
+const UP = 34, REACH = 21, SEES = { hop: 112, goes: 204 } as const;
 
 export type Part = 'hand' | 'off' | 'stick' | 'cut' | 'leap' | 'guard' | 'called' | 'down' | 'arms' | 'door' | 'post' | 'look';
 
@@ -52,8 +52,7 @@ export class Eve implements Past {
       if (g.move === 'fly') { g.x += Math.min(STEP.girl, HOME.twig - 6 - g.x); g.z += within(44 - g.z, 1); if (g.x >= HOME.twig - 6.5) w.set(g, 'take'); }
       if (g.move === 'cheer') this.to('stick'); return;
     }
-    if (this.part === 'stick' && this.t === 240) w.voice('girl_papa');
-    if (this.part === 'called') { if (this.t === 24) { w.set(this.wife, 'call'); w.voice('wife_in'); } if (this.t === 108) w.voice('girl_again'); }
+    if (this.part === 'called') { if (this.t === 24) w.set(this.wife, 'call'); }
     if (this.part === 'down') this.lays(w, h);
     if (this.part === 'door' || this.part === 'post' || this.part === 'look') this.measures(w, h);
     if (this.part === 'arms' && h.x > HOME.wife - 130 && this.wife.move === 'idle' && !this.asked) { this.asked = 1; w.set(this.wife, 'laugh'); }
@@ -75,10 +74,10 @@ export class Eve implements Past {
       this.up = POST.step * Math.min(1, t / UP); if (h.who === 'pair') { const d = at - REACH - h.x; h.z += within(-h.z, 1.2); h.x += within(d, .9); h.face = 1; if (h.move !== 'sets') w.set(h, t >= UP && Math.abs(d) < 1 ? 'sets' : 'bring'); if (t === UP) this.wife.face = 1; }
       else if (g?.move === 'fly') runs(at - 2, () => { g.face = -1; w.set(g, 'tall'); this.to('post'); }); return;
     }
-    if (this.part === 'post') { if (t === 8) w.voice('girl_grow'); if (t === 26) w.set(h, 'level'); if (h.move === 'mark' && h.step === 1) { if (h.t % 3 === 0 && this.mark < 1) w.say({ k: 'knock', x: at + this.mark * 6 - 2, z: 0, y: POST.step + POST.marks[3] }); this.mark = Math.min(1, this.mark + 1 / 12); } return; }
+    if (this.part === 'post') { if (t === 26) w.set(h, 'level'); if (h.move === 'mark' && h.step === 1) { if (h.t % 3 === 0 && this.mark < 1) w.say({ k: 'knock', x: at + this.mark * 6 - 2, z: 0, y: POST.step + POST.marks[3] }); this.mark = Math.min(1, this.mark + 1 / 12); } return; }
     for (let i = 0; i < 4; i++) if (t === LIGHTS.from + i * LIGHTS.each) w.say({ k: 'cue', name: 'chime', x: at, level: .35, pitch: .8 + i * .1 });
     if (!g) return; if (t === 6) w.set(g, 'fly'); if (g.move === 'fly' && t < SEES.goes) runs(at + 25, () => { g.face = -1; w.set(g, 'stand'); });
-    if (t === SEES.much) w.voice('papa_much'); if (t === SEES.hop) { w.set(g, 'reach'); w.set(this.wife, 'laugh'); }
+    if (t === SEES.hop) { w.set(g, 'reach'); w.set(this.wife, 'laugh'); }
     if (t === SEES.goes) { w.set(g, 'fly'); w.set(h, 'stand'); } if (t > SEES.goes && g.move === 'fly') runs(h.x + 8, () => { g.gone = true; this.girl = null; h.who = 'pair'; h.move = ''; h.face = -1; w.set(h, 'walk'); w.yard!.through = { t: 0, at: w.yard!.get('in')! }; });
   }
 

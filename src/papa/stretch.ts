@@ -7,7 +7,7 @@ import type { Land } from './land';
 import type { Hit, Step, Who } from './moves';
 import type { Actor, Beat, Pad, Wave, World } from './world';
 
-export type Name = 'causeway' | 'gate' | 'rails' | 'vein' | 'sluice' | 'frost' | 'ebb' | 'belfry' | 'roofs' | 'marsh' | 'hulk' | 'mole' | 'ward' | 'cistern' | 'tread' | 'tideway' | 'works' | 'delve';
+export type Name = 'causeway' | 'gate' | 'rails' | 'vein' | 'sluice' | 'frost' | 'ebb' | 'belfry' | 'roofs' | 'marsh' | 'hulk' | 'mole' | 'ward' | 'cistern' | 'tread' | 'tideway' | 'works' | 'delve' | 'pit';
 
 /** Somebody who has to be fought and who belongs to such a stretch alone. The engine shows his bar and gives him what it gives everybody of his size. */
 export interface Rival { /** It goes its own ways: neither ground nor walls hold it. */ readonly own?: boolean;
@@ -22,6 +22,8 @@ export interface Rival { /** It goes its own ways: neither ground nor walls hold
 
 /** What happens there. Everything but `fly` may be missing. */
 export interface Stretch {
+  /** His sword isn't with him there. */
+  readonly unarmed?: boolean;
   /** The fires he can wake there. */
   readonly hearths?: Hearths;
   /** The ground, where it has heights. */

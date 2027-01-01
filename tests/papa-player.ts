@@ -12,6 +12,7 @@ import type { Name } from '../src/papa/stretch';
 import { play as belfry } from './ways/belfry';
 import { play as causeway } from './ways/causeway';
 import { play as cistern } from './ways/cistern';
+import { play as pit } from './ways/pit';
 import { play as tideway } from './ways/tideway';
 import { play as works } from './ways/works';
 import { play as delve } from './ways/delve';
@@ -81,7 +82,7 @@ let held = false; const steps = (w: World, d: Drum, p: Pad, skill: number) => {
 /** What he presses on every tick. He only looks at what a player can see. */
 export function player(seed: number, opts: { stubborn?: boolean; cruel?: boolean; skill?: number } = {}) {
   const skill = opts.skill ?? .7; let i = -1, s = seed * 77 + 5, cool = 0, dodge = 0, plan = '', since = 0, thought = -1, sees = true; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-  const flee = runner(rnd, skill), lurk = lurker(rnd, skill), count = counter(rnd), swim = swimmer(rnd, skill), climb = climber(rnd, skill), own: Record<Name, (w: World) => Pad | null> = { belfry: belfry(rnd, skill), causeway: causeway(rnd, skill), ebb: ebb(rnd, skill), frost: frost(rnd, skill), gate: gate(rnd, skill), rails: rails(rnd, skill), marsh: marsh(rnd, skill), hulk: hulk(rnd, skill), mole: mole(rnd, skill), ward: ward(rnd, skill), cistern: cistern(rnd, skill), tread: tread(rnd, skill), tideway: tideway(rnd, skill), works: works(rnd, skill), delve: delve(rnd, skill), roofs: roofs(rnd, skill), sluice: sluice(rnd, skill), vein: vein(rnd, skill) }, fish = fisher(rnd, skill), buys = buyer(rnd, skill), goes = gardener(rnd, skill), mirrors = keeper(rnd, skill), dreams = dreamer();
+  const flee = runner(rnd, skill), lurk = lurker(rnd, skill), count = counter(rnd), swim = swimmer(rnd, skill), climb = climber(rnd, skill), own: Record<Name, (w: World) => Pad | null> = { pit: pit(rnd, skill), belfry: belfry(rnd, skill), causeway: causeway(rnd, skill), ebb: ebb(rnd, skill), frost: frost(rnd, skill), gate: gate(rnd, skill), rails: rails(rnd, skill), marsh: marsh(rnd, skill), hulk: hulk(rnd, skill), mole: mole(rnd, skill), ward: ward(rnd, skill), cistern: cistern(rnd, skill), tread: tread(rnd, skill), tideway: tideway(rnd, skill), works: works(rnd, skill), delve: delve(rnd, skill), roofs: roofs(rnd, skill), sluice: sluice(rnd, skill), vein: vein(rnd, skill) }, fish = fisher(rnd, skill), buys = buyer(rnd, skill), goes = gardener(rnd, skill), mirrors = keeper(rnd, skill), dreams = dreamer();
   /** Where the street has no depth he gets out of the way by rolling, past whoever strikes at him if there is no ground behind. */
   const level = (w: World): Pad => { const l = w.land!, h = w.hero, drum = w.stretch?.drum, p = plays(w.giant || drum ? w : floor(w), true); if (p.guard && p.z) { const f = w.foes().filter(q => Math.abs(q.at! - h.at!) < 4).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], [a, b] = l.reach(h.x, h.at!), away = f && f.x > h.x ? -1 : 1; p.x = (away < 0 ? h.x - a : b - h.x) > 120 ? away : -away; } p.z = 0; if (drum) steps(w, drum, p, skill); return p; };
   const plays = (w: World, all = false): Pad => {

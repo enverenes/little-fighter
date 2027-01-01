@@ -22,7 +22,7 @@ const SAND: Ground = { step: [['tread', 1.3, .86]], runstep: [['tread', 1.5, .96
 
 export const GROUND: Readonly<Record<Place, Ground>> = {
   home: STONE, village: STONE, hide: STONE, cove: STONE, reeds: STONE, wreck: PLANKS, church: STONE, causeway: WET, cells: STONE, sunk: STONE, den: STONE, wheel: STONE, raft: PLANKS, gate: STREET, foundry: STONE, mill: STONE, rails: PLANKS, lift: STONE, vein: GRIT,
-  crucible: STONE, sluice: STREET, night: STONE, rise: STONE, flooded: STONE, shells: STONE, frost: SNOW, bridge: STONE, pier: STONE, ebb: SAND, belfry: STONE, roofs: STONE, marsh: STONE, hulk: PLANKS, mole: STONE, ward: STONE, cistern: STONE, tread: STONE, tideway: PLANKS, works: STONE, delve: STONE, sea: STONE, deep: STONE,
+  crucible: STONE, sluice: STREET, night: STONE, rise: STONE, flooded: STONE, shells: STONE, frost: SNOW, bridge: STONE, pier: STONE, ebb: SAND, belfry: STONE, roofs: STONE, marsh: STONE, hulk: PLANKS, mole: STONE, ward: STONE, cistern: STONE, pit: STONE, tread: STONE, tideway: PLANKS, works: STONE, delve: STONE, sea: STONE, deep: STONE,
 };
 /** What is heard instead of it here. Nothing: the recording itself. */
 export const underfoot = (place: Place, cue: string): readonly Note[] | undefined => GROUND[place][cue as Foot];

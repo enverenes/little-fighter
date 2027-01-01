@@ -49,11 +49,11 @@ test('without it the water in the square is too wide for a leap', () => {
   const { w, h, r } = village(98, 10); r.stack.n = 0; let over = false; goes(w, i => ({ x: 1, jump: h.x > 100 * CELL && i % 40 < 30 }), 400, () => { over ||= h.x > 121 * CELL && h.at === 10 * CELL && h.y <= 0; return over || r.fell >= 0; }); assert.ok(!over);
 });
 test('one of them only wants to go home: he touches nobody, and at his door the sea runs off him', () => {
-  const { w, h, r } = village(100, 10); goes(w, () => ({}), 40, () => !!r.home.a); const a = r.home.a!; assert.ok(a, 'he comes up over there'); w.land!.stands(h, 137 * CELL, 10 * CELL); const hp = h.hp; let homed = false; for (let i = 0; i < 900 && r.home.part !== 'over'; i++) { w.beats = []; w.step(REST); homed ||= w.beats.some(b => b.k === 'homed' && b.is); }
+  const { w, h, r } = village(123, 10); goes(w, () => ({}), 40, () => !!r.home.a); const a = r.home.a!; assert.ok(a, 'he comes up over there'); w.land!.stands(h, 137 * CELL, 10 * CELL); const hp = h.hp; let homed = false; for (let i = 0; i < 900 && r.home.part !== 'over'; i++) { w.beats = []; w.step(REST); homed ||= w.beats.some(b => b.k === 'homed' && b.is); }
   assert.ok(homed); assert.equal(h.hp, hp, 'he went past him'); assert.ok(Math.abs(a.x - DOOR.at) < 1); assert.equal(a.move, 'homes');
 });
 test('whoever strikes him down is told so, and the way goes on', () => {
-  const { w, r } = village(100, 10); goes(w, () => ({}), 40, () => !!r.home.a); r.home.a!.hp = 0; let is: boolean | null = null; for (let i = 0; i < 30 && is === null; i++) { w.beats = []; w.step(REST); for (const b of w.beats) if (b.k === 'homed') is = b.is; } assert.equal(is, false); assert.equal(r.home.part, 'over');
+  const { w, r } = village(123, 10); goes(w, () => ({}), 40, () => !!r.home.a); r.home.a!.hp = 0; let is: boolean | null = null; for (let i = 0; i < 30 && is === null; i++) { w.beats = []; w.step(REST); for (const b of w.beats) if (b.k === 'homed') is = b.is; } assert.equal(is, false); assert.equal(r.home.part, 'over');
 });
 test('on the hill first it is quiet, then there is her shawl, then the grave, and only then a way on', () => {
   const w = new World('roofs', { seed: 3, wave: 4, gifts: [] }), h = w.hero, y = w.yard!, f = w.actors.find(q => q.who === 'fisher' && q.at === HIS.top)!; w.actors.splice(0, w.actors.length, h, f); f.wait = 9999; goes(w, () => { h.hp = 100; return {}; }, 60); assert.ok(!w.scene && !w.quiet, 'as long as one of them is left nothing begins'); f.hp = 0; w.set(f, 'dying'); goes(w, () => ({}), 200, () => !!w.quiet); assert.ok(w.quiet);
