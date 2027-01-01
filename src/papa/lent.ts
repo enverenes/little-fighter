@@ -1,5 +1,6 @@
 // What the sea lends him. None of it is his: every time he pays for it out of what burns in him, and then it comes out of the water to where he stands. Three small lights, a breaker, and what carries the lantern down there. What it looks like is in spectres.ts.
 import { isSmall, type Hit } from './moves';
+import { Tides } from './tides';
 import type { Actor, World } from './world';
 
 export const LOANS = ['lights', 'breaker', 'beast'] as const;
@@ -26,6 +27,7 @@ export interface Beast { x: number; s: number; dir: 1 | -1; t: number }
 
 export class Lent {
   lights: Light[] = []; breaker: Breaker | null = null; beast: Beast | null = null; /** How long ago he asked for more than he has. */ lack = 99; /** And for the next one. */ turned = 99; /** How often he has called for one. */ calls = 0;
+  /** In which shape each of them comes: 0 as it always was, the others in tides.ts. */ readonly kinds = { lights: 0, breaker: 0 }; readonly tides = new Tides(this);
   /** What is happening just now is its doing and not that of his arm. */ own = false; private soaked = new Map<number, number>();
   loan: Loan | null;
   constructor(readonly all: readonly Loan[] = [], loan?: Loan | null) { this.loan = loan && all.includes(loan) ? loan : all[0] ?? null; }
@@ -45,18 +47,19 @@ export class Lent {
   next(w: World, by = 1) { if (this.all.length < 2) return; this.loan = this.all[(this.all.indexOf(this.loan!) + by + this.all.length) % this.all.length]; this.turned = 0; w.cue('lentnext', w.hero.x, .94 + this.all.indexOf(this.loan) * .12); w.say({ k: 'loan', of: this.loan }); }
   /** His hand is open, or his blade is in the stones, or he has bent down far enough: now it comes. */
   comes(w: World, a: Actor) {
-    const s = a.z - a.y, dir = a.face; if (a.move === LENT.lights.move) { for (let i = 0; i < LIGHTS.n; i++) this.lights.push({ x: a.x + dir * 33, s: s - 40, vx: dir * [5.4, -.6, -5.2][i], vs: [-2.6, -6.2, -4.4][i], t: 0, wait: i * LIGHTS.each, foe: 0, seed: w.tick + i * 31, way: [] }); }
+    const s = a.z - a.y, dir = a.face; if (a.move === LENT.lights.move && this.kinds.lights > 1) this.tides.lights(w, a, this.kinds.lights); else if (a.move === LENT.breaker.move && this.kinds.breaker) { this.tides.wave(w, a, this.kinds.breaker); w.shake(5); }
+    else if (a.move === LENT.lights.move) { for (let i = 0; i < LIGHTS.n; i++) this.lights.push({ x: a.x + dir * 33, s: s - 40, vx: dir * [5.4, -.6, -5.2][i], vs: [-2.6, -6.2, -4.4][i], t: 0, wait: i * LIGHTS.each, foe: 0, seed: w.tick + i * 31, way: [] }); }
     else if (a.move === LENT.breaker.move) { this.breaker = { x: a.x + dir * BREAKER.ahead, s: a.z, dir, t: 0, broke: 0, struck: [] }; w.shake(7); }
     else if (a.move === LENT.beast.move) this.beast = { x: a.x, s: a.z, dir, t: 0 };
   }
-  private strikes(w: World, b: Actor, hit: Hit, dir: number) { const h = w.hero, still = h.freeze; this.own = true; this.soaked.set(b.id, w.tick); const did = w.hurt(b, isSmall(b.who) ? hit : { ...hit, dmg: hit.dmg * KEEPERS }, h, dir); this.own = false; if (!hit.lift || hit.stop < 9) h.freeze = still; return did; }
+  strikes(w: World, b: Actor, hit: Hit, dir: number) { const h = w.hero, still = h.freeze; this.own = true; this.soaked.set(b.id, w.tick); const did = w.hurt(b, isSmall(b.who) ? hit : { ...hit, dmg: hit.dmg * KEEPERS }, h, dir); this.own = false; if (!hit.lift || hit.stop < 9) h.freeze = still; return did; }
   /** Where the middle of somebody is. */
-  private middle(w: World, f: Actor): [number, number] { return [f.x, f.z - f.y - w.tall(f) * .5]; }
+  middle(w: World, f: Actor): [number, number] { return [f.x, f.z - f.y - w.tall(f) * .5]; }
   /** Those it can find, the nearest first. */
   private finds(w: World, x: number, s: number, far: number) { return w.foes().filter(f => f.hp > 0 && f.move !== 'dying' && !w.now(f).gone).map(f => { const [u, v] = this.middle(w, f); return { f, d: Math.hypot(u - x, v - s), v: Math.abs(v - s), u }; }).filter(q => q.d < far && q.v < LIGHTS.high).sort((a, b) => a.d - b.d); }
 
   tick(w: World) {
-    this.lack++; this.turned++; if (this.lights.length) this.swim(w); if (this.breaker) this.rolls(w, this.breaker); if (this.beast) this.bites(w, this.beast);
+    this.lack++; this.turned++; if (this.lights.length) this.swim(w); if (this.breaker) this.rolls(w, this.breaker); if (this.beast) this.bites(w, this.beast); this.tides.tick(w);
   }
   private swim(w: World) {
     const taken = this.lights.map(l => l.foe);
@@ -74,7 +77,7 @@ export class Lent {
   }
   private bursts(w: World, l: Light, f: Actor | null) { l.t = 999; w.say({ k: 'lent', what: 'burst', x: l.x, s: l.s, vx: l.vx, vs: l.vs }); w.cue('lentburst', l.x, .94 + w.rand() * .14, f ? 1 : .5); if (f) this.strikes(w, f, LIGHTS.hit, Math.sign(l.vx) || w.hero.face); }
   /** What it stands on, so many steps further on: nothing if the ground ends there or a wall begins. */
-  private ground(w: World, b: Breaker, x: number): number | null {
+  ground(w: World, b: { s: number }, x: number): number | null {
     if (!w.land) return x < 20 || x > w.wide - 20 ? null : b.s; const at = w.land.under(x, -b.s + BREAKER.step, 6); return at < -b.s - BREAKER.step * 1.6 || w.land.stone(x, at + 30) ? null : -at;
   }
   private rolls(w: World, b: Breaker) {

@@ -2,6 +2,7 @@
 import { cast } from './glow';
 import { grain } from './ink';
 import { BEAST, BREAKER, type Beast, type Breaker, type Light } from './lent';
+import { Shoals } from './shoals';
 import type { View } from './view';
 import { STREET, type World } from './world';
 
@@ -16,11 +17,13 @@ export class Spectres {
   /** Those that swim, and those that swam only just now. */ private swam: Light[] = [];
   /** What came up under his boots when he leapt out of the air. */ private hoops: { x: number; s: number; t: number }[] = [];
   /** How dark it gets behind everybody while the beast is there. */ dark = 0;
-  constructor(private v: View) {}
-  fresh() { this.bursts = []; this.swam = []; this.goes = []; this.palms = []; this.wet = []; this.hoops = []; this.dark = 0; }
+  /** Its other shapes. */ private shoals: Shoals;
+  constructor(private v: View) { this.shoals = new Shoals(v); }
+  fresh() { this.shoals.fresh(); this.bursts = []; this.swam = []; this.goes = []; this.palms = []; this.wet = []; this.hoops = []; this.dark = 0; }
   says(w: World, what: 'palm' | 'burst' | 'crash' | 'bite' | 'hoop', x: number, s: number, vx = 1, vs = 0) {
     const v = this.v, y = STREET.top + s;
-    if (what === 'palm') { this.palms.push({ x, s, t: -1, face: w.hero.face }); return; }
+    if (w.lent.kinds.lights === 1 && what === 'burst') { this.shoals.bursts(x, s, vx, vs); return; }
+    if (what === 'palm') { if (w.lent.kinds.lights) return; this.palms.push({ x, s, t: -1, face: w.hero.face }); return; }
     if (what === 'hoop') { this.hoops.push({ x, s, t: -1 }); for (let i = 0; i < 9; i++) v.bit(x + (Math.random() - .5) * 26, y + 3, (Math.random() - .5) * 3.4, .6 + Math.random() * 1.8, 18 + Math.random() * 18, TONES[i % 3], .12); return; }
     if (what === 'burst') {
       const up = Math.atan2(-vs, Math.abs(vx)) * 180 / Math.PI, was = this.swam.find(l => l.x === x && l.s === s); this.bursts.push({ x, s, t: 0, row: Math.max(0, Math.min(LURE.ways - 1, Math.round(up / 30) + 2)), left: vx < 0 }); this.goes.push({ x, s, vx, vs, t: 0, seed: was?.seed ?? 0, way: was ? [...was.way] : [] });
@@ -32,7 +35,7 @@ export class Spectres {
   tick(w: World) {
     const l = w.lent, b = l.beast, k = l.breaker; this.swam = [...l.lights, ...this.swam.filter(q => !l.lights.includes(q))].slice(0, 6); for (const q of this.bursts) q.t++; for (const q of this.goes) { q.t++; q.way.unshift([q.x, q.s]); q.way.length = Math.min(q.way.length, 13 - Math.floor(q.t / 2)); q.x += q.vx; q.s += q.vs; q.vx *= .95; q.vs = q.vs * .84 - .62; } for (const q of this.palms) q.t++; for (const q of this.wet) q.t++; for (const q of this.hoops) q.t++; this.hoops = this.hoops.filter(q => q.t < HOOP.n * HOOP.each);
     this.bursts = this.bursts.filter(q => q.t < LURE.n * LURE.each); this.goes = this.goes.filter(q => q.t < 20); this.palms = this.palms.filter(q => q.t < 26); this.wet = this.wet.filter(q => q.t < 46);
-    const want = b && b.t < BEAST.bites ? .5 : 0; this.dark += Math.max(-.09, Math.min(.05, want - this.dark));
+    this.shoals.tick(w); const want = b && b.t < BEAST.bites ? .5 : this.shoals.dusk; this.dark += Math.max(-.09, Math.min(.05, want - this.dark));
     if (k && !k.broke && k.t > BREAKER.rises) { this.wet.push({ x: k.x - k.dir * 30, s: k.s, t: 0 }); if (k.t % 2) this.v.bit(k.x + k.dir * (26 + Math.random() * 22), STREET.top + k.s - 50 - Math.random() * 30, k.dir * (2.5 + Math.random() * 2.5), -Math.random() * .8, 14 + Math.random() * 12, TONES[k.t % 3], .16); }
   }
   /** How it is drawn so many ticks after he called: which drawing, and how far it has come. */
@@ -66,20 +69,21 @@ export class Spectres {
   }
   /** Behind everybody: the beast until it bites, and what the wave has left on the stones. */
   behind(w: World) {
+    this.shoals.behind(w);
     for (const q of this.hoops) { const c = this.v.g, i = Math.max(0, Math.floor(q.t / HOOP.each)), x = Math.round(q.x - w.cam), y = Math.round(STREET.top + q.s); if (i < 6) cast(c, 'cold', x, y + 6, 38, 22, .5 - i * .08); c.imageSmoothingEnabled = false; c.drawImage(this.v.img.hoop, i * HOOP.w, 0, HOOP.w, HOOP.h, x - HOOP.x, y - HOOP.y, HOOP.w, HOOP.h); }
     const i = this.v.ink; for (const q of this.wet) for (let k = 0; k < 9; k++) { const g = grain(q.x * .7 + k * 3.1, k + q.s), t = q.t / 46; if (g < .25 + t * .8) continue; const x = Math.round(q.x - w.cam + (k - 4) * 2 + g * 3), y = Math.round(STREET.top + q.s + 1 + (k * 7 % 5) - 1); for (let n = 0; n < 2 + g * 4 * (1 - t); n++) i.dot(x + n, y, i.color(TONES[Math.min(4, 2 + Math.floor(t * 3 + (k & 1)))])); } i.flush(this.v.g);
     const b = w.lent.beast; if (b && this.beast(b)[0] < BITTEN) this.ghost(w, b);
   }
   /** In front of whoever it is for, and behind him. Says whether there was anything, because then he has to be drawn once more. */
-  before(w: World) { const b = w.lent.beast, k = w.lent.breaker; if (k) this.wave(w, k); if (b && this.beast(b)[0] >= BITTEN) this.ghost(w, b); return !!(k || b && this.beast(b)[0] >= BITTEN); }
+  before(w: World) { const b = w.lent.beast, k = w.lent.breaker; if (k) this.wave(w, k); if (b && this.beast(b)[0] >= BITTEN) this.ghost(w, b); return this.shoals.before(w) || !!(k || b && this.beast(b)[0] >= BITTEN); }
   /** Where it is dark what comes to him is the only light beside his own: where it is, how wide and how bright it shines. */
   shines(w: World): [x: number, s: number, r: number, m: number][] {
     const { breaker: k, beast: b } = w.lent, out: [number, number, number, number][] = [...w.lent.lights.filter(l => l.wait < 0), ...this.goes].map(l => [l.x, l.s, 46, .85 * (l.t < 900 ? Math.min(1, (20 - Math.min(20, this.goes.includes(l as never) ? l.t : 0)) / 8) : 0)]); for (const q of this.bursts) out.push([q.x, q.s, 64, 1 - q.t / (LURE.n * LURE.each)]); for (const q of this.hoops) out.push([q.x, q.s, 52, .8 * (1 - Math.max(0, q.t) / (HOOP.n * HOOP.each))]);
-    if (k) { const u = k.broke ? k.t - k.broke : 0; out.push([k.x + k.dir * (14 + Math.min(u, 10) * (k.cut ? -1 : 6)), k.s - (u > 6 ? 30 : 48), 92, Math.min(1, k.t / 10) * Math.max(0, 1 - Math.max(0, u - 12) / 16)]); } if (b) { const [i, ahead] = this.beast(b), m = Math.min(1, b.t / 12) * Math.max(0, Math.min(1, (BEAST.lasts - b.t) / 22)); out.push([b.x + b.dir * (ahead + 84), b.s - 166, 80, m], [b.x + b.dir * (ahead + 20), b.s - 70, i > 2 ? 128 : 70, m]); } return out;
+    if (k) { const u = k.broke ? k.t - k.broke : 0; out.push([k.x + k.dir * (14 + Math.min(u, 10) * (k.cut ? -1 : 6)), k.s - (u > 6 ? 30 : 48), 92, Math.min(1, k.t / 10) * Math.max(0, 1 - Math.max(0, u - 12) / 16)]); } if (b) { const [i, ahead] = this.beast(b), m = Math.min(1, b.t / 12) * Math.max(0, Math.min(1, (BEAST.lasts - b.t) / 22)); out.push([b.x + b.dir * (ahead + 84), b.s - 166, 80, m], [b.x + b.dir * (ahead + 20), b.s - 70, i > 2 ? 128 : 70, m]); } return [...out, ...this.shoals.shines(w)];
   }
   /** In front of everybody. */
   over(w: World) {
-    const c = this.v.g, im = this.v.img.lure, swim = w.lent.lights.filter(l => l.wait < 0); for (const l of [...swim, ...this.goes]) { if (l.t < 15 || swim.includes(l as Light)) cast(c, 'cold', l.x - w.cam, STREET.top + l.s, 20, 20, .42); this.trail(w, l); } this.v.ink.flush(c); c.imageSmoothingEnabled = false;
+    this.shoals.over(w); const c = this.v.g, im = this.v.img.lure, swim = w.lent.kinds.lights ? [] : w.lent.lights.filter(l => l.wait < 0); for (const l of [...swim, ...this.goes]) { if (l.t < 15 || swim.includes(l as Light)) cast(c, 'cold', l.x - w.cam, STREET.top + l.s, 20, 20, .42); this.trail(w, l); } this.v.ink.flush(c); c.imageSmoothingEnabled = false;
     for (const p of this.palms) { const h = w.hero, i = p.t < 10 ? Math.floor(Math.max(0, p.t) / 2) : Math.min(8, 5 + Math.floor((p.t - 10) / 3)), s = LURE.palm; if (p.t > 22 || h.move !== 'lent1') continue; c.drawImage(im, i * s, LURE.burst * LURE.ways, s, s, Math.round(h.x - w.cam + p.face * 33 - s / 2), Math.round(STREET.top + h.z - h.y - 40 - s / 2), s, s); }
     for (const b of this.bursts) { const i = Math.floor(b.t / LURE.each), s = LURE.burst; if (i < 7) cast(c, 'cold', b.x - w.cam, STREET.top + b.s, 34, 34, i < 2 ? .6 : .5 - (i - 2) * .1); c.save(); c.imageSmoothingEnabled = false; c.translate(Math.round(b.x - w.cam), Math.round(STREET.top + b.s)); if (b.left) c.scale(-1, 1); c.drawImage(im, i * s, b.row * s, s, s, -s / 2, -s / 2, s, s); c.restore(); }
     for (const l of swim) this.fish(w, l); for (const l of this.goes) if (l.t < 15) this.fish(w, l);

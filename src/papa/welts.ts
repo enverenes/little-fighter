@@ -12,7 +12,7 @@ const WHOLE = 2, NEAR = [15, 8, 4, 2] as const;
 /** The light, the half light and the lines, and how much of a drawing is each of the two darker ones. Where the light ends it is one step darker for so many dots. */
 const BLEACHED = ['#fbfff4', '#b4c3c6', '#3c4a58'] as const, DARK = .16, DIM = .46, ENDS = 2;
 /** After the light the body doesn't have its own colours back at once. It cools, as iron does: pale first, then deep, and each time in flat tones, in its light, its half light and its lines; for so many ticks each, and on somebody large for half as long. */
-const COOLS: Readonly<Record<'steel' | 'fire' | 'deep', readonly (readonly [ticks: number, ...tones: string[]])[]>> = { steel: [[3, '#f4c4b8', '#c0766c', '#43232a'], [5, '#d23a34', '#8c1d24', '#2b0b13']], fire: [[3, '#ffe39a', '#f0a23a', '#5a2414'], [5, '#e8641e', '#96330f', '#2e0f0a']], /* what the sea does to them, without his blade */ deep: [[3, '#c8f6ee', '#5cb2b8', '#1a4c5e'], [5, '#2f95a8', '#15586e', '#08222e']] };
+const COOLS: Readonly<Record<'steel' | 'fire' | 'deep', readonly (readonly [ticks: number, ...tones: string[]])[]>> = { steel: [[3, '#f4c4b8', '#c0766c', '#43232a'], [5, '#d23a34', '#8c1d24', '#2b0b13']], fire: [[3, '#ffe39a', '#f0a23a', '#5a2414'], [5, '#e8641e', '#96330f', '#2e0f0a']], /* what the sea does to them, without his blade */ deep: [[2, '#c8f6ee', '#5cb2b8', '#1a4c5e'], [3, '#2f95a8', '#15586e', '#08222e']] };
 /** Somebody as large as a house doesn't glow all over: only so many dots around the cut, fewer with each tick. */
 const AROUND = [38, 31, 23, 14] as const;
 const LASTS = COOLS.steel.reduce((n, c) => n + c[0], 0);
