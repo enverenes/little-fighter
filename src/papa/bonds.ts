@@ -6,6 +6,6 @@ import type { Move } from './moves';
 export const PARTS = { breaks: 20 } as const;
 export const bonds: Record<string, Move> = {
   /** He only breathes. */
-  shackled: { loop: true, steps: round('Hk1-2', 72, { 1: { cue: ['hchain'] } }) },
+  shackled: { loop: true, steps: round('Hg1-16', 9, { 4: { cue: ['hchain'] } }) },
   tears: { steps: beats([100, 'Hk1-20'], [26, 'Hk21-33', { cue: ['cloth'] }]) },
 };
