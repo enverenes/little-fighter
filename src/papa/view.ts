@@ -811,6 +811,7 @@ export class View {
   /** Until he has used what he won for the first time, the keys for it stand over his head: guard and blade for the bell, guard and leap for the chain, guard and scream for the burning sword. */
   private won(w: World): readonly [sign: string, keys: readonly string[]] | null {
     const g = w.gifts, r = w.rage; if (w.scene || w.hero.hp <= 0 || /^(caught|gripped|dragged|seized|sink|gone|hurt|thrown|floor|ups?)$/.test(w.hero.move)) return null; if (g.has('storm') && !w.flown && r >= FLIT.price) return ['i_bolt', ['shield', 'on', 'leap']];
+    if (g.has('eddy') && w.place === 'hulk' && !w.back && w.land && !w.land.hopped && !this.wisps.shows && w.hero.y <= 0) return ['', ['leap', 'leap']];
     if (g.has('ember') && !w.lit && w.hot <= 0) return r >= EMBER.price ? ['i_flame', ['shield', 'flame']] : null; if (g.has('chain') && !w.roped && !w.land) return r >= CHAIN.price ? ['i_chain', ['shield', 'leap']] : null; return g.has('bell') && !w.rung && r >= PEAL.price ? ['i_bell', ['shield', 'blade']] : null;
   }
   /** Which sign that is and how long it has been there: it goes after five seconds and comes back only now and then. */

@@ -13,6 +13,7 @@ const CALLS = { near: 130, rests: 420 } as const;
 export class Wisps {
   private gathers: { x: number; y: number; t: number }[] = []; private held: { pic: string; t: number; x: number; y: number }[] = []; private said = new Map<number, number>();
   constructor(private v: View) {}
+  /** Something hangs over him at this moment. */ get shows() { return this.held.length > 0; }
   fresh() { this.gathers = []; this.held = []; this.said.clear(); }
   /** One thing that breathes: `x` and `y` in the picture, `id` so that no two of them breathe alike. */
   rises(w: World, x: number, y: number, id: number) {

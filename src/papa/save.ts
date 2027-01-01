@@ -74,7 +74,7 @@ const OPENED = 9, first = (p: Point): Point => p === 'home' ? 'chain' : p;
 /** The last one had another name while the story still ended in the deep. Whoever stood there stands before what does as he does now. */
 const renamed = (p: unknown) => p === 'song' ? 'keeper' : p;
 /** What he takes from the ones he has beaten, in that order. */
-export const GIFTS = ['bell', 'chain', 'ember', 'storm', 'eddy'] as const;
+export const GIFTS = ['eddy', 'bell', 'chain', 'ember', 'storm'] as const;
 /** Whoever has been beaten once he stands there. Each of them is worth one oath. */
 const BEATEN: readonly Point[] = ['home', 'flood', 'sunk', 'out', 'gate', 'mill', 'sluice', 'frost', 'ruin', 'sea'];
 /** One of the great ones has fallen already. */
@@ -114,7 +114,7 @@ export function store(s: Save) { const all = JSON.stringify({ ...s, far: POINTS[
 export const over = (s: Save) => s.finished > POINTS.indexOf('turned');
 
 /** He stands at this point now. */
-export function reached(s: Save, at: Point, wave = 0) { const n = POINTS.indexOf(at), by = (p: Point) => n >= POINTS.indexOf(p); s.at = at; s.wave = wave; s.reach = Math.max(s.reach, n); if (by('village')) lends(s, 'lights'); if (by('wreck')) lends(s, 'breaker'); if (by('church')) lends(s, 'beast'); if (by('flood')) { win(s, 'bell'); win(s, 'chain'); } if (by('out')) win(s, 'chain', 'line'); if (by('risen')) win(s, 'ember'); if (by('shells')) win(s, 'ember', 'shade'); if (by('mill') && !s.arms.includes('shard')) wields(s, 'shard'); if (by('pier') && !s.arms.includes('quill')) wields(s, 'quill'); if (by('gale')) win(s, 'storm'); if (by('sea') && !s.arms.includes('anchor')) wields(s, 'anchor'); store(s); }
+export function reached(s: Save, at: Point, wave = 0) { const n = POINTS.indexOf(at), by = (p: Point) => n >= POINTS.indexOf(p); s.at = at; s.wave = wave; s.reach = Math.max(s.reach, n); if (by('village')) lends(s, 'lights'); if (by('wreck')) lends(s, 'breaker'); if (by('home')) win(s, 'eddy'); if (by('church')) lends(s, 'beast'); if (by('flood')) { win(s, 'bell'); win(s, 'chain'); } if (by('out')) win(s, 'chain', 'line'); if (by('risen')) win(s, 'ember'); if (by('shells')) win(s, 'ember', 'shade'); if (by('mill') && !s.arms.includes('shard')) wields(s, 'shard'); if (by('pier') && !s.arms.includes('quill')) wields(s, 'quill'); if (by('gale')) win(s, 'storm'); if (by('sea') && !s.arms.includes('anchor')) wields(s, 'anchor'); store(s); }
 /** This one is in his hand now, and what he had is on his back. */
 export function wields(s: Save, arm: Arm) { if (!s.arms.includes(arm)) s.arms.push(arm); if (s.arm !== arm) { s.spare = s.arm; s.arm = arm; } }
 /** The sea lends him one thing more. The first one he calls for until he wants another. */

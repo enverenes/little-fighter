@@ -3,7 +3,9 @@ import test from 'node:test';
 import { REST, World, type Pad } from '../src/papa/world';
 import { CELL } from '../src/papa/land';
 import { LAMP, LEVER, type Belfry } from '../src/papa/belfry';
-import { GIFTS } from '../src/papa/save';
+import { GIFTS, mend, reached } from '../src/papa/save';
+import { HALL } from '../src/papa/hulk';
+import { allSailed } from '../src/papa/loft';
 import { MOVES } from '../src/papa/moves';
 import type { Trove } from '../src/papa/trove';
 import { readFileSync } from 'node:fs';
@@ -36,6 +38,18 @@ test('who leaps past the lamp in the nave gets the chain all the same, and no fu
   for (let i = 0; i < 90 && s.lever < 0; i++) w.step(press({ attack: i % 20 === 2 })); assert.ok(s.lever >= 0, 'the lever'); for (let i = 0; i < 1100; i++) w.step(REST); assert.ok(s.lain > 0, 'the lamp is down'); assert.ok(gate.on && gate.top > shut && gate.top < shut + 30, String(gate.top)); assert.ok(!w.gifts.has('chain'));
   l.stands(h, LAMP.x + 42, l.under(LAMP.x + 42, 6 * CELL, 8)); w.set(h, 'idle'); for (let i = 0; i < 200 && !w.gifts.has('chain'); i++) w.step(press({ attack: i % 20 === 5 })); assert.ok(w.gifts.has('chain')); for (let i = 0; i < 300; i++) w.step(REST); assert.ok(!gate.on);
 });
+/** She is dead and her lights have gone up. */
+function after(gifts: readonly string[] = []) { const w = new World('hulk', { seed: 3, wave: 6, gifts }), h = w.hero, l = w.land!; l.stands(h, HALL.sits - 260, HALL.at); w.set(h, 'idle'); for (let i = 0; i < 200 && !w.mender; i++) w.step(REST); for (let i = 0; i < 900 && !w.met; i++) w.step(press({ x: w.scene ? 0 : 1 })); assert.ok(w.met, 'she has heard him'); w.mender!.hp = 0; w.set(w.mender!, 'dying'); w.play(allSailed()); return { w, h }; }
+test('out of her net falls a ball of glass, the ship waits until he has it, and then he can', () => {
+  const { w, h } = after(), said: string[] = [], heard: string[] = []; let gone = -1; const go = (n: number, p: () => Partial<Pad>, done = () => false) => { for (let i = 0; i < n && !done(); i++) { w.beats = []; w.step(press(p())); for (const b of w.beats) { if (b.k === 'won') said.push(b.gift ?? ''); if (b.k === 'cleared') gone = w.tick; if (b.k === 'cue' && b.name === 'glassfall') heard.push(b.name); }  } };
+  go(1200, () => ({})); const t = w.yard!.get('float')!; assert.ok(t, 'it lies there'); assert.equal(t.y, 0); assert.equal(heard.length, 4); assert.equal(gone, -1, 'it waits'); assert.ok(!w.gifts.has('eddy')); assert.ok(Math.abs(t.x - HALL.sits) < 400);
+  go(900, () => ({ x: Math.abs(t.x - h.x) > 12 ? Math.sign(t.x - h.x) : 0, attack: Math.abs(t.x - h.x) < 20 && w.tick % 20 === 0 }), () => w.gifts.has('eddy')); assert.deepEqual(said, ['eddy']); go(60, () => ({})); assert.equal(gone, -1); const from = w.tick; go(60, () => ({ jump: w.tick - from < 8 || w.tick - from > 16 && w.tick - from < 24 })); assert.ok(w.land!.hopped); go(200, () => ({})); assert.ok(gone > 0, 'on to the evening');
+});
+test('who doesn\'t try it gets on all the same, and who has it already finds nothing there', () => {
+  const { w, h } = after(); let gone = 0; const go = (n: number, p: () => Partial<Pad>) => { for (let i = 0; i < n && !gone; i++) { w.beats = []; w.step(press(p())); if (w.beats.some(b => b.k === 'cleared')) gone = w.tick; } }; go(1200, () => ({})); const t = w.yard!.get('float')!; go(1500, () => ({ x: Math.abs(t.x - h.x) > 12 ? Math.sign(t.x - h.x) : 0, attack: Math.abs(t.x - h.x) < 20 && w.tick % 20 === 0 })); assert.ok(gone);
+  const o = after(['eddy']).w; let over = false; for (let i = 0; i < 900 && !over; i++) { o.beats = []; o.step(REST); over = o.beats.some(b => b.k === 'cleared'); } assert.ok(over); assert.ok(!o.yard!.get('float'));
+});
+test('in the story it is his from that evening on', () => { const s = mend(null); reached(s, 'wreck'); assert.ok(!s.gifts.includes('eddy')); reached(s, 'home'); assert.ok(s.gifts.includes('eddy')); });
 test('it has its drawings, its water and its sound', () => {
   const names = readFileSync('public/papa/sound/list.json', 'utf8'), frames = JSON.parse(readFileSync('public/papa/art/frames.json', 'utf8')).hero; assert.ok(names.includes('"eddy"')); assert.ok(readFileSync('public/papa/art/hoop.webp').length > 800); for (const s of MOVES.hero.eddy.steps) assert.ok(frames[s.pic], s.pic); assert.ok((GIFTS as readonly string[]).includes('eddy'));
 });

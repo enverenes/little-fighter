@@ -245,11 +245,11 @@ export class Land {
     if (h.y <= 0) this.helped = -999; if (this.again(w, h, p)) return p; if (/^(rise|float|drop|eddy|air\w+)$/.test(h.move)) { if (!p.jump && h.vy > LEAP.cut && (h.off ?? 0) < FLUNG && h.move !== 'airspring') h.vy = LEAP.cut; h.vx += (p.x * LEAP.run - h.vx) * LEAP.turns; this.helps(w, h); }
     return p;
   }
-  /** He has leapt a second time, off the water that comes up under his boots, and may not again before he has stood, held on or hung somewhere. */ twice = false;
+  /** He has leapt a second time, off the water that comes up under his boots, and may not again before he has stood, held on or hung somewhere. */ twice = false; /** And he has done so here at least once. */ hopped = false;
   /** Once more out of the air. Whoever is almost down is not asked for it: that press is the leap he takes when he lands. And with the blade held up it means the chain. */
   private again(w: World, h: Actor, p: Pad) {
     if (this.twice || h.y <= 0 || h.falls || p.guard || !w.gifts.has('eddy') || !WHEELS.test(h.move) || !AIRY.test(h.move) && !w.now(h).free || h.y + h.vy * EDDY.near < 0 && h.vy < 0 || !w.take('jump')) return false;
-    this.twice = true; if (Math.abs(p.x) > .2) { h.face = p.x > 0 ? 1 : -1; h.vx = Math.sign(p.x) * LEAP.run * Math.min(1, Math.abs(p.x) * 1.4); } h.vy = EDDY.up; h.off = 99; w.set(h, 'eddy'); w.say({ k: 'lent', what: 'hoop', x: h.x, s: -h.at! - h.y }); return true;
+    this.twice = this.hopped = true; if (Math.abs(p.x) > .2) { h.face = p.x > 0 ? 1 : -1; h.vx = Math.sign(p.x) * LEAP.run * Math.min(1, Math.abs(p.x) * 1.4); } h.vy = EDDY.up; h.off = 99; w.set(h, 'eddy'); w.say({ k: 'lent', what: 'hoop', x: h.x, s: -h.at! - h.y }); return true;
   }
   /** Half through a plank and down again: that never happens to him. */ private helped = -999;
   private helps(w: World, h: Actor) {

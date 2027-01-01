@@ -143,7 +143,7 @@ export type Beat =
   /** A gift has its price: the first, the second or the third thing he can't remember any more (tale.ts, mine). */
   | { k: 'mine'; n: 1 | 2 | 3 }
   /** Something he took goes to him, something that was hers, or something that is his from now on. */
-  | { k: 'taken'; pic: string; x: number; z: number; y: number; /** His hand has closed on it. */ held?: boolean } | { k: 'found'; name: string } | { k: 'won'; gift?: 'bell' | 'chain' | 'ember' | 'storm'; arm?: Arm; ulti?: Ulti; x?: number; up?: number }
+  | { k: 'taken'; pic: string; x: number; z: number; y: number; /** His hand has closed on it. */ held?: boolean } | { k: 'found'; name: string } | { k: 'won'; gift?: 'bell' | 'chain' | 'ember' | 'storm' | 'eddy'; arm?: Arm; ulti?: Ulti; x?: number; up?: number }
   /** A stretch of the way (stretch.ts) tells its own pictures something nobody else understands. */
   | { k: 'own'; what: string; x: number; z: number; y: number; n: number }
   /** What he has, or what lies where he fell, is no longer the same (coins.ts). */
