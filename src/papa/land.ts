@@ -287,7 +287,7 @@ const DOOR = 190;
 const STEP = 24;
 const PIC = { ahead: 34, turns: .05, goes: .09, rises: .1, soft: .3, falls: 70 } as const;
 /** What carries him forward and stops where the ground does. */
-const BLOWS = /^(cut\d|quick\d|haul\d|ends\d|stab|slam|guard|parry|hurt|land|howl|rage|yank|pull|scales\d?)$/;
+const BLOWS = /^(cut\d|quick\d|haul\d|ends\d|stab|slam|guard|parry|hurt|land|howl|rage|pull|scales\d?)$/;
 /** How far from the edge he needs to be for what he is at, so that both his feet are on something, how much of that he makes up in a tick, and how far from a wall, so that he doesn't lean into it. */
 const TOES: readonly (readonly [RegExp, number, number, number])[] = [[/^(idle|hold|guard)$/, 5, .7, 15], [/^cut[05]$/, 32, 1.7, 32], [/^(cut[38]|quick3|stab|ends[12])$/, 22, 1.4, 32], [/^dash$/, 0, 1.6, 32], [/^cut1$/, 13, 1.4, 24], [/^(cut\d|quick\d|haul\d|ends3|slam)$/, 13, 1.6, 30]];
 /** With the picture on the ground of the plan, this much of what lies below his line is seen: the figures' line is 262 units down. */

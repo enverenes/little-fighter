@@ -4,7 +4,7 @@ import { REST, World, type Actor, type Arm, type Pad } from '../src/papa/world';
 import { CELL } from '../src/papa/land';
 import { BREATH, BLEED, FOUR, GATHER, HOP, KINDLED, MILL, NUMB, RISES, THROUGH, TREMOR } from '../src/papa/given';
 import type { Who } from '../src/papa/moves';
-import type { Oath } from '../src/papa/sworn';
+import { fits, type Oath } from '../src/papa/sworn';
 
 const press = (p: Partial<Pad>): Pad => ({ ...REST, ...p });
 /** He in the nave of the church, and somebody beside him. */
@@ -71,14 +71,16 @@ test('anchor: held, it comes down or goes round, and never for ever', () => {
   const hold: [number, number, Partial<Pad>][] = [[1, 400, A]]; assert.ok(!plays(arms('anchor', []).w, 60, hold).some(m => /haul[45]/.test(m))); const t = arms('anchor', ['tremor']), o = t.w.person('fisher', t.h.x - TREMOR.far + 20, 0, 1, 400); t.w.actors.push(o); t.l.stands(o, t.h.x - TREMOR.far + 20, 5 * CELL); o.stun = 9999; o.hp = o.max = 900; assert.ok(plays(t.w, 110, hold).includes('haul4')); assert.ok(o.hp < 900, 'whoever stands behind him feels it too');
   const m = arms('anchor', ['mill'], 'mender'); let turns = 0, was = 99; for (let i = 0; i < 400; i++) { m.w.step(press(A)); if (m.h.move === 'haul5' && m.h.step < was) turns++; was = m.h.move === 'haul5' ? m.h.step : 99; } assert.ok(turns >= MILL && turns <= MILL + 1, `${turns}`);
 });
-test('anchor: out of the run it brings somebody, or him', () => {
-  const run: [number, number, Partial<Pad>][] = [[0, 60, { x: 1 }], [20, 22, { x: 1, ...A }]]; assert.ok(plays(arms('anchor', ['fetch'], 'fisher', 190).w, 40, run).includes('yank')); const n = arms('anchor', ['hitch'], 'mender', 170); assert.ok(plays(n.w, 80, run).includes('haul6')); assert.ok(n.f.hp < 900); assert.ok(Math.abs(n.f.x - n.h.x) < 34 + n.w.half(n.f) + 12, `${n.f.x - n.h.x}`);
+test('anchor: out of the run it goes round him twice, or he leaps and comes down with it, and nobody is pulled any more', () => {
+  const run: [number, number, Partial<Pad>][] = [[0, 24, { x: 1 }], [20, 22, { x: 1, ...A }]]; const s = arms('anchor', ['sweep'], 'fisher', 190), from = s.h.x, stood = s.f.x; assert.ok(plays(s.w, 90, run).includes('haul7')); assert.ok(s.h.x - from > 150, `${s.h.x - from}`); assert.ok(s.f.hp < 900); assert.ok(s.f.x > stood + 20, 'it carries him off');
+  const n = arms('anchor', ['pounce'], 'mender', 220), m = plays(n.w, 90, run); assert.ok(m.includes('heave') && m.includes('quake')); assert.ok(n.f.hp < 900 - 20, `${n.f.hp}`); assert.ok(n.h.y <= 0);
 });
+test('what he had sworn with the anchor before is another word now', () => { assert.deepEqual(fits(['fetch', 'bulwark']), ['sweep', 'bulwark']); assert.deepEqual(fits(['hitch', 'answer']), ['pounce', 'answer']); });
 test('anchor: whoever lies there, blow upon blow, behind the anchor, and an answer', () => {
   for (const yes of [false, true]) { const { w, h, f } = arms('anchor', yes ? ['tremor', 'crush'] : []); f.move = 'idle'; w.set(f, 'floor'); w.hurt(f, { ...BLOW, breaks: true }, h, 1); assert.equal(f.hp < 900, yes); }
   const g = arms('anchor', ['tremor', 'gather'], 'mender'), d: number[] = []; for (let i = 0; i < GATHER.most + 2; i++) { const was = g.f.hp; g.w.hurt(g.f, BLOW, g.h, 1); d.push(was - g.f.hp); g.f.freeze = g.h.freeze = 0; } assert.ok(d[3] > d[0]); assert.ok(Math.abs(d[GATHER.most] / d[0] - 1 - GATHER.each * GATHER.most) < .12, `${d}`); assert.equal(d[GATHER.most + 1], d[GATHER.most]); go(g.w, GATHER.lasts + 5); assert.equal(g.w.given.heavy, 0);
-  for (const yes of [false, true]) { const { w, h, f } = arms('anchor', yes ? ['fetch', 'bulwark'] : [], 'mender'); go(w, 30, press({ guard: true })); w.hurt(h, { ...BLOW, breaks: true }, f, -1); assert.equal(h.hp === 100, yes); }
-  for (const yes of [false, true]) { const { w, h, f } = arms('anchor', yes ? ['fetch', 'answer'] : [], 'mender'); w.set(h, 'haul1'); w.hurt(h, { ...BLOW, lift: 3 }, f, -1); assert.equal(h.move === 'haul1', yes); assert.equal(w.given.anger > 0, yes); }
+  for (const yes of [false, true]) { const { w, h, f } = arms('anchor', yes ? ['sweep', 'bulwark'] : [], 'mender'); go(w, 30, press({ guard: true })); w.hurt(h, { ...BLOW, breaks: true }, f, -1); assert.equal(h.hp === 100, yes); }
+  for (const yes of [false, true]) { const { w, h, f } = arms('anchor', yes ? ['sweep', 'answer'] : [], 'mender'); w.set(h, 'haul1'); w.hurt(h, { ...BLOW, lift: 3 }, f, -1); assert.equal(h.move === 'haul1', yes); assert.equal(w.given.anger > 0, yes); }
 });
 test('short blade: cut upon cut, then the last one, and from behind', () => {
   for (const yes of [false, true]) { const { w, h, f } = arms('shard', yes ? ['bleed'] : [], 'mender'); w.set(h, 'quick1'); for (let i = 0; i < BLEED.cuts; i++) w.hurt(f, BLOW, h, 1); const was = f.hp; h.freeze = f.freeze = 0; w.set(h, 'idle'); go(w, BLEED.times * BLEED.every + 40); assert.equal(was - f.hp, yes ? BLEED.times * BLEED.great : 0); }

@@ -21,7 +21,7 @@ const RIM = '#454b5e', GATHERS = 7, ROOM = 26, SHREDS = 22;
 /** So much of the place behind it is seen through it, and so much of it is threads with nothing between them, more of that the lower. */
 const THIN = .76, FRAYS = .2;
 /** In which of his moves, how many ticks lie between two of them, and from which tick on. */
-const MINE: Readonly<Record<string, readonly [every: number, from: number]>> = { roll: [5, 3], dash: [3, 4], cut0: [3, 4], cut7: [4, 2], haul6: [3, 10], airspring: [4, 6], skim: [3, 1] };
+const MINE: Readonly<Record<string, readonly [every: number, from: number]>> = { roll: [5, 3], dash: [3, 4], cut0: [3, 4], cut7: [4, 2], airspring: [4, 6], skim: [3, 1] };
 /** How long one of them hangs there; how fast somebody large has to be, in units a tick, and how far apart they are then; and how many tones of coming apart there are. */
 const LIVES = 22, FAST = 4.4, APART = 30, STAGES = 4;
 /** Somebody large who strikes tears himself out of what he was a moment ago: how many ticks ago, and how far behind him that is left. */

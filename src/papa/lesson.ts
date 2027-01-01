@@ -13,7 +13,7 @@ const SHORT = 58, LONG = 72;
 /** For how many ticks altogether somebody is reminded who doesn't do it. After that he is left in peace. */
 const PATIENCE = 900;
 /** Everything he does with a blade, whichever it is. The heavy one only counts when he has held the key for it, not at the end of a row of blows. */
-const CUT = /^(cut\d|slam|quick\d|throw\d|haul\d|dash|stab|graze|yank|skim|hail|heave|dive)$/, HELD = /^(cut1|quick1|haul1|throw\d)$/;
+const CUT = /^(cut\d|slam|quick\d|throw\d|haul\d|dash|stab|graze|skim|hail|heave|dive)$/, HELD = /^(cut1|quick1|haul1|throw\d)$/;
 /** So many cuts, and so many times the door has rung, until it is clear. */
 const CUTS = 3, CLANGS = 2;
 /** Whoever lies, hangs or is held can press what he likes: then no key is shown. */

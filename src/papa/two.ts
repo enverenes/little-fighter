@@ -2,7 +2,7 @@
 import type { Actor, Arm, World } from './world';
 
 /** What each of them does then. What stands far away the sword has to reach first. */
-export const FOLLOWS: Record<Arm, string> = { sword: 'cut3', shard: 'stab', quill: 'graze', anchor: 'yank' };
+export const FOLLOWS: Record<Arm, string> = { sword: 'cut3', shard: 'stab', quill: 'graze', anchor: 'haul6' };
 const REACH = 92;
 /** The sign for each of them. */
 export const ARMED: Record<Arm, string> = { sword: 'i_blade', shard: 'i_shard', quill: 'i_quill', anchor: 'i_anchor' };

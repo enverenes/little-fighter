@@ -61,7 +61,7 @@ export const lurer: Record<string, Move> = {
 };
 
 /** Slow and wide. No door, no blade and no water stops it, and nothing small stops him while he swings it. */
-const SWING: Hit = { dmg: 16, from: -36, to: 76, depth: 22, push: 5, stop: 8, shake: 6, breaks: true }, TURN: Hit = { dmg: 16, from: -82, to: 74, depth: 28, push: 4, stop: 7, shake: 5, breaks: true }, FALL: Hit = { dmg: 36, from: -4, to: 78, depth: 24, push: 6, lift: 4, stop: 13, shake: 11, breaks: true }, OVER: Hit = { dmg: 12, from: -8, to: 50, depth: 20, up: 80, push: 3, stop: 6, shake: 4, breaks: true };
+const SWING: Hit = { dmg: 16, from: -36, to: 76, depth: 22, push: 5, stop: 8, shake: 6, breaks: true }, TURN: Hit = { dmg: 16, from: -82, to: 74, depth: 28, push: 4, stop: 7, shake: 5, breaks: true }, SWEEP: Hit = { dmg: 21, from: -36, to: 78, depth: 22, push: 7, lift: 3.2, stop: 9, shake: 7, breaks: true }, FALL: Hit = { dmg: 36, from: -4, to: 78, depth: 24, push: 6, lift: 4, stop: 13, shake: 11, breaks: true }, OVER: Hit = { dmg: 12, from: -8, to: 50, depth: 20, up: 80, push: 3, stop: 6, shake: 4, breaks: true };
 export const anchor: Record<string, Move> = {
   /** From far behind him all the way round in front. */
   haul1: { steps: beats([5, 'Aa6-12/2', { cue: ['adrag'] }], [6, 'Aa13-21/2', { cue: ['effort'] }], [5, 'Aa22 Aa24-26'], [6, 'Aa27-28', { move: 12, cue: ['aswing'], hit: SWING }], [7, 'Aa28-29'], [14, 'Aa80-92/2', { free: true, cue: ['adrag'] }]) },
@@ -73,8 +73,8 @@ export const anchor: Record<string, Move> = {
   haulup: { steps: beats([6, 'Aa46-48', { cue: ['effort'] }], [9, 'Aa49-56 Aa58', { cue: ['aswing'], hit: { ...SWING, dmg: 14, from: -46, to: 50, up: 104, lift: 0 } }], [5, 'Aa60-62', { move: 8 }], [7, 'Aa63-65', { move: 8, cue: ['asmash'], hit: { ...FALL, dmg: 24 } }], [13, 'Aa66-78/2'], [18, 'Aa79-92', { free: true, cue: ['adrag'] }]) },
   /** Up from the stones it comes, and behind him. */
   wieldanchor: { steps: beats([14, 'Aa80-92/2', { free: true, light: 'none', cue: ['adrag'] }]) },
-  /** Out of a roll he throws it as far as the rope goes, puts his heels against the stones, and whoever it has found comes back with it. */
-  yank: { steps: beats([5, 'Ab8-9', { move: 8, cue: ['aswing'] }], [7, 'Ay1-5', { move: 6, hit: { dmg: 15, from: 0, to: 128, depth: 20, push: 0, pull: 7, stop: 8, shake: 5, breaks: true } }], [8, 'Ay6-10', { cue: ['effort'] }], [15, 'Ay11-18 Aa84-88/2', { free: true, cue: ['adrag'] }]) },
+  /** Out of a roll it is already on its way: he runs on, and it comes round after him and carries off whoever stands there. */
+  haul6: { steps: beats([5, 'Aa14-21/2', { move: 16, cue: ['runstep', 'effort'] }], [4, 'Aa22 Aa24-26', { move: 18, cue: ['aswing'] }], [5, 'Aa27-28', { move: 26, hit: SWEEP, cue: ['step'] }], [6, 'Aa28-29', { move: 6 }], [14, 'Aa80-92/2', { free: true, cue: ['adrag'] }]) },
   /** In the air it pulls him down with it. */
   heave: { steps: beats([8, 'Ab39-47/2 Ab49', { cue: ['effort', 'flip'] }], [48, 'Ab47 Ab45 Ab43 Ab45 Ab47 Ab49 Ab47 Ab45 Ab43 Ab45 Ab47 Ab49'], [2, 'Ah1', { act: 'swings' }], [4, 'Ah2', { cue: ['aswing'], hit: OVER }], [51, 'Ah3', { hit: OVER }]) },
   quake: { steps: beats([6, 'Ab53-55', { cue: ['asmash'], hit: { ...FALL, dmg: 28, from: -30, to: 78, depth: 28 } }], [14, 'Ab57-70/2'], [14, 'Ab72-88/2', { free: true, cue: ['adrag'] }]) },

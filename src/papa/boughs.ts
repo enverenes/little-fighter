@@ -12,10 +12,10 @@ const W = 320, H = 180, SEA = 113, HOUSE = 186, R = 8.7;
 /** The water over which he sees himself do what he looks at: where it lies on the screen and how large it is, in dots of the screen, how much of the ground is seen under his boots, and how much air there is at least over his head. */
 const SEEN = { x: 262, y: 440, w: 488, h: 272, low: 50, over: 34, /** And so much more as long as he is in the air: a blade goes over his head up there. */ air: 74 } as const, FEET = 62;
 /** The sign on each of them, where it isn't called what the word is, and what it is called on the board. */
-const SIGN: Partial<Record<Oath, string>> = { steady: 'fast', tremor: 'split', kindled: 'flame', lunge: 'edge', fetch: 'catch', bulwark: 'wall' };
+const SIGN: Partial<Record<Oath, string>> = { steady: 'fast', tremor: 'split', kindled: 'flame', lunge: 'edge', bulwark: 'wall' };
 const NAMES: Record<Oath, string> = {
   breath: 'SLOW TIME', counter: 'ROLL STRIKE', ghost: 'SHADOW', wing: 'AIR HOLD', turned: 'THROW BACK', steady: 'UNSHAKEN', blood: 'BLOOD BACK', rises: 'SECOND LIFE', hook: 'GREAT PULL', whirl: 'CHAIN SWING', trail: 'FIRE TRAIL', ring: 'BELL WALL', great: 'GREAT BLOW',
-  heavy: 'HEAVY BLOW', round: 'FULL TURN', kindled: 'LIT PARRY', fifth: 'FIFTH BLOW', twice: 'SECOND TURN', spring: 'REBOUND', lunge: 'LONG THRUST', parting: 'BACKSTEP CUT', tremor: 'TREMOR', mill: 'MILLWHEEL', crush: 'CRUSH', gather: 'MOMENTUM', fetch: 'THROW AND PULL', hitch: 'GRAPPLE', bulwark: 'BULWARK', answer: 'ANSWER',
+  heavy: 'HEAVY BLOW', round: 'FULL TURN', kindled: 'LIT PARRY', fifth: 'FIFTH BLOW', twice: 'SECOND TURN', spring: 'REBOUND', lunge: 'LONG THRUST', parting: 'BACKSTEP CUT', tremor: 'TREMOR', mill: 'MILLWHEEL', crush: 'CRUSH', gather: 'MOMENTUM', sweep: 'RUNNING SWEEP', pounce: 'LEAP AND CRUSH', bulwark: 'BULWARK', answer: 'ANSWER',
   bleed: 'BLEED', numb: 'BACKSTAB', burst: 'BLOOD BURST', swift: 'SWIFT SWORD', four: 'FOUR CUTS', hop: 'LEAPFROG', flicker: 'TWIN ROLL', through: 'ROLL THROUGH',
 };
 /** The pieces there are, small, in the corner. */

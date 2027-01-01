@@ -17,6 +17,8 @@ export const BLOOD = 1.7, RISES = .35;
 export const KINDLED = 210;
 /** TREMOR: how far the stones carry it, and what it does there. MILL: how often it goes round at most. */
 export const TREMOR = { far: 150, hit: { dmg: 9, from: 0, to: 0, depth: 0, push: 1.2, lift: 3.4, stop: 3, breaks: true } as Hit } as const, MILL = 4;
+/** POUNCE: how high and how far he leaps with it out of the run. */
+const POUNCE = { up: 5.4, fast: 6.4 } as const;
 /** GATHER: every blow of the anchor is worth so much more than the one before, so many times, for so long. ANSWER: what a blow is worth after he was struck in the middle of one, for how long, and how long until he can take another one like that. CRUSH: what it is worth on whoever lies there. */
 export const GATHER = { each: .04, most: 5, lasts: 150 } as const, ANSWER = { worth: 1.12, lasts: 80, rests: 1200 } as const, CRUSH = 1.6;
 /** BLEED: after so many cuts he bleeds, so often, each time so much. BURST: what the last cut of the four gets out of him then. NUMB: how long somebody struck from behind doesn't know where he is, and how long until that works again. */
@@ -35,7 +37,7 @@ export class Given {
   /** For how long everybody else is slow. */ breath = 0; private rests = 0; /** His shadow, while it strikes. */ shade: Shade | null = null; private gone = 0;
   /** He has got up once already. */ risen = false; /** How often in this leap he has been held up, and come off somebody. */ private held = 0; private sprung = 0;
   /** How often it went round, how heavy it has become and for how long, and for how long he answers. */ private turns = 0; heavy = 0; private keeps = 0; anger = 0; private calm = 0;
-  private wounds = new Map<number, Wound>(); private dazes: [Actor, number][] = []; private through: number[] = []; private second = false; private own = false; private goes: Actor | null = null;
+  private wounds = new Map<number, Wound>(); private dazes: [Actor, number][] = []; private through: number[] = []; private second = false; private own = false;
   has(w: World, o: Oath) { return !!w.sworn?.has(o); }
   private wound(b: Actor) { let q = this.wounds.get(b.id); if (!q) this.wounds.set(b.id, q = { cuts: 0, left: 0, t: 0, numb: 0 }); return q; }
   bleeds(b: Actor) { return (this.wounds.get(b.id)?.left ?? 0) > 0; }
@@ -64,7 +66,7 @@ export class Given {
       if (/^cut\d$/.test(a.move) && p.x * a.face < -.3 && this.has(w, 'parting') && w.foes().some(f => (f.x - a.x) * a.face > -10 && Math.abs(f.x - a.x) < 130) && this.ground(w, a, -a.face, 70)) return 'cut7';
       if (a.move === 'run' && this.has(w, 'lunge') && this.ground(w, a, a.face, 90)) return 'cut0';
       if (a.move === 'cut3' && this.has(w, 'round')) return 'cut8'; if ((a.move === 'cut4' || a.move === 'cut8') && this.has(w, 'fifth')) return 'cut9';
-    } else if (w.arm === 'anchor' && a.move === 'run') { if (this.has(w, 'fetch')) return 'yank'; if (this.has(w, 'hitch')) return 'haul6'; }
+    } else if (w.arm === 'anchor' && a.move === 'run') { if (this.has(w, 'sweep')) return 'haul7'; if (this.has(w, 'pounce')) { w.cue('jump', a.x); a.y = .5; a.vy = POUNCE.up; a.vx = a.face * POUNCE.fast; return 'heave'; } }
     return null;
   }
   /** He goes on holding the key. */
@@ -95,7 +97,7 @@ export class Given {
       else if (++q.cuts >= BLEED.cuts && this.has(w, 'bleed')) { q.cuts = 0; q.left = BLEED.times; q.t = BLEED.every; }
       if (this.has(w, 'numb') && q.numb <= 0 && (h.x - b.x) * b.face < 0) { q.numb = NUMB.rests; if (isSmall(b.who)) this.dazes.push([b, NUMB.daze]); else b.poise += NUMB.great; w.cue('daze', b.x); }
     }
-    if (w.arm === 'anchor') { this.heavy = Math.min(GATHER.most, this.heavy + 1); this.keeps = GATHER.lasts; this.anger = 0; if (m === 'haul6') this.goes = b; }
+    if (w.arm === 'anchor') { this.heavy = Math.min(GATHER.most, this.heavy + 1); this.keeps = GATHER.lasts; this.anger = 0; }
     if (!this.shade && this.gone <= 0 && this.has(w, 'ghost') && MOVES.hero[m]?.steps[h.step]?.hit && !/^(plunge|crash|dive2)$/.test(m)) { const away = Math.max(44, Math.abs(b.x - h.x)), over = h.y > 0 || this.ground(w, h, h.face, Math.abs(b.x - h.x) + away); this.shade = { x: over ? b.x + h.face * away : h.x - h.face * 26, at: h.at ?? 0, y: h.y, z: h.z, face: over ? -h.face as 1 | -1 : h.face, move: m, step: this.begin(m, h.step), t: 0, wait: GHOST.after, struck: [] }; this.gone = GHOST.rests; w.cue('dash', h.x, .62, .8); w.cue('cloth', h.x, .6, .9); }
   }
   /** Where his shadow begins: a few drawings before the blade is there. */
@@ -111,7 +113,6 @@ export class Given {
     for (const [b, n] of this.dazes) if (b.hp > 0 && b.y <= 0 && b.move !== 'dying') b.daze = Math.max(b.daze, n); this.dazes = [];
     for (const f of w.foes()) { const q = this.wounds.get(f.id); if (!q) continue; if (q.numb > 0) q.numb--; if (q.left > 0 && f.hp > 0 && f.move !== 'dying' && !w.now(f).safe && --q.t <= 0) { q.t = BLEED.every; q.left--; w.say({ k: 'spark', x: f.x, z: f.z, y: f.y + 30, dir: -f.face as 1 | -1, kind: 'blood', big: false }); if (isSmall(f.who)) this.deals(w, f, BLEED.dmg); else { f.hp = Math.max(1, f.hp - BLEED.great); f.flash = 3; } } }
     if (h.move === 'roll' && w.arm === 'shard' && this.has(w, 'through')) for (const f of w.foes()) { if (this.through.includes(f.id) || f.hp <= 0 || Math.abs(f.x - h.x) > 20 + w.half(f) || w.land && Math.abs(w.land.apart(h, f)) > 34) continue; this.through.push(f.id); this.strikes(w, f, THROUGH, h.face); const q = this.wound(f); if (++q.cuts >= BLEED.cuts && this.has(w, 'bleed')) { q.cuts = 0; q.left = BLEED.times; q.t = BLEED.every; } w.cue('qcut', f.x); }
-    if (this.goes) { const f = this.goes, gap = Math.abs(f.x - h.x) - w.half(f) - 34; if (h.move !== 'haul6' || gap <= 0 || f.hp <= 0) this.goes = null; else if (!h.freeze) h.x += h.face * Math.min(12, gap); }
     const s = this.shade; if (!s || s.wait-- > 0) return; const l = MOVES.hero[s.move].steps, now = l[s.step]; if (!s.t) for (const c of now.cue ?? []) if (!/^(effort|step)/.test(c)) w.cue(c, s.x, .74, .7); if (now.hit) for (const f of w.foes()) {
       if (s.struck.includes(f.id) || f.hp <= 0) continue; const ahead = (f.x - s.x) * s.face, half = w.half(f); if (ahead < now.hit.from - half || ahead > now.hit.to + half || w.land && Math.abs((f.at ?? 0) + f.y - s.at - s.y) > 50) continue; s.struck.push(f.id); this.strikes(w, f, { ...now.hit, dmg: now.hit.dmg * GHOST.worth, push: .5, lift: undefined, pull: undefined, breaks: undefined, stop: 2, shake: 0 }, s.face);
     }

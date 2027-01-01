@@ -25,7 +25,7 @@ const LOOKS_UP = 112;
 const BEARS = 62, FORGETS = .1;
 type Does = 'slaps' | 'hammers' | 'trails' | 'jumps' | 'raises' | 'calls';
 /** What it makes of what he does. A roll is nothing: from what he has done he can only get away. */
-const DEEDS: readonly (readonly [RegExp, Does])[] = [[/^(cut4|quick4|slam|crash|quake|knell)$/, 'hammers'], [/^(dash|stab|flit|yank)$/, 'trails'], [/^(cut|quick|throw(?!n)|haul|skim|recall|graze)/, 'slaps'], [/^crouch$/, 'jumps'], [/^guard$/, 'raises']];
+const DEEDS: readonly (readonly [RegExp, Does])[] = [[/^(cut4|quick4|slam|crash|quake|knell)$/, 'hammers'], [/^(dash|stab|flit|haul6)$/, 'trails'], [/^(cut|quick|throw(?!n)|haul|skim|recall|graze)/, 'slaps'], [/^crouch$/, 'jumps'], [/^guard$/, 'raises']];
 /** Ticks from the first drawing of a blow to the blow. */
 const LEAD: Record<Does, number> = { slaps: 16, hammers: 18, trails: 8, jumps: 0, raises: 6, calls: 0 };
 /** Ticks from his first drawing to his blow, and how many of them a cut of the sword has: whoever strikes with something heavier is answered later by as much. */

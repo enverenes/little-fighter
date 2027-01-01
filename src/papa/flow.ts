@@ -34,11 +34,11 @@ export const BRIDGES: Readonly<Record<string, Bridge>> = {
   'guard>low': lowers, 'hold>low': lowers, 'block>low': lowers, 'block>hold': over('U57-67/2', 2),
   'quick1>low': over('Ho93-97/2', 2), 'quick2>low': over('Sa37-40 Ho93-97/2', 2), 'quick3>low': over('Sa47-45 Sa43 Sa41 Ho93-97/2', 2), 'quick4>low': over('Sa86-89 Sa91-97/2', 2), 'stab>low': over('Sb79-90 Sb92-96/2', 2),
   'throw1>low': over('T38-40', 2), 'throw2>low': over('W70-96/2', 2), 'throw3>low': over('Qu71-76 B56-70/2', 2), 'graze>low': over('Qu71-76 B56-70/2', 2), 'recall>ease': over('Vu20-21 Su50-54', 3), 'flit>low': over('D92-97', 3), 'flit2>low': over('Rc58-60/2 Rc63-65 Rc67-72', 2), 'flit3>low': over('B44-70/3', 2), 'flitdown>low': over('J80-96/2', 2),
-  'haul1>low': hauls, 'haul2>low': hauls, 'haul3>low': hauls, 'yank>low': over('Aa89-97/2', 2), 'quake>low': over('Ab89-97/2', 2),
+  'haul1>low': hauls, 'haul2>low': hauls, 'haul3>low': hauls, 'haul6>low': over('Aa89-97/2', 2), 'quake>low': over('Ab89-97/2', 2),
   'reel>low': pulled, 'drag>low': pulled, 'alight>low': lands, 'touch>low': lands, 'howl>low': over('Ho89-97/2', 2), 'kindle>low': lowers, 'knell>low': over('L14-26/6 L27-38 L42-60/6', 2), 'hand>low': over('G54-70/2', 3),
   'weighs>ease': sinks, 'drives>ease': sinks, 'stay>ease': sinks, 'climb>ease': sinks, 'grasp>ease': gives, 'hark>ease': gives, 'pick>ease': gets, 'dig>ease': gets, 'catch>ease': gets,
   'ease>pick': bends, 'ease>drives': bends, 'ease>dig': bends, 'ease>climb': bends, 'ease>catch': bends, 'ease>grasp': lifts, 'ease>weighs': lifts, 'ease>stay': lifts, 'ease>hark': over('Vu17-18', 3),
-  ...Object.fromEntries(['cut1', 'slam', 'guard', 'roll', 'crouch', 'toss', 'throw1', 'throw2', 'throw3', 'hail', 'quick1', 'kindle', 'howl', 'knell', 'hand', 'line', 'shade', 'haul1', 'yank', 'stab'].map(m => ['ease>' + m, dips])),
+  ...Object.fromEntries(['cut1', 'slam', 'guard', 'roll', 'crouch', 'toss', 'throw1', 'throw2', 'throw3', 'hail', 'quick1', 'kindle', 'howl', 'knell', 'hand', 'line', 'shade', 'haul1', 'haul6', 'haul7', 'stab'].map(m => ['ease>' + m, dips])),
   '*>run': runs('Vu12-13'), 'ease>run': runs('Vu1-2'), 'walk>run': over('Vu11 Ku33 Ku35 Ku38 Ku42 Ku46 Ku51 Ku57 Ku63 Ku69 Ku75 Ku81 Ku87 Ku93 Ku95', 0), '*>walk': over('Wu5 Wu9 Wu12 Wu15 Wu18-24/2', 0), 'ease>walk': over('Vu7-8 Wu19-24', 0), '*>lays': over('Y9-13/2', 3), 'bare>wade': over('Ba9-18', 0), 'wade>bare': over('Ba39-49/2', 3),
 };
 /** Low, the sword ready behind him: so he waits for a moment after every blow. */

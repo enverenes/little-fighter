@@ -8,7 +8,7 @@ export const FORKS = [
   { limb: 'sword', col: 0, row: 0, sides: ['heavy', 'round'] }, { limb: 'sword', col: 0, row: 1, sides: ['kindled', 'fifth'] },
   { limb: 'sword', col: 2, row: 0, sides: ['twice', 'spring'] }, { limb: 'sword', col: 2, row: 1, sides: ['lunge', 'parting'] },
   { limb: 'anchor', col: 0, row: 0, sides: ['tremor', 'mill'] }, { limb: 'anchor', col: 0, row: 1, sides: ['crush', 'gather'] },
-  { limb: 'anchor', col: 2, row: 0, sides: ['fetch', 'hitch'] }, { limb: 'anchor', col: 2, row: 1, sides: ['bulwark', 'answer'] },
+  { limb: 'anchor', col: 2, row: 0, sides: ['sweep', 'pounce'] }, { limb: 'anchor', col: 2, row: 1, sides: ['bulwark', 'answer'] },
   { limb: 'shard', col: 0, row: 0, sides: ['bleed', 'numb'] }, { limb: 'shard', col: 0, row: 1, sides: ['burst', 'swift'] },
   { limb: 'shard', col: 2, row: 0, sides: ['four', 'hop'] }, { limb: 'shard', col: 2, row: 1, sides: ['flicker', 'through'] },
 ] as const;
@@ -24,8 +24,10 @@ export const forkOf = (o: Oath) => FORKS.find(f => (f.sides as readonly Oath[]).
 export const across = (o: Oath): Oath | undefined => forkOf(o)?.sides.find(q => q !== o);
 /** What of it belongs to this one. */
 export const ofLimb = (all: readonly Oath[], limb: Limb) => all.filter(o => forkOf(o)?.limb === limb);
+/** What he had sworn before with the anchor and can't any more. */
+const TURNED: Record<string, Oath> = { fetch: 'sweep', hitch: 'pounce' };
 /** Only what goes together: of two that hang across from each other the one he swore first, and nothing below a fork where he has not sworn yet. */
-export function fits(all: readonly unknown[]): Oath[] {
-  const l: Oath[] = []; for (const row of [0, 1]) for (const o of all) { const f = forkOf(o as Oath); if (!f || f.row !== row || l.includes(o as Oath) || l.includes(across(o as Oath)!)) continue; if (row && !FORKS.some(g => g.limb === f.limb && g.col === f.col && !g.row && g.sides.some(s => l.includes(s)))) continue; l.push(o as Oath); }
+export function fits(old: readonly unknown[]): Oath[] {
+  const all = old.map(o => TURNED[o as string] ?? o), l: Oath[] = []; for (const row of [0, 1]) for (const o of all) { const f = forkOf(o as Oath); if (!f || f.row !== row || l.includes(o as Oath) || l.includes(across(o as Oath)!)) continue; if (row && !FORKS.some(g => g.limb === f.limb && g.col === f.col && !g.row && g.sides.some(s => l.includes(s)))) continue; l.push(o as Oath); }
   return (all as Oath[]).filter(o => l.includes(o));
 }

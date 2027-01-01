@@ -9,7 +9,7 @@ import type { Actor, World } from './world';
 /** Where she stays, how fast she gets there, and how many ticks before her stick the hand is on its way: they come down together. */
 const APART = 62, SWIFT = 2.3, RISE = 9;
 /** Everything of his that has an edge is a cut to her. */
-const CUT = /^(cut|quick|slam|dash|stab|dive|skim|toss|knell|throw|graze|flit|hail|air|haul|yank|heave|recall)/;
+const CUT = /^(cut|quick|slam|dash|stab|dive|skim|toss|knell|throw|graze|flit|hail|air|haul|heave|recall)/;
 /** For so many ticks after his own blow two blades still meet, and so many ticks belong to one meeting. */
 const MEETS = 9, ONCE = 14;
 /** She laughs, but not every time: so many ticks lie between. And so often she has to have copied him, or so long they have to have stood there, before he can lay it down: who hasn't seen what she does doesn't know what he does. */

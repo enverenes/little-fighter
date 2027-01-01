@@ -5,7 +5,7 @@ import type { Hit, Move } from './moves';
 const ALL: Hit = { dmg: 13, from: -66, to: 66, depth: 26, push: 1.6, stop: 5, shake: 3 }, OUT: Hit = { ...ALL, dmg: 24, push: 5.2, lift: 2.6, stop: 9, shake: 6, breaks: true };
 const LAST: Hit = { dmg: 36, from: -8, to: 74, depth: 22, push: 5.6, lift: 3.4, stop: 12, shake: 9, breaks: true };
 const AWAY: Hit = { dmg: 14, from: -20, to: 66, depth: 22, push: 3.4, stop: 6, shake: 3 }, LANCE: Hit = { dmg: 28, from: -4, to: 86, depth: 18, push: 5, stop: 9, shake: 5, breaks: true }, RING: Hit = { dmg: 9, from: -44, to: 58, depth: 20, up: 62, push: 1.2, stop: 4, shake: 2 };
-const WHEEL: Hit = { dmg: 13, from: -82, to: 74, depth: 28, push: 3, stop: 5, shake: 4, breaks: true }, QUAKE: Hit = { dmg: 34, from: -4, to: 78, depth: 24, push: 6, lift: 4, stop: 14, shake: 13, breaks: true }, GRAPPLE: Hit = { dmg: 14, from: 0, to: 132, depth: 20, push: 0, stop: 8, shake: 5, breaks: true };
+const WHEEL: Hit = { dmg: 13, from: -82, to: 74, depth: 28, push: 3, stop: 5, shake: 4, breaks: true }, QUAKE: Hit = { dmg: 34, from: -4, to: 78, depth: 24, push: 6, lift: 4, stop: 14, shake: 13, breaks: true }, GONE: Hit = { dmg: 17, from: -82, to: 76, depth: 28, push: 8, lift: 4, stop: 7, shake: 6, breaks: true };
 
 export const taught: Record<string, Move> = {
   /** Ending whoever kneels before him (lastblow.ts): the long blade goes in, stays there for a breath, and comes out at the top. */
@@ -28,6 +28,6 @@ export const taught: Record<string, Move> = {
   haul4: { steps: beats([6, 'Aa46-48', { cue: ['effort'] }], [14, 'Aa49-56 Aa58', { cue: ['aswing'] }], [5, 'Aa60-62', { move: 8 }], [7, 'Aa63-65', { move: 8, cue: ['asmash', 'ground'], hit: QUAKE, shake: 12 }], [16, 'Aa66-78/2'], [18, 'Aa79-92', { free: true, cue: ['adrag'] }]) },
   /** MILL: it goes on, and he goes on with it, for as long as he holds it. */
   haul5: { steps: beats([6, 'Aa32-36', { move: 9, cue: ['aspin'], hit: WHEEL }], [6, 'Aa37-41', { move: 8, hit: WHEEL }], [6, 'Aa42-46'], [14, 'Aa80-92/2', { free: true, cue: ['adrag'] }]) },
-  /** HITCH: where it holds, there he goes. */
-  haul6: { steps: beats([5, 'Ab8-9', { move: 8, cue: ['aswing'] }], [7, 'Ay1-5', { move: 6, hit: GRAPPLE }], [9, 'Ay6-10', { cue: ['effort'] }], [15, 'Ay11-18 Aa84-88/2', { free: true, cue: ['adrag'] }]) },
+  /** SWEEP: he doesn't stop for anybody. It goes round him twice while he runs on, and whoever is still there after the first time flies. */
+  haul7: { steps: beats([4, 'Aa14-21/2', { move: 14, cue: ['runstep', 'effort'] }], [4, 'Aa22 Aa24-26', { move: 18, cue: ['aswing'] }], [4, 'Aa27-28', { move: 20, hit: WHEEL, cue: ['step'] }], [5, 'Aa28-31', { move: 16 }], [6, 'Aa32-36', { move: 26, hit: GONE, cue: ['aspin', 'runstep'] }], [6, 'Aa37-41', { move: 22, hit: GONE }], [6, 'Aa42-46', { move: 10, cue: ['skid'] }], [14, 'Aa80-92/2', { free: true, cue: ['adrag'] }]) },
 };

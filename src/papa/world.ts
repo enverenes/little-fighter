@@ -309,7 +309,7 @@ const PAST = { near: 90, takes: 84, more: 40, v: 1.6, warns: 26, feet: 40 } as c
 const NEUTRAL = new Set(['idle', 'walk', 'run', 'land', 'guard', 'hold']);
 const AIR = new Set(['rise', 'float', 'drop']);
 /** What he can break off with a roll, any time. What he paid for with rage he sees through. */
-const BLOWS = /^(cut\d|slam|dash|quick\d|stab|throw\d|haul\d|yank|graze|recall|crash)$/;
+const BLOWS = /^(cut\d|slam|dash|quick\d|stab|throw\d|haul\d|graze|recall|crash)$/;
 /** Sounds of the sword on its way: while it burns there is fire in them. */
 const SWINGS = new Set(['slash', 'wide', 'thrust', 'round', 'heavy', 'dash', 'qcut', 'qstab']);
 /** Out of the first blow the heavy one begins here: he has the sword over his head already. */
@@ -786,7 +786,7 @@ export class World {
       if (a.move === 'dash' && a.step <= SLAMS && this.land?.short(a, a.step < SLAMS)) { this.set(a, 'cut5'); a.vx = a.face * 4.5; }
       if (a.move === 'dash' && a.step > 1 && a.step < SLAMS && this.meets(a, 94)) { a.step = SLAMS; a.t = 0; this.enter(a); }
       // small pull down the street toward the body in front, so a good cut is not lost by a few pixels
-      if (/^(cut|slam|dash|quick|stab|throw|haul|yank)/.test(a.move)) { const f = this.near(a, 95); if (f && Math.abs(f.z - a.z) < 34) a.z += Math.sign(f.z - a.z) * Math.min(1.3, Math.abs(f.z - a.z)); }
+      if (/^(cut|slam|dash|quick|stab|throw|haul)/.test(a.move)) { const f = this.near(a, 95); if (f && Math.abs(f.z - a.z) < 34) a.z += Math.sign(f.z - a.z) * Math.min(1.3, Math.abs(f.z - a.z)); }
       return;
     }
     const face = () => { if (Math.abs(p.x) > .2) a.face = p.x > 0 ? 1 : -1; };
@@ -802,10 +802,10 @@ export class World {
     if (this.want.attack <= BUFFER) { const b = this.mount.ready(this); if (b) { this.take('attack'); this.mount.begin(this, b); return; } const m = this.last.asks(this, a); if (m && this.take('attack')) { a.vx = 0; this.set(a, m); return; } }
     if (flies(a) && this.want.attack <= BUFFER && Math.abs(p.x) <= .2 && !this.foes().some(f => (f.x - a.x) * a.face > 0 && Math.abs(f.x - a.x) < 120)) { const f = this.near(a, 130, true); if (f) a.face = f.x > a.x ? 1 : -1; } // and so does whoever comes out of the lightning
     const rolls = a.move === 'roll' && this.knows('counter'), own = this.want.attack <= BUFFER && this.sworn ? this.given.asks(this, a, p) : null;
-    if (own && this.take('attack')) { if (own !== 'cut7') face(); this.set(a, own); a.vx *= .5; return; }
+    if (own && this.take('attack')) { if (own !== 'cut7') face(); this.set(a, own); if (own !== 'heave') a.vx *= .5; return; }
     if (this.land && this.held.z < -.4 && UPS[this.arm] && this.take('attack')) { face(); this.set(a, UPS[this.arm]!); a.vx *= .5; return; }
     if (this.arm === 'shard' && this.take('attack')) { face(); this.set(a, rolls ? 'stab' : a.move === 'quick1' ? 'quick2' : a.move === 'quick2' ? 'quick3' : a.move === 'quick3' ? 'quick4' : 'quick1'); a.vx *= .5; return; }
-    if (this.arm === 'anchor' && this.take('attack')) { face(); this.set(a, rolls ? 'yank' : a.move === 'haul1' ? 'haul2' : a.move === 'haul2' ? 'haul3' : 'haul1'); a.vx *= .5; return; }
+    if (this.arm === 'anchor' && this.take('attack')) { face(); this.set(a, rolls ? 'haul6' : a.move === 'haul1' ? 'haul2' : a.move === 'haul2' ? 'haul3' : 'haul1'); a.vx *= .5; return; }
     if (this.arm === 'quill' && this.take('attack')) { face(); this.set(a, rolls ? 'graze' : a.move === 'throw1' ? 'throw2' : a.move === 'throw2' ? 'throw3' : a.move === 'throw3' && this.quills.ready(this) ? 'recall' : 'throw1'); a.vx *= .5; return; }
     // whoever has rolled through somebody and strikes without saying where to turns round to him
     if (a.move === 'roll' && this.want.attack <= BUFFER && Math.abs(p.x) <= .2 && !this.foes().some(f => (f.x - a.x) * a.face > 0 && Math.abs(f.x - a.x) < 150)) { const f = this.near(a, 110, true); if (f) a.face = f.x > a.x ? 1 : -1; }
