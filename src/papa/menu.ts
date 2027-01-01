@@ -6,6 +6,7 @@ import { RISE } from './rise';
 import { known, LANDS, LAYERS, signsOf, giveSign, TROVE, ways, type Run, type Way } from './run';
 import { over, POINTS, wields, type Point, type Save } from './save';
 import { each, placeAt, pointOf, stretchOf } from './stretches';
+import { LENT } from './lent';
 import { DEEDS, LAYS, written, type Ask, type Deed, type Held } from './hands';
 import { sign, type Sign } from './signs';
 import { FOLLOWS } from './two';
@@ -18,6 +19,8 @@ export interface Host {
   save: Save; pictures: Record<string, HTMLImageElement>;
   /** Where things stand on a picture that holds many. */
   pieces(on: 'mill' | 'raft' | 'lift' | 'sedge' | 'causeway' | 'rails'): Record<string, readonly number[]>;
+  /** A glass float with something in it, its middle at x, y in pixels. */
+  float(c: CanvasRenderingContext2D, sign: string, x: number, y: number): void;
   figure(c: CanvasRenderingContext2D, who: Who, pic: string, x: number, y: number, face?: 1 | -1): void;
   /** He on a small sheet as he goes in a flash, so long after he has gone. */
   flash(c: CanvasRenderingContext2D, pic: string, t: number): void;
@@ -46,8 +49,9 @@ export interface Host {
 interface Item { el: HTMLElement; pick(): void; side?(way: 1 | -1): void }
 /** What he can do beyond a plain press: the keys to press, and the moves that follow, played by himself. */
 /** `short`: what the same keys do with the short blade in his hand, `quill`: with the feathers, `anchor`: with the anchor. */
-const TRICKS: readonly { keys: readonly Deed[]; moves: readonly string[]; short?: readonly string[]; quill?: readonly string[]; anchor?: readonly string[]; gift?: string; two?: true; name: string }[] = [
+const TRICKS: readonly { keys: readonly Deed[]; moves: readonly string[]; short?: readonly string[]; quill?: readonly string[]; anchor?: readonly string[]; gift?: string; two?: true; /** What the sea lends him: to ask for it, and to ask for another. */ sea?: 'asks' | 'next'; name: string }[] = [
   { name: 'The other blade', keys: ['attack', 'swap'], moves: [], two: true },
+  { name: 'What the sea lends him', keys: ['up', 'rage'], moves: [], sea: 'asks' }, { name: 'Another of its things', keys: ['up', 'swap'], moves: [], sea: 'next' },
   { name: 'Four cuts', keys: ['attack', 'attack', 'attack', 'attack'], moves: ['cut1', 'cut2', 'cut3', 'cut4'], short: ['quick1', 'quick2', 'quick3', 'quick4'], quill: ['throw1', 'throw2', 'throw3', 'recall'], anchor: ['haul1', 'haul2', 'haul3'] },
   { name: 'Roll', keys: ['guard', 'right'], moves: ['roll'] }, { name: 'Dash', keys: ['guard', 'right', 'attack'], moves: ['roll', 'dash'], short: ['roll', 'stab'], quill: ['roll', 'graze'], anchor: ['roll', 'haul6'] }, { name: 'Dive', keys: ['jump', 'attack'], moves: ['crouch', 'dive', 'crash'], short: ['crouch', 'air5', 'drop', 'land'], quill: ['crouch', 'hail', 'drop', 'land'], anchor: ['crouch', 'heave', 'quake'] },
   { name: 'Throw a blow back', keys: ['guard'], moves: ['guard', 'block'] }, { name: 'Bell', keys: ['guard', 'attack'], moves: ['knell'], gift: 'bell' }, { name: 'Chain', keys: ['guard', 'jump'], moves: ['toss', 'reach', 'reel'], gift: 'chain' }, { name: 'Burning sword', keys: ['guard', 'rage'], moves: ['kindle', 'smoulder'], gift: 'ember' }, { name: 'Like lightning', keys: ['guard', 'right', 'jump'], moves: ['roll', 'flit'], gift: 'storm' }, { name: 'Full bar', keys: ['rage'], moves: ['howl'] },
@@ -210,9 +214,10 @@ export class Menu {
     this.button(grid, 'palm', 'The other hand', () => { s.keys = { ...LAYS[LAYS[0].left === s.keys.left ? 1 : 0] }; host.cue('mpick'); host.lay(); host.changed(); all(); tell(); }, 'gap');
     const tricks = this.row('tricks'), told: (() => void)[] = [], tell = () => { for (const t of told) t(); };
     for (const t of TRICKS) {
-      if (t.gift && !s.gifts.includes(t.gift) || t.two && !s.spare) continue; const d = document.createElement('div'); d.className = 'trick'; d.setAttribute('aria-label', t.name); const c = document.createElement('canvas'); c.width = 132 * FINE; c.height = 84 * FINE; d.append(c);
+      if (t.gift && !s.gifts.includes(t.gift) || t.two && !s.spare || t.sea && s.lent.length < (t.sea === 'next' ? 2 : 1)) continue; const d = document.createElement('div'); d.className = 'trick'; d.setAttribute('aria-label', t.name); const c = document.createElement('canvas'); c.width = 132 * FINE; c.height = 84 * FINE; d.append(c);
       const r = this.row('', d), put = () => { r.replaceChildren(...t.keys.map(k => host.cap(k, host.held() === 'pad' ? 'pad' : 'keys', true))); }; told.push(put); put(); tricks.append(d);
-      const steps = (t.two ? [FIRSTS[s.arm], FOLLOWS[s.spare!]] : s.arm === 'shard' && t.short || s.arm === 'quill' && t.quill || s.arm === 'anchor' && t.anchor || t.moves).flatMap(m => MOVES.hero[m].steps), rings = steps.findIndex(q => q.cue?.includes('knell')), all = (l: typeof steps) => l.reduce((a, q) => a + Math.min(q.ticks, 14), 0), long = all(steps) + 50, off = steps.findIndex(q => q.gone), gone = all(steps.slice(0, Math.max(0, off))), g = c.getContext('2d')!; g.scale(FINE, FINE); g.imageSmoothingEnabled = false;
+      if (t.sea === 'next') { const g = c.getContext('2d')!; g.imageSmoothingEnabled = false; this.alive.push(now => { g.clearRect(0, 0, c.width, c.height); host.float(g, LENT[s.lent[Math.floor(now / 900) % s.lent.length]].sign, c.width / 2, c.height / 2 + 16); }); continue; }
+      const steps = (t.sea ? [LENT[s.loan ?? s.lent[0]].move] : t.two ? [FIRSTS[s.arm], FOLLOWS[s.spare!]] : s.arm === 'shard' && t.short || s.arm === 'quill' && t.quill || s.arm === 'anchor' && t.anchor || t.moves).flatMap(m => MOVES.hero[m].steps), rings = steps.findIndex(q => q.cue?.includes('knell')), all = (l: typeof steps) => l.reduce((a, q) => a + Math.min(q.ticks, 14), 0), long = all(steps) + 50, off = steps.findIndex(q => q.gone), gone = all(steps.slice(0, Math.max(0, off))), g = c.getContext('2d')!; g.scale(FINE, FINE); g.imageSmoothingEnabled = false;
       this.alive.push(now => { const at = Math.floor(now / 1000 * 50) % long; let k = at, i = 0; while (i < steps.length && k >= Math.min(steps[i].ticks, 14)) k -= Math.min(steps[i++].ticks, 14); g.clearRect(0, 0, 132, 84); const pic = i < steps.length ? steps[i].pic : MOVES.hero.idle.steps[0].pic; if (off < 0) host.figure(g, 'hero', pic, 58, 76); else host.flash(g, pic, at - gone); if (t.gift === 'bell' && i > rings) g.drawImage(host.pictures.knell, 74, 20, 55, 56); });
     }
     this.button(this.row('tools'), 'back', 'Back', () => this.back());

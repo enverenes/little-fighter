@@ -2,13 +2,14 @@
 import { ASKS, bears, edge, force, GROWS, type Grown, type Stat } from './grown';
 import { GROWTH, type Growth, type Row } from './growth';
 import { grain, FINE } from './ink';
+import { LENT } from './lent';
 import { IRON, ofLimb } from './sworn';
 import { ARMED } from './two';
 import type { View } from './view';
 import type { Arm, World } from './world';
 
 const PW = 1280, WIDE = 500, HIGH = 62, TOP = 192, INK = { word: '#efe4c6', dim: '#8f8470', dark: '#4a4238', amber: '#ffb54a', red: '#d8574a', back: [10, 8, 11] } as const;
-const SIGNS: Record<Stat, string> = { life: 'i_heart', strength: 'i_shake', agility: 'i_wing', will: 'i_flame' }, NAMES: Record<Row, string> = { life: 'LIFE', strength: 'STRENGTH', agility: 'AGILITY', will: 'WILL', blade: '', word: 'OATHS', road: '' }, BLADES: Record<Arm, string> = { sword: 'LONG SWORD', shard: 'SHORT BLADE', quill: 'FEATHERS', anchor: 'ANCHOR' };
+const SIGNS: Record<Stat, string> = { life: 'i_heart', strength: 'i_shake', agility: 'i_wing', will: 'i_flame' }, NAMES: Record<Row, string> = { life: 'LIFE', strength: 'STRENGTH', agility: 'AGILITY', will: 'WILL', blade: '', sea: '', word: 'OATHS', road: '' }, BLADES: Record<Arm, string> = { sword: 'LONG SWORD', shard: 'SHORT BLADE', quill: 'FEATHERS', anchor: 'ANCHOR' };
 const added = (n: number) => `+${Math.round((n - 1) * 100)}%`;
 /** What one of them does for him, as it is and as it would be. */
 function does(r: Row, g: Grown, arm: Arm): string { return r === 'life' ? String(GROWS.life + bears(g)) : r === 'will' ? added(force(g)) : added(edge(g, arm)); }
@@ -29,15 +30,16 @@ export class Tablet {
     this.forged = q.arm === 'quill' ? 0 : ofLimb([...w.sworn ?? []], q.arm).length; for (const [i, r] of rows.entries()) this.row(g, q, r, X, Y + i * HIGH, i === q.pick);
     hud.sum(g, X + WIDE - 8, Y - 38, q.purse.have, 3, Math.floor(this.time / 6), q.no < 8 && this.time % 4 < 2, false, q.no < 24 ? INK.red : INK.word); if (q.purse.iron || rows[q.pick] === 'blade') hud.sum(g, X + 78, Y - 34, q.purse.iron, 2, 0, false, true);
     g.restore(); if (o < 1 || q.going >= 0) { g.setTransform(FINE, 0, 0, FINE, 0, 0); return; }
-    if (q.has(q.row)) hud.want(g, { keys: ['attack'], how: q.row === 'word' || q.row === 'blade' ? 'press' : 'hold', now: true, part: q.part }, right ? X - 34 : X + WIDE + 40, Y + q.pick * HIGH + 50);
+    if (q.has(q.row)) hud.want(g, { keys: ['attack'], how: q.row === 'word' || q.row === 'blade' || q.row === 'sea' ? 'press' : 'hold', now: true, part: q.part }, right ? X - 34 : X + WIDE + 40, Y + q.pick * HIGH + 50);
     g.setTransform(FINE, 0, 0, FINE, 0, 0);
   }
   private row(g: CanvasRenderingContext2D, q: Growth, r: Row, x: number, y: number, on: boolean) {
-    const hud = this.v.hud, now = q.grown, stat = r !== 'blade' && r !== 'word' && r !== 'road' ? r : null, grew = q.grew === r && q.age < GROWTH.glows, cost = q.costs(r), rich = q.has(r), arm = q.arm, name = r === 'blade' ? BLADES[arm] : r === 'road' ? q.goal : NAMES[r];
-    hud.put(g, on || grew ? 'box1' : 'box', x, y); hud.icon(g, stat ? SIGNS[stat] : r === 'blade' ? ARMED[arm] : r === 'road' ? 'i_flame' : 'i_spiral', x + 22, y + 21); const l = x + 60, tone = on ? INK.word : INK.dim; const past = hud.text(g, name, l, y + 3, 2, q.turned < 8 && on && (r === 'blade' || r === 'road') ? '#fffdf0' : tone); 
-    if ((r === 'blade' ? q.arms : r === 'road' ? q.ways : []).length > 1) for (const [k, side] of [[l - 12 - 2, -1], [past + 8, 1]] as const) for (let i = 0; i < 4; i++) { g.fillStyle = on ? INK.amber : INK.dark; g.fillRect(side > 0 ? k + i * 2 : k + 6 - i * 2, y + 4 + i * 2, 2, 14 - i * 4); } // to the side lies the next one
+    const hud = this.v.hud, now = q.grown, stat = r !== 'blade' && r !== 'word' && r !== 'road' && r !== 'sea' ? r : null, grew = q.grew === r && q.age < GROWTH.glows, cost = q.costs(r), rich = q.has(r), arm = q.arm, name = r === 'blade' ? BLADES[arm] : r === 'sea' ? LENT[q.loan!].name : r === 'road' ? q.goal : NAMES[r];
+    hud.buoys.glass(g, x + 22, y + 21, stat ? SIGNS[stat] : r === 'blade' ? ARMED[arm] : r === 'sea' ? LENT[q.loan!].sign : r === 'road' ? 'i_flame' : 'i_spiral', grew ? 2 : on ? 1 : 0); const l = x + 60, tone = on ? INK.word : INK.dim; const past = hud.text(g, name, l, y + 3, 2, q.turned < 8 && on && (r === 'blade' || r === 'sea' || r === 'road') ? '#fffdf0' : tone); 
+    if ((r === 'blade' ? q.arms : r === 'sea' ? q.loans : r === 'road' ? q.ways : []).length > 1) for (const [k, side] of [[l - 12 - 2, -1], [past + 8, 1]] as const) for (let i = 0; i < 4; i++) { g.fillStyle = on ? INK.amber : INK.dark; g.fillRect(side > 0 ? k + i * 2 : k + 6 - i * 2, y + 4 + i * 2, 2, 14 - i * 4); } // to the side lies the next one
     if (r === 'road') hud.text(g, q.land, x + 336, y + 11, 2, on ? INK.amber : INK.dark);
-    if (r === 'word' || r === 'road') return;
+    if (r === 'sea') { const has = Math.round(LENT[q.loan!].price * 1.2 / 2) * 2; hud.buoys.stick(g, 'rage', l - 2, y + 24, 124); g.fillStyle = on ? '#ad5722' : '#6e3a18'; g.fillRect(l, y + 28, has, 6); g.fillStyle = on ? '#e8ab5a' : '#ad5722'; g.fillRect(l, y + 28, has, 2); g.fillStyle = on ? '#ffe9a8' : INK.dim; g.fillRect(l + has, y + 28, 2, 6); } // so much of his bar
+    if (r === 'word' || r === 'road' || r === 'sea') return;
     // so many notches, and the taller ones are where it begins to cost more than it gives
     const n = stat ? now.stats[stat] : this.forged, top = stat ? GROWS.top : IRON.length, step = stat ? 8 : 32; for (let i = 0; i < top; i++) { const high = stat && (i === 9 || i === 14 || i === 19) ? 10 : 6, last = grew && i === n - 1; g.fillStyle = last ? this.time % 6 < 3 ? '#fffdf0' : INK.amber : i < n ? on ? INK.amber : '#a8743a' : on && i === n && rich ? this.time % 40 < 20 ? '#8a6230' : INK.dark : INK.dark; g.fillRect(l + i * step, y + 34 - high, step - 4, high + (last ? 2 : 0)); }
     // the letter: how much the blade in his hand asks for it

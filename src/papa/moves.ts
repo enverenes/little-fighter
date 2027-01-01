@@ -82,7 +82,7 @@ export interface Step {
   /** Borrowed from a blow, but it is none: no light around him, or only the fire on his blade. */
   light?: 'none' | 'blade';
   /** What else happens when this drawing comes, apart from its sound (world.ts, `acts`; the last two: mount.ts). */
-  act?: 'swings' | 'throws' | 'burns' | 'appears' | 'looses' | 'cuts' | 'tears' | 'tolls' | 'kneels';
+  act?: 'swings' | 'lends' | 'throws' | 'burns' | 'appears' | 'looses' | 'cuts' | 'tears' | 'tolls' | 'kneels';
 }
 
 export interface Move {

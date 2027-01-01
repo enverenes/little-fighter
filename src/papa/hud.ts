@@ -10,6 +10,8 @@ import { gleam } from './gleam';
 import type { View } from './view';
 import { threat } from './warn';
 import { ARMED, TURN } from './two';
+import { Buoys, isBit, type Float } from './buoys';
+import { LENT } from './lent';
 import { EMBER, PEAL, STREET, type Actor, type Arm, type Pad, type World } from './world';
 
 const PW = 1280, PH = 720;
@@ -38,6 +40,10 @@ const LORDS: Record<string, readonly [Fill, Fill]> = {
   ram: [['#cabcac', '#786e68', '#3c3634'], ['#ffc070', '#d04a1c', '#6a1d0c']], eel: [['#becaa5', '#637157', '#303e26'], ['#becaa5', '#637157', '#303e26']], stoker: [['#ccac98', '#7a6054', '#3e302a'], ['#ffc070', '#d04a1c', '#6a1d0c']],
 };
 const LONG = new Set(['yoke', 'stoker', 'mender']);
+/** For so many ticks it is seen that there isn't enough in him for what he asked. */
+const LACKS = 26;
+/** With which move he uses what hangs there. */
+const USES: Record<string, string> = { lent1: 'lent', lent2: 'lent', lent3: 'lent', howl: 'great', knell: 'bell', toss: 'chain', kindle: 'ember', flit: 'storm' };
 type Box = readonly [x: number, y: number, w: number, h: number];
 /** What he is shown to do: the keys in the order his fingers need them. The first ones stay down when several belong together. */
 export interface Want { keys: readonly Ask[]; how?: 'press' | 'hold' | 'mash'; /** What it is for. */ sign?: string; /** What he does it with: a thing of his, shown on a plate of its own. */ thing?: string; /** 0 to 1: how much of it is done. */ part?: number; /** This is the moment. */ now?: boolean; /** One or the other, not both at once. */ either?: boolean }
@@ -48,17 +54,19 @@ export class Hud {
   /** What he was asked for since the last picture: a hand on glass sees its own buttons light up. */
   asked: readonly Ask[] = [];
   /** For how long somebody small still shows how much is left of him. */
-  private sore = new Map<number, number>(); private bob = 0;
-  constructor(private v: View) {}
-  fresh() { this.sore.clear(); this.count = -1; this.slides = 0; }
-  tick(w: World) { this.bob++; for (const a of w.actors) if (a.flash > 0 && a.who !== 'hero' && isSmall(a.who)) this.sore.set(a.id, 100); for (const [id, n] of this.sore) if (n <= 1) this.sore.delete(id); else this.sore.set(id, n - 1); }
+  private sore = new Map<number, number>(); private bob = 0; readonly buoys: Buoys;
+  /** How often he has used what hangs there: the keys for it are only shown until he knows them. And how much life he had a tick ago. */
+  private used: Record<string, number> = {}; private was = ''; private had = 0;
+  constructor(private v: View) { this.buoys = new Buoys(v); }
+  fresh() { this.sore.clear(); this.count = -1; this.slides = 0; this.buoys.fresh(); this.had = 0; }
+  tick(w: World) { this.bob++; this.buoys.tick(); const h = w.hero; if (h.hp < this.had - 1) this.buoys.knocks(-h.face); this.had = h.hp; if (h.move !== this.was) { const of = USES[h.move]; if (of) this.used[of] = (this.used[of] ?? 0) + 1; this.was = h.move; } if (w.two.since === 1) this.used.swap = (this.used.swap ?? 0) + 1; if (w.lent.turned === 1) this.used.next = (this.used.next ?? 0) + 1; for (const a of w.actors) if (a.flash > 0 && a.who !== 'hero' && isSmall(a.who)) this.sore.set(a.id, 100); for (const [id, n] of this.sore) if (n <= 1) this.sore.delete(id); else this.sore.set(id, n - 1); }
 
   /* ---------- pieces ---------- */
   private box(name: string) { return this.v.frames.ui[name] as unknown as Box; }
   /** A piece with its upper left corner at x, y. */
   put(c: CanvasRenderingContext2D, name: string, x: number, y: number) { const b = this.box(name); c.drawImage(this.v.img.ui, b[0], b[1], b[2], b[3], Math.round(x), Math.round(y), b[2], b[3]); }
   /** A sign with its middle at x, y. */
-  icon(c: CanvasRenderingContext2D, name: string, x: number, y: number, times = 1) { const b = this.box(name); if (b) c.drawImage(this.v.img.ui, b[0], b[1], b[2], b[3], Math.round(x - b[2] * times / 2), Math.round(y - b[3] * times / 2), b[2] * times, b[3] * times); }
+  icon(c: CanvasRenderingContext2D, name: string, x: number, y: number, times = 1) { if (isBit(name)) return this.buoys.icon(c, name, x, y, times); const b = this.box(name); if (b) c.drawImage(this.v.img.ui, b[0], b[1], b[2], b[3], Math.round(x - b[2] * times / 2), Math.round(y - b[3] * times / 2), b[2] * times, b[3] * times); }
   /** A frame as wide as it has to be: both ends as they were forged, and the straight iron between them as often as it takes. */
   private frame(c: CanvasRenderingContext2D, name: string, x: number, y: number, wide: number, left: number, right: number) {
     const b = this.box(name), im = this.v.img.ui, mid = b[2] - left - right; c.drawImage(im, b[0], b[1], left, b[3], x, y, left, b[3]);
@@ -127,14 +135,19 @@ export class Hud {
     const see = all * (1 - Feats.hold(w.great)); // something great has the picture to itself: only what is left of the other one stays
     if (all < .05 || w.stretch?.leads) return; const c = this.v.g, h = w.hero; c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; this.foes(c, w); const up = Math.round((1 - see) * -170);
     // his blade, his life, and what burns in him
-    const life = Math.round(262 * Math.min(1.7, h.max / 100)), X = 70, Y = 16 + up; c.fillStyle = '#0e0f13'; c.fillRect(X + 34, Y + 17, life + 4, 13); this.fill(c, X + 36, Y + 18, life, 12, hp / h.max, PALE); if (w.owed.left > .3 && (w.owed.wait > 24 || this.bob % 8 > 2)) { this.fill(c, X + 36, Y + 18, life, 12, (h.hp + w.owed.left) / h.max, OWED); const to = X + 36 + Math.round(life * (h.hp + w.owed.left) / h.max), from = X + 36 + Math.round(life * h.hp / h.max); c.fillStyle = '#fff0c8'; c.fillRect(Math.max(from, to - 2), Y + 18, Math.min(2, to - from), 12); if (this.bob % 16 < 8) c.fillRect(from, Y + 18, to - from, 2); } this.fill(c, X + 36, Y + 18, life, 12, h.hp / h.max, h.hp < 28 && this.bob % 20 < 8 ? ['#ffd0c8', '#f0485a', '#a5132f'] : HP);
-    if (w.owed.shine) { const a = Math.round(life * (h.hp - w.owed.gave) / h.max), b = Math.round(life * h.hp / h.max); c.save(); c.beginPath(); c.rect(X + 36 + a, Y + 18, b - a, 12); c.clip(); this.fill(c, X + 36, Y + 18, life, 12, 1, w.owed.shine > 8 ? PALE : FULL); c.restore(); }
-    c.fillStyle = 'rgba(8,6,10,.55)'; for (let i = 25; i < h.max; i += 25) c.fillRect(X + 36 + Math.round(life * i / h.max), Y + 18, 2, 12); this.frameHoles(c, 'bar', X, Y, life + 67, 60, 60, [36, 18, life, 12]);
-    const air = w.sunk?.air ?? w.stretch?.air ?? null, burns = air !== null || w.knows('great') || w.gifts.size > 0; // what burns in him is only shown once it is good for something
-    const Z = Y + 35, deep = air !== null ? air / AIR.most : w.rage / 100, full = air === null && !w.rise && w.rage >= 100; if (burns) { c.fillStyle = '#0e0f13'; c.fillRect(X + 30, Z + 15, 160, 10); this.fill(c, X + 32, Z + 16, 158, 8, deep, air !== null ? deep < .26 && this.bob % 20 < 10 ? ['#ffffff', '#e8fdff', '#8fd0d2'] : BREATH : full ? this.bob % 16 < 8 ? FULL : ['#ffffff', '#ffd27a', '#f08a2c'] : EMBERS);
-    if (w.hot > 0) { c.fillStyle = '#ffeaa4'; c.fillRect(X + 32, Z + 21, Math.round(158 * w.hot / EMBER.burns), 3); } this.frameHoles(c, 'thin', X, Z, 217, 50, 50, [32, 16, 158, 8]); }
-    this.put(c, 'slot', 14, Y + 10); if (air !== null || !w.stretch?.unarmed) this.icon(c, air !== null ? 'i_air' : ARMED[w.arm], 42, Y + 38, 1);
-    if (air === null && !w.rise && !w.turned) { if (w.two.spare) this.spare(c, w, w.two.spare, 20, Z + 38); this.powers(c, w, X + 12, Z + 38, full); } if (w.run) { c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = see; this.v.lights.carried(w, w.run, w.scars!); c.globalAlpha = 1; c.setTransform(1, 0, 0, 1, 0, 0); }
+    const b = this.buoys, life = Math.round(262 * Math.min(1.8, h.max / 100) / 2) * 2, X = 92, L = 30 + up, Y = L + 4, share = (n: number) => Math.round(life * Math.max(0, Math.min(1, n)) / 2) * 2; b.stick(c, 'life', X - 8, L, life + 16); this.fill(c, X, Y, life, 12, hp / h.max, PALE);
+    if (w.owed.left > .3 && (w.owed.wait > 24 || this.bob % 8 > 2)) { this.fill(c, X, Y, life, 12, (h.hp + w.owed.left) / h.max, OWED); const to = X + share((h.hp + w.owed.left) / h.max), from = X + share(h.hp / h.max); c.fillStyle = '#fff0c8'; c.fillRect(Math.max(from, to - 2), Y, Math.min(2, to - from), 12); if (this.bob % 16 < 8) c.fillRect(from, Y, to - from, 2); } this.fill(c, X, Y, life, 12, h.hp / h.max, h.hp < 28 && this.bob % 20 < 8 ? ['#ffd0c8', '#f0485a', '#a5132f'] : HP);
+    if (w.owed.shine) { const a = share((h.hp - w.owed.gave) / h.max), b = share(h.hp / h.max); c.save(); c.beginPath(); c.rect(X + a, Y, b - a, 12); c.clip(); this.fill(c, X, Y, life, 12, 1, w.owed.shine > 8 ? PALE : FULL); c.restore(); }
+    c.fillStyle = 'rgba(8,6,10,.55)'; for (let i = 25; i < h.max; i += 25) c.fillRect(X + share(i / h.max), Y, 2, 12); b.binds(c, 'life', X - 8, L, life + 16);
+    const air = w.sunk?.air ?? w.stretch?.air ?? null, burns = air !== null || w.knows('great') || w.gifts.size > 0 || w.lent.here(w); // what burns in him is only shown once it is good for something
+    const R = L + 27, deep = air !== null ? air / AIR.most : w.rage / 100, full = air === null && !w.rise && w.rage >= 100, WIDE = 180; if (burns) {
+      b.stick(c, 'rage', X - 8, R, WIDE + 16); this.fill(c, X, R + 4, WIDE, 6, Math.round(deep * WIDE / 2) * 2 / WIDE, air !== null ? deep < .26 && this.bob % 20 < 10 ? ['#ffffff', '#e8fdff', '#8fd0d2'] : BREATH : full ? this.bob % 16 < 8 ? FULL : ['#ffffff', '#ffd27a', '#f08a2c'] : EMBERS);
+      if (w.hot > 0) { c.fillStyle = '#ffeaa4'; c.fillRect(X, R + 8, Math.round(WIDE * w.hot / EMBER.burns / 2) * 2, 2); }
+      if (air === null && w.lent.here(w)) { const at = X + Math.round(WIDE * w.lent.price / 200) * 2, has = X + Math.round(WIDE * deep / 2) * 2; if (w.lent.lack < LACKS && this.bob % 8 < 5) { c.fillStyle = '#d8574a'; c.fillRect(has, R + 4, at - has, 6); } c.fillStyle = w.rage >= w.lent.price ? '#5a2410' : '#e8c386'; c.fillRect(at, R + 4, 2, 6); } // so much the sea wants for it
+      b.binds(c, 'rage', X - 8, R, WIDE + 16);
+    }
+    if (air === null && !w.rise && !w.turned) this.hangs(c, w, X + 26, burns ? R + 16 : L + 24, full); b.large(c, 54, up, air !== null ? 'i_air' : w.stretch?.unarmed ? '' : ARMED[w.arm], w.two.since); // in the well there is nothing in it
+    if (w.run) { c.setTransform(FINE, 0, 0, FINE, 0, 0); c.globalAlpha = see; this.v.lights.carried(w, w.run, w.scars!); c.globalAlpha = 1; c.setTransform(1, 0, 0, 1, 0, 0); }
     if (w.land && !w.run && !this.counted) this.silver(c, w); this.lord(c, w, boss, Math.round((1 - all) * 100)); c.setTransform(FINE, 0, 0, FINE, 0, 0);
   }
   /** What he has, in the corner where nothing else is: only while something comes or goes. The number runs after what has reached him, and the piece beside it turns with every one that does. */
@@ -151,14 +164,18 @@ export class Hud {
   private under(c: CanvasRenderingContext2D, keys: readonly Ask[], x: number, y: number, lit: boolean) { const wide = this.wide(keys); let at = x - wide / 2; for (const k of keys) { const n = this.small(k); this.cap(c, k, at + n / 2, y + 28, true, false, 0, lit); at += n + 1; } }
   private small(k: Ask) { return this.box(this.held === 'pad' && !/^(left|right|up|down)$/.test(k) ? 'padS' : 'keyS')[2]; }
   private wide(keys: readonly Ask[]) { return keys.reduce((n, k) => n + this.small(k) + 1, -1); }
-  /** The blade on his back. Bright when it can follow a blow of the other one; until then a line fills under it. */
-  private spare(c: CanvasRenderingContext2D, w: World, arm: Arm, x: number, y: number) {
-    const t = w.two, on = !t.rest; this.put(c, on ? 'box1' : 'box', x, y); if (!on) c.globalAlpha = .5; this.icon(c, ARMED[arm], x + 22, y + 21); c.globalAlpha = 1; if (!on) { c.fillStyle = '#0e0f13'; c.fillRect(x + 6, y + 34, 32, 4); c.fillStyle = '#d8b070'; c.fillRect(x + 7, y + 35, Math.round(30 * (1 - t.rest / TURN.again)), 2); }
-    if (this.held !== 'glass') this.under(c, ['swap'], x + 22, y + 45, on);
+  /** What hangs from it: the blade on his back, which can follow a blow of the other one as soon as its glass is full, what the sea lends him, and whatever else he can let loose. */
+  private hangs(c: CanvasRenderingContext2D, w: World, x: number, y: number, full: boolean) {
+    const knows = (of: string, n = 2) => (this.used[of] ?? 0) >= n, list: { f: Float; keys: readonly Ask[] | null }[] = [], lent = w.lent, t = w.two;
+    if (t.spare) list.push({ f: { sign: ARMED[t.spare], part: 1 - t.rest / TURN.again, ready: !t.rest, pale: true, taken: t.since }, keys: knows('swap', 3) ? null : ['swap'] });
+    if (lent.loan && lent.here(w)) list.push({ f: { sign: LENT[lent.loan].sign, part: w.rage / lent.price, ready: w.rage >= lent.price, taken: lent.turned, lacks: lent.lack < LACKS }, keys: !knows('lent', 3) ? full && w.knows('great') ? ['up', 'rage'] : ['rage'] : lent.all.length > 1 && !knows('next') ? ['up', 'swap'] : null });
+    if (w.knows('great')) list.push({ f: { sign: 'i_rage', part: w.rage / 100, ready: full }, keys: knows('great', 1) || !full ? null : ['rage'] });
+    for (const [gift, price, sign, keys] of [['bell', PEAL.price, 'i_bell', ['guard', 'attack']], ['chain', CHAIN.price, 'i_chain', ['guard', 'jump']], ['ember', EMBER.price, 'i_flame', ['guard', 'rage']], ['storm', FLIT.price, 'i_bolt', ['guard', 'right', 'jump']]] as const) if (w.gifts.has(gift)) list.push({ f: { sign, part: w.rage / price, ready: w.rage >= price && !(gift === 'ember' && w.hot > 0) }, keys: knows(gift) ? null : keys });
+    for (const [i, { f, keys }] of list.entries()) { const wide = keys && this.held !== 'glass' ? Math.max(50, this.wide(keys)) : 50, at = x + Math.round((wide - 50) / 2), foot = this.buoys.small(c, at, y, i, [4, 8, 2, 6][i % 4], f); if (keys && f.ready && this.held !== 'glass') this.under(c, keys, at, foot - 2, true); x += wide + 10; }
   }
   /** He has just taken the other one in his hand: for a moment it hangs over him. */
   takes(a: Actor, w: World) {
-    const n = w.two.since; if (n > 22 || n > 16 && n % 4 < 2 || this.v.lesson) return; const c = this.v.g, b = this.box('slot'), x = Math.round((a.x - w.cam) * FINE), y = Math.round((STREET.top + this.up + a.z - a.y - 70) * FINE) - Math.min(14, n * 3); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; this.put(c, n < 5 ? 'slot1' : 'slot', x - b[2] / 2, y - b[3]); this.icon(c, ARMED[w.arm], x, y - b[3] / 2); c.setTransform(FINE, 0, 0, FINE, 0, 0);
+    const loan = w.lent.turned < w.two.since, n = loan ? w.lent.turned : w.two.since; if (n > 26 || n > 20 && n % 4 < 2 || this.v.lesson) return; const c = this.v.g, x = Math.round((a.x - w.cam) * FINE), y = Math.round((STREET.top + this.up + a.z - a.y - 70) * FINE) - Math.min(14, n * 3); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; this.buoys.small(c, x, y - 66, 9, 0, { sign: loan ? LENT[w.lent.loan!].sign : ARMED[w.arm], part: 1, ready: true, pale: true }); c.setTransform(FINE, 0, 0, FINE, 0, 0);
   }
   /** What he can let loose, one box each, with room between them, and the keys for it under it. What is not ready yet is dark, and a line under it shows how far it is. */
   private powers(c: CanvasRenderingContext2D, w: World, x: number, y: number, full: boolean) {

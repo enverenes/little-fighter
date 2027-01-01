@@ -12,7 +12,7 @@ const WHOLE = 2, NEAR = [15, 8, 4, 2] as const;
 /** The light, the half light and the lines, and how much of a drawing is each of the two darker ones. Where the light ends it is one step darker for so many dots. */
 const BLEACHED = ['#fbfff4', '#b4c3c6', '#3c4a58'] as const, DARK = .16, DIM = .46, ENDS = 2;
 /** After the light the body doesn't have its own colours back at once. It cools, as iron does: pale first, then deep, and each time in flat tones, in its light, its half light and its lines; for so many ticks each, and on somebody large for half as long. */
-const COOLS: Readonly<Record<'steel' | 'fire', readonly (readonly [ticks: number, ...tones: string[]])[]>> = { steel: [[3, '#f4c4b8', '#c0766c', '#43232a'], [5, '#d23a34', '#8c1d24', '#2b0b13']], fire: [[3, '#ffe39a', '#f0a23a', '#5a2414'], [5, '#e8641e', '#96330f', '#2e0f0a']] };
+const COOLS: Readonly<Record<'steel' | 'fire' | 'deep', readonly (readonly [ticks: number, ...tones: string[]])[]>> = { steel: [[3, '#f4c4b8', '#c0766c', '#43232a'], [5, '#d23a34', '#8c1d24', '#2b0b13']], fire: [[3, '#ffe39a', '#f0a23a', '#5a2414'], [5, '#e8641e', '#96330f', '#2e0f0a']], /* what the sea does to them, without his blade */ deep: [[3, '#c8f6ee', '#5cb2b8', '#1a4c5e'], [5, '#2f95a8', '#15586e', '#08222e']] };
 /** Somebody as large as a house doesn't glow all over: only so many dots around the cut, fewer with each tick. */
 const AROUND = [38, 31, 23, 14] as const;
 const LASTS = COOLS.steel.reduce((n, c) => n + c[0], 0);
@@ -33,7 +33,7 @@ const WAYS: Readonly<Record<string, number>> = { cut1: -1.2, cut2: .3, cut3: -.2
 interface Reach { readonly w: number; readonly h: number; readonly d: Uint16Array }
 const AIR = 24;
 interface Welt {
-  t: number; flash: number; readonly big: boolean; /** For how long the blade is still going through. */ goes: number;
+  t: number; flash: number; /** The sea has struck them, and not he. */ cold?: boolean; readonly big: boolean; /** For how long the blade is still going through. */ goes: number;
   /** The way of the blade, dot by dot in the drawing in which it was seen, and where that is in all the others. */ spot: Spot; dots: readonly Dot[]; reach: Reach | null; /** Whether anything of it stays. */ readonly stays: boolean; readonly of: Inside; readonly seed: number;
   /** Where that is just now, beside and above their feet, and which way they were struck. */ place: Dot; readonly dir: number;
 }
@@ -88,7 +88,7 @@ export class Welts {
   tick(w: World) {
     const h = w.hero, v = this.v;
     for (const a of w.actors) {
-      const q = this.all.get(a.id), s = a !== h && a.flash > 3 && a.flash > (q?.flash ?? 0) && (!q || q.t > 1) ? v.skins.get(a.who, v.shows(a, w)) : null; if (s) { this.all.set(a.id, this.welt(a, v.shows(a, w), [this.touches(s, s.ax, s.ay - Math.round(w.tall(a) * .55))], false, 0, 'sea', h.face)); continue; }
+      const q = this.all.get(a.id), s = a !== h && a.flash > 3 && a.flash > (q?.flash ?? 0) && (!q || q.t > 1) ? v.skins.get(a.who, v.shows(a, w)) : null; if (s) { this.all.set(a.id, this.welt(a, v.shows(a, w), [this.touches(s, s.ax, s.ay - Math.round(w.tall(a) * .55))], false, 0, 'sea', h.face)); if (w.lent.wet(w, a)) this.all.get(a.id)!.cold = true; continue; }
       if (!q) continue; q.flash = a.flash; if (q.goes > 0 && h.freeze <= 0) { q.goes--; this.on(h, a, q, w); }
       if (++q.t > (q.stays ? CLOSES : WHOLE + LASTS)) { this.all.delete(a.id); continue; } if (q.t < GAPES) { const pic = v.shows(a, w); q.place = this.beside(a, pic, q.spot.near(pic)); }
     }
@@ -114,7 +114,7 @@ export class Welts {
     return q.reach = { w, h, d };
   }
   /** What they are painted in so many ticks after the light, or nothing once they have cooled down. */
-  private cools(q: Welt, t: number): readonly string[] | null { let n = q.big ? t * 2 : t; for (const [ticks, ...tones] of COOLS[q.of === 'fire' ? 'fire' : 'steel']) { if (n < ticks) return tones; n -= ticks; } return null; }
+  private cools(q: Welt, t: number): readonly string[] | null { let n = q.big ? t * 2 : t; for (const [ticks, ...tones] of COOLS[q.cold ? 'deep' : q.of === 'fire' ? 'fire' : 'steel']) { if (n < ticks) return tones; n -= ticks; } return null; }
   /** The light on somebody whose feet are painted at x, y. */
   light(a: Actor, pic: string, x: number, y: number) {
     const q = this.all.get(a.id), t = q ? q.t - WHOLE : 99, v = this.v; if (!q || t >= LASTS || a.move === 'dying' && a.freeze <= 0 && t >= 0) return; const s = v.skins.get(a.who, pic); if (!s) return;

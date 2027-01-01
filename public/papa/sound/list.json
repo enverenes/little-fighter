@@ -543,7 +543,14 @@
 "coin": 4,
 "purse": 3,
 "gather": 3,
-"gathered": 2
+"gathered": 2,
+"lentlight": 2,
+"lentburst": 3,
+"lentwave": 2,
+"lentcrash": 2,
+"lentbeast": 2,
+"lentbite": 2,
+"lentnext": 2
 },
 "loops": {
 "sea": 18.5,

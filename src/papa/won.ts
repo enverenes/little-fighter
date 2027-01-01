@@ -58,8 +58,8 @@ export const deep: Record<string, Move> = {
 /** Which deed a move belongs to. Sevrin counts deeds, not blows: a whole string is one of them. */
 export const DEED: Record<string, string> = {
   cut1: 'string', cut2: 'string', cut3: 'string', cut4: 'string', cut0: 'string', cut5: 'string', cut7: 'string', cut8: 'string', cut9: 'string', dive2: 'air', haul4: 'string', haul5: 'string', haul6: 'roll', haul7: 'string', cut6: 'string', slam: 'string', quick1: 'string', quick2: 'string', quick3: 'string', quick4: 'string',
-  dash: 'roll', stab: 'roll', dive: 'air', plunge: 'air', crash: 'air', skim: 'air', air1: 'air', air2: 'air', air3: 'air', air4: 'air', air5: 'air', airup: 'air', toss: 'chain', reach: 'chain', reel: 'chain', ride: 'chain', touch: 'chain', knell: 'bell',
+  dash: 'roll', stab: 'roll', dive: 'air', plunge: 'air', crash: 'air', skim: 'air', air1: 'air', air2: 'air', air3: 'air', air4: 'air', air5: 'air', airup: 'air', toss: 'chain', reach: 'chain', reel: 'chain', ride: 'chain', touch: 'chain', knell: 'bell', lent1: 'lent', lent2: 'lent', lent3: 'lent',
   throw1: 'string', throw2: 'string', throw3: 'string', recall: 'string', graze: 'roll', flit: 'roll', flit2: 'roll', flit3: 'roll', flitdown: 'air', flitover: 'air', hail: 'air', haul1: 'string', haul2: 'string', haul3: 'string', haulup: 'string', heave: 'air',
 };
 /** The moves that begin a new one. */
-export const BEGINS = new Set(['cut0', 'cut1', 'cut6', 'quick1', 'dash', 'stab', 'dive', 'skim', 'air1', 'air2', 'air3', 'air4', 'air5', 'airup', 'toss', 'knell', 'throw1', 'graze', 'flit', 'flitdown', 'hail', 'haul1', 'haul6', 'haul7', 'haulup', 'heave']);
+export const BEGINS = new Set(['cut0', 'cut1', 'cut6', 'quick1', 'dash', 'stab', 'dive', 'skim', 'air1', 'air2', 'air3', 'air4', 'air5', 'airup', 'toss', 'knell', 'lent1', 'lent2', 'lent3', 'throw1', 'graze', 'flit', 'flitdown', 'hail', 'haul1', 'haul6', 'haul7', 'haulup', 'heave']);

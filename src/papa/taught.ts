@@ -30,4 +30,11 @@ export const taught: Record<string, Move> = {
   haul5: { steps: beats([6, 'Aa32-36', { move: 9, cue: ['aspin'], hit: WHEEL }], [6, 'Aa37-41', { move: 8, hit: WHEEL }], [6, 'Aa42-46'], [14, 'Aa80-92/2', { free: true, cue: ['adrag'] }]) },
   /** SWEEP: he doesn't stop for anybody. It goes round him twice while he runs on, and whoever is still there after the first time flies. */
   haul7: { steps: beats([4, 'Aa14-21/2', { move: 14, cue: ['runstep', 'effort'] }], [4, 'Aa22 Aa24-26', { move: 18, cue: ['aswing'] }], [4, 'Aa27-28', { move: 20, hit: WHEEL, cue: ['step'] }], [5, 'Aa28-31', { move: 16 }], [6, 'Aa32-36', { move: 26, hit: GONE, cue: ['aspin', 'runstep'] }], [6, 'Aa37-41', { move: 22, hit: GONE }], [6, 'Aa42-46', { move: 10, cue: ['skid'] }], [14, 'Aa80-92/2', { free: true, cue: ['adrag'] }]) },
+  /* What he calls for (lent.ts). Nobody strikes out of these: the blow is the sea's. */
+  /** His bare hand opens, and it leaves him. */
+  lent1: { steps: beats([4, 'Ch6-10/2', { cue: ['cloth'] }], [6, 'Ch12-19/2'], [3, 'Ch20-22', { act: 'lends' }], [6, 'Ch23-25'], [9, 'Ch26-38/3', { free: true, cue: ['cloth'] }]) },
+  /** Over his head and into the stones, and what lies under them stands up. */
+  lent2: { steps: beats([4, 'H5-9/2', { cue: ['cloth'] }], [10, 'H11-17', { cue: ['effort'] }], [6, 'C29-34', { cue: ['heavy'] }], [13, 'C35-41', { shake: 6, act: 'lends' }], [7, 'C42-45'], [16, 'L2-12/2', { free: true, cue: ['cloth'] }]) },
+  /** He bends down and waits, and there is a light behind him. When it bites he is the one who roars. */
+  lent3: { steps: [...beats([10, 'Ho6-15/2', { cue: ['cloth'] }]), ...beats([12, 'Ho16-24/2', { act: 'lends', safe: true }], [21, 'Ho24-20/2 Ho22-24/2', { safe: true }], [3, 'Ho27-28', { safe: true, cue: ['burst'] }], [15, 'Ho29-41/2', { safe: true }], [10, 'Ho43-53/2', { free: true }], [8, 'Ho79-88/2', { free: true, cue: ['cloth'] }]).map(s => ({ ...s, beat: s.beat! + 1 }))] },
 };
