@@ -86,7 +86,7 @@ export type Arm = typeof ARMS[number];
 export type Beat =
   | { k: 'cue'; name: string; x: number; pitch?: number; level?: number }
   | { k: 'voice'; name: string; ghost?: boolean }
-  | { k: 'spark'; x: number; z: number; y: number; dir: number; kind: 'water' | 'blood' | 'iron' | 'stone' | 'fire' | 'coal' | 'wood'; big: boolean; /** Only water, and nobody has been struck. */ wet?: true; /** Only the ground has been. */ floor?: true }
+  | { k: 'spark'; x: number; z: number; y: number; dir: number; kind: 'water' | 'blood' | 'iron' | 'stone' | 'fire' | 'coal' | 'wood'; big: boolean; /** Only water, and nobody has been struck. */ wet?: true; /** Only the ground has been. */ floor?: true; /** Iron met at the right moment: it has a picture of its own. */ met?: true }
   | { k: 'shake'; v: number } | { k: 'kick'; dir: number; v: number; up: number }
   | { k: 'flash'; v: number; rage?: boolean }
   | { k: 'peal'; x: number; z: number }
@@ -962,7 +962,7 @@ export class World {
       if (facing && this.parries(by.x, !!hit.breaks)) {
         // struck at the very moment the blade came up: the blow comes back
         this.set(b, 'block'); this.sank = -999; this.cue('chainbreak', b.x); this.cue('clasp', b.x); this.flash(.5); this.shake(4); this.kick(-dir, 5.5); freeze(this.land ? 15 : 13); if (this.land) this.slow = Math.max(this.slow, 16); this.rage = Math.min(100, this.rage + 22);
-        this.say({ k: 'spark', ...at, x: b.x + b.face * 18, dir, kind: 'iron', big: true });
+        this.say({ k: 'spark', ...at, x: b.x + b.face * 18, dir, kind: 'iron', big: true, met: true });
         if (by !== b && this.given.has(this, 'turned')) this.hurt(by, { ...hit, dmg: Math.round(hit.dmg * TURNED), pull: undefined, lift: undefined, stop: 0 }, b, -dir); if (by !== b && by.hp > 0) this.reel(by, dir); if (this.given.has(this, 'kindled')) { if (this.hot <= 0) { this.cue('eglow', b.x, 1.2); this.flash(.15); } this.hot = Math.max(this.hot, KINDLED); } this.scars?.on(this, 'parry', by.x, by.z);
         return true;
       }

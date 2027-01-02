@@ -39,7 +39,7 @@ test('a blow is heard under its hiss: what ends somebody and what is heavy goes 
   { const { w, f } = nave(); w.step(press({ guard: true })); w.step(press({ guard: true })); w.beats = []; w.hurt(w.hero, BLOW, f, -w.hero.face); assert.equal(heard(w, 'clasp').length, 1); }
 });
 test('a raised blade throws back only in the first moment, and then he stands there open', () => {
-  for (const [late, held] of [[2, true], [LEVELS[1].parry + 4, false], [40, false]] as const) { const { w, h, f } = nave('fisher'); f.wait = 999; h.hp = 100; for (let i = 0; i < late; i++) w.step(press({ guard: true })); w.hurt(h, BLOW, f, -h.face); assert.equal(h.hp === 100, held, `${late}`); }
+  for (const [late, held] of [[2, true], [LEVELS[1].parry + 4, false], [40, false]] as const) { const { w, h, f } = nave('fisher'); f.wait = 999; h.hp = 100; for (let i = 0; i < late; i++) w.step(press({ guard: true })); w.hurt(h, BLOW, f, -h.face); assert.equal(h.hp === 100, held, `${late}`); assert.equal(w.beats.some(b => b.k === 'spark' && !!b.met), held, 'and only then the iron bursts'); }
   const { w, h, f } = nave('fisher', 160); f.wait = 999; const seen = new Set<string>(); for (let i = 0; i < 120; i++) { w.step(press({ guard: true })); seen.add(h.move); } assert.ok(seen.has('lowers')); assert.equal(h.move, 'idle', 'to hold the key is nothing');
 });
 test('he ends whoever kneels, on either side, with each weapon in its own way', () => {
