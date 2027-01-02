@@ -1,0 +1,34 @@
+# Packs the desktop app, then starts it on a real Windows computer and checks that it runs there.
+name: Windows app
+on:
+  workflow_dispatch:
+  push:
+    paths: ['desktop/**', '.github/workflows/windows.yml', 'src/papa/desk.ts']
+permissions:
+  contents: read
+jobs:
+  pack: # not on Windows: the art check compares paths with forward slashes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run desktop:build
+      - uses: actions/upload-artifact@v4
+        with: { name: Kessai-win32-x64, path: desktop/out/Kessai-win32-x64, retention-days: 1, if-no-files-found: error }
+  windows:
+    needs: pack
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: desktop }
+      - uses: actions/download-artifact@v4
+        with: { name: Kessai-win32-x64, path: app }
+      - run: npm install --no-save --ignore-scripts --prefix desktop ws@8
+      - run: node desktop/check.mjs app/Kessai.exe check.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: check, path: check.png, retention-days: 7 }

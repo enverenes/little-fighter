@@ -1,0 +1,9 @@
+{
+  "name": "kessai",
+  "productName": "Kessai",
+  "version": "0.8.0",
+  "description": "Kessai",
+  "author": "Enver Enes Keskin",
+  "private": true,
+  "main": "main.cjs"
+}

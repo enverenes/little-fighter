@@ -29,7 +29,7 @@ export function installUltimate(game: Game) {
     button.dataset.state = ready ? 'ready' : f.ultimateCharge < 100 ? 'charging'
       : f.mp < 80 ? 'low-energy' : 'recovering';
     button.style.setProperty('--ultimate-charge', `${f.ultimateCharge}%`);
-    const status = f.state==='powerup' ? 'POWERING UP' : f.powered ? `POWERED · ${Math.ceil(f.powerTicks/60)}s` : f.isUltimate ? 'UNLEASHED' : f.ultimateCharge < 100 ? `${Math.floor(f.ultimateCharge)}% CHARGE · 80 MP` : f.mp < 80 ? `CHARGED · ${Math.floor(f.mp)} / 80 MP` : !canAct ? 'CHARGED · RECOVERING' : 'READY · 80 MP · R';
+    const status = f.state==='powerup' ? 'POWERING UP' : f.powered ? `POWERED · ${Math.ceil(f.powerTicks/60)}s` : f.isUltimate ? 'UNLEASHED' : f.ultimateCharge < 100 ? `${Math.floor(f.ultimateCharge)}% CHARGE · 80 MP` : f.mp < 80 ? `CHARGED · ${Math.floor(f.mp)} / 80 MP` : !canAct ? 'CHARGED · RECOVERING' : `READY · 80 MP · ${document.body.classList.contains('gamepad') ? 'RB' : 'R'}`;
     button.querySelector('small')!.textContent = isTouchDevice ? ready ? 'READY' : f.ultimateCharge < 100 ? `${Math.floor(f.ultimateCharge)}%` : f.mp < 80 ? 'LOW MP' : 'WAIT' : status;
     button.setAttribute('aria-label', `${name} ultimate, ${status}`);
   };

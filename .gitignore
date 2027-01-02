@@ -5,3 +5,5 @@
 *.keystore
 node_modules
 dist
+desktop/app
+desktop/out
